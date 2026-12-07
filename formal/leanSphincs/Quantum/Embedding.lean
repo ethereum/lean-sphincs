@@ -47,28 +47,36 @@ namespace leanSphincs.Quantum.SufCma.Parallel
 open Common Common.SufCma
 open LeanVM.Semantics (KeccakState)
 
-variable {PublicKey SigningRequest SigningResponse Forgery : Type} {S : Type} [Fintype S]
-  [DecidableEq S]
+variable {PublicKey SigningRequest SigningResponse Forgery : Type} {PermutationState : Type}
+    [Fintype PermutationState]
+  [DecidableEq PermutationState]
 
 /-! ## The embedding -/
 
-/-- The single slot of a round of width one: the register `S × S` of one permutation call. -/
-def singleEquiv (S : Type) : (S × S) ≃ (Fin 1 → S × S) :=
-  (Equiv.funUnique (Fin 1) (S × S)).symm
+/-- The single slot of a round of width one: the register `PermutationState × PermutationState` of
+one permutation call. -/
+def singleEquiv (PermutationState : Type) : (PermutationState × PermutationState) ≃ (Fin 1
+    → PermutationState × PermutationState) :=
+  (Equiv.funUnique (Fin 1) (PermutationState × PermutationState)).symm
 
-/-- The register of a sequential permutation call `A ≃ (S × S) × E`, exposed as the register of a
-round of width one, `A ≃ (Fin 1 → S × S) × E`. -/
+/-- The register of a sequential permutation call `A ≃ (PermutationState × PermutationState) × E`,
+exposed as the register of a round of width one, `A ≃ (Fin 1 → PermutationState × PermutationState)
+× E`. -/
 def singleIn (p : PermutationPort) (E : QReg) {A : QReg}
-    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse S).In (.permutation p) × E) :
-    A ≃ (adversarySpec SigningRequest SigningResponse S).In (.round 1 fun _ ↦ p) × E :=
-  ℓ.trans ((singleEquiv S).prodCongr (Equiv.refl E))
+    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.permutation p) × E) :
+    A ≃ (adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.round 1 fun _ ↦ p) × E :=
+  ℓ.trans ((singleEquiv PermutationState).prodCongr (Equiv.refl E))
 
 /-- The register of a round of width one after the call, relabelled back to the register of a
 sequential permutation call. -/
 def singleOut (p : PermutationPort) (E : QReg) :
-    QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.round 1 fun _ ↦ p) × E) ≃
-      QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out (.permutation p) × E) :=
-  (singleEquiv S).symm.prodCongr (Equiv.refl E)
+    QReg.of ((adversarySpec SigningRequest SigningResponse PermutationState).Out
+      (.round 1 fun _ ↦ p) × E) ≃
+      QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.permutation p) × E) :=
+  (singleEquiv PermutationState).symm.prodCongr (Equiv.refl E)
 
 /-- **A sequential adversary as a parallel one**, as a substitution of its commands: a local
 operation stays, a permutation call of the port `p` becomes a round of width one with the
@@ -77,44 +85,47 @@ direction `p` (`singleIn`) followed by the relabelling of the round's register b
 noncomputable def ofSequentialSubstitution :
     CommandSubstitution
       (QuantumComp.toIPFunctor LocalSig.instruments.{0}
-        (SufCma.adversarySpec SigningRequest SigningResponse S))
+        (SufCma.adversarySpec SigningRequest SigningResponse PermutationState))
       (QuantumComp.toIPFunctor LocalSig.instruments.{0}
-        (adversarySpec SigningRequest SigningResponse S))
+        (adversarySpec SigningRequest SigningResponse PermutationState))
   | _, .prim o => QuantumComp.primBind o fun b ↦ QuantumComp.pure ⟨ULift.up b, rfl⟩
   | _, .query (.permutation p) E ℓ =>
-      QuantumComp.queryBind (spec := adversarySpec SigningRequest SigningResponse S)
+      QuantumComp.queryBind (spec := adversarySpec SigningRequest SigningResponse PermutationState)
         (.round 1 fun _ ↦ p) E (singleIn p E ℓ) fun _ ↦
           QuantumComp.primBind (L := LocalSig.instruments)
-            ⟨Unit, fun _ ↦ QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out
+            ⟨Unit, fun _ ↦ QReg.of
+              ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
               (.permutation p) × E), SubInstrument.relabel (singleOut p E)⟩ fun _ ↦
               QuantumComp.pure ⟨ULift.up (), rfl⟩
   | _, .query (.signing r) E ℓ =>
-      QuantumComp.queryBind (spec := adversarySpec SigningRequest SigningResponse S)
+      QuantumComp.queryBind (spec := adversarySpec SigningRequest SigningResponse PermutationState)
         (.signing r) E ℓ fun b ↦ QuantumComp.pure ⟨ULift.up b, rfl⟩
 
 variable {A B : QReg} {α : Type}
 
 /-- **A sequential program embedded**: every permutation call made a round of width one. -/
-noncomputable def embed (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α) :
-    QComp (adversarySpec SigningRequest SigningResponse S) A B α :=
+noncomputable def embed (x : QComp
+    (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α) :
+    QComp (adversarySpec SigningRequest SigningResponse PermutationState) A B α :=
   IFreeM.substitute ofSequentialSubstitution x
 
 /-- **The embedded adversary**: every permutation call made a round of width one. -/
 noncomputable def ofSequential
-    (A : SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery S) :
-    Adversary PublicKey SigningRequest SigningResponse Forgery S :=
+    (A : SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) :
+    Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState :=
   fun pk ↦ embed (A pk)
 
 /-- The embedded program serialized back: every permutation call made a round of width one and
 that round made its one call between two relabellings. -/
 noncomputable def roundTrip
-    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α) :
-    QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α :=
+    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α) :
+    QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α :=
   IFreeM.substitute toSequential (embed x)
 
 /-- The serialization of the embedded adversary is the round trip of its program. -/
 theorem serialize_ofSequential
-    (A : SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery S) (pk : PublicKey) :
+    (A : SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState)
+      (pk : PublicKey) :
     serialize (ofSequential A) pk = roundTrip (A pk) :=
   rfl
 
@@ -122,7 +133,8 @@ theorem serialize_ofSequential
 
 /-- **Calls of the embedded adversary**: at most `queries`, as the sequential adversary's. -/
 theorem callsAtMost_ofSequential
-    {x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α} {queries : ℕ}
+    {x : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α}
+      {queries : ℕ}
     (hx : SufCma.CallsAtMost x queries) :
     CallsAtMost (embed x) queries := by
   refine IFreeM.IsChargeBound.substitute ofSequentialSubstitution (fun A c ↦ ?_) hx
@@ -135,7 +147,8 @@ theorem callsAtMost_ofSequential
 /-- **Depth of the embedded adversary**: at most `queries` rounds, one per call of the sequential
 adversary. -/
 theorem depthAtMost_ofSequential
-    {x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α} {queries : ℕ}
+    {x : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α}
+      {queries : ℕ}
     (hx : SufCma.CallsAtMost x queries) :
     DepthAtMost (embed x) queries := by
   refine IFreeM.IsChargeBound.substitute ofSequentialSubstitution (fun A c ↦ ?_) hx
@@ -147,7 +160,7 @@ theorem depthAtMost_ofSequential
 
 /-- **Signing requests of the embedded adversary**: the same as the sequential adversary's. -/
 theorem signingRequestsAtMost_ofSequential
-    {x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α}
+    {x : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α}
     {num_signatures : ℕ} (hx : SufCma.SigningRequestsAtMost x num_signatures) :
     SigningRequestsAtMost (embed x) num_signatures := by
   refine IFreeM.IsChargeBound.substitute ofSequentialSubstitution (fun A c ↦ ?_) hx
@@ -159,7 +172,7 @@ theorem signingRequestsAtMost_ofSequential
 
 /-- **Width of the embedded adversary**: every round has width one. -/
 theorem widthAtMost_ofSequential
-    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α) :
+    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α) :
     WidthAtMost (embed x) 1 := by
   induction x using IFreeM.inductionOn with
   | pure _ _ => trivial
@@ -172,13 +185,15 @@ theorem widthAtMost_ofSequential
 /-! ## The embedded adversary in the game -/
 
 variable {Seed SecretKey : Type}
-  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery) [AddCommGroup S]
-  (e : KeccakState ≃ S) (sk : SecretKey)
+  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
+    [AddCommGroup PermutationState]
+  (e : KeccakState ≃ PermutationState) (sk : SecretKey)
 
 /-- The serialized embedding of a local operation. -/
 theorem serialize_ofSequential_primBind (o : LocalSig.instruments.Op A)
     (k : (b : LocalSig.instruments.Outcome o) →
-      QComp (SufCma.adversarySpec SigningRequest SigningResponse S) (LocalSig.instruments.next o b)
+      QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+        (LocalSig.instruments.next o b)
         B α) :
     roundTrip (QuantumComp₂.primBind o k) =
       QuantumComp₂.primBind o fun b ↦ roundTrip (k b) :=
@@ -186,23 +201,31 @@ theorem serialize_ofSequential_primBind (o : LocalSig.instruments.Op A)
 
 /-- The serialized embedding of a signing request. -/
 theorem serialize_ofSequential_signing (r : SigningRequest) (E : QReg)
-    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse S).In (.signing r) × E)
-    (k : SigningResponse → QComp (SufCma.adversarySpec SigningRequest SigningResponse S)
-      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out (.signing r) × E))
+    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse PermutationState).In (.signing r)
+      × E)
+    (k : SigningResponse → QComp
+      (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.signing r) × E))
       B α) :
-    roundTrip (QuantumComp₂.queryBind (spec := SufCma.adversarySpec SigningRequest SigningResponse S)
+    roundTrip (QuantumComp₂.queryBind (spec
+      := SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
         (.signing r) E ℓ k) =
-      QuantumComp₂.queryBind (spec := SufCma.adversarySpec SigningRequest SigningResponse S)
+      QuantumComp₂.queryBind (spec
+        := SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
         (.signing r) E ℓ fun b ↦ roundTrip (k b) :=
   rfl
 
 /-- The serialized embedding of a permutation call: the round of width one, relabelled back. -/
 theorem serialize_ofSequential_permutation (p : PermutationPort) (E : QReg)
-    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse S).In (.permutation p) × E)
-    (k : Unit → QComp (SufCma.adversarySpec SigningRequest SigningResponse S)
-      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out (.permutation p) × E))
+    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.permutation p) × E)
+    (k : Unit → QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.permutation p) × E))
       B α) :
-    roundTrip (QuantumComp₂.queryBind (spec := SufCma.adversarySpec SigningRequest SigningResponse S)
+    roundTrip (QuantumComp₂.queryBind (spec
+      := SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
         (.permutation p) E ℓ k) =
       (round (fun _ ↦ p) E (singleIn p E ℓ)).bind fun _ ↦
         (QComp.act (SubInstrument.relabel (singleOut p E))).bind fun _ ↦ roundTrip (k ()) := by
@@ -215,7 +238,8 @@ theorem serialize_ofSequential_permutation (p : PermutationPort) (E : QReg)
 theorem challenged_withSigningLogFrom_primBind (log : SigningLog SigningRequest SigningResponse)
     (o : LocalSig.instruments.Op A)
     (k : (b : LocalSig.instruments.Outcome o) →
-      QComp (SufCma.adversarySpec SigningRequest SigningResponse S) (LocalSig.instruments.next o b)
+      QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+        (LocalSig.instruments.next o b)
         B α) :
     challenged sch e sk (withSigningLogFrom log (QuantumComp₂.primBind o k)) =
       QuantumComp₂.primBind o fun b ↦ challenged sch e sk (withSigningLogFrom log (k b)) :=
@@ -225,13 +249,16 @@ theorem challenged_withSigningLogFrom_primBind (log : SigningLog SigningRequest 
 quantum oracle. -/
 theorem challenged_withSigningLogFrom_permutation
     (log : SigningLog SigningRequest SigningResponse) (p : PermutationPort) (E : QReg)
-    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse S).In (.permutation p) × E)
-    (k : Unit → QComp (SufCma.adversarySpec SigningRequest SigningResponse S)
-      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out (.permutation p) × E))
+    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.permutation p) × E)
+    (k : Unit → QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.permutation p) × E))
       B α) :
     challenged sch e sk (withSigningLogFrom log (QuantumComp₂.queryBind
-        (spec := SufCma.adversarySpec SigningRequest SigningResponse S) (.permutation p) E ℓ k)) =
-      QuantumComp₂.queryBind (spec := qrpmSpec S) p E ℓ fun r ↦
+        (spec := SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+          (.permutation p) E ℓ k)) =
+      QuantumComp₂.queryBind (spec := qrpmSpec PermutationState) p E ℓ fun r ↦
         challenged sch e sk (withSigningLogFrom log (k r)) :=
   rfl
 
@@ -239,12 +266,16 @@ theorem challenged_withSigningLogFrom_permutation
 request and its answer logged. -/
 theorem challenged_withSigningLogFrom_signing (log : SigningLog SigningRequest SigningResponse)
     (r : SigningRequest) (E : QReg)
-    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse S).In (.signing r) × E)
-    (k : SigningResponse → QComp (SufCma.adversarySpec SigningRequest SigningResponse S)
-      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out (.signing r) × E))
+    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse PermutationState).In (.signing r)
+      × E)
+    (k : SigningResponse → QComp
+      (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.signing r) × E))
       B α) :
     challenged sch e sk (withSigningLogFrom log (QuantumComp₂.queryBind
-        (spec := SufCma.adversarySpec SigningRequest SigningResponse S) (.signing r) E ℓ k)) =
+        (spec := SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+          (.signing r) E ℓ k)) =
       (signingAnswer sch e sk r E ℓ).bind fun b ↦
         challenged sch e sk (withSigningLogFrom (log ++ [⟨r, b⟩]) (k b)) := by
   refine (IFreeM.bind_assoc _ _ _).trans (congrArg (IFreeM.bind _) ?_)
@@ -256,9 +287,11 @@ theorem challenged_withSigningLogFrom_signing (log : SigningLog SigningRequest S
 signing request, so the transcript is unchanged. -/
 theorem challenged_withSigningLogFrom_round_bind
     (log : SigningLog SigningRequest SigningResponse) (p : PermutationPort) (E : QReg)
-    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse S).In (.permutation p) × E)
-    (y : QComp (SufCma.adversarySpec SigningRequest SigningResponse S)
-      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out (.permutation p) × E))
+    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.permutation p) × E)
+    (y : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.permutation p) × E))
       B α) :
     challenged sch e sk (withSigningLogFrom log ((round (fun _ ↦ p) E (singleIn p E ℓ)).bind
         fun _ ↦ (QComp.act (SubInstrument.relabel (singleOut p E))).bind fun _ ↦ y)) =
@@ -286,8 +319,9 @@ end relabel
 
 /-- One call of the oracle of `π` at the port `p`, with the rest `E` of the register carried
 along: the relabelling `|x, y⟩ ↦ |x, y + π_p x⟩` of the exposed register. -/
-theorem queryStep_permutationRuntime (π : Equiv.Perm S) (p : PermutationPort) (E : QReg)
-    (ℓ : A ≃ (qrpmSpec S).In p × E) :
+theorem queryStep_permutationRuntime (π : Equiv.Perm PermutationState)
+    (p : PermutationPort) (E : QReg)
+    (ℓ : A ≃ (qrpmSpec PermutationState).In p × E) :
     (permutationRuntime π).queryStep p E ℓ =
       (SubInstrument.relabel ((ℓ.trans ((oracleEquiv ⇑(portPermutation π p)).prodCongr
         (Equiv.refl E))).prodCongr (Equiv.refl Unit))).map fun _ ↦ () := by
@@ -295,7 +329,8 @@ theorem queryStep_permutationRuntime (π : Equiv.Perm S) (p : PermutationPort) (
   change ((SubInstrument.relabel (QuantumRuntime.queryEquivIn ℓ Unit)).bind fun _ ↦
     (((SubInstrument.relabel ((oracleEquiv ⇑(portPermutation π p)).prodCongr
       (Equiv.refl Unit))).map fun _ ↦ ()).frame E).bind fun r ↦
-        (SubInstrument.relabel (QuantumRuntime.queryEquivOut (S × S) Unit E)).bind fun _ ↦
+        (SubInstrument.relabel (QuantumRuntime.queryEquivOut (PermutationState
+          × PermutationState) Unit E)).bind fun _ ↦
           SubInstrument.pure r) = _
   simp only [SubInstrument.map_eq_bind_pure, SubInstrument.frame_bind, frame_relabel,
     SubInstrument.frame_pure, SubInstrument.bind_assoc, SubInstrument.pure_bind,
@@ -306,12 +341,13 @@ theorem queryStep_permutationRuntime (π : Equiv.Perm S) (p : PermutationPort) (
 /-- **The embedded adversary runs as the sequential one.** Against the oracle of every `π`, the
 challenger's run of the serialized embedding of a program, with its signing transcript kept, is
 the challenger's run of the program itself. -/
-theorem run₂_challenged_serialize_ofSequential (π : Equiv.Perm S)
-    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α)
+theorem run₂_challenged_serialize_ofSequential (π : Equiv.Perm PermutationState)
+    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α)
     (log : SigningLog SigningRequest SigningResponse) :
     (permutationRuntime π).run₂ .instruments (challenged sch e sk (withSigningLogFrom log
         (roundTrip x))) =
-      (permutationRuntime π).run₂ .instruments (challenged sch e sk (withSigningLogFrom log x)) := by
+      (permutationRuntime π).run₂ .instruments (challenged sch e sk
+        (withSigningLogFrom log x)) := by
   induction x using QuantumComp₂.inductionOn generalizing log with
   | pure _ _ => rfl
   | primBind _ _ o k ih =>
@@ -333,13 +369,14 @@ theorem run₂_challenged_serialize_ofSequential (π : Equiv.Perm S)
       exact bind_relabel_map_eq _ _ _ (fun _ ↦ rfl) _ _
 
 /-- The observed distribution of two programs with the same run against every permutation. -/
-theorem qrpmEvalDistMap_eq_of_run₂_eq [MeasurableSpace α] {x y : QComp (qrpmSpec S) A B α}
+theorem qrpmEvalDistMap_eq_of_run₂_eq [MeasurableSpace α] {x y : QComp
+    (qrpmSpec PermutationState) A B α}
     (ρ : SubState A)
-    (h : ∀ π : Equiv.Perm S, (permutationRuntime π).run₂ .instruments x =
+    (h : ∀ π : Equiv.Perm PermutationState, (permutationRuntime π).run₂ .instruments x =
       (permutationRuntime π).run₂ .instruments y) :
     qrpmEvalDistMap .instruments x ρ (fun _ p ↦ p.2.2) =
       qrpmEvalDistMap .instruments y ρ (fun _ p ↦ p.2.2) := by
-  have key (z : QComp (qrpmSpec S) A B α) (π : Equiv.Perm S) :
+  have key (z : QComp (qrpmSpec PermutationState) A B α) (π : Equiv.Perm PermutationState) :
       (permutationRuntime π).evalDistMap .instruments z ρ (fun p ↦ p.2.2) =
         ((permutationRuntime π).run₂ .instruments z).outcomeMeasure
           (ρ.prod (permutationRuntime π).init) :=
@@ -352,7 +389,7 @@ theorem qrpmEvalDistMap_eq_of_run₂_eq [MeasurableSpace α] {x y : QComp (qrpmS
 /-- **The winning probability of the embedded adversary** is that of the sequential adversary in
 the sequential game. -/
 theorem winProb_ofSequential [Fintype Seed]
-    (A : SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery S) :
+    (A : SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) :
     winProb sch e (ofSequential A) = SufCma.winProb sch e A := by
   unfold winProb SufCma.winProb
   refine Finset.sum_congr rfl fun seed _ ↦ ?_

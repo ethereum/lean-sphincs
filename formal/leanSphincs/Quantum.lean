@@ -41,7 +41,7 @@ theorem whose conclusion is `QuantumStronglyUnforgeableRpm P shape` with `P` one
 and `shape` explicit numbers; until it exists, the quantum claim of the specification is not
 formally established.
 
-* `Quantum/Model.lean`: the quantum oracle of a uniformly random permutation of `S`, with a forward
+* `Quantum/Model.lean`: the quantum oracle of a uniformly random permutation of `PermutationState`, with a forward
   and an inverse port, each `|x, y⟩ ↦ |x, y + π^{±1} x⟩`, and the observed distribution of a program
   against it (`qrpmEvalDistMap`).
 * `Quantum/SpongeState.lean`: the Keccak state as a group of bits, `SpongeState`, with the rate and

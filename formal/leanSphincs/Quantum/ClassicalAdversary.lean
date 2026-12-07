@@ -12,15 +12,15 @@ The sanity check of `quantum-security/qrpm-design.md`, §2 and §6: the quantum 
 `Quantum/Game.lean` is the classical statement's game (`Common.SufCma.forgeryGame`,
 `Model/SufCma.lean`) when the adversary asks every query classically.
 
-A classical adversary of the classical game, an `OracleComp` over coins, `π`, `π⁻¹` and the
-signing oracle, is a quantum adversary of `Quantum.SufCma.game` that asks every query by a
-basis-state call (`classicalAdversary`: coins by uniform coins, `π` and `π⁻¹` by basis calls of
-the ports `.permutation`, read back through `e`, a signing request by the call of its port). Its
-quantum game, with the challenger substituted, runs against each `π` as the classical game after
-the seed against the fixed permutation `e⁻¹ ∘ π ∘ e` (`classicalOn_game`), so by
-`Quantum/Classical.lean` it wins with the classical probability: `winProb_classicalAdversary`.
-Hence any bound on `Quantum.SufCma.winProb` for quantum adversaries within a budget bounds the
-classical adversaries within the same budget (`prEvent_forgeryGame_le_of_quantumStronglyUnforgeable`).
+A classical adversary of the classical game, an `OracleComp` over coins, `π`, `π⁻¹` and the signing
+oracle, is a quantum adversary of `Quantum.SufCma.game` that asks every query by a basis-state call
+(`classicalAdversary`: coins by uniform coins, `π` and `π⁻¹` by basis calls of the ports
+`.permutation`, read back through `e`, a signing request by the call of its port). Its quantum game,
+with the challenger substituted, runs against each `π` as the classical game after the seed against
+the fixed permutation `e⁻¹ ∘ π ∘ e` (`classicalOn_game`), so by `Quantum/Classical.lean` it wins
+with the classical probability: `winProb_classicalAdversary`. Hence any bound on
+`Quantum.SufCma.winProb` for quantum adversaries within a budget bounds the classical adversaries
+within the same budget (`prEvent_forgeryGame_le_of_quantumStronglyUnforgeable`).
 -/
 
 open IPFunctor OracleComp OracleSpec MeasureTheory Quantum
@@ -31,28 +31,34 @@ namespace leanSphincs.Quantum.SufCma
 open Common Common.SufCma
 open LeanVM.Semantics (KeccakState)
 
-variable {Seed PublicKey SecretKey SigningRequest SigningResponse Forgery : Type} {S : Type}
-  [Fintype S] [DecidableEq S] [AddCommGroup S]
+variable {Seed PublicKey SecretKey SigningRequest SigningResponse Forgery : Type}
+    {PermutationState : Type}
+  [Fintype PermutationState] [DecidableEq PermutationState] [AddCommGroup PermutationState]
   (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
-  (e : KeccakState ≃ S)
+  (e : KeccakState ≃ PermutationState)
 
-variable (SigningResponse S) in
+variable (SigningResponse PermutationState) in
 /-- The trivial register split as the signing port's register beside a trivial remainder. -/
 def signingSplit (r : SigningRequest) :
-    QReg.of Unit ≃ (adversarySpec SigningRequest SigningResponse S).In (.signing r) × QReg.of Unit :=
+    QReg.of Unit ≃ (adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.signing r) × QReg.of Unit :=
   (Equiv.prodPUnit Unit).symm
 
-variable (SigningResponse S) in
+variable (SigningResponse PermutationState) in
 /-- A classical signing request `r`: the call of the port `.signing r`, whose classical result
 is the signer's answer, then the relabelling back to the trivial register. -/
 noncomputable def signingCall (r : SigningRequest) :
-    QComp (adversarySpec SigningRequest SigningResponse S) (QReg.of Unit) (QReg.of Unit)
+    QComp (adversarySpec SigningRequest SigningResponse PermutationState)
+      (QReg.of Unit) (QReg.of Unit)
       SigningResponse :=
-  (QuantumComp₂.query (L := LocalSig.instruments) (spec := adversarySpec SigningRequest SigningResponse S)
-      (.signing r) (QReg.of Unit) (signingSplit SigningResponse S r)).bind fun b ↦
-    (QComp.act (A := QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.signing r) ×
+  (QuantumComp₂.query (L := LocalSig.instruments) (spec
+    := adversarySpec SigningRequest SigningResponse PermutationState)
+      (.signing r) (QReg.of Unit) (signingSplit SigningResponse PermutationState r)).bind fun b ↦
+    (QComp.act (A := QReg.of
+      ((adversarySpec SigningRequest SigningResponse PermutationState).Out (.signing r) ×
         QReg.of Unit))
-      (B := QReg.of Unit) (SubInstrument.relabel (signingSplit SigningResponse S r).symm)).bind
+      (B := QReg.of Unit) (SubInstrument.relabel
+        (signingSplit SigningResponse PermutationState r).symm)).bind
         fun _ ↦ QuantumComp₂.pure b
 
 variable (SigningRequest SigningResponse) in
@@ -61,22 +67,26 @@ uniform coins, `π` and `π⁻¹` by basis-state calls of `.permutation`, read b
 a signing request by the call of its port. -/
 noncomputable def adversaryImpl :
     QueryImpl (RandomPermutationOracles + (SigningRequest →ₒ SigningResponse))
-      (QComp (adversarySpec SigningRequest SigningResponse S) (QReg.of Unit) (QReg.of Unit))
-  | .inl (.inl n) => QComp.coinImpl (adversarySpec SigningRequest SigningResponse S) _ n
+      (QComp (adversarySpec SigningRequest SigningResponse PermutationState)
+        (QReg.of Unit) (QReg.of Unit))
+  | .inl (.inl n) => QComp.coinImpl
+    (adversarySpec SigningRequest SigningResponse PermutationState) _ n
   | .inl (.inr (.forward s)) =>
-      QComp.callBasis (spec := adversarySpec SigningRequest SigningResponse S)
-        (.permutation .forward) _ ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2
+      QComp.callBasis (spec := adversarySpec SigningRequest SigningResponse PermutationState)
+        (.permutation .forward) _ ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+          (o : PermutationState × PermutationState).2
   | .inl (.inr (.inverse s)) =>
-      QComp.callBasis (spec := adversarySpec SigningRequest SigningResponse S)
-        (.permutation .inverse) _ ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2
-  | .inr r => signingCall SigningResponse S r
+      QComp.callBasis (spec := adversarySpec SigningRequest SigningResponse PermutationState)
+        (.permutation .inverse) _ ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+          (o : PermutationState × PermutationState).2
+  | .inr r => signingCall SigningResponse PermutationState r
 
 /-- **The quantum adversary of a classical adversary**: the same algorithm, its queries asked by
 basis-state calls of the ports (`adversaryImpl`). -/
 noncomputable def classicalAdversary
     (adv : PublicKey →
       OracleComp (RandomPermutationOracles + (SigningRequest →ₒ SigningResponse)) Forgery) :
-    Adversary PublicKey SigningRequest SigningResponse Forgery S :=
+    Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState :=
   fun pk ↦ (adv pk).toQuantumAt (adversaryImpl SigningRequest SigningResponse e)
 
 /-- The challenger's basis-state calls are those of `Quantum/Classical.lean`. -/
@@ -91,7 +101,8 @@ variable (sk : SecretKey)
 /-- A coin, `π` or `π⁻¹` of the classical adversary becomes the challenger's basis-state call. -/
 theorem challenged_withSigningLogFrom_inl_bind {α : Type} (t : RandomPermutationOracles.Domain)
     (g : RandomPermutationOracles.Range t →
-      QComp (adversarySpec SigningRequest SigningResponse S) (QReg.of Unit) (QReg.of Unit) α)
+      QComp (adversarySpec SigningRequest SigningResponse PermutationState)
+        (QReg.of Unit) (QReg.of Unit) α)
     (log : SigningLog SigningRequest SigningResponse) :
     challenged sch e sk (withSigningLogFrom log
         ((adversaryImpl SigningRequest SigningResponse e (.inl t)).bind g)) =
@@ -102,25 +113,32 @@ theorem challenged_withSigningLogFrom_inl_bind {α : Type} (t : RandomPermutatio
 the trivial register, and is logged. -/
 theorem challenged_withSigningLogFrom_signingCall_bind {α : Type} (r : SigningRequest)
     (g : SigningResponse →
-      QComp (adversarySpec SigningRequest SigningResponse S) (QReg.of Unit) (QReg.of Unit) α)
+      QComp (adversarySpec SigningRequest SigningResponse PermutationState)
+        (QReg.of Unit) (QReg.of Unit) α)
     (log : SigningLog SigningRequest SigningResponse) :
-    challenged sch e sk (withSigningLogFrom log ((signingCall SigningResponse S r).bind g)) =
-      (signingAnswer sch e sk r (QReg.of Unit) (signingSplit SigningResponse S r)).bind fun u ↦
-        (QComp.act (A := QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.signing r)
+    challenged sch e sk (withSigningLogFrom log
+      ((signingCall SigningResponse PermutationState r).bind g)) =
+      (signingAnswer sch e sk r (QReg.of Unit)
+        (signingSplit SigningResponse PermutationState r)).bind fun u ↦
+        (QComp.act (A := QReg.of
+          ((adversarySpec SigningRequest SigningResponse PermutationState).Out (.signing r)
             × QReg.of Unit))
-          (B := QReg.of Unit) (SubInstrument.relabel (signingSplit SigningResponse S r).symm)).bind
+          (B := QReg.of Unit) (SubInstrument.relabel
+            (signingSplit SigningResponse PermutationState r).symm)).bind
             fun _ ↦ challenged sch e sk (withSigningLogFrom (log ++ [⟨r, u⟩]) (g u)) := by
   refine (IFreeM.bind_assoc _ _ _).trans (congrArg (IFreeM.bind _) ?_)
   funext u l
   obtain ⟨rfl, a⟩ := l
   rfl
 
-omit [AddCommGroup S] in
+omit [AddCommGroup PermutationState] in
 /-- The relabelling of the trivial register onto the signing port's register and back is the
 identity. -/
 theorem relabel_signingSplit_symm_comp (r : SigningRequest) (D : QReg) :
-    ((SubInstrument.relabel (signingSplit SigningResponse S r).symm).frame D).branch () ∘ₗ
-        ((SubInstrument.relabel (signingSplit SigningResponse S r)).frame D).branch () =
+    ((SubInstrument.relabel
+      (signingSplit SigningResponse PermutationState r).symm).frame D).branch () ∘ₗ
+        ((SubInstrument.relabel
+          (signingSplit SigningResponse PermutationState r)).frame D).branch () =
       LinearMap.id := by
   refine LinearMap.ext fun ρ ↦ ?_
   rw [LinearMap.comp_apply, SubInstrument.frame_relabel, SubInstrument.frame_relabel,
@@ -169,7 +187,8 @@ theorem adversaryRun_query_bind_inr (log : SigningLog SigningRequest SigningResp
 /-- **The challenged classical adversary runs classically.** Against the oracle of `π`, the
 classical adversary `oa` with the challenger substituted and its signing transcript kept after
 `log` runs as its classical run `adversaryRun` against the fixed permutation `e⁻¹ ∘ π ∘ e`. -/
-theorem classicalOn_challenged (π : Equiv.Perm S) (log : SigningLog SigningRequest SigningResponse)
+theorem classicalOn_challenged (π : Equiv.Perm PermutationState)
+    (log : SigningLog SigningRequest SigningResponse)
     {α : Type}
     (oa : OracleComp (RandomPermutationOracles + (SigningRequest →ₒ SigningResponse)) α) :
     ClassicalOn (permutationRuntime π)
@@ -188,24 +207,27 @@ theorem classicalOn_challenged (π : Equiv.Perm S) (log : SigningLog SigningRequ
         simulateQ_spec_query]
       exact (classicalOn_qrpmImpl e _ π t).bind_id fun u ↦ ih u log
     · rw [show adversaryImpl SigningRequest SigningResponse e (.inr r) =
-          signingCall SigningResponse S r from rfl,
+          signingCall SigningResponse PermutationState r from rfl,
         challenged_withSigningLogFrom_signingCall_bind, adversaryRun_query_bind_inr,
         simulateQ_bind, signingAnswer, QuantumComp₂.bind_assoc, permutationImpl_eq_qrpmImpl]
-      have h := (classicalOn_act (R := permutationRuntime π) (spec := qrpmSpec S)
+      have h := (classicalOn_act (R := permutationRuntime π) (spec := qrpmSpec PermutationState)
         (A := QReg.of Unit)
-        (B := QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.signing r) ×
+        (B := QReg.of ((adversarySpec SigningRequest SigningResponse PermutationState).Out
+          (.signing r) ×
           QReg.of Unit))
-        (SubInstrument.relabel (signingSplit SigningResponse S r))).bind fun _ ↦
+        (SubInstrument.relabel (signingSplit SigningResponse PermutationState r))).bind fun _ ↦
           (classicalOn_toQuantumAt_qrpmImpl e _ π (sch.sign sk r)).bind fun u ↦
-            (classicalOn_act (R := permutationRuntime π) (spec := qrpmSpec S)
-              (A := QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.signing r) ×
+            (classicalOn_act (R := permutationRuntime π) (spec := qrpmSpec PermutationState)
+              (A := QReg.of ((adversarySpec SigningRequest SigningResponse PermutationState).Out
+                (.signing r) ×
                 QReg.of Unit))
               (B := QReg.of Unit)
-              (SubInstrument.relabel (signingSplit SigningResponse S r).symm)).bind
+              (SubInstrument.relabel (signingSplit SigningResponse PermutationState r).symm)).bind
                 fun _ ↦ ih u (log ++ [⟨r, u⟩])
       refine h.congr (by simp only [pure_bind]) ?_
       rw [LinearMap.id_comp, LinearMap.comp_id]
-      exact relabel_signingSplit_symm_comp (SigningResponse := SigningResponse) (S := S) r _
+      exact relabel_signingSplit_symm_comp (SigningResponse := SigningResponse)
+        (PermutationState := PermutationState) r _
 
 /-! ## The quantum game of a classical adversary is the classical game -/
 
@@ -240,7 +262,7 @@ theorem forgeryGameAt_eq (seed : Seed) :
 
 /-- **The quantum game of a classical adversary runs classically**: against the oracle of `π`,
 as the classical game after the seed `seed` against the fixed permutation `e⁻¹ ∘ π ∘ e`. -/
-theorem classicalOn_game (π : Equiv.Perm S) (seed : Seed) :
+theorem classicalOn_game (π : Equiv.Perm PermutationState) (seed : Seed) :
     ClassicalOn (permutationRuntime π) (game sch e seed (classicalAdversary e adv))
       (simulateQ (fixedPermutationOracles (e.symm.permCongr π)) (forgeryGameAt sch adv seed))
       LinearMap.id := by
@@ -259,7 +281,7 @@ theorem classicalOn_game (π : Equiv.Perm S) (seed : Seed) :
 /-- The classical model's lazy oracles are those of `Quantum/Classical.lean` on the Keccak
 state. -/
 theorem lazyRandomPermutationOracles_eq :
-    lazyRandomPermutationOracles = lazyPermutationOracles (S := KeccakState) := by
+    lazyRandomPermutationOracles = lazyPermutationOracles (PermutationState := KeccakState) := by
   funext t
   rcases t with n | q <;> rfl
 
@@ -355,7 +377,8 @@ theorem isChargeBound_toQuantumAt_of_queryCostAtMost {ι : Type} {ospec : Oracle
     {α : Type} {oa : OracleComp ospec α} {cost : ι → ℕ} {n : ℕ}
     (h : QueryCostAtMost oa cost n)
     {q : QueryImpl ospec
-      (QComp (adversarySpec SigningRequest SigningResponse S) (QReg.of Unit) (QReg.of Unit))}
+      (QComp (adversarySpec SigningRequest SigningResponse PermutationState)
+        (QReg.of Unit) (QReg.of Unit))}
     {c : AdversaryPort SigningRequest → ℕ}
     (hq : ∀ t, IFreeM.IsChargeBound (q t) (cmdCharge c) (cost t)) :
     IFreeM.IsChargeBound (oa.toQuantumAt q) (cmdCharge c) n := by

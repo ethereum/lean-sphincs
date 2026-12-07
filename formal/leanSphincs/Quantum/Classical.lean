@@ -15,16 +15,16 @@ between the quantum model of `Quantum/Model.lean`, which draws the whole permuta
 before the program runs, and the classical model of `Model/RandomPermutation.lean`, which draws
 `π` lazily, one edge per fresh query. Two facts:
 
-* **Lazy sampling is uniform sampling.** For a finite `S`, an algorithm over coins, `π` and `π⁻¹`
-  (`unifSpec + permutationOracleSpec S`) run against the lazily sampled permutation
-  (`lazyPermutationOracles`, which at `S = KeccakState` is the model's
-  `lazyRandomPermutationOracles`) from no edge has the output distribution of the uniform
-  mixture, over all `|S|!` permutations `π`, of the algorithm with `π` and `π⁻¹` fixed
+* **Lazy sampling is uniform sampling.** For a finite `PermutationState`, an algorithm over coins,
+  `π` and `π⁻¹` (`unifSpec + permutationOracleSpec PermutationState`) run against the lazily sampled
+  permutation (`lazyPermutationOracles`, which at `PermutationState = KeccakState` is the model's
+  `lazyRandomPermutationOracles`) from no edge has the output distribution of the uniform mixture,
+  over all `|PermutationState|!` permutations `π`, of the algorithm with `π` and `π⁻¹` fixed
   (`fixedPermutationOracles π`): `evalDist_lazy_eq`. The induction is on the algorithm, from any
   edge list `E` that is a partial bijection: the lazy run from `E` is the average over the
-  `(|S| - |E|)!` permutations extending `E` (`factorial_mul_prEvent_lazy`), because a fresh forward
-  answer, uniform outside the current range, splits the extensions of `E` into fibers of equal
-  size (`card_permExtensions`), and likewise for an inverse answer.
+  `(|PermutationState| - |E|)!` permutations extending `E` (`factorial_mul_prEvent_lazy`), because a
+  fresh forward answer, uniform outside the current range, splits the extensions of `E` into fibers
+  of equal size (`card_permExtensions`), and likewise for an inverse answer.
 * **Classical calls of the quantum oracle are classical queries.** `ClassicalOn R x pa Φ` says
   that the quantum program `x` runs against the runtime `R` as the classical sampler `pa`: its
   branch at each value `a` is the probability that `pa` returns `a` times one fixed map `Φ`. It is
@@ -49,30 +49,31 @@ namespace leanSphincs.Quantum
 
 section LazyEager
 
-variable {S : Type} [Fintype S] [DecidableEq S]
+variable {PermutationState : Type} [Fintype PermutationState] [DecidableEq PermutationState]
 
 /-- A log of edges is a partial bijection: its inputs are distinct and its outputs are
 distinct. The lazily sampled permutation keeps its log a partial bijection. -/
-def IsPartialPerm (E : PermutationEdges S) : Prop :=
+def IsPartialPerm (E : PermutationEdges PermutationState) : Prop :=
   (E.map Prod.fst).Nodup ∧ (E.map Prod.snd).Nodup
 
-omit [Fintype S] [DecidableEq S] in
+omit [Fintype PermutationState] [DecidableEq PermutationState] in
 /-- The empty log is a partial bijection. -/
-theorem isPartialPerm_nil : IsPartialPerm ([] : PermutationEdges S) :=
+theorem isPartialPerm_nil : IsPartialPerm ([] : PermutationEdges PermutationState) :=
   ⟨List.nodup_nil, List.nodup_nil⟩
 
-omit [Fintype S] [DecidableEq S] in
+omit [Fintype PermutationState] [DecidableEq PermutationState] in
 /-- Adding an edge with a fresh input and a fresh output keeps a partial bijection. -/
-theorem isPartialPerm_cons {E : PermutationEdges S} (hE : IsPartialPerm E) {x y : S}
+theorem isPartialPerm_cons {E : PermutationEdges PermutationState}
+    (hE : IsPartialPerm E) {x y : PermutationState}
     (hx : x ∉ E.map Prod.fst) (hy : y ∉ E.map Prod.snd) : IsPartialPerm ((x, y) :: E) :=
   ⟨List.nodup_cons.mpr ⟨hx, hE.1⟩, List.nodup_cons.mpr ⟨hy, hE.2⟩⟩
 
-/-- A partial bijection extends to a permutation of `S`. -/
-theorem exists_perm_extends {E : PermutationEdges S} (hE : IsPartialPerm E) :
-    ∃ π : Equiv.Perm S, ∀ e ∈ E, π e.1 = e.2 := by
+/-- A partial bijection extends to a permutation of `PermutationState`. -/
+theorem exists_perm_extends {E : PermutationEdges PermutationState} (hE : IsPartialPerm E) :
+    ∃ π : Equiv.Perm PermutationState, ∀ e ∈ E, π e.1 = e.2 := by
   classical
-  let f : {e // e ∈ E} → S := fun e ↦ e.1.1
-  let g : {e // e ∈ E} → S := fun e ↦ e.1.2
+  let f : {e // e ∈ E} → PermutationState := fun e ↦ e.1.1
+  let g : {e // e ∈ E} → PermutationState := fun e ↦ e.1.2
   have hf : Function.Injective f := fun e e' h ↦
     Subtype.ext (List.inj_on_of_nodup_map hE.1 e.2 e'.2 h)
   have hg : Function.Injective g := fun e e' h ↦
@@ -80,25 +81,29 @@ theorem exists_perm_extends {E : PermutationEdges S} (hE : IsPartialPerm E) :
   obtain ⟨π, hπ⟩ := Equiv.Perm.exists_extending_pair f g hf hg
   exact ⟨π, fun e he ↦ hπ ⟨e, he⟩⟩
 
-/-- The permutations of `S` that extend the edge list `E`. -/
-def permExtensions (E : PermutationEdges S) : Finset (Equiv.Perm S) :=
+/-- The permutations of `PermutationState` that extend the edge list `E`. -/
+def permExtensions (E : PermutationEdges PermutationState) : Finset (Equiv.Perm PermutationState) :=
   Finset.univ.filter fun π ↦ ∀ e ∈ E, π e.1 = e.2
 
-theorem mem_permExtensions {E : PermutationEdges S} {π : Equiv.Perm S} :
+theorem mem_permExtensions {E : PermutationEdges PermutationState}
+    {π : Equiv.Perm PermutationState} :
     π ∈ permExtensions E ↔ ∀ e ∈ E, π e.1 = e.2 := by
   simp [permExtensions]
 
-theorem mem_permExtensions_cons {E : PermutationEdges S} {e : S × S} {π : Equiv.Perm S} :
+theorem mem_permExtensions_cons {E : PermutationEdges PermutationState} {e : PermutationState
+    × PermutationState} {π : Equiv.Perm PermutationState} :
     π ∈ permExtensions (e :: E) ↔ π e.1 = e.2 ∧ π ∈ permExtensions E := by
   simp [mem_permExtensions]
 
 /-- Splitting the extensions of `E` by the value `pick π` of a fresh point: the sum over the
 extensions is the sum, over the unused values `z`, of the sum over the extensions of `E` with the
 edge `mk z` added. -/
-theorem sum_permExtensions_fiber {β : Type*} [AddCommMonoid β] {E : PermutationEdges S}
-    (l : List S) (pick : Equiv.Perm S → S) (mk : S → S × S)
+theorem sum_permExtensions_fiber {β : Type*} [AddCommMonoid β]
+    {E : PermutationEdges PermutationState}
+    (l : List PermutationState) (pick : Equiv.Perm PermutationState → PermutationState)
+      (mk : PermutationState → PermutationState × PermutationState)
     (hpick : ∀ π ∈ permExtensions E, pick π ∉ l)
-    (hmk : ∀ z π, π (mk z).1 = (mk z).2 ↔ pick π = z) (f : Equiv.Perm S → β) :
+    (hmk : ∀ z π, π (mk z).1 = (mk z).2 ↔ pick π = z) (f : Equiv.Perm PermutationState → β) :
     ∑ π ∈ permExtensions E, f π =
       ∑ z ∈ Finset.univ.filter (· ∉ l), ∑ π ∈ permExtensions (mk z :: E), f π := by
   rw [← Finset.sum_fiberwise_of_maps_to (g := pick) (t := Finset.univ.filter (· ∉ l))
@@ -109,8 +114,8 @@ theorem sum_permExtensions_fiber {β : Type*} [AddCommMonoid β] {E : Permutatio
   tauto
 
 /-- An extension of `E` sends an input outside `E` to an output outside `E`. -/
-theorem apply_notMem_snd {E : PermutationEdges S} {π : Equiv.Perm S}
-    (hπ : π ∈ permExtensions E) {x : S} (hx : x ∉ E.map Prod.fst) :
+theorem apply_notMem_snd {E : PermutationEdges PermutationState} {π : Equiv.Perm PermutationState}
+    (hπ : π ∈ permExtensions E) {x : PermutationState} (hx : x ∉ E.map Prod.fst) :
     π x ∉ E.map Prod.snd := by
   simp only [List.mem_map] at hx ⊢
   rintro ⟨e, he, hex⟩
@@ -118,41 +123,45 @@ theorem apply_notMem_snd {E : PermutationEdges S} {π : Equiv.Perm S}
   rw [mem_permExtensions.mp hπ e he, hex]
 
 /-- An extension of `E` sends an output outside `E` back to an input outside `E`. -/
-theorem symm_apply_notMem_fst {E : PermutationEdges S} {π : Equiv.Perm S}
-    (hπ : π ∈ permExtensions E) {y : S} (hy : y ∉ E.map Prod.snd) :
+theorem symm_apply_notMem_fst {E : PermutationEdges PermutationState}
+    {π : Equiv.Perm PermutationState}
+    (hπ : π ∈ permExtensions E) {y : PermutationState} (hy : y ∉ E.map Prod.snd) :
     π.symm y ∉ E.map Prod.fst := by
   simp only [List.mem_map] at hy ⊢
   rintro ⟨e, he, hey⟩
   refine hy ⟨e, he, ?_⟩
   rw [← mem_permExtensions.mp hπ e he, hey, Equiv.apply_symm_apply]
 
-theorem card_filter_notMem {l : List S} (hl : l.Nodup) :
-    (Finset.univ.filter (· ∉ l)).card = Fintype.card S - l.length := by
+theorem card_filter_notMem {l : List PermutationState} (hl : l.Nodup) :
+    (Finset.univ.filter (· ∉ l)).card = Fintype.card PermutationState - l.length := by
   have h : Finset.univ.filter (· ∉ l) = l.toFinsetᶜ := by
     ext
     simp
   rw [h, Finset.card_compl, List.toFinset_card_of_nodup hl]
 
-omit [DecidableEq S] in
-theorem length_lt_card {l : List S} (hl : l.Nodup) {x : S} (hx : x ∉ l) :
-    l.length < Fintype.card S := by
+omit [DecidableEq PermutationState] in
+theorem length_lt_card {l : List PermutationState} (hl : l.Nodup)
+    {x : PermutationState} (hx : x ∉ l) :
+    l.length < Fintype.card PermutationState := by
   have := (List.nodup_cons.mpr ⟨hx, hl⟩).length_le_card
   simpa using this
 
-theorem exists_notMem_of_length_lt {l : List S} (h : l.length < Fintype.card S) :
+theorem exists_notMem_of_length_lt {l : List PermutationState}
+    (h : l.length < Fintype.card PermutationState) :
     ∃ x, x ∉ l := by
   by_contra hne
   push Not at hne
-  have h1 : (Finset.univ : Finset S).card ≤ l.toFinset.card :=
+  have h1 : (Finset.univ : Finset PermutationState).card ≤ l.toFinset.card :=
     Finset.card_le_card fun x _ ↦ List.mem_toFinset.mpr (hne x)
   have h2 := List.toFinset_card_le l
   rw [Finset.card_univ] at h1
   omega
 
-/-- **The number of permutations extending a partial bijection** `E` is `(|S| - |E|)!`. -/
-theorem card_permExtensions {E : PermutationEdges S} (hE : IsPartialPerm E) :
-    (permExtensions E).card = (Fintype.card S - E.length).factorial := by
-  induction h : Fintype.card S - E.length generalizing E with
+/-- **The number of permutations extending a partial bijection** `E` is `(|PermutationState| -
+|E|)!`. -/
+theorem card_permExtensions {E : PermutationEdges PermutationState} (hE : IsPartialPerm E) :
+    (permExtensions E).card = (Fintype.card PermutationState - E.length).factorial := by
+  induction h : Fintype.card PermutationState - E.length generalizing E with
   | zero =>
     have hall : ∀ x, x ∈ E.map Prod.fst := by
       by_contra hne
@@ -182,29 +191,32 @@ theorem card_permExtensions {E : PermutationEdges S} (hE : IsPartialPerm E) :
     rw [Finset.sum_congr rfl hfib, Finset.sum_const, card_filter_notMem hE.2, smul_eq_mul,
       List.length_map, h, Nat.factorial_succ]
 
-theorem apply_eq_of_mem_permExtensions {E : PermutationEdges S} {π : Equiv.Perm S}
-    (hπ : π ∈ permExtensions E) {x y : S} (h : (x, y) ∈ E) : π x = y :=
+theorem apply_eq_of_mem_permExtensions {E : PermutationEdges PermutationState}
+    {π : Equiv.Perm PermutationState}
+    (hπ : π ∈ permExtensions E) {x y : PermutationState} (h : (x, y) ∈ E) : π x = y :=
   mem_permExtensions.mp hπ _ h
 
-theorem apply_eq_of_mem_permExtensions_cons {E : PermutationEdges S} {π : Equiv.Perm S}
-    {x y : S} (hπ : π ∈ permExtensions ((x, y) :: E)) : π x = y :=
+theorem apply_eq_of_mem_permExtensions_cons {E : PermutationEdges PermutationState}
+    {π : Equiv.Perm PermutationState}
+    {x y : PermutationState} (hπ : π ∈ permExtensions ((x, y) :: E)) : π x = y :=
   (mem_permExtensions_cons.mp hπ).1
 
-omit [Fintype S] [DecidableEq S] in
+omit [Fintype PermutationState] [DecidableEq PermutationState] in
 theorem factorial_succ_mul_inv (m : ℕ) :
     ((m + 1).factorial : ℝ≥0∞) * ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ = m.factorial := by
   rw [Nat.factorial_succ, Nat.cast_mul, mul_comm, ← mul_assoc,
     ENNReal.inv_mul_cancel (by simp) (ENNReal.natCast_ne_top _), one_mul]
 
-variable [SampleableType S]
+variable [SampleableType PermutationState]
 
 /-- A uniform draw outside a duplicate-free list `l` that misses some point hits each point
-outside `l` with probability `1 / (|S| - |l|)`, and a point of `l` never. -/
-theorem prEvent_uniformAvoiding_eq {l : List S} (hl : l.Nodup) (h : ∃ y, y ∉ l) (y : S) :
+outside `l` with probability `1 / (|PermutationState| - |l|)`, and a point of `l` never. -/
+theorem prEvent_uniformAvoiding_eq {l : List PermutationState} (hl : l.Nodup) (h : ∃ y,
+    y ∉ l) (y : PermutationState) :
     Pr{let z ← uniformAvoiding l}[z = y] =
-      if y ∈ l then 0 else ((Fintype.card S - l.length : ℕ) : ℝ≥0∞)⁻¹ := by
+      if y ∈ l then 0 else ((Fintype.card PermutationState - l.length : ℕ) : ℝ≥0∞)⁻¹ := by
   refine (prEvent_uniformAvoiding h (· = y)).trans ?_
-  have hc : (Finset.univ.filter fun z ↦ z ∉ l).card = Fintype.card S - l.length :=
+  have hc : (Finset.univ.filter fun z ↦ z ∉ l).card = Fintype.card PermutationState - l.length :=
     card_filter_notMem hl
   rw [hc]
   split_ifs with hy
@@ -224,18 +236,20 @@ theorem prEvent_uniformAvoiding_eq {l : List S} (hl : l.Nodup) (h : ∃ y, y ∉
         exact ⟨hy, rfl⟩
     rw [this, Finset.card_singleton, Nat.cast_one, one_div]
 
-/-- The classical model's oracles over any finite `S`: coins forwarded, `π` and `π⁻¹` the lazily
-sampled permutation. At `S = KeccakState` it is the model's `lazyRandomPermutationOracles`. -/
+/-- The classical model's oracles over any finite `PermutationState`: coins forwarded, `π` and `π⁻¹`
+the lazily sampled permutation. At `PermutationState = KeccakState` it is the model's
+`lazyRandomPermutationOracles`. -/
 noncomputable def lazyPermutationOracles :
-    QueryImpl (unifSpec + permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp)
+    QueryImpl (unifSpec + permutationOracleSpec PermutationState) (StateT
+      (PermutationEdges PermutationState) ProbComp)
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr q => lazyRandomPermutation q
 
-omit [SampleableType S] in
+omit [SampleableType PermutationState] in
 /-- The classical model's oracles answered by a fixed permutation `π`: coins forwarded, `π`
 itself and `π⁻¹`. -/
-noncomputable def fixedPermutationOracles (π : Equiv.Perm S) :
-    QueryImpl (unifSpec + permutationOracleSpec S) ProbComp
+noncomputable def fixedPermutationOracles (π : Equiv.Perm PermutationState) :
+    QueryImpl (unifSpec + permutationOracleSpec PermutationState) ProbComp
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr (.forward x) => pure (π x)
   | .inr (.inverse y) => pure (π.symm y)
@@ -243,16 +257,18 @@ noncomputable def fixedPermutationOracles (π : Equiv.Perm S) :
 /-- A computation over the coins alone, run against the lazy oracles, leaves the edges as they
 are. -/
 theorem run_simulateQ_lazyPermutationOracles_liftM {α : Type} (p : ProbComp α)
-    (E : PermutationEdges S) :
+    (E : PermutationEdges PermutationState) :
     (simulateQ lazyPermutationOracles
-      (liftM p : OracleComp (unifSpec + permutationOracleSpec S) α)).run E = (·, E) <$> p := by
+      (liftM p : OracleComp
+        (unifSpec + permutationOracleSpec PermutationState) α)).run E = (·, E) <$> p := by
   rw [← liftComp_eq_liftM]
   induction p using OracleComp.inductionOn generalizing E with
   | pure a => simp
   | query_bind n k ih =>
     have hq : simulateQ lazyPermutationOracles (liftComp (liftM (unifSpec.query n) : ProbComp _)
-        (unifSpec + permutationOracleSpec S)) =
-          (liftM (unifSpec.query n) : StateT (PermutationEdges S) ProbComp (Fin (n + 1))) := by
+        (unifSpec + permutationOracleSpec PermutationState)) =
+          (liftM (unifSpec.query n) : StateT
+            (PermutationEdges PermutationState) ProbComp (Fin (n + 1))) := by
       rw [liftComp_liftM_query, OracleComp.liftM_eq_liftM_liftM, OracleQuery.liftM_add_left_query,
         simulateQ_spec_query]
       rfl
@@ -260,13 +276,15 @@ theorem run_simulateQ_lazyPermutationOracles_liftM {α : Type} (p : ProbComp α)
     simp only [ih]
     rfl
 
-/-- **Lazy sampling from a partial bijection is uniform extension.** Run from an edge list `E`
-that is a partial bijection, the lazily sampled permutation gives every output the average, over
-the `(|S| - |E|)!` permutations extending `E`, of its probability against that permutation. -/
+/-- **Lazy sampling from a partial bijection is uniform extension.** Run from an edge list `E` that
+is a partial bijection, the lazily sampled permutation gives every output the average, over the
+`(|PermutationState| - |E|)!` permutations extending `E`, of its probability against that
+permutation. -/
 theorem factorial_mul_prEvent_lazy {α : Type}
-    (oa : OracleComp (unifSpec + permutationOracleSpec S) α) {E : PermutationEdges S}
+    (oa : OracleComp (unifSpec + permutationOracleSpec PermutationState) α)
+      {E : PermutationEdges PermutationState}
     (hE : IsPartialPerm E) (a : α) :
-    ((Fintype.card S - E.length).factorial : ℝ≥0∞) *
+    ((Fintype.card PermutationState - E.length).factorial : ℝ≥0∞) *
         Pr{let z ← (simulateQ lazyPermutationOracles oa).run' E}[z = a] =
       ∑ π ∈ permExtensions E, Pr{let z ← simulateQ (fixedPermutationOracles π) oa}[z = a] := by
   classical
@@ -276,24 +294,25 @@ theorem factorial_mul_prEvent_lazy {α : Type}
       card_permExtensions hE, nsmul_eq_mul]
   | query_bind t k ih =>
     have hlazy : (simulateQ lazyPermutationOracles
-        (liftM ((unifSpec + permutationOracleSpec S).query t) >>= k)).run' E =
+        (liftM ((unifSpec + permutationOracleSpec PermutationState).query t) >>= k)).run' E =
           (lazyPermutationOracles t).run E >>= fun p ↦
             (simulateQ lazyPermutationOracles (k p.1)).run' p.2 := by
       simp [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
-    have heager (π : Equiv.Perm S) :
+    have heager (π : Equiv.Perm PermutationState) :
         simulateQ (fixedPermutationOracles π)
-          (liftM ((unifSpec + permutationOracleSpec S).query t) >>= k) =
+          (liftM ((unifSpec + permutationOracleSpec PermutationState).query t) >>= k) =
           fixedPermutationOracles π t >>= fun u ↦ simulateQ (fixedPermutationOracles π) (k u) := by
       simp [simulateQ_bind]
     change _ * Pr{let z ← (simulateQ lazyPermutationOracles
-        (liftM ((unifSpec + permutationOracleSpec S).query t) >>= k)).run' E}[z = a] =
+        (liftM ((unifSpec + permutationOracleSpec PermutationState).query t) >>= k)).run' E}[z
+          = a] =
       ∑ π ∈ permExtensions E, Pr{let z ← (simulateQ (fixedPermutationOracles π)
-        (liftM ((unifSpec + permutationOracleSpec S).query t) >>= k))}[z = a]
+        (liftM ((unifSpec + permutationOracleSpec PermutationState).query t) >>= k))}[z = a]
     simp only [hlazy, heager]
     rcases t with n | (x | y)
-    · have hrun : (lazyPermutationOracles (S := S) (.inl n)).run E =
+    · have hrun : (lazyPermutationOracles (PermutationState := PermutationState) (.inl n)).run E =
           ((liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) >>= fun u ↦ pure (u, E)) := rfl
-      have he (π : Equiv.Perm S) : fixedPermutationOracles π (.inl n) =
+      have he (π : Equiv.Perm PermutationState) : fixedPermutationOracles π (.inl n) =
           (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) := rfl
       simp only [hrun, he, bind_assoc, pure_bind, prEvent_bind_eq_sum_fintype]
       rw [Finset.mul_sum, Finset.sum_comm]
@@ -302,7 +321,8 @@ theorem factorial_mul_prEvent_lazy {α : Type}
       rfl
     · cases hx : forwardLookup E x with
       | some y =>
-        have hrun : (lazyPermutationOracles (S := S) (.inr (.forward x))).run E = pure (y, E) := by
+        have hrun : (lazyPermutationOracles (PermutationState := PermutationState) (.inr
+          (.forward x))).run E = pure (y, E) := by
           simp [lazyPermutationOracles, lazyRandomPermutation, hx]
         simp only [hrun, fixedPermutationOracles, pure_bind]
         rw [ih y hE]
@@ -310,11 +330,13 @@ theorem factorial_mul_prEvent_lazy {α : Type}
         rw [apply_eq_of_mem_permExtensions hπ (mem_of_fwdLookup_eq_some hx)]
       | none =>
         have hx' : x ∉ E.map Prod.fst := fwdLookup_eq_none_iff.mp hx
-        have hlt : E.length < Fintype.card S := by simpa using length_lt_card hE.1 hx'
-        obtain ⟨m, hm⟩ : ∃ m, Fintype.card S - E.length = m + 1 :=
-          ⟨Fintype.card S - E.length - 1, by omega⟩
+        have hlt : E.length < Fintype.card PermutationState := by
+          simpa using length_lt_card hE.1 hx'
+        obtain ⟨m, hm⟩ : ∃ m, Fintype.card PermutationState - E.length = m + 1 :=
+          ⟨Fintype.card PermutationState - E.length - 1, by omega⟩
         have hfree : ∃ y, y ∉ E.map Prod.snd := exists_notMem_of_length_lt (by simpa using hlt)
-        have hrun : (lazyPermutationOracles (S := S) (.inr (.forward x))).run E =
+        have hrun : (lazyPermutationOracles (PermutationState := PermutationState)
+          (.inr (.forward x))).run E =
             (fun y ↦ (y, (x, y) :: E)) <$> uniformAvoiding (E.map Prod.snd) := by
           simp [lazyPermutationOracles, lazyRandomPermutation, hx]
         simp only [hrun, fixedPermutationOracles, pure_bind, bind_map_left]
@@ -324,7 +346,7 @@ theorem factorial_mul_prEvent_lazy {α : Type}
           ← Finset.sum_filter_of_ne (s := Finset.univ) (p := (· ∉ E.map Prod.snd))]
         · refine Finset.sum_congr rfl fun y hy ↦ ?_
           have hy' := (Finset.mem_filter.mp hy).2
-          have hm' : Fintype.card S - ((x, y) :: E).length = m := by
+          have hm' : Fintype.card PermutationState - ((x, y) :: E).length = m := by
             simp only [List.length_cons]
             omega
           rw [prEvent_uniformAvoiding_eq hE.2 hfree, ite_eq_right hy', List.length_map, hm,
@@ -337,7 +359,8 @@ theorem factorial_mul_prEvent_lazy {α : Type}
           rw [prEvent_uniformAvoiding_eq hE.2 hfree, ite_eq_left hy, zero_mul, mul_zero]
     · cases hy : inverseLookup E y with
       | some x =>
-        have hrun : (lazyPermutationOracles (S := S) (.inr (.inverse y))).run E = pure (x, E) := by
+        have hrun : (lazyPermutationOracles (PermutationState := PermutationState) (.inr
+          (.inverse y))).run E = pure (x, E) := by
           simp [lazyPermutationOracles, lazyRandomPermutation, hy]
         simp only [hrun, fixedPermutationOracles, pure_bind]
         rw [ih x hE]
@@ -346,11 +369,13 @@ theorem factorial_mul_prEvent_lazy {α : Type}
           (apply_eq_of_mem_permExtensions hπ (mem_of_invLookup_eq_some hy)).symm]
       | none =>
         have hy' : y ∉ E.map Prod.snd := invLookup_eq_none_iff.mp hy
-        have hlt : E.length < Fintype.card S := by simpa using length_lt_card hE.2 hy'
-        obtain ⟨m, hm⟩ : ∃ m, Fintype.card S - E.length = m + 1 :=
-          ⟨Fintype.card S - E.length - 1, by omega⟩
+        have hlt : E.length < Fintype.card PermutationState := by
+          simpa using length_lt_card hE.2 hy'
+        obtain ⟨m, hm⟩ : ∃ m, Fintype.card PermutationState - E.length = m + 1 :=
+          ⟨Fintype.card PermutationState - E.length - 1, by omega⟩
         have hfree : ∃ x, x ∉ E.map Prod.fst := exists_notMem_of_length_lt (by simpa using hlt)
-        have hrun : (lazyPermutationOracles (S := S) (.inr (.inverse y))).run E =
+        have hrun : (lazyPermutationOracles (PermutationState := PermutationState)
+          (.inr (.inverse y))).run E =
             (fun x ↦ (x, (x, y) :: E)) <$> uniformAvoiding (E.map Prod.fst) := by
           simp [lazyPermutationOracles, lazyRandomPermutation, hy]
         simp only [hrun, fixedPermutationOracles, pure_bind, bind_map_left]
@@ -360,7 +385,7 @@ theorem factorial_mul_prEvent_lazy {α : Type}
           ← Finset.sum_filter_of_ne (s := Finset.univ) (p := (· ∉ E.map Prod.fst))]
         · refine Finset.sum_congr rfl fun x hx ↦ ?_
           have hx' := (Finset.mem_filter.mp hx).2
-          have hm' : Fintype.card S - ((x, y) :: E).length = m := by
+          have hm' : Fintype.card PermutationState - ((x, y) :: E).length = m := by
             simp only [List.length_cons]
             omega
           rw [prEvent_uniformAvoiding_eq hE.1 hfree, ite_eq_right hx', List.length_map, hm,
@@ -372,16 +397,18 @@ theorem factorial_mul_prEvent_lazy {α : Type}
           refine hne ?_
           rw [prEvent_uniformAvoiding_eq hE.1 hfree, ite_eq_left hx, zero_mul, mul_zero]
 
-/-- **Lazy sampling is uniform sampling.** The lazily sampled permutation, run from no edge,
-gives every output the average, over all `|S|!` permutations `π`, of its probability when `π`
-and `π⁻¹` are answered by that fixed permutation. -/
-theorem prEvent_lazy_eq {α : Type} (oa : OracleComp (unifSpec + permutationOracleSpec S) α)
+/-- **Lazy sampling is uniform sampling.** The lazily sampled permutation, run from no edge, gives
+every output the average, over all `|PermutationState|!` permutations `π`, of its probability when
+`π` and `π⁻¹` are answered by that fixed permutation. -/
+theorem prEvent_lazy_eq {α : Type} (oa : OracleComp
+    (unifSpec + permutationOracleSpec PermutationState) α)
     (a : α) :
     Pr{let z ← (simulateQ lazyPermutationOracles oa).run' []}[z = a] =
-      ((Fintype.card S).factorial : ℝ≥0∞)⁻¹ *
-        ∑ π : Equiv.Perm S, Pr{let z ← simulateQ (fixedPermutationOracles π) oa}[z = a] := by
+      ((Fintype.card PermutationState).factorial : ℝ≥0∞)⁻¹ *
+        ∑ π : Equiv.Perm PermutationState,
+          Pr{let z ← simulateQ (fixedPermutationOracles π) oa}[z = a] := by
   have h := factorial_mul_prEvent_lazy oa isPartialPerm_nil a
-  have hext : permExtensions ([] : PermutationEdges S) = Finset.univ := by
+  have hext : permExtensions ([] : PermutationEdges PermutationState) = Finset.univ := by
     ext
     simp [permExtensions]
   rw [hext, List.length_nil, Nat.sub_zero] at h
@@ -391,10 +418,10 @@ theorem prEvent_lazy_eq {α : Type} (oa : OracleComp (unifSpec + permutationOrac
 /-- **Lazy sampling is uniform sampling**, as output measures: the run of the lazily sampled
 permutation from no edge is the uniform mixture of the runs against fixed permutations. -/
 theorem evalDist_lazy_eq {α : Type} [MeasurableSpace α]
-    (oa : OracleComp (unifSpec + permutationOracleSpec S) α) :
+    (oa : OracleComp (unifSpec + permutationOracleSpec PermutationState) α) :
     𝒟[(simulateQ lazyPermutationOracles oa).run' []] =
-      ((Fintype.card S).factorial : ℝ≥0∞)⁻¹ •
-        ∑ π : Equiv.Perm S, 𝒟[simulateQ (fixedPermutationOracles π) oa] := by
+      ((Fintype.card PermutationState).factorial : ℝ≥0∞)⁻¹ •
+        ∑ π : Equiv.Perm PermutationState, 𝒟[simulateQ (fixedPermutationOracles π) oa] := by
   classical
   ext s hs
   have hP (m : ProbComp α) :
@@ -529,19 +556,20 @@ end Runtime
 
 section Permutation
 
-variable {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]
+variable {PermutationState : Type} [Fintype PermutationState] [DecidableEq PermutationState]
+    [AddCommGroup PermutationState]
 
 /-- The oracle of `π` as an emulated oracle of VCVio: the oracle unitary of each port, beside
 the trivial private register. -/
-noncomputable def permutationEmulated (π : Equiv.Perm S) :
-    EmulatedOracle PermutationPort fun _ ↦ QReg.of (S × S) where
+noncomputable def permutationEmulated (π : Equiv.Perm PermutationState) :
+    EmulatedOracle PermutationPort fun _ ↦ QReg.of (PermutationState × PermutationState) where
   S := QReg.of Unit
   init := SubState.basis ()
   U p := oracleUnitary ⇑(portPermutation π p) ⊗ₖ (1 : Matrix Unit Unit ℂ)
   unitary _ := Matrix.kronecker_mem_unitary (oracleUnitary_mem_unitaryGroup _) (one_mem _)
 
 /-- The runtime of the oracle of `π` is the runtime of its emulated oracle. -/
-theorem permutationRuntime_eq_toRuntime (π : Equiv.Perm S) :
+theorem permutationRuntime_eq_toRuntime (π : Equiv.Perm PermutationState) :
     permutationRuntime π = (permutationEmulated π).toRuntime := by
   refine congrArg (QuantumRuntime.mk _ _) (funext fun p ↦ DSubInstrument.ext <| funext fun r ↦ ?_)
   cases p <;>
@@ -550,14 +578,16 @@ theorem permutationRuntime_eq_toRuntime (π : Equiv.Perm S) :
 
 /-- **A basis-state call of the oracle of `π`**: from the basis input `a`, the call of port `p`
 reads `(a.1, a.2 + π_p a.1)` with certainty and leaves the held register untouched. -/
-theorem branch_run₂_callBasis_permutationRuntime (π : Equiv.Perm S) (p : PermutationPort)
-    (B : QReg) (a : S × S) {β : Type} [DecidableEq β] (read : S × S → Unit → β) (c : β) :
+theorem branch_run₂_callBasis_permutationRuntime
+    (π : Equiv.Perm PermutationState) (p : PermutationPort)
+    (B : QReg) (a : PermutationState × PermutationState) {β : Type} [DecidableEq β]
+      (read : PermutationState × PermutationState → Unit → β) (c : β) :
     ((permutationRuntime π).run₂ .instruments
-        (QComp.callBasis (spec := qrpmSpec S) p B a read)).branch c =
+        (QComp.callBasis (spec := qrpmSpec PermutationState) p B a read)).branch c =
       if read (a.1, a.2 + portPermutation π p a.1) () = c then LinearMap.id else 0 := by
   rw [permutationRuntime_eq_toRuntime]
   refine ((permutationEmulated π).branch_run₂_callBasis p B a read c).trans ?_
-  have hblock (o : S × S) : (permutationEmulated π).block p o a =
+  have hblock (o : PermutationState × PermutationState) : (permutationEmulated π).block p o a =
       if o = (a.1, a.2 + portPermutation π p a.1) then 1 else 0 := by
     ext d d'
     obtain ⟨⟩ := d
@@ -572,24 +602,31 @@ theorem branch_run₂_callBasis_permutationRuntime (π : Equiv.Perm S) (p : Perm
     simp [ho, MatrixMap.conj_zero]
   · simp
 
-variable {T : Type} [DecidableEq T]
+variable {ClassicalState : Type} [DecidableEq ClassicalState]
 
 /-- **The classical model's oracles by basis-state calls of the quantum oracle** beside a held
-register `B`, through an equivalence `e : T ≃ S`: a coin by a uniform coin, `π t` by a basis call
-of the forward port at `(e t, 0)` read back through `e`, and `π⁻¹ t` likewise at the inverse
-port. At `T = KeccakState` it is the challenger's `SufCma.permutationImpl`. -/
-noncomputable def qrpmImpl (e : T ≃ S) (B : QReg) :
-    QueryImpl (unifSpec + permutationOracleSpec T) (QComp (qrpmSpec S) B B)
-  | .inl n => QComp.coinImpl (qrpmSpec S) B n
-  | .inr (.forward s) => QComp.callBasis (spec := qrpmSpec S) PermutationPort.forward B
-      ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2
-  | .inr (.inverse s) => QComp.callBasis (spec := qrpmSpec S) PermutationPort.inverse B
-      ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2
+register `B`, through an equivalence `e : ClassicalState ≃ PermutationState`: a coin by a uniform
+coin, `π t` by a basis call of the forward port at `(e t, 0)` read back through `e`, and `π⁻¹ t`
+likewise at the inverse port. At `ClassicalState = KeccakState` it is the challenger's
+`SufCma.permutationImpl`. -/
+noncomputable def qrpmImpl (e : ClassicalState ≃ PermutationState) (B : QReg) :
+    QueryImpl (unifSpec + permutationOracleSpec ClassicalState) (QComp
+      (qrpmSpec PermutationState) B B)
+  | .inl n => QComp.coinImpl (qrpmSpec PermutationState) B n
+  | .inr (.forward s) => QComp.callBasis (spec
+    := qrpmSpec PermutationState) PermutationPort.forward B
+      ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+        (o : PermutationState × PermutationState).2
+  | .inr (.inverse s) => QComp.callBasis (spec
+    := qrpmSpec PermutationState) PermutationPort.inverse B
+      ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+        (o : PermutationState × PermutationState).2
 
 /-- Against the oracle of `π`, each basis-state call branches as the fixed permutation
 `e⁻¹ ∘ π ∘ e` answers the query. -/
-theorem classicalOn_qrpmImpl (e : T ≃ S) (B : QReg) (π : Equiv.Perm S)
-    (t : (unifSpec + permutationOracleSpec T).Domain) :
+theorem classicalOn_qrpmImpl (e : ClassicalState ≃ PermutationState) (B : QReg)
+    (π : Equiv.Perm PermutationState)
+    (t : (unifSpec + permutationOracleSpec ClassicalState).Domain) :
     ClassicalOn (permutationRuntime π) (qrpmImpl e B t)
       (fixedPermutationOracles (e.symm.permCongr π) t) LinearMap.id := by
   classical
@@ -603,14 +640,16 @@ theorem classicalOn_qrpmImpl (e : T ≃ S) (B : QReg) (π : Equiv.Perm S)
     rw [hp, ENNReal.toReal_inv, ENNReal.toReal_natCast, Complex.ofReal_inv,
       Complex.ofReal_natCast]
     change ((permutationRuntime π).run₂ .instruments
-      (QComp.coinImpl (qrpmSpec S) B n)).branch y = _
+      (QComp.coinImpl (qrpmSpec PermutationState) B n)).branch y = _
     rw [QComp.coinImpl, QuantumRuntime.run₂_act, SubInstrument.bind_pure,
       DSubInstrument.branch_frame_apply]
     refine LinearMap.ext fun ρ ↦ ?_
     ext x x'
     simp [SubInstrument.branch_uniform_apply]
-  · change ((permutationRuntime π).run₂ .instruments (QComp.callBasis (spec := qrpmSpec S)
-      PermutationPort.forward B ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2)).branch y = _
+  · change ((permutationRuntime π).run₂ .instruments (QComp.callBasis (spec
+    := qrpmSpec PermutationState)
+      PermutationPort.forward B ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+        (o : PermutationState × PermutationState).2)).branch y = _
     rw [branch_run₂_callBasis_permutationRuntime]
     simp only [fixedPermutationOracles, prEvent_pure, portPermutation, zero_add,
       Equiv.permCongr_apply, Equiv.symm_symm]
@@ -618,16 +657,19 @@ theorem classicalOn_qrpmImpl (e : T ≃ S) (B : QReg) (π : Equiv.Perm S)
   · have hinv : (e.symm.permCongr π).symm s = e.symm (π.symm (e s)) := by
       rw [Equiv.symm_apply_eq]
       simp
-    change ((permutationRuntime π).run₂ .instruments (QComp.callBasis (spec := qrpmSpec S)
-      PermutationPort.inverse B ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2)).branch y = _
+    change ((permutationRuntime π).run₂ .instruments (QComp.callBasis (spec
+      := qrpmSpec PermutationState)
+      PermutationPort.inverse B ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+        (o : PermutationState × PermutationState).2)).branch y = _
     rw [branch_run₂_callBasis_permutationRuntime]
     simp only [fixedPermutationOracles, prEvent_pure, portPermutation, zero_add, hinv]
     split_ifs <;> simp
 
 /-- Against the oracle of `π`, a classical algorithm run by basis-state calls runs as the
 algorithm against the fixed permutation `e⁻¹ ∘ π ∘ e`. -/
-theorem classicalOn_toQuantumAt_qrpmImpl (e : T ≃ S) (B : QReg) (π : Equiv.Perm S) {α : Type}
-    (oa : OracleComp (unifSpec + permutationOracleSpec T) α) :
+theorem classicalOn_toQuantumAt_qrpmImpl (e : ClassicalState ≃ PermutationState) (B : QReg)
+    (π : Equiv.Perm PermutationState) {α : Type}
+    (oa : OracleComp (unifSpec + permutationOracleSpec ClassicalState) α) :
     ClassicalOn (permutationRuntime π) (oa.toQuantumAt (qrpmImpl e B))
       (simulateQ (fixedPermutationOracles (e.symm.permCongr π)) oa) LinearMap.id :=
   classicalOn_toQuantumAt (classicalOn_qrpmImpl e B π) oa
@@ -635,17 +677,18 @@ theorem classicalOn_toQuantumAt_qrpmImpl (e : T ≃ S) (B : QReg) (π : Equiv.Pe
 /-- **A program that runs classically against every permutation, in the QRPM.** If against the
 oracle of every `π` the program `x` runs as `oa` against the fixed permutation `e⁻¹ ∘ π ∘ e`, its
 observed distribution in the QRPM, from the held substate `ρ`, is the output measure of `oa`
-against the lazily sampled permutation of `T`, scaled by the trace of `ρ`. -/
-theorem qrpmEvalDistMap_of_classicalOn [Fintype T] [SampleableType T] (e : T ≃ S) {B : QReg}
-    {α β : Type} [MeasurableSpace β] {x : QComp (qrpmSpec S) B B α}
-    {oa : OracleComp (unifSpec + permutationOracleSpec T) α}
+against the lazily sampled permutation of `ClassicalState`, scaled by the trace of `ρ`. -/
+theorem qrpmEvalDistMap_of_classicalOn [Fintype ClassicalState] [SampleableType ClassicalState]
+    (e : ClassicalState ≃ PermutationState) {B : QReg}
+    {α β : Type} [MeasurableSpace β] {x : QComp (qrpmSpec PermutationState) B B α}
+    {oa : OracleComp (unifSpec + permutationOracleSpec ClassicalState) α}
     (hx : ∀ π, ClassicalOn (permutationRuntime π) x
       (simulateQ (fixedPermutationOracles (e.symm.permCongr π)) oa) LinearMap.id)
     (ρ : SubState B) (g : α → β) :
     qrpmEvalDistMap .instruments x ρ (fun _ p ↦ g p.2.2) =
       ENNReal.ofReal ρ.matrix.trace.re •
         𝒟[g <$> (simulateQ lazyPermutationOracles oa).run' []] := by
-  have hπ (π : Equiv.Perm S) :
+  have hπ (π : Equiv.Perm PermutationState) :
       (permutationRuntime π).evalDistMap .instruments x ρ (fun p ↦ g p.2.2) =
         ENNReal.ofReal ρ.matrix.trace.re •
           𝒟[g <$> simulateQ (fixedPermutationOracles (e.symm.permCongr π)) oa] := by
@@ -665,11 +708,12 @@ theorem qrpmEvalDistMap_of_classicalOn [Fintype T] [SampleableType T] (e : T ≃
 
 /-- **A program on the trivial register that runs classically against every permutation**
 returns each value in the QRPM, from the trivial state, with the probability that `oa` returns
-it against the lazily sampled permutation of `T`. -/
-theorem qrpmEvalDistMap_of_classicalOn_singleton [Fintype T] [SampleableType T] (e : T ≃ S)
+it against the lazily sampled permutation of `ClassicalState`. -/
+theorem qrpmEvalDistMap_of_classicalOn_singleton [Fintype ClassicalState]
+    [SampleableType ClassicalState] (e : ClassicalState ≃ PermutationState)
     {α : Type} [MeasurableSpace α] [MeasurableSingletonClass α]
-    {x : QComp (qrpmSpec S) (QReg.of Unit) (QReg.of Unit) α}
-    {oa : OracleComp (unifSpec + permutationOracleSpec T) α}
+    {x : QComp (qrpmSpec PermutationState) (QReg.of Unit) (QReg.of Unit) α}
+    {oa : OracleComp (unifSpec + permutationOracleSpec ClassicalState) α}
     (hx : ∀ π, ClassicalOn (permutationRuntime π) x
       (simulateQ (fixedPermutationOracles (e.symm.permCongr π)) oa) LinearMap.id) (a : α) :
     qrpmEvalDistMap .instruments x (SubState.basis ()) (fun _ p ↦ p.2.2) {a} =
@@ -681,12 +725,15 @@ theorem qrpmEvalDistMap_of_classicalOn_singleton [Fintype T] [SampleableType T] 
   exact congrArg (· {a}) h
 
 /-- **The QRPM on classical programs is the classical random-permutation model.** A classical
-algorithm over coins, `π` and `π⁻¹` on `T`, run in the QRPM on `S ≃ T` by basis-state calls
-beside a held register in the substate `ρ`, has as observed distribution the output measure of
-the algorithm against the lazily sampled permutation of `T`, scaled by the trace of `ρ`. -/
-theorem qrpmEvalDistMap_toQuantumAt_qrpmImpl [Fintype T] [SampleableType T] (e : T ≃ S)
+algorithm over coins, `π` and `π⁻¹` on `ClassicalState`, run in the QRPM on `PermutationState ≃
+ClassicalState` by basis-state calls beside a held register in the substate `ρ`, has as observed
+distribution the output measure of the algorithm against the lazily sampled permutation of
+`ClassicalState`, scaled by the trace of `ρ`. -/
+theorem qrpmEvalDistMap_toQuantumAt_qrpmImpl [Fintype ClassicalState]
+    [SampleableType ClassicalState] (e : ClassicalState ≃ PermutationState)
     (B : QReg) {α β : Type} [MeasurableSpace β]
-    (oa : OracleComp (unifSpec + permutationOracleSpec T) α) (ρ : SubState B) (g : α → β) :
+    (oa : OracleComp (unifSpec + permutationOracleSpec ClassicalState) α)
+      (ρ : SubState B) (g : α → β) :
     qrpmEvalDistMap .instruments (oa.toQuantumAt (qrpmImpl e B)) ρ (fun _ p ↦ g p.2.2) =
       ENNReal.ofReal ρ.matrix.trace.re •
         𝒟[g <$> (simulateQ lazyPermutationOracles oa).run' []] :=

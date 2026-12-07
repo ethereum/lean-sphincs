@@ -29,10 +29,10 @@ permutation query of these algorithms being a basis-state call of the same oracl
 calls on superpositions (`permutationImpl`). It keeps the signing transcript, the requests and
 their answers in order (`withSigningLog`), as the classical game logs them.
 
-**The state type.** The classical algorithms query the permutation on `KeccakState`; the
-quantum oracle acts on a finite additive group `S` (the sponge state of
-`Quantum/SpongeState.lean`), through an equivalence `e : KeccakState ≃ S`. The permutation the
-classical algorithms see is `e⁻¹ ∘ π ∘ e` for the oracle's `π`.
+**The state type.** The classical algorithms query the permutation on `KeccakState`; the quantum
+oracle acts on a finite additive group `PermutationState` (the sponge state of
+`Quantum/SpongeState.lean`), through an equivalence `e : KeccakState ≃ PermutationState`. The
+permutation the classical algorithms see is `e⁻¹ ∘ π ∘ e` for the oracle's `π`.
 
 * `game sch e seed A`: key generation from the seed, the adversary with every signing request
   answered by the signer (`challenge`), then the verification of the forgery and the winning
@@ -79,20 +79,21 @@ inductive AdversaryPort (SigningRequest : Type) where
   /-- The signing request `r`, a classical message. -/
   | signing (r : SigningRequest)
 
-variable (PublicKey SigningRequest SigningResponse Forgery : Type) (S : Type) [Fintype S]
-  [DecidableEq S]
+variable (PublicKey SigningRequest SigningResponse Forgery : Type) (PermutationState : Type)
+    [Fintype PermutationState]
+  [DecidableEq PermutationState]
 
-/-- **The adversary's signature**: a permutation port acts on the register `S × S` (the query
-input, then the response register) and reports nothing; a signing port acts on no register and
-reports the signer's answer. -/
+/-- **The adversary's signature**: a permutation port acts on the register `PermutationState ×
+PermutationState` (the query input, then the response register) and reports nothing; a signing port
+acts on no register and reports the signer's answer. -/
 @[reducible]
 def adversarySpec : QuantumOracleSpec.{0, 0} where
   Port := AdversaryPort SigningRequest
   In
-    | .permutation _ => QReg.of (S × S)
+    | .permutation _ => QReg.of (PermutationState × PermutationState)
     | .signing _ => QReg.of Unit
   Out
-    | .permutation _ => QReg.of (S × S)
+    | .permutation _ => QReg.of (PermutationState × PermutationState)
     | .signing _ => QReg.of Unit
   Result
     | .permutation _ => Unit
@@ -102,10 +103,11 @@ def adversarySpec : QuantumOracleSpec.{0, 0} where
 starts and ends on the trivial register, keeps its own registers across calls, and returns a
 claimed forgery. -/
 abbrev Adversary :=
-  PublicKey → QComp (adversarySpec SigningRequest SigningResponse S) (QReg.of Unit) (QReg.of Unit)
+  PublicKey → QComp (adversarySpec SigningRequest SigningResponse PermutationState)
+    (QReg.of Unit) (QReg.of Unit)
     Forgery
 
-variable {PublicKey SigningRequest SigningResponse Forgery S}
+variable {PublicKey SigningRequest SigningResponse Forgery PermutationState}
 
 /-- A permutation call costs one, a signing request nothing: the charge that counts `queries`. -/
 def permutationCharge : AdversaryPort SigningRequest → ℕ
@@ -121,7 +123,7 @@ def signingCharge : AdversaryPort SigningRequest → ℕ
 /-- A charge on ports as a charge on the commands of a program: a call of port `p` costs `c p`, a
 local operation nothing. -/
 def cmdCharge {L : LocalSig.{u, v}} (c : AdversaryPort SigningRequest → ℕ) (A : QReg) :
-    QuantumComp.Cmd L (adversarySpec SigningRequest SigningResponse S) A → ℕ
+    QuantumComp.Cmd L (adversarySpec SigningRequest SigningResponse PermutationState) A → ℕ
   | .prim _ => 0
   | .query p _ _ => c p
 
@@ -129,13 +131,15 @@ variable {L : LocalSig.{u, v}} {X : QReg → Type w} {A : QReg}
 
 /-- **The adversary makes at most `queries` permutation calls** on every path of its program,
 whatever the answers. -/
-def CallsAtMost (x : QuantumComp L (adversarySpec SigningRequest SigningResponse S) X A)
+def CallsAtMost (x : QuantumComp L
+    (adversarySpec SigningRequest SigningResponse PermutationState) X A)
     (queries : ℕ) : Prop :=
   IFreeM.IsChargeBound x (cmdCharge permutationCharge) queries
 
 /-- **The adversary makes at most `num_signatures` signing requests** on every path of its
 program. -/
-def SigningRequestsAtMost (x : QuantumComp L (adversarySpec SigningRequest SigningResponse S) X A)
+def SigningRequestsAtMost (x : QuantumComp L
+    (adversarySpec SigningRequest SigningResponse PermutationState) X A)
     (num_signatures : ℕ) : Prop :=
   IFreeM.IsChargeBound x (cmdCharge signingCharge) num_signatures
 
@@ -149,7 +153,8 @@ abbrev SigningLog := QueryLog (SigningRequest →ₒ SigningResponse)
 /-- The transcript after a command answered `b`: a signing request appends itself and its
 answer, any other command leaves the transcript as it is. -/
 def logAfter {L : LocalSig.{u, v}} {A : QReg} :
-    (c : QuantumComp.Cmd L (adversarySpec SigningRequest SigningResponse S) A) → c.Resp →
+    (c : QuantumComp.Cmd L
+      (adversarySpec SigningRequest SigningResponse PermutationState) A) → c.Resp →
       SigningLog SigningRequest SigningResponse → SigningLog SigningRequest SigningResponse
   | .query (.signing r) _ _, b, log => log ++ [⟨r, b.down⟩]
   | _, _, log => log
@@ -159,9 +164,11 @@ transcript threaded along each path and handed to the leaf map `leaf` at the end
 def logSignings {L : LocalSig.{u, v}} {X : QReg → Type w} {Y : QReg → Type w₁}
     (leaf : ∀ u, X u → SigningLog SigningRequest SigningResponse → Y u) :
     {A : QReg} →
-      IFreeM (QuantumComp.toIPFunctor L (adversarySpec SigningRequest SigningResponse S)) X A →
+      IFreeM (QuantumComp.toIPFunctor L
+        (adversarySpec SigningRequest SigningResponse PermutationState)) X A →
         SigningLog SigningRequest SigningResponse →
-          IFreeM (QuantumComp.toIPFunctor L (adversarySpec SigningRequest SigningResponse S)) Y A
+          IFreeM (QuantumComp.toIPFunctor L
+            (adversarySpec SigningRequest SigningResponse PermutationState)) Y A
   | _, .pure x, log => .pure (leaf _ x log)
   | _, .liftBind c next, log => .liftBind c fun b ↦ logSignings leaf (next b) (logAfter c b log)
 
@@ -169,28 +176,31 @@ def logSignings {L : LocalSig.{u, v}} {X : QReg → Type w} {Y : QReg → Type w
 returns `log` followed by the signing requests and their answers, in order. -/
 def withSigningLogFrom {L : LocalSig.{u, v}} {A B : QReg} {α : Type w}
     (log : SigningLog SigningRequest SigningResponse)
-    (x : QuantumComp₂ L (adversarySpec SigningRequest SigningResponse S) A B α) :
-    QuantumComp₂ L (adversarySpec SigningRequest SigningResponse S) A B
+    (x : QuantumComp₂ L (adversarySpec SigningRequest SigningResponse PermutationState) A B α) :
+    QuantumComp₂ L (adversarySpec SigningRequest SigningResponse PermutationState) A B
       (α × SigningLog SigningRequest SigningResponse) :=
   logSignings (fun _ l log ↦ ⟨l.1, (l.2, log)⟩) x log
 
 /-- **The program with its signing transcript**: the same commands; the leaf also returns the
 signing requests and their answers, in order. -/
 def withSigningLog {L : LocalSig.{u, v}} {A B : QReg} {α : Type w}
-    (x : QuantumComp₂ L (adversarySpec SigningRequest SigningResponse S) A B α) :
-    QuantumComp₂ L (adversarySpec SigningRequest SigningResponse S) A B
+    (x : QuantumComp₂ L (adversarySpec SigningRequest SigningResponse PermutationState) A B α) :
+    QuantumComp₂ L (adversarySpec SigningRequest SigningResponse PermutationState) A B
       (α × SigningLog SigningRequest SigningResponse) :=
   withSigningLogFrom [] x
 
 /-- Keeping the transcript keeps every roll bound: the commands are the same. -/
 theorem isRollBound_logSignings {L : LocalSig.{u, v}} {X : QReg → Type w} {Y : QReg → Type w₁}
     {β : Type*}
-    {canRoll : (A : QReg) → QuantumComp.Cmd L (adversarySpec SigningRequest SigningResponse S) A →
+    {canRoll : (A : QReg) → QuantumComp.Cmd L
+      (adversarySpec SigningRequest SigningResponse PermutationState) A →
       β → Prop}
-    {cost : (A : QReg) → QuantumComp.Cmd L (adversarySpec SigningRequest SigningResponse S) A →
+    {cost : (A : QReg) → QuantumComp.Cmd L
+      (adversarySpec SigningRequest SigningResponse PermutationState) A →
       β → β}
     (leaf : ∀ u, X u → SigningLog SigningRequest SigningResponse → Y u) {A : QReg}
-    (x : IFreeM (QuantumComp.toIPFunctor L (adversarySpec SigningRequest SigningResponse S)) X A)
+    (x : IFreeM (QuantumComp.toIPFunctor L
+      (adversarySpec SigningRequest SigningResponse PermutationState)) X A)
     (log : SigningLog SigningRequest SigningResponse)
     {b : β} (hx : IFreeM.IsRollBound x b canRoll cost) :
     IFreeM.IsRollBound (logSignings leaf x log) b canRoll cost := by
@@ -200,13 +210,13 @@ theorem isRollBound_logSignings {L : LocalSig.{u, v}} {X : QReg → Type w} {Y :
 
 /-- Keeping the signing transcript keeps losslessness. -/
 theorem lossless_withSigningLog {A B : QReg} {α : Type}
-    {x : QComp (adversarySpec SigningRequest SigningResponse S) A B α}
+    {x : QComp (adversarySpec SigningRequest SigningResponse PermutationState) A B α}
     (hx : x.Lossless .instruments) : (withSigningLog x).Lossless .instruments :=
   isRollBound_logSignings _ x [] hx
 
 /-- Keeping the signing transcript keeps every charge bound. -/
 theorem isChargeBound_withSigningLog {A B : QReg} {α : Type}
-    {x : QComp (adversarySpec SigningRequest SigningResponse S) A B α}
+    {x : QComp (adversarySpec SigningRequest SigningResponse PermutationState) A B α}
     {c : AdversaryPort SigningRequest → ℕ} {n : ℕ} (hx : IFreeM.IsChargeBound x (cmdCharge c) n) :
     IFreeM.IsChargeBound (withSigningLog x) (cmdCharge c) n :=
   isRollBound_logSignings _ x [] hx
@@ -214,8 +224,9 @@ theorem isChargeBound_withSigningLog {A B : QReg} {α : Type}
 /-! ## The challenger -/
 
 variable {Seed SecretKey : Type}
-  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery) [AddCommGroup S]
-  (e : KeccakState ≃ S)
+  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
+    [AddCommGroup PermutationState]
+  (e : KeccakState ≃ PermutationState)
 
 /-- **The classical model's oracles, by basis-state calls of the quantum oracle**, beside the
 held register `B`: a coin by a uniform coin, `π s` by a basis call of the forward port at
@@ -223,21 +234,27 @@ held register `B`: a coin by a uniform coin, `π s` by a basis call of the forwa
 inverse port. The basis call prepares the port's register, calls, measures it and discards it
 (`QComp.callBasis`). -/
 noncomputable def permutationImpl (B : QReg) :
-    QueryImpl RandomPermutationOracles (QComp (qrpmSpec S) B B)
-  | .inl n => QComp.coinImpl (qrpmSpec S) B n
-  | .inr (.forward s) => QComp.callBasis (spec := qrpmSpec S) PermutationPort.forward B
-      ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2
-  | .inr (.inverse s) => QComp.callBasis (spec := qrpmSpec S) PermutationPort.inverse B
-      ((e s, 0) : S × S) fun o _ ↦ e.symm (o : S × S).2
+    QueryImpl RandomPermutationOracles (QComp (qrpmSpec PermutationState) B B)
+  | .inl n => QComp.coinImpl (qrpmSpec PermutationState) B n
+  | .inr (.forward s) => QComp.callBasis (spec
+    := qrpmSpec PermutationState) PermutationPort.forward B
+      ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+        (o : PermutationState × PermutationState).2
+  | .inr (.inverse s) => QComp.callBasis (spec
+    := qrpmSpec PermutationState) PermutationPort.inverse B
+      ((e s, 0) : PermutationState × PermutationState) fun o _ ↦ e.symm
+        (o : PermutationState × PermutationState).2
 
 /-- The answer to the signing request `r` with the adversary's register `A ≃ Unit × E` held:
 relabel the register, then run the scheme's signer by basis calls (`permutationImpl`). -/
 noncomputable def signingAnswer (sk : SecretKey) (r : SigningRequest) (E : QReg) {A : QReg}
-    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse S).In (.signing r) × E) :
-    QComp (qrpmSpec S) A
-      (QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.signing r) × E))
+    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse PermutationState).In (.signing r) × E) :
+    QComp (qrpmSpec PermutationState) A
+      (QReg.of ((adversarySpec SigningRequest SigningResponse PermutationState).Out (.signing r)
+        × E))
       SigningResponse :=
-  (QComp.act (B := QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.signing r) × E))
+  (QComp.act (B := QReg.of
+    ((adversarySpec SigningRequest SigningResponse PermutationState).Out (.signing r) × E))
     (SubInstrument.relabel ℓ)).bind fun _ ↦ (sch.sign sk r).toQuantumAt (permutationImpl e _)
 
 /-- **The challenger**, as a substitution of the adversary's commands: a local operation stays, a
@@ -246,11 +263,12 @@ by the signer (`signingAnswer`). -/
 noncomputable def challenge (sk : SecretKey) :
     CommandSubstitution
       (QuantumComp.toIPFunctor LocalSig.instruments.{0}
-        (adversarySpec SigningRequest SigningResponse S))
-      (QuantumComp.toIPFunctor LocalSig.instruments.{0} (qrpmSpec S))
+        (adversarySpec SigningRequest SigningResponse PermutationState))
+      (QuantumComp.toIPFunctor LocalSig.instruments.{0} (qrpmSpec PermutationState))
   | _, .prim o => QuantumComp.primBind o fun b ↦ QuantumComp.pure ⟨ULift.up b, rfl⟩
   | _, .query (.permutation p) E ℓ =>
-      QuantumComp.queryBind (spec := qrpmSpec S) p E ℓ fun r ↦ QuantumComp.pure ⟨ULift.up r, rfl⟩
+      QuantumComp.queryBind (spec := qrpmSpec PermutationState) p E ℓ fun r
+        ↦ QuantumComp.pure ⟨ULift.up r, rfl⟩
   | _, .query (.signing r) E ℓ =>
       QuantumComp.bind (signingAnswer sch e sk r E ℓ) fun _ l ↦
         QuantumComp.pure ⟨ULift.up l.2, l.1.symm⟩
@@ -258,8 +276,8 @@ noncomputable def challenge (sk : SecretKey) :
 /-- The adversary's program with the challenger substituted: a program over the quantum oracle
 alone. -/
 noncomputable def challenged (sk : SecretKey) {A B : QReg} {α : Type}
-    (x : QComp (adversarySpec SigningRequest SigningResponse S) A B α) :
-    QComp (qrpmSpec S) A B α :=
+    (x : QComp (adversarySpec SigningRequest SigningResponse PermutationState) A B α) :
+    QComp (qrpmSpec PermutationState) A B α :=
   IFreeM.substitute (challenge sch e sk) x
 
 /-- **The quantum SUF-CMA game** at the seed `seed`, the classical `forgeryGame` of `sch` with a
@@ -267,8 +285,8 @@ quantum adversary: key generation, the adversary against the challenger with its
 transcript kept, the verification of its forgery, and the scheme's winning condition on the
 transcript and the forgery. -/
 noncomputable def game (seed : Seed)
-    (A : Adversary PublicKey SigningRequest SigningResponse Forgery S) :
-    QComp (qrpmSpec S) (QReg.of Unit) (QReg.of Unit) Bool :=
+    (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) :
+    QComp (qrpmSpec PermutationState) (QReg.of Unit) (QReg.of Unit) Bool :=
   ((sch.generateKeys seed).toQuantumAt (permutationImpl e _)).bind fun keys ↦
     (challenged sch e keys.2 (withSigningLog (A keys.1))).bind fun run ↦
       ((sch.verify keys.1 run.1).toQuantumAt (permutationImpl e _)).bind fun verified ↦
@@ -277,7 +295,7 @@ noncomputable def game (seed : Seed)
 /-- **The winning probability**: the game's probability of returning `true` in the QRPM, from
 the trivial register, averaged over the scheme's seed law. -/
 noncomputable def winProb [Fintype Seed]
-    (A : Adversary PublicKey SigningRequest SigningResponse Forgery S) : ℝ≥0∞ :=
+    (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) : ℝ≥0∞ :=
   ∑ seed : Seed, Pr{let s ← sch.sampleSeed}[s = seed] *
     qrpmEvalDistMap .instruments (game sch e seed A) (SubState.basis ()) (fun _ p ↦ p.2.2) {true}
 
@@ -286,7 +304,7 @@ most `queries` calls of `π` and `π⁻¹` and at most `num_signatures` signing 
 wins with probability at most `bound queries`. The signer's, key generation's and verification's
 calls are not charged to the adversary. -/
 def QuantumStronglyUnforgeable [Fintype Seed] (num_signatures : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
-  ∀ queries (A : Adversary PublicKey SigningRequest SigningResponse Forgery S),
+  ∀ queries (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState),
     (∀ pk, CallsAtMost (A pk) queries) →
     (∀ pk, SigningRequestsAtMost (A pk) num_signatures) →
       winProb sch e A ≤ bound queries
@@ -295,7 +313,7 @@ def QuantumStronglyUnforgeable [Fintype Seed] (num_signatures : ℕ) (bound : �
 game's winning probability. -/
 theorem winProb_eq_uniform [Fintype Seed] {c : ℝ≥0∞}
     (hseed : ∀ seed, Pr{let s ← sch.sampleSeed}[s = seed] = c)
-    (A : Adversary PublicKey SigningRequest SigningResponse Forgery S) :
+    (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) :
     winProb sch e A = c * ∑ seed : Seed,
       qrpmEvalDistMap .instruments (game sch e seed A) (SubState.basis ()) (fun _ p ↦ p.2.2)
         {true} := by
@@ -313,16 +331,17 @@ theorem lossless_permutationImpl (B : QReg) (t : RandomPermutationOracles.Domain
 
 /-- The signer's answer is lossless. -/
 theorem lossless_signingAnswer (sk : SecretKey) (r : SigningRequest) (E : QReg) {A : QReg}
-    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse S).In (.signing r) × E) :
+    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse PermutationState).In (.signing r) × E) :
     (signingAnswer sch e sk r E ℓ).Lossless .instruments :=
   QuantumComp₂.lossless_bind (QComp.lossless_act (SubInstrument.lossless_relabel _)) fun _ ↦
     lossless_toQuantumAt (lossless_permutationImpl e _) _
 
 /-- The challenger keeps losslessness. -/
 theorem lossless_substitute_challenge (sk : SecretKey) {X : QReg → Type} {A : QReg}
-    (x : QuantumComp LocalSig.instruments.{0} (adversarySpec SigningRequest SigningResponse S) X A)
+    (x : QuantumComp LocalSig.instruments.{0}
+      (adversarySpec SigningRequest SigningResponse PermutationState) X A)
     (hx : x.Lossless .instruments) :
-    QuantumComp.Lossless (spec := qrpmSpec S) LocalSig.Interp.instruments
+    QuantumComp.Lossless (spec := qrpmSpec PermutationState) LocalSig.Interp.instruments
       (IFreeM.substitute (challenge sch e sk) x) := by
   induction x using IFreeM.inductionOn with
   | pure _ _ => trivial
@@ -338,7 +357,7 @@ theorem lossless_substitute_challenge (sk : SecretKey) {X : QReg → Type} {A : 
 
 /-- **The game of a lossless adversary is lossless.** -/
 theorem lossless_game (seed : Seed)
-    {A : Adversary PublicKey SigningRequest SigningResponse Forgery S}
+    {A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState}
     (hA : ∀ pk, (A pk).Lossless .instruments) : (game sch e seed A).Lossless .instruments :=
   QuantumComp₂.lossless_bind (lossless_toQuantumAt (lossless_permutationImpl e _) _) fun keys ↦
     QuantumComp₂.lossless_bind
@@ -421,7 +440,8 @@ most `signCost` permutation calls per signature, makes at most
 `queries + signCost · num_signatures` calls of `π` and `π⁻¹` on every path. -/
 theorem isTotalQueryBound_challenged (sk : SecretKey) {queries num_signatures signCost : ℕ}
     (hsign : ∀ r, QueryCostAtMost (sch.sign sk r) permutationCallCost signCost)
-    {A B : QReg} {α : Type} {x : QComp (adversarySpec SigningRequest SigningResponse S) A B α}
+    {A B : QReg} {α : Type} {x : QComp
+      (adversarySpec SigningRequest SigningResponse PermutationState) A B α}
     (hperm : CallsAtMost x queries) (hsignq : SigningRequestsAtMost x num_signatures) :
     (challenged sch e sk x).IsTotalQueryBound (queries + signCost * num_signatures) := by
   refine IFreeM.IsChargeBound.substitute (challenge sch e sk) (fun A c ↦ ?_)
@@ -440,7 +460,7 @@ theorem isTotalQueryBound_challenged (sk : SecretKey) {queries num_signatures si
 /-- **The whole game's calls**: key generation's `keygenCost`, the challenged adversary's
 `queries + signCost · num_signatures`, and verification's `verifyCost`. -/
 theorem isTotalQueryBound_game (seed : Seed)
-    {A : Adversary PublicKey SigningRequest SigningResponse Forgery S}
+    {A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState}
     {queries num_signatures keygenCost signCost verifyCost : ℕ}
     (hkeygen : QueryCostAtMost (sch.generateKeys seed) permutationCallCost keygenCost)
     (hsign : ∀ sk r, QueryCostAtMost (sch.sign sk r) permutationCallCost signCost)

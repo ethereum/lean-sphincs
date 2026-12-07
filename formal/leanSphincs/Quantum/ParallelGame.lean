@@ -12,16 +12,16 @@ The game of `quantum-security/qrpm-design.md`, §2, with the resources of §0: `
 permutation calls arranged in `attacker_depth` sequential rounds of at most `attacker_parallelism`
 calls each, and `num_signatures` signing requests.
 
-A *parallel adversary* calls the permutation in rounds: one call of the port
-`.round width directions` acts on the register `Fin width → S × S`, the slot `i` calling `π` or
-`π⁻¹` as `directions i` says, all `width` calls at once on disjoint registers. Its signing requests
-stay single classical calls (`.signing r`). The meaning of a round is, by definition, its `width`
-calls one after the other on the components, in the order `0, …, width - 1` (`serialize`, through
-`Rounds.seqCalls`): for a fixed permutation these are bijections of basis states on disjoint
-registers, so a round is the product unitary `|x_i, y_i⟩ ↦ |x_i, y_i + π_{directions i} x_i⟩` over
-its slots (`run₂_challenged_round`), the parallel-query model of Zalka and of Chung, Fehr, Huang
-and Liao. The game of a parallel adversary is the game of `Quantum/Game.lean` on its serialization
-(`winProb`).
+A *parallel adversary* calls the permutation in rounds: one call of the port `.round width
+directions` acts on the register `Fin width → PermutationState × PermutationState`, the slot `i`
+calling `π` or `π⁻¹` as `directions i` says, all `width` calls at once on disjoint registers. Its
+signing requests stay single classical calls (`.signing r`). The meaning of a round is, by
+definition, its `width` calls one after the other on the components, in the order `0, …, width - 1`
+(`serialize`, through `Rounds.seqCalls`): for a fixed permutation these are bijections of basis
+states on disjoint registers, so a round is the product unitary `|x_i, y_i⟩ ↦ |x_i, y_i +
+π_{directions i} x_i⟩` over its slots (`run₂_challenged_round`), the parallel-query model of Zalka
+and of Chung, Fehr, Huang and Liao. The game of a parallel adversary is the game of
+`Quantum/Game.lean` on its serialization (`winProb`).
 
 **Budgets**, worst-case over every path of the adversary's program:
 
@@ -69,21 +69,22 @@ inductive AdversaryPort (SigningRequest : Type) where
   /-- The signing request `r`, a classical message. -/
   | signing (r : SigningRequest)
 
-variable (PublicKey SigningRequest SigningResponse Forgery : Type) (S : Type) [Fintype S]
-  [DecidableEq S]
+variable (PublicKey SigningRequest SigningResponse Forgery : Type) (PermutationState : Type)
+    [Fintype PermutationState]
+  [DecidableEq PermutationState]
 
-/-- **The parallel adversary's signature**: a round of width `width` acts on
-`Fin width → S × S` (the `width` query registers, each the query input then the response
-register) and reports nothing; a signing port acts on no register and reports the signer's
+/-- **The parallel adversary's signature**: a round of width `width` acts on `Fin width →
+PermutationState × PermutationState` (the `width` query registers, each the query input then the
+response register) and reports nothing; a signing port acts on no register and reports the signer's
 answer. -/
 @[reducible]
 def adversarySpec : QuantumOracleSpec.{0, 0} where
   Port := AdversaryPort SigningRequest
   In
-    | .round width _ => QReg.of (Fin width → S × S)
+    | .round width _ => QReg.of (Fin width → PermutationState × PermutationState)
     | .signing _ => QReg.of Unit
   Out
-    | .round width _ => QReg.of (Fin width → S × S)
+    | .round width _ => QReg.of (Fin width → PermutationState × PermutationState)
     | .signing _ => QReg.of Unit
   Result
     | .round _ _ => Unit
@@ -93,10 +94,11 @@ def adversarySpec : QuantumOracleSpec.{0, 0} where
 `Parallel.adversarySpec` that starts and ends on the trivial register and returns a claimed
 forgery. -/
 abbrev Adversary :=
-  PublicKey → QComp (adversarySpec SigningRequest SigningResponse S) (QReg.of Unit) (QReg.of Unit)
+  PublicKey → QComp (adversarySpec SigningRequest SigningResponse PermutationState)
+    (QReg.of Unit) (QReg.of Unit)
     Forgery
 
-variable {PublicKey SigningRequest SigningResponse Forgery S}
+variable {PublicKey SigningRequest SigningResponse Forgery PermutationState}
 
 /-- A round costs its width, a signing request nothing: the charge that counts `queries`. -/
 def widthCharge : AdversaryPort SigningRequest → ℕ
@@ -116,7 +118,7 @@ def signingCharge : AdversaryPort SigningRequest → ℕ
 /-- A charge on the parallel ports as a charge on the commands of a program: a call of port `p`
 costs `c p`, a local operation nothing. -/
 def cmdCharge {L : LocalSig.{u, v}} (c : AdversaryPort SigningRequest → ℕ) (A : QReg) :
-    QuantumComp.Cmd L (adversarySpec SigningRequest SigningResponse S) A → ℕ
+    QuantumComp.Cmd L (adversarySpec SigningRequest SigningResponse PermutationState) A → ℕ
   | .prim _ => 0
   | .query p _ _ => c p
 
@@ -124,19 +126,22 @@ variable {L : LocalSig.{u, v}} {X : QReg → Type*} {A : QReg}
 
 /-- **At most `queries` permutation calls**: on every path, the widths of the rounds add up to at
 most `queries`. -/
-def CallsAtMost (x : QuantumComp L (adversarySpec SigningRequest SigningResponse S) X A)
+def CallsAtMost (x : QuantumComp L
+    (adversarySpec SigningRequest SigningResponse PermutationState) X A)
     (queries : ℕ) : Prop :=
   IFreeM.IsChargeBound x (cmdCharge widthCharge) queries
 
 /-- **At most `attacker_depth` rounds** on every path: the sequential depth of the adversary's
 permutation calls. -/
-def DepthAtMost (x : QuantumComp L (adversarySpec SigningRequest SigningResponse S) X A)
+def DepthAtMost (x : QuantumComp L
+    (adversarySpec SigningRequest SigningResponse PermutationState) X A)
     (attacker_depth : ℕ) : Prop :=
   IFreeM.IsChargeBound x (cmdCharge roundCharge) attacker_depth
 
 /-- **Every round has width at most `attacker_parallelism`**: the number of permutation calls
 the adversary can make at once. -/
-def WidthAtMost (x : QuantumComp L (adversarySpec SigningRequest SigningResponse S) X A)
+def WidthAtMost (x : QuantumComp L
+    (adversarySpec SigningRequest SigningResponse PermutationState) X A)
     (attacker_parallelism : ℕ) : Prop :=
   IFreeM.IsRollBound x ()
     (fun _ c _ ↦ match c with
@@ -146,7 +151,7 @@ def WidthAtMost (x : QuantumComp L (adversarySpec SigningRequest SigningResponse
 
 /-- **At most `num_signatures` signing requests** on every path. -/
 def SigningRequestsAtMost
-    (x : QuantumComp L (adversarySpec SigningRequest SigningResponse S) X A)
+    (x : QuantumComp L (adversarySpec SigningRequest SigningResponse PermutationState) X A)
     (num_signatures : ℕ) : Prop :=
   IFreeM.IsChargeBound x (cmdCharge signingCharge) num_signatures
 
@@ -154,7 +159,7 @@ def SigningRequestsAtMost
 `attacker_parallelism` and that makes at most `attacker_depth` rounds makes at most
 `attacker_parallelism · attacker_depth` permutation calls. -/
 theorem callsAtMost_of_widthAtMost_of_depthAtMost
-    {x : QuantumComp L (adversarySpec SigningRequest SigningResponse S) X A}
+    {x : QuantumComp L (adversarySpec SigningRequest SigningResponse PermutationState) X A}
     {attacker_parallelism attacker_depth : ℕ} (hw : WidthAtMost x attacker_parallelism)
     (hd : DepthAtMost x attacker_depth) :
     CallsAtMost x (attacker_parallelism * attacker_depth) := by
@@ -184,17 +189,19 @@ theorem callsAtMost_of_widthAtMost_of_depthAtMost
 
 /-! ## Serialization -/
 
-/-- **A round of width `width`** with the adversary's register `A ≃ (Fin width → S × S) × E`: its
-`width` permutation calls on the components, in order, slot `i` calling the port
-`.permutation (directions i)` of the sequential adversary, ending on the register of the round's
-output. -/
+/-- **A round of width `width`** with the adversary's register `A ≃ (Fin width → PermutationState ×
+PermutationState) × E`: its `width` permutation calls on the components, in order, slot `i` calling
+the port `.permutation (directions i)` of the sequential adversary, ending on the register of the
+round's output. -/
 noncomputable def round {width : ℕ} (directions : Fin width → PermutationPort) (E : QReg)
     {A : QReg}
-    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse S).In (.round width directions) × E) :
-    QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A
-      (QReg.of ((adversarySpec SigningRequest SigningResponse S).Out (.round width directions) × E))
+    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.round width directions) × E) :
+    QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A
+      (QReg.of ((adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.round width directions) × E))
       (Fin width → Unit) :=
-  seqCalls (spec := SufCma.adversarySpec SigningRequest SigningResponse S)
+  seqCalls (spec := SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
     (fun i ↦ SufCma.AdversaryPort.permutation (directions i)) E ℓ (Equiv.refl _)
 
 /-- **Serialization**, as a substitution of the parallel adversary's commands: a local operation
@@ -202,19 +209,21 @@ stays, a round becomes its calls in order (`round`), and a signing request stays
 noncomputable def toSequential :
     CommandSubstitution
       (QuantumComp.toIPFunctor LocalSig.instruments.{0}
-        (adversarySpec SigningRequest SigningResponse S))
+        (adversarySpec SigningRequest SigningResponse PermutationState))
       (QuantumComp.toIPFunctor LocalSig.instruments.{0}
-        (SufCma.adversarySpec SigningRequest SigningResponse S))
+        (SufCma.adversarySpec SigningRequest SigningResponse PermutationState))
   | _, .prim o => QuantumComp.primBind o fun b ↦ QuantumComp.pure ⟨ULift.up b, rfl⟩
   | _, .query (.round _ directions) E ℓ =>
       QuantumComp.bind (round directions E ℓ) fun _ l ↦ QuantumComp.pure ⟨ULift.up (), l.1.symm⟩
   | _, .query (.signing r) E ℓ =>
-      QuantumComp.queryBind (spec := SufCma.adversarySpec SigningRequest SigningResponse S)
+      QuantumComp.queryBind (spec
+        := SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
         (.signing r) E ℓ fun b ↦ QuantumComp.pure ⟨ULift.up b, rfl⟩
 
 /-- **The serialized adversary**: every round replaced by its calls in order. -/
-noncomputable def serialize (A : Adversary PublicKey SigningRequest SigningResponse Forgery S) :
-    SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery S :=
+noncomputable def serialize
+    (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) :
+    SufCma.Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState :=
   fun pk ↦ IFreeM.substitute toSequential (A pk)
 
 /-! ## Budgets of the serialized adversary -/
@@ -222,7 +231,7 @@ noncomputable def serialize (A : Adversary PublicKey SigningRequest SigningRespo
 /-- **Calls of the serialized adversary**: a parallel adversary of total width at most `queries`
 is serialized to one making at most `queries` permutation calls. -/
 theorem isChargeBound_serialize_calls {A B : QReg} {α : Type}
-    {x : QComp (adversarySpec SigningRequest SigningResponse S) A B α} {queries : ℕ}
+    {x : QComp (adversarySpec SigningRequest SigningResponse PermutationState) A B α} {queries : ℕ}
     (hx : CallsAtMost x queries) :
     SufCma.CallsAtMost (IFreeM.substitute toSequential x) queries := by
   refine IFreeM.IsChargeBound.substitute toSequential (fun A c ↦ ?_) hx
@@ -236,7 +245,8 @@ theorem isChargeBound_serialize_calls {A B : QReg} {α : Type}
 
 /-- **Signing requests of the serialized adversary**: the same as the parallel adversary's. -/
 theorem isChargeBound_serialize_signing {A B : QReg} {α : Type}
-    {x : QComp (adversarySpec SigningRequest SigningResponse S) A B α} {num_signatures : ℕ}
+    {x : QComp (adversarySpec SigningRequest SigningResponse PermutationState) A B α}
+      {num_signatures : ℕ}
     (hx : SigningRequestsAtMost x num_signatures) :
     SufCma.SigningRequestsAtMost (IFreeM.substitute toSequential x) num_signatures := by
   refine IFreeM.IsChargeBound.substitute toSequential (fun A c ↦ ?_) hx
@@ -251,13 +261,14 @@ theorem isChargeBound_serialize_signing {A B : QReg} {α : Type}
 /-! ## The game -/
 
 variable {Seed SecretKey : Type}
-  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery) [AddCommGroup S]
-  (e : KeccakState ≃ S)
+  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
+    [AddCommGroup PermutationState]
+  (e : KeccakState ≃ PermutationState)
 
 /-- **The winning probability of a parallel adversary**: that of its serialization in the game of
 `Quantum/Game.lean`. -/
 noncomputable def winProb [Fintype Seed]
-    (A : Adversary PublicKey SigningRequest SigningResponse Forgery S) : ℝ≥0∞ :=
+    (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) : ℝ≥0∞ :=
   SufCma.winProb sch e (serialize A)
 
 /-- **Parallel SUF-CMA of `sch` against quantum adversaries in the QRPM**: every parallel
@@ -266,7 +277,8 @@ at most `num_signatures` signing requests on every path wins with probability at
 `bound queries attacker_depth`. -/
 def QuantumStronglyUnforgeable [Fintype Seed] (num_signatures : ℕ)
     (bound : ℕ → ℕ → ℝ≥0∞) : Prop :=
-  ∀ queries attacker_depth (A : Adversary PublicKey SigningRequest SigningResponse Forgery S),
+  ∀ queries attacker_depth
+    (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState),
     (∀ pk, CallsAtMost (A pk) queries) →
     (∀ pk, DepthAtMost (A pk) attacker_depth) →
     (∀ pk, SigningRequestsAtMost (A pk) num_signatures) →
@@ -275,7 +287,7 @@ def QuantumStronglyUnforgeable [Fintype Seed] (num_signatures : ℕ)
 /-- The serialized adversary is an adversary of the sequential game with the same winning
 probability. -/
 theorem winProb_eq [Fintype Seed]
-    (A : Adversary PublicKey SigningRequest SigningResponse Forgery S) :
+    (A : Adversary PublicKey SigningRequest SigningResponse Forgery PermutationState) :
     winProb sch e A = SufCma.winProb sch e (serialize A) :=
   rfl
 
@@ -297,13 +309,15 @@ theorem map_const_unit {X Y : Type} [Fintype X] [Fintype Y] (p : SubInstrument X
 
 /-- The bijection of a round of the oracle of `π`: slot `i` adds `π` or `π⁻¹`, as
 `directions i` says, into its response register. -/
-def roundEquiv (π : Equiv.Perm S) {width : ℕ} (directions : Fin width → PermutationPort) :
-    (Fin width → S × S) ≃ (Fin width → S × S) :=
+def roundEquiv (π : Equiv.Perm PermutationState) {width : ℕ}
+    (directions : Fin width → PermutationPort) :
+    (Fin width → PermutationState × PermutationState) ≃ (Fin width
+      → PermutationState × PermutationState) :=
   Equiv.piCongrRight fun i ↦ oracleEquiv ⇑(portPermutation π (directions i))
 
 /-- The step of the oracle of `π` at the port `p` relabels the basis along the oracle bijection
 of `π` or `π⁻¹`. -/
-theorem step_permutationRuntime_eq_relabel (π : Equiv.Perm S) (p : PermutationPort) :
+theorem step_permutationRuntime_eq_relabel (π : Equiv.Perm PermutationState) (p : PermutationPort) :
     (permutationRuntime π).step p =
       (relabel ((oracleEquiv ⇑(portPermutation π p)).prodCongr (Equiv.refl Unit))).map
         fun _ ↦ () := by
@@ -313,9 +327,10 @@ theorem step_permutationRuntime_eq_relabel (π : Equiv.Perm S) (p : PermutationP
 /-- **A round against the oracle of `π`**: its calls relabel the exposed register along the
 product bijection `roundEquiv π directions`, `|x_i, y_i⟩ ↦ |x_i, y_i + π_{directions i} x_i⟩` in
 every slot, then along `post`. -/
-theorem run₂_seqCalls_permutationRuntime (π : Equiv.Perm S) {width : ℕ}
+theorem run₂_seqCalls_permutationRuntime (π : Equiv.Perm PermutationState) {width : ℕ}
     (directions : Fin width → PermutationPort) (E : QReg) {A B : QReg}
-    (ℓ : A ≃ roundIn (qrpmSpec S) directions × E) (post : roundOut (qrpmSpec S) directions × E ≃ B) :
+    (ℓ : A ≃ roundIn (qrpmSpec PermutationState) directions × E) (post : roundOut
+      (qrpmSpec PermutationState) directions × E ≃ B) :
     (permutationRuntime π).run₂ .instruments (seqCalls directions E ℓ post) =
       (relabel (((ℓ.trans ((roundEquiv π directions).prodCongr (Equiv.refl E))).trans
         post).prodCongr (Equiv.refl Unit))).map fun _ _ ↦ () :=
@@ -326,17 +341,20 @@ theorem run₂_seqCalls_permutationRuntime (π : Equiv.Perm S) {width : ℕ}
 /-- The challenger passes a permutation call through. -/
 theorem challenged_queryBind_permutation (sk : SecretKey) (p : PermutationPort) (E : QReg)
     {A B : QReg} {α : Type}
-    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse S).In (.permutation p) × E)
-    (k : Unit → QComp (SufCma.adversarySpec SigningRequest SigningResponse S)
-      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse S).Out (.permutation p) × E))
+    (ℓ : A ≃ (SufCma.adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.permutation p) × E)
+    (k : Unit → QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
+      (QReg.of ((SufCma.adversarySpec SigningRequest SigningResponse PermutationState).Out
+        (.permutation p) × E))
       B α) :
     challenged sch e sk (QuantumComp₂.queryBind (.permutation p) E ℓ k) =
-      QuantumComp₂.queryBind (spec := qrpmSpec S) p E ℓ fun r ↦ challenged sch e sk (k r) :=
+      QuantumComp₂.queryBind (spec := qrpmSpec PermutationState) p E ℓ fun r
+        ↦ challenged sch e sk (k r) :=
   rfl
 
 /-- The challenger commutes with relabelling the return value. -/
 theorem challenged_map (sk : SecretKey) {A B : QReg} {α β : Type} (g : α → β)
-    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse S) A B α) :
+    (x : QComp (SufCma.adversarySpec SigningRequest SigningResponse PermutationState) A B α) :
     challenged sch e sk (x.map g) = (challenged sch e sk x).map g := by
   rw [QuantumComp₂.map_eq_bind_pure, QuantumComp₂.map_eq_bind_pure]
   show IFreeM.substitute (challenge sch e sk) (IFreeM.bind x _) =
@@ -350,13 +368,13 @@ theorem challenged_map (sk : SecretKey) {A B : QReg} {α β : Type} (g : α → 
 /-- **The challenger keeps a round of permutation calls**: the same calls of the quantum oracle. -/
 theorem challenged_seqCalls (sk : SecretKey) :
     ∀ {width : ℕ} (directions : Fin width → PermutationPort) (E : QReg) {A B : QReg}
-      (ℓ : A ≃ roundIn (SufCma.adversarySpec SigningRequest SigningResponse S)
+      (ℓ : A ≃ roundIn (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
         (fun i ↦ .permutation (directions i)) × E)
-      (post : roundOut (SufCma.adversarySpec SigningRequest SigningResponse S)
+      (post : roundOut (SufCma.adversarySpec SigningRequest SigningResponse PermutationState)
         (fun i ↦ .permutation (directions i)) × E ≃ B),
     challenged sch e sk
         (seqCalls (fun i ↦ SufCma.AdversaryPort.permutation (directions i)) E ℓ post) =
-      seqCalls (spec := qrpmSpec S) directions E ℓ post
+      seqCalls (spec := qrpmSpec PermutationState) directions E ℓ post
   | 0, _, _, _, _, _, _ => rfl
   | _ + 1, directions, E, _, _, ℓ, post => by
     rw [seqCalls_succ, seqCalls_succ]
@@ -369,9 +387,10 @@ theorem challenged_seqCalls (sk : SecretKey) :
 the serialized adversary, as the challenger runs it, is the product unitary
 `|x_i, y_i⟩ ↦ |x_i, y_i + π_{directions i} x_i⟩` in every slot of the exposed register: the
 `width` calls act on disjoint registers at once. -/
-theorem run₂_challenged_round (π : Equiv.Perm S) (sk : SecretKey) {width : ℕ}
+theorem run₂_challenged_round (π : Equiv.Perm PermutationState) (sk : SecretKey) {width : ℕ}
     (directions : Fin width → PermutationPort) (E : QReg) {A : QReg}
-    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse S).In (.round width directions) × E) :
+    (ℓ : A ≃ (adversarySpec SigningRequest SigningResponse PermutationState).In
+      (.round width directions) × E) :
     (permutationRuntime π).run₂ .instruments (challenged sch e sk (round directions E ℓ)) =
       (relabel ((ℓ.trans ((roundEquiv π directions).prodCongr (Equiv.refl E))).prodCongr
         (Equiv.refl Unit))).map fun _ _ ↦ () := by

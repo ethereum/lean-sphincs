@@ -13,8 +13,17 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # The quantum security statement of leanSphincs in the QRPM
 
 The headline shape of `quantum-security/qrpm-design.md`, §0, for leanSphincs as specified
-(`Params.hyper18`, the two keys of `Statements/Security.lean`). Nothing is proved about the
-keys here: this file fixes what the eventual theorems say.
+(`Params.hyper18`, the two keys of `Statements/Security.lean`).
+
+**Status: a definition, not a theorem.** `QuantumStronglyUnforgeableRpm P shape` is a `def` of
+type `Prop`; this file, and the repository at this stage, prove it for no key `P` and no
+constants `shape`. What is proved here is only what the definition implies for weaker
+adversaries (`prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm`: *if* the quantum
+statement holds, the classical adversaries are bounded). The quantum theorems for
+`hardwareWalletKey` and `botsKey`, the counterparts of `hardwareWallet_rpm` and `bots_rpm`, are
+the goal of the later slices of the design note and do not exist yet. Until they do, the
+specification's quantum security level is a claim of the design note, not of the Lean
+development.
 
 **The resources.** The adversary evaluates Keccak-f[1600] and its inverse `queries` times in all,
 in `attacker_depth` sequential rounds of at most `attacker_parallelism` evaluations each on
@@ -84,7 +93,10 @@ Keccak-f[1600] and its inverse, in at most `attacker_depth` rounds, and obtains 
 `num_signatures ≤ signatureLimit` signatures, forges with probability at most
 `qrpmBound shape queries attacker_depth`. The scheme is leanSphincs over the random permutation
 (`Rpm.rpmScheme`), which reads SHAKE256 to 126 bytes, as the key's parameters give
-(`shakeOutputBits = 8 · 126`). -/
+(`shakeOutputBits = 8 · 126`).
+
+This is the statement to be proved, not a result: at this stage no theorem has
+`QuantumStronglyUnforgeableRpm P shape` as its conclusion for any `P` or `shape`. -/
 def QuantumStronglyUnforgeableRpm (P : Params) (shape : BoundShape) : Prop :=
   letI := P
   ∃ hshake : shakeOutputBits = 8 * 126,

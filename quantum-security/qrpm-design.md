@@ -127,6 +127,8 @@ Line counts are estimates from PR 760's corresponding files, which are the guide
 | S7 | the depth-aware chain on top of S6 | `Sphincs/Assembly/Depth/*` (port) | 8k |
 | C | root files, the axiom and statement checks, `scripts/check.py`, README | repository conventions | 0.5k |
 
+**Status (2026-12-08).** M1 is in `formal/leanSphincs/Quantum/` (about 3.1k lines). It defines the headline proposition `QuantumStronglyUnforgeableRpm P shape` and proves that the games cover each other (parallel over sequential over classical adversaries); it proves no bound on any forging probability, and the proposition is proved for no key and no constants. The constants of §0 remain expectations. Every later slice is still to be written; the quantum security level of the specification is not formally established at this stage, and a reviewer should treat the Lean development as a statement of intent until a theorem concludes `QuantumStronglyUnforgeableRpm` for the two keys with explicit constants.
+
 **Order.** M1 first; then the toolkit T1 to T3, which can be built and exercised on a toy scheme before leanSphincs's slots exist; S1 and S2 in parallel with T3; then S3 to S6, the sequential theorem being the first milestone; then T4 and S7 for the parallel theorem. Each slice is a reviewable unit with its own file and a docstring that cites this note's section.
 
 **Scale.** About 70k to 85k lines, against PR 760's 68k scheme layer plus the 27k of toolkit it shares with leanXMSS, and this repository's own 82k-line classical proof. The guide saves the search for the route and the constants; it does not save the lines, because every scheme-level lemma quantifies over leanSphincs's definitions and every toolkit lemma is re-proved against the current VCVio.

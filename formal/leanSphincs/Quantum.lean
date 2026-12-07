@@ -41,9 +41,9 @@ theorem whose conclusion is `QuantumStronglyUnforgeableRpm P shape` with `P` one
 and `shape` explicit numbers; until it exists, the quantum claim of the specification is not
 formally established.
 
-* `Quantum/Model.lean`: the quantum oracle of a uniformly random permutation of `PermutationState`, with a forward
-  and an inverse port, each `|x, y⟩ ↦ |x, y + π^{±1} x⟩`, and the observed distribution of a program
-  against it (`qrpmEvalDistMap`).
+* `Quantum/Model.lean`: the quantum oracle of a uniformly random permutation of
+  `PermutationState`, with a forward and an inverse port, each `|x, y⟩ ↦ |x, y + π^{±1} x⟩`, and
+  the observed distribution of a program against it (`qrpmEvalDistMap`).
 * `Quantum/SpongeState.lean`: the Keccak state as a group of bits, `SpongeState`, with the rate and
   capacity parts separated (`keccakStateEquiv`).
 * `Quantum/Rounds.lean`: a round of calls of an oracle on disjoint registers, as the calls in order
@@ -54,8 +54,9 @@ formally established.
 * `Quantum/ParallelGame.lean`: the same game against a parallel adversary that calls the permutation
   in rounds, with the budgets `CallsAtMost`, `DepthAtMost`, `WidthAtMost` and
   `SigningRequestsAtMost`; a round is the product unitary of its calls (`run₂_challenged_round`).
-* `Quantum/Embedding.lean`: a sequential adversary as a parallel adversary of width one, with the same
-  winning probability (`winProb_ofSequential`), so that the parallel notion implies the sequential one.
+* `Quantum/Embedding.lean`: a sequential adversary as a parallel adversary of width one, with the
+  same winning probability (`winProb_ofSequential`), so that the parallel notion implies the
+  sequential one.
 * `Quantum/Classical.lean`: classical programs against the quantum oracle run as against the lazily
   sampled permutation of `Model/GameRpm.lean` (`qrpmEvalDistMap_toQuantumAt_qrpmImpl`).
 * `Quantum/ClassicalAdversary.lean`: a classical adversary of the classical game is a quantum

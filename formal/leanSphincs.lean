@@ -249,10 +249,22 @@ public import leanSphincs.Proof.Transfer.Signature
 public import leanSphincs.Proof.Transfer.Sponge
 public import leanSphincs.Proof.Transfer.Transfer
 public import leanSphincs.Proof.Transfer.TwoOracles
+public import leanSphincs.Quantum
+public import leanSphincs.Quantum.Model
+public import leanSphincs.Quantum.SpongeState
+public import leanSphincs.Quantum.Rounds
+public import leanSphincs.Quantum.Game
+public import leanSphincs.Quantum.ParallelGame
+public import leanSphincs.Quantum.Classical
+public import leanSphincs.Quantum.ClassicalAdversary
+public import leanSphincs.Quantum.Embedding
+public import leanSphincs.Quantum.Statement
 
 /-!
 # leanSphincs
 
 `Model/`: the setting (signature schemes, the SUF-CMA games, the random-oracle and random-permutation
 models). `Scheme/`: leanSphincs as an instance. `Statements/`: the headline theorems. `Proof/`: the proofs.
+`Quantum/`: the quantum random-permutation model and the statement to be proved in it
+(`quantum-security/qrpm-design.md`).
 -/

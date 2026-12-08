@@ -24,12 +24,14 @@ computation, each the first round of the computation not yet explored.
   a query (a SHAKE256 call's squeeze rounds absorb zero blocks); `viewHashes_eq_of_agree`: the
   answer to a query depends on the permutation at its rounds alone; `roundsList φ computation`,
   the rounds of a computation, in order.
-* **The lazy replay.** `firstFresh φ computation history`: the first round of the computation
-  under `φ` that is no input of the history; **`firstFresh_eq_of_agree`**: two permutations
-  agreeing on the history's inputs have the same first fresh round (the rounds and the answers
-  agree up to it). So `computationNext computation history`, the first fresh round under some
-  permutation extending the history (`extending`), is a function of the history alone and equals
-  the first fresh round under the permutation explored (`computationNext_explore`).
+* **The lazy replay.** `find?_roundsList_eq_of_agree`: two permutations agreeing off a
+  predicate on the rounds find the same first round satisfying it, and make the same queries
+  and rounds when none does (the rounds and the answers agree up to it); `firstFresh φ
+  computation history`: the first round of the computation under `φ` that is no input of the
+  history; **`firstFresh_eq_of_agree`**: two permutations agreeing on the history's inputs have
+  the same first fresh round. So `computationNext computation history`, the first fresh round
+  under some permutation extending the history (`extending`), is a function of the history alone
+  and equals the first fresh round under the permutation explored (`computationNext_explore`).
 * **The exploration.** `honestNext seed computation`: the `chainSteps = |KeygenDomain| ·
   derivationBlocks` chain steps first, then the computation's rounds. Every round of the
   computation is an input of the history after as many steps as there are rounds
@@ -263,35 +265,51 @@ noncomputable def firstFresh (φ : Equiv.Perm SpongeState) {α : Type}
     Option SpongeState :=
   (roundsList φ computation).find? (notInputOf history)
 
-/-- **Two permutations agreeing on the history's inputs have the same first fresh round**: the
-rounds and the answers of the computation agree up to it. -/
-theorem firstFresh_eq_of_agree (φ φ' : Equiv.Perm SpongeState)
-    (history : List (SpongeState × SpongeState)) (hagree : ∀ x ∈ inputs history, φ' x = φ x)
-    {α : Type} (computation : OracleComp SchemeHashSpec α) :
-    firstFresh φ' computation history = firstFresh φ computation history := by
+/-- **Two permutations agreeing off a predicate find the same first round satisfying it**, and
+when none does, they make the same queries and the same rounds: the rounds and the answers of
+the computation agree up to the first round satisfying the predicate. -/
+theorem find?_roundsList_eq_of_agree (φ φ' : Equiv.Perm SpongeState) (p : SpongeState → Bool)
+    (hp : ∀ x, p x = false → φ' x = φ x) {α : Type} (computation : OracleComp SchemeHashSpec α) :
+    (roundsList φ' computation).find? p = (roundsList φ computation).find? p ∧
+      ((roundsList φ computation).find? p = none →
+        queries (viewHashes φ') computation = queries (viewHashes φ) computation ∧
+          roundsList φ' computation = roundsList φ computation) := by
   induction computation using OracleComp.inductionOn with
-  | pure value => rfl
+  | pure value =>
+    rw [roundsList_pure, roundsList_pure, queries_pure, queries_pure, List.find?_nil]
+    exact ⟨rfl, fun _ ↦ ⟨rfl, rfl⟩⟩
   | query_bind t next ih =>
-    rw [firstFresh, firstFresh, roundsList_query_bind, roundsList_query_bind, List.find?_append,
-      List.find?_append]
-    have hp : ∀ x, notInputOf history x = false → φ' x = φ x := fun x hx ↦
-      hagree x ((notInputOf_eq_false_iff _ _).1 hx)
-    have hfind : (roundsOf φ' t).find? (notInputOf history) =
-        (roundsOf φ t).find? (notInputOf history) := by
+    rw [roundsList_query_bind, roundsList_query_bind, List.find?_append, List.find?_append]
+    have hfind : (roundsOf φ' t).find? p = (roundsOf φ t).find? p := by
       cases t with
       | inl input => exact find?_absorbInputs_eq φ φ' _ hp _ _
       | inr pair =>
         obtain ⟨input, read⟩ := pair
         exact find?_absorbInputs_eq φ φ' _ hp _ _
     rw [hfind]
-    cases hnone : (roundsOf φ t).find? (notInputOf history) with
-    | some x => rw [Option.some_or, Option.some_or]
+    cases hnone : (roundsOf φ t).find? p with
+    | some x =>
+      refine ⟨by rw [Option.some_or, Option.some_or], fun h ↦ ?_⟩
+      rw [Option.some_or] at h
+      exact absurd h (Option.some_ne_none x)
     | none =>
       have hall : ∀ x ∈ roundsOf φ t, φ' x = φ x := fun x hx ↦
-        hagree x (not_not.1 fun hnot ↦
-          List.find?_eq_none.1 hnone x hx ((notInputOf_eq_true_iff _ _).2 hnot))
-      rw [viewHashes_eq_of_agree φ φ' t hall]
-      exact ih _
+        hp x (Bool.eq_false_iff.2 (List.find?_eq_none.1 hnone x hx))
+      have hanswer := viewHashes_eq_of_agree φ φ' t hall
+      rw [hanswer, Option.none_or, Option.none_or]
+      refine ⟨(ih _).1, fun h ↦ ?_⟩
+      obtain ⟨hqueries, hrounds⟩ := (ih _).2 h
+      refine ⟨?_, ?_⟩
+      · rw [queries_query_bind, queries_query_bind, hanswer, hqueries]
+      · rw [hrounds, roundsOf_eq_of_agree φ φ' t hall]
+
+/-- **Two permutations agreeing on the history's inputs have the same first fresh round.** -/
+theorem firstFresh_eq_of_agree (φ φ' : Equiv.Perm SpongeState)
+    (history : List (SpongeState × SpongeState)) (hagree : ∀ x ∈ inputs history, φ' x = φ x)
+    {α : Type} (computation : OracleComp SchemeHashSpec α) :
+    firstFresh φ' computation history = firstFresh φ computation history :=
+  (find?_roundsList_eq_of_agree φ φ' (notInputOf history)
+    (fun x hx ↦ hagree x ((notInputOf_eq_false_iff _ _).1 hx)) computation).1
 
 open scoped Classical in
 /-- **A permutation extending a history**, when some does. -/

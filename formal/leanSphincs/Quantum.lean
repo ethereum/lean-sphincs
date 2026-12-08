@@ -23,6 +23,14 @@ public import leanSphincs.Quantum.HardwiredFlipCost
 public import leanSphincs.Quantum.HardwiredAverage
 public import leanSphincs.Quantum.SpongeOutputs
 public import leanSphincs.Quantum.CapacityEvents
+public import leanSphincs.Quantum.ParallelSpec
+public import leanSphincs.Quantum.ParallelSubstitution
+public import leanSphincs.Quantum.SpongeSimulation
+public import leanSphincs.Quantum.Lockstep
+public import leanSphincs.Quantum.LockstepLift
+public import leanSphincs.Quantum.ParallelTransition
+public import leanSphincs.Quantum.ParallelEventBound
+public import leanSphincs.Quantum.ParallelEventSplit
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -80,7 +88,7 @@ formally established.
   bound `qrpmBound` in `queries`, `attacker_depth` and the constants `C_grover`, `C_encoding`,
   `C_floor`, `C_capacity`, and its consequence for the classical adversaries.
 
-The toolkit (design note §5, T1 to T4), independent of the scheme; T1 to T3 are written:
+The toolkit (design note §5, T1 to T4), independent of the scheme; T1 to T4 are written:
 
 * `Quantum/Decomposition.lean` (T1): a uniform permutation of `Rate × Capacity` as Feistel rounds
   with uniformly random keys around a uniform permutation, `spongePerm keys π`, and the exactness
@@ -124,4 +132,32 @@ The toolkit (design note §5, T1 to T4), independent of the scheme; T1 to T3 are
 * `Quantum/CapacityEvents.lean` (T3): the capacity events of §3.5 as upward-closed events with
   fresh-cell bounds: `CollisionBad`, `PreimageBad` and the per-tail targets `TargetBad`
   (`freshCellBound_collisionBad`, `freshCellBound_preimageBad`, `freshCellBound_targetBad`).
+* `Quantum/ParallelSpec.lean` (T4): rounds as ports of their own, `RoundPort` and `parallelSpec`,
+  the parallel runtime `QuantumRuntime.parallel`, the width and depth charges `widthCharge` and
+  `roundCharge`, and the exact serialization of rounds (`run_substitute_serializeRounds`).
+* `Quantum/ParallelSubstitution.lean` (T4): a substitution that passes the quantum ports through
+  commutes with the serialization of rounds (`run_substitute_parallelLift`).
+* `Quantum/SpongeSimulation.lean` (T4): the simulation of the permutation oracle by the three key
+  tables, Lemma 6.2 of the paper for the oracle part: six key calls per permutation call, with
+  the same run (`run_simulate`, `qrpmEvalDistMap_eq_simulate`).
+* `Quantum/Lockstep.lean` (T4): the lockstep simulation of a round of permutation calls,
+  `lockstepRound`: two rounds of `rateKey` and eight rounds of the capacity keys, with the same
+  run as the slot-by-slot simulation against every read runtime
+  (`branch_run₂_simulate_seqCalls_eq_lockstepRound`).
+* `Quantum/LockstepLift.lean` (T4): key-table programs and their budgets lifted into the
+  hardwired runtimes (`run_mapLens_hardwiredParallelLens`), and the charges of `lockstepRound`
+  (`lockstepCharge_le_width`, `lockstepCharge_le_depth`).
+* `Quantum/ParallelTransition.lean` (T4): the parallel transition lemma: one round of `width`
+  calls of a key port moves the square root of the weight of a union of one-cell events by at
+  most `√(6 · width · ε)` (`l2_opNorm_commutator_roundProduct_le`,
+  `l2_opNorm_commutator_rateKeyRound_le`).
+* `Quantum/ParallelEventBound.lean` (T4): the event bound of the hardwired runtime with rounds of
+  `rateKey`, `√(6 ε · depth · queries)` by Cauchy-Schwarz over the rounds
+  (`rpow_inv_two_eventWeight_extend_parallel_le`).
+* `Quantum/ParallelEventSplit.lean` (T4): the same with rounds of every key port, the rounds of
+  `rateKey` charged by depth and the capacity-key calls one by one
+  (`rpow_inv_two_eventWeight_extend_split_le`).
+
+Not yet written in T4: the mass of the lockstep rounds on the hardwired cells, which belongs
+with the deferred read-mass bound of §3.6.
 -/

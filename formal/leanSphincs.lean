@@ -273,6 +273,14 @@ public import leanSphincs.Quantum.HardwiredFlipCost
 public import leanSphincs.Quantum.HardwiredAverage
 public import leanSphincs.Quantum.SpongeOutputs
 public import leanSphincs.Quantum.CapacityEvents
+public import leanSphincs.Quantum.ParallelSpec
+public import leanSphincs.Quantum.ParallelSubstitution
+public import leanSphincs.Quantum.SpongeSimulation
+public import leanSphincs.Quantum.Lockstep
+public import leanSphincs.Quantum.LockstepLift
+public import leanSphincs.Quantum.ParallelTransition
+public import leanSphincs.Quantum.ParallelEventBound
+public import leanSphincs.Quantum.ParallelEventSplit
 
 /-!
 # leanSphincs

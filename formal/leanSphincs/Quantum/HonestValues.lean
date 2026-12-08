@@ -46,6 +46,11 @@ The values, all at the table's public parameter `parameter` and seed `seed`:
 The naming follows the design note: `R_0` is `walkStart`, `walk_step` is `walkStep`,
 `kept_height` is the scheme's `keptHeight`.
 
+**The values depend on the answering through its hashes and its derivations alone.** `Agree L
+L'`: two answerings that answer every query alike and derive the same key, secrets and
+surrogates; `Agree.publicKey`, `Agree.signature`, …, one lemma per value: they have the same
+values, whatever their seeds (the secret keys differ in the seed alone, `Agree.secretKey`).
+
 **Status.** This file states no security bound; it is the second part of the deterministic
 bookkeeping of the honest party.
 -/
@@ -515,5 +520,215 @@ theorem run_sign (message : Message) :
       rfl
     · simp only [dite_eq_right hlayers]
       rfl
+
+/-! ## The values depend on the answering through its hashes and its derivations alone -/
+
+/-- **Two answerings agree** when they answer every query alike and derive the same key, the same
+secrets and the same surrogates (the derivations at the key's parameter, which are at every
+domain but `.keys`: the key derivation is `keysOutput`, at `keyTag`). Their seeds may differ:
+no value but the secret key reads the seed otherwise than through the derivations. The public
+evaluation of the seed stage (`Quantum/PublicEvaluation.lean`) agrees with itself at every seed,
+which makes its values functions of the public part. -/
+structure Agree (L L' : SeededHashes) : Prop where
+  /-- The two answer every query alike. -/
+  hashes : L.hashes = L'.hashes
+  /-- The two derive the same key. -/
+  keysOutput : L.keysOutput = L'.keysOutput
+  /-- The two derive the same secrets. -/
+  secrets : ∀ domain, domain ≠ .keys → L.secrets domain = L'.secrets domain
+  /-- The two derive the same surrogates. -/
+  derived : ∀ domain, domain ≠ .keys → L.derived domain = L'.derived domain
+
+namespace Agree
+
+variable {L L' : SeededHashes} (h : L.Agree L')
+include h
+
+theorem keccakValue (input : HashInput) : L.keccakValue input = L'.keccakValue input := by
+  rw [SeededHashes.keccakValue, SeededHashes.keccakValue, h.hashes]
+
+theorem shakeValue (input : HashInput) : L.shakeValue input = L'.shakeValue input := by
+  rw [SeededHashes.shakeValue, SeededHashes.shakeValue, h.hashes]
+
+theorem run {α : Type} (computation : OracleComp HashesSpec α) :
+    L.run computation = L'.run computation := by
+  rw [SeededHashes.run, SeededHashes.run, h.hashes]
+
+theorem parameter : L.parameter = L'.parameter := by
+  rw [SeededHashes.parameter, SeededHashes.parameter, h.keysOutput]
+
+theorem prf : L.prf = L'.prf := by
+  rw [SeededHashes.prf, SeededHashes.prf, h.keysOutput]
+
+theorem hash (domain : HashDomain) (payload : HashInput) :
+    L.hash domain payload = L'.hash domain payload := by
+  rw [SeededHashes.hash, SeededHashes.hash, h.keccakValue, h.parameter]
+
+theorem chainStart (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (chain : ChainIndex) :
+    L.chainStart lay tree leaf chain = L'.chainStart lay tree leaf chain := by
+  rw [SeededHashes.chainStart, SeededHashes.chainStart,
+    h.secrets (.ots lay tree leaf (chainGroup chain)) nofun]
+
+theorem chainFrom (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (chain : ChainIndex) :
+    ∀ (start steps : ℕ) (value : Digest),
+      L.chainFrom lay tree leaf chain start steps value =
+        L'.chainFrom lay tree leaf chain start steps value
+  | _, 0, _ => rfl
+  | start, steps + 1, value => by
+    simp only [SeededHashes.chainFrom, h.hash, chainFrom lay tree leaf chain start steps value]
+
+theorem chainValue (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (chain : ChainIndex)
+    (steps : ℕ) :
+    L.chainValue lay tree leaf chain steps = L'.chainValue lay tree leaf chain steps := by
+  rw [SeededHashes.chainValue, SeededHashes.chainValue, h.chainStart, h.chainFrom]
+
+theorem endpoints (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+    L.endpoints lay tree leaf = L'.endpoints lay tree leaf := by
+  funext chain
+  exact h.chainValue lay tree leaf chain _
+
+theorem encoding (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (message : HashInput)
+    (counter : Counter) :
+    L.encoding lay tree leaf message counter = L'.encoding lay tree leaf message counter := by
+  rw [SeededHashes.encoding, SeededHashes.encoding, h.keccakValue, h.parameter]
+
+theorem counterSearch (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (message : HashInput) :
+    ∀ (attempts counter : ℕ),
+      L.counterSearch lay tree leaf message attempts counter =
+        L'.counterSearch lay tree leaf message attempts counter
+  | 0, _ => rfl
+  | attempts + 1, counter => by
+    simp only [SeededHashes.counterSearch, h.encoding]
+    cases L'.encoding lay tree leaf message (BitVec.ofNat counterBits counter) with
+    | some digits => simp only [h.chainValue]
+    | none => exact counterSearch lay tree leaf message attempts (counter + 1)
+
+theorem otsSignature (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (message : HashInput) :
+    L.otsSignature lay tree leaf message = L'.otsSignature lay tree leaf message :=
+  h.counterSearch lay tree leaf message _ _
+
+theorem treeValue (lay : Layer) (tree : TreeIndex) :
+    ∀ level node, L.treeValue lay tree level node = L'.treeValue lay tree level node
+  | 0, node => by simp only [SeededHashes.treeValue, h.hash, h.endpoints]
+  | level + 1, node => by simp only [SeededHashes.treeValue, h.hash, treeValue lay tree level]
+
+theorem surrogate (level : ℕ) : L.surrogate level = L'.surrogate level := by
+  unfold SeededHashes.surrogate
+  split_ifs with hlevel
+  · exact h.derived _ nofun
+  · rfl
+
+theorem spineValue (lay : Layer) (tree : TreeIndex) :
+    ∀ steps, L.spineValue lay tree steps = L'.spineValue lay tree steps
+  | 0 => h.treeValue lay tree _ _
+  | steps + 1 => by
+    simp only [SeededHashes.spineValue, h.hash, h.surrogate, spineValue lay tree steps]
+
+theorem treeRoot (lay : Layer) (tree : TreeIndex) : L.treeRoot lay tree = L'.treeRoot lay tree :=
+  h.spineValue lay tree _
+
+theorem treePath (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+    L.treePath lay tree leaf = L'.treePath lay tree leaf := by
+  funext level
+  simp only [SeededHashes.treePath, h.treeValue, h.surrogate]
+
+theorem root : L.root = L'.root :=
+  h.treeRoot _ _
+
+theorem publicKey : L.publicKey = L'.publicKey := by
+  rw [SeededHashes.publicKey, SeededHashes.publicKey, h.root, h.parameter]
+
+/-- The secret keys differ in the seed alone. -/
+theorem secretKey : L.secretKey = ⟨L.seed, L'.parameter, L'.root, L'.prf⟩ := by
+  rw [SeededHashes.secretKey, h.parameter, h.root, h.prf]
+
+theorem forsSecret (index : Index) (κ : FTree) (leaf : FLeaf) :
+    L.forsSecret index κ leaf = L'.forsSecret index κ leaf := by
+  rw [SeededHashes.forsSecret, SeededHashes.forsSecret,
+    h.secrets (.fors index κ (leafGroup leaf)) nofun]
+
+theorem forsValue (index : Index) (κ : FTree) :
+    ∀ level node, L.forsValue index κ level node = L'.forsValue index κ level node
+  | 0, node => by simp only [SeededHashes.forsValue, h.hash, h.forsSecret]
+  | level + 1, node => by
+    simp only [SeededHashes.forsValue, h.hash, forsValue index κ level]
+
+theorem forsRoot (index : Index) (κ : FTree) : L.forsRoot index κ = L'.forsRoot index κ :=
+  h.forsValue index κ _ _
+
+theorem forsKey (index : Index) : L.forsKey index = L'.forsKey index := by
+  rw [SeededHashes.forsKey, SeededHashes.forsKey, h.hash]
+  exact congrArg (fun roots ↦ L'.hash _ (rootsPayload roots)) (funext (h.forsRoot index))
+
+theorem treeOpening (index : Index) (κ : FTree) (leaf : FLeaf) :
+    L.treeOpening index κ leaf = L'.treeOpening index κ leaf := by
+  simp only [SeededHashes.treeOpening, h.forsSecret, h.forsValue]
+
+theorem forsOpening (index : Index) (leaves : FTree → FLeaf) :
+    L.forsOpening index leaves = L'.forsOpening index leaves := by
+  funext κ
+  exact h.treeOpening index κ (leaves κ)
+
+theorem walkOutput (message : Message) : L.walkOutput message = L'.walkOutput message := by
+  rw [SeededHashes.walkOutput, SeededHashes.walkOutput, h.keccakValue, h.prf, h.parameter]
+
+theorem walkStart (message : Message) : L.walkStart message = L'.walkStart message := by
+  rw [SeededHashes.walkStart, SeededHashes.walkStart, h.walkOutput]
+
+theorem walkStep (message : Message) : L.walkStep message = L'.walkStep message := by
+  rw [SeededHashes.walkStep, SeededHashes.walkStep, h.walkOutput]
+
+theorem digestOutput (message : Message) (randomness : Randomness) :
+    L.digestOutput message randomness = L'.digestOutput message randomness := by
+  rw [SeededHashes.digestOutput, SeededHashes.digestOutput, h.keccakValue, h.parameter, h.root]
+
+theorem attemptIndex (message : Message) (randomness : Randomness) :
+    L.attemptIndex message randomness = L'.attemptIndex message randomness := by
+  simp only [SeededHashes.attemptIndex, h.digestOutput]
+
+theorem walkSearch (message : Message) (step : Randomness) :
+    ∀ (attempts : ℕ) (randomness : Randomness),
+      L.walkSearch message step attempts randomness = L'.walkSearch message step attempts randomness
+  | 0, _ => rfl
+  | attempts + 1, randomness => by
+    simp only [SeededHashes.walkSearch, h.attemptIndex]
+    cases L'.attemptIndex message randomness with
+    | some index => rfl
+    | none => exact walkSearch message step attempts (randomness + step)
+
+theorem landing (message : Message) : L.landing message = L'.landing message := by
+  rw [SeededHashes.landing, SeededHashes.landing, h.walkStep, h.walkStart, h.walkSearch]
+
+theorem randomizer (message : Message) : L.randomizer message = L'.randomizer message := by
+  rw [SeededHashes.randomizer, SeededHashes.randomizer, h.landing]
+
+theorem messageDigest (message : Message) (randomness : Randomness) :
+    L.messageDigest message randomness = L'.messageDigest message randomness := by
+  simp only [SeededHashes.messageDigest, h.digestOutput]
+
+theorem index (message : Message) (randomness : Randomness) :
+    L.index message randomness = L'.index message randomness := by
+  rw [SeededHashes.index, SeededHashes.index, h.messageDigest]
+
+theorem leaves (message : Message) (randomness : Randomness) :
+    L.leaves message randomness = L'.leaves message randomness := by
+  rw [SeededHashes.leaves, SeededHashes.leaves, h.messageDigest]
+
+theorem keyMessage (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+    L.keyMessage lay tree leaf = L'.keyMessage lay tree leaf := by
+  simp only [SeededHashes.keyMessage, h.treeRoot, h.forsKey]
+
+theorem layerMessage (index : Index) (lay : Layer) :
+    L.layerMessage index lay = L'.layerMessage index lay :=
+  h.keyMessage lay _ _
+
+theorem layerSignature (index : Index) (lay : Layer) :
+    L.layerSignature index lay = L'.layerSignature index lay := by
+  simp only [SeededHashes.layerSignature, h.otsSignature, h.layerMessage, h.treePath]
+
+theorem signature (message : Message) : L.signature message = L'.signature message := by
+  simp only [SeededHashes.signature, h.landing, h.index, h.leaves, h.forsOpening, h.layerSignature]
+
+end Agree
 
 end leanSphincs.Quantum.SeededHashes

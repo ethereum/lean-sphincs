@@ -45,15 +45,21 @@ public part; this file supplies the function and the condition under which it is
   whose queries against the table are good evaluates publicly to the table's value;
   `publicRun_keygenFromSeed`, `publicRun_sign`: the keys and the signature of a message, when
   the algorithms' queries are good.
+* **The public table and the seed.** The seeded algorithms take the seed as an argument, in the
+  inputs of their derivation calls, which the public implementation never reads. `publicTable P
+  seed`: the public implementation as a seeded answering (`SeededHashes`,
+  `Quantum/HonestTable.lean`), whose values (`Quantum/HonestValues.lean`) are the public
+  evaluations of the honest algorithms; `publicTable_keysOutput`, `publicTable_secrets`,
+  `publicTable_derived`: its key derivation, secrets and surrogates are the slots;
+  `publicTable_agree`: it agrees with itself at every seed (`SeededHashes.Agree`), so its values
+  are functions of the public part. **`publicKey_eq_publicTable`, `signature_eq_publicTable`**:
+  on the good set, when the queries of key generation and of a signature are good, the honest
+  public key and the honest signature of a message are the public table's at any seed: functions
+  of the public part, as the view lemma asks.
 
-**What is not here.** The public evaluations `publicRun P (Seeded.keygenFromSeed seed)` and
-`publicRun P (Seeded.sign secretKey message)` take the seed as an argument of the computation,
-in the inputs of the derivation calls; the implementation never reads those bytes
-(`publicAnswer_keygenHashInput`), but that the two evaluations are the same function of `P` for
-every seed is a fact about the algorithms, one per seeded algorithm, and is the next part. So is
-the bound on the fraction of tables with a bad query of the honest algorithms (a call of the kept
-part or of a signature whose rounds read `rateKey` at a hidden position), and the charge of the
-`capacityKeyOut` and `rateKey` cells of the seed derivations.
+**What is not here.** The bound on the fraction of tables with a bad query of the honest
+algorithms (a call of the kept part or of a signature whose rounds read `rateKey` at a hidden
+position), and the charge of the `capacityKeyOut` and `rateKey` cells of the seed derivations.
 
 **Status.** This file states no security bound: it is an implementation of the two oracles and
 its agreement with the honest table's on a good set. No theorem concludes
@@ -381,6 +387,112 @@ theorem publicRun_sign (message : Message)
   exact (decomposedTable θ.1).run_sign message
 
 end transfer
+
+/-! ## The public evaluation as a seeded answering -/
+
+/-- **The public table**: the public implementation as a seeded answering of the two hashes, at
+a seed it never reads. Its values (`Quantum/HonestValues.lean`) are the public evaluations of
+the honest algorithms. -/
+def publicTable (P : PublicTable) (seed : MasterSeed) : SeededHashes := ⟨publicHashes P, seed⟩
+
+theorem publicTable_run (P : PublicTable) (seed : MasterSeed) {α : Type}
+    (computation : OracleComp HashesSpec α) :
+    (publicTable P seed).run computation = publicRun P computation :=
+  rfl
+
+/-- The key derivation of the public table is the key slot. -/
+theorem publicTable_keysOutput (P : PublicTable) (seed : MasterSeed) :
+    (publicTable P seed).keysOutput =
+      rateOutput shakeOutputBits shakeOutputBits_le_rateBits P.2.2.1 := by
+  have h := publicAnswer_keygenHashInput P .keys shakePadFirst shakeOutputBits
+    shakeOutputBits_le_rateBits seed
+  rw [ite_eq_left rfl] at h
+  exact h
+
+/-- The parameter of the public table is the public parameter. -/
+theorem publicTable_parameter (P : PublicTable) (seed : MasterSeed) :
+    (publicTable P seed).parameter = publicParameter P := by
+  rw [SeededHashes.parameter, publicTable_keysOutput]
+  rfl
+
+/-- A SHAKE256 derivation of the public table is its slot. -/
+theorem publicTable_secrets (P : PublicTable) (seed : MasterSeed) {domain : KeygenDomain}
+    (hdomain : domain ≠ .keys) :
+    (publicTable P seed).secrets domain =
+      rateOutput shakeOutputBits shakeOutputBits_le_rateBits (publicSlot P domain) := by
+  have h := publicAnswer_keygenHashInput P domain shakePadFirst shakeOutputBits
+    shakeOutputBits_le_rateBits seed
+  rw [ite_eq_right hdomain] at h
+  rw [SeededHashes.secrets, publicTable_parameter]
+  exact h
+
+/-- A Keccak-256 derivation of the public table is its slot. -/
+theorem publicTable_derived (P : PublicTable) (seed : MasterSeed) {domain : KeygenDomain}
+    (hdomain : domain ≠ .keys) :
+    (publicTable P seed).derived domain =
+      truncateHash (rateOutput hashOutputBits (by decide) (publicSlot P domain)) := by
+  have h := publicAnswer_keygenHashInput P domain padFirst hashOutputBits (by decide) seed
+  rw [ite_eq_right hdomain] at h
+  rw [SeededHashes.derived, publicTable_parameter]
+  exact congrArg truncateHash h
+
+/-- **The public table agrees with itself at every seed**: its values are functions of the public
+part. -/
+theorem publicTable_agree (P : PublicTable) (seed seed' : MasterSeed) :
+    (publicTable P seed).Agree (publicTable P seed') where
+  hashes := rfl
+  keysOutput := by rw [publicTable_keysOutput, publicTable_keysOutput]
+  secrets _ hdomain := by
+    rw [publicTable_secrets P seed hdomain, publicTable_secrets P seed' hdomain]
+  derived _ hdomain := by
+    rw [publicTable_derived P seed hdomain, publicTable_derived P seed' hdomain]
+
+section values
+
+variable {θ : SlottedTable} (hgood : GoodSeedStage θ)
+  (hkeygen : ∀ t ∈ queries (decomposedTable θ.1).hashes
+    (Seeded.keygenFromSeed θ.1.2.2 : OracleComp HashesSpec _), GoodQuery θ t)
+include hgood hkeygen
+
+/-- The honest keys are the public table's at the table's seed. -/
+theorem keys_eq_publicTable :
+    ((publicTable (seedReparam θ).1 θ.1.2.2).publicKey,
+        (publicTable (seedReparam θ).1 θ.1.2.2).secretKey) =
+      ((decomposedTable θ.1).publicKey, (decomposedTable θ.1).secretKey) :=
+  (publicTable (seedReparam θ).1 θ.1.2.2).run_keygenFromSeed.symm.trans
+    (publicRun_keygenFromSeed hgood hkeygen)
+
+/-- **The honest public key is a function of the public part**: on the good set, when key
+generation's queries are good, it is the public table's at any seed. -/
+theorem publicKey_eq_publicTable (seed : MasterSeed) :
+    (decomposedTable θ.1).publicKey = (publicTable (seedReparam θ).1 seed).publicKey :=
+  ((Prod.mk.inj (keys_eq_publicTable hgood hkeygen)).1.symm).trans
+    ((publicTable_agree _ _ _).publicKey)
+
+/-- The honest secret key is the public table's at the table's seed. -/
+theorem secretKey_eq_publicTable :
+    (decomposedTable θ.1).secretKey = (publicTable (seedReparam θ).1 θ.1.2.2).secretKey :=
+  (Prod.mk.inj (keys_eq_publicTable hgood hkeygen)).2.symm
+
+/-- **The honest signature of a message is a function of the public part**: on the good set, when
+the queries of key generation and of the signature are good, it is the public table's at any
+seed. -/
+theorem signature_eq_publicTable (message : Message)
+    (hsign : ∀ t ∈ queries (decomposedTable θ.1).hashes
+      (Seeded.sign (decomposedTable θ.1).secretKey message : OracleComp HashesSpec _),
+      GoodQuery θ t) (seed : MasterSeed) :
+    (decomposedTable θ.1).signature message =
+      (publicTable (seedReparam θ).1 seed).signature message := by
+  have hrun : (publicTable (seedReparam θ).1 θ.1.2.2).run
+      (Seeded.sign (publicTable (seedReparam θ).1 θ.1.2.2).secretKey message :
+        OracleComp HashesSpec _) = (decomposedTable θ.1).signature message := by
+    rw [← secretKey_eq_publicTable hgood hkeygen]
+    exact publicRun_sign hgood message hsign
+  rw [(publicTable _ _).run_sign] at hrun
+  rw [← hrun]
+  exact (publicTable_agree _ _ _).signature message
+
+end values
 
 end leanSphincs.Quantum
 

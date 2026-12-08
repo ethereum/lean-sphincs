@@ -284,7 +284,9 @@ with the deferred read-mass bound of §3.6.
   derivation is answered by its slot, every other by the sponge over the staged keys;
   `publicRun`), the good calls (`GoodCall`: a derivation input is the honest one at the table's
   seed, every other call avoids the hidden positions) and the transfer on the good set
-  (`publicRun_eq_run`, `publicRun_keygenFromSeed`, `publicRun_sign`). That the public
-  evaluations of the seeded algorithms do not depend on the seed they are given, and the bad
-  fraction of the good calls, are not yet written.
+  (`publicRun_eq_run`, `publicRun_keygenFromSeed`, `publicRun_sign`); the public table
+  (`publicTable`, the public implementation as a seeded answering, which agrees with itself at
+  every seed, `publicTable_agree`) and the honest public key and signatures as its values at any
+  seed, functions of the public part (`publicKey_eq_publicTable`, `signature_eq_publicTable`).
+  The bad fraction of the good calls is not yet written.
 -/

@@ -288,8 +288,12 @@ with the deferred read-mass bound of §3.6.
   (`card_not_goodSeedStage_mul_le`, `fraction_not_goodSeedStage_le`: at most
   `n² |RateBits| / (|SpongeState| - n)` of the slotted tables are bad,
   `n = |KeygenDomain| · derivationBlocks`; `fraction_not_goodSeedStage_keccak`: `n² / 2^511` at
-  Keccak's sizes for `n ≤ 2^1599`). The charge of the `capacityKeyOut` and `rateKey` cells of
-  the seed derivations and the disclosure schedule are not yet written.
+  Keccak's sizes for `n ≤ 2^1599`); the same count with a list of public cells explored first
+  (`GoodSeedStageAgainst`, `fraction_not_goodAgainst_keccak`: no hidden position is the
+  capacity a public cell's round reads, for at most `(|cells| + n)² / 2^511` of the tables),
+  for the calls of key generation once their cells are listed. The charge of the
+  `capacityKeyOut` and `rateKey` cells of the seed derivations and the disclosure schedule are
+  not yet written.
 * `Quantum/PublicEvaluation.lean` (S3): the public evaluation of the honest algorithms: the
   queries of a computation under a deterministic implementation (`queries`,
   `simulateQ_eq_of_forall_mem_queries`: implementations that agree on them agree), the

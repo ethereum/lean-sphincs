@@ -353,6 +353,7 @@ with the deferred read-mass bound of §3.6.
   message holds its honest randomizer); the lazily good queries (`LazyGoodQuery`) and the
   transfer (`lazyHashes_exchangedState_eq_hashes`, `lazyTable_exchangedState_keys_eq`,
   `lazyTable_exchangedState_signature_eq`: the lazy keys and signatures at the exchanged state
-  are the honest ones). The bad fraction of the lazily good queries, the view lemma at the
-  composed reparametrization and the game-level comparison are not yet written.
+  are the honest ones); the key-level view lemma at the composed reparametrization
+  (`composedReparam`, `avg_hiddenMass_prfKeyCells_composedReparam_le`). The bad fraction of the
+  lazily good queries and the game-level comparison are not yet written.
 -/

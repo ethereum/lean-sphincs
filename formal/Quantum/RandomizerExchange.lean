@@ -56,24 +56,34 @@ honest ones when the honest queries are lazily good.
   of the rest of key generation and of a signature are lazily good, the lazy keys at the
   exchanged state are the honest ones (with `SK.prf` zeroed in the secret key) and the lazy
   signature is the honest one.
+* **The view lemma at the composed reparametrization.** `composedReparam m`: the `SK.prf`
+  stage, then the randomizer exchange for the messages of `m`, then the split into the public
+  data (the exchanged state's public part with the exchanged slots) and the hidden coordinates,
+  which are those of the `SK.prf` stage (`composedReparam_snd`);
+  `avg_hiddenMass_prfKeyCells_composedReparam_le`: the key-level view lemma at it, `2^-256` per
+  call plus the fraction of tables outside the good set.
 
 **What is not here.** The bound on the fraction of tables with a query that is not lazily good
 (the positions of the signed messages colliding with each other or with the seed stage's,
 counted in `Quantum/CellPositions.lean`, a honest cell holding `SK.prf`, and the seed-stage
-conditions), the view lemma at the composed reparametrization (`randomizerReparam` after
-`prfReparam`, whose hidden coordinates are those of the `SK.prf` stage), and the comparison of
-the honest and the lazy challengers at the level of the game, where the adversary's choice of
-the signed messages enters.
+conditions), and the comparison of the honest and the lazy challengers at the level of the game,
+where the adversary's choice of the signed messages enters.
 
 **Status.** This file states no security bound: it is a bijection of tables and its
 bookkeeping. No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.
 -/
 
 open Finset
+open Matrix
 open OracleComp OracleSpec
+open scoped Kronecker ENNReal ComplexOrder
 open leanSphincs.Keccak (rate padFirst shakePadFirst padBlock)
 
+universe u v w
+
 namespace leanSphincs.Quantum
+
+open _root_.Quantum QuantumRuntime
 
 /-! ## Exchanging the cells of a finite set of labels -/
 
@@ -639,6 +649,80 @@ theorem lazyTable_exchangedState_signature_eq
     fun t ht ↦ lazyHashes_exchangedState_eq_hashes hgood slots hposition hseed t (hsign t ht)
 
 end transfer
+
+/-! ## The key-level view lemma at the composed reparametrization -/
+
+/-- A state with randomizer slots, as the public data with the slots and the hidden
+coordinates. -/
+def stateSplit :
+    PrfState × RandomizerSlots ≃ (PrfPublic × RandomizerSlots) × (HashOutput × KappaSlots) where
+  toFun pair := ((pair.1.1, pair.2), pair.1.2)
+  invFun pair := ((pair.1.1, pair.2), pair.1.2)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- **The reparametrization of the tables with κ-slots and randomizer slots**, for the messages
+of `m`: the `SK.prf` stage, then the randomizer exchange, then the split. Its hidden coordinates
+are those of the `SK.prf` stage (`composedReparam_snd`). -/
+noncomputable def composedReparam (m : Finset Message) :
+    PrfTable × RandomizerSlots ≃ (PrfPublic × RandomizerSlots) × (HashOutput × KappaSlots) :=
+  (Equiv.prodCongr prfReparam (Equiv.refl RandomizerSlots)).trans
+    ((randomizerReparam m).trans stateSplit)
+
+theorem composedReparam_snd (m : Finset Message) (pair : PrfTable × RandomizerSlots) :
+    (composedReparam m pair).2 = (prfReparam pair.1).2 :=
+  rfl
+
+theorem composedReparam_fst (m : Finset Message) (pair : PrfTable × RandomizerSlots) :
+    (composedReparam m pair).1 =
+      ((exchangedState pair.1 pair.2 m).1, exchangedSlots pair.1 pair.2 m) :=
+  rfl
+
+/-- The tables with κ-slots and randomizer slots are a finite type (the instance is given
+explicitly: the search over the product does not finish on its own). -/
+instance instFintypePrfTableRandomizerSlots : Fintype (PrfTable × RandomizerSlots) :=
+  instFintypeProd _ _
+
+section view
+
+variable {Memory : Type} [Fintype Memory] [DecidableEq Memory] {L : LocalSig.{u, v}}
+  (I : L.Interp) {W : QReg → Type w} {A : QReg}
+
+/-- **The key-level view lemma at the composed reparametrization.** If, on the tables with
+κ-slots and randomizer slots of `G`, the run is the program `x p` from `ρ p` for the public data
+`p` (the exchanged state's public part and the exchanged slots, for the messages of `m`), the
+hidden mass of the `j`-th call of the programmed runtime at the cells holding the table's
+`SK.prf`, averaged over the tables, is at most `2^-256` plus the fraction of tables outside
+`G`. -/
+theorem avg_hiddenMass_prfKeyCells_composedReparam_le (m : Finset Message) (memory₀ : Memory)
+    (xθ : PrfTable × RandomizerSlots →
+      QuantumComp L (hardwiredSpec RateBits CapacityBits Memory) W A)
+    (ρθ : PrfTable × RandomizerSlots →
+      Matrix (A × QReg.of (HardwiredRegister RateBits CapacityBits Memory))
+        (A × QReg.of (HardwiredRegister RateBits CapacityBits Memory)) ℂ)
+    (hρθ : ∀ θ, (ρθ θ).PosSemidef) (hρθ₁ : ∀ θ, ENNReal.ofReal (ρθ θ).trace.re ≤ 1)
+    (x : PrfPublic × RandomizerSlots →
+      QuantumComp L (hardwiredSpec RateBits CapacityBits Memory) W A)
+    (ρ : PrfPublic × RandomizerSlots →
+      Matrix (A × QReg.of (HardwiredRegister RateBits CapacityBits Memory))
+        (A × QReg.of (HardwiredRegister RateBits CapacityBits Memory)) ℂ)
+    (hρ : ∀ p, (ρ p).PosSemidef) (hρ₁ : ∀ p, ENNReal.ofReal (ρ p).trace.re ≤ 1)
+    (G : Finset (PrfTable × RandomizerSlots))
+    (hG : ∀ θ ∈ G, xθ θ = x (composedReparam m θ).1 ∧ ρθ θ = ρ (composedReparam m θ).1)
+    (j : ℕ) :
+    (Fintype.card (PrfTable × RandomizerSlots) : ℝ≥0∞)⁻¹ *
+        ∑ θ, (programmedRuntime RateBits CapacityBits memory₀).queryWeight I
+          (hiddenMass (prfHiddenCells (decomposedTable θ.1.1.1).prf)) (xθ θ) (ρθ θ) j ≤
+      (2 ^ 256 : ℝ≥0∞)⁻¹ +
+        (Fintype.card (PrfTable × RandomizerSlots) : ℝ≥0∞)⁻¹ *
+          ((Fintype.card (PrfTable × RandomizerSlots) - G.card : ℕ) : ℝ≥0∞) := by
+  have h := avg_hiddenMass_prod_le I (composedReparam m) prfHiddenCells
+    prfHiddenCells_multiplicity memory₀ xθ ρθ hρθ hρθ₁ x ρ hρ hρ₁ G hG j
+  simp only [composedReparam_snd, prfReparam_prf, tablePrf_eq, card_hashOutput, Nat.cast_pow,
+    Nat.cast_ofNat] at h
+  exact h
+
+end view
 
 end leanSphincs.Quantum
 

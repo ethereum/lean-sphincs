@@ -149,10 +149,11 @@ The toolkit (design note §5, T1 to T4), independent of the scheme; T1 to T4 are
   (`lockstepCharge_le_width`, `lockstepCharge_le_depth`).
 * `Quantum/ParallelTransition.lean` (T4): the parallel transition lemma: one round of `width`
   calls of a key port moves the square root of the weight of a union of one-cell events by at
-  most `√(6 · width · ε)` (`l2_opNorm_commutator_roundProduct_le`,
+  most `√(6 · width · ε_cell)`, `ε_cell` the per-cell probability of the event
+  (`l2_opNorm_commutator_roundProduct_le`,
   `l2_opNorm_commutator_rateKeyRound_le`).
 * `Quantum/ParallelEventBound.lean` (T4): the event bound of the hardwired runtime with rounds of
-  `rateKey`, `√(6 ε · depth · queries)` by Cauchy-Schwarz over the rounds
+  `rateKey`, `√(6 ε_rateKey · depth · queries)` by Cauchy-Schwarz over the rounds
   (`rpow_inv_two_eventWeight_extend_parallel_le`).
 * `Quantum/ParallelEventSplit.lean` (T4): the same with rounds of every key port, the rounds of
   `rateKey` charged by depth and the capacity-key calls one by one

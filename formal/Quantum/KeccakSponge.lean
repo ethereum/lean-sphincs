@@ -4,6 +4,7 @@ public import Quantum.SpongeAbsorb
 public import Quantum.SpongeState
 public import Proof.Generic.OverPermutation
 public import Proof.Transfer.Lanes
+public import Proof.Scheme.Basic
 
 @[expose] public section
 
@@ -12,7 +13,7 @@ public import Proof.Transfer.Lanes
 
 Slice S1 of `quantum-security/qrpm-design.md` (the Keccak view at 144 bits). The classical model
 computes Keccak-256 and SHAKE256 over a permutation `π` of `KeccakState`, lane by lane
-(`Model/Keccak.lean`, `Model/Shake.lean`: `absorbWith`, `keccak256With`, `shake256With`). The
+(`Scheme/Keccak.lean`, `Scheme/Shake.lean`: `absorbWith`, `keccak256With`, `shake256With`). The
 quantum oracle permutes the sponge state `SpongeState = RateBits × CapacityBits` of
 `Quantum/SpongeState.lean`, through `keccakStateEquiv`. This file reads the classical hashes as
 the honest sponge of `Quantum/SpongeAbsorb.lean` on the sponge state:
@@ -25,16 +26,26 @@ the honest sponge of `Quantum/SpongeAbsorb.lean` on the sponge state:
   into the rate bits; `keccakStateEquiv_absorbWith`: absorbing over `π` is `absorbFrom` over the
   transported permutation `spongeView π = keccakStateEquiv.permCongr π`.
 * `rateOutput n _ rate`: the first `n` rate bits as a bit vector. The model reads a Keccak-256
-  digest as the little-endian number of its 32 bytes (`Rpm.keccakReading`) and a SHAKE256 output
-  as that of its 126 bytes (`Rpm.shakeReading`): `keccakReading_keccak256With` and
-  `shakeReading_shake256With` say these are `rateOutput 256` and `rateOutput 1008` of the sponge
-  output `spongeOutput (spongeView π) (blocks first input)`, in `Id`, in any lawful monad
+  digest as the little-endian number of its 32 bytes (`Rpm.keccakReading`):
+  `keccakReading_keccak256With` says it is `rateOutput 256` of the sponge output
+  `spongeOutput (spongeView π) (blocks padFirst input)`, in `Id`, in any lawful monad
   (`keccak256With_pure`) and under any simulation of the model's oracles answering forward
-  queries with `π` (`simulateQ_keccak256OverPermutation`, `simulateQ_shake256OverPermutation`).
+  queries with `π` (`simulateQ_keccak256OverPermutation`).
+* SHAKE256 read to `bytes` bytes squeezes `⌊(bytes - 1) / 136⌋ + 1` blocks: the rate after the
+  absorbed blocks, then the rate after each further permutation (`squeezeWith`,
+  `Scheme/Shake.lean`).
+  A further permutation is a round of the sponge on the zero block (`keccakStateEquiv_iterate`),
+  so the `i`-th squeezed block is `spongeOutput (spongeView π) (blocks ++ replicate i 0)`. The
+  model reads the `bytes` bytes as a little-endian number of `shakeOutputBits` bits
+  (`Rpm.shakeReading`): `squeezeReading φ blocks bytes` is that reading off the sponge, bit `t`
+  being rate bit `t % 1088` of block `t / 1088` and zero from `8 · bytes` on, and
+  `shakeReading_shake256With` says the model's reading is it
+  (`getLsbD_shakeReading_shake256With` bit by bit, `simulateQ_shake256OverPermutation` under a
+  simulation).
 * `rateDigest rate`: the hash value of a rate, `truncateHash` of its hash output, the first
   `digestBits = 144` rate bits (`truncateHash_rateOutput`). The fibers: each bit vector of `n`
   bits has `2^(1088 - n)` rates (`card_fiber_rateOutput`), so each hash value has `2^944`
-  (`card_fiber_rateDigest`), each hash output `2^832` and each SHAKE256 output `2^80`.
+  (`card_fiber_rateDigest`) and each hash output `2^832`.
 
 The slot parser of leanSphincs's hash inputs is `Quantum/KeccakSlots.lean`, and the capacity
 bounds at these sizes `Quantum/KeccakBounds.lean`.
@@ -43,12 +54,16 @@ bounds at these sizes `Quantum/KeccakBounds.lean`.
 namespace leanSphincs.Quantum
 
 open Finset OracleComp OracleSpec
-open leanSphincs.Model (KeccakState)
+open leanSphincs.Model (KeccakState RandomPermutationOracles queryPermutation)
+open leanSphincs.Transfer (keccak256OverPermutation shake256OverPermutation DigestBytes
+  uInt8EquivFin)
 open leanSphincs.Keccak (lane)
 open leanSphincs.Keccak (Digest256)
 open leanSphincs.Keccak (rate padFirst padLast shakePadFirst littleEndianLane
-  absorbBlockWith padBlock absorbWith keccak256With shake256With squeeze126 wordBytes digestBytes)
-open leanSphincs.Lanes (wordBytes_getD wordBytes_leLane_getD lanesBytes getD_lanesBytes lane_eq_getElem)
+  absorbBlockWith padBlock absorbWith keccak256With rateBytes squeezeWith shake256With wordBytes
+  digestBytes)
+open leanSphincs.Lanes (wordBytes_getD wordBytes_leLane_getD lanesBytes getD_lanesBytes
+  lane_eq_getElem)
 
 /-! ## Bits -/
 
@@ -355,35 +370,14 @@ theorem testBit_foldr_bytes (bytes : List UInt8) (j : ℕ) :
         List.getD_cons_succ]
 
 /-- The model's reading of a Keccak-256 digest: bit `j` is bit `j % 8` of byte `j / 8`. -/
-theorem getLsbD_keccakReading (digest : Common.DigestBytes) (j : ℕ) (hj : j < hashOutputBits) :
+theorem getLsbD_keccakReading (digest : DigestBytes) (j : ℕ) (hj : j < hashOutputBits) :
     (Rpm.keccakReading digest).getLsbD j =
       (digest.toList.getD (j / 8) 0).toNat.testBit (j % 8) := by
   have h : Rpm.keccakReading digest = BitVec.ofNat hashOutputBits
       (digest.toList.foldr (fun (byte : UInt8) acc ↦ byte.toNat + 256 * acc) 0) :=
-    Common.SufCma.digestBytesEquivBitVec_apply digest
+    Transfer.digestBytesEquivBitVec_apply digest
   rw [h, BitVec.getLsbD_ofNat, testBit_foldr_bytes]
   simp [hj]
-
-/-- The model's reading of `n` bytes: bit `j` is bit `j % 8` of byte `j / 8`. -/
-theorem getLsbD_bytesEquivBitVec (n : ℕ) (bytes : Vector UInt8 n) (j : ℕ) :
-    (Rpm.bytesEquivBitVec n bytes).getLsbD j =
-      (bytes.toList.getD (j / 8) 0).toNat.testBit (j % 8) := by
-  have hval : (Rpm.bytesEquivBitVec n bytes).toNat =
-      ∑ i : Fin n, (bytes[(i : ℕ)]).toNat * 256 ^ (i : ℕ) := by
-    change ((finFunctionFinEquiv (fun i : Fin n ↦ Common.uInt8EquivFin (bytes[(i : ℕ)])) :
-      Fin (256 ^ n)) : ℕ) = _
-    rw [finFunctionFinEquiv_apply]
-    rfl
-  have hsum : ∑ i : Fin n, (bytes[(i : ℕ)]).toNat * 256 ^ (i : ℕ) =
-      ∑ i ∈ Finset.range bytes.toList.length, (bytes.toList.getD i 0).toNat * 256 ^ i := by
-    rw [Vector.length_toList,
-      ← Fin.sum_univ_eq_sum_range (fun i ↦ (bytes.toList.getD i 0).toNat * 256 ^ i)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [List.getD_eq_getElem?_getD]
-  have hbits : (Rpm.bytesEquivBitVec n bytes).getLsbD j =
-      (Rpm.bytesEquivBitVec n bytes).toNat.testBit j :=
-    rfl
-  rw [hbits, hval, hsum, ← Common.SufCma.foldr_bytes_eq_sum, testBit_foldr_bytes]
 
 theorem getElem_digestLanes (state : KeccakState) (k : ℕ) (hk : k < 4) :
     [lane state 0, lane state 1, lane state 2, lane state 3][k]'(by
@@ -409,21 +403,95 @@ theorem keccakReading_digest (state : KeccakState) :
     testBit_wordBytes_getD _ _ (by omega) _ (Nat.mod_lt _ (by norm_num)),
     show j / 8 / 8 = j / 64 by omega, show 8 * (j / 8 % 8) + j % 8 = j % 64 by omega]
 
-/-- **The 126 bytes of a state, as the model reads them, are its first 1008 rate bits.** -/
-theorem bytesEquivBitVec_squeeze126 (state : KeccakState) :
-    Rpm.bytesEquivBitVec 126 (squeeze126 state) =
-      rateOutput 1008 (by decide) (keccakStateEquiv state).1 := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  have hj' : j < 1008 := hj
-  rw [getLsbD_bytesEquivBitVec, getLsbD_rateOutput _ _ _ _ hj']
+/-- **Byte `k` of the rate of a state holds rate bits `8 k` to `8 k + 7`**: bit `j % 8` of byte
+`j / 8` of the rate bytes is rate bit `j`. -/
+theorem testBit_rateBytes_getD (state : KeccakState) (j : ℕ) (hj : j < rateBits) :
+    ((rateBytes state).toList.getD (j / 8) 0).toNat.testBit (j % 8) =
+      decide ((keccakStateEquiv state).1 ⟨j, hj⟩ = 1) := by
+  have hj' : j < 1088 := hj
   simp only [keccakStateEquiv_fst, natBit_eq_one_iff, Bool.decide_eq_true]
-  have hbyte : (squeeze126 state).toList.getD (j / 8) 0 =
+  have hbyte : (rateBytes state).toList.getD (j / 8) 0 =
       (wordBytes (lane state (j / 8 / 8))).getD (j / 8 % 8) 0 := by
-    rw [List.getD_eq_getElem?_getD, Vector.getElem?_toList, squeeze126]
-    simp [show j / 8 < 126 by omega]
+    rw [List.getD_eq_getElem?_getD, Vector.getElem?_toList, rateBytes]
+    simp [show j / 8 < 136 by omega]
   rw [hbyte, testBit_wordBytes_getD _ _ (by omega) _ (Nat.mod_lt _ (by norm_num)),
     show j / 8 / 8 = j / 64 by omega, show 8 * (j / 8 % 8) + j % 8 = j % 64 by omega]
+
+/-! ### Squeezing -/
+
+section squeeze
+
+variable (π : Equiv.Perm KeccakState)
+
+/-- **A further permutation is a round of the sponge on the zero block**: the state after
+`count` permutations from `state` is the sponge after `count` zero blocks. -/
+theorem keccakStateEquiv_iterate :
+    ∀ (count : ℕ) (state : KeccakState),
+      keccakStateEquiv (π^[count] state) =
+        absorbFrom (spongeView π) (keccakStateEquiv state) (List.replicate count 0)
+  | 0, state => by simp [absorbFrom_nil]
+  | count + 1, state => by
+    rw [Function.iterate_succ_apply, keccakStateEquiv_iterate count (π state),
+      List.replicate_succ, absorbFrom_cons, absorbStep, add_zero, Prod.mk.eta, spongeView,
+      Equiv.permCongr_apply, Equiv.symm_apply_apply]
+
+/-- Squeezing with `pure ∘ π` in `Id`: the rate bytes of `state`, `π state`, …, `π^[more] state`. -/
+theorem squeezeWith_id :
+    ∀ (more : ℕ) (state : KeccakState),
+      squeezeWith (m := Id) (fun s ↦ pure (π s)) more state =
+        (List.range (more + 1)).map fun i ↦ rateBytes (π^[i] state)
+  | 0, _ => rfl
+  | more + 1, state => by
+    show rateBytes state :: squeezeWith (m := Id) (fun s ↦ pure (π s)) more (π state) = _
+    rw [squeezeWith_id more (π state), List.range_succ_eq_map (n := more + 1), List.map_cons,
+      List.map_map]
+    congr 1
+
+/-- Squeezing with `pure ∘ π` in a lawful monad is squeezing in `Id`. -/
+theorem squeezeWith_pure {m : Type → Type} [Monad m] [LawfulMonad m] :
+    ∀ (more : ℕ) (state : KeccakState),
+      squeezeWith (m := m) (fun s ↦ pure (π s)) more state =
+        pure (squeezeWith (m := Id) (fun s ↦ pure (π s)) more state)
+  | 0, _ => rfl
+  | more + 1, state => by
+    simp only [squeezeWith, pure_bind]
+    rw [squeezeWith_pure more (π state), pure_bind]
+    rfl
+
+/-- Byte `k` of the concatenation of blocks of 136 bytes is byte `k % 136` of block `k / 136`. -/
+theorem getD_flatMap_toList :
+    ∀ (vectors : List (Vector UInt8 136)) (k : ℕ), k < 136 * vectors.length →
+      (vectors.flatMap Vector.toList).getD k 0 =
+        (vectors.getD (k / 136) (Vector.replicate 136 0)).toList.getD (k % 136) 0
+  | [], k, hk => by simp at hk
+  | vector :: rest, k, hk => by
+    rw [List.flatMap_cons, List.getD_eq_getElem?_getD, List.getElem?_append]
+    by_cases hlt : k < 136
+    · rw [ite_eq_left (by simpa using hlt), show k / 136 = 0 by omega, show k % 136 = k by omega,
+        List.getD_cons_zero, List.getD_eq_getElem?_getD]
+    · rw [ite_eq_right (by simpa using hlt), Vector.length_toList, ← List.getD_eq_getElem?_getD,
+        getD_flatMap_toList rest (k - 136) (by simp at hk; omega),
+        show k / 136 = (k - 136) / 136 + 1 by omega, show (k - 136) % 136 = k % 136 by omega,
+        List.getD_cons_succ]
+
+theorem getD_map_range {α : Type} (f : ℕ → α) (count i : ℕ) (hi : i < count) (default : α) :
+    ((List.range count).map f).getD i default = f i := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi]
+  rfl
+
+/-- **SHAKE256 over `π` read to `bytes` bytes, in `Id`**: the first `bytes` bytes of the squeezed
+blocks of the absorbed state. -/
+theorem shake256With_id (input : List UInt8) (bytes : ℕ) :
+    Id.run (shake256With (fun s ↦ pure (π s)) input bytes) =
+      Vector.ofFn fun j : Fin bytes ↦
+        (((List.range ((bytes - 1) / rate + 1)).map fun i ↦ rateBytes (π^[i]
+          (absorbWith (m := Id) (fun s ↦ pure (π s)) shakePadFirst (input.length / rate)
+            (Vector.replicate 25 0) input))).flatMap Vector.toList).getD j 0 := by
+  show Vector.ofFn (fun j : Fin bytes ↦ ((squeezeWith (m := Id) (fun s ↦ pure (π s))
+    ((bytes - 1) / rate) _).flatMap Vector.toList).getD j 0) = _
+  rw [squeezeWith_id]
+
+end squeeze
 
 /-! ## The two hashes over a permutation -/
 
@@ -440,11 +508,12 @@ theorem keccak256With_pure {m : Type → Type} [Monad m] [LawfulMonad m] (input 
   rfl
 
 /-- SHAKE256 with `pure ∘ π` in a lawful monad is SHAKE256 in `Id`. -/
-theorem shake256With_pure {m : Type → Type} [Monad m] [LawfulMonad m] (input : List UInt8) :
-    shake256With (m := m) (fun s ↦ pure (π s)) input =
-      pure (Id.run (shake256With (fun s ↦ pure (π s)) input)) := by
+theorem shake256With_pure {m : Type → Type} [Monad m] [LawfulMonad m] (input : List UInt8)
+    (bytes : ℕ) :
+    shake256With (m := m) (fun s ↦ pure (π s)) input bytes =
+      pure (Id.run (shake256With (fun s ↦ pure (π s)) input bytes)) := by
   simp only [shake256With]
-  rw [absorbWith_pure π shakePadFirst, pure_bind]
+  rw [absorbWith_pure π shakePadFirst, pure_bind, squeezeWith_pure π, pure_bind]
   rfl
 
 /-- **Keccak-256 over `π`, as the model reads it, is the first 256 bits of the sponge output**
@@ -458,39 +527,105 @@ theorem keccakReading_keccak256With (input : List UInt8) :
   rw [keccakStateEquiv_absorbWith_zero] at h
   exact h
 
-/-- **SHAKE256 over `π`, as the model reads it, is the first 1008 bits of the sponge output**
-over `spongeView π` on the blocks padded with `0x1F`. -/
-theorem bytesEquivBitVec_shake256With (input : List UInt8) :
-    Rpm.bytesEquivBitVec 126 (Id.run (shake256With (fun s ↦ pure (π s)) input)) =
-      rateOutput 1008 (by decide) (spongeOutput (spongeView π) (blocks shakePadFirst input)) := by
-  have h := bytesEquivBitVec_squeeze126 (absorbWith (m := Id) (fun s ↦ pure (π s)) shakePadFirst
-    (input.length / rate) (Vector.replicate 25 0) input)
-  rw [keccakStateEquiv_absorbWith_zero] at h
-  exact h
+/-- **The reading of a SHAKE256 call off the sponge**: `bytes` bytes squeezed after `blocks`, as
+the model reads them (`Rpm.shakeReading`, a little-endian number of `shakeOutputBits` bits): bit
+`t < 8 · bytes` is rate bit `t % 1088` of the sponge after `blocks` and `t / 1088` zero blocks,
+the bits from `8 · bytes` on are zero. -/
+def squeezeReading [Params] (φ : Equiv.Perm SpongeState) (blocks : List RateBits) (bytes : ℕ) :
+    ShakeOutput :=
+  (bitsEquiv shakeOutputBits).symm fun t ↦
+    if t.val < 8 * bytes then
+      spongeOutput φ (blocks ++ List.replicate (t.val / rateBits) 0)
+        ⟨t.val % rateBits, Nat.mod_lt _ (by decide)⟩
+    else 0
 
-/-- The same through the scheme's reading of a SHAKE256 output (`Rpm.shakeReading`). -/
-theorem shakeReading_shake256With [Params] (hshake : shakeOutputBits = 8 * 126)
-    (input : List UInt8) :
-    Rpm.shakeReading hshake (Id.run (shake256With (fun s ↦ pure (π s)) input)) =
-      Equiv.cast (congrArg BitVec hshake.symm)
-        (rateOutput 1008 (by decide)
-          (spongeOutput (spongeView π) (blocks shakePadFirst input))) := by
-  rw [Rpm.shakeReading, Equiv.trans_apply, bytesEquivBitVec_shake256With]
+theorem getLsbD_squeezeReading [Params] (φ : Equiv.Perm SpongeState) (blocks : List RateBits)
+    (bytes t : ℕ) (ht : t < shakeOutputBits) :
+    (squeezeReading φ blocks bytes).getLsbD t =
+      decide (t < 8 * bytes ∧ spongeOutput φ (blocks ++ List.replicate (t / rateBits) 0)
+        ⟨t % rateBits, Nat.mod_lt _ (by decide)⟩ = 1) := by
+  rw [squeezeReading, getLsbD_bitsEquiv_symm _ _ t ht]
+  by_cases hlt : t < 8 * bytes
+  · simp [hlt]
+  · simp [hlt]
 
-/-- Bit `j` of a SHAKE256 output over `π`, as the scheme reads it: rate bit `j` of the sponge
-output. -/
-theorem getLsbD_shakeReading_shake256With [Params] (hshake : shakeOutputBits = 8 * 126)
-    (input : List UInt8) (j : ℕ) (hj : j < 1008) :
-    (Rpm.shakeReading hshake (Id.run (shake256With (fun s ↦ pure (π s)) input))).getLsbD j =
-      decide (spongeOutput (spongeView π) (blocks shakePadFirst input)
-        ⟨j, lt_of_lt_of_le hj (by decide)⟩ = 1) := by
-  rw [shakeReading_shake256With, Equiv.cast_apply, getLsbD_cast_congrArg hshake.symm,
-    getLsbD_rateOutput _ _ _ _ hj]
+/-- Bit `t` of the model's reading of a byte string: bit `t % 8` of byte `t / 8`, for
+`t < shakeOutputBits`. -/
+theorem getLsbD_shakeReading [Params] (bytes : List UInt8) (t : ℕ) (ht : t < shakeOutputBits) :
+    (Rpm.shakeReading bytes).getLsbD t = (bytes.getD (t / 8) 0).toNat.testBit (t % 8) := by
+  rw [Rpm.shakeReading, BitVec.getLsbD_ofNat, testBit_foldr_bytes]
+  simp [ht]
+
+/-- **SHAKE256 over `π` read to `bytes` bytes, as the model reads it, bit by bit**: bit
+`t < 8 · bytes` is rate bit `t % 1088` of the sponge over `spongeView π` after the padded blocks
+of the input and `t / 1088` zero blocks; the bits from `8 · bytes` on are zero. -/
+theorem getLsbD_shakeReading_shake256With [Params] (input : List UInt8) (bytes t : ℕ)
+    (ht : t < shakeOutputBits) :
+    (Rpm.shakeReading (Id.run (shake256With (fun s ↦ pure (π s)) input bytes)).toList).getLsbD
+        t =
+      decide (t < 8 * bytes ∧ spongeOutput (spongeView π)
+        (blocks shakePadFirst input ++ List.replicate (t / rateBits) 0)
+          ⟨t % rateBits, Nat.mod_lt _ (by decide)⟩ = 1) := by
+  rw [getLsbD_shakeReading _ _ ht, shake256With_id]
+  by_cases hlt : t < 8 * bytes
+  · have hbyte : (Vector.ofFn fun j : Fin bytes ↦
+        (((List.range ((bytes - 1) / rate + 1)).map fun i ↦ rateBytes (π^[i]
+          (absorbWith (m := Id) (fun s ↦ pure (π s)) shakePadFirst (input.length / rate)
+            (Vector.replicate 25 0) input))).flatMap Vector.toList).getD j 0).toList.getD
+          (t / 8) 0 =
+        (((List.range ((bytes - 1) / rate + 1)).map fun i ↦ rateBytes (π^[i]
+          (absorbWith (m := Id) (fun s ↦ pure (π s)) shakePadFirst (input.length / rate)
+            (Vector.replicate 25 0) input))).flatMap Vector.toList).getD (t / 8) 0 := by
+      rw [List.getD_eq_getElem?_getD, Vector.getElem?_toList]
+      simp [show t / 8 < bytes by omega]
+    have hrate : rate = 136 := rfl
+    rw [hbyte, getD_flatMap_toList _ _ (by
+        simp only [List.length_map, List.length_range, hrate]; omega),
+      getD_map_range _ _ _ (show t / 8 / 136 < (bytes - 1) / rate + 1 by rw [hrate]; omega)]
+    have hj : t / 8 % 136 * 8 + t % 8 < rateBits := by
+      have : rateBits = 1088 := rfl
+      omega
+    have hbit := testBit_rateBytes_getD (π^[t / 8 / 136]
+      (absorbWith (m := Id) (fun s ↦ pure (π s)) shakePadFirst (input.length / rate)
+        (Vector.replicate 25 0) input)) _ hj
+    rw [show (t / 8 % 136 * 8 + t % 8) / 8 = t / 8 % 136 by omega,
+      show (t / 8 % 136 * 8 + t % 8) % 8 = t % 8 by omega] at hbit
+    rw [hbit, keccakStateEquiv_iterate, keccakStateEquiv_absorbWith_zero, spongeOutput,
+      absorbBlocks, absorbBlocks, absorbFrom_append]
+    simp only [hlt, true_and]
+    have hdiv : t / 8 / 136 = t / rateBits := by
+      rw [show rateBits = 1088 from rfl]
+      omega
+    have hmod : (⟨t / 8 % 136 * 8 + t % 8, hj⟩ : Fin rateBits) =
+        ⟨t % rateBits, Nat.mod_lt _ (by decide)⟩ := by
+      ext
+      show t / 8 % 136 * 8 + t % 8 = t % rateBits
+      rw [show rateBits = 1088 from rfl]
+      omega
+    rw [hdiv, hmod]
+  · have hzero : (Vector.ofFn fun j : Fin bytes ↦
+        (((List.range ((bytes - 1) / rate + 1)).map fun i ↦ rateBytes (π^[i]
+          (absorbWith (m := Id) (fun s ↦ pure (π s)) shakePadFirst (input.length / rate)
+            (Vector.replicate 25 0) input))).flatMap Vector.toList).getD j 0).toList.getD
+          (t / 8) 0 = 0 := by
+      rw [List.getD_eq_getElem?_getD, Vector.getElem?_toList]
+      simp [show ¬ t / 8 < bytes by omega]
+    rw [hzero]
+    simp [hlt]
+
+/-- **SHAKE256 over `π` read to `bytes` bytes, as the model reads it, is the reading off the
+sponge** over `spongeView π` after the blocks padded with `0x1F`. -/
+theorem shakeReading_shake256With [Params] (input : List UInt8) (bytes : ℕ) :
+    Rpm.shakeReading (Id.run (shake256With (fun s ↦ pure (π s)) input bytes)).toList =
+      squeezeReading (spongeView π) (blocks shakePadFirst input) bytes := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro t ht
+  rw [getLsbD_shakeReading_shake256With π input bytes t ht, getLsbD_squeezeReading _ _ _ _ ht]
 
 /-! ### Under a simulation of the model's oracles -/
 
 variable {r : Type → Type} [Monad r] [LawfulMonad r]
-  (impl : QueryImpl Common.RandomPermutationOracles r)
+  (impl : QueryImpl RandomPermutationOracles r)
   (himpl : ∀ s, impl (.inr (.forward s)) = pure (π s))
 
 include himpl in
@@ -510,25 +645,37 @@ include himpl in
 /-- **Keccak-256 of the model under a simulation answering forward queries with `π`** is the
 sponge over `spongeView π`, read by `Rpm.keccakReading`. -/
 theorem simulateQ_keccak256OverPermutation (input : List UInt8) :
-    simulateQ impl (Common.keccak256OverPermutation input) =
+    simulateQ impl (keccak256OverPermutation input) =
       pure (Rpm.keccakReading.symm (rateOutput hashOutputBits (by decide)
         (spongeOutput (spongeView π) (blocks padFirst input)))) := by
-  rw [← keccakReading_keccak256With, Equiv.symm_apply_apply, Common.keccak256OverPermutation,
+  rw [← keccakReading_keccak256With, Equiv.symm_apply_apply, keccak256OverPermutation,
     simulateQ_map]
   simp only [keccak256With, simulateQ_bind, simulateQ_absorbWith π impl himpl, simulateQ_pure]
   rw [absorbWith_pure π padFirst, pure_bind, map_pure]
   rfl
 
 include himpl in
-/-- **SHAKE256 of the model under a simulation answering forward queries with `π`** is the sponge
-over `spongeView π`, read by `Rpm.bytesEquivBitVec 126`. -/
-theorem simulateQ_shake256OverPermutation (input : List UInt8) :
-    simulateQ impl (Common.shake256OverPermutation input) =
-      pure ((Rpm.bytesEquivBitVec 126).symm (rateOutput 1008 (by decide)
-        (spongeOutput (spongeView π) (blocks shakePadFirst input)))) := by
-  rw [← bytesEquivBitVec_shake256With, Equiv.symm_apply_apply, Common.shake256OverPermutation]
+theorem simulateQ_squeezeWith :
+    ∀ (more : ℕ) (state : KeccakState),
+      simulateQ impl (squeezeWith leanSphincs.Model.queryPermutation more state) =
+        squeezeWith (fun s ↦ (pure (π s) : r KeccakState)) more state
+  | 0, state => by simp only [squeezeWith, simulateQ_pure]
+  | more + 1, state => by
+    simp only [squeezeWith, simulateQ_bind, leanSphincs.Model.queryPermutation, simulateQ_query,
+      OracleQuery.input_query, OracleQuery.cont_query, id_map, himpl, pure_bind,
+      simulateQ_pure]
+    rw [simulateQ_squeezeWith more (π state)]
+
+include himpl in
+/-- **SHAKE256 of the model under a simulation answering forward queries with `π`**, read to
+`bytes` bytes, is SHAKE256 over `π` in `Id`. -/
+theorem simulateQ_shake256OverPermutation (input : List UInt8) (bytes : ℕ) :
+    simulateQ impl (shake256OverPermutation input bytes) =
+      pure (Id.run (shake256With (fun s ↦ pure (π s)) input bytes)) := by
+  rw [shake256OverPermutation]
   simp only [shake256With, simulateQ_bind, simulateQ_absorbWith π impl himpl, simulateQ_pure]
-  rw [absorbWith_pure π shakePadFirst, pure_bind]
+  rw [absorbWith_pure π shakePadFirst, pure_bind, simulateQ_squeezeWith π impl himpl,
+    squeezeWith_pure π, pure_bind]
   rfl
 
 end hashes
@@ -567,11 +714,6 @@ theorem card_fiber_rateOutput {n k : ℕ} (hnk : n + k = rateBits) (vector : Bit
 theorem card_fiber_rateOutput_hashOutput (output : HashOutput) :
     #(univ.filter fun rate : RateBits ↦ rateOutput hashOutputBits (by decide) rate = output) =
       2 ^ 832 :=
-  card_fiber_rateOutput (by decide) output
-
-/-- Each SHAKE256 output of 126 bytes has `2^80` rates. -/
-theorem card_fiber_rateOutput_1008 (output : BitVec 1008) :
-    #(univ.filter fun rate : RateBits ↦ rateOutput 1008 (by decide) rate = output) = 2 ^ 80 :=
   card_fiber_rateOutput (by decide) output
 
 section digest

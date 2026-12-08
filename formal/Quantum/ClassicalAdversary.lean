@@ -9,8 +9,8 @@ public import Quantum.Game
 # The quantum SUF-CMA game on classical adversaries is the classical game
 
 The sanity check of `quantum-security/qrpm-design.md`, §2 and §6: the quantum game of
-`Quantum/Game.lean` is the classical statement's game (`leanSphincs.Model.forgeryGame`,
-`Model/SufCma.lean`) when the adversary asks every query classically.
+`Quantum/Game.lean` is the classical game of a scheme with a winning condition
+(`forgeryGameWithWin`, `Proof/Transfer/WithWin.lean`, the form of the classical statement's game) when the adversary asks every query classically.
 
 A classical adversary of the classical game, an `OracleComp` over coins, `π`, `π⁻¹` and the signing
 oracle, is a quantum adversary of `Quantum.SufCma.game` that asks every query by a basis-state call
@@ -29,12 +29,13 @@ open scoped ENNReal
 namespace leanSphincs.Quantum.SufCma
 
 open leanSphincs.Model
+open leanSphincs.Transfer (SchemeWithWin forgeryGameWithWin)
 open leanSphincs.Model (KeccakState)
 
 variable {Seed PublicKey SecretKey SigningRequest SigningResponse Forgery : Type}
     {PermutationState : Type}
   [Fintype PermutationState] [DecidableEq PermutationState] [AddCommGroup PermutationState]
-  (sch : GameScheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
+  (sch : SchemeWithWin Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
   (e : KeccakState ≃ PermutationState)
 
 variable (SigningResponse PermutationState) in
@@ -250,7 +251,7 @@ noncomputable def forgeryGameAt (seed : Seed) : OracleComp RandomPermutationOrac
 
 /-- The classical forgery game draws the seed, then runs `forgeryGameAt`. -/
 theorem forgeryGame_eq :
-    sch.forgeryGame adv = liftM sch.sampleSeed >>= forgeryGameAt sch adv :=
+    forgeryGameWithWin sch adv = liftM sch.sampleSeed >>= forgeryGameAt sch adv :=
   rfl
 
 theorem forgeryGameAt_eq (seed : Seed) :
@@ -296,7 +297,7 @@ theorem qrpmEvalDistMap_game_classicalAdversary (seed : Seed) :
 
 /-- The classical game averages the game after each seed over the seed law. -/
 theorem prEvent_runWithRandomPermutation_forgeryGame [Fintype Seed] :
-    Pr{let b ← runWithRandomPermutation (sch.forgeryGame adv)}[b = true] =
+    Pr{let b ← runWithRandomPermutation (forgeryGameWithWin sch adv)}[b = true] =
       ∑ seed : Seed, Pr{let s ← sch.sampleSeed}[s = seed] *
         Pr{let b ← runWithRandomPermutation (forgeryGameAt sch adv seed)}[b = true] := by
   rw [forgeryGame_eq, runWithRandomPermutation, lazyRandomPermutationOracles_eq,
@@ -311,7 +312,7 @@ that only asks classical queries, the quantum adversary of a classical adversary
 the classical `forgeryGame` against the lazily sampled random permutation. -/
 theorem winProb_classicalAdversary [Fintype Seed] :
     winProb sch e (classicalAdversary e adv) =
-      Pr{let b ← runWithRandomPermutation (sch.forgeryGame adv)}[b = true] := by
+      Pr{let b ← runWithRandomPermutation (forgeryGameWithWin sch adv)}[b = true] := by
   rw [winProb, prEvent_runWithRandomPermutation_forgeryGame]
   exact Finset.sum_congr rfl fun seed _ ↦ by rw [qrpmEvalDistMap_game_classicalAdversary]
 
@@ -411,7 +412,7 @@ theorem prEvent_forgeryGame_le_of_quantumStronglyUnforgeable [Fintype Seed]
     (h : QuantumStronglyUnforgeable sch e num_signatures bound) {queries : ℕ}
     (hq : ∀ pk, QueryCostAtMost (adv pk) adversaryPermutationCost queries)
     (hs : ∀ pk, QueryCostAtMost (adv pk) signingRequestCost num_signatures) :
-    Pr{let b ← runWithRandomPermutation (sch.forgeryGame adv)}[b = true] ≤ bound queries := by
+    Pr{let b ← runWithRandomPermutation (forgeryGameWithWin sch adv)}[b = true] ≤ bound queries := by
   obtain ⟨hq', hs'⟩ := classicalAdversary_budgets e adv hq hs
   rw [← winProb_classicalAdversary sch e adv]
   exact h queries _ hq' hs'

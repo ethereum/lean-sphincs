@@ -1,6 +1,7 @@
 module
 
 public import Model.SufCma
+public import Proof.Transfer.WithWin
 public import Quantum.Model
 public import VCVio.Quantum.Oracle.ClassicalCalls
 public import VCVio.Quantum.Comp.TotalQueryBound
@@ -23,9 +24,9 @@ signature of a message in superposition must measure the message first. The adve
 ends on the trivial register, keeps its own registers across calls, and returns a claimed forgery.
 
 **The challenger** is classical. It runs the scheme of the classical statement
-(`GameScheme`, the shape of `Model/SufCma.lean`'s game: a seed sampler, key generation, the signer,
-the verifier and the winning condition; `GameScheme.ofSignatureScheme` puts the classical
-statement's scheme in this shape), every
+(`SchemeWithWin`, `Proof/Transfer/WithWin.lean`: a seed sampler, key generation, the signer, the
+verifier and the winning condition on the signing transcript; the classical statement's scheme is
+one through `SignatureScheme.withWin`, `Proof/Transfer/StatementGame.lean`), every
 permutation query of these algorithms being a basis-state call of the same oracle the adversary
 calls on superpositions (`permutationImpl`). It keeps the signing transcript, the requests and
 their answers in order (`withSigningLog`), as the classical game logs them.
@@ -68,6 +69,7 @@ universe u v w w₁
 namespace leanSphincs.Quantum.SufCma
 
 open leanSphincs.Model
+open leanSphincs.Transfer (SchemeWithWin forgeryGameWithWin)
 open leanSphincs.Model (KeccakState)
 
 /-! ## The adversary -/
@@ -224,76 +226,8 @@ theorem isChargeBound_withSigningLog {A B : QReg} {α : Type}
 
 /-! ## The challenger -/
 
-/-- **A scheme with its winning condition**, the shape of the classical statement's game
-(`Model/SufCma.lean`): a seed sampler, key generation, the signer and the verifier over the
-classical model's oracles, and the winning condition on the signing transcript. The classical
-statement fixes the requests, the answers and the forgery (a message, an optional signature, a
-message with a signature) and the winning condition (the signing oracle never answered the message
-with the signature); the quantum game keeps them generic, and `ofSignatureScheme` is the classical
-statement's scheme in this shape. -/
-structure GameScheme (Seed PublicKey SecretKey SigningRequest SigningResponse Forgery : Type) where
-  sampleSeed : ProbComp Seed
-  generateKeys : Seed → OracleComp RandomPermutationOracles (PublicKey × SecretKey)
-  sign : SecretKey → SigningRequest → OracleComp RandomPermutationOracles SigningResponse
-  verify : PublicKey → Forgery → OracleComp RandomPermutationOracles Bool
-  /-- The transcript and the forgery make a win (when the forgery verifies). -/
-  winningCondition : QueryLog (SigningRequest →ₒ SigningResponse) → Forgery → Bool
-
-namespace GameScheme
-
 variable {Seed SecretKey : Type}
-
-/-- **The classical game of a scheme in this shape**: key generation, then the adversary, which
-queries coins, `π`, `π⁻¹` and the signing oracle (each request and answer logged), then the
-verification of its forgery and the winning condition on the transcript. -/
-noncomputable def forgeryGame
-    (sch : GameScheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
-    (adversary : PublicKey →
-      OracleComp (RandomPermutationOracles + (SigningRequest →ₒ SigningResponse)) Forgery) :
-    OracleComp RandomPermutationOracles Bool := do
-  let seed ← liftM sch.sampleSeed
-  let (pk, secretKey) ← sch.generateKeys seed
-  let ((forgery, log) : Forgery × QueryLog (SigningRequest →ₒ SigningResponse)) ←
-    (simulateQ
-      (QueryImpl.ofLift RandomPermutationOracles
-        (WriterT (QueryLog (SigningRequest →ₒ SigningResponse))
-          (OracleComp RandomPermutationOracles)) +
-      QueryImpl.withLogging (spec := SigningRequest →ₒ SigningResponse) (sch.sign secretKey))
-        (adversary pk)).run
-  let verified ← sch.verify pk forgery
-  return sch.winningCondition log forgery && verified
-
-/-- **The classical statement's scheme in this shape** (`Model/SignatureScheme.lean`): a request
-is a message, an answer an optional signature, a forgery a message with a signature, and the
-forgery wins when the signing oracle never answered that message with that signature. -/
-def ofSignatureScheme {Message Signature : Type} [DecidableEq Message] [DecidableEq Signature]
-    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature) :
-    GameScheme Seed PublicKey SecretKey Message (Option Signature) (Message × Signature) where
-  sampleSeed := scheme.sampleSeed
-  generateKeys := scheme.generateKeys
-  sign := scheme.sign
-  verify pk forgery := scheme.verify pk forgery.1 forgery.2
-  winningCondition log forgery :=
-    decide (¬∃ entry ∈ log, entry.1 = forgery.1 ∧ entry.2 = some forgery.2)
-
-/-- The classical statement's game (`Model.forgeryGame`) is the game of its scheme in this
-shape. -/
-theorem forgeryGame_ofSignatureScheme {Message Signature : Type} [DecidableEq Message]
-    [DecidableEq Signature] (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
-    (adversary : PublicKey →
-      OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) (Message × Signature)) :
-    Model.forgeryGame scheme adversary = (ofSignatureScheme scheme).forgeryGame adversary := by
-  unfold Model.forgeryGame forgeryGame
-  refine bind_congr fun seed ↦ bind_congr fun keys ↦ ?_
-  rcases keys with ⟨pk, secretKey⟩
-  refine bind_congr fun run ↦ ?_
-  rcases run with ⟨⟨message, signature⟩, log⟩
-  simp only [ofSignatureScheme, Bool.and_comm]
-
-end GameScheme
-
-variable {Seed SecretKey : Type}
-  (sch : GameScheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
+  (sch : SchemeWithWin Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
     [AddCommGroup PermutationState]
   (e : KeccakState ≃ PermutationState)
 

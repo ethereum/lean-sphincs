@@ -5,6 +5,7 @@ public import Quantum.Embedding
 public import Quantum.ClassicalAdversary
 public import Quantum.SpongeState
 public import Proof.Rpm.Headline
+public import Proof.Transfer.StatementGame
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 @[expose] public section
@@ -93,9 +94,10 @@ key `P`: every parallel quantum adversary that makes at most `queries` evaluatio
 Keccak-f[1600] and its inverse, in at most `attacker_depth` rounds, and obtains at most
 `num_signatures ≤ signatureLimit` signatures, forges with probability at most
 `qrpmBound shape queries attacker_depth`. The scheme is leanSphincs over the random permutation
-(`Rpm.rpmScheme`, the scheme of the classical `StronglyUnforgeable`), in the shape of the quantum
-game (`GameScheme.ofSignatureScheme`): a forgery is a message with a signature, and it wins when
-the signing oracle never answered that message with that signature.
+(`Rpm.rpmScheme`, the scheme of the classical `StronglyUnforgeable`) with the winning condition of
+the classical statement's game (`SignatureScheme.withWin`, `Proof/Transfer/StatementGame.lean`): a
+forgery is a message with a signature, and it wins when the signer was asked at most
+`signatureLimit` times and never answered that message with that signature.
 
 This is the statement to be proved, not a result: at this stage no theorem has
 `QuantumStronglyUnforgeableRpm P shape` as its conclusion for any `P` or `shape`. -/
@@ -108,16 +110,16 @@ def QuantumStronglyUnforgeableRpm (P : Params) (shape : BoundShape) : Prop :=
       (∀ pk, SufCma.Parallel.CallsAtMost (A pk) queries) →
       (∀ pk, SufCma.Parallel.DepthAtMost (A pk) attacker_depth) →
       (∀ pk, SufCma.Parallel.SigningRequestsAtMost (A pk) num_signatures) →
-        SufCma.Parallel.winProb (SufCma.GameScheme.ofSignatureScheme Rpm.rpmScheme)
-          keccakStateEquiv A ≤ ENNReal.ofReal (qrpmBound shape queries attacker_depth)
+        SufCma.Parallel.winProb (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv A ≤
+          ENNReal.ofReal (qrpmBound shape queries attacker_depth)
 
 /-- The statement, as the parallel SUF-CMA notion of `Quantum/ParallelGame.lean` at the limit
 `signatureLimit` with the bound `qrpmBound shape`. -/
 theorem quantumStronglyUnforgeableRpm_iff (P : Params) (shape : BoundShape) :
     QuantumStronglyUnforgeableRpm P shape ↔
       letI := P
-      SufCma.Parallel.QuantumStronglyUnforgeable
-        (SufCma.GameScheme.ofSignatureScheme Rpm.rpmScheme) keccakStateEquiv signatureLimit
+      SufCma.Parallel.QuantumStronglyUnforgeable (Rpm.rpmScheme.withWin signatureLimit)
+        keccakStateEquiv signatureLimit
         fun queries attacker_depth ↦ ENNReal.ofReal (qrpmBound shape queries attacker_depth) := by
   constructor
   · intro h
@@ -144,7 +146,7 @@ theorem prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm {P : Params} {sh
         Pr{let b ← runWithRandomPermutation (forgeryGame Rpm.rpmScheme adversary)}[b = true] ≤
           ENNReal.ofReal (qrpmBound shape queries queries) := by
   intro queries adversary hq hs
-  rw [SufCma.GameScheme.forgeryGame_ofSignatureScheme]
+  rw [Transfer.forgeryGame_eq_withWin Rpm.rpmScheme signatureLimit adversary hs]
   exact SufCma.prEvent_forgeryGame_le_of_quantumStronglyUnforgeable _ _ adversary
     (SufCma.Parallel.QuantumStronglyUnforgeable.sequential _ _
       ((quantumStronglyUnforgeableRpm_iff P shape).mp h)) hq hs

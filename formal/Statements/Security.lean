@@ -2,6 +2,8 @@ module
 
 public import Proof.Rpm.Keys
 public import Proof.Spec.Main
+public import Proof.Spec.VerifyAccept
+public import Proof.Transfer.VerifierMode
 
 @[expose] public section
 
@@ -16,10 +18,13 @@ The model (`Model/RandomPermutationModel.lean`): Keccak-f[1600] is a uniformly r
 that every party queries, the adversary in both directions. Keccak-256 and SHAKE256 are sponges over
 `π`, and the scheme runs over `π`.
 
-The statement (`Model/SufCma.lean`): an adversary that itself makes at most `q` calls of `π` and
-`π⁻¹` and at most `N` signing requests forges with probability at most `(q + slack) · 2^-143`. The
-slack, `2^54` or `2^65`, covers the honest parties' worst case, which is not charged to `q`: key
-generation, `N` signatures and the verification (`Statements/Costs.lean`).
+The statement (`Model/SufCma.lean`): the game counts the work of a run by kind, and a counting mode
+says which kinds are charged to the adversary. The theorems are in the mode `{direct, verifier}`: the
+adversary's own calls of `π` and `π⁻¹` and the calls of `π` of the final verification are charged;
+key generation and the signer are not. An adversary that makes at most `N` signing requests and whose
+charged work is at most `q ≥ 1`, each with probability one, forges with probability at most
+`q · 2^-143`. The same bound holds in every mode that charges more kinds
+(`StronglyUnforgeable.mono_mode`).
 
 Obligation: the scheme is stateless, so the application must stop a key after `N` signatures.
 
@@ -32,14 +37,22 @@ namespace leanSphincs
 
 open Model
 
-/-- The standard profile has 143 bits of security: an adversary making `q` calls of `π` and `π⁻¹`
-and at most 715,800 signing requests forges with probability at most `(q + 2^54) · 2^-143`. -/
-theorem standardUsers : StronglyUnforgeable (Spec.scheme .standard) 715_800 (2 ^ 54) 143 :=
-  Spec.stronglyUnforgeable_of_rpm .standard Rpm.standardUsers
+/-- The standard profile has 143 bits of security in the mode `{direct, verifier}`: an adversary that
+makes at most 715,800 signing requests and whose calls of `π` and `π⁻¹`, with the calls of `π` of the
+final verification, are at most `q` forges with probability at most `q · 2^-143`. Key generation and
+the signer are not charged to `q`. -/
+theorem standardUsers :
+    StronglyUnforgeable (Spec.scheme .standard) 715_800 {.direct, .verifier} 143 :=
+  stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .standard Rpm.standardUsers)
+    (Spec.verify_accept_calls .standard) le_rfl
 
-/-- The automated profile has 143 bits of security: an adversary making `q` calls of `π` and `π⁻¹`
-and at most 1,480,000,000 signing requests forges with probability at most `(q + 2^65) · 2^-143`. -/
-theorem automatedUsers : StronglyUnforgeable (Spec.scheme .automated) 1_480_000_000 (2 ^ 65) 143 :=
-  Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers
+/-- The automated profile has 143 bits of security in the mode `{direct, verifier}`: an adversary
+that makes at most 1,480,000,000 signing requests and whose calls of `π` and `π⁻¹`, with the calls of
+`π` of the final verification, are at most `q` forges with probability at most `q · 2^-143`. Key
+generation and the signer are not charged to `q`. -/
+theorem automatedUsers :
+    StronglyUnforgeable (Spec.scheme .automated) 1_480_000_000 {.direct, .verifier} 143 :=
+  stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers)
+    (Spec.verify_accept_calls .automated) le_rfl
 
 end leanSphincs

@@ -1,6 +1,6 @@
 module
 
-public import Model.SufCma
+public import Proof.Transfer.OnPaths
 public import Model.Correctness
 public import Proof.Spec.Eager
 public import Proof.Transfer.Rerun
@@ -158,8 +158,8 @@ theorem Encoding.stronglyUnforgeable [DecidableEq M] [DecidableEq Sig] [Decidabl
         ¬∃ entry ∈ L.map fun x ↦ (⟨e.request x.1, x.2⟩ : (_ : M) × Option Sig),
           entry.1 = (e.forgery f).1 ∧ entry.2 = some (e.forgery f).2)
     {maxSignings slack securityBits : ℕ}
-    (h : StronglyUnforgeable old maxSignings slack securityBits) :
-    StronglyUnforgeable new maxSignings slack securityBits := by
+    (h : StronglyUnforgeableOnPaths old maxSignings slack securityBits) :
+    StronglyUnforgeableOnPaths new maxSignings slack securityBits := by
   intro q adversary hq hn
   refine le_trans ?_ (h q (e.adversary adversary)
     (fun pk ↦ isWeightBound_map _ (isWeightBound_simulateQ _ _ _
@@ -179,12 +179,12 @@ theorem Encoding.stronglyUnforgeable [DecidableEq M] [DecidableEq Sig] [Decidabl
         decide (¬∃ entry ∈ z.2, entry.1 = z.1.1 ∧ entry.2 = some z.1.2)) <$>
       simulateQ (permutationImpl σ)
         (phase (old.sign (e.keysOld σ s).2) (e.adversary adversary (e.keysOld σ s).1))
-  have hN : simulateQ (permutationImpl σ) (forgeryGame new adversary) = new.sampleSeed >>= N := by
-    simp only [forgeryGame, simulateQ_bind, simulateQ_map, simulateQ_permutationImpl_liftM,
+  have hN : simulateQ (permutationImpl σ) (plainForgeryGame new adversary) = new.sampleSeed >>= N := by
+    simp only [plainForgeryGame, simulateQ_bind, simulateQ_map, simulateQ_permutationImpl_liftM,
       e.keysNew_eq, e.verifyNew_eq, pure_bind, map_pure, bind_pure_comp, N]
-  have hO : simulateQ (permutationImpl σ) (forgeryGame old (e.adversary adversary)) =
+  have hO : simulateQ (permutationImpl σ) (plainForgeryGame old (e.adversary adversary)) =
       old.sampleSeed >>= O := by
-    simp only [forgeryGame, simulateQ_bind, simulateQ_map, simulateQ_permutationImpl_liftM,
+    simp only [plainForgeryGame, simulateQ_bind, simulateQ_map, simulateQ_permutationImpl_liftM,
       e.keysOld_eq, e.verifyOld_eq, pure_bind, map_pure, bind_pure_comp, O]
   rw [hN, hO]
   have hstep : ∀ s, Pr{let b ← N s}[b = true] ≤ Pr{let b ← O (e.seed s)}[b = true] := by
@@ -208,28 +208,30 @@ theorem Encoding.stronglyUnforgeable [DecidableEq M] [DecidableEq Sig] [Decidabl
     _ = Pr{let b ← old.sampleSeed >>= O}[b = true] := by
         rw [← (e.seed_uniform.bind_left _).prEvent_eq, bind_map_left]
 
-/-- Correctness carries over when a signature of `new` is the encoding of a signature of `old`, and
-the verifier of `new` accepts it when the verifier of `old` accepts that one. -/
+/-- Correctness carries over when a signature of `new` is the encoding of a signature of `old`, the
+signer of `new` returns nothing only when the signer of `old` does, and the verifier of `new`
+accepts a signature when the verifier of `old` accepts the one it encodes. -/
 theorem Encoding.correct (e : Encoding old new)
+    (hnone : ∀ r : Option Sig, e.response r = none → r = none)
     (hsigned : ∀ σ pk (m : M') (r : Option Sig) (signature' : Sig'),
       e.response r = some signature' →
       ∃ signature, r = some signature ∧
         (e.verifyOld σ pk (e.request m) signature = true →
           e.verifyNew σ (e.publicKey pk) m signature' = true))
-    (h : Correct old) : Correct new := by
-  intro s m
-  refine le_antisymm (prEvent_le_one _) ?_
-  rw [← h (e.seed s) (e.request m)]
+    {failure : ℕ → ℝ≥0∞} (h : Correct old failure) : Correct new failure := by
+  intro q A hA
+  refine le_trans ?_ (h q ((fun x ↦ (e.seed x.1, e.request x.2)) <$> A) (isWeightBound_map _ hA))
   refine prEvent_runWithRandomPermutation_le _ _ _ _ fun σ ↦ ?_
-  simp only [roundTrip, simulateQ_bind, e.keysOld_eq, e.keysNew_eq, e.signOld_eq, e.signNew_eq,
-    pure_bind, e.sign_eq, e.publicKey_eq]
-  rcases hc : e.response (e.signOld σ (e.keysOld σ (e.seed s)).2 (e.request m))
+  simp only [correctnessGame, simulateQ_bind, bind_map_left, e.keysOld_eq,
+    e.keysNew_eq, e.signOld_eq, e.signNew_eq, pure_bind, e.sign_eq, e.publicKey_eq]
+  refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun x ↦ ?_
+  rcases hc : e.response (e.signOld σ (e.keysOld σ (e.seed x.1)).2 (e.request x.2))
     with _ | signature'
-  · simp
-  · obtain ⟨signature, hsig, himp⟩ := hsigned σ (e.keysOld σ (e.seed s)).1 m _ signature' hc
+  · simp [hnone _ hc]
+  · obtain ⟨signature, hsig, himp⟩ := hsigned σ (e.keysOld σ (e.seed x.1)).1 x.2 _ signature' hc
     simp only [hsig, e.verifyOld_eq, e.verifyNew_eq]
-    rcases hv : e.verifyOld σ (e.keysOld σ (e.seed s)).1 (e.request m) signature with _ | _
-    · simp
+    rcases hv : e.verifyOld σ (e.keysOld σ (e.seed x.1)).1 (e.request x.2) signature with _ | _
+    · exact (prEvent_le_one _).trans (by simp)
     · simp [himp hv]
 
 end leanSphincs.Model

@@ -1,8 +1,8 @@
 module
 
 public import Quantum.HonestValues
-public import Proof.Scheme.Pruning
 public import Proof.Scheme.Layout
+public import Proof.Scheme.DigestView
 
 @[expose] public section
 
@@ -51,16 +51,19 @@ vocabulary for leanSphincs.
   the selected leaves and their paths; the opened chain positions and the path, the surrogates
   included). `HonestTable.disclosedBy L message`: the positions the signature of a message
   discloses; `disclosures L messages`: the root and the disclosures of a list of messages.
-  `signature_eq_some`: a returned signature is the table's values at the selected positions;
-  `signature_values_disclosed`: every value in it sits at a position in `disclosedBy`.
+  `signature_eq_some`: a returned signature is the table's values at the selected positions
+  (the signer's stored path at the top layer is the tree's path, `layerPath_of_landed`, since
+  the index of a landing is landed, `landed_index_of_landing`); `signature_values_disclosed`:
+  every value in it sits at a position in `disclosedBy`.
 
 **Status.** This file states no security bound; it completes the bookkeeping of slice S2.
 -/
 
 open OracleComp OracleSpec
 open leanSphincs.Concrete (leafOfNat leafPayload nodePayload rootTree rootsPayload treeIndexAt
-  leafIndexAt childTree)
-open leanSphincs.Completeness (keptHeight_le layerHeight_top)
+  leafIndexAt childTree blockIndex digestIndex_truncate)
+open leanSphincs.Completeness (keptHeight_le layerHeight_top keptHeight_of_ne_top kept_leafIndexAt
+  treeIndexAt_top)
 open leanSphincs.Keccak (padFirst shakePadFirst)
 open leanSphincs.Quantum.SeededHashes
 
@@ -317,12 +320,10 @@ theorem slotInput_congr (parameter : PublicParameter) {f g : ValuePosition → D
   | randomizer => rfl
   | digest => rfl
 
-/-- The padding byte of a slot's call: SHAKE256's for the secrets and the key derivation,
-Keccak-256's for every other call. -/
+/-- The padding byte of a slot's call: SHAKE256's for the seed derivations (the secrets, the
+surrogates and the key derivation), Keccak-256's for every other call. -/
 def slotPadding : Slot → UInt8
-  | .keygen (.ots ..) => shakePadFirst
-  | .keygen (.fors ..) => shakePadFirst
-  | .keygen .keys => shakePadFirst
+  | .keygen _ => shakePadFirst
   | _ => padFirst
 
 namespace HonestTable
@@ -499,13 +500,17 @@ theorem target_eq_valueAt_slotOutput {s : Slot} (hs : InTable s) :
       · have hlt := Nat.not_le.mp hlevel
         have hzero := hspine hlt
         subst hzero
+        have hlay : lay = topLayer := by
+          by_contra hne
+          rw [keptHeight_of_ne_top lay fun h ↦ hne (Fin.ext h)] at hlt
+          omega
         rw [slotInput, L.payload_node_spine lay tree hlt hmax, slotOutput,
           L.valueAt_treePosition_spine lay tree hlt hmax]
         obtain ⟨steps, hsteps⟩ : ∃ steps, level' + 1 - keptHeight lay = steps + 1 :=
           ⟨level' - keptHeight lay, by omega⟩
         rw [hsteps, spineValue, show level' - keptHeight lay = steps by omega,
           show keptHeight lay + steps + 1 = level' + 1 by omega,
-          show keptHeight lay + steps = level' by omega]
+          show keptHeight lay + steps = level' by omega, SeededHashes.surrogate, hlay]
         rfl
     | encoding => exact hs.elim
     | forsLeaf index κ leaf =>
@@ -557,10 +562,10 @@ theorem length_nodePayload (left right : Digest) :
   simp only [nodePayload, List.length_append, length_bytesLE_digest]
   omega
 
-/-- The payload of a structural slot is `n`, `2 n`, `v n` or `k n` bytes: never 49 or 53, the
+/-- The payload of a structural slot is `n`, `2 n`, `v n` or `k n` bytes: never 88 or 92, the
 lengths that mark a randomizer or a digest call. -/
 theorem length_payload_ne {s : Slot} (hs : InTable s) (f : ValuePosition → Digest) :
-    (slotPayloadFrom f s).length ≠ 49 ∧ (slotPayloadFrom f s).length ≠ 53 := by
+    (slotPayloadFrom f s).length ≠ 88 ∧ (slotPayloadFrom f s).length ≠ 92 := by
   have h18 := hashBytes_eq
   cases s with
   | hash domain =>
@@ -599,18 +604,18 @@ theorem slotOf_honestCell {s : Slot} {tail : List RateBits} (h : L.honestCell s 
       (length_payload_ne hs _).1 (length_payload_ne hs _).2
   | keygen domain =>
     cases domain with
-    | ots lay tree leaf group =>
+    | ots lay tree leaf =>
       simp only [honestCell, honestInput, slotPadding, Option.map_some, Option.some.injEq] at h
       subst h
       exact slotOf_keygenHashInput L.view L.publicKey shakePadFirst_ne_zero _ (by simp) _
-    | fors index κ group =>
+    | fors index κ =>
       simp only [honestCell, honestInput, slotPadding, Option.map_some, Option.some.injEq] at h
       subst h
       exact slotOf_keygenHashInput L.view L.publicKey shakePadFirst_ne_zero _ (by simp) _
-    | surrogate level =>
+    | surrogates =>
       simp only [honestCell, honestInput, slotPadding, Option.map_some, Option.some.injEq] at h
       subst h
-      exact slotOf_keygenHashInput L.view L.publicKey padFirst_ne_zero _ (by simp) _
+      exact slotOf_keygenHashInput L.view L.publicKey shakePadFirst_ne_zero _ (by simp) _
     | keys =>
       simp only [honestCell, honestInput, slotPadding, Option.map_some, Option.some.injEq] at h
       subst h
@@ -821,15 +826,63 @@ of its signature of the layer's message. -/
 def layerSelect (index : Index) (lay : Layer) : Option (Counter × Encoding) :=
   L.otsSelect lay (treeIndexAt index lay) (leafIndexAt index lay) (L.layerMessage index lay)
 
-/-- A layer's signature is its selection, with the chain values at the digits and the path. -/
+/-- A layer's signature is its selection, with the chain values at the digits and the path the
+signer attaches. -/
 theorem layerSignature_eq (index : Index) (lay : Layer) :
     L.layerSignature index lay = (L.layerSelect index lay).map fun selected ↦
       ⟨selected.1,
         fun chain ↦ L.chainValue lay (treeIndexAt index lay) (leafIndexAt index lay) chain
           (selected.2 chain).val,
-        L.treePath lay (treeIndexAt index lay) (leafIndexAt index lay)⟩ := by
+        L.layerPath lay (treeIndexAt index lay) (leafIndexAt index lay)⟩ := by
   rw [layerSignature, otsSignature_eq, Option.map_map]
   rfl
+
+/-- At a landed index, the path the signer attaches at a layer is the tree's path: the top
+layer's leaf is in the kept part. -/
+theorem layerPath_of_landed {index : Index} (hland : Landed index) (lay : Layer) :
+    L.layerPath lay (treeIndexAt index lay) (leafIndexAt index lay) =
+      L.treePath lay (treeIndexAt index lay) (leafIndexAt index lay) := by
+  apply L.layerPath_eq_treePath
+  · intro htop
+    have hlay : lay = topLayer := Fin.ext htop
+    subst hlay
+    exact treeIndexAt_top index
+  · intro _
+    exact (Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)).mp (kept_leafIndexAt index hland lay)
+
+/-- The index of a landing is landed: the walk stops at an attempt whose index is in the kept
+subtree. -/
+theorem landed_of_walkSearch (message : Message) :
+    ∀ (attempts : ℕ) (randomness : Randomness) {landedAt : Randomness} {landedIndex : Index},
+      L.walkSearch message attempts randomness = some (landedAt, landedIndex) →
+        Landed (blockIndex (L.digestOutput message landedAt)) ∧
+          landedIndex = L.index message landedAt
+  | 0, _, _, _, h => by
+    unfold walkSearch at h
+    exact (Option.some_ne_none _ h.symm).elim
+  | attempts + 1, randomness, landedAt, landedIndex, h => by
+    unfold walkSearch at h
+    cases hattempt : L.attemptIndex message randomness with
+    | none =>
+      rw [hattempt] at h
+      exact landed_of_walkSearch message attempts (randomness + 1) h
+    | some attempted =>
+      rw [hattempt, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      unfold attemptIndex at hattempt
+      split_ifs at hattempt with hlanded
+      rw [Option.some.injEq] at hattempt
+      subst hattempt
+      refine ⟨hlanded, ?_⟩
+      rw [SeededHashes.index, SeededHashes.messageDigest, digestIndex_truncate]
+
+/-- The index the digest selects at a landing's randomness is landed. -/
+theorem landed_index_of_landing {message : Message} {randomness : Randomness}
+    {landedIndex : Index} (hland : L.landing message = some (randomness, landedIndex)) :
+    Landed (L.index message randomness) := by
+  obtain ⟨hlanded, heq⟩ := L.landed_of_walkSearch message _ _ hland
+  rw [SeededHashes.index, SeededHashes.messageDigest, digestIndex_truncate]
+  exact hlanded
 
 /-- **The positions the signature of a message discloses**: when the walk lands and every
 counter search succeeds, the FORS opening's positions at the digest's leaves and each layer's
@@ -897,7 +950,8 @@ theorem signature_eq_some {message : Message} {sig : Signature}
       obtain ⟨selected, hselected⟩ := Option.isSome_iff_exists.mp hlay
       refine ⟨selected.1, selected.2, hselected, ?_⟩
       show (L.layerSignature (L.index message randomness) lay).get _ = _
-      simp only [layerSignature_eq, hselected, Option.map_some, Option.get_some]
+      simp only [layerSignature_eq, hselected, Option.map_some, Option.get_some,
+        L.layerPath_of_landed (L.landed_index_of_landing hland) lay]
     · rw [dite_eq_right hlayers] at h
       exact (Option.some_ne_none sig h.symm).elim
 
@@ -937,20 +991,6 @@ theorem disclosedBy_eq {message : Message} {randomness : Randomness} {landedInde
   simp only [hland]
   rw [dite_eq_left hlayers]
 
-theorem xor_one_lt {value bits : ℕ} (hvalue : value < 2 ^ bits) (hbits : 0 < bits) :
-    Nat.xor value 1 < 2 ^ bits :=
-  Nat.xor_lt_two_pow hvalue (lt_of_lt_of_le (by decide) (Nat.pow_le_pow_right (by decide) hbits))
-
-theorem div_pow_lt {value bits z : ℕ} (hvalue : value < 2 ^ bits) :
-    value / 2 ^ z < 2 ^ (bits - z) := by
-  rcases Nat.lt_or_ge z bits with hz | hz
-  · rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← pow_add, Nat.sub_add_cancel hz.le]
-    exact hvalue
-  · rw [Nat.sub_eq_zero_of_le hz, pow_zero, Nat.lt_one_iff,
-      Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)]
-    exact lt_of_lt_of_le hvalue (Nat.pow_le_pow_right (by decide) hz)
-
-/-- The positions of a FORS opening's secrets are disclosed. -/
 theorem forsSecret_mem_disclosedBy {message : Message} {randomness : Randomness}
     {landedIndex : Index} (hland : L.landing message = some (randomness, landedIndex))
     (hlayers : ∀ lay, (L.layerSelect (L.index message randomness) lay).isSome) (κ : FTree) :
@@ -1019,7 +1059,13 @@ theorem treePath_eq_valueAt (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
   · rw [ite_eq_left hkept, ite_eq_left hkept, L.valueAt_treePosition_kept lay tree hkept.le]
     exact lt_of_lt_of_le (xor_one_lt (div_pow_lt leaf.isLt) (by omega))
       (Nat.pow_le_pow_right (by decide) (Nat.sub_le _ _))
-  · rw [ite_eq_right hkept, ite_eq_right hkept, L.valueAt_surrogatePosition hz]
+  · have hlay : lay = topLayer := by
+      by_contra hne
+      rw [keptHeight_of_ne_top lay fun h ↦ hne (Fin.ext h)] at hkept
+      exact hkept z.isLt
+    rw [ite_eq_right hkept, ite_eq_right hkept, L.valueAt_surrogatePosition hz,
+      SeededHashes.surrogate]
+    exact congrArg (fun l ↦ L.surrogates l z.val) hlay
 
 /-- **Every value in a returned signature sits at a disclosed position**: each FORS secret and
 path node, each opened chain value and each path node of each layer is `valueAt` of a position in

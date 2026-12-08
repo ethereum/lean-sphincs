@@ -66,7 +66,7 @@ theorem is proved at this stage.
 namespace leanSphincs.Quantum
 
 open Finset
-open LeanVM.Protocol.KeccakHash (rate padFirst padLast shakePadFirst padBlock)
+open leanSphincs.Keccak (rate padFirst padLast shakePadFirst padBlock)
 
 /-! ## Bits of byte lists -/
 

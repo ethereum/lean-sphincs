@@ -56,9 +56,9 @@ needed: the table evaluates the statement's own definitions.
 party that the hiding hybrid (slice S3) and the event classification (slice S4) are stated over.
 -/
 
-open OracleComp OracleSpec Common Common.SufCma
-open LeanVM.Protocol.KeccakHash (padFirst shakePadFirst)
-open LeanVM.Semantics (KeccakState)
+open OracleComp OracleSpec leanSphincs.Model
+open leanSphincs.Keccak (padFirst shakePadFirst)
+open leanSphincs.Model (KeccakState)
 
 namespace leanSphincs.Quantum
 

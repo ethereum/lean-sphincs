@@ -69,7 +69,7 @@ No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.
 open Finset
 open Matrix
 open scoped Kronecker ENNReal ComplexOrder
-open LeanVM.Protocol.KeccakHash (rate padFirst shakePadFirst padBlock)
+open leanSphincs.Keccak (rate padFirst shakePadFirst padBlock)
 
 universe u v w
 

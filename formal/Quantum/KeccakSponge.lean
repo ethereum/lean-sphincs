@@ -43,12 +43,12 @@ bounds at these sizes `Quantum/KeccakBounds.lean`.
 namespace leanSphincs.Quantum
 
 open Finset OracleComp OracleSpec
-open LeanVM.Semantics (KeccakState)
-open LeanVM.Semantics.Keccak (lane)
-open LeanVM.Protocol (Digest256)
-open LeanVM.Protocol.KeccakHash (rate padFirst padLast shakePadFirst littleEndianLane
+open leanSphincs.Model (KeccakState)
+open leanSphincs.Keccak (lane)
+open leanSphincs.Keccak (Digest256)
+open leanSphincs.Keccak (rate padFirst padLast shakePadFirst littleEndianLane
   absorbBlockWith padBlock absorbWith keccak256With shake256With squeeze126 wordBytes digestBytes)
-open LeanVM.Rpm (wordBytes_getD wordBytes_leLane_getD lanesBytes getD_lanesBytes lane_eq_getElem)
+open leanSphincs.Lanes (wordBytes_getD wordBytes_leLane_getD lanesBytes getD_lanesBytes lane_eq_getElem)
 
 /-! ## Bits -/
 
@@ -496,13 +496,13 @@ variable {r : Type → Type} [Monad r] [LawfulMonad r]
 include himpl in
 theorem simulateQ_absorbWith (first : UInt8) :
     ∀ (wholeBlockCount : ℕ) (state : KeccakState) (data : List UInt8),
-      simulateQ impl (absorbWith Common.queryPermutation first wholeBlockCount state data) =
+      simulateQ impl (absorbWith leanSphincs.Model.queryPermutation first wholeBlockCount state data) =
         absorbWith (fun s ↦ (pure (π s) : r KeccakState)) first wholeBlockCount state data
   | 0, state, data => by
-    simp only [absorbWith, absorbBlockWith, Common.queryPermutation, simulateQ_query,
+    simp only [absorbWith, absorbBlockWith, leanSphincs.Model.queryPermutation, simulateQ_query,
       OracleQuery.input_query, OracleQuery.cont_query, id_map, himpl]
   | n + 1, state, data => by
-    simp only [absorbWith, absorbBlockWith, simulateQ_bind, Common.queryPermutation,
+    simp only [absorbWith, absorbBlockWith, simulateQ_bind, leanSphincs.Model.queryPermutation,
       simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query, id_map, himpl, pure_bind]
     exact simulateQ_absorbWith first n _ _
 

@@ -67,7 +67,7 @@ its agreement with the honest table's on a good set. No theorem concludes
 -/
 
 open OracleComp OracleSpec
-open LeanVM.Protocol.KeccakHash (rate padFirst shakePadFirst padBlock)
+open leanSphincs.Keccak (rate padFirst shakePadFirst padBlock)
 
 universe u v
 

@@ -54,9 +54,9 @@ universe u v
 
 namespace leanSphincs.Quantum.SufCma.Parallel
 
-open Common Common.SufCma
+open leanSphincs.Model
 open leanSphincs.Quantum.Rounds (roundIn roundOut seqCalls seqCalls_succ isChargeBound_seqCalls)
-open LeanVM.Semantics (KeccakState)
+open leanSphincs.Model (KeccakState)
 
 /-! ## The parallel adversary -/
 
@@ -261,7 +261,7 @@ theorem isChargeBound_serialize_signing {A B : QReg} {α : Type}
 /-! ## The game -/
 
 variable {Seed SecretKey : Type}
-  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
+  (sch : GameScheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
     [AddCommGroup PermutationState]
   (e : KeccakState ≃ PermutationState)
 

@@ -38,7 +38,9 @@ before the program runs, and the classical model of `Model/RandomPermutation.lea
   basis-state calls (`qrpmEvalDistMap_toQuantumAt_qrpmImpl`).
 -/
 
-open OracleComp OracleSpec MeasureTheory Common Quantum
+open OracleComp OracleSpec MeasureTheory leanSphincs.Model Quantum
+open leanSphincs.Transfer (prEvent_uniformAvoiding mem_of_fwdLookup_eq_some fwdLookup_eq_none_iff
+  mem_of_invLookup_eq_some invLookup_eq_none_iff)
 open scoped ENNReal Kronecker
 
 universe u₁ v₁

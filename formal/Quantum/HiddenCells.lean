@@ -79,7 +79,7 @@ open Matrix
 open scoped Kronecker ENNReal ComplexOrder
 
 universe u v w
-open LeanVM.Protocol.KeccakHash (rate padFirst shakePadFirst padBlock)
+open leanSphincs.Keccak (rate padFirst shakePadFirst padBlock)
 
 namespace leanSphincs.Quantum
 

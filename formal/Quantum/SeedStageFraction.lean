@@ -70,7 +70,7 @@ derivations, and the disclosure schedule. These are the next part of S3.
 
 open Finset
 open scoped ENNReal
-open LeanVM.Protocol.KeccakHash (rate padFirst shakePadFirst padBlock)
+open leanSphincs.Keccak (rate padFirst shakePadFirst padBlock)
 
 namespace leanSphincs.Quantum
 

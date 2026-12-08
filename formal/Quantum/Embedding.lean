@@ -44,8 +44,8 @@ universe u v
 
 namespace leanSphincs.Quantum.SufCma.Parallel
 
-open Common Common.SufCma
-open LeanVM.Semantics (KeccakState)
+open leanSphincs.Model
+open leanSphincs.Model (KeccakState)
 
 variable {PublicKey SigningRequest SigningResponse Forgery : Type} {PermutationState : Type}
     [Fintype PermutationState]
@@ -185,7 +185,7 @@ theorem widthAtMost_ofSequential
 /-! ## The embedded adversary in the game -/
 
 variable {Seed SecretKey : Type}
-  (sch : Scheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
+  (sch : GameScheme Seed PublicKey SecretKey SigningRequest SigningResponse Forgery)
     [AddCommGroup PermutationState]
   (e : KeccakState ≃ PermutationState) (sk : SecretKey)
 

@@ -61,7 +61,7 @@ open OracleComp OracleSpec
 open leanSphincs.Concrete (leafOfNat leafPayload nodePayload rootTree rootsPayload treeIndexAt
   leafIndexAt childTree)
 open leanSphincs.Completeness (keptHeight_le layerHeight_top)
-open LeanVM.Protocol.KeccakHash (padFirst shakePadFirst)
+open leanSphincs.Keccak (padFirst shakePadFirst)
 open leanSphincs.Quantum.SeededHashes
 
 namespace leanSphincs.Quantum

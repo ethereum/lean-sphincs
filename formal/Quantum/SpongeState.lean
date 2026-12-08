@@ -35,7 +35,7 @@ the sponge over this relabelling, proved where the sponge decomposition needs th
 
 namespace leanSphincs.Quantum
 
-open LeanVM.Semantics (KeccakState)
+open leanSphincs.Model (KeccakState)
 
 /-- The number of rate bits of Keccak-256 and SHAKE256: `136` bytes. -/
 abbrev rateBits : ℕ := 1088

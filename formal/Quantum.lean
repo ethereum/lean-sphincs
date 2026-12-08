@@ -52,6 +52,7 @@ public import Quantum.HonestQueries
 public import Quantum.ComputationFraction
 public import Quantum.KeygenRounds
 public import Quantum.RoundCounts
+public import Quantum.KeygenLazy
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -419,4 +420,16 @@ with the deferred read-mass bound of §3.6.
   `n' = chainSteps + keygenRoundBound`; in numbers (`domainCount_eq`, `chainSteps ≤ 2^81`,
   `keygenRoundBound ≤ 2^43` from the parameter limits), **`fraction_badTable_keygen_le`**: at
   most `2^164 / 2^511`, with no hypothesis.
+* `Quantum/KeygenLazy.lean` (S3): key generation at the `SK.prf` stage.
+  `find?_queries_eq_of_agree`, two implementations agreeing on the queries a predicate does not
+  stop at make the same queries up to the first stopped one; `publicHashes_prfReparam_eq_hashes`,
+  the public evaluation of the stage agrees with the honest table on a shaped good query whose
+  rounds read no cell of `SK.prf`; `keygenPublicQueries`, `keygenPublicRounds`, the queries and
+  Keccak-256 rounds of the rest of key generation under the public evaluation at the public
+  part; `PrfBad θ m`, a public round at a cell of `SK.prf` or at a randomizer position of a
+  message of `m`; `exists_publicRound_of_prf`, `keygenPublicQueries_eq` (the honest and the
+  public runs agree up to the first round at a cell of `SK.prf`); **`lazyGoodQuery_keygen`**: on
+  a table bad neither for key generation nor for the stage, every query of the rest of key
+  generation is lazily good. The count of `PrfBad` over `SK.prf` and the κ-slots is not yet
+  written.
 -/

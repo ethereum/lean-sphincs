@@ -388,6 +388,7 @@ public import Quantum.HonestQueries
 public import Quantum.ComputationFraction
 public import Quantum.KeygenRounds
 public import Quantum.RoundCounts
+public import Quantum.KeygenLazy
 
 /-!
 # leanSphincs

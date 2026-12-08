@@ -41,6 +41,7 @@ public import leanSphincs.Quantum.HonestDisclosure
 public import leanSphincs.Quantum.HiddenHybrid
 public import leanSphincs.Quantum.HiddenView
 public import leanSphincs.Quantum.HiddenCells
+public import leanSphincs.Quantum.SeedStage
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -246,4 +247,16 @@ with the deferred read-mass bound of §3.6.
   (`avg_hiddenMass_seedCells_le`, `avg_hiddenMass_prfKeyCells_le`: `2^-256` per call plus the
   bad fraction, for a reparametrization hiding the seed, respectively `SK.prf`). The
   reparametrizations, their good sets and bad fractions are not yet written.
+* `Quantum/SeedStage.lean` (S3): the reparametrization hiding the seed: the tables with slots
+  (`SlottedTable`, a decomposed table and a fresh rate per seed derivation), the exchanges of
+  cells with slots (`exchangeOne`, `exchangeMany`, classical equality of cells), stage 0 and
+  stage A (`keyStage`, `derivationStage`: `rateKey` at the hidden capacities of the key
+  derivation and of the other derivations moved into the slots), the split `seedReparam` with the
+  seed as the hidden coordinate, the good set `GoodSeedStage` (distinct hidden positions) and
+  the transfer facts on it (`keysOutput_eq_keySlot`, `secrets_eq_otherSlot`,
+  `derived_eq_otherSlot`, `seedStage_rateKey_of_notMem`), the capacities a call's rounds read
+  (`roundCapacities`) and the invariance of hash values under changes of `rateKey` off them
+  (`keccakValue_seedStage_eq`, `shakeValue_seedStage_eq`), and the view lemma at the
+  reparametrization (`avg_hiddenMass_seedCells_seedReparam_le`). The public evaluation of the
+  honest algorithms and the bound on the bad fraction are not yet written.
 -/

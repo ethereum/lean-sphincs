@@ -291,6 +291,7 @@ public import leanSphincs.Quantum.HonestDisclosure
 public import leanSphincs.Quantum.HiddenHybrid
 public import leanSphincs.Quantum.HiddenView
 public import leanSphincs.Quantum.HiddenCells
+public import leanSphincs.Quantum.SeedStage
 
 /-!
 # leanSphincs

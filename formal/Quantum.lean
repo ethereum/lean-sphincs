@@ -49,7 +49,7 @@ public import Quantum.CellPositions
 public import Quantum.LazyRandomizers
 public import Quantum.RandomizerExchange
 public import Quantum.HonestQueries
-public import Quantum.ProgramFraction
+public import Quantum.ComputationFraction
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -378,15 +378,21 @@ with the deferred read-mass bound of §3.6.
   `QueryShape.derivationOf_eq_none`, `QueryShape.derivation_cases`) and the bridges to the good
   and the lazily good queries (`goodQuery_of_queryShape`, `lazyGoodQuery_of_queryShape`): what
   remains is the bad fraction of the round conditions over the shaped inputs.
-* `Quantum/ProgramFraction.lean` (S3): the chains against a public program, the count of
-  `Quantum/SeedStageFraction.lean` generalized from one-block cells to multi-block calls (the
-  leaf hashes and `T_k` absorb several blocks). `roundInputFrom`, the states entering the rounds
-  of a call (`roundCapacities_eq_map`: the capacities the rounds read `rateKey` at are the
-  capacities of their outputs); `programSteps`, `programInput`, the program's blocks in order
-  and the states entering them (`programInput_eq_roundInputFrom`); the exploration with the
-  program first (`programNext`, `explore_programNext_add`); the first hit is fresh
-  (`hitsBefore_programNext_of_zero`, `hitsAt_of_hitProgram`: no condition on the program but
-  that its first blocks are no staged cells, `NoStagedFirstBlock`);
-  `GoodSeedStageAgainstProgram` and **`fraction_not_goodAgainstProgram_keccak`**: the bad
-  fraction is at most `n'² / 2^511` for `n' = programRounds + |KeygenDomain| · derivationBlocks`.
+* `Quantum/ComputationFraction.lean` (S3): the chains against the rounds of a computation.
+  The honest Keccak-256 calls are multi-block (the leaf hashes, `T_k`) and adaptive (every
+  payload is a function of earlier answers), so the public cells of
+  `Quantum/SeedStageFraction.lean` are replaced by a lazy replay: `absorbInputs`, `roundsOf`,
+  `roundsList`, the rounds of a query and of a computation under a permutation
+  (`roundCapacities_eq_map_absorbInputs`, `viewHashes_eq_of_agree`); `firstFresh`, the first
+  round not yet explored, the same under any permutation extending the history
+  (`firstFresh_eq_of_agree`), so `computationNext` is a function of the history alone;
+  `honestNext`, the chains first, then the computation's rounds, every round explored after as
+  many steps as there are rounds (`getElem_roundsList_mem_inputs`); the first hit is fresh by
+  construction (`hitsBefore_of_mem_roundsList`, `hitsBefore_of_bad_round`: only the first blocks
+  must be no staged cells, `NoStagedFirstBlockAt`); `BadKeccakRound`, `BadTable`,
+  `BoundedComputations` and **`fraction_badTable_keccak`**: for a family of computations (one
+  per seed) with at most `N` rounds, the tables outside the good set of the seed stage or with
+  a Keccak-256 round at a hidden position are at most an `n'² / 2^511` fraction,
+  `n' = chainSteps + N`. Key generation's instance (its shapes, its first blocks, its number of
+  rounds) is to be supplied.
 -/

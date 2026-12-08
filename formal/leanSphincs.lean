@@ -385,7 +385,7 @@ public import Quantum.CellPositions
 public import Quantum.LazyRandomizers
 public import Quantum.RandomizerExchange
 public import Quantum.HonestQueries
-public import Quantum.ProgramFraction
+public import Quantum.ComputationFraction
 
 /-!
 # leanSphincs

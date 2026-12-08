@@ -206,10 +206,9 @@ round, `π` and the first capacity round, in that order. -/
 theorem spongePerm_symm_apply (keys : SpongeKeys Rate Capacity) (π : Equiv.Perm (Rate × Capacity))
     (s : Rate × Capacity) :
     (spongePerm keys π).symm s =
-      ((π.symm (s.1 - keys.rateKey s.2, s.2 - keys.capacityKeyOut (s.1 - keys.rateKey s.2))).1,
-        (π.symm (s.1 - keys.rateKey s.2, s.2 - keys.capacityKeyOut (s.1 - keys.rateKey s.2))).2 -
-          keys.capacityKeyIn
-            (π.symm (s.1 - keys.rateKey s.2, s.2 - keys.capacityKeyOut (s.1 - keys.rateKey s.2))).1) := by
+      let inner :=
+        π.symm (s.1 - keys.rateKey s.2, s.2 - keys.capacityKeyOut (s.1 - keys.rateKey s.2))
+      (inner.1, inner.2 - keys.capacityKeyIn inner.1) := by
   rw [Equiv.symm_apply_eq, spongePerm_apply]
   simp
 

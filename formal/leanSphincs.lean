@@ -260,6 +260,10 @@ public import leanSphincs.Quantum.ClassicalAdversary
 public import leanSphincs.Quantum.Embedding
 public import leanSphincs.Quantum.Statement
 public import leanSphincs.Quantum.Decomposition
+public import leanSphincs.Quantum.SpongeOracle
+public import leanSphincs.Quantum.SpongeDatabase
+public import leanSphincs.Quantum.SpongeCombinatorics
+public import leanSphincs.Quantum.PermutationGoodness
 
 /-!
 # leanSphincs

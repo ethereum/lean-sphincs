@@ -10,6 +10,10 @@ public import leanSphincs.Quantum.ClassicalAdversary
 public import leanSphincs.Quantum.Embedding
 public import leanSphincs.Quantum.Statement
 public import leanSphincs.Quantum.Decomposition
+public import leanSphincs.Quantum.SpongeOracle
+public import leanSphincs.Quantum.SpongeDatabase
+public import leanSphincs.Quantum.SpongeCombinatorics
+public import leanSphincs.Quantum.PermutationGoodness
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -66,9 +70,22 @@ formally established.
   bound `qrpmBound` in `queries`, `attacker_depth` and the constants `C_grover`, `C_encoding`,
   `C_floor`, `C_capacity`, and its consequence for the classical adversaries.
 
-The toolkit (design note §5, T1 to T4), independent of the scheme:
+The toolkit (design note §5, T1 to T4), independent of the scheme; T1 and T2 are written:
 
 * `Quantum/Decomposition.lean` (T1): a uniform permutation of `Rate × Capacity` as Feistel rounds
   with uniformly random keys around a uniform permutation, `spongePerm keys π`, and the exactness
   of this decomposition for every program in the QRPM (`qrpmEvalDistMap_eq_spongePerm`).
+* `Quantum/SpongeOracle.lean` (T2): the three key tables of the decomposition as quantum oracle
+  ports, `spongeKeySpec`, the oracle of fixed keys `spongeKeysRuntime` and the observation against
+  uniformly random keys `spongeKeysEvalDistMap`.
+* `Quantum/SpongeDatabase.lean` (T2): the compressed-oracle databases of the three tables,
+  `SpongeDatabases`; the tails `IsTail`, the intermediate pairs and the good databases
+  `GoodDatabases` of Alagic, Carolan, Majenz and Tokat (ePrint 2025/731, §5.3); the counts
+  `rateCount`, `pairCount` and the good permutations `GoodPermutation`.
+* `Quantum/SpongeCombinatorics.lean` (T2): monotonicity of goodness, the effect of setting one
+  fresh cell of a capacity key on the tails, the bad values of such an update
+  (`badCapacityKeyInValues`, `badCapacityKeyOutValues`) and their counts
+  (`card_badCapacityKeyIn_le`, `card_badCapacityKeyOut_le`).
+* `Quantum/PermutationGoodness.lean` (T2): a uniformly random permutation is `GoodPermutation`
+  except with a small probability (`prob_not_goodPermutation_le`), by the swap argument.
 -/

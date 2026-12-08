@@ -40,6 +40,7 @@ public import leanSphincs.Quantum.HonestValues
 public import leanSphincs.Quantum.HonestDisclosure
 public import leanSphincs.Quantum.HiddenHybrid
 public import leanSphincs.Quantum.HiddenView
+public import leanSphincs.Quantum.HiddenCells
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -233,4 +234,16 @@ with the deferred read-mass bound of §3.6.
   run is not a function of the public data (`avg_hiddenMass_le_of_multiplicity`,
   `avg_hiddenMass_slots_le`); the hidden masses of families of hidden sets add up
   (`sum_hiddenMass_le`, `hiddenMass_union_le`).
+* `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
+  decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
+  `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call
+  (`innerRate`, `hiddenCapacity`, `spongeOutput_spongePerm_singleton`,
+  `keysOutput_decomposedTable`), the bytes a block holds (`blockSlice`), the seed-keyed cells
+  (`seedOf`, `seedCells`, `HonestTable.seedCell`, `seedCell_mem_seedCells`,
+  `seedCell_injective`), the `SK.prf`-keyed cells (`prfOf`, `prfKeyCells`,
+  `HonestTable.randomizerCell`) and the digest cells (`randomnessOf`, `digestCells`,
+  `HonestTable.digestCell`), and the seed-level and key-level view lemmas
+  (`avg_hiddenMass_seedCells_le`, `avg_hiddenMass_prfKeyCells_le`: `2^-256` per call plus the
+  bad fraction, for a reparametrization hiding the seed, respectively `SK.prf`). The
+  reparametrizations, their good sets and bad fractions are not yet written.
 -/

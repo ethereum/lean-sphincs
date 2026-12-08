@@ -290,6 +290,7 @@ public import leanSphincs.Quantum.HonestValues
 public import leanSphincs.Quantum.HonestDisclosure
 public import leanSphincs.Quantum.HiddenHybrid
 public import leanSphincs.Quantum.HiddenView
+public import leanSphincs.Quantum.HiddenCells
 
 /-!
 # leanSphincs

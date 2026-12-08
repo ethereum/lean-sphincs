@@ -293,6 +293,7 @@ public import leanSphincs.Quantum.HiddenView
 public import leanSphincs.Quantum.HiddenCells
 public import leanSphincs.Quantum.SeedStage
 public import leanSphincs.Quantum.SeedStageFraction
+public import leanSphincs.Quantum.PublicEvaluation
 
 /-!
 # leanSphincs

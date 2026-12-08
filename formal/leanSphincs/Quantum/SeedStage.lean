@@ -56,12 +56,11 @@ part, and shows what the public part determines.
   the public part, and the derivations' outputs are its slots.
 * `avg_hiddenMass_seedCells_seedReparam_le`: the seed-level view lemma at `seedReparam`.
 
-**What is not here.** The proof that the challenger's run is a function of the public part on
-a good set (the public evaluation of the honest algorithms, with the derivations answered by the
-slots, and its agreement with the table's evaluation when every public call avoids the hidden
-positions) and the charge of the `capacityKeyOut` and `rateKey` cells of the seed derivations.
-The bound on the fraction of tables outside `GoodSeedStage` is in
-`Quantum/SeedStageFraction.lean`.
+**What is not here.** The charge of the `capacityKeyOut` and `rateKey` cells of the seed
+derivations. The bound on the fraction of tables outside `GoodSeedStage` is in
+`Quantum/SeedStageFraction.lean`; the public evaluation of the honest algorithms, with the
+derivations answered by the slots, and its agreement with the table's evaluation when every
+other call avoids the hidden positions, is in `Quantum/PublicEvaluation.lean`.
 
 **Status.** This file states no security bound: it is a bijection of tables and its bookkeeping.
 No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.

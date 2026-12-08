@@ -43,6 +43,7 @@ public import leanSphincs.Quantum.HiddenView
 public import leanSphincs.Quantum.HiddenCells
 public import leanSphincs.Quantum.SeedStage
 public import leanSphincs.Quantum.SeedStageFraction
+public import leanSphincs.Quantum.PublicEvaluation
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -258,8 +259,7 @@ with the deferred read-mass bound of §3.6.
   `derived_eq_otherSlot`, `seedStage_rateKey_of_notMem`), the capacities a call's rounds read
   (`roundCapacities`) and the invariance of hash values under changes of `rateKey` off them
   (`keccakValue_seedStage_eq`, `shakeValue_seedStage_eq`), and the view lemma at the
-  reparametrization (`avg_hiddenMass_seedCells_seedReparam_le`). The public evaluation of the
-  honest algorithms is not yet written.
+  reparametrization (`avg_hiddenMass_seedCells_seedReparam_le`).
 * `Quantum/SeedStageFraction.lean` (S3): the bad fraction of the seed stage: the resampling of
   one value of a uniform table (`card_mul_sum_eq_sum_sum_update`), the collision counts of
   hidden capacities over any `Rate` and `Capacity` (`capacityOf`,
@@ -273,4 +273,15 @@ with the deferred read-mass bound of §3.6.
   `|KeygenDomain|² · 19 / 2^512 + 2^-771` at Keccak's sizes). The charge of the
   `capacityKeyOut` and `rateKey` cells of the seed derivations and the disclosure schedule are
   not yet written.
+* `Quantum/PublicEvaluation.lean` (S3): the public evaluation of the honest algorithms: the
+  queries of a computation under a deterministic implementation (`queries`,
+  `simulateQ_eq_of_forall_mem_queries`: implementations that agree on them agree), the
+  derivations read off their inputs (`derivationOf`, the seed bytes unread), the public
+  implementation of the two oracles from the public part (`publicHashes`: an input that names a
+  derivation is answered by its slot, every other by the sponge over the staged keys;
+  `publicRun`), the good calls (`GoodCall`: a derivation input is the honest one at the table's
+  seed, every other call avoids the hidden positions) and the transfer on the good set
+  (`publicRun_eq_run`, `publicRun_keygenFromSeed`, `publicRun_sign`). That the public
+  evaluations of the seeded algorithms do not depend on the seed they are given, and the bad
+  fraction of the good calls, are not yet written.
 -/

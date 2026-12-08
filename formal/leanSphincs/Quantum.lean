@@ -38,6 +38,8 @@ public import leanSphincs.Quantum.KeccakSlots
 public import leanSphincs.Quantum.HonestTable
 public import leanSphincs.Quantum.HonestValues
 public import leanSphincs.Quantum.HonestDisclosure
+public import leanSphincs.Quantum.HiddenHybrid
+public import leanSphincs.Quantum.HiddenView
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -219,4 +221,16 @@ with the deferred read-mass bound of §3.6.
   `honestCell_injective`), the computable positions and public slots (`Known`, `Public`) and the
   disclosures of a signature (`layerSelect`, `forsDisclosed`, `layerDisclosed`, `disclosedBy`,
   `disclosures`; `signature_eq_some`, `signature_values_disclosed`).
+* `Quantum/HiddenHybrid.lean` (S3): the hidden-cell hybrid of §3.4, generic part: the table
+  runtime (every honest cell hardwired from the start, G3) against the programmed runtime
+  (cells hardwired by program calls only, G4) on the register of the hardwired runtime; the
+  Kraus weight of the difference of a call is at most `4` times the hidden mass of its input
+  (`hiddenMass`, `krausWeight_le_hiddenMass`), the program calls differ by nothing, and the
+  square-root hybrid `rpow_inv_two_evalDistMap_tableRuntime_le`.
+* `Quantum/HiddenView.lean` (S3): the view lemma averaged over the honest table
+  (`avg_queryWeight_le`): with the tables reparametrized into public data and a uniform hidden
+  value, the average hidden mass of a call is `1 / |V|` plus the fraction of tables on which the
+  run is not a function of the public data (`avg_hiddenMass_le_of_multiplicity`,
+  `avg_hiddenMass_slots_le`); the hidden masses of families of hidden sets add up
+  (`sum_hiddenMass_le`, `hiddenMass_union_le`).
 -/

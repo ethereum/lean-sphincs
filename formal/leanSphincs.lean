@@ -288,6 +288,8 @@ public import leanSphincs.Quantum.KeccakSlots
 public import leanSphincs.Quantum.HonestTable
 public import leanSphincs.Quantum.HonestValues
 public import leanSphincs.Quantum.HonestDisclosure
+public import leanSphincs.Quantum.HiddenHybrid
+public import leanSphincs.Quantum.HiddenView
 
 /-!
 # leanSphincs

@@ -218,9 +218,10 @@ with the deferred read-mass bound of §3.6.
   counter search (`encoding`, `counterSearch`, `otsSignature`), the hypertree with the kept
   subtree, the surrogates and the spine (`treeValue`, `surrogate`, `spineValue`, `treeRoot`,
   `treePath`, `root`, `publicKey`, `secretKey`), FORS (`forsSecret`, `forsValue`, `forsKey`,
-  `forsOpening`), the randomizer walk (`walkStart`, `walkStep`, `digestOutput`, `walkSearch`,
-  `landing`, `randomizer`) and the signature (`layerMessage`, `layerSignature`, `signature`);
-  `run_keygenFromSeed`, `run_sign`: the seeded algorithms return them.
+  `forsOpening`), the randomizer walk `R_0, R_0 + 1, …` (`walkStart`, `digestOutput`,
+  `walkSearch`, `landing`, `randomizer`) and the signature (`layerMessage`, `layerSignature`,
+  `signature`); `run_keygenFromSeed`, `run_sign`: the seeded algorithms return them. The seed
+  derivations are one SHAKE256 call per key, instance or layer, read to the values' length.
 * `Quantum/HonestDisclosure.lean` (S2): the positions of the honest values (`ValuePosition`,
   `valueAt`, `rootPosition`), the structural slots (`InTable`, `slotOutput`, `PayloadIn`,
   `slotPayloadFrom`, `slotInput`), the honest input, cells and target of every slot
@@ -253,40 +254,43 @@ with the deferred read-mass bound of §3.6.
   bad fraction, for a reparametrization hiding the seed, respectively `SK.prf`). The
   reparametrization hiding `SK.prf`, its good set and bad fraction are not yet written.
 * `Quantum/SeedStage.lean` (S3): the reparametrization hiding the seed: the tables with slots
-  (`SlottedTable`, a decomposed table and a fresh rate per seed derivation), the exchanges of
-  cells with slots (`exchangeOne`, `exchangeMany`, classical equality of cells), stage 0 and
-  stage A (`keyStage`, `derivationStage`: `rateKey` at the hidden capacities of the key
-  derivation and of the other derivations moved into the slots), the split `seedReparam` with the
-  seed as the hidden coordinate, the good set `GoodSeedStage` (distinct hidden positions) and
-  the transfer facts on it (`keysOutput_eq_keySlot`, `secrets_eq_otherSlot`,
-  `derived_eq_otherSlot`, `seedStage_rateKey_of_notMem`), the capacities a call's rounds read
-  (`roundCapacities`) and the invariance of hash values under changes of `rateKey` off them
-  (`keccakValue_seedStage_eq`, `shakeValue_seedStage_eq`), and the view lemma at the
+  (`SlottedTable`, a decomposed table, a fresh rate for the key derivation and one per squeeze
+  round of every other derivation, `derivationBlocks` rounds), the exchanges of cells with slots
+  (`exchangeOne`, `exchangeMany`, classical equality of cells), the rounds of a squeeze
+  (`roundCapacity`, `chainState`, `chainState_iterate`), stage 0 and the block stages
+  (`keyStage`, `blockStage k`: `rateKey` at the hidden capacity of the key derivation, then at
+  the capacities the other derivations read in squeeze round `k`, computed from the key slot
+  and the slots of the earlier rounds, moved into the slots), the split `seedReparam` with the
+  seed as the hidden coordinate, the good set `GoodSeedStage` (distinct hidden positions
+  `hiddenPosition θ domain k` over all derivations and rounds) and the transfer facts on it, by
+  induction over the stages (`StagesInvariant`, `keysOutput_eq_keySlot`, `seedStage_otherSlot`,
+  `secrets_eq_slots`, `seedStage_rateKey_of_notMem`), the invariance of hash values under
+  changes of `rateKey` off the capacities their rounds read (`keccakValue_seedStage_eq`,
+  `shakeValue_seedStage_eq`, the squeeze rounds included), and the view lemma at the
   reparametrization (`avg_hiddenMass_seedCells_seedReparam_le`).
-* `Quantum/SeedStageFraction.lean` (S3): the bad fraction of the seed stage: the resampling of
-  one value of a uniform table (`card_mul_sum_eq_sum_sum_update`), the collision counts of
-  hidden capacities over any `Rate` and `Capacity` (`capacityOf`,
+* `Quantum/SeedStageFraction.lean` (S3): towards the bad fraction of the seed stage: the
+  resampling of one value of a uniform table (`card_mul_sum_eq_sum_sum_update`), the collision
+  counts of hidden capacities over any `Rate` and `Capacity` (`capacityOf`,
   `card_mul_sum_capacityOf_eq_le`, `card_mul_sum_not_injective_capacityOf_le`: distinct cells
   collide for at most `|Label|² (bound + 1) / |Capacity|` of the capacity keys of a
-  `GoodPermutation _ bound` inner permutation), the staged cells and positions in stage-0
-  coordinates (`stagedCell`, `stagedCell_injective`, `stagedPositions`,
-  `hiddenPositions_eq_stagedPositions`, `card_not_goodSeedStage`), the count of the bad tables
-  (`badCount`, `card_mul_card_not_goodSeedStage_le`) and the fraction
-  (`fraction_not_goodSeedStage_le`; `fraction_not_goodSeedStage_keccak`:
-  `|KeygenDomain|² · 19 / 2^512 + 2^-771` at Keccak's sizes). The charge of the
-  `capacityKeyOut` and `rateKey` cells of the seed derivations and the disclosure schedule are
-  not yet written.
+  `GoodPermutation _ bound` inner permutation), the staged cells (`stagedCell`,
+  `stagedCell_injective`) and the hidden positions of squeeze round `0` as hidden capacities of
+  the staged cells (`hiddenPosition_zero_eq_capacityOf`). The count over all squeeze rounds,
+  whose positions depend on the earlier output blocks, the charge of the `capacityKeyOut` and
+  `rateKey` cells of the seed derivations and the disclosure schedule are not yet written.
 * `Quantum/PublicEvaluation.lean` (S3): the public evaluation of the honest algorithms: the
   queries of a computation under a deterministic implementation (`queries`,
   `simulateQ_eq_of_forall_mem_queries`: implementations that agree on them agree), the
   derivations read off their inputs (`derivationOf`, the seed bytes unread), the public
-  implementation of the two oracles from the public part (`publicHashes`: an input that names a
-  derivation is answered by its slot, every other by the sponge over the staged keys;
-  `publicRun`), the good calls (`GoodCall`: a derivation input is the honest one at the table's
-  seed, every other call avoids the hidden positions) and the transfer on the good set
-  (`publicRun_eq_run`, `publicRun_keygenFromSeed`, `publicRun_sign`); the public table
-  (`publicTable`, the public implementation as a seeded answering, which agrees with itself at
-  every seed, `publicTable_agree`) and the honest public key and signatures as its values at any
-  seed, functions of the public part (`publicKey_eq_publicTable`, `signature_eq_publicTable`).
-  The bad fraction of the good calls is not yet written.
+  implementation of the two oracles from the public part (`publicHashes`: a SHAKE256 input that
+  names a derivation is answered by its slots, one per squeeze round (`publicSlots`,
+  `blocksReading`), every other input by the sponge over the staged keys; `publicRun`), the good
+  queries (`GoodQuery`: a derivation input is the honest one at the table's seed, every other
+  call's rounds, the squeeze rounds included, avoid the hidden positions, `NotHidden`) and the
+  transfer on the good set (`publicRun_eq_run`, `publicRun_keygenFromSeed`, `publicRun_sign`);
+  the public table (`publicTable`, the public implementation as a seeded answering, which
+  agrees with itself at every seed, `publicTable_agree`) and the honest public key and
+  signatures as its values at any seed, functions of the public part
+  (`publicKey_eq_publicTable`, `signature_eq_publicTable`). The bad fraction of the good
+  queries is not yet written.
 -/

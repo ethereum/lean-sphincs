@@ -259,6 +259,7 @@ public import leanSphincs.Quantum.Classical
 public import leanSphincs.Quantum.ClassicalAdversary
 public import leanSphincs.Quantum.Embedding
 public import leanSphincs.Quantum.Statement
+public import leanSphincs.Quantum.Decomposition
 
 /-!
 # leanSphincs

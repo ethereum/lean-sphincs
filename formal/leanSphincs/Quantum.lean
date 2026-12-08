@@ -9,13 +9,14 @@ public import leanSphincs.Quantum.Classical
 public import leanSphincs.Quantum.ClassicalAdversary
 public import leanSphincs.Quantum.Embedding
 public import leanSphincs.Quantum.Statement
+public import leanSphincs.Quantum.Decomposition
 
 /-!
 # Quantum security of leanSphincs in the QRPM
 
-The quantum random-permutation model (QRPM) of `quantum-security/qrpm-design.md`, slice M1: the
+The quantum random-permutation model (QRPM) of `quantum-security/qrpm-design.md`: slice M1, the
 model, the games, the budgets and the shape of the headline statement, for leanSphincs as this
-repository specifies it. The classical security statements of `Statements/Security.lean` are the
+repository specifies it; and the toolkit, from slice T1 on. The classical security statements of `Statements/Security.lean` are the
 reference; the quantum statement is to be proved for the same scheme, keys and limits.
 
 **Status: no quantum security theorem is proved yet.** This slice defines what the eventual
@@ -64,4 +65,10 @@ formally established.
 * `Quantum/Statement.lean`: the headline statement `QuantumStronglyUnforgeableRpm P shape`, with the
   bound `qrpmBound` in `queries`, `attacker_depth` and the constants `C_grover`, `C_encoding`,
   `C_floor`, `C_capacity`, and its consequence for the classical adversaries.
+
+The toolkit (design note §5, T1 to T4), independent of the scheme:
+
+* `Quantum/Decomposition.lean` (T1): a uniform permutation of `Rate × Capacity` as Feistel rounds
+  with uniformly random keys around a uniform permutation, `spongePerm keys π`, and the exactness
+  of this decomposition for every program in the QRPM (`qrpmEvalDistMap_eq_spongePerm`).
 -/

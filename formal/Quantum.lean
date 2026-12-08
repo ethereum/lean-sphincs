@@ -45,6 +45,7 @@ public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
 public import Quantum.PublicEvaluation
 public import Quantum.PrfStage
+public import Quantum.CellPositions
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -310,6 +311,21 @@ with the deferred read-mass bound of §3.6.
   (`avg_hiddenMass_prfKeyCells_prfReparam_le`: `2^-256` per call plus the bad fraction, through
   `avg_hiddenMass_prod_le`, the view lemma for a hidden set depending on the first of two
   jointly uniform hidden coordinates). The lazily sampled randomizers, the per-message exchange
-  of `rateKey` at the randomizer cells' positions, the collision count of those positions and
-  the comparison with the honest challenger are not yet written.
+  of `rateKey` at the randomizer cells' positions and the comparison with the honest challenger
+  are not yet written.
+* `Quantum/CellPositions.lean` (S3): the count behind the lazily sampled randomizers. The
+  position at which a one-block cell reads `rateKey` as a function of its `capacityKeyIn` entry
+  (`positionOf`, `roundCapacity_eq_positionOf`); the fiber condition on the public tables
+  (`GoodFibers π k' bound`: no cell has more than `bound` entries sending it to one position),
+  which a uniform `capacityKeyOut` fails for at most `|Rate| · |Capacity| / bound!` of the
+  tables (`card_not_goodFibers_mul_factorial_le`, by the union bound over the cell, the position
+  and the `bound`-subsets of a fiber, each pinning `k'` at `bound` distinct rates), `2^-448` at
+  Keccak's sizes with `bound = 320` (`fraction_not_goodFibers_keccak`); under it two cells
+  collide for at most `|Capacity| · bound` entry pairs and a cell lands in `T` for at most
+  `|T| · bound` entries (`card_collision_le`, `card_mem_le`); for the randomizer cells of two
+  distinct messages, whose entries are the hidden κ-slots of their suffixes
+  (`randomizerPosition_eq_positionOf`, `randomizerSuffix_injective`), the positions collide for
+  at most a `bound / |CapacityBits|` fraction of the κ-slots and one lands in `T` for at most
+  `|T| · bound / |CapacityBits|` (`card_kappa_collision_le`, `card_kappa_mem_le`), whatever the
+  messages.
 -/

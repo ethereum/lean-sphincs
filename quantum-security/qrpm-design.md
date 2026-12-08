@@ -75,7 +75,7 @@ In G4 a win puts the measured database, together with the hardwired table and th
 |---|---|---|
 | `HiddenTargetHit` | a hit on a hidden 144-bit target at its address: a chain value below the revealed position, a hidden tree or FORS node, a surrogate, the FORS key, the public root | `2^-144` |
 | `CoverageHit` | the digest of a pair `(R, M)` that was never signed hits an instance already covered by the earlier signatures: it lands in the kept subtree on a FORS instance all 18 of whose selected leaves those signatures have opened | `coverage_rate · 2^-144`, with `coverage_rate` the certified rate (`1.3837` for the bots, `0.2116` for the hardware wallet) |
-| `EncodingCollision` | the WOTS+C encoding of a message other than the signed one, at the revealed counter, collides with the revealed codeword at the same address (target-sum codewords dominate only themselves, so a different codeword cannot be signed with the revealed chain values) | `2^-144` |
+| `RevealedCodewordHit` | the WOTS+C encoding of a message other than the signed one, at the revealed counter, collides with the revealed codeword at the same address (target-sum codewords dominate only themselves, so a different codeword cannot be signed with the revealed chain values) | `2^-144` |
 | capacity events | the sponge's inner collisions and recorded jumps, which the decomposition's analysis bounds through the 512-bit capacity | at most `2^-200` per call, the `C_capacity` term |
 
 The one-call digest removes PR 760's `Half` event: the index and the 18 leaf selectors come from one cell, so coverage is paid at `ρ · 2^-144` with no union over the index bits of a second call. (That union was the `2^16` inside PR 760's coverage coefficient `1522` for the earlier parameter set; its absence is why `C_grover` is expected at `50` rather than four digits.) The randomizer walk adds no event: the verifier does not check how `R` was produced, so a forger's `R` is free, as it is in the attacks.
@@ -122,7 +122,7 @@ Line counts are estimates from PR 760's corresponding files, which are the guide
 | S2 | the honest table: derivation, secrets, chains, trees, kept subtree and surrogates, FORS, walk and counters; the predicates `Known`, `Public`, the disclosures | `Sphincs/HonestTable.lean` (new) | 8k |
 | S3 | the hiding hybrid at leanSphincs's hidden set and disclosure schedule | `Xmss/Hybrid`, `Sphincs/Hybrid` (port of the generic part, new instance) | 10k |
 | S4 | the deterministic core: a win implies an event, via `Proof/Classification` and `Proof/GraphView` | `Sphincs/Classify.lean` (new; small if the classical classification instantiates, large otherwise) | 3k to 15k |
-| S5 | the event probabilities: `HiddenTargetHit`, `EncodingCollision`, `CoverageHit` with the coverage certificates for both keys | `Sphincs/Coverage`, `Sphincs/Events` (new) | 6k |
+| S5 | the event probabilities: `HiddenTargetHit`, `RevealedCodewordHit`, `CoverageHit` with the coverage certificates for both keys | `Sphincs/Coverage`, `Sphincs/Events` (new) | 6k |
 | S6 | assembly: the sequential closed form, the costs, the headline theorems | `Sphincs/Assembly/*` (port of the shape) | 5k |
 | S7 | the depth-aware chain on top of S6 | `Sphincs/Assembly/Depth/*` (port) | 8k |
 | C | root files, the axiom and statement checks, `scripts/check.py`, README | repository conventions | 0.5k |

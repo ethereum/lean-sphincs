@@ -42,6 +42,7 @@ public import leanSphincs.Quantum.HiddenHybrid
 public import leanSphincs.Quantum.HiddenView
 public import leanSphincs.Quantum.HiddenCells
 public import leanSphincs.Quantum.SeedStage
+public import leanSphincs.Quantum.SeedStageFraction
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -246,7 +247,7 @@ with the deferred read-mass bound of §3.6.
   `HonestTable.digestCell`), and the seed-level and key-level view lemmas
   (`avg_hiddenMass_seedCells_le`, `avg_hiddenMass_prfKeyCells_le`: `2^-256` per call plus the
   bad fraction, for a reparametrization hiding the seed, respectively `SK.prf`). The
-  reparametrizations, their good sets and bad fractions are not yet written.
+  reparametrization hiding `SK.prf`, its good set and bad fraction are not yet written.
 * `Quantum/SeedStage.lean` (S3): the reparametrization hiding the seed: the tables with slots
   (`SlottedTable`, a decomposed table and a fresh rate per seed derivation), the exchanges of
   cells with slots (`exchangeOne`, `exchangeMany`, classical equality of cells), stage 0 and
@@ -258,5 +259,18 @@ with the deferred read-mass bound of §3.6.
   (`roundCapacities`) and the invariance of hash values under changes of `rateKey` off them
   (`keccakValue_seedStage_eq`, `shakeValue_seedStage_eq`), and the view lemma at the
   reparametrization (`avg_hiddenMass_seedCells_seedReparam_le`). The public evaluation of the
-  honest algorithms and the bound on the bad fraction are not yet written.
+  honest algorithms is not yet written.
+* `Quantum/SeedStageFraction.lean` (S3): the bad fraction of the seed stage: the resampling of
+  one value of a uniform table (`card_mul_sum_eq_sum_sum_update`), the collision counts of
+  hidden capacities over any `Rate` and `Capacity` (`capacityOf`,
+  `card_mul_sum_capacityOf_eq_le`, `card_mul_sum_not_injective_capacityOf_le`: distinct cells
+  collide for at most `|Label|² (bound + 1) / |Capacity|` of the capacity keys of a
+  `GoodPermutation _ bound` inner permutation), the staged cells and positions in stage-0
+  coordinates (`stagedCell`, `stagedCell_injective`, `stagedPositions`,
+  `hiddenPositions_eq_stagedPositions`, `card_not_goodSeedStage`), the count of the bad tables
+  (`badCount`, `card_mul_card_not_goodSeedStage_le`) and the fraction
+  (`fraction_not_goodSeedStage_le`; `fraction_not_goodSeedStage_keccak`:
+  `|KeygenDomain|² · 19 / 2^512 + 2^-771` at Keccak's sizes). The charge of the
+  `capacityKeyOut` and `rateKey` cells of the seed derivations and the disclosure schedule are
+  not yet written.
 -/

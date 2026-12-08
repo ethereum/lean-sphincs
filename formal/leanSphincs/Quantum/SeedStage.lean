@@ -59,9 +59,9 @@ part, and shows what the public part determines.
 **What is not here.** The proof that the challenger's run is a function of the public part on
 a good set (the public evaluation of the honest algorithms, with the derivations answered by the
 slots, and its agreement with the table's evaluation when every public call avoids the hidden
-positions), the bound on the fraction of tables outside the good set (distinct hidden positions,
-no public computation reading a hidden position), and the charge of the `capacityKeyOut` and
-`rateKey` cells of the seed derivations. These are the next part of S3.
+positions) and the charge of the `capacityKeyOut` and `rateKey` cells of the seed derivations.
+The bound on the fraction of tables outside `GoodSeedStage` is in
+`Quantum/SeedStageFraction.lean`.
 
 **Status.** This file states no security bound: it is a bijection of tables and its bookkeeping.
 No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.

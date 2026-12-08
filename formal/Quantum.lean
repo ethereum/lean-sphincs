@@ -53,6 +53,7 @@ public import Quantum.ComputationFraction
 public import Quantum.KeygenRounds
 public import Quantum.RoundCounts
 public import Quantum.KeygenLazy
+public import Quantum.KeygenPrfFraction
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -430,6 +431,17 @@ with the deferred read-mass bound of §3.6.
   message of `m`; `exists_publicRound_of_prf`, `keygenPublicQueries_eq` (the honest and the
   public runs agree up to the first round at a cell of `SK.prf`); **`lazyGoodQuery_keygen`**: on
   a table bad neither for key generation nor for the stage, every query of the rest of key
-  generation is lazily good. The count of `PrfBad` over `SK.prf` and the κ-slots is not yet
-  written.
+  generation is lazily good.
+* `Quantum/KeygenPrfFraction.lean` (S3): the count of the stage's bad event for key generation.
+  Generic counts over products of finite types, stated with one predicate and a pointwise
+  description so that their instantiation never unfolds the concrete finite-type instances
+  (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);
+  `length_keygenPublicRounds_le` (the public rounds are at most `keygenRoundBound`);
+  `PrfHit`, `PositionHit`, the bad event in the coordinates of `prfReparam` (`prfBad_iff`);
+  `card_filter_prfHit_le` (at most `keygenRoundBound` values of `SK.prf` hit a public round),
+  `card_filter_positionHit_le` (a signed message's position hits a public round capacity for at
+  most a `320 · keygenRoundBound / 2^512` fraction of the κ-slots under the fiber condition),
+  `card_filter_not_goodFibers_prfPublic_mul_le` (the public parts failing the fiber condition
+  are at most a `2^-448` fraction); **`fraction_prfBad_le`**: the bad fraction of the stage is
+  at most `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits + 2^-448`.
 -/

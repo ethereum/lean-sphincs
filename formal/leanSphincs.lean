@@ -353,6 +353,7 @@ public import Quantum.SeedStageFraction
 public import Quantum.PublicEvaluation
 public import Quantum.PrfStage
 public import Quantum.CellPositions
+public import Quantum.LazyRandomizers
 
 /-!
 # leanSphincs

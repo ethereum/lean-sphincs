@@ -46,6 +46,7 @@ public import Quantum.SeedStageFraction
 public import Quantum.PublicEvaluation
 public import Quantum.PrfStage
 public import Quantum.CellPositions
+public import Quantum.LazyRandomizers
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -328,4 +329,16 @@ with the deferred read-mass bound of §3.6.
   at most a `bound / |CapacityBits|` fraction of the κ-slots and one lands in `T` for at most
   `|T| · bound / |CapacityBits|` (`card_kappa_collision_le`, `card_kappa_mem_le`), whatever the
   messages.
+* `Quantum/LazyRandomizers.lean` (S3): the lazy challenger of the `SK.prf` stage. A Keccak-256
+  input shaped as a randomizer input names its message (`randomizerOf`, its `SK.prf` bytes
+  unread); the lazy implementation `lazyHashes p slots` over the public part of the stage
+  answers such inputs by the randomizer slots and everything else as the seed stage's public
+  implementation at zero `SK.prf` bytes (`toPublicTable`, `lazyHashesOf`, `lazyRun`,
+  `lazyTable`, `lazyTable_walkOutput`); the honest algorithms read `SK.prf` in the randomizer
+  only (`run_sign_updatePrf`, `keygenRest`, `run_keygenRest_updatePrf`); the transfer against a
+  table whose randomizers are the slots and whose other answers to the honest queries are the
+  lazy ones (`lazyTable_keys_eq`: the lazy keys are the table's with `SK.prf` zeroed;
+  `lazyTable_signature_eq`: the lazy signature is the table's). The exchange of `rateKey` at
+  the signed messages' positions, the query conditions relative to the signed messages and the
+  game-level comparison of the two challengers are not yet written.
 -/

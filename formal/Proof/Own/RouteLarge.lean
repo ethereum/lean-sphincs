@@ -160,33 +160,12 @@ theorem sample_boundW (hb : 0 < keptHeight topLayer) (adversary : Adversary) (hn
         x + failMass Fail) + signatureLimit * failMass Fail) + lam Lmax 0 x := by
   set param := truncateHash keyOutput with hparam
   set data := sampleData keyOutput fixed highs remaining with hdata
-  have hknownOf : ∀ c v, knownOf fixed c = some v → known c = some v :=
-    (exposeV_known_support fixed known hk).1
   set model := sampleModel keyOutput highs remaining with hmodel
   set start : State := DebtState.start prepared.2 known with hstart
   have hparse : ∀ p call, model.Plain (pblk param data p call) := fun p call =>
-    hcompat.digestParse _ (hmsg _ (msgInput_digestInput param data.root p.1 p.2 call)).2
-  refine le_trans (stopped_le_interp_exposeK hb adversary Q hQ keyOutput fixed highs remaining prepared hprepared tg
-    known hk) ?_
-  refine le_trans (prEvent_mono_of_support _ _ (fun r => Hit tg prepared.2 r.1 r.2.2 ∨ CoverOf param data r.2)
-    fun z hz hp => ?_) ?_
-  · rw [mem_support_bind_iff] at hz
-    obtain ⟨out, hout, hz⟩ := hz
-    rw [support_map] at hz
-    obtain ⟨table, htab, rfl⟩ := hz
-    have hext := interp_extends tg prepared.2 model _ Q start out hout
-    have hag : Agrees out.2.known table := by
-      unfold completion at htab
-      rw [support_map] at htab
-      obtain ⟨t, _, rfl⟩ := htab
-      exact fun c v hc => completion_known _ c v hc t
-    have hag0 : Agrees (knownOf fixed) table := fun c v hc => hag c v (hext.2.1 c v (hknownOf c v hc))
-    rcases hp with hg | hbad | ⟨outcome, hres, hfc⟩
-    · exact Or.inl (hhit table ((agrees_iff_extending (knownOf fixed) table).1 hag0) out.2
-        (fun i o hi => hext.1 i o hi) hag (Or.inl hg))
-    · exact Or.inl (hhit table ((agrees_iff_extending (knownOf fixed) table).1 hag0) out.2
-        (fun i o hi => hext.1 i o hi) hag (Or.inr hbad))
-    · exact Or.inr ⟨outcome, hres, hfc⟩
+    hcompat.digestPlain _ (hmsg _ (msgInput_digestInput param data.root p.1 p.2 call)).2
+  refine le_trans (stopped_le_interp_values hb adversary Q hQ keyOutput fixed highs remaining prepared hprepared tg
+    known hk hhit) ?_
   unfold costGameX
   by_cases hK : keygenCost ≤ Q
   · rw [interp_tick_bind tg prepared.2 model _ _ Q start hK, bind_map_left]
@@ -233,7 +212,7 @@ theorem large_seedFree_boundW (hb : 0 < keptHeight topLayer) (adversary : Advers
     Pr{let z ← seedFreeExperiment (internalize adversary) Q}[Win z] ≤
       ((1 - budget 0 x) + (x : ℕ) * startExcessO wbar (baselineW x) x + lam Lmax 0 x) +
       ((x : ℕ) + signatureLimit) * expectedFail := by
-  refine le_trans (HiddenBridge.seedFree_le_exposeV adversary Q) ?_
+  refine le_trans (HiddenBridge.seedFree_le_stopped adversary Q fun _ => forsValueList) ?_
   set A := (1 - budget 0 x) + (x : ℕ) * startExcessO wbar (baselineW x) x + lam Lmax 0 x with hA
   set C : ℝ≥0∞ := ((x : ℕ) + signatureLimit) with hC
   have hsample : ∀ keyOutput fixed highs remaining prepared,

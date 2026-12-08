@@ -227,13 +227,13 @@ theorem sample_boundL (hb : 0 < keptHeight topLayer) (adversary : Adversary) (hn
     unfold costGameX
     exact interp_tick_bind_abort tgA prepared.2 model _ _ Q start hK
   -- pointwise split and summation
-  refine le_trans (stopped_le_interp_exposeV hb adversary Q hQ keyOutput fixed highs remaining prepared
+  refine le_trans (stopped_le_interp_above hb adversary Q hQ keyOutput fixed highs remaining prepared
     hprepared tgA known hk) ?_
   change Pr{let r ← run >>= fun result => (fun table => (table, result)) <$> completion result.2.known}[_] ≤ _
   have hstep : ∀ out, Pr{let r ← run}[r = out] *
       Pr{let r ←
         (fun table => (table, out)) <$> completion out.2.known}[CorrectGuess r.1 r.2.2 ∨
-          PairHit model r.1 r.2.2 ∨ badAV keyOutput fixed highs remaining prepared.1 r.1
+          PairHit model r.1 r.2.2 ∨ badAValid keyOutput fixed highs remaining prepared.1 r.1
           (((r.2.1.1, r.2.1.2.1), r.2.1.2.2.1), r.2.2.cache)] ≤
       Pr{let r ← run}[r = out] * (((endValue pay out.2 + finalValue param data tgA prepared.2 [] out) +
         finalA4 K data.root out.1.1 out.1.2.1 out.2) +
@@ -259,10 +259,10 @@ theorem sample_boundL (hb : 0 < keptHeight topLayer) (adversary : Adversary) (hn
             cases h1
             exact ⟨h2, h3⟩
       have hthree : Pr{let T ← completion out.2.known}[CorrectGuess T out.2 ∨ PairHit model T out.2 ∨
-            badAV keyOutput fixed highs remaining prepared.1 T
+            badAValid keyOutput fixed highs remaining prepared.1 T
               (((out.1.1, out.1.2.1), out.1.2.2.1), out.2.cache)] ≤
           Pr{let T ← completion out.2.known}[(CorrectGuess T out.2 ∨
-            badAV keyOutput fixed highs remaining prepared.1 T
+            badAValid keyOutput fixed highs remaining prepared.1 T
               (((out.1.1, out.1.2.1), out.1.2.2.1), out.2.cache)) ∨ PairHit model T out.2] :=
         prEvent_mono_of_support _ _ _ fun T _ h => by
           rcases h with h | h | h
@@ -315,17 +315,13 @@ theorem sample_boundL (hb : 0 < keptHeight topLayer) (adversary : Adversary) (hn
   -- the pair rows: a query at the canonical input of a pair row with hidden leaf values
   have hpairHit : ∑' out, Pr{let r ← run}[r = out] *
       Pr{let T ← completion out.2.known}[PairHit model T out.2] ≤ (x : ℝ≥0∞) * ν * ν := by
-    have hbase : ∀ i κ l q, knownOf fixed (.fors i κ l q) = none := fun i κ l q => by
-      cases h : knownOf fixed (.fors i κ l q) with
-      | none => rfl
-      | some v => exact False.elim (knownOf_known fixed _ v h)
     exact pairGuess_costGame tgA prepared.2 model param data param candidateActive (pairLabel remaining)
       (sampleModel_parse keyOutput highs (remaining := remaining)) hMi hMo
-      (sampleModel_pair keyOutput highs remaining)
+      (sampleModel_pair keyOutput highs remaining) (fun y hy => (plain_msg keyOutput highs y hy).2)
       (fun index lay budget s hs out hout =>
         layerSearch_state keyOutput fixed highs remaining prepared hprepared tgA index lay budget s hs out hout)
       verifierHashCalls (fun forgery => verify_hashBound _ _ _) (internalize adversary) a x hownM hx known
-      (forsPaired_start_above prepared.2 prepared.1 (knownOf fixed) known hbase hk)
+      (forsPaired_start_above prepared.2 fixed prepared.1 known hk)
       (prepared_not_pair keyOutput fixed highs remaining prepared hprepared) Q
   refine add_le_add ?_ hpairHit
   set Ev := ∑' out, Pr{let r ← run}[r = out] * endValue pay out.2 with hEv
@@ -448,7 +444,7 @@ theorem small_seedFree_boundL (hb : 0 < keptHeight topLayer) (adversary : Advers
     Pr{let r ← seedFreeExperiment (internalize adversary) Q}[Win r] ≤
       (smallMainL ρ κ x B cN + 2 * lam (H0.LmaxOf x) 0 x) + smallFailF x * expectedFail +
         (x : ℝ≥0∞) * ν * ν := by
-  refine le_trans (seedFree_le_exposeP adversary Q) (le_trans ?_ (le_of_eq (add_right_comm _ _ _)))
+  refine le_trans (seedFree_le_stopped adversary Q aboveList) (le_trans ?_ (le_of_eq (add_right_comm _ _ _)))
   set A := smallMainL ρ κ x B cN + 2 * lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν with hA
   set C := smallFailF x with hC
   have hsample : ∀ keyOutput fixed highs remaining prepared,

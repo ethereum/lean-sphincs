@@ -160,29 +160,6 @@ theorem noQ_search {bad : HashInput → Prop} [DecidablePred bad]
         | none => exact noQ_search parameter lay tree leaf message hbad attempts (start + 1)
         | some _ => trivial
 
-theorem not_row_encoding (keyOutput : HashOutput) (highs : CoordinateHighs) {remaining : RemainingOutputs} (parameter : PublicParameter)
-    (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (payload : HashInput) :
-    (sampleModel keyOutput highs remaining).parse (tweakableHashInput parameter (.encoding lay tree leaf) payload) = none := by
-  rw [sampleModel_parse]
-  cases h : HiddenGraph.parse (truncateHash keyOutput) (candidateActive)
-      (tweakableHashInput parameter (.encoding lay tree leaf) payload) with
-  | none => rfl
-  | some query =>
-      obtain ⟨heq, _⟩ := (HiddenGraph.parse_some_iff _ _ _ query).1 h
-      have hfields := (tweakableInput_injective heq).1
-      have htag := congrArg TweakFields.type hfields
-      rcases query with ⟨address, value⟩
-      cases address <;> simp [Address.position, Position.domain, hashDomainFields, instanceFields, treeFields] at htag
-
-/-- An encoding input is no row input and no pair input. -/
-theorem plain_encoding (keyOutput : HashOutput) (highs : CoordinateHighs) {remaining : RemainingOutputs}
-    (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (payload : HashInput) :
-    (sampleModel keyOutput highs remaining).Plain (tweakableHashInput parameter (.encoding lay tree leaf) payload) :=
-  sampleModel_plain keyOutput highs _ (not_row_encoding keyOutput highs parameter lay tree leaf payload)
-    fun index κ nd a b heq => by
-      have htag := congrArg TweakFields.type (tweakableInput_injective heq).1
-      simp [pairPosition, Position.domain, hashDomainFields, instanceFields, treeFields] at htag
-
 theorem preparation_parts (keyOutput : HashOutput) (fixed : HiddenGraph.Table) (highs : CoordinateHighs)
     (remaining : RemainingOutputs) (prepared : (OtsKey → Option (Counter × Encoding)) × QueryCache HashSpec)
     (hprepared : prepared ∈ support (preparation keyOutput fixed highs remaining)) (key : OtsKey) :

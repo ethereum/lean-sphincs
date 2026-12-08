@@ -50,6 +50,12 @@ noncomputable local instance : DecidableEq ι := Classical.decEq _
 noncomputable def pairAnswer (model : Model D R A ι) (table : (ι → Digest)) (bytes : D) : Option R :=
   (model.pair bytes).bind fun p => if PairCanon table p then some p.answer else none
 
+omit [Fintype ι] in
+/-- An input of no pair row has no pair answer. -/
+theorem pairAnswer_of_pair_none (model : Model D R A ι) (table : (ι → Digest)) (bytes : D)
+    (h : model.pair bytes = none) : pairAnswer model table bytes = none := by
+  simp only [pairAnswer, h, Option.bind_none]
+
 /-- A canonical pair input one of whose coordinates is still hidden. -/
 def PairStop (model : Model D R A ι) (table : (ι → Digest)) (known : (HiddenReveal.Knowledge ι)) (bytes : D) :
     Prop :=
@@ -70,6 +76,14 @@ omit [Fintype ι] in
 theorem knownAgrees_completion (known : (HiddenReveal.Knowledge ι)) (table : (ι → Digest)) :
     KnownAgrees (tableExtending known table) known :=
   fun coordinate value hvalue => HiddenReveal.completion_known known coordinate value hvalue table
+
+/-- A table in the support of the completion agrees with the exposed coordinates. -/
+theorem knownAgrees_of_mem_completion {known : (HiddenReveal.Knowledge ι)} {table : (ι → Digest)}
+    (h : table ∈ support (HiddenReveal.completion known)) : KnownAgrees table known := by
+  unfold HiddenReveal.completion at h
+  rw [support_map] at h
+  obtain ⟨t, _, rfl⟩ := h
+  exact knownAgrees_completion known t
 
 omit [Fintype ι] in
 theorem KnownAgrees.reveal {table : (ι → Digest)} {known : (HiddenReveal.Knowledge ι)} (h : KnownAgrees table known)

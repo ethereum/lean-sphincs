@@ -19,7 +19,6 @@ variable [Params]
 open HiddenCost HiddenBridge HiddenOutside HiddenReveal
 
 set_option backward.isDefEq.respectTransparency false
-set_option maxRecDepth 10000
 set_option linter.unusedSectionVars false
 attribute [local instance] Classical.propDecidable
 
@@ -121,48 +120,23 @@ theorem pairPot_store_plain (state : DebtState D R ι) (bytes : D) (u : R) (h : 
 /-- Caching a fresh input adds its pair weight. -/
 theorem pairPot_store_fresh (state : DebtState D R ι) (bytes : D) (u : R) (hc : state.cache bytes = none) :
     pairPot model (state.store bytes u) = pairPot model state + pairWeight model state.known bytes := by
-  have hself : (state.store bytes u).cache bytes ≠ none := by
-    simp only [DebtState.store, QueryCache.cacheQuery_self]
-    exact Option.some_ne_none _
-  have hold : ¬state.cache bytes ≠ none := fun h => h hc
-  calc pairPot model (state.store bytes u)
-      = (if (state.store bytes u).cache bytes ≠ none then pairWeight model state.known bytes else 0) +
-          ∑' x, ite (x = bytes) 0
-            (if (state.store bytes u).cache x ≠ none then pairWeight model state.known x else 0) :=
-        tsum_eq_add_tsum_ite bytes
-    _ = pairWeight model state.known bytes + ∑' x, ite (x = bytes) 0
-          (if state.cache x ≠ none then pairWeight model state.known x else 0) := by
-        rw [ite_eq_left hself]
-        congr 1
-        refine tsum_congr fun x => ?_
-        by_cases hx : x = bytes
-        · rw [ite_eq_left hx, ite_eq_left hx]
-        · rw [ite_eq_right hx, ite_eq_right hx, store_cache_ne state bytes x hx u]
-    _ = pairWeight model state.known bytes + pairPot model state := by
-        congr 1
-        have h := tsum_eq_add_tsum_ite
-          (f := fun x => if state.cache x ≠ none then pairWeight model state.known x else 0) bytes
-        beta_reduce at h
-        rw [ite_eq_right hold, zero_add] at h
-        exact h.symm
-    _ = _ := add_comm _ _
+  unfold pairPot
+  rw [← tsum_ite_eq bytes (fun _ => pairWeight model state.known bytes), ← tsum_add]
+  refine tsum_congr fun x => ?_
+  by_cases hx : x = bytes
+  · subst hx
+    simp [DebtState.store, hc]
+  · rw [store_cache_ne state bytes x hx u]
+    simp [hx, DebtState.store]
 
 /-- A pair row with both coordinates exposed, at other values than its own, is canonical for no completion. -/
 theorem pairChance_of_exposed (known : Knowledge ι) (p : HiddenRows.PairRow R ι) (hl : known p.left ≠ none)
     (hr : known p.right ≠ none) (hk : ¬HiddenRows.PairKnown known p) : pairChance known p = 0 := by
   refine prEvent_eq_zero_of_forall_mem_support _ _ fun table htable hcanon => hk ?_
-  unfold completion at htable
-  rw [support_map] at htable
-  obtain ⟨t, _, rfl⟩ := htable
+  have hag := HiddenRows.knownAgrees_of_mem_completion htable
   obtain ⟨vl, hvl⟩ := Option.ne_none_iff_exists'.1 hl
   obtain ⟨vr, hvr⟩ := Option.ne_none_iff_exists'.1 hr
-  exact ⟨by rw [hvl, ← completion_known known _ vl hvl t, hcanon.1],
-    by rw [hvr, ← completion_known known _ vr hvr t, hcanon.2]⟩
-
-theorem prEvent_uniform_digest (value : Digest) :
-    Pr{let x ← ($ᵗ Digest : ProbComp Digest)}[x = value] = ((2 : ℝ≥0∞) ^ digestBits)⁻¹ := by
-  rw [SampleableType.prEvent_uniformSample_eq_singleton]
-  rw [show Fintype.card Digest = 2 ^ digestBits by simp [digestBits], Nat.cast_pow, Nat.cast_ofNat]
+  exact ⟨by rw [hvl, ← hag _ vl hvl, hcanon.1], by rw [hvr, ← hag _ vr hvr, hcanon.2]⟩
 
 /-- A pair row with two distinct unexposed coordinates is canonical with chance `2^-2D`. -/
 theorem pairChance_hidden (known : Knowledge ι) (p : HiddenRows.PairRow R ι) (hne : p.left ≠ p.right)
@@ -183,10 +157,7 @@ theorem pairChance_hidden (known : Knowledge ι) (p : HiddenRows.PairRow R ι) (
       rw [← hguess]
       exact prEvent_mono_of_support _ _ _ fun table _ hcanon => hcanon.2
     · refine le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ fun table htable hcanon => hv ?_)
-      unfold completion at htable
-      rw [support_map] at htable
-      obtain ⟨t, _, rfl⟩ := htable
-      rw [← completion_known _ _ value hkl t, hcanon.1]
+      rw [← HiddenRows.knownAgrees_of_mem_completion htable _ value hkl, hcanon.1]
   calc ∑' value, Pr{let y ← ($ᵗ Digest : ProbComp Digest)}[y = value] *
         pairChance (known.cacheQuery p.left value) p
       ≤ ∑' value, Pr{let y ← ($ᵗ Digest : ProbComp Digest)}[y = value] *
@@ -194,7 +165,7 @@ theorem pairChance_hidden (known : Knowledge ι) (p : HiddenRows.PairRow R ι) (
         tsum_le_tsum fun value => mul_le_mul' le_rfl (hstep value)
     _ = Pr{let y ← ($ᵗ Digest : ProbComp Digest)}[y = p.leftValue] * ((2 : ℝ≥0∞) ^ digestBits)⁻¹ := by
         rw [tsum_eq_single p.leftValue fun value hv => by rw [ite_eq_right hv, mul_zero], ite_eq_left rfl]
-    _ = _ := by rw [prEvent_uniform_digest]
+    _ = _ := by rw [SampleableType.prEvent_uniformSample_eq_singleton, card_digest, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- Every pair row reads two distinct coordinates, both exposed or none. -/
 def PairsEven (known : Knowledge ι) : Prop :=

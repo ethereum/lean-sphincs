@@ -206,7 +206,7 @@ theorem queried_fleaf_revealedA (table : HiddenGraph.Table) (reveals : List Coor
     exact parse_input _ _ (.fleaf index κ leaf, _) trivial
   have hreach := hguess _ hmem _ hparse (by rw [sampleModel_incoming]; rfl)
   rw [sampleModel_incoming] at hreach
-  have hmem' := reach_fors keyOutput highs fixed _ _
+  have hmem' := reach_fors keyOutput highs _ (fun c v hc => Or.inl (knownOf_known fixed c v hc)) _ _
     (reach_expose keyOutput fixed highs results known hknown reveals hreach) index κ leaf rfl
   rcases List.mem_append.mp hmem' with h | h
   · exact h
@@ -234,7 +234,8 @@ theorem queried_chain_reachA (table : HiddenGraph.Table) (reveals : List Coordin
     exact parse_input _ _ (.chain key.1 key.2.1 key.2.2 chain step, _) hactive
   have hreach := hguess _ hmem _ hparse (by rw [sampleModel_incoming]; rfl)
   rw [sampleModel_incoming] at hreach
-  refine reach_chain keyOutput highs fixed _ key.1 key.2.1 key.2.2 hactive (preparedWord results key) ?_ _
+  refine reach_chain keyOutput highs _ (fun c v hc => Or.inl (knownOf_known fixed c v hc)) _ key.1 key.2.1 key.2.2 hactive
+    (preparedWord results key) ?_ _
     (reach_expose keyOutput fixed highs results known hknown reveals hreach) chain _ rfl
   intro chain' position hposition
   rcases List.mem_append.mp hposition with h | h
@@ -603,8 +604,6 @@ theorem badA_of_accepted [ShakeTable] (hb : 0 < keptHeight topLayer) (keyOutput 
     (hknown : ∀ c v, known c = some v → knownOf fixed c = some v ∨
       AboveWord results c)
     (hguess : NoHiddenGuess (sampleModel keyOutput highs remaining) table known reveals entries)
-    (label : Index → FTree → PairIndex → HashOutput)
-    (hpair : (sampleModel keyOutput highs remaining).pair = pairRow (truncateHash keyOutput) label)
     (hguessP : NoHiddenPair (sampleModel keyOutput highs remaining) table known reveals entries)
     (forgery : SignedMessage) (log : QueryLog SigningSpec)
     (htrace : ∀ input ∈ SignatureWitness.trace f ⟨(sampleData keyOutput fixed highs remaining).root,
@@ -761,8 +760,8 @@ theorem badA_of_accepted [ShakeTable] (hb : 0 < keptHeight topLayer) (keyOutput 
       -- opened the leaf or its sibling, and the leaf's secret was not revealed
       have hsibRev : Coordinate.fors index κ (sib (leaves κ)) 0 ∈ reveals :=
         (leafMatch_sibling_revealed (sampleModel_parse keyOutput highs) (sampleModel_incoming keyOutput highs)
-          (sampleModel_outgoing keyOutput highs) hpair known hnone table reveals entries hguessP f seed hcoord
-          _ log hgood hsigned index κ (leaves κ) _ _
+          (sampleModel_outgoing keyOutput highs) (sampleModel_pair keyOutput highs remaining) known hnone table
+          reveals entries hguessP f seed hcoord _ log hgood hsigned index κ (leaves κ) _ _
           (htrace _ (SignatureWitness.verification_fors_run f pk forgery.message forgery.signature _
             (Fors.nodeInput_mem f _ index leaves forgery.signature.fors κ 0 forsHeight_pos)))
           (hall κ).1 hm).resolve_left (hrc κ hm)
@@ -904,9 +903,6 @@ theorem win_implies_badA (hb : 0 < keptHeight topLayer) (adversary : Adversary) 
     known prepared.2 cacheF _ entries hstop
   have hguessP := lazy_pairs (sampleModel keyOutput highs remaining) table _
     known prepared.2 cacheF _ entries hstop
-  -- the model's pair rows are the FORS nodes of height 1
-  obtain ⟨label, hpair⟩ : ∃ label, (sampleModel keyOutput highs remaining).pair =
-      pairRow (truncateHash keyOutput) label := ⟨_, sampleModel_pair keyOutput highs remaining⟩
   obtain ⟨-, hcached⟩ := lazy_cached (sampleModel keyOutput highs remaining) table _
     known prepared.2 cacheF _ entries hstop
   have hOnly : OnlyC (richProgram (Internalize.internalize adversary) q (truncateHash keyOutput)
@@ -920,7 +916,7 @@ theorem win_implies_badA (hb : 0 < keptHeight topLayer) (adversary : Adversary) 
     (lt_of_le_of_lt ((ordinary_length_le_cost entries).trans hcost) hq)
   have hstructPrep := (preparation_support _ _ _ prepared hprepared
     (preferCache prepared.2 (sampleFn (materialT keyOutput fixed highs remaining table)
-      (answersT fixed highs remaining table) (finalTable keyOutput highs (remaining := remaining) table cacheF)))
+      (answersT fixed highs remaining table) (finalTable keyOutput highs remaining table cacheF)))
     (preferCache_agrees _ _))
   have hstruct : ∀ input answer, structCache (splitMaterial keyOutput highs remaining fixed)
       (splitAnswers highs remaining fixed) input = some answer → cacheF input = some answer :=
@@ -928,16 +924,16 @@ theorem win_implies_badA (hb : 0 < keptHeight topLayer) (adversary : Adversary) 
   have hagreeAll := sampleFn_final keyOutput fixed highs remaining table htable' cacheF hstruct
   have hagree : ∀ input, Sum.inl input ∈ entries →
       sampleFn (materialT keyOutput fixed highs remaining table)
-        (answersT fixed highs remaining table) (finalTable keyOutput highs (remaining := remaining) table cacheF) input =
+        (answersT fixed highs remaining table) (finalTable keyOutput highs remaining table cacheF) input =
       finalFn (sampleModel keyOutput highs remaining) table cacheF input :=
     fun input hinput => hagreeAll input (hshortE input hinput)
   set f' := sampleFn (materialT keyOutput fixed highs remaining table)
-    (answersT fixed highs remaining table) (finalTable keyOutput highs (remaining := remaining) table cacheF) with hf'
+    (answersT fixed highs remaining table) (finalTable keyOutput highs remaining table cacheF) with hf'
   have hrun' := costRun_support_congr _ f' table _ _ hrun (fun input hinput => (hagree input hinput).symm)
   have hagreement := SeedModel.materialTable_agreement
     (materialT keyOutput fixed highs remaining table) seed
   have hcons := sample_consistent (materialT keyOutput fixed highs remaining table) seed
-    (answersT fixed highs remaining table) (finalTable keyOutput highs (remaining := remaining) table cacheF)
+    (answersT fixed highs remaining table) (finalTable keyOutput highs remaining table cacheF)
     (SeedModel.materialTable_agreement _ seed)
   have hbound := sample_boundary (materialT keyOutput fixed highs remaining table) seed
     (answersT fixed highs remaining table)
@@ -949,7 +945,7 @@ theorem win_implies_badA (hb : 0 < keptHeight topLayer) (adversary : Adversary) 
   have hcoord : GraphView.CoordinatesCorrect f' (truncateHash keyOutput) seed table := by
     have h := GraphView.coordinates_correct f' _ seed _ hcons
     have heq := (Reduce.sampleCoordinates_eq (materialT keyOutput fixed highs remaining table) seed
-      (answersT fixed highs remaining table) (finalTable keyOutput highs (remaining := remaining) table cacheF)
+      (answersT fixed highs remaining table) (finalTable keyOutput highs remaining table cacheF)
       (SeedModel.materialTable_agreement _ seed)).trans
       (graphCoordinates_T keyOutput fixed highs remaining table htable')
     unfold Assembly.sampleCoordinates at heq
@@ -986,74 +982,21 @@ theorem win_implies_badA (hb : 0 < keptHeight topLayer) (adversary : Adversary) 
   simp only [outcomeWins, Bool.and_eq_true, decide_eq_true_eq] at hwin
   obtain ⟨⟨hvalid, hnotContains⟩, rfl⟩ := hwin
   exact badA_of_accepted hb keyOutput fixed highs remaining table htable' prepared.1 cacheF reveals entries
-    f' seed hcons hbound hdata hcoord hfull hword hagree hcached known hknown hguess label hpair
+    f' seed hcons hbound hdata hcoord hfull hword hagree hcached known hknown hguess
     hguessP forgery log htrace hgood hsigned hverified.symm hvalid hnotContains
 
 /-! ### Exposed knowledge -/
-
-section ExposeSupport
-
-variable {ι : Type}
-noncomputable local instance exposeSupportDecEq : DecidableEq ι := Classical.decEq _
-
-theorem randomOracle_run_some (known : HiddenReveal.Knowledge ι) (c : ι) (value : Digest)
-    (hc : known c = some value) (r : Digest × HiddenReveal.Knowledge ι)
-    (hr : r ∈ support ((randomOracle (spec := ι →ₒ Digest) c).run known)) : r = (value, known) := by
-  rw [QueryImpl.withCaching_run_some _ hc, support_pure, Set.mem_singleton_iff] at hr
-  exact hr
-
-theorem randomOracle_run_none (known : HiddenReveal.Knowledge ι) (c : ι) (hc : known c = none)
-    (r : Digest × HiddenReveal.Knowledge ι)
-    (hr : r ∈ support ((randomOracle (spec := ι →ₒ Digest) c).run known)) :
-    ∀ c', c' ≠ c → r.2 c' = known c' := by
-  rw [QueryImpl.withCaching_run_none _ hc, support_map] at hr
-  obtain ⟨value, _, rfl⟩ := hr
-  intro c' hne
-  exact QueryCache.cacheQuery_of_ne _ _ hne
-
-theorem exposeR_known_support (P : ι → Prop) :
-    ∀ (cs : List ι) (base known k : HiddenReveal.Knowledge ι),
-      (∀ c ∈ cs, P c) →
-      (∀ c v, base c = some v → known c = some v) →
-      (∀ c v, known c = some v → base c = some v ∨ P c) →
-      k ∈ support (exposeR cs known) →
-      (∀ c v, base c = some v → k c = some v) ∧ (∀ c v, k c = some v → base c = some v ∨ P c)
-  | [], base, known, k, _, h1, h2, hk => by
-      rw [exposeR, support_pure, Set.mem_singleton_iff] at hk
-      subst hk
-      exact ⟨h1, h2⟩
-  | c :: cs, base, known, k, hP, h1, h2, hk => by
-      rw [exposeR, mem_support_bind_iff] at hk
-      obtain ⟨r, hr, hk⟩ := hk
-      have hrest : ∀ c' ∈ cs, P c' := fun c' hc' => hP c' (List.mem_cons_of_mem _ hc')
-      cases hc : known c with
-      | none =>
-          have hr' := randomOracle_run_none known c hc r hr
-          refine exposeR_known_support P cs base r.2 k hrest (fun c' v hv => ?_) (fun c' v hv => ?_) hk
-          · have hne : c' ≠ c := by
-              rintro rfl
-              rw [h1 c' v hv] at hc
-              cases hc
-            rw [hr' c' hne]
-            exact h1 c' v hv
-          · by_cases hne : c' = c
-            · subst hne
-              exact Or.inr (hP c' List.mem_cons_self)
-            · rw [hr' c' hne] at hv
-              exact h2 c' v hv
-      | some value =>
-          have hr' := randomOracle_run_some known c value hc r hr
-          subst hr'
-          exact exposeR_known_support P cs base known k hrest h1 h2 hk
-
-end ExposeSupport
 
 theorem expose_known_support (fixed : HiddenGraph.Table)
     (results : OtsKey → Option (Counter × Encoding)) (k : HiddenReveal.Knowledge Coordinate)
     (hk : k ∈ support (exposeR (aboveList results) (knownOf fixed))) :
     (∀ c v, knownOf fixed c = some v → k c = some v) ∧
-      (∀ c v, k c = some v → knownOf fixed c = some v ∨ AboveWord results c) :=
-  exposeR_known_support _ _ _ _ k (fun _ hc => mem_aboveList.mp hc) (fun _ _ h => h)
-    (fun _ _ h => Or.inl h) hk
+      (∀ c v, k c = some v → knownOf fixed c = some v ∨ AboveWord results c) := by
+  obtain ⟨hkeep, hiff⟩ := exposeR_known_all _ _ k hk
+  refine ⟨hkeep, fun c v h => ?_⟩
+  rcases (hiff c).1 (by rw [h]; exact Option.some_ne_none v) with hn | hc
+  · obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 hn
+    exact Or.inl (hw.trans ((hkeep c w hw).symm.trans h))
+  · exact Or.inr (mem_aboveList.1 hc)
 
 end leanSphincs.Security.HiddenBridge

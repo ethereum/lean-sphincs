@@ -412,7 +412,7 @@ theorem knownOf_extending_final (out : Run HashInput Coordinate α × St)
     (T : Coordinate → Digest) (hT : tableExtending out.2.known T = T) :
     tableExtending (knownOf fixed) T = T := by
   have hext := interp_extends tg prepared.2 (sampleModel keyOutput highs remaining) comp total _ out hout
-  have hbase := (exposeR_known _ _ _ hknown).1
+  have hbase := (exposeR_known_all _ _ _ hknown).1
   rw [← hT]
   exact tableExtending_of_extends _ _ (fun c v h => hext.2.1 c v (hbase c v h)) T
 

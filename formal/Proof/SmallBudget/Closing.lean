@@ -9,7 +9,7 @@ public import Proof.CoverBound.NearOption
 /-! The closed form of the small route in real numbers, at a digest of `D` bits: at a level `x ≤ qh ≤ 2^(D - 1)`,
 the bound `ρ x / 2^D + x B + x c / 2^D` with its negligible terms (the failing share, the guess of a pair
 `x / 2^(2D)`, the guesses of the seed) is at most `W q / 2^D` for `q ≥ x + 1`, once
-`ρ + 2^D B + c + 2^-60 ≤ W` (`small_realW`); `W = 2` gives `q / 2^(D - 1)` (`small_realFF`). -/
+`ρ + 2^D B + c + 2^-60 ≤ W` (`small_realW`). -/
 
 open OracleComp OracleSpec ENNReal
 
@@ -45,8 +45,6 @@ theorem sum_range_mul_le_of_monotone (f : ℕ → ℝ) (hf : Monotone f) {y Y : 
             (Y : ℝ) * ∑ j ∈ Finset.range y, f j + ∑ j ∈ Finset.range y, f j := by ring
         _ ≤ (y : ℝ) * ∑ j ∈ Finset.range Y, f j + (y : ℝ) * f Y := add_le_add ih hS
         _ = (y : ℝ) * (∑ j ∈ Finset.range Y, f j + f Y) := by ring
-
-theorem lam_start_leF (q : ℕ) : lam (H0.LmaxOf q) 0 q ≤ (2 : ℝ≥0∞)⁻¹ ^ 201 := H0.lam_start_le_pow q 201 (by norm_num)
 
 omit [Params] in
 theorem small_real_core (x qh q N ρ B c W P g S : ℝ) (hx0 : 0 ≤ x) (hxq : x ≤ qh) (hP : 0 < P)
@@ -122,19 +120,6 @@ theorem small_realW (x qh q N ρ B c W : ℝ) (hx0 : 0 ≤ x) (hxq : x ≤ qh) (
     mul_le_mul_of_nonneg_right hK (mul_nonneg hu0 hu0)
   have hrest : (0 : ℝ) ≤ 2 * (((2 : ℝ) ^ digestBits)⁻¹ * ((2 : ℝ) ^ digestBits)⁻¹) := by positivity
   linarith
-
-theorem small_realFF (x qh q N ρ B c : ℝ) (hx0 : 0 ≤ x) (hxq : x ≤ qh) (hqh : qh ≤ 2 ^ (digestBits - 1))
-    (hq : x + 1 ≤ q) (hN0 : 0 ≤ N) (hN : N ≤ 2 ^ (H0.slackOf digestBits - digestBits - 2))
-    (hcheck : ρ + 2 ^ digestBits * B + c + 1 / 2 ^ 60 ≤ 2) :
-    ρ * x / 2 ^ digestBits + x * B + x * (2 ^ digestBits)⁻¹ * c +
-        ((x + N) + x * (2 ^ digestBits)⁻¹ * (x + N)) * (1 / 2) ^ (H0.slackOf digestBits + 1) +
-        2 * (1 / 2) ^ (H0.slackOf digestBits + 1) + x * (2 ^ digestBits)⁻¹ * (2 ^ digestBits)⁻¹ +
-        2 * (q / 2 ^ 256) ≤
-      q / 2 ^ (digestBits - 1) := by
-  refine le_trans (small_realW x qh q N ρ B c 2 hx0 hxq hqh hq hN0 hN le_rfl hcheck) (le_of_eq ?_)
-  have h2 : (2 : ℝ) ^ digestBits = 2 * 2 ^ (digestBits - 1) := by exact_mod_cast two_pow_digestBits
-  rw [h2]
-  field_simp
 
 theorem budget_div_ofReal (q bits : ℕ) :
     (q : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) = ENNReal.ofReal ((q : ℝ) / 2 ^ bits) := by

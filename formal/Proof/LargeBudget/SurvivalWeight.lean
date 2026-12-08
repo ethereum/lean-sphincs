@@ -220,7 +220,7 @@ theorem step_goodW (total : ℕ) (htotal : (total : ℝ) + 1 < spaceReal) (payme
               rw [hpays]
               have hbudget : (probes + rest + 1 : ℝ) < spaceReal := by push_cast at hreal; linarith
               by_cases hdigest : tg.digest bytes
-              · have hp := hcompat.digestParse bytes hdigest
+              · have hp := hcompat.digestPlain bytes hdigest
                 have hk := hcompat.digestKind bytes hdigest
                 refine ⟨probes, by omega, ?_, ?_⟩
                 · intro result hresult

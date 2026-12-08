@@ -131,9 +131,6 @@ theorem coordinates_correct (f : QueryImpl HashSpec Id) (parameter : PublicParam
 
 abbrev HashViewSpec := HashSpec + (Coordinate →ₒ Digest)
 
-def reveal (coordinate : Coordinate) : OracleComp HashViewSpec Digest :=
-  liftM ((Coordinate →ₒ Digest).query coordinate)
-
 def fixedView (f : QueryImpl HashSpec Id) (table : HiddenGraph.Table) : QueryImpl HashViewSpec Id :=
   f + (show QueryImpl (Coordinate →ₒ Digest) Id from table)
 
@@ -156,43 +153,14 @@ def treePathOf (data : PublicData) (index : Index) (κ : FTree) (leaf : FLeaf) (
     Fin forsHeight → Digest :=
   fun level => if level.val = 0 then sibling else data.forsPath index κ leaf level
 
-def revealTree (index : Index) (κ : FTree) (leaf : FLeaf) : OracleComp HashViewSpec (Fin 3 → Digest) :=
-  sequenceFin fun k : Fin 3 => reveal (treeCoordinate index κ leaf k)
-
-/-- One tree's opening from the revealed secret, the revealed value of the sibling leaf and the public path
-above it. -/
-def treeSource (data : PublicData) (index : Index) (κ : FTree) (leaf : FLeaf) :
-    OracleComp HashViewSpec TreeOpening := do
-  let values ← revealTree index κ leaf
-  return ⟨values 0, treePathOf data index κ leaf (values 2)⟩
-
 def layerSearch (parameter : PublicParameter) (data : PublicData) (index : Index) (lay : Layer) :
     OracleComp HashSpec (Option (Counter × Encoding)) :=
   ReferenceChoice.search parameter lay (treeIndexAt index lay) (leafIndexAt index lay)
     (data.keyMessage lay (treeIndexAt index lay) (leafIndexAt index lay)) encodingAttemptLimit 0
 
-/-- The counter searches of every layer, stopping at the first failure. -/
-def layersSearch (parameter : PublicParameter) (data : PublicData) (index : Index) :
-    OracleComp HashSpec (Option (Layer → Counter × Encoding)) :=
-  sequenceDep (α := fun _ => Counter × Encoding) fun lay => layerSearch parameter data index lay
-
 def layerSignatures (data : PublicData) (index : Index) (found : Layer → Counter × Encoding)
     (values : Layer → ChainIndex → Digest) : (lay : Layer) → LayerSignature lay := fun lay =>
   ⟨(found lay).1, values lay, data.treePath lay (treeIndexAt index lay) (leafIndexAt index lay)⟩
-
-/-- The signature from explicit reveals. No coordinate is revealed when a WOTS encoding fails; on
-success only the `v` chain values of every layer, the opened FORS secrets and leaves and the values of the
-sibling leaves are read. -/
-def finishSource (parameter : PublicParameter) (data : PublicData)
-    (message : Message) (randomness : Randomness) : OracleComp HashViewSpec (Option Signature) := do
-  let digest ← liftM (messageDigest parameter data.root message randomness :
-    OracleComp HashSpec MessageDigest)
-  let index := digestIndex digest
-  let some found ← liftM (layersSearch parameter data index) | return none
-  let values ← sequenceFin fun lay : Layer => sequenceFin fun chain =>
-    reveal (.chain lay (treeIndexAt index lay) (leafIndexAt index lay) chain ((found lay).2 chain))
-  let opening ← sequenceFin fun κ => treeSource data index κ (digestLeaves digest κ)
-  return some ⟨randomness, opening, layerSignatures data index found values⟩
 
 /-- The FORS opening read from a coordinate table. -/
 def assembledFors (data : PublicData) (table : HiddenGraph.Table) (index : Index)

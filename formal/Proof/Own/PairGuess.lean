@@ -25,7 +25,6 @@ open Concrete HiddenGraph HiddenCost HiddenDebt GraphView HiddenReveal ForsSigne
 open PotentialA (ν)
 
 set_option backward.isDefEq.respectTransparency false
-set_option maxRecDepth 10000
 set_option linter.unusedSectionVars false
 attribute [local instance] Classical.propDecidable
 
@@ -90,39 +89,18 @@ theorem forsPaired_ordinary (hMi : model.incoming = Address.inputCoordinate)
           · simp only [ordinaryStep, hp, hk, ite_eq_right heq] at hr
             exact forsPaired_of_eq (readOutside_known bytes s r hr) hs
 
-/-- The pair rows of the model read the values of the two leaves of a pair. -/
-def PairShape : Prop :=
-  ∀ bytes p, model.pair bytes = some p →
-    ∃ i κ l, p.left = Coordinate.fors i κ l 1 ∧ p.right = Coordinate.fors i κ (sib l) 1
-
-/-- With paired leaf values, every pair row has both coordinates exposed or none. -/
-theorem pairsEven_of_forsPaired (hshape : PairShape model) (s : State) (hs : ForsPaired s) :
+/-- With paired leaf values, every pair row of the scheme has both coordinates exposed or none. -/
+theorem pairsEven_of_forsPaired (parameter : PublicParameter) (label : Index → FTree → PairIndex → HashOutput)
+    (hpair : model.pair = pairRow parameter label) (s : State) (hs : ForsPaired s) :
     PairsEven model s.known := by
-  intro bytes p hp
-  obtain ⟨i, κ, l, hl, hr⟩ := hshape bytes p hp
-  rw [hl, hr]
-  refine ⟨fun h => ?_, (hs i κ l).2⟩
-  simp only [Coordinate.fors.injEq, true_and, and_true] at h
-  exact sib_ne l h.symm
-
-/-- The concrete pair rows have the shape. -/
-theorem pairShape_pairRow (parameter : PublicParameter) (label : Index → FTree → PairIndex → HashOutput)
-    (hpair : model.pair = pairRow parameter label) : PairShape model := by
   intro bytes p hp
   rw [hpair] at hp
   obtain ⟨index, κ, nd, a, b, -, rfl⟩ := pairRow_some hp
-  exact ⟨index, κ, pairLeft nd, rfl, by rw [sib_pairLeft]⟩
-
-/-- A message-digest input is no pair input. -/
-theorem pairRow_msg_none (parameter : PublicParameter) (label : Index → FTree → PairIndex → HashOutput)
-    (x : HashInput) (hx : IsMsgInput x) : pairRow parameter label x = none := by
-  cases h : pairRow parameter label x with
-  | none => rfl
-  | some p =>
-      obtain ⟨index, κ, nd, a, b, hb, -⟩ := pairRow_some h
-      obtain ⟨parameter', root, message, randomness, rfl⟩ := hx
-      exact (messageDigestInput_ne_tweakable _ _ _ _ _ _ _
-        (by rw [List.length_append, bytesLE_length, bytesLE_length]; omega) hb).elim
+  refine ⟨fun h => ?_, ?_⟩
+  · simp only [Coordinate.fors.injEq, true_and, and_true] at h
+    exact sib_ne (pairLeft nd) ((sib_pairLeft nd).trans h.symm)
+  · rw [← sib_pairLeft nd]
+    exact (hs index κ (pairLeft nd)).2
 
 end Model
 
@@ -304,53 +282,22 @@ theorem interp_revealSeq : ∀ {n : ℕ} (c : Fin n → Coordinate) (budget : �
 theorem treeCoordinate_mem (index : Index) (κ : FTree) (leaf : FLeaf) (x : Coordinate) :
     (∃ k, x = treeCoordinate index κ leaf k) ↔
       (x = .fors index κ leaf 0 ∨ x = .fors index κ leaf 1 ∨ x = .fors index κ (sib leaf) 1) := by
-  constructor
-  · rintro ⟨k, rfl⟩
-    exact treeCoordinate_cases index κ leaf k
-  · rintro (h | h | h)
-    · exact ⟨0, h⟩
-    · exact ⟨1, h⟩
-    · exact ⟨2, h⟩
+  simp [treeCoordinate, Fin.exists_fin_succ]
+
+theorem sib_eq_iff (a b : FLeaf) : sib a = b ↔ a = sib b :=
+  ⟨fun h => by rw [← h, sib_sib], fun h => by rw [h, sib_sib]⟩
 
 /-- Exposing the secret of a leaf, its value and the value of its sibling keeps the leaf values paired. -/
 theorem forsPaired_tree {s s' : State} (index : Index) (κ : FTree) (leaf : FLeaf)
     (h : ∀ x, s'.known x ≠ none ↔ (s.known x ≠ none ∨ ∃ k, x = treeCoordinate index κ leaf k))
     (hs : ForsPaired s) : ForsPaired s' := by
-  have hsib : ∀ (i : Index) (κ' : FTree) (l : FLeaf),
-      (∃ k, Coordinate.fors i κ' l 1 = treeCoordinate index κ leaf k) →
-        ∃ k, Coordinate.fors i κ' (sib l) 1 = treeCoordinate index κ leaf k := by
-    intro i κ' l hk
-    rw [treeCoordinate_mem] at hk ⊢
-    rcases hk with hk | hk | hk
-    · simp only [Coordinate.fors.injEq] at hk
-      exact absurd hk.2.2.2 (by decide)
-    · simp only [Coordinate.fors.injEq, and_true] at hk
-      obtain ⟨rfl, rfl, rfl⟩ := hk
-      exact Or.inr (Or.inr rfl)
-    · simp only [Coordinate.fors.injEq, and_true] at hk
-      obtain ⟨rfl, rfl, rfl⟩ := hk
-      rw [sib_sib]
-      exact Or.inr (Or.inl rfl)
   intro i κ' l
-  refine ⟨?_, ?_⟩
-  · rw [h, h]
-    rintro (h0 | hk)
-    · exact Or.inl ((hs i κ' l).1 h0)
-    · rw [treeCoordinate_mem] at hk
-      rcases hk with hk | hk | hk
-      · simp only [Coordinate.fors.injEq, and_true] at hk
-        obtain ⟨rfl, rfl, rfl⟩ := hk
-        exact Or.inr ⟨1, rfl⟩
-      · simp only [Coordinate.fors.injEq] at hk
-        exact absurd hk.2.2.2 (by decide)
-      · simp only [Coordinate.fors.injEq] at hk
-        exact absurd hk.2.2.2 (by decide)
-  · rw [← not_iff_not]
-    change s'.known (.fors i κ' l 1) ≠ none ↔ s'.known (.fors i κ' (sib l) 1) ≠ none
-    rw [h, h]
-    refine or_congr (not_iff_not.2 (hs i κ' l).2) ⟨hsib i κ' l, fun hk => ?_⟩
-    have h2 := hsib i κ' (sib l) hk
-    rwa [sib_sib] at h2
+  obtain ⟨h1, h2⟩ := hs i κ' l
+  have h2' := not_iff_not.2 h2
+  refine ⟨?_, not_iff_not.1 ?_⟩ <;>
+    simp only [ne_eq] at * <;>
+    simp only [← ne_eq, h, treeCoordinate_mem, Coordinate.fors.injEq, sib_eq_iff, sib_sib] <;>
+    simp only [ne_eq] at * <;> tauto
 
 /-- The opening of a tree: three reveals with no query between them. -/
 theorem keepsPaired_treeCostSource (data : PublicData) (index : Index) (κ : FTree) (leaf : FLeaf) :
@@ -370,18 +317,6 @@ theorem keepsPaired_treeCostSource (data : PublicData) (index : Index) (κ : FTr
 /-! ### A signing call -/
 
 variable (parameter : PublicParameter) (data : PublicData)
-
-/-- The counter search of a layer leaves the state unchanged when its hash computation does. -/
-theorem keeps_layerCostSearch
-    (hsearch : ∀ index lay, Keeps tg initial model
-      (liftM (layerSearch parameter data index lay) : OracleComp CostSpec (Option (Counter × Encoding))))
-    (index : Index) (lay : Layer) : Keeps tg initial model (layerCostSearch parameter data index lay) := by
-  unfold layerCostSearch
-  refine keeps_bind tg initial model (keeps_tick tg initial model _) fun _ => ?_
-  refine keeps_bind tg initial model (hsearch index lay) fun found => ?_
-  rcases found with _ | pair
-  · exact keeps_pure tg initial model _
-  · exact keeps_bind tg initial model (keeps_tick tg initial model _) fun _ => keeps_pure tg initial model _
 
 theorem keepsPaired_finishRest
     (hsearch : ∀ index lay, Keeps tg initial model
@@ -445,15 +380,10 @@ theorem flat_pairPot_signCostSource (hmsg : ∀ x, IsMsgInput x → model.pair x
 /-! ### The game of an adversary at a level -/
 
 variable (hMi : model.incoming = Address.inputCoordinate) (hMo : model.outgoing = Address.outputCoordinate)
-  (hrow : ∀ bytes, model.pair bytes ≠ none → model.parse bytes = none) (hshape : PairShape model)
+  (hrow : ∀ bytes, model.pair bytes ≠ none → model.parse bytes = none)
+  {p : PublicParameter} {label : Index → FTree → PairIndex → HashOutput} (hMpair : model.pair = pairRow p label)
 
-include hMi hMo hrow hshape in
-/-- A paid query met with `y` units left raises the mean of the pair potential by at most `ν²`. -/
-theorem pair_paid_step (x : HashInput) (s : State) (hs : ForsPaired s) :
-    ∑' r, Pr{let z ← ordinaryStep model x s.known s}[z = r] * pairPot model r.2 ≤ pairPot model s + ν * ν :=
-  pairPot_ordinary_le model hrow x s (pairsEven_of_forsPaired model hshape s hs)
-
-include hMi hMo hrow hshape in
+include hMi hMo hrow hMpair in
 /-- A paid query of a cost program from the level `y`, the rest of the program being bounded from the level
 `y - 1`. -/
 theorem pair_paid_query (x : HashInput) (y : ℕ) (hy : 1 ≤ y) (s : State) (hprep : Prepared initial s)
@@ -479,7 +409,7 @@ theorem pair_paid_query (x : HashInput) (y : ℕ) (hy : 1 ≤ y) (s : State) (hp
       _ ≤ (pairPot model s + ν * ν) + ((y - 1 : ℕ) : ℝ≥0∞) * (ν * ν) := by
           simp only [mul_add]
           rw [tsum_add, ENNReal.tsum_mul_right]
-          exact add_le_add (pair_paid_step model hMi hMo hrow hshape x s hs)
+          exact add_le_add (pairPot_ordinary_le model hrow x s (pairsEven_of_forsPaired model p label hMpair s hs))
             (mul_le_of_le_one_left' (OracleComp.tsum_prEvent_le_one _))
       _ = pairPot model s + (y : ℝ≥0∞) * (ν * ν) := by
           obtain ⟨k, rfl⟩ : ∃ k, y = k + 1 := ⟨y - 1, by omega⟩
@@ -489,7 +419,7 @@ theorem pair_paid_query (x : HashInput) (y : ℕ) (hy : 1 ≤ y) (s : State) (hp
   · rw [OracleComp.tsum_prEvent_pure_mul]
     exact le_self_add
 
-include hMi hMo hrow hshape in
+include hMi hMo hrow hMpair in
 /-- A lifted hash computation of at most `n` queries, all paid, from a level `y ≥ n`, at the end of a run. -/
 theorem hash_pairPot {α β : Type} (g : α → β) (c : OracleComp HashSpec α) :
     ∀ (n y budget : ℕ) (s : State), HashBound c n → n ≤ y → Prepared initial s → ForsPaired s →
@@ -505,11 +435,11 @@ theorem hash_pairPot {α β : Type} (g : α → β) (c : OracleComp HashSpec α)
       intro n y budget s hb hn hprep hs
       obtain ⟨hn1, hnext⟩ := (hashBound_query_bind x next n).1 hb
       rw [liftM_bind, bind_assoc]
-      exact pair_paid_query tg initial model hMi hMo hrow hshape x y (hn1.trans hn) s hprep hs budget
+      exact pair_paid_query tg initial model hMi hMo hrow hMpair x y (hn1.trans hn) s hprep hs budget
         (fun u => (liftM (next u) : OracleComp CostSpec α) >>= fun v => pure (g v))
         fun r _ hprepr hsr => ih r.1 (n - 1) (y - 1) (budget - 1) r.2 (hnext r.1) (by omega) hprepr hsr
 
-include hMi hMo hrow hshape in
+include hMi hMo hrow hMpair in
 /-- The game of an adversary at its own count: from a level `y` that covers its own queries and those of the
 verification, and a state with paired leaf values, the mean of the pair potential at the end is at most the
 potential plus `y ν²`, for every interpreter budget, provided a signing call does not raise the mean of the
@@ -528,7 +458,7 @@ theorem adv_pairPot
   | pure forgery =>
       intro L a y budget s _ hy hprep hs
       rw [advProg_pure]
-      exact hash_pairPot tg initial model hMi hMo hrow hshape
+      exact hash_pairPot tg initial model hMi hMo hrow hMpair
         (fun verified => (forgery, L, verified)) _ vh y budget s (hverify forgery) (by omega) hprep hs
   | query_bind input next ih =>
       intro L a y budget s hM hy hprep hs
@@ -543,7 +473,7 @@ theorem adv_pairPot
             exact mul_le_of_le_one_left' (OracleComp.tsum_prEvent_le_one _)
       · obtain ⟨ha, hnext⟩ := (ownBound_hash x next a).1 hM
         rw [advProg_hash]
-        exact pair_paid_query tg initial model hMi hMo hrow hshape x y (by omega) s hprep hs budget _
+        exact pair_paid_query tg initial model hMi hMo hrow hMpair x y (by omega) s hprep hs budget _
           fun r _ hprepr hsr => ih r.1 L (a - 1) (y - 1) (budget - 1) r.2 (hnext r.1) (by omega) hprepr hsr
       · rw [advProg_sign, interp_bind, OracleComp.tsum_prEvent_bind_mul]
         refine le_trans (tsum_le_tsum (g := fun o =>
@@ -587,82 +517,7 @@ theorem pairPot_start (hclean : ∀ bytes, model.pair bytes ≠ none → initial
   · rw [pairWeight_none model _ bytes hp, ite_self]
   · exact ite_eq_right fun h => h (hclean bytes hp)
 
-/-- With a prepared cache that holds no pair input, the starting state has no pair hit. -/
-theorem not_pairHit_start (hclean : ∀ bytes, model.pair bytes ≠ none → initial bytes = none)
-    (known : Knowledge Coordinate) (table : Coordinate → Digest) :
-    ¬PairHit model table (DebtState.start initial known) := by
-  rintro ⟨bytes, p, hpair, hcache, -⟩
-  exact hcache (hclean bytes (by rw [hpair]; exact Option.some_ne_none _))
-
-include hMi hMo hrow hshape in
-/-- The pair-guess bound from any state: for an adversary of at most `a` own hash queries and a verification
-of at most `vh`, with `a + vh ≤ x`, and for every interpreter budget, the chance of a pair hit at the end of
-the game, over the run and the completion of the unexposed coordinates, is at most the pair potential of the
-start plus `x ν²`. -/
-theorem pairGuess_run (hmsg : ∀ x, IsMsgInput x → model.pair x = none)
-    (hsearch : ∀ index lay, Keeps tg initial model
-      (liftM (layerSearch parameter data index lay) : OracleComp CostSpec (Option (Counter × Encoding))))
-    (vh : ℕ) (hverify : ∀ forgery : SignedMessage, HashBound (Concrete.verify
-      (⟨data.root, parameter⟩ : PublicKey) forgery.message forgery.signature : OracleComp HashSpec Bool) vh)
-    (M : OracleComp (OracleWorld + SigningSpec) SignedMessage) (L : QueryLog SigningSpec) (a x : ℕ)
-    (hownM : OwnBound M a) (hx : a + vh ≤ x) (budget : ℕ) (s : State) (hprep : Prepared initial s)
-    (hpaired : ForsPaired s) :
-    ∑' out, Pr{let r ← interp tg initial model (advProg parameter data M L) budget s}[r = out] *
-        Pr{let T ← completion out.2.known}[PairHit model T out.2] ≤
-      pairPot model s + (x : ℝ≥0∞) * ν * ν := by
-  rw [mul_assoc]
-  refine le_trans (tsum_le_tsum fun out => mul_le_mul_right (pairHit_le_pairPot model out.2) _) ?_
-  exact adv_pairPot tg initial model parameter data hMi hMo hrow hshape
-    (fun m => flat_pairPot_signCostSource tg initial model parameter data hmsg hsearch m)
-    (fun m => keepsPaired_signCostSource tg initial model parameter data hMi hMo hsearch m)
-    vh hverify M L a x budget s hownM hx hprep hpaired
-
-include hMi hMo hrow hshape in
-/-- The pair-guess bound: from the start of a sample whose prepared cache holds no pair input and whose leaf
-values are paired, the chance of a pair hit at the end of the game of an adversary with at most `x` paid
-queries is at most `x ν²`, for every interpreter budget. -/
-theorem pairGuess_bound (hmsg : ∀ x, IsMsgInput x → model.pair x = none)
-    (hsearch : ∀ index lay, Keeps tg initial model
-      (liftM (layerSearch parameter data index lay) : OracleComp CostSpec (Option (Counter × Encoding))))
-    (vh : ℕ) (hverify : ∀ forgery : SignedMessage, HashBound (Concrete.verify
-      (⟨data.root, parameter⟩ : PublicKey) forgery.message forgery.signature : OracleComp HashSpec Bool) vh)
-    (M : OracleComp (OracleWorld + SigningSpec) SignedMessage) (a x : ℕ)
-    (hownM : OwnBound M a) (hx : a + vh ≤ x) (known : Knowledge Coordinate)
-    (hpaired : ForsPaired (DebtState.start initial known))
-    (hclean : ∀ bytes, model.pair bytes ≠ none → initial bytes = none) (budget : ℕ) :
-    ∑' out, Pr{let r ← (interp tg initial model (advProg parameter data M []) budget
-          (DebtState.start initial known))}[r = out] *
-        Pr{let T ← completion out.2.known}[PairHit model T out.2] ≤ (x : ℝ≥0∞) * ν * ν := by
-  have h := pairGuess_run tg initial model parameter data hMi hMo hrow hshape hmsg hsearch vh hverify M [] a x
-    hownM hx budget (DebtState.start initial known) (start_prepared initial known) hpaired
-  rwa [pairPot_start initial model hclean known, zero_add] at h
-
 end Keeps
-
-/-! ### Sampling coordinates at the start -/
-
-section Expose
-
-variable {ι : Type} [Fintype ι]
-noncomputable local instance pairGuessDecEq : DecidableEq ι := Classical.decEq _
-
-/-- Sampling a list of coordinates outside a set exposes no coordinate of the set. -/
-theorem exposeR_hidden (P : ι → Prop) : ∀ (cs : List ι) (base known : Knowledge ι), (∀ c ∈ cs, ¬P c) →
-    (∀ c, P c → base c = none) → known ∈ support (HiddenBridge.exposeR cs base) → ∀ c, P c → known c = none
-  | [], base, known, _, hbase, hk => by
-      rw [HiddenBridge.exposeR, support_pure, Set.mem_singleton_iff] at hk
-      rw [hk]
-      exact hbase
-  | c :: cs, base, known, hcs, hbase, hk => by
-      rw [HiddenBridge.exposeR, mem_support_bind_iff] at hk
-      obtain ⟨r, hr, hk⟩ := hk
-      refine exposeR_hidden P cs r.2 known (fun c' hc' => hcs c' (List.mem_cons_of_mem _ hc'))
-        (fun c' hc' => ?_) hk
-      have hne : c' ≠ c := fun h => hcs c List.mem_cons_self (by rw [← h]; exact hc')
-      rw [randomOracle_known_support base c r hr, QueryCache.cacheQuery_of_ne _ _ hne]
-      exact hbase c' hc'
-
-end Expose
 
 /-! ### The concrete pair rows -/
 
@@ -673,62 +528,28 @@ variable (tg : Targeting HashInput HashOutput Coordinate)
   (model : HiddenRows.Model HashInput HashOutput Address Coordinate)
   (parameter : PublicParameter) (data : PublicData)
 
-/-- The pair-guess bound for a model whose rows are those of the scheme and whose pair rows are the FORS nodes
-of height 1. -/
-theorem pairGuess_bound_pairRow (p : PublicParameter) (active : Address → Prop)
-    (label : Index → FTree → PairIndex → HashOutput)
-    (hMp : model.parse = HiddenGraph.parse p active) (hMi : model.incoming = Address.inputCoordinate)
-    (hMo : model.outgoing = Address.outputCoordinate) (hMpair : model.pair = pairRow p label)
-    (hsearch : ∀ index lay, Keeps tg initial model
-      (liftM (layerSearch parameter data index lay) : OracleComp CostSpec (Option (Counter × Encoding))))
-    (vh : ℕ) (hverify : ∀ forgery : SignedMessage, HashBound (Concrete.verify
-      (⟨data.root, parameter⟩ : PublicKey) forgery.message forgery.signature : OracleComp HashSpec Bool) vh)
-    (M : OracleComp (OracleWorld + SigningSpec) SignedMessage) (a x : ℕ)
-    (hownM : OwnBound M a) (hx : a + vh ≤ x) (known : Knowledge Coordinate)
-    (hpaired : ForsPaired (DebtState.start initial known))
-    (hclean : ∀ bytes, model.pair bytes ≠ none → initial bytes = none) (budget : ℕ) :
-    ∑' out, Pr{let r ← (interp tg initial model (advProg parameter data M []) budget
-          (DebtState.start initial known))}[r = out] *
-        Pr{let T ← completion out.2.known}[PairHit model T out.2] ≤ (x : ℝ≥0∞) * ν * ν :=
-  pairGuess_bound tg initial model parameter data hMi hMo
-    (fun bytes h => by
-      rw [hMp]
-      rw [hMpair] at h
-      exact pairRow_parse active h)
-    (pairShape_pairRow model p label hMpair)
-    (fun x hx => by rw [hMpair]; exact pairRow_msg_none p label x hx)
-    hsearch vh hverify M a x hownM hx known hpaired hclean budget
-
 /-- A state that exposes no FORS coordinate has paired leaf values. -/
 theorem forsPaired_of_hidden (s : State) (h : ∀ i κ l q, s.known (.fors i κ l q) = none) : ForsPaired s :=
   fun i κ l => ⟨fun h0 => absurd (h i κ l 0) h0, ⟨fun _ => h i κ (sib l) 1, fun _ => h i κ l 1⟩⟩
 
-/-- Sampling coordinates that are no FORS coordinates, from knowledge that exposes none, gives a start with
-paired leaf values. -/
-theorem forsPaired_start_exposeR (cs : List Coordinate)
-    (hcs : ∀ c ∈ cs, ∀ i κ l q, c ≠ Coordinate.fors i κ l q) (base known : Knowledge Coordinate)
-    (hbase : ∀ i κ l q, base (.fors i κ l q) = none) (hk : known ∈ support (HiddenBridge.exposeR cs base)) :
+/-- The start of the small route: the chain values above the prepared words are sampled from the fixed
+knowledge, which exposes no FORS coordinate. -/
+theorem forsPaired_start_above (fixed : HiddenGraph.Table) (results : OtsKey → Option (Counter × Encoding))
+    (known : Knowledge Coordinate)
+    (hk : known ∈ support (HiddenBridge.exposeR (HiddenBridge.aboveList results) (HiddenBridge.knownOf fixed))) :
     ForsPaired (DebtState.start initial known) :=
-  forsPaired_of_hidden _ fun i κ l q =>
-    exposeR_hidden (fun c => ∃ i κ l q, c = Coordinate.fors i κ l q) cs base known
-      (fun c hc ⟨i, κ, l, q, h⟩ => hcs c hc i κ l q h) (fun _ ⟨i, κ, l, q, h⟩ => h ▸ hbase i κ l q) hk _
-      ⟨i, κ, l, q, rfl⟩
+  forsPaired_of_hidden _ fun _ _ _ _ => Option.eq_none_iff_forall_ne_some.2 fun v h =>
+    ((HiddenBridge.expose_known_support fixed results known hk).2 _ v h).elim
+      (HiddenBridge.knownOf_known fixed _ v) id
 
-/-- The start of the small route: the chain values above the prepared words are sampled, from knowledge that
-exposes no FORS coordinate. -/
-theorem forsPaired_start_above (results : OtsKey → Option (Counter × Encoding))
-    (base known : Knowledge Coordinate) (hbase : ∀ i κ l q, base (.fors i κ l q) = none)
-    (hk : known ∈ support (HiddenBridge.exposeR (HiddenBridge.aboveList results) base)) :
-    ForsPaired (DebtState.start initial known) :=
-  forsPaired_start_exposeR initial _ (fun c hc i κ l q h => by
-    rw [HiddenBridge.mem_aboveList, h] at hc
-    exact hc) base known hbase hk
-
-/-- The pair-guess bound for the whole game, with its key generation tick: the form of the small route. -/
+/-- The pair-guess bound, for the whole game with its key generation tick: from the start of a sample whose
+prepared cache holds no pair input and whose leaf values are paired, the chance of a pair hit at the end of the
+game of an adversary with at most `x` paid queries is at most `x ν²`, for every interpreter budget. -/
 theorem pairGuess_costGame (p : PublicParameter) (active : Address → Prop)
     (label : Index → FTree → PairIndex → HashOutput)
     (hMp : model.parse = HiddenGraph.parse p active) (hMi : model.incoming = Address.inputCoordinate)
     (hMo : model.outgoing = Address.outputCoordinate) (hMpair : model.pair = pairRow p label)
+    (hmsg : ∀ x, IsMsgInput x → model.pair x = none)
     (hsearch : ∀ index lay, Keeps tg initial model
       (liftM (layerSearch parameter data index lay) : OracleComp CostSpec (Option (Counter × Encoding))))
     (vh : ℕ) (hverify : ∀ forgery : SignedMessage, HashBound (Concrete.verify
@@ -739,13 +560,18 @@ theorem pairGuess_costGame (p : PublicParameter) (active : Address → Prop)
     ∑' out, Pr{let r ← (interp tg initial model (HiddenBridge.costGameX parameter data adversary) Q
           (DebtState.start initial known))}[r = out] *
         Pr{let T ← completion out.2.known}[PairHit model T out.2] ≤ (x : ℝ≥0∞) * ν * ν := by
+  refine le_trans (tsum_le_tsum fun out => mul_le_mul_right (pairHit_le_pairPot model out.2) _) ?_
   unfold HiddenBridge.costGameX
   by_cases hK : Prefix.keygenHashCost ≤ Q
-  · rw [interp_tick_bind tg initial model _ _ Q _ hK, costRestX_eq, OracleComp.tsum_prEvent_map_mul]
-    exact pairGuess_bound_pairRow tg initial model parameter data p active label hMp hMi hMo hMpair hsearch vh
-      hverify _ a x hown hx known hpaired hclean _
+  · rw [interp_tick_bind tg initial model _ _ Q _ hK, costRestX_eq, OracleComp.tsum_prEvent_map_mul, mul_assoc,
+      ← zero_add (_ * (ν * ν)), ← pairPot_start initial model hclean known]
+    exact adv_pairPot tg initial model parameter data hMi hMo
+      (fun bytes h => by rw [hMp]; rw [hMpair] at h; exact pairRow_parse active h) hMpair
+      (flat_pairPot_signCostSource tg initial model parameter data hmsg hsearch)
+      (keepsPaired_signCostSource tg initial model parameter data hMi hMo hsearch)
+      vh hverify _ [] a x _ _ hown hx (start_prepared initial known) hpaired
   · rw [interp_tick_bind_abort tg initial model _ _ Q _ hK, OracleComp.tsum_prEvent_pure_mul,
-      prEvent_eq_zero_of_forall_mem_support _ _ fun T _ h => not_pairHit_start initial model hclean known T h]
+      pairPot_start initial model hclean known]
     exact zero_le
 
 end Concrete

@@ -195,27 +195,27 @@ theorem lazy_support {β : Type} (computation : OracleComp CostSpec β) :
                     cases hparse
                   · exact hguess other hmem query hparse hmatch
             | none =>
-            simp only [hpa, Option.elim_none] at h
-            rw [mem_support_bind_iff] at h
-            obtain ⟨read, hread, h⟩ := h
-            rw [outside_stopped_map] at h
-            obtain ⟨⟨⟨value', entries'⟩, cacheF'⟩, hinner, heq⟩ := mem_support_option_map _ _ _ h
-            simp only [Prod.mk.injEq] at heq
-            obtain ⟨⟨rfl, rfl⟩, rfl⟩ := heq
-            obtain ⟨hcache, hrun, hguess⟩ := ih read.1 known read.2 _ value' entries' hinner
-            obtain ⟨hbytes, hgrow⟩ := outsideRead_support bytes cache read hread
-            have hanswer : finalFn model table cacheF' bytes = read.1 := by
-              rw [finalFn, rows_answer_none model table _ bytes hp hpa, hcache _ _ hbytes]
-              rfl
-            refine ⟨fun input answer hc => hcache _ _ (hgrow _ _ hc), ?_, ?_⟩
-            · rw [hanswer, support_map]
-              exact ⟨(value', entries'), by simpa using hrun, rfl⟩
-            · intro other hmem query hparse hmatch
-              rcases List.mem_cons.mp hmem with heq | hmem
-              · cases heq
-                rw [hp] at hparse
-                cases hparse
-              · exact hguess other hmem query hparse hmatch
+                simp only [hpa, Option.elim_none] at h
+                rw [mem_support_bind_iff] at h
+                obtain ⟨read, hread, h⟩ := h
+                rw [outside_stopped_map] at h
+                obtain ⟨⟨⟨value', entries'⟩, cacheF'⟩, hinner, heq⟩ := mem_support_option_map _ _ _ h
+                simp only [Prod.mk.injEq] at heq
+                obtain ⟨⟨rfl, rfl⟩, rfl⟩ := heq
+                obtain ⟨hcache, hrun, hguess⟩ := ih read.1 known read.2 _ value' entries' hinner
+                obtain ⟨hbytes, hgrow⟩ := outsideRead_support bytes cache read hread
+                have hanswer : finalFn model table cacheF' bytes = read.1 := by
+                  rw [finalFn, rows_answer_none model table _ bytes hp hpa, hcache _ _ hbytes]
+                  rfl
+                refine ⟨fun input answer hc => hcache _ _ (hgrow _ _ hc), ?_, ?_⟩
+                · rw [hanswer, support_map]
+                  exact ⟨(value', entries'), by simpa using hrun, rfl⟩
+                · intro other hmem query hparse hmatch
+                  rcases List.mem_cons.mp hmem with heq | hmem
+                  · cases heq
+                    rw [hp] at hparse
+                    cases hparse
+                  · exact hguess other hmem query hparse hmatch
         | some query =>
             simp only [hp] at h
             by_cases hstop : known (model.incoming query.1) = none ∧ query.2 = table (model.incoming query.1)

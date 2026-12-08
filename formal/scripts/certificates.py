@@ -223,8 +223,7 @@ assert all(l >= 5 for l in LAYERS[1:]) and all(l == LAYERS[-1] for l in LAYERS[1
 # The signature limits at D - 1 = 143 bits, by kept subtree (r): (N, lx), the largest N that both routes certify,
 # rounded down to four significant digits, and its split lx. The automated users keep every instance (28), the
 # standard users 2^10 leaves of the top layer (20). The rates of the small route cap the split: (v + 2) qh <= 2^D
-# (`segsOKD`), lx <= -log2(38) = -5.2479. The standard limit is the large route's at the last split under the cap on
-# the grid of step 1/512; the automated limit has both routes at the splits from -5.2568 to -5.2520.
+# (`segsOKD`), lx <= -log2(38) = -5.2479.
 LIMITS = {
     28: (32480000, -5.25390625),
     20: (307800, -5.248046875),
@@ -813,8 +812,7 @@ def checkOptN(t, o):
 
 def nearJ(qh, cN):
     """the cut J of the capped near forecasts: the first J with J cN >= 1 (at most qh), where the bound
-    qh - J + cN J (J - 1) / 2 of sum_{j < qh} min(1, j cN) is least (J = qh at the pinned limits: no forecast
-    reaches the cap)"""
+    qh - J + cN J (J - 1) / 2 of sum_{j < qh} min(1, j cN) is least (J = qh when no forecast reaches the cap)"""
     if cN <= 0: return qh
     return min(qh, -((-cN.denominator) // cN.numerator))
 
@@ -913,9 +911,9 @@ def segments(b, qh):
 # [(top_1, r_0), ..., (qh, r_{K-1})] give the rate r_k to the levels [top_k, top_{k+1}). The first rate is the
 # baseline of the cover potential (its option is built at cthr = r_0 / 2^D). This mirrors Checkers/Levels.lean.
 #
-# The contacts are cheap (the near bound above), so what the route saves is the arming budget of the WOTS chains,
-# sum (2 - rho_y) / 2^D <= 1 / (v (v - 1)): a high first rate lowers the cover excess of every level and spends the
-# budget later. At the limits the best first rates are 61/32 (r = 28) and 31/16 (r = 20).
+# A rate below 2 spends the arming budget of the WOTS chains, sum (2 - rho_y) / 2^D <= 1 / (v (v - 1)) (`segsOKD`):
+# a high first rate lowers the cover excess of every level and spends the budget later. `small_route_L` tries the
+# first rates of SEG_FLOORS and keeps the one of least mean cost.
 
 SEG_K = 1024               # segments, geometric from qh 2^-SEG_SPAN to qh
 SEG_SPAN = 16

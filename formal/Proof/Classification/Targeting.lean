@@ -96,27 +96,6 @@ theorem surrogates_agree (lows lows' : HiddenGraph.Table)
   exact congrArg truncateHash (assemble_agree highs remaining lows lows' hagree _
     (cellKnown_surrogate level))
 
-theorem struct_agree (lows lows' : HiddenGraph.Table)
-    (hagree : ∀ coordinate, KnownCoordinate coordinate →
-      lows coordinate = lows' coordinate)
-    (position : Position) (hrow : ¬IsRowPosition position) (hpair : ¬IsPairPosition position) :
-    canonicalGraphInput (truncateHash keyOutput)
-        (materialOts (splitMaterial keyOutput highs remaining lows))
-        (materialFts (splitMaterial keyOutput highs remaining lows)) position
-        (labelsOf (splitMaterial keyOutput highs remaining lows) (splitAnswers highs remaining lows)) =
-      canonicalGraphInput (truncateHash keyOutput)
-        (materialOts (splitMaterial keyOutput highs remaining lows'))
-        (materialFts (splitMaterial keyOutput highs remaining lows')) position
-        (labelsOf (splitMaterial keyOutput highs remaining lows') (splitAnswers highs remaining lows')) ∧
-    labelsOf (splitMaterial keyOutput highs remaining lows) (splitAnswers highs remaining lows) position =
-      labelsOf (splitMaterial keyOutput highs remaining lows') (splitAnswers highs remaining lows')
-        position := by
-  refine ⟨canonicalGraphInput_struct _ _ _ _ _ _ _ _ hrow fun child hchild => ?_, ?_⟩
-  · exact labelsOf_agree keyOutput highs remaining lows lows' hagree child
-      (cellKnown_children position hrow hpair child hchild)
-  · exact labelsOf_agree keyOutput highs remaining lows lows' hagree position
-      (cellKnown_struct position hrow)
-
 end Agree
 
 section Targeting
@@ -130,57 +109,27 @@ theorem mix_agree_mix (table table' : HiddenGraph.Table) :
         mix fixed table' coordinate :=
   fun coordinate h => (mix_known fixed table coordinate h).trans (mix_known fixed table' coordinate h).symm
 
-theorem compTable_nonrow (table table' : HiddenGraph.Table) (results : OtsKey → Option (Counter × Encoding))
-    (fields : TweakFields) (hrow : rowAt fields = none)
-    (hpair : ∀ position, positionAt fields = some position → ¬IsPairPosition position) :
-    compTable keyOutput fixed highs remaining table results fields =
-      compTable keyOutput fixed highs remaining table' results fields := by
-  have hagree := mix_agree_mix fixed table table'
-  unfold compTable
-  cases hp : positionAt fields with
-  | none => rfl
-  | some position =>
-      dsimp only
-      have hnot := not_row_of_rowAt_none fields position hp hrow
-      obtain ⟨hinput, hlabel⟩ := struct_agree keyOutput highs remaining _ _ hagree position hnot (hpair position hp)
-      have hsur := surrogates_agree keyOutput highs remaining _ _ hagree
-      unfold materialT answersT
-      simp only [referenceTable, hp]
-      rw [hinput, hlabel, hsur]
-
 /-- The value of a target that is no row target does not depend on the hidden table: at a FORS node of
 height 1 only the canonical input moves with the table. -/
 theorem compTable_value (table table' : HiddenGraph.Table) (results : OtsKey → Option (Counter × Encoding))
     (fields : TweakFields) (hrow : rowAt fields = none) :
     (compTable keyOutput fixed highs remaining table results fields).map (·.value) =
       (compTable keyOutput fixed highs remaining table' results fields).map (·.value) := by
-  by_cases hpair : ∀ position, positionAt fields = some position → ¬IsPairPosition position
-  · rw [compTable_nonrow keyOutput fixed highs remaining table table' results fields hrow hpair]
-  · push Not at hpair
-    obtain ⟨position, hp, hpairP⟩ := hpair
-    have hagree := mix_agree_mix fixed table table'
-    have hnot := not_row_of_rowAt_none fields position hp hrow
-    have hfields := (positionAt_some_iff fields position).1 hp
-    subst hfields
-    have hactive : PrunedGraph.active position := by
-      obtain ⟨index, κ, nd, rfl⟩ := pairPosition_of_isPair hpairP
-      trivial
-    have hentry : ∀ t : HiddenGraph.Table, compTable keyOutput fixed highs remaining t results
-        (hashDomainFields position.domain) =
-        some ⟨some (canonicalGraphInput (truncateHash keyOutput)
-            (materialOts (materialT keyOutput fixed highs remaining t))
-            (materialFts (materialT keyOutput fixed highs remaining t)) position
-            (labelsOf (materialT keyOutput fixed highs remaining t)
-              (answersT fixed highs remaining t))),
-          truncateHash (labelsOf (materialT keyOutput fixed highs remaining t)
-            (answersT fixed highs remaining t) position)⟩ := by
-      intro t
-      simp only [compTable, (positionAt_some_iff _ position).2 rfl]
-      exact referenceTable_active _ _ _ _ _ _ position hactive
-    rw [hentry table, hentry table']
-    simp only [Option.map_some]
-    unfold materialT answersT
-    rw [labelsOf_agree keyOutput highs remaining _ _ hagree position (cellKnown_struct position hnot)]
+  have hagree := mix_agree_mix fixed table table'
+  unfold compTable
+  cases hp : positionAt fields with
+  | none => rfl
+  | some position =>
+      dsimp only
+      have hlabel := labelsOf_agree keyOutput highs remaining _ _ hagree position
+        (cellKnown_struct position (not_row_of_rowAt_none fields position hp hrow))
+      have hsur := surrogates_agree keyOutput highs remaining _ _ hagree
+      unfold materialT answersT
+      simp only [referenceTable, hp]
+      rw [hsur]
+      split_ifs
+      · simp only [Option.map_some, hlabel]
+      · rfl
 
 /-- The kind of a target: the output coordinate of a row address, or a table-independent target. -/
 noncomputable def kindAt (results : OtsKey → Option (Counter × Encoding)) (fields : TweakFields) :
@@ -242,10 +191,8 @@ theorem sampleTargeting_msg (results : OtsKey → Option (Counter × Encoding)) 
 /-- A message-digest input is no row input and no pair input. -/
 theorem plain_msg (keyOutput : HashOutput) (highs : CoordinateHighs) {remaining : RemainingOutputs}
     (bytes : HashInput) (h : ForsSigner.IsMsgInput bytes) : (sampleModel keyOutput highs remaining).Plain bytes := by
-  refine sampleModel_plain keyOutput highs bytes (by rw [sampleModel_parse]; exact parse_msg_none _ _ bytes h) ?_
   obtain ⟨parameter', root, message, randomness, rfl⟩ := h
-  exact fun index κ nd a b heq => messageDigestInput_ne_tweakable _ _ _ _ _ _ _
-    (by rw [List.length_append, bytesLE_length, bytesLE_length]; omega) heq
+  exact ⟨by rw [sampleModel_parse]; exact parse_digest_none _ _ _ _ _ _, message_not_pair keyOutput highs _ _ _ _⟩
 
 theorem sampleTargeting_compatible (results : OtsKey → Option (Counter × Encoding)) :
     HiddenDebt.Compatible (sampleTargeting keyOutput fixed highs remaining results)
@@ -263,7 +210,7 @@ theorem sampleTargeting_compatible (results : OtsKey → Option (Counter × Enco
     intro heq
     exact output_ne_input query.1 (HiddenDebt.TargetKind.hidden.inj heq)
   digestKind := fun bytes h => sampleTargeting_msg keyOutput fixed highs remaining results bytes h
-  digestParse := fun bytes h => plain_msg keyOutput highs bytes h
+  digestPlain := fun bytes h => plain_msg keyOutput highs bytes h
 
 theorem boundary_row (surrogates : Fin maxLayerHeight → Digest) (address : Address) :
     PrunedGraph.boundary surrogates address.position = none := by
@@ -382,9 +329,6 @@ theorem prepared_clean (keyOutput : HashOutput) (fixed : HiddenGraph.Table) (hig
   rcases Graph.hash_cache_origin _ _ prepared.1 prepared.2 hprepared f hf input answer hcache with
     hstruct | hquery
   ·
-    have hagree : ∀ coordinate, KnownCoordinate coordinate →
-        mix fixed table coordinate = fixed coordinate :=
-      fun coordinate h => mix_known fixed table coordinate h
     obtain ⟨position, hmem, rfl⟩ : ∃ position ∈ graphOrder (structActive),
         input = canonicalGraphInput (truncateHash keyOutput)
           (materialOts (splitMaterial keyOutput highs remaining fixed))
@@ -401,28 +345,12 @@ theorem prepared_clean (keyOutput : HashOutput) (fixed : HiddenGraph.Table) (hig
       simp only [splitMaterial_parameter] at hstruct; rw [hnone] at hstruct
       cases hstruct
     obtain ⟨hactive, hrow, hpairP⟩ := (mem_graphOrder _ _).mp hmem
-    obtain ⟨hinput, -⟩ := struct_agree keyOutput highs remaining _ _ hagree position hrow hpairP
-    have hentry : compTable keyOutput fixed highs remaining table prepared.1
-        (hashDomainFields position.domain) =
-        some ⟨some (canonicalGraphInput (truncateHash keyOutput)
-            (materialOts (materialT keyOutput fixed highs remaining table))
-            (materialFts (materialT keyOutput fixed highs remaining table)) position
-            (labelsOf (materialT keyOutput fixed highs remaining table)
-              (answersT fixed highs remaining table))),
-          truncateHash (labelsOf (materialT keyOutput fixed highs remaining table)
-            (answersT fixed highs remaining table) position)⟩ := by
-      simp only [compTable, (positionAt_some_iff _ position).2 rfl]
-      exact referenceTable_active _ _ _ _ _ _ position hactive
-    have hempty : targets (truncateHash keyOutput)
-        (compTable keyOutput fixed highs remaining table prepared.1)
-        (canonicalGraphInput (truncateHash keyOutput)
-          (materialOts (splitMaterial keyOutput highs remaining fixed))
-          (materialFts (splitMaterial keyOutput highs remaining fixed)) position
-          (labelsOf (splitMaterial keyOutput highs remaining fixed) (splitAnswers highs remaining fixed))) =
-        ∅ :=
-      canonical_input_excluded _ _ _ (hashDomainFields position.domain) _
-        ⟨_, Graph.canonicalPayload_ne _ _ _ _, rfl⟩ hentry
-        (congrArg some hinput)
+    have hempty := targets_canonical keyOutput fixed highs remaining table prepared.1 position hactive
+    unfold materialT answersT at hempty
+    rw [canonicalGraphInput_struct _ _ (materialOts (splitMaterial keyOutput highs remaining fixed)) _
+      (materialFts (splitMaterial keyOutput highs remaining fixed)) _ _ _ hrow fun child hchild =>
+        labelsOf_agree keyOutput highs remaining _ fixed (mix_agree_fixed fixed table) child
+          (cellKnown_children position hrow hpairP child hchild)] at hempty
     rw [hempty]
     exact Finset.notMem_empty _
   ·

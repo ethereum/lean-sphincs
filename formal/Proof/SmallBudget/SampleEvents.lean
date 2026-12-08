@@ -50,7 +50,7 @@ theorem small_pointwiseF (out : Run HashInput Coordinate HiddenBridge.Outcome ×
       (costGameX (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining)
         (internalize adversary)) q (DebtState.start prepared.2 known)))
     (T : Coordinate → Digest) (hTe : tableExtending out.2.known T = T)
-    (h : CorrectGuess T out.2 ∨ badAV keyOutput fixed highs remaining prepared.1 T
+    (h : CorrectGuess T out.2 ∨ badAValid keyOutput fixed highs remaining prepared.1 T
       (((out.1.1, out.1.2.1), out.1.2.2.1), out.2.cache)) :
     payoffA keyOutput fixed highs remaining prepared known ρ T out.2 = 1 ∨
       (∃ outcome, out.1.1 = some outcome ∧ SigningTranscript.Valid outcome.2.1 ∧

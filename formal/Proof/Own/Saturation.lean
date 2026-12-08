@@ -515,6 +515,21 @@ open HiddenBridge Completeness SeedModel _root_.leanSphincs.Security.Graph Assem
 attribute [local instance] sampleCellFintypeInst sampleCellDecEq hiddenTableSampleable highsSampleable
   remainingSampleable
 
+/-- The counter search of a layer leaves the state unchanged when its hash computation does. -/
+theorem keeps_layerCostSearch (tg : Targeting HashInput HashOutput Coordinate)
+    (initial : HiddenOutside.Cache HashInput HashOutput)
+    (model : HiddenRows.Model HashInput HashOutput Address Coordinate) (parameter : PublicParameter)
+    (data : PublicData)
+    (hsearch : ∀ index lay, Keeps tg initial model
+      (liftM (layerSearch parameter data index lay) : OracleComp CostSpec (Option (Counter × Encoding))))
+    (index : Index) (lay : Layer) : Keeps tg initial model (layerCostSearch parameter data index lay) := by
+  unfold layerCostSearch
+  refine keeps_bind tg initial model (keeps_tick tg initial model _) fun _ => ?_
+  refine keeps_bind tg initial model (hsearch index lay) fun found => ?_
+  rcases found with _ | pair
+  · exact keeps_pure tg initial model _
+  · exact keeps_bind tg initial model (keeps_tick tg initial model _) fun _ => keeps_pure tg initial model _
+
 /-- At a prepared sample, the counter search of a layer reads the cache only: its queries replay the
 prepared search. -/
 theorem layerCostSearch_keeps (keyOutput : HashOutput) (fixed : HiddenGraph.Table) (highs : CoordinateHighs)
@@ -523,19 +538,9 @@ theorem layerCostSearch_keeps (keyOutput : HashOutput) (fixed : HiddenGraph.Tabl
     (hprepared : prepared ∈ support (preparation keyOutput fixed highs remaining))
     (tg : Targeting HashInput HashOutput Coordinate) (index : Index) (lay : Layer) :
     Keeps tg prepared.2 (sampleModel keyOutput highs remaining)
-      (layerCostSearch (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining) index lay) := by
-  set model := sampleModel keyOutput highs remaining
-  have hsearch : Keeps tg prepared.2 model (liftM (layerSearch (truncateHash keyOutput)
-      (sampleData keyOutput fixed highs remaining) index lay) : OracleComp CostSpec _) :=
-    fun budget s hs out hout =>
-      layerSearch_state keyOutput fixed highs remaining prepared hprepared tg index lay budget s hs out hout
-  unfold layerCostSearch
-  refine keeps_bind tg prepared.2 model (keeps_tick tg prepared.2 model _) fun _ => ?_
-  refine keeps_bind tg prepared.2 model hsearch fun found => ?_
-  rcases found with _ | pair
-  · exact keeps_pure tg prepared.2 model _
-  · exact keeps_bind tg prepared.2 model (keeps_tick tg prepared.2 model _) fun _ =>
-      keeps_pure tg prepared.2 model _
+      (layerCostSearch (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining) index lay) :=
+  keeps_layerCostSearch tg prepared.2 _ _ _
+    (fun index lay => layerSearch_state keyOutput fixed highs remaining prepared hprepared tg index lay) index lay
 
 end Replay
 

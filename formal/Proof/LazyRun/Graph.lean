@@ -8,7 +8,8 @@ public import Proof.Scheme.DigestView
 @[expose] public section
 
 /-! The programmed graph of the scheme's hash inputs: canonical WOTS chain and FORS leaf answers
-are programmed from independent digest coordinates. -/
+are programmed from independent digest coordinates; the canonical input of a FORS node of height 1
+(a pair input) is answered by the pair label. -/
 
 open OracleComp OracleSpec ENNReal
 namespace leanSphincs.Security.HiddenGraph
@@ -146,41 +147,21 @@ def pairOf (leaf : FLeaf) : PairIndex :=
       omega
     exact Nat.div_lt_of_lt_mul (hpow ▸ leaf.isLt)⟩
 
-private theorem two_mul_xor_one (n : ℕ) : (2 * n) ^^^ 1 = 2 * n + 1 := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  cases i with
-  | zero => simp
-  | succ i => simp [Nat.testBit_succ]
-
-private theorem two_mul_add_one_xor_one (n : ℕ) : (2 * n + 1) ^^^ 1 = 2 * n := by
-  rw [← two_mul_xor_one n, Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
-
 theorem sib_pairLeft (nd : PairIndex) : Concrete.sib (pairLeft nd) = pairRight nd :=
-  Fin.ext (two_mul_xor_one nd.val)
+  Fin.ext (Nat.xor_one_of_even (even_two_mul nd.val))
 
 theorem sib_pairRight (nd : PairIndex) : Concrete.sib (pairRight nd) = pairLeft nd :=
-  Fin.ext (two_mul_add_one_xor_one nd.val)
+  Fin.ext (Nat.xor_one_of_odd (odd_two_mul_add_one nd.val))
 
 /-- A leaf and its sibling are the two leaves below the node of height 1 above it. -/
 theorem pair_cases (leaf : FLeaf) :
     (leaf = pairLeft (pairOf leaf) ∧ Concrete.sib leaf = pairRight (pairOf leaf)) ∨
       (leaf = pairRight (pairOf leaf) ∧ Concrete.sib leaf = pairLeft (pairOf leaf)) := by
   rcases Nat.mod_two_eq_zero_or_one leaf.val with h | h
-  · have hleaf : leaf = pairLeft (pairOf leaf) := Fin.ext (by
-      show leaf.val = 2 * (leaf.val / 2)
-      omega)
-    have hsib : Concrete.sib leaf = pairRight (pairOf leaf) := by
-      have h1 := sib_pairLeft (pairOf leaf)
-      rwa [← hleaf] at h1
-    exact Or.inl ⟨hleaf, hsib⟩
-  · have hleaf : leaf = pairRight (pairOf leaf) := Fin.ext (by
-      show leaf.val = 2 * (leaf.val / 2) + 1
-      omega)
-    have hsib : Concrete.sib leaf = pairLeft (pairOf leaf) := by
-      have h1 := sib_pairRight (pairOf leaf)
-      rwa [← hleaf] at h1
-    exact Or.inr ⟨hleaf, hsib⟩
+  · have hleaf : leaf = pairLeft (pairOf leaf) := Fin.ext (show leaf.val = 2 * (leaf.val / 2) by omega)
+    exact Or.inl ⟨hleaf, (congrArg Concrete.sib hleaf).trans (sib_pairLeft _)⟩
+  · have hleaf : leaf = pairRight (pairOf leaf) := Fin.ext (show leaf.val = 2 * (leaf.val / 2) + 1 by omega)
+    exact Or.inr ⟨hleaf, (congrArg Concrete.sib hleaf).trans (sib_pairRight _)⟩
 
 /-- The input of the node of height 1, from two leaf values. -/
 def pairInput (parameter : PublicParameter) (index : Index) (κ : FTree) (nd : PairIndex) (a b : Digest) :
@@ -289,14 +270,7 @@ theorem pairAnswer_pairInput (parameter : PublicParameter) (active : Address →
   unfold HiddenRows.pairAnswer
   change (pairRow parameter label (pairInput parameter index κ nd a b)).bind _ = _
   rw [pairRow_input]
-  simp only [Option.bind_some]
-  by_cases h : table (.fors index κ (pairLeft nd) 1) = a ∧ table (.fors index κ (pairRight nd) 1) = b
-  · rw [ite_eq_left h]
-    refine ite_eq_left ?_
-    exact h
-  · rw [ite_eq_right h]
-    refine ite_eq_right ?_
-    exact h
+  simp only [Option.bind_some, HiddenRows.PairCanon]
 
 theorem pairAnswer_some {parameter : PublicParameter} {active : Address → Prop}
     {high : Address → Prefix.High} {label : Index → FTree → PairIndex → HashOutput} {table : Table}

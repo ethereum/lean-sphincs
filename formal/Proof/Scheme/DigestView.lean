@@ -330,17 +330,10 @@ def sib (leaf : FLeaf) : FLeaf :=
   ⟨Nat.xor leaf.val 1,
     Nat.xor_lt_two_pow leaf.isLt (Nat.one_lt_two_pow (by have := Params.forsHeight_ge; omega))⟩
 
-theorem sib_sib (leaf : FLeaf) : sib (sib leaf) = leaf := by
-  apply Fin.ext
-  change (leaf.val ^^^ 1) ^^^ 1 = leaf.val
-  rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
+theorem sib_sib (leaf : FLeaf) : sib (sib leaf) = leaf := Fin.ext ((Nat.xor_assoc _ 1 1).trans (Nat.xor_zero _))
 
-theorem sib_ne (leaf : FLeaf) : sib leaf ≠ leaf := by
-  intro h
-  have hv : leaf.val ^^^ 1 = leaf.val := congrArg Fin.val h
-  have h1 : leaf.val ^^^ (leaf.val ^^^ 1) = leaf.val ^^^ leaf.val := by rw [hv]
-  rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor] at h1
-  exact absurd h1 (by decide)
+theorem sib_ne (leaf : FLeaf) : sib leaf ≠ leaf := fun h => by
+  simpa [sib, ← Nat.xor_assoc] using congrArg (fun l : FLeaf => leaf.val ^^^ l.val) h
 
 /-! ### Coverage -/
 

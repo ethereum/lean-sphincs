@@ -92,14 +92,7 @@ theorem freshAvg_opensAt (index : Index) (κ : FTree) (leaf : FLeaf) :
       opensOne index κ leaf v + opensOne index κ (sib leaf) v := by
     intro v _
     unfold opensAt opensOne
-    by_cases h1 : v.1 = localIdx index ∧ v.2 κ = leaf
-    · rw [ite_eq_left h1]
-      exact le_trans (by split_ifs <;> simp [-SampleableType.prEvent_uniformSample]) le_self_add
-    · by_cases h2 : v.1 = localIdx index ∧ v.2 κ = sib leaf
-      · rw [ite_eq_left h2]
-        exact le_trans (by split_ifs <;> simp [-SampleableType.prEvent_uniformSample]) le_add_self
-      · rw [ite_eq_right (fun h => h.2.elim (fun h' => h1 ⟨h.1, h'⟩) (fun h' => h2 ⟨h.1, h'⟩))]
-        exact bot_le
+    split_ifs <;> simp_all [-SampleableType.prEvent_uniformSample]
   calc freshAvg Finset.univ (opensAt index κ leaf)
       ≤ freshAvg Finset.univ (fun v => opensOne index κ leaf v + opensOne index κ (sib leaf) v) :=
         freshAvg_mono _ hle

@@ -21,9 +21,9 @@ constants `shape`. What is proved here is only what the definition implies for w
 adversaries (`prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm`: *if* the quantum
 statement holds, the classical adversaries are bounded). The quantum theorems for
 `standardUsersKey` and `automatedUsersKey`, the counterparts of `Rpm.standardUsers` and
-`Rpm.automatedUsers` (`Proof/Rpm/Keys.lean`), are the goal of the later slices of the design note and do not exist yet. Until they do, the
-specification's quantum security level is a claim of the design note, not of the Lean
-development.
+`Rpm.automatedUsers` (`Proof/Rpm/Keys.lean`), are the goal of the later slices of the design note
+and do not exist yet. Until they do, the specification's quantum security level is a claim of the
+design note, not of the Lean development.
 
 **The resources.** The adversary evaluates Keccak-f[1600] and its inverse `queries` times in all,
 in `attacker_depth` sequential rounds of at most `attacker_parallelism` evaluations each on
@@ -55,7 +55,8 @@ state type is the sponge state `SpongeState` through `keccakStateEquiv`.
 **The classical case.** `QuantumStronglyUnforgeableRpm` restricted to classical adversaries is the
 classical statement's form: `prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm`. This is
 how the classical theorems `Rpm.standardUsers` and `Rpm.automatedUsers` behind
-`Statements/Security.lean` become instances of the quantum ones once those are proved (design note §6).
+`Statements/Security.lean` become instances of the quantum ones once those are proved (design
+note §6).
 -/
 
 open OracleComp OracleSpec leanSphincs.Model

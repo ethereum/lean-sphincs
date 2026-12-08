@@ -34,6 +34,7 @@ public import leanSphincs.Quantum.ParallelEventSplit
 public import leanSphincs.Quantum.SpongeAbsorb
 public import leanSphincs.Quantum.KeccakSponge
 public import leanSphincs.Quantum.KeccakBounds
+public import leanSphincs.Quantum.KeccakSlots
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -184,4 +185,13 @@ with the deferred read-mass bound of §3.6.
   (`k ≤ 119`), the hash-value terms `6 queries³ / 2^144` and `6 queries² / 2^144` dominating
   (`keccak_eventWeight_collisionBad_le`, `keccak_eventWeight_preimageBad_le`,
   `keccak_eventWeight_targetBad_le`).
+* `Quantum/KeccakSlots.lean` (S1): the slot parser. The bytes of a block (`blockBytes`), the
+  padded last block as the input followed by its padding (`padBlock_eq_append`) and the padding
+  shape of a block, which names the input length and the padding byte (`PadShaped`,
+  `padShaped_unique`); `Slot`, the hash calls of leanSphincs (a `HashDomain`, a `KeygenDomain`,
+  the randomizer of a message, the digest of a randomness and a message); `slotOf pk tail`, the
+  slot of a sponge tail, reading the address words back into domains (`domainOfFields`,
+  `keygenDomainOfFields`) and the two address-free inputs by their padding shape; one lemma per
+  honest call (`slotOf_tweakableHashInput`, `slotOf_keygenHashInput`, `slotOf_randomizerHashInput`,
+  `slotOf_messageDigestInput`); and tails determine inputs (`spongeTail_blocks_injective`).
 -/

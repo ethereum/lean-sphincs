@@ -284,6 +284,7 @@ public import leanSphincs.Quantum.ParallelEventSplit
 public import leanSphincs.Quantum.SpongeAbsorb
 public import leanSphincs.Quantum.KeccakSponge
 public import leanSphincs.Quantum.KeccakBounds
+public import leanSphincs.Quantum.KeccakSlots
 
 /-!
 # leanSphincs

@@ -285,6 +285,9 @@ public import leanSphincs.Quantum.SpongeAbsorb
 public import leanSphincs.Quantum.KeccakSponge
 public import leanSphincs.Quantum.KeccakBounds
 public import leanSphincs.Quantum.KeccakSlots
+public import leanSphincs.Quantum.HonestTable
+public import leanSphincs.Quantum.HonestValues
+public import leanSphincs.Quantum.HonestDisclosure
 
 /-!
 # leanSphincs

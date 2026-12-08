@@ -35,6 +35,9 @@ public import leanSphincs.Quantum.SpongeAbsorb
 public import leanSphincs.Quantum.KeccakSponge
 public import leanSphincs.Quantum.KeccakBounds
 public import leanSphincs.Quantum.KeccakSlots
+public import leanSphincs.Quantum.HonestTable
+public import leanSphincs.Quantum.HonestValues
+public import leanSphincs.Quantum.HonestDisclosure
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -194,4 +197,26 @@ with the deferred read-mass bound of §3.6.
   `keygenDomainOfFields`) and the two address-free inputs by their padding shape; one lemma per
   honest call (`slotOf_tweakableHashInput`, `slotOf_keygenHashInput`, `slotOf_randomizerHashInput`,
   `slotOf_messageDigestInput`); and tails determine inputs (`spongeTail_blocks_injective`).
+* `Quantum/HonestTable.lean` (S2): the honest table `HonestTable`, a sponge view and a seed;
+  Keccak-256 and SHAKE256 over the view (`keccakValue`, `shakeValue`), the two as an
+  implementation of the classical model's oracles (`hashes`) and the evaluation of a computation
+  over them (`run`, with `run_*` for the scheme's primitives); the link to the game: the scheme
+  over the permutation, simulated by any implementation answering with `π`, returns the table's
+  evaluation (`simulateQ_twoHashOverPermutation`, `simulateQ_rpmScheme_generateKeys`, `_sign`,
+  `_verify`); the cells of a hash call (`cell`).
+* `Quantum/HonestValues.lean` (S2): what key generation and signing compute, value by value:
+  the key derivation (`parameter`, `prf`), chains (`chainStart`, `chainValue`, `endpoints`), the
+  counter search (`encoding`, `counterSearch`, `otsSignature`), the hypertree with the kept
+  subtree, the surrogates and the spine (`treeValue`, `surrogate`, `spineValue`, `treeRoot`,
+  `treePath`, `root`, `publicKey`, `secretKey`), FORS (`forsSecret`, `forsValue`, `forsKey`,
+  `forsOpening`), the randomizer walk (`walkStart`, `walkStep`, `digestOutput`, `walkSearch`,
+  `landing`, `randomizer`) and the signature (`layerMessage`, `layerSignature`, `signature`);
+  `run_keygenFromSeed`, `run_sign`: the seeded algorithms return them.
+* `Quantum/HonestDisclosure.lean` (S2): the positions of the honest values (`ValuePosition`,
+  `valueAt`, `rootPosition`), the structural slots (`InTable`, `slotOutput`, `PayloadIn`,
+  `slotPayloadFrom`, `slotInput`), the honest input, cells and target of every slot
+  (`honestInput`, `honestCell`, `target`; `target_eq_valueAt_slotOutput`, `slotOf_honestCell`,
+  `honestCell_injective`), the computable positions and public slots (`Known`, `Public`) and the
+  disclosures of a signature (`layerSelect`, `forsDisclosed`, `layerDisclosed`, `disclosedBy`,
+  `disclosures`; `signature_eq_some`, `signature_values_disclosed`).
 -/

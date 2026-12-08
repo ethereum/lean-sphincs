@@ -12,20 +12,20 @@ Slice S1 of `quantum-security/qrpm-design.md` (the Keccak view at 144 bits), the
 Every hash call of leanSphincs is a sponge tail (`spongeTail`, `Quantum/SpongeAbsorb.lean`) of
 the padded blocks `blocks first input` (`Quantum/KeccakSponge.lean`) of one of eight input
 shapes, with the padding byte `first = padFirst = 0x01` for Keccak-256 and
-`shakePadFirst = 0x1F` for SHAKE256 (`Scheme/Definitions.lean`):
+`shakePadFirst = 0x1F` for SHAKE256 (`Proof/Generic/Definitions.lean`; a SHAKE256 call is
+absorbed like a Keccak-256 call, then squeezed to the length of the call):
 
-| input | bytes | padding | blocks |
+| input | bytes | padding | absorbed blocks |
 |---|---|---|---|
-| `tweakableHashInput P domain payload`, chain step and FORS leaf | 68 | `0x01` | 1 |
-| the same, WOTS+C encoding | 72 | `0x01` | 1 |
-| the same, tree node and FORS node | 86 | `0x01` | 1 |
-| the same, `T_k` of the FORS roots | 374 | `0x01` | 3 |
-| the same, one-time leaf | 698 | `0x01` | 6 |
-| `keygenHashInput P domain seed`, chain starts and FORS secrets | 82 | `0x1F` | 1 |
-| the same with `keyTag` in place of `P`, the key derivation | 82 | `0x1F` | 1 |
-| the same, a surrogate | 82 | `0x01` | 1 |
-| `randomizerHashInput prf P M`, `PRF_msg` | 99 | `0x01` | 1 |
-| `messageDigestInput P root M R`, `H_msg` | 103 | `0x01` | 1 |
+| `tweakableHashInput P domain payload`, chain step and FORS leaf | 58 | `0x01` | 1 |
+| the same, WOTS+C encoding | 62 | `0x01` | 1 |
+| the same, tree node and FORS node | 76 | `0x01` | 1 |
+| the same, `T_k` of the FORS roots | 364 | `0x01` | 3 |
+| the same, one-time leaf | 688 | `0x01` | 6 |
+| `keygenHashInput P domain seed`, chain starts, FORS secrets, surrogates | 72 | `0x1F` | 1 |
+| the same with `keyTag` in place of `P`, the key derivation | 72 | `0x1F` | 1 |
+| `randomizerHashInput prf P M`, `PRF_msg` | 128 | `0x01` | 1 |
+| `messageDigestInput P root M R`, `H_msg` | 132 | `0x01` | 1 |
 
 A tail begins with its first block (the initial rate is zero), and that block holds the whole
 input when the input is shorter than a block. This file reads the call off the tail:
@@ -43,11 +43,11 @@ input when the input is shorter than a block. This file reads the call off the t
   `HashDomain.InRange`, the range of the classical proof;
   `keygenDomainOfFields_keygenDomainFields`).
 * `slotOf pk tail`: the slot of a tail for the public key `pk`. A one-block tail is first read
-  by its padding: shaped as a 103-byte input it is a digest call (`digestSlot`: `P` and the root
-  must be the key's), as a 99-byte input a randomizer call (`randomizerSlot`: `P` the key's).
+  by its padding: shaped as a 132-byte input it is a digest call (`digestSlot`: `P` and the root
+  must be the key's), as a 128-byte input a randomizer call (`randomizerSlot`: `P` the key's).
   Every other tail is read from its first block (`addressedSlot`): `P` (bytes 0 to 17) and the
-  address words (bytes 18 to 49); the key derivation has `keyTag` in place of `P` and the type
-  word 12, every other call `pk.parameter`.
+  address bytes (bytes 18 to 39); the key derivation has `keyTag` in place of `P` and the type
+  byte 9, every other call `pk.parameter`.
 * One lemma per honest call: `slotOf_tweakableHashInput`, `slotOf_keygenHashInput`,
   `slotOf_keygenHashInput_keys`, `slotOf_randomizerHashInput`, `slotOf_messageDigestInput`.
 * Tails determine inputs: `blocks_injective` and `spongeTail_blocks_injective`, for any two
@@ -414,6 +414,17 @@ theorem messageOfBytes_bytesLE (message : Message) :
     messageOfBytes (bytesLE 36 message) = message :=
   ofBytesLE_bytesLE _ _
 
+/-- 18 bytes, most significant first, as the randomness of a digest call. -/
+def randomnessOfBytes (bytes : List UInt8) : Randomness := ofBytesBE hashBytes bytes
+
+theorem randomnessOfBytes_bytesBE (randomness : Randomness) :
+    randomnessOfBytes (bytesBE hashBytes randomness) = randomness :=
+  ofBytesBE_bytesBE _ _
+
+theorem length_bytesBE_randomness (randomness : Randomness) :
+    (bytesBE hashBytes randomness).length = hashBytes :=
+  bytesBE_length _ _
+
 theorem length_bytesLE_parameter (parameter : PublicParameter) :
     (bytesLE hashBytes parameter).length = hashBytes :=
   bytesLE_length _ _
@@ -444,11 +455,11 @@ theorem finOfNat_val {n : ℕ} (i : Fin n) : finOfNat n i.val = some i := by
 
 /-- The layer a layer word names: the layers are counted from the bottom on the wire
 (`layerAddress`). -/
-def layerOfWord (word : BitVec 32) : Option Layer :=
+def layerOfWord (word : BitVec 8) : Option Layer :=
   if h : word.toNat < numLayers then some ⟨numLayers - 1 - word.toNat, by omega⟩ else none
 
 theorem layerOfWord_ofNat (lay : Layer) :
-    layerOfWord (BitVec.ofNat 32 (layerAddress lay)) = some lay := by
+    layerOfWord (BitVec.ofNat 8 (layerAddress lay)) = some lay := by
   have := lay.isLt
   simp only [layerOfWord, toNat_ofNat_of_lt (layerAddress_lt lay),
     dite_eq_left (show layerAddress lay < numLayers by unfold layerAddress; omega)]
@@ -456,13 +467,13 @@ theorem layerOfWord_ofNat (lay : Layer) :
   exact Fin.ext (by show numLayers - 1 - layerAddress lay = lay.val; unfold layerAddress; omega)
 
 /-- The tree a tree word names. -/
-def treeOfWord (word : BitVec 96) : Option TreeIndex :=
+def treeOfWord (word : BitVec 64) : Option TreeIndex :=
   if h : word.toNat < 2 ^ totalHeight then some ⟨word.toNat, h⟩ else none
 
 theorem treeOfWord_ofNat (tree : TreeIndex) :
-    treeOfWord (BitVec.ofNat 96 tree.val) = some tree := by
+    treeOfWord (BitVec.ofNat 64 tree.val) = some tree := by
   simp only [treeOfWord, toNat_ofNat_of_lt (tree.isLt.trans_le
-    (two_pow_totalHeight_le.trans (show 2 ^ 34 ≤ 2 ^ 96 by decide))), dite_eq_left tree.isLt]
+    (two_pow_totalHeight_le.trans (show 2 ^ 34 ≤ 2 ^ 64 by decide))), dite_eq_left tree.isLt]
 
 /-- The key pair (leaf) a key-pair word names. -/
 def leafOfWord (word : BitVec 32) : Option LeafIndex :=
@@ -481,7 +492,7 @@ theorem finOfWord_ofNat {n : ℕ} (hn : n ≤ 2 ^ 32) (i : Fin n) :
 
 /-- The instance a FORS address's layer, tree and key pair name: layer 0 (the bottom layer),
 index `tree 2^h_bottom + keypair` (`instanceFields`). -/
-def indexOfWords (layer : BitVec 32) (tree : BitVec 96) (keypair : BitVec 32) : Option Index :=
+def indexOfWords (layer : BitVec 8) (tree : BitVec 64) (keypair : BitVec 32) : Option Index :=
   if h : layer.toNat = 0 ∧ keypair.toNat < 2 ^ bottomHeight ∧
       tree.toNat * 2 ^ bottomHeight + keypair.toNat < 2 ^ totalHeight then
     some ⟨tree.toNat * 2 ^ bottomHeight + keypair.toNat, h.2.2⟩
@@ -492,16 +503,16 @@ theorem layerAddress_bottomLayer : layerAddress bottomLayer = 0 := by
   simp
 
 theorem indexOfWords_instanceFields (index : Index) :
-    indexOfWords (BitVec.ofNat 32 (layerAddress bottomLayer))
-      (BitVec.ofNat 96 (instanceTree index).val) (BitVec.ofNat 32 (instanceKeypair index).val) =
+    indexOfWords (BitVec.ofNat 8 (layerAddress bottomLayer))
+      (BitVec.ofNat 64 (instanceTree index).val) (BitVec.ofNat 32 (instanceKeypair index).val) =
       some index := by
-  have htree : (BitVec.ofNat 96 (instanceTree index).val).toNat = index.val / 2 ^ bottomHeight :=
+  have htree : (BitVec.ofNat 64 (instanceTree index).val).toNat = index.val / 2 ^ bottomHeight :=
     toNat_ofNat_of_lt ((instanceTree index).isLt.trans_le
       (two_pow_totalHeight_le.trans (by decide)))
   have hkeypair : (BitVec.ofNat 32 (instanceKeypair index).val).toNat =
       index.val % 2 ^ bottomHeight :=
     toNat_ofNat_of_lt (leaf_lt_two_pow_32 _)
-  have hzero : (BitVec.ofNat 32 0).toNat = 0 := rfl
+  have hzero : (BitVec.ofNat 8 0).toNat = 0 := rfl
   simp only [indexOfWords, layerAddress_bottomLayer, htree, hkeypair, hzero]
   rw [dite_eq_left
     ⟨trivial, Nat.mod_lt _ (Nat.two_pow_pos _), by rw [Nat.div_add_mod']; exact index.isLt⟩]
@@ -585,53 +596,49 @@ def domainOfFields (fields : TweakFields) : Option HashDomain :=
   else none
 
 /-- **The derivation domain an address names**, the inverse of `keygenDomainFields`: by the
-type word, `WOTS_PRF = 5`, `FORS_PRF = 6`, `SURROGATE = 11`, `KEYS = 12`. -/
+type byte, `WOTS_PRF = 5` (the chain starts of the key pair), `FORS_PRF = 6` (the FORS tree
+`κ = word3 / 2^a` of the instance), `SURROGATE = 8`, `KEYS = 9`. -/
 def keygenDomainOfFields (fields : TweakFields) : Option KeygenDomain :=
   if fields.type.toNat = 5 then
     (layerOfWord fields.layer).bind fun lay ↦ (treeOfWord fields.tree).bind fun tree ↦
-      (leafOfWord fields.keypair).bind fun leaf ↦
-        (finOfNat (groupCount numChains) (fields.word2.toNat / secretsPerHash)).map
-          fun group ↦ .ots lay tree leaf group
+      (leafOfWord fields.keypair).map fun leaf ↦ .ots lay tree leaf
   else if fields.type.toNat = 6 then
     (indexOfWords fields.layer fields.tree fields.keypair).bind fun index ↦
-      if hκ : fields.word3.toNat / 2 ^ forsHeight < forsTrees then
-        (finOfNat (groupCount (2 ^ forsHeight))
-          (fields.word3.toNat % 2 ^ forsHeight / secretsPerHash)).map
-            fun group ↦ .fors index ⟨_, hκ⟩ group
+      if hκ : fields.word3.toNat / 2 ^ forsHeight < forsTrees then some (.fors index ⟨_, hκ⟩)
       else none
-  else if fields.type.toNat = 11 then (finOfNat maxLayerHeight fields.word2.toNat).map .surrogate
-  else if fields.type.toNat = 12 then some .keys
+  else if fields.type.toNat = 8 then some .surrogates
+  else if fields.type.toNat = 9 then some .keys
   else none
 
-theorem toNat_type_treeFields (type : ℕ) (htype : type < 2 ^ 32) (lay : Layer)
+theorem toNat_type_treeFields (type : ℕ) (htype : type < 2 ^ 8) (lay : Layer)
     (tree : TreeIndex) (keypair word2 word3 : ℕ) :
     (treeFields type lay tree keypair word2 word3).type.toNat = type :=
   toNat_ofNat_of_lt htype
 
-theorem toNat_type_instanceFields (type : ℕ) (htype : type < 2 ^ 32) (index : Index)
+theorem toNat_type_instanceFields (type : ℕ) (htype : type < 2 ^ 8) (index : Index)
     (word2 word3 : ℕ) : (instanceFields type index word2 word3).type.toNat = type :=
   toNat_ofNat_of_lt htype
 
-theorem toNat_type_globalFields (type : ℕ) (htype : type < 2 ^ 32) (word2 word3 : ℕ) :
+theorem toNat_type_globalFields (type : ℕ) (htype : type < 2 ^ 8) (word2 word3 : ℕ) :
     (globalFields type word2 word3).type.toNat = type :=
   toNat_ofNat_of_lt htype
 
-/-- The type word of a verification address is none of the derivation types. -/
+/-- The type byte of a verification address is none of the derivation types. -/
 theorem type_hashDomainFields_ne (domain : HashDomain) :
     (hashDomainFields domain).type.toNat ≠ 5 ∧ (hashDomainFields domain).type.toNat ≠ 6 ∧
-      (hashDomainFields domain).type.toNat ≠ 11 ∧ (hashDomainFields domain).type.toNat ≠ 12 := by
+      (hashDomainFields domain).type.toNat ≠ 8 ∧ (hashDomainFields domain).type.toNat ≠ 9 := by
   cases domain <;> simp [hashDomainFields, toNat_type_treeFields, toNat_type_instanceFields]
 
-/-- The type word of a derivation address other than the key derivation is not `12`. -/
+/-- The type byte of a derivation address other than the key derivation is not `9`. -/
 theorem type_keygenDomainFields_ne (domain : KeygenDomain) (hdomain : domain ≠ .keys) :
-    (keygenDomainFields domain).type.toNat ≠ 12 := by
+    (keygenDomainFields domain).type.toNat ≠ 9 := by
   cases domain <;> simp_all [keygenDomainFields, toNat_type_treeFields, toNat_type_instanceFields,
     toNat_type_globalFields]
 
 theorem keygenDomainOfFields_eq_none {fields : TweakFields} (h5 : fields.type.toNat ≠ 5)
-    (h6 : fields.type.toNat ≠ 6) (h11 : fields.type.toNat ≠ 11) (h12 : fields.type.toNat ≠ 12) :
+    (h6 : fields.type.toNat ≠ 6) (h8 : fields.type.toNat ≠ 8) (h9 : fields.type.toNat ≠ 9) :
     keygenDomainOfFields fields = none := by
-  simp [keygenDomainOfFields, h5, h6, h11, h12]
+  simp [keygenDomainOfFields, h5, h6, h8, h9]
 
 /-- **The address of an in-range verification domain names it.** -/
 theorem domainOfFields_hashDomainFields (domain : HashDomain) (hrange : domain.InRange) :
@@ -667,43 +674,32 @@ theorem domainOfFields_hashDomainFields (domain : HashDomain) (hrange : domain.I
 /-- **The address of a derivation domain names it.** -/
 theorem keygenDomainOfFields_keygenDomainFields (domain : KeygenDomain) :
     keygenDomainOfFields (keygenDomainFields domain) = some domain := by
-  have hs := secretsPerHash_pos
   cases domain with
-  | ots lay tree leaf group =>
-    have hgroup := group_first_lt group.isLt
-    have := numChains_le
+  | ots lay tree leaf =>
     simp [keygenDomainFields, keygenDomainOfFields, treeFields, layerOfWord_ofNat,
-      treeOfWord_ofNat, leafOfWord_ofNat,
-      toNat_ofNat_of_lt (show secretsPerHash * group.val < 2 ^ 32 by omega),
-      Nat.mul_div_cancel_left _ hs, finOfNat_val]
-  | fors index κ group =>
-    have hgroup := group_first_lt group.isLt
+      treeOfWord_ofNat, leafOfWord_ofNat]
+  | fors index κ =>
     have hpos := Nat.two_pow_pos forsHeight
-    have hdiv : (κ.val * 2 ^ forsHeight + secretsPerHash * group.val) / 2 ^ forsHeight = κ.val := by
-      rw [mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt hgroup, Nat.add_zero]
-    have hmod : (κ.val * 2 ^ forsHeight + secretsPerHash * group.val) % 2 ^ forsHeight =
-        secretsPerHash * group.val := by
-      rw [Nat.mul_add_mod', Nat.mod_eq_of_lt hgroup]
+    have hdiv : (κ.val * 2 ^ forsHeight + 0) / 2 ^ forsHeight = κ.val := by
+      rw [Nat.add_zero, Nat.mul_div_cancel _ hpos]
     simp only [keygenDomainFields, keygenDomainOfFields, instanceFields, treeFields,
       indexOfWords_instanceFields, toNat_ofNat_of_lt (forsTreeIndex_lt κ 0 _
-        (by rw [Nat.sub_zero]; exact hgroup))]
-    simp [forsTreeIndex, hdiv, hmod, Nat.mul_div_cancel_left _ hs, finOfNat_val]
-  | surrogate level =>
-    simp [keygenDomainFields, keygenDomainOfFields, globalFields,
-      toNat_ofNat_of_lt (level.isLt.trans_le
-        (maxLayerHeight_le_32.trans (show 32 ≤ 2 ^ 32 by decide))), finOfNat_val]
+        (by rw [Nat.sub_zero]; exact hpos))]
+    simp [forsTreeIndex, hdiv]
+  | surrogates =>
+    simp [keygenDomainFields, keygenDomainOfFields, treeFields]
   | keys =>
     simp [keygenDomainFields, keygenDomainOfFields, toNat_type_globalFields]
 
 /-! ### The parser -/
 
 /-- **The slot of an addressed input** for the key `pk`, from its public parameter `P` and
-address: the key derivation (type 12) must carry `keyTag` in place of `P`; every other call must
+address: the key derivation (type 9) must carry `keyTag` in place of `P`; every other call must
 carry `pk.parameter`, and is a derivation (`keygenDomainOfFields`) or a verification domain
 (`domainOfFields`). -/
 def addressedSlot (pk : PublicKey) (parameter : PublicParameter) (fields : TweakFields) :
     Option Slot :=
-  if fields.type.toNat = 12 then if parameter = keyTag then some (.keygen .keys) else none
+  if fields.type.toNat = 9 then if parameter = keyTag then some (.keygen .keys) else none
   else if parameter = pk.parameter then
     (keygenDomainOfFields fields).elim ((domainOfFields fields).map .hash)
       fun domain ↦ some (.keygen domain)
@@ -712,8 +708,8 @@ def addressedSlot (pk : PublicKey) (parameter : PublicParameter) (fields : Tweak
 theorem addressedSlot_hashDomainFields (pk : PublicKey) (domain : HashDomain)
     (hrange : domain.InRange) :
     addressedSlot pk pk.parameter (hashDomainFields domain) = some (.hash domain) := by
-  obtain ⟨h5, h6, h11, h12⟩ := type_hashDomainFields_ne domain
-  rw [addressedSlot, ite_eq_right h12, ite_eq_left rfl, keygenDomainOfFields_eq_none h5 h6 h11 h12,
+  obtain ⟨h5, h6, h8, h9⟩ := type_hashDomainFields_ne domain
+  rw [addressedSlot, ite_eq_right h9, ite_eq_left rfl, keygenDomainOfFields_eq_none h5 h6 h8 h9,
     Option.elim_none, domainOfFields_hashDomainFields domain hrange, Option.map_some]
 
 theorem addressedSlot_keygenDomainFields (pk : PublicKey) (domain : KeygenDomain)
@@ -724,18 +720,18 @@ theorem addressedSlot_keygenDomainFields (pk : PublicKey) (domain : KeygenDomain
 
 theorem addressedSlot_keys (pk : PublicKey) :
     addressedSlot pk keyTag (keygenDomainFields .keys) = some (.keygen .keys) := by
-  rw [addressedSlot, keygenDomainFields, ite_eq_left (toNat_type_globalFields 12 (by decide) 0 0),
+  rw [addressedSlot, keygenDomainFields, ite_eq_left (toNat_type_globalFields 9 (by decide) 0 0),
     ite_eq_left rfl]
 
-/-- The address words of 32 bytes, the inverse of `fieldBytes`: the layer on 4 bytes, the tree
-on 12, the type, key pair, `word2` and `word3` on 4 each, most significant byte first. -/
+/-- The 22 address bytes, the inverse of `fieldBytes`: the layer on 1 byte, the tree on 8, the
+type on 1, the key pair, `word2` and `word3` on 4 each, most significant byte first. -/
 def fieldsOfBytes (bytes : List UInt8) : TweakFields :=
-  let afterLayer := bytes.drop 4
-  let afterTree := afterLayer.drop 12
-  let afterType := afterTree.drop 4
+  let afterLayer := bytes.drop 1
+  let afterTree := afterLayer.drop 8
+  let afterType := afterTree.drop 1
   let afterKeypair := afterType.drop 4
   let afterWord2 := afterKeypair.drop 4
-  ⟨ofBytesBE 4 (bytes.take 4), ofBytesBE 12 (afterLayer.take 12), ofBytesBE 4 (afterTree.take 4),
+  ⟨ofBytesBE 1 (bytes.take 1), ofBytesBE 8 (afterLayer.take 8), ofBytesBE 1 (afterTree.take 1),
     ofBytesBE 4 (afterType.take 4), ofBytesBE 4 (afterKeypair.take 4),
     ofBytesBE 4 (afterWord2.take 4)⟩
 
@@ -745,7 +741,7 @@ theorem fieldsOfBytes_fieldBytes (fields : TweakFields) (rest : List UInt8) :
     bytesBE_length, ofBytesBE_bytesBE]
 
 /-- **The slot of a block read as an addressed input**: `P` is its first 18 bytes, the address
-the 32 bytes after. -/
+the 22 bytes after. -/
 def slotOfBytes (pk : PublicKey) (bytes : List UInt8) : Option Slot :=
   addressedSlot pk (parameterOfBytes (bytes.take hashBytes)) (fieldsOfBytes (bytes.drop hashBytes))
 
@@ -758,16 +754,17 @@ theorem slotOfBytes_append (pk : PublicKey) (parameter : PublicParameter) (field
     fieldsOfBytes_fieldBytes]
 
 /-- **The slot of a block shaped as a digest input** `R || P || root || M'` for the key `pk`:
-`P` and the root must be the key's; the randomness is the first 18 bytes and the message the 36
-bytes after the 13 framing bytes `0x00 || 0x0B || leanSPHINCS`. -/
+`P` and the root must be the key's; the randomness is the first 18 bytes (most significant
+first) and the message the 36 bytes after the 42 framing bytes `0x00 || 0x28 || ctx`. -/
 def digestSlot (pk : PublicKey) (bytes : List UInt8) : Option Slot :=
   let afterRandomness := bytes.drop hashBytes
   let afterParameter := afterRandomness.drop hashBytes
   let afterRoot := afterParameter.drop hashBytes
-  let afterFraming := (afterRoot.drop 2).drop 11
+  let afterFraming := (afterRoot.drop 2).drop 40
   if parameterOfBytes (afterRandomness.take hashBytes) = pk.parameter ∧
       digestOfBytes (afterParameter.take hashBytes) = pk.root then
-    some (.digest (digestOfBytes (bytes.take hashBytes)) (messageOfBytes (afterFraming.take 36)))
+    some (.digest (randomnessOfBytes (bytes.take hashBytes))
+      (messageOfBytes (afterFraming.take 36)))
   else none
 
 /-- **The slot of a block shaped as a randomizer input** `SK.prf || P || M'` for the key `pk`:
@@ -775,20 +772,20 @@ def digestSlot (pk : PublicKey) (bytes : List UInt8) : Option Slot :=
 def randomizerSlot (pk : PublicKey) (bytes : List UInt8) : Option Slot :=
   let afterPrf := bytes.drop 32
   let afterParameter := afterPrf.drop hashBytes
-  let afterFraming := (afterParameter.drop 2).drop 11
+  let afterFraming := (afterParameter.drop 2).drop 40
   if parameterOfBytes (afterPrf.take hashBytes) = pk.parameter then
     some (.randomizer (messageOfBytes (afterFraming.take 36)))
   else none
 
-/-- **The slot of a one-block tail**: shaped as a 103-byte Keccak-256 input, a digest call;
-as a 99-byte one, a randomizer call; else the slot its first 50 bytes name. -/
+/-- **The slot of a one-block tail**: shaped as a 132-byte Keccak-256 input, a digest call;
+as a 128-byte one, a randomizer call; else the slot its first 40 bytes name. -/
 def slotOfOneBlock (pk : PublicKey) (bytes : List UInt8) : Option Slot :=
-  if PadShaped padFirst (3 * hashBytes + 49) bytes then digestSlot pk bytes
-  else if PadShaped padFirst (32 + hashBytes + 49) bytes then randomizerSlot pk bytes
+  if PadShaped padFirst (3 * hashBytes + 78) bytes then digestSlot pk bytes
+  else if PadShaped padFirst (32 + hashBytes + 78) bytes then randomizerSlot pk bytes
   else slotOfBytes pk bytes
 
 /-- **The slot of a sponge tail** for the key `pk`: a one-block tail by `slotOfOneBlock`, a longer
-tail by the 50 first bytes of its first block. -/
+tail by the 40 first bytes of its first block. -/
 def slotOf (pk : PublicKey) : List RateBits → Option Slot
   | [] => none
   | [block] => slotOfOneBlock pk (blockBytes block)
@@ -813,40 +810,41 @@ theorem slotOf_spongeTail_of_le (φ : Equiv.Perm SpongeState) (pk : PublicKey) (
 
 theorem length_tweakableHashInput (parameter : PublicParameter) (domain : HashDomain)
     (payload : List UInt8) :
-    (tweakableHashInput parameter domain payload).length = hashBytes + 32 + payload.length := by
+    (tweakableHashInput parameter domain payload).length = hashBytes + 22 + payload.length := by
   simp [tweakableHashInput, tweakBytes, length_bytesLE_parameter, fieldBytes_length]
   omega
 
 theorem length_keygenHashInput (parameter : PublicParameter) (domain : KeygenDomain)
-    (seed : MasterSeed) : (keygenHashInput parameter domain seed).length = hashBytes + 64 := by
+    (seed : MasterSeed) : (keygenHashInput parameter domain seed).length = hashBytes + 54 := by
   simp [keygenHashInput, length_bytesLE_parameter, fieldBytes_length, length_bytesLE_seed]
 
-theorem length_framedMessage (message : Message) : (framedMessage message).length = 49 := by
-  simp [framedMessage, seedTag, length_bytesLE_message]
+theorem length_framedMessage (message : Message) : (framedMessage message).length = 78 := by
+  simp [framedMessage, messageContext, seedTag, length_bytesLE_message]
 
 theorem length_randomizerHashInput (prf : HashOutput) (parameter : PublicParameter)
     (message : Message) :
-    (randomizerHashInput prf parameter message).length = 32 + hashBytes + 49 := by
+    (randomizerHashInput prf parameter message).length = 32 + hashBytes + 78 := by
   simp [randomizerHashInput, length_bytesLE_output, length_bytesLE_parameter, length_framedMessage]
   omega
 
 theorem length_messageDigestInput (parameter : PublicParameter) (root : Digest)
     (message : Message) (randomness : Randomness) :
-    (messageDigestInput parameter root message randomness).length = 3 * hashBytes + 49 := by
-  simp [messageDigestInput, length_bytesLE_digest, length_bytesLE_parameter, length_framedMessage]
+    (messageDigestInput parameter root message randomness).length = 3 * hashBytes + 78 := by
+  simp [messageDigestInput, length_bytesLE_digest, length_bytesBE_randomness,
+    length_bytesLE_parameter, length_framedMessage]
   omega
 
 /-- The slot of an addressed input that is not shaped as a randomizer or a digest input (its
-payload has neither 49 nor 53 bytes; the honest payloads have 18, 22, 36, 324 or 648). -/
+payload has neither 88 nor 92 bytes; the honest payloads have 18, 22, 32, 36, 324 or 648). -/
 theorem slotOf_addressed (φ : Equiv.Perm SpongeState) (pk : PublicKey) {first : UInt8}
     (hfirst : first ≠ 0) (parameter : PublicParameter) (fields : TweakFields)
-    (payload : List UInt8) (h49 : payload.length ≠ 49) (h53 : payload.length ≠ 53) :
+    (payload : List UInt8) (h88 : payload.length ≠ 88) (h92 : payload.length ≠ 92) :
     slotOf pk (spongeTail φ (blocks first (bytesLE hashBytes parameter ++ fieldBytes fields ++
       payload))) = addressedSlot pk parameter fields := by
   have hbytes := hashBytes_eq
   have hrate : rate = 136 := rfl
   have hlength : (bytesLE hashBytes parameter ++ fieldBytes fields ++ payload).length =
-      hashBytes + 32 + payload.length := by
+      hashBytes + 22 + payload.length := by
     simp [length_bytesLE_parameter, fieldBytes_length]
     omega
   by_cases hshort : (bytesLE hashBytes parameter ++ fieldBytes fields ++ payload).length < rate
@@ -860,17 +858,17 @@ theorem slotOf_addressed (φ : Equiv.Perm SpongeState) (pk : PublicKey) {first :
       slotOfBytes_append]
 
 /-- **A tweakable hash call parses to its domain**, for an in-range domain and a payload of
-neither 49 nor 53 bytes. -/
+neither 88 nor 92 bytes. -/
 theorem slotOf_tweakableHashInput (φ : Equiv.Perm SpongeState) (pk : PublicKey)
     (domain : HashDomain) (hrange : domain.InRange) (payload : List UInt8)
-    (h49 : payload.length ≠ 49) (h53 : payload.length ≠ 53) :
+    (h88 : payload.length ≠ 88) (h92 : payload.length ≠ 92) :
     slotOf pk (spongeTail φ (blocks padFirst (tweakableHashInput pk.parameter domain payload))) =
       some (.hash domain) := by
-  rw [tweakableHashInput, tweakBytes, slotOf_addressed φ pk padFirst_ne_zero _ _ payload h49 h53,
+  rw [tweakableHashInput, tweakBytes, slotOf_addressed φ pk padFirst_ne_zero _ _ payload h88 h92,
     addressedSlot_hashDomainFields pk domain hrange]
 
-/-- **A seed derivation parses to its domain**, under either padding (SHAKE256 for the chain
-starts and the FORS secrets, Keccak-256 for a surrogate). -/
+/-- **A seed derivation parses to its domain**, under either padding (the scheme uses SHAKE256
+for all of them). -/
 theorem slotOf_keygenHashInput (φ : Equiv.Perm SpongeState) (pk : PublicKey) {first : UInt8}
     (hfirst : first ≠ 0) (domain : KeygenDomain) (hdomain : domain ≠ .keys) (seed : MasterSeed) :
     slotOf pk (spongeTail φ (blocks first (keygenHashInput pk.parameter domain seed))) =
@@ -897,7 +895,7 @@ theorem slotOf_randomizerHashInput (φ : Equiv.Perm SpongeState) (pk : PublicKey
   have hrate : rate = 136 := rfl
   have hlength := length_randomizerHashInput prf pk.parameter message
   have hshort : (randomizerHashInput prf pk.parameter message).length < rate := by omega
-  have hshaped : PadShaped padFirst (32 + hashBytes + 49)
+  have hshaped : PadShaped padFirst (32 + hashBytes + 78)
       (padBlock padFirst (randomizerHashInput prf pk.parameter message)) := by
     have := padShaped_padBlock padFirst _ hshort
     rwa [hlength] at this
@@ -908,8 +906,8 @@ theorem slotOf_randomizerHashInput (φ : Equiv.Perm SpongeState) (pk : PublicKey
   simp only [List.append_assoc, List.drop_left' (length_bytesLE_output prf),
     List.drop_left' (length_bytesLE_parameter pk.parameter),
     List.take_left' (length_bytesLE_parameter pk.parameter),
-    List.drop_left' (show ([0, 11] : List UInt8).length = 2 from rfl),
-    List.drop_left' (show seedTag.length = 11 from rfl),
+    List.drop_left' (show ([0, 40] : List UInt8).length = 2 from rfl),
+    List.drop_left' (show messageContext.length = 40 from rfl),
     List.take_left' (length_bytesLE_message message), parameterOfBytes_bytesLE,
     messageOfBytes_bytesLE, ite_true]
 
@@ -924,23 +922,23 @@ theorem slotOf_messageDigestInput (φ : Equiv.Perm SpongeState) (pk : PublicKey)
   have hlength := length_messageDigestInput pk.parameter pk.root message randomness
   have hshort : (messageDigestInput pk.parameter pk.root message randomness).length < rate := by
     omega
-  have hshaped : PadShaped padFirst (3 * hashBytes + 49)
+  have hshaped : PadShaped padFirst (3 * hashBytes + 78)
       (padBlock padFirst (messageDigestInput pk.parameter pk.root message randomness)) := by
     have := padShaped_padBlock padFirst _ hshort
     rwa [hlength] at this
   rw [slotOf_spongeTail_of_lt φ pk padFirst _ hshort, slotOfOneBlock, ite_eq_left hshaped,
     padBlock_eq_append _ _ hshort, digestSlot, messageDigestInput, framedMessage]
-  simp only [List.append_assoc, List.drop_left' (length_bytesLE_digest randomness),
-    List.take_left' (length_bytesLE_digest randomness),
+  simp only [List.append_assoc, List.drop_left' (length_bytesBE_randomness randomness),
+    List.take_left' (length_bytesBE_randomness randomness),
     List.drop_left' (length_bytesLE_parameter pk.parameter),
     List.take_left' (length_bytesLE_parameter pk.parameter),
     List.drop_left' (length_bytesLE_digest pk.root),
     List.take_left' (length_bytesLE_digest pk.root),
-    List.drop_left' (show ([0, 11] : List UInt8).length = 2 from rfl),
-    List.drop_left' (show seedTag.length = 11 from rfl),
+    List.drop_left' (show ([0, 40] : List UInt8).length = 2 from rfl),
+    List.drop_left' (show messageContext.length = 40 from rfl),
     List.take_left' (length_bytesLE_message message),
-    parameterOfBytes_bytesLE, digestOfBytes_bytesLE, messageOfBytes_bytesLE, and_self,
-    ite_true]
+    parameterOfBytes_bytesLE, digestOfBytes_bytesLE, randomnessOfBytes_bytesBE,
+    messageOfBytes_bytesLE, and_self, ite_true]
 
 end Slots
 

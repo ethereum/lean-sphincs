@@ -631,7 +631,8 @@ variable {r : Type → Type} [Monad r] [LawfulMonad r]
 include himpl in
 theorem simulateQ_absorbWith (first : UInt8) :
     ∀ (wholeBlockCount : ℕ) (state : KeccakState) (data : List UInt8),
-      simulateQ impl (absorbWith leanSphincs.Model.queryPermutation first wholeBlockCount state data) =
+      simulateQ impl
+          (absorbWith leanSphincs.Model.queryPermutation first wholeBlockCount state data) =
         absorbWith (fun s ↦ (pure (π s) : r KeccakState)) first wholeBlockCount state data
   | 0, state, data => by
     simp only [absorbWith, absorbBlockWith, leanSphincs.Model.queryPermutation, simulateQ_query,

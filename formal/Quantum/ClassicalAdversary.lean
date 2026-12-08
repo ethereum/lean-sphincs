@@ -10,7 +10,8 @@ public import Quantum.Game
 
 The sanity check of `quantum-security/qrpm-design.md`, §2 and §6: the quantum game of
 `Quantum/Game.lean` is the classical game of a scheme with a winning condition
-(`forgeryGameWithWin`, `Proof/Transfer/WithWin.lean`, the form of the classical statement's game) when the adversary asks every query classically.
+(`forgeryGameWithWin`, `Proof/Transfer/WithWin.lean`, the form of the classical statement's
+game) when the adversary asks every query classically.
 
 A classical adversary of the classical game, an `OracleComp` over coins, `π`, `π⁻¹` and the signing
 oracle, is a quantum adversary of `Quantum.SufCma.game` that asks every query by a basis-state call
@@ -412,7 +413,8 @@ theorem prEvent_forgeryGame_le_of_quantumStronglyUnforgeable [Fintype Seed]
     (h : QuantumStronglyUnforgeable sch e num_signatures bound) {queries : ℕ}
     (hq : ∀ pk, QueryCostAtMost (adv pk) adversaryPermutationCost queries)
     (hs : ∀ pk, QueryCostAtMost (adv pk) signingRequestCost num_signatures) :
-    Pr{let b ← runWithRandomPermutation (forgeryGameWithWin sch adv)}[b = true] ≤ bound queries := by
+    Pr{let b ← runWithRandomPermutation (forgeryGameWithWin sch adv)}[b = true] ≤
+      bound queries := by
   obtain ⟨hq', hs'⟩ := classicalAdversary_budgets e adv hq hs
   rw [← winProb_classicalAdversary sch e adv]
   exact h queries _ hq' hs'

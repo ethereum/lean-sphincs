@@ -311,11 +311,32 @@ theorem publicHashes_inl_of_derivationOf_eq_none (P : PublicTable) {input : Hash
 
 /-! ## The good queries and the transfer -/
 
-/-- A capacity that is no hidden position of the table: no seed derivation reads `rateKey` there
-at any squeeze round. -/
+/-- A capacity that is no hidden position of the table: the key derivation does not read
+`rateKey` there (its one squeeze round), nor does any other derivation at any squeeze round.
+These are the positions the seed stage moves; the later squeeze rounds of the key derivation
+(which the key derivation never reads, its output being one block) are not among them. -/
 def NotHidden (θ : SlottedTable) (capacity : CapacityBits) : Prop :=
-  ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
-    hiddenPosition θ domain.1 k.val ≠ capacity
+  hiddenPosition θ .keys 0 ≠ capacity ∧
+    ∀ (domain : OtherDomain) (k : Fin derivationBlocks),
+      hiddenPosition θ domain.1 k.val ≠ capacity
+
+/-- A capacity that is hidden is the hidden position of some derivation and round. -/
+theorem exists_of_not_notHidden {θ : SlottedTable} {capacity : CapacityBits}
+    (h : ¬ NotHidden θ capacity) :
+    ∃ (domain : HiddenDomain) (k : Fin derivationBlocks),
+      hiddenPosition θ domain.1 k.val = capacity := by
+  rw [NotHidden, not_and_or] at h
+  rcases h with h | h
+  · exact ⟨⟨.keys, reachable_keys⟩, ⟨0, derivationBlocks_pos⟩, not_not.1 h⟩
+  · push Not at h
+    obtain ⟨domain, k, hk⟩ := h
+    exact ⟨domain.toHidden, k, hk⟩
+
+/-- A capacity that is no hidden position of any derivation and round is not hidden. -/
+theorem notHidden_of_forall {θ : SlottedTable} {capacity : CapacityBits}
+    (h : ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
+      hiddenPosition θ domain.1 k.val ≠ capacity) : NotHidden θ capacity :=
+  ⟨h ⟨.keys, reachable_keys⟩ ⟨0, derivationBlocks_pos⟩, fun domain k ↦ h domain.toHidden k⟩
 
 /-- **A good query** of a table with slots. A SHAKE256 input that names a derivation (at the
 table's parameter) is the honest derivation input at the table's seed, read to the key

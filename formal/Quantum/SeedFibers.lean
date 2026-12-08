@@ -99,9 +99,7 @@ theorem card_filter_hidden_le {P : PublicTable} {bound : ℕ} (hgood : GoodSeedF
     (univ : Finset (HiddenDomain × Fin derivationBlocks))
     (fun pair seed ↦ seedPosition P seed pair.1 pair.2 = y)
     (fun seed ↦ ¬ NotHidden (tableOf P seed) y) fun seed hseed ↦ by
-      rw [NotHidden] at hseed
-      push Not at hseed
-      obtain ⟨domain, k, hk⟩ := hseed
+      obtain ⟨domain, k, hk⟩ := exists_of_not_notHidden hseed
       exact ⟨(domain, k), mem_univ _, hk⟩
   refine h.trans ?_
   calc (∑ pair : HiddenDomain × Fin derivationBlocks,

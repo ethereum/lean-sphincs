@@ -13,15 +13,14 @@ Slice S3 of `quantum-security/qrpm-design.md` (§7.5), part 15. The seed fibers 
 carries the slots back into the hidden positions and so depends on the seed in a way that no
 count over the public part can follow. On the good set of the seed stage the positions are
 **explicit chains of the public part**: a derivation's chain enters round `0` at its cell
-`(stagedCell (publicParameter P) domain seed, 0)`, and round `k + 1` at the slot of round `k`
-(for the key derivation: at the key slot after round `0`, and at the sponge round of the public
-keys after the later rounds, whose `rateKey` the stage does not move), with the capacity read in
-round `k` as `roundCapacity` of the public capacity keys and inner permutation
-(`publicChain`, `publicPosition`). The agreement `seedPosition_eq_publicPosition` holds at every
-seed whose table is in the good set, since there the slots hold the honest outputs and `rateKey`
-is unchanged off the hidden positions (`StagesInvariant`), and it lets the fiber condition be
-counted over the public part alone (the seeds whose table is outside the good set are counted
-separately: `card_filter_hidden_le_public`).
+`(stagedCell (publicParameter P) domain seed, 0)`, and round `k + 1` at the slot of round `k`,
+with the capacity read in round `k` as `roundCapacity` of the public capacity keys and inner
+permutation (`otherChain`, `otherPosition`; the key derivation has the one hidden position of
+its round `0`, `keysPosition`, explicit at every seed). The agreement
+`seedPosition_eq_otherPosition` holds at every seed whose table is in the good set, since there
+the slots hold the honest outputs (`StagesInvariant`), and it lets the fiber condition be
+counted over the public part alone (`GoodPublicFibers`; the seeds whose table is outside the
+good set are counted separately: `card_filter_hidden_le_public`).
 
 **Status.** This file states no security bound: it rewrites the hidden positions. No theorem
 concludes `QuantumStronglyUnforgeableRpm` at this stage.
@@ -87,13 +86,10 @@ theorem stagedParameter_of_ne (parameter : PublicParameter) {domain : KeygenDoma
 
 /-! ## The explicit chains -/
 
-/-- **The chain of the key derivation** at a public part and a seed: round `0` at the seed's
-cell, round `1` at the key slot and the capacity round `0` read, the later rounds the sponge
-rounds of the public keys. -/
-def keysChain (P : PublicTable) (seed : MasterSeed) : ℕ → SpongeState
-  | 0 => (stagedCell (publicParameter P) .keys seed, 0)
-  | 1 => (P.2.2.1, roundCapacity P.1 P.2.1 (stagedCell (publicParameter P) .keys seed, 0))
-  | k + 2 => spongePerm P.1 P.2.1 (keysChain P seed (k + 1))
+/-- **The hidden position of the key derivation**, explicit at every seed: the capacity its one
+round reads. -/
+def keysPosition (P : PublicTable) (seed : MasterSeed) : CapacityBits :=
+  roundCapacity P.1 P.2.1 (stagedCell (publicParameter P) .keys seed, 0)
 
 /-- **The chain of another derivation** at a public part and a seed: round `0` at the seed's
 cell, round `k + 1` at the slot of round `k`. -/
@@ -102,19 +98,19 @@ def otherChain (P : PublicTable) (seed : MasterSeed) (domain : OtherDomain) (k :
   chainState P.1 P.2.1 (stagedCell (publicParameter P) domain.1 seed)
     (slotOutputs P.2.2.2 domain) k
 
-/-- **The chain of a hidden derivation** at a public part and a seed: the state entering round
-`k`. -/
-def publicChain (P : PublicTable) (seed : MasterSeed) (domain : HiddenDomain) (k : ℕ) :
-    SpongeState :=
-  if h : domain.1 = .keys then keysChain P seed k
-  else otherChain P seed ⟨domain.1, h, domain.2⟩ k
-
-/-- **The hidden position of a round, explicitly**: the capacity round `k` of the chain reads. -/
-def publicPosition (P : PublicTable) (seed : MasterSeed) (domain : HiddenDomain) (k : ℕ) :
+/-- **The hidden position of a round of another derivation, explicitly**: the capacity the round
+reads. -/
+def otherPosition (P : PublicTable) (seed : MasterSeed) (domain : OtherDomain) (k : ℕ) :
     CapacityBits :=
-  roundCapacity P.1 P.2.1 (publicChain P seed domain k)
+  roundCapacity P.1 P.2.1 (otherChain P seed domain k)
 
-/-! ## Agreement on the good set -/
+/-- The key derivation's hidden position at any seed is the explicit one. -/
+theorem seedPosition_keys_eq (P : PublicTable) (seed : MasterSeed) :
+    seedPosition P seed ⟨.keys, reachable_keys⟩ ⟨0, derivationBlocks_pos⟩ =
+      keysPosition P seed := by
+  rw [seedPosition, hiddenPosition, Function.iterate_zero_apply, tableOf_seedCell, keysPosition,
+    roundCapacity_eq_of_keys (keys := P.1) (keys' := (tableOf P seed).1.1)
+      (tableOf_capacityKeyIn P seed) (tableOf_capacityKeyOut P seed), tableOf_inner]
 
 section good
 
@@ -137,83 +133,41 @@ theorem iterate_eq_otherChain (domain : OtherDomain) (k : Fin derivationBlocks) 
     seedStage_otherSlot hgood domain ⟨j, hjd⟩]
   rfl
 
-/-- On the good set, the chain of the key derivation under the table's permutation is the
-explicit chain: round `1` enters at the key slot, and the later rounds read `rateKey` at
-positions the stage does not move. -/
-theorem iterate_eq_keysChain :
-    ∀ k : ℕ, k < derivationBlocks →
-      (spongePerm (tableOf P seed).1.1 (tableOf P seed).1.2.1)^[k]
-          ((decomposedTable (tableOf P seed).1).seedCell .keys, 0) =
-        keysChain P seed k
-  | 0, _ => by
-    rw [Function.iterate_zero_apply, keysChain, tableOf_seedCell]
-  | 1, _ => by
-    have h0 := honestOutput_eq (tableOf P seed) .keys 0
-    rw [Function.iterate_zero_apply, hiddenPosition, Function.iterate_zero_apply] at h0
-    rw [Function.iterate_one, spongePerm_apply_round, ← h0, ← seedStage_keySlot, tableOf_keySlot,
-      keysChain, tableOf_seedCell,
-      roundCapacity_eq_of_keys (keys := P.1) (keys' := (tableOf P seed).1.1)
-        (tableOf_capacityKeyIn P seed) (tableOf_capacityKeyOut P seed), tableOf_inner]
-  | k + 2, hk => by
-    have ih := iterate_eq_keysChain (k + 1) (Nat.lt_of_succ_lt hk)
-    rw [Function.iterate_succ_apply', ih, keysChain]
-    -- the round `k + 1` reads `rateKey` at the hidden position of round `k + 1` of the key
-    -- derivation, which the stage leaves unchanged
-    have hposition : roundCapacity P.1 P.2.1 (keysChain P seed (k + 1)) =
-        hiddenPosition (tableOf P seed) .keys (k + 1) := by
-      rw [hiddenPosition, ih,
-        roundCapacity_eq_of_keys (keys := P.1) (keys' := (tableOf P seed).1.1)
-          (tableOf_capacityKeyIn P seed) (tableOf_capacityKeyOut P seed), tableOf_inner]
-    have hrate : P.1.rateKey (roundCapacity P.1 P.2.1 (keysChain P seed (k + 1))) =
-        (tableOf P seed).1.1.rateKey (roundCapacity P.1 P.2.1 (keysChain P seed (k + 1))) := by
-      rw [hposition]
-      have h := (stagesInvariant_seedStage hgood).rateKey
-        (hiddenPosition (tableOf P seed) .keys (k + 1)) ?_ ?_
-      · rw [tableOf_stagedKeys] at h
-        exact h
-      · intro h
-        have := (hgood.eq_of_hiddenPosition_eq (domain := ⟨.keys, reachable_keys⟩)
-          (domain' := ⟨.keys, reachable_keys⟩) (k := ⟨0, derivationBlocks_pos⟩)
-          (k' := ⟨k + 1, Nat.lt_of_succ_lt hk⟩) h).2
-        exact absurd (congrArg Fin.val this) (Nat.zero_ne_add_one k)
-      · intro domain j hj h
-        have heq := (hgood.eq_of_hiddenPosition_eq (domain := domain.toHidden)
-          (domain' := ⟨.keys, reachable_keys⟩) (k := ⟨j, hj⟩)
-          (k' := ⟨k + 1, Nat.lt_of_succ_lt hk⟩) h).1
-        exact domain.2.1 (congrArg (fun d : HiddenDomain ↦ d.1) heq)
-    rw [tableOf_inner]
-    exact (spongePerm_eq_of_rateKey_eq (keys := P.1) (keys' := (tableOf P seed).1.1)
-      (tableOf_capacityKeyIn P seed) (tableOf_capacityKeyOut P seed) P.2.1 _ hrate.symm)
-
-/-- **On the good set, the hidden positions are the explicit chains' capacities.** -/
-theorem seedPosition_eq_publicPosition (domain : HiddenDomain) (k : Fin derivationBlocks) :
-    seedPosition P seed domain k = publicPosition P seed domain k.val := by
-  rw [seedPosition, hiddenPosition, publicPosition, publicChain]
-  split_ifs with hkeys
-  · obtain ⟨d, hreach⟩ := domain
-    simp only at hkeys
-    subst hkeys
-    rw [iterate_eq_keysChain hgood k.val k.isLt,
-      roundCapacity_eq_of_keys (keys := P.1) (keys' := (tableOf P seed).1.1)
-        (tableOf_capacityKeyIn P seed) (tableOf_capacityKeyOut P seed), tableOf_inner]
-  · rw [iterate_eq_otherChain hgood ⟨domain.1, hkeys, domain.2⟩ k,
-      roundCapacity_eq_of_keys (keys := P.1) (keys' := (tableOf P seed).1.1)
-        (tableOf_capacityKeyIn P seed) (tableOf_capacityKeyOut P seed), tableOf_inner]
+/-- **On the good set, the hidden positions of the other derivations are the explicit chains'
+capacities.** -/
+theorem seedPosition_eq_otherPosition (domain : OtherDomain) (k : Fin derivationBlocks) :
+    seedPosition P seed domain.toHidden k = otherPosition P seed domain k.val := by
+  rw [seedPosition, hiddenPosition, otherPosition, OtherDomain.toHidden,
+    iterate_eq_otherChain hgood domain k,
+    roundCapacity_eq_of_keys (keys := P.1) (keys' := (tableOf P seed).1.1)
+      (tableOf_capacityKeyIn P seed) (tableOf_capacityKeyOut P seed), tableOf_inner]
 
 end good
 
 /-! ## The fiber condition on the explicit chains -/
 
-/-- **The public seed fiber** of a capacity: the seeds whose explicit chain reads round `k` of a
-hidden derivation at it. -/
-noncomputable def publicFiber (P : PublicTable) (domain : HiddenDomain)
-    (k : Fin derivationBlocks) (y : CapacityBits) : Finset MasterSeed :=
-  univ.filter fun seed ↦ publicPosition P seed domain k.val = y
+/-- The seeds whose key derivation reads a capacity. -/
+noncomputable def keysFiber (P : PublicTable) (y : CapacityBits) : Finset MasterSeed :=
+  univ.filter fun seed ↦ keysPosition P seed = y
 
-/-- **The seed-fiber condition on the explicit chains.** -/
+/-- The seeds whose explicit chain of another derivation reads a capacity in a round. -/
+noncomputable def otherFiber (P : PublicTable) (domain : OtherDomain)
+    (k : Fin derivationBlocks) (y : CapacityBits) : Finset MasterSeed :=
+  univ.filter fun seed ↦ otherPosition P seed domain k.val = y
+
+/-- **The seed-fiber condition on the explicit chains**: no capacity is the key derivation's
+position, or a round's position of another derivation, for more than `bound` seeds. -/
 def GoodPublicFibers (P : PublicTable) (bound : ℕ) : Prop :=
-  ∀ (domain : HiddenDomain) (k : Fin derivationBlocks) (y : CapacityBits),
-    #(publicFiber P domain k y) ≤ bound
+  (∀ y : CapacityBits, #(keysFiber P y) ≤ bound) ∧
+    ∀ (domain : OtherDomain) (k : Fin derivationBlocks) (y : CapacityBits),
+      #(otherFiber P domain k y) ≤ bound
+
+/-- The other derivations are fewer than the hidden ones. -/
+theorem card_otherDomain_lt : Fintype.card OtherDomain < domainCount :=
+  Fintype.card_lt_of_injective_of_notMem OtherDomain.toHidden
+    (fun _ _ h ↦ Subtype.ext (congrArg (fun d : HiddenDomain ↦ d.1) h))
+    (b := ⟨.keys, reachable_keys⟩) fun ⟨domain, h⟩ ↦
+      domain.2.1 (congrArg (fun d : HiddenDomain ↦ d.1) h)
 
 open scoped Classical in
 /-- **Under the condition on the explicit chains, a capacity is a hidden position for at most
@@ -224,28 +178,54 @@ theorem card_filter_hidden_le_public {P : PublicTable} {bound : ℕ}
     #(univ.filter fun seed : MasterSeed ↦ ¬ NotHidden (tableOf P seed) y) ≤
       #(univ.filter fun seed : MasterSeed ↦ ¬ GoodSeedStage (tableOf P seed)) +
         chainSteps * bound := by
-  -- the seeds whose table is in the good set and at which `y` is hidden
+  -- the seeds whose table is in the good set and at which `y` is hidden: the key derivation's
+  -- fiber, or a round's fiber of another derivation
+  have hother : #(univ.filter fun seed : MasterSeed ↦
+      ∃ pair : OtherDomain × Fin derivationBlocks, otherPosition P seed pair.1 pair.2.val = y) ≤
+      Fintype.card OtherDomain * derivationBlocks * bound := by
+    refine (card_filter_exists_le (K := MasterSeed)
+      (univ : Finset (OtherDomain × Fin derivationBlocks))
+      (fun pair seed ↦ otherPosition P seed pair.1 pair.2.val = y) _ fun seed hseed ↦ by
+        obtain ⟨pair, hpair⟩ := hseed
+        exact ⟨pair, mem_univ _, hpair⟩).trans ?_
+    calc (∑ pair : OtherDomain × Fin derivationBlocks,
+          #(univ.filter fun seed ↦ otherPosition P seed pair.1 pair.2.val = y))
+        ≤ ∑ _pair : OtherDomain × Fin derivationBlocks, bound :=
+          sum_le_sum fun pair _ ↦ hgood.2 pair.1 pair.2 y
+      _ = Fintype.card OtherDomain * derivationBlocks * bound := by
+          rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fin, smul_eq_mul]
   have hcount : #(univ.filter fun seed : MasterSeed ↦
       GoodSeedStage (tableOf P seed) ∧ ¬ NotHidden (tableOf P seed) y) ≤ chainSteps * bound := by
-    have h := card_filter_exists_le (K := MasterSeed)
-      (univ : Finset (HiddenDomain × Fin derivationBlocks))
-      (fun pair seed ↦ publicPosition P seed pair.1 pair.2.val = y)
-      (fun seed ↦ GoodSeedStage (tableOf P seed) ∧ ¬ NotHidden (tableOf P seed) y)
-      fun seed hseed ↦ by
-        obtain ⟨hg, hseed⟩ := hseed
-        rw [NotHidden] at hseed
-        push Not at hseed
-        obtain ⟨domain, k, hk⟩ := hseed
-        refine ⟨(domain, k), mem_univ _, ?_⟩
-        rw [← seedPosition_eq_publicPosition hg]
-        exact hk
-    refine h.trans ?_
-    calc (∑ pair : HiddenDomain × Fin derivationBlocks,
-          #(univ.filter fun seed ↦ publicPosition P seed pair.1 pair.2.val = y))
-        ≤ ∑ _pair : HiddenDomain × Fin derivationBlocks, bound :=
-          sum_le_sum fun pair _ ↦ hgood pair.1 pair.2 y
-      _ = chainSteps * bound := by
-          rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fin, smul_eq_mul]
+    calc #(univ.filter fun seed : MasterSeed ↦
+          GoodSeedStage (tableOf P seed) ∧ ¬ NotHidden (tableOf P seed) y)
+        ≤ #(univ.filter fun seed : MasterSeed ↦ keysPosition P seed = y ∨
+            ∃ pair : OtherDomain × Fin derivationBlocks,
+              otherPosition P seed pair.1 pair.2.val = y) :=
+          card_filter_le_card_filter_of_imp _ _ fun seed h ↦ by
+            obtain ⟨hg, hhidden⟩ := h
+            rw [NotHidden, not_and_or] at hhidden
+            rcases hhidden with hkeys | hhidden
+            · left
+              rw [← seedPosition_keys_eq]
+              exact not_not.1 hkeys
+            · right
+              push Not at hhidden
+              obtain ⟨domain, k, hk⟩ := hhidden
+              refine ⟨(domain, k), ?_⟩
+              rw [← seedPosition_eq_otherPosition hg]
+              exact hk
+      _ ≤ #(univ.filter fun seed : MasterSeed ↦ keysPosition P seed = y) +
+            #(univ.filter fun seed : MasterSeed ↦ ∃ pair : OtherDomain × Fin derivationBlocks,
+              otherPosition P seed pair.1 pair.2.val = y) := by
+          rw [filter_or]
+          exact card_union_le _ _
+      _ ≤ bound + Fintype.card OtherDomain * derivationBlocks * bound :=
+          Nat.add_le_add (hgood.1 y) hother
+      _ ≤ (Fintype.card OtherDomain + 1) * derivationBlocks * bound := by
+          rw [Nat.add_mul, Nat.one_mul, Nat.add_mul, Nat.add_comm]
+          exact Nat.add_le_add_left (Nat.le_mul_of_pos_left bound derivationBlocks_pos) _
+      _ ≤ chainSteps * bound :=
+          Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ card_otherDomain_lt)
   calc #(univ.filter fun seed : MasterSeed ↦ ¬ NotHidden (tableOf P seed) y)
       ≤ #(univ.filter fun seed : MasterSeed ↦ ¬ GoodSeedStage (tableOf P seed) ∨
           (GoodSeedStage (tableOf P seed) ∧ ¬ NotHidden (tableOf P seed) y)) :=

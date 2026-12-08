@@ -588,9 +588,7 @@ theorem hitsBefore_of_bad (θ : SlottedTable) {α : Type} (computation : OracleC
       (spongePerm θ.1.1 θ.1.2.1) := by
   rcases h with h | ⟨input, hquery, capacity, hcapacity, hhidden⟩
   · exact hitsBefore_honestNext_of_hit _ _ _ (Nat.le_add_right _ _) (exists_hit_of_not_good θ h)
-  · rw [NotHidden] at hhidden
-    push Not at hhidden
-    obtain ⟨domain, k, hk⟩ := hhidden
+  · obtain ⟨domain, k, hk⟩ := exists_of_not_notHidden hhidden
     rw [roundCapacities_eq_map_absorbInputs, List.mem_map] at hcapacity
     obtain ⟨x, hx, rfl⟩ := hcapacity
     have hbad : BadCapacity θ.1.2.2 (spongePerm θ.1.1 θ.1.2.1) (spongePerm θ.1.1 θ.1.2.1 x).2 :=

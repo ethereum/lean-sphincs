@@ -1082,14 +1082,14 @@ theorem stagesInvariant_blockStages :
 theorem stagesInvariant_seedStage : StagesInvariant θ derivationBlocks (seedStage θ) :=
   stagesInvariant_blockStages hgood derivationBlocks le_rfl
 
-/-- Off the hidden positions, `rateKey` is unchanged by the seed stage. -/
+/-- Off the positions the stage moves (the key position and the other derivations' rounds),
+`rateKey` is unchanged by the seed stage. -/
 theorem seedStage_rateKey_of_notMem {capacity : CapacityBits}
-    (h : ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
-      hiddenPosition θ domain.1 k.val ≠ capacity) :
+    (h : hiddenPosition θ .keys 0 ≠ capacity ∧
+      ∀ (domain : OtherDomain) (k : Fin derivationBlocks),
+        hiddenPosition θ domain.1 k.val ≠ capacity) :
     (seedStage θ).1.1.rateKey capacity = θ.1.1.rateKey capacity :=
-  (stagesInvariant_seedStage hgood).rateKey capacity
-    (h ⟨.keys, reachable_keys⟩ ⟨0, derivationBlocks_pos⟩)
-    fun domain j hj ↦ h domain.toHidden ⟨j, hj⟩
+  (stagesInvariant_seedStage hgood).rateKey capacity h.1 fun domain j hj ↦ h.2 domain ⟨j, hj⟩
 
 /-- **A slot of another derivation holds that derivation's output block.** -/
 theorem seedStage_otherSlot (domain : OtherDomain) (k : Fin derivationBlocks) :
@@ -1166,8 +1166,9 @@ rounds reads `rateKey` at a hidden position has the same value under the staged 
 table's. -/
 theorem keccakValue_seedStage_eq {θ : SlottedTable} (hgood : GoodSeedStage θ) (input : HashInput)
     (h : ∀ capacity ∈ roundCapacities θ.1.1 θ.1.2.1 0 (blocks padFirst input),
-      ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
-        hiddenPosition θ domain.1 k.val ≠ capacity) :
+      hiddenPosition θ .keys 0 ≠ capacity ∧
+        ∀ (domain : OtherDomain) (k : Fin derivationBlocks),
+          hiddenPosition θ domain.1 k.val ≠ capacity) :
     (decomposedTable ((seedStage θ).1.1, θ.1.2.1, θ.1.2.2)).keccakValue input =
       (decomposedTable θ.1).keccakValue input :=
   keccakValue_decomposedTable_eq (seedStage_capacityKeyIn θ) (seedStage_capacityKeyOut θ) θ.1.2.1
@@ -1180,8 +1181,9 @@ theorem shakeValue_seedStage_eq {θ : SlottedTable} (hgood : GoodSeedStage θ) (
     (read : ShakeRead)
     (h : ∀ k < read.blocks, ∀ capacity ∈ roundCapacities θ.1.1 θ.1.2.1 0
       (blocks shakePadFirst input ++ List.replicate k 0),
-      ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
-        hiddenPosition θ domain.1 k.val ≠ capacity) :
+      hiddenPosition θ .keys 0 ≠ capacity ∧
+        ∀ (domain : OtherDomain) (k : Fin derivationBlocks),
+          hiddenPosition θ domain.1 k.val ≠ capacity) :
     (decomposedTable ((seedStage θ).1.1, θ.1.2.1, θ.1.2.2)).shakeValue input read =
       (decomposedTable θ.1).shakeValue input read :=
   shakeValue_decomposedTable_eq (seedStage_capacityKeyIn θ) (seedStage_capacityKeyOut θ) θ.1.2.1

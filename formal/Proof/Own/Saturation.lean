@@ -179,14 +179,14 @@ theorem calm_reveal (coordinate : Coordinate) :
   · rw [costStep_inl, lazyStep_reveal, meanWeight_sample tg initial coordinate s (hinv.finite _)]
 
 /-- An untargeted, unparsed read: fresh or cached, it adds no debt and keeps the mean survival weight. -/
-theorem calm_read (x : HashInput) (hp : model.parse x = none) (hk : tg.kind x = .none) :
+theorem calm_read (x : HashInput) (hp : model.Plain x) (hk : tg.kind x = .none) :
     Calm tg initial model (liftM (CostSpec.query (.inl (.inr (.inl x)))) : OracleComp CostSpec HashOutput) := by
   rw [← bind_pure (liftM (CostSpec.query (.inl (.inr (.inl x)))))]
   refine calm_query_bind tg initial model _ _ (fun s probes hinv => ⟨fun r hr => ?_, le_of_eq ?_⟩)
     fun _ => calm_pure tg initial model _
-  · rw [costStep_inl, lazyStep_unparsed model x s hp] at hr
+  · rw [costStep_inl, lazyStep_plain model x s hp] at hr
     exact inv_readOutside_none tg initial x s probes hinv hk r hr
-  · rw [costStep_inl, lazyStep_unparsed model x s hp, meanWeight_readOutside_none tg initial x s hk hinv.prepared]
+  · rw [costStep_inl, lazyStep_plain model x s hp, meanWeight_readOutside_none tg initial x s hk hinv.prepared]
 
 theorem calm_liftProb {α : Type} (sample : ProbComp α) :
     Calm tg initial model (liftM sample : OracleComp CostSpec α) := by
@@ -250,7 +250,7 @@ theorem calm_finishRest
     exact calm_pure tg initial model _
 
 /-- A signing call is calm: it makes no probe and keeps the mean survival weight. -/
-theorem calm_signCostSource (hparse : ∀ p call, model.parse (pblk parameter data p call) = none)
+theorem calm_signCostSource (hparse : ∀ p call, model.Plain (pblk parameter data p call))
     (hkind : ∀ p call, tg.kind (pblk parameter data p call) = .none)
     (hsearch : ∀ index lay, Keeps tg initial model (layerCostSearch parameter data index lay))
     (message : Message) : Calm tg initial model (signCostSource parameter data message) := by
@@ -522,9 +522,9 @@ theorem layerCostSearch_keeps (keyOutput : HashOutput) (fixed : HiddenGraph.Tabl
     (prepared : (OtsKey → Option (Counter × Encoding)) × QueryCache HashSpec)
     (hprepared : prepared ∈ support (preparation keyOutput fixed highs remaining))
     (tg : Targeting HashInput HashOutput Coordinate) (index : Index) (lay : Layer) :
-    Keeps tg prepared.2 (sampleModel keyOutput highs)
+    Keeps tg prepared.2 (sampleModel keyOutput highs remaining)
       (layerCostSearch (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining) index lay) := by
-  set model := sampleModel keyOutput highs
+  set model := sampleModel keyOutput highs remaining
   have hsearch : Keeps tg prepared.2 model (liftM (layerSearch (truncateHash keyOutput)
       (sampleData keyOutput fixed highs remaining) index lay) : OracleComp CostSpec _) :=
     fun budget s hs out hout =>

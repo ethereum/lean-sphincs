@@ -80,7 +80,7 @@ theorem seedFree_le_expose (adversary : Adversary) (q : Nat)
         let outsideTable ← $ᵗ Eager.Table
         let known ← exposeR (cs keyOutput fixed highs remaining outsideTable)
           (knownOf fixed)
-        HiddenRows.stoppedExperiment (sampleModel keyOutput highs)
+        HiddenRows.stoppedExperiment (sampleModel keyOutput highs remaining)
           (outsideFn (splitMaterial keyOutput highs remaining fixed)
             (splitAnswers highs remaining fixed) outsideTable)
           (HiddenCost.erase (HiddenCost.trace
@@ -94,7 +94,7 @@ theorem seedFree_le_expose (adversary : Adversary) (q : Nat)
   refine probEvent_bind_mono_support _ _ _ _ _ fun outsideTable _ => ?_
   unfold HiddenRows.stoppedExperiment
   rw [(evalDist_completion_exposeT
-    (fun table known => HiddenRows.stopped (sampleModel keyOutput highs) table
+    (fun table known => HiddenRows.stopped (sampleModel keyOutput highs remaining) table
       (outsideFn (splitMaterial keyOutput highs remaining fixed)
         (splitAnswers highs remaining fixed) outsideTable)
       (HiddenCost.erase (HiddenCost.trace (sampleProgram adversary q keyOutput fixed highs remaining)))
@@ -107,7 +107,7 @@ theorem seedFree_le_expose (adversary : Adversary) (q : Nat)
     obtain ⟨t, _, rfl⟩ := htable
     exact HiddenRows.knownAgrees_completion _ t
   rw [hiddenRun_eq]
-  exact costRun_le_stopped (sampleModel keyOutput highs) table
+  exact costRun_le_stopped (sampleModel keyOutput highs remaining) table
     (outsideFn (splitMaterial keyOutput highs remaining fixed) (splitAnswers highs remaining fixed) outsideTable)
     (sampleProgram adversary q keyOutput fixed highs remaining) _
     (knownAgrees_exposeT table _ _ hagree) event

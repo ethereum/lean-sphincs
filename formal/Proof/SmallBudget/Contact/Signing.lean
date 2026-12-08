@@ -112,7 +112,8 @@ variable (K : Ctx) (data : PublicData) (Qtot : ℕ) (model : HiddenRows.Model Ha
   (hMp : model.parse = HiddenGraph.parse K.p (candidateActive))
   (hMi : model.incoming = Address.inputCoordinate) (hMo : model.outgoing = Address.outputCoordinate)
 
-/-- The call opens the leaf of a query: it reveals the leaf's secret or its value. -/
+/-- The call opens the leaf of a query: it reveals the leaf's secret or its value (the value is revealed when
+the call opens the leaf or its sibling). -/
 def OpensF (f : FIn) (reveals : List Coordinate) : Prop :=
   ∃ q, Coordinate.fors f.index f.κ f.leaf q ∈ reveals
 

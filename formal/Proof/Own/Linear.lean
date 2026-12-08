@@ -46,6 +46,10 @@ theorem digest_flat (hmsg : ∀ x, ForsSigner.IsMsgInput x → K.tg.kind x = .no
     rw [hMp]
     exact parse_msg_none _ _ x hd
   rw [← costStep_ordinary, costStep_inl, lazyStep_unparsed M x s hp]
+  rcases unparsedStep_cases M x s.known s with hstep | ⟨answer, hstep⟩
+  swap
+  · rw [hstep, OracleComp.tsum_prEvent_pure_mul]
+  rw [hstep]
   cases hc : s.cache x with
   | some u => rw [readOutside_cached x s u hc, OracleComp.tsum_prEvent_pure_mul]
   | none =>
@@ -230,14 +234,14 @@ level and every state of the invariant, the expected potential after the call, e
 the potential before it. -/
 theorem sign_potL (hprepared : prepared ∈ support (preparation keyOutput fixed highs remaining))
     (tg : Targeting HashInput HashOutput Coordinate) (ρ : ℕ → ℝ) (total y : ℕ) (m : Message) :
-    Flat tg prepared.2 (sampleModel keyOutput highs)
+    Flat tg prepared.2 (sampleModel keyOutput highs remaining)
       (ctxA keyOutput fixed highs remaining prepared known (ρ 0)).Inv
       ((ctxA keyOutput fixed highs remaining prepared known (ρ 0)).potL ρ total y)
       (signCostSource (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining) m) := by
   set K := ctxA keyOutput fixed highs remaining prepared known (ρ 0) with hK
-  have hMp : (sampleModel keyOutput highs).parse = HiddenGraph.parse K.p (candidateActive) :=
-    sampleModel_parse keyOutput highs
-  have hMi := sampleModel_incoming keyOutput highs
+  have hMp : (sampleModel keyOutput highs remaining).parse = HiddenGraph.parse K.p (candidateActive) :=
+    sampleModel_parse keyOutput highs (remaining := remaining)
+  have hMi := sampleModel_incoming keyOutput highs (remaining := remaining)
   by_cases hy : y ≤ total
   · have hpot : K.potL ρ total y = (K.withRho (avgR ρ y)).pot y := by
       funext s
@@ -245,9 +249,9 @@ theorem sign_potL (hprepared : prepared ∈ support (preparation keyOutput fixed
       rw [ite_eq_left hy]
     rw [hpot]
     exact ForsPotential.flat_sign_sample keyOutput fixed highs remaining prepared hprepared tg
-      (fun input s hs => K.inv_step (sampleModel keyOutput highs) hMp hMi input s hs)
+      (fun input s hs => K.inv_step (sampleModel keyOutput highs remaining) hMp hMi input s hs)
       (fun s hs => hs.prepared)
-      (fun x hx s hs => (K.withRho (avgR ρ y)).digest_flat (sampleModel keyOutput highs) hMp
+      (fun x hx s hs => (K.withRho (avgR ρ y)).digest_flat (sampleModel keyOutput highs remaining) hMp
         (ctxA_msg keyOutput fixed highs remaining prepared known (ρ 0)) y hx s (hs.withRho _))
       (fun c s _ => (K.withRho (avgR ρ y)).sample_mean y s c) m
   · intro budget s _
@@ -272,11 +276,11 @@ theorem smallRoute_potentialL
       forgery.message forgery.signature : OracleComp HashSpec Bool) vh)
     (M : OracleComp (OracleWorld + SigningSpec) SignedMessage) (L : QueryLog SigningSpec) (a : ℕ)
     (hM : OwnBound M a) (hy : a + vh ≤ total) (budget : ℕ) :
-    ∑' out, Pr{let x ← (interp tg prepared.2 (sampleModel keyOutput highs)
+    ∑' out, Pr{let x ← (interp tg prepared.2 (sampleModel keyOutput highs remaining)
           (ForsPotential.advProg (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining) M L)
           budget (DebtState.start prepared.2 known))}[x = out] *
         endValue (payoffA keyOutput fixed highs remaining prepared known (ρ 0)) out.2 +
-      ForsPotential.payAdv tg prepared.2 (sampleModel keyOutput highs)
+      ForsPotential.payAdv tg prepared.2 (sampleModel keyOutput highs remaining)
         (fun z _ x => wLin tg.digest (IsFleafIn (truncateHash keyOutput)) ρ (.inl x) (z + 1))
         (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining)
         (fun forgery => Concrete.verify
@@ -284,11 +288,11 @@ theorem smallRoute_potentialL
           forgery.message forgery.signature) M total budget (DebtState.start prepared.2 known) ≤
       ENNReal.ofReal ((∑ j ∈ Finset.range total, ρ j) / 2 ^ digestBits) := by
   set K := ctxA keyOutput fixed highs remaining prepared known (ρ 0) with hK
-  have hMp : (sampleModel keyOutput highs).parse = HiddenGraph.parse K.p (candidateActive) :=
-    sampleModel_parse keyOutput highs
-  have hMi := sampleModel_incoming keyOutput highs
-  have hMo := sampleModel_outgoing keyOutput highs
-  have h := K.adv_potL (sampleModel keyOutput highs) hMp hMi hMo tg hdigest prepared.2 hρ hN
+  have hMp : (sampleModel keyOutput highs remaining).parse = HiddenGraph.parse K.p (candidateActive) :=
+    sampleModel_parse keyOutput highs (remaining := remaining)
+  have hMi := sampleModel_incoming keyOutput highs (remaining := remaining)
+  have hMo := sampleModel_outgoing keyOutput highs (remaining := remaining)
+  have h := K.adv_potL (sampleModel keyOutput highs remaining) hMp hMi hMo tg hdigest prepared.2 hρ hN
     (ctxA_sec keyOutput fixed highs remaining prepared known (ρ 0))
     (ctxA_msg keyOutput fixed highs remaining prepared known (ρ 0))
     (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining)

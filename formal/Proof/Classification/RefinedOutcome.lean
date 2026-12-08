@@ -52,29 +52,33 @@ theorem stopped_table_leV (hb : 0 < keptHeight topLayer) (adversary : Adversary)
     (hknown : ∀ c v, known c = some v →
       knownOf fixed c = some v ∨ AboveWord prepared.1 c)
     (table : Coordinate → Digest) (hagree : Agrees known table) :
-    Pr{let x ← HiddenOutside.stopped (sampleModel keyOutput highs) table
+    Pr{let x ← HiddenOutside.stopped (sampleModel keyOutput highs remaining) table
         (erase (trace (richProgram (internalize adversary) q (truncateHash keyOutput)
           (sampleData keyOutput fixed highs remaining))))
         known prepared.2}[(HiddenReveal.StopOr RichWin) x] ≤
       Pr{let r ←
-        fixedRun (sampleModel keyOutput highs) table
+        fixedRun (sampleModel keyOutput highs remaining) table
           (erase (trace (richProgram (internalize adversary) q (truncateHash keyOutput)
             (sampleData keyOutput fixed highs remaining))))
           (DebtState.start prepared.2 known)}[CorrectGuess table r.2 ∨
+          PairHit (sampleModel keyOutput highs remaining) table r.2 ∨
           badAV keyOutput fixed highs remaining prepared.1 table (r.1, r.2.cache)] := by
   have htable := (agrees_iff_extending _ table).1 hagree
-  refine le_trans (prEvent_mono_of_support _ _ _ fun r hr hwin => ?_)
-    (stopped_le_fixedRun (sampleModel keyOutput highs) table _ _
-      (DebtState.start prepared.2 known) hagree)
-  rcases r with _ | ⟨⟨⟨res, reveals⟩, entries⟩, cacheF⟩
-  · trivial
-  · obtain ⟨outcome, hres, hw⟩ := hwin
-    simp only at hres
-    subst hres
-    refine ⟨win_implies_badA hb adversary q hq keyOutput fixed highs remaining prepared hprepared known
-      hknownOf hknown table htable outcome reveals entries cacheF hr hw, outcome, rfl, ?_⟩
-    simp only [outcomeWins, Bool.and_eq_true, decide_eq_true_eq] at hw
-    exact hw.1.1
+  refine le_trans (le_trans (prEvent_mono_of_support _ _ _ fun r hr hwin => ?_)
+    (stopped_le_fixedRun (sampleModel keyOutput highs remaining) table _
+      (fun v => badAV keyOutput fixed highs remaining prepared.1 table v)
+      (DebtState.start prepared.2 known) hagree))
+    (prEvent_mono_of_support _ _ _ fun r _ h => ?_)
+  · rcases r with _ | ⟨⟨⟨res, reveals⟩, entries⟩, cacheF⟩
+    · trivial
+    · obtain ⟨outcome, hres, hw⟩ := hwin
+      simp only at hres
+      subst hres
+      refine ⟨win_implies_badA hb adversary q hq keyOutput fixed highs remaining prepared hprepared known
+        hknownOf hknown table htable outcome reveals entries cacheF hr hw, outcome, rfl, ?_⟩
+      simp only [outcomeWins, Bool.and_eq_true, decide_eq_true_eq] at hw
+      exact hw.1.1
+  · exact h
 
 set_option maxRecDepth 100000 in
 theorem stopped_le_interpV (hb : 0 < keptHeight topLayer) (adversary : Adversary) (q : ℕ) (hq : q < 2 ^ 256)
@@ -87,24 +91,26 @@ theorem stopped_le_interpV (hb : 0 < keptHeight topLayer) (adversary : Adversary
     (hknownOf : ∀ c v, knownOf fixed c = some v → known c = some v)
     (hknown : ∀ c v, known c = some v →
       knownOf fixed c = some v ∨ AboveWord prepared.1 c) :
-    Pr{let x ← HiddenOutside.stoppedExperiment (sampleModel keyOutput highs)
+    Pr{let x ← HiddenOutside.stoppedExperiment (sampleModel keyOutput highs remaining)
         (erase (trace (richProgram (internalize adversary) q (truncateHash keyOutput)
           (sampleData keyOutput fixed highs remaining))))
         known prepared.2}[(HiddenReveal.StopOr RichWin) x] ≤
       Pr{let x ←
-        interp tg prepared.2 (sampleModel keyOutput highs)
+        interp tg prepared.2 (sampleModel keyOutput highs remaining)
           (costGameX (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining)
             (internalize adversary)) q (DebtState.start prepared.2 known) >>=
           fun result => (fun table => (table, result)) <$> completion result.2.known}[CorrectGuess x.1 x.2.2 ∨
+          PairHit (sampleModel keyOutput highs remaining) x.1 x.2.2 ∨
           badAV keyOutput fixed highs remaining prepared.1 x.1
             (((x.2.1.1, x.2.1.2.1), x.2.1.2.2.1), x.2.2.cache)] := by
   unfold HiddenOutside.stoppedExperiment
   rw [OracleComp.prEvent_bind_eq_tsum]
   calc _ ≤ ∑' table, Pr{let x ← completion known}[x = table] *
-        Pr{let r ← (fixedRun (sampleModel keyOutput highs) table
+        Pr{let r ← (fixedRun (sampleModel keyOutput highs remaining) table
             (erase (trace (richProgram (internalize adversary) q (truncateHash keyOutput)
               (sampleData keyOutput fixed highs remaining))))
             (DebtState.start prepared.2 known))}[CorrectGuess table r.2 ∨
+            PairHit (sampleModel keyOutput highs remaining) table r.2 ∨
             badAV keyOutput fixed highs remaining prepared.1 table (r.1, r.2.cache)] := by
         refine tsum_le_tsum fun table => ?_
         by_cases htab : table ∈ support (completion known)
@@ -117,20 +123,22 @@ theorem stopped_le_interpV (hb : 0 < keptHeight topLayer) (adversary : Adversary
             hprepared known hknownOf hknown table hag
           exact mul_le_mul_right this _
         · rw [(prEvent_eq_zero_of_not_mem_support _) htab, zero_mul, zero_mul]
-    _ = Pr{let x ← (withTable (fun table => fixedRun (sampleModel keyOutput highs) table
+    _ = Pr{let x ← (withTable (fun table => fixedRun (sampleModel keyOutput highs remaining) table
             (erase (trace (richProgram (internalize adversary) q (truncateHash keyOutput)
               (sampleData keyOutput fixed highs remaining))))
             (DebtState.start prepared.2 known)) known)}[CorrectGuess x.1 x.2.2 ∨
+            PairHit (sampleModel keyOutput highs remaining) x.1 x.2.2 ∨
             badAV keyOutput fixed highs remaining prepared.1 x.1 (x.2.1, x.2.2.cache)] := by
         unfold withTable
         rw [OracleComp.prEvent_bind_eq_tsum]
         refine tsum_congr fun table => ?_
         rw [prEvent_map]
-    _ = Pr{let x ← (lazyRun (sampleModel keyOutput highs)
+    _ = Pr{let x ← (lazyRun (sampleModel keyOutput highs remaining)
             (erase (trace (richProgram (internalize adversary) q (truncateHash keyOutput)
               (sampleData keyOutput fixed highs remaining))))
             (DebtState.start prepared.2 known) >>= fun result =>
               (fun table => (table, result)) <$> completion result.2.known)}[CorrectGuess x.1 x.2.2 ∨
+            PairHit (sampleModel keyOutput highs remaining) x.1 x.2.2 ∨
             badAV keyOutput fixed highs remaining prepared.1 x.1 (x.2.1, x.2.2.cache)] :=
         (withTable_fixedRun _ _ _).prEvent_eq _
     _ = _ := by
@@ -138,13 +146,13 @@ theorem stopped_le_interpV (hb : 0 < keptHeight topLayer) (adversary : Adversary
         rw [lazyRun_wrapped tg prepared.2]
         have hcomp : ((fun out : Run HashInput Coordinate HiddenBridge.Outcome × State =>
               (((out.1.1, out.1.2.1), out.1.2.2.1), out.2)) <$>
-            interp tg prepared.2 (sampleModel keyOutput highs)
+            interp tg prepared.2 (sampleModel keyOutput highs remaining)
               (costGameX (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining)
                 (internalize adversary)) q (DebtState.start prepared.2 known)) >>=
               (fun result => (fun table => (table, result)) <$> completion result.2.known) =
             (fun x : (Coordinate → Digest) × (Run HashInput Coordinate HiddenBridge.Outcome × State) =>
               (x.1, (((x.2.1.1, x.2.1.2.1), x.2.1.2.2.1), x.2.2))) <$>
-            (interp tg prepared.2 (sampleModel keyOutput highs)
+            (interp tg prepared.2 (sampleModel keyOutput highs remaining)
               (costGameX (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining)
                 (internalize adversary)) q (DebtState.start prepared.2 known) >>=
               fun result => (fun table => (table, result)) <$> completion result.2.known) := by
@@ -163,15 +171,16 @@ theorem stopped_le_interp_exposeV (hb : 0 < keptHeight topLayer) (adversary : Ad
     (tg : Targeting HashInput HashOutput Coordinate) (known : Knowledge Coordinate)
     (hk : known ∈ support (exposeR (aboveList prepared.1)
       (knownOf fixed))) :
-    Pr{let x ← HiddenOutside.stoppedExperiment (sampleModel keyOutput highs)
+    Pr{let x ← HiddenOutside.stoppedExperiment (sampleModel keyOutput highs remaining)
         (erase (trace (richProgram (internalize adversary) q (truncateHash keyOutput)
           (sampleData keyOutput fixed highs remaining))))
         known prepared.2}[(HiddenReveal.StopOr RichWin) x] ≤
       Pr{let x ←
-        interp tg prepared.2 (sampleModel keyOutput highs)
+        interp tg prepared.2 (sampleModel keyOutput highs remaining)
           (costGameX (truncateHash keyOutput) (sampleData keyOutput fixed highs remaining)
             (internalize adversary)) q (DebtState.start prepared.2 known) >>=
           fun result => (fun table => (table, result)) <$> completion result.2.known}[CorrectGuess x.1 x.2.2 ∨
+          PairHit (sampleModel keyOutput highs remaining) x.1 x.2.2 ∨
           badAV keyOutput fixed highs remaining prepared.1 x.1
             (((x.2.1.1, x.2.1.2.1), x.2.1.2.2.1), x.2.2.cache)] :=
   stopped_le_interpV hb adversary q hq keyOutput fixed highs remaining prepared hprepared tg known

@@ -76,9 +76,12 @@ theorem inv_step (input : (SourceCostSpec HashInput HashOutput Coordinate).Domai
     cases hp : M.parse bytes with
     | none =>
         rw [lazyStep_unparsed M bytes s hp] at hr
-        refine K.inv_read hinv bytes (fun q hq _ => ?_) r hr
-        rw [← hMp, hp] at hq
-        cases hq
+        rcases unparsedStep_support M bytes _ s r hr with hr | hr
+        · refine K.inv_read hinv bytes (fun q hq _ => ?_) r hr
+          rw [← hMp, hp] at hq
+          cases hq
+        · rw [hr]
+          exact hinv
     | some q =>
         have hq : HiddenGraph.parse K.p (candidateActive) bytes = some q := by rw [← hMp, hp]
         have huniq : ∀ q', HiddenGraph.parse K.p (candidateActive) bytes = some q' → q' = q :=
@@ -127,22 +130,32 @@ theorem stepBytes (tg' : Targeting HashInput HashOutput Coordinate) (hdig : tg'.
   cases hp : M.parse bytes with
   | none =>
       rw [lazyStep_unparsed M bytes s hp]
-      cases hc : s.cache bytes with
-      | some u =>
-          rw [readOutside_cached bytes s u hc, OracleComp.tsum_prEvent_pure_mul]
-          show K.pot y' s + _ ≤ _
-          refine add_le_add le_rfl ?_
-          rw [mul_assoc]
-          refine mul_le_mul_of_nonneg_left ?_ bot_le
-          split_ifs
-          · rw [mul_one]; exact hrate
-          · rw [mul_zero]; exact bot_le
-      | none =>
-          by_cases hd : ForsSigner.IsMsgInput bytes
-          · rw [ite_eq_left hd, mul_one]
-            exact K.fresh_digest hN hmsg hinv hc hd
-          · rw [ite_eq_right hd, mul_zero, add_zero]
-            exact K.fresh_zero hN hxr hY hsec hinv hc
+      rcases unparsedStep_cases M bytes s.known s with hstep | ⟨answer, hstep⟩
+      · rw [hstep]
+        cases hc : s.cache bytes with
+        | some u =>
+            rw [readOutside_cached bytes s u hc, OracleComp.tsum_prEvent_pure_mul]
+            show K.pot y' s + _ ≤ _
+            refine add_le_add le_rfl ?_
+            rw [mul_assoc]
+            refine mul_le_mul_of_nonneg_left ?_ bot_le
+            split_ifs
+            · rw [mul_one]; exact hrate
+            · rw [mul_zero]; exact bot_le
+        | none =>
+            by_cases hd : ForsSigner.IsMsgInput bytes
+            · rw [ite_eq_left hd, mul_one]
+              exact K.fresh_digest hN hmsg hinv hc hd
+            · rw [ite_eq_right hd, mul_zero, add_zero]
+              exact K.fresh_zero hN hxr hY hsec hinv hc
+      · rw [hstep, OracleComp.tsum_prEvent_pure_mul]
+        show K.pot y' s + _ ≤ _
+        refine add_le_add le_rfl ?_
+        rw [mul_assoc]
+        refine mul_le_mul_of_nonneg_left ?_ bot_le
+        split_ifs
+        · rw [mul_one]; exact hrate
+        · rw [mul_zero]; exact bot_le
   | some q =>
       have hq : HiddenGraph.parse K.p (candidateActive) bytes = some q := by rw [← hMp, hp]
       have hd : ¬ForsSigner.IsMsgInput bytes := fun hd => by

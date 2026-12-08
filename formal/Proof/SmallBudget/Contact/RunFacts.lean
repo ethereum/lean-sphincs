@@ -38,7 +38,10 @@ theorem ordinaryStep_shape (bytes : HashInput) (s : State) (r : HashOutput × St
   | none =>
       simp only [ordinaryStep, hp] at hr
       left
-      exact ⟨fun a v h => (by cases h), readOutside_support bytes s r hr⟩
+      refine ⟨fun a v h => (by cases h), ?_⟩
+      rcases unparsedStep_support model bytes _ s r hr with hr | hr
+      · exact readOutside_support bytes s r hr
+      · exact Or.inl hr
   | some query =>
       obtain ⟨a, v⟩ := query
       cases hk : s.known (model.incoming a) with

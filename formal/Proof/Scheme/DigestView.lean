@@ -323,6 +323,25 @@ theorem evalDist_truncateMessageDigest_uniform :
     simpa only [prEvent_map] using SampleableType.prEvent_uniformSample_fst
       (β := Fin (2 ^ (hashOutputBits * digestCalls - messageDigestBits))) p
 
+/-! ### The pair of a FORS leaf -/
+
+/-- The other leaf of a leaf's pair: the two leaves below one node of height 1. -/
+def sib (leaf : FLeaf) : FLeaf :=
+  ⟨Nat.xor leaf.val 1,
+    Nat.xor_lt_two_pow leaf.isLt (Nat.one_lt_two_pow (by have := Params.forsHeight_ge; omega))⟩
+
+theorem sib_sib (leaf : FLeaf) : sib (sib leaf) = leaf := by
+  apply Fin.ext
+  change (leaf.val ^^^ 1) ^^^ 1 = leaf.val
+  rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
+
+theorem sib_ne (leaf : FLeaf) : sib leaf ≠ leaf := by
+  intro h
+  have hv : leaf.val ^^^ 1 = leaf.val := congrArg Fin.val h
+  have h1 : leaf.val ^^^ (leaf.val ^^^ 1) = leaf.val ^^^ leaf.val := by rw [hv]
+  rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor] at h1
+  exact absurd h1 (by decide)
+
 /-! ### Coverage -/
 
 /-- The revealed secrets of every FORS tree, by leaf. -/

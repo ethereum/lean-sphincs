@@ -97,7 +97,10 @@ theorem extends_costStep (input : (SourceCostSpec D R ι).Domain) (state : DebtS
   · rw [costStep_ordinary] at hr
     unfold ordinaryStep at hr
     split at hr
-    · exact extends_readOutside bytes state r hr
+    · rcases unparsedStep_support model bytes _ state r hr with hr | hr
+      · exact extends_readOutside bytes state r hr
+      · rw [hr]
+        exact Extends.refl state
     · split at hr
       · exact (extends_record state _).trans (extends_readOutside bytes _ r hr)
       · split at hr
@@ -148,6 +151,135 @@ theorem realized_of_extends {before after : DebtState D R ι} (h : Extends befor
   rcases hr with ⟨input, output, value, hc, hi, hk, ht⟩ | ⟨coordinate, value, hk, hv⟩
   · exact Or.inl ⟨input, output, value, h.1 input output hc, hi, hk, ht⟩
   · exact Or.inr ⟨coordinate, value, h.2.1 coordinate value hk, debts_mono tg initial h coordinate hv⟩
+
+/-! ### Exposed pair rows -/
+
+/-- Every pair row has both coordinates exposed, and no cached input holds the exposed values of its row. -/
+def PairsSettled (state : DebtState D R ι) : Prop :=
+  ∀ bytes p, model.pair bytes = some p →
+    (state.known p.left ≠ none ∧ state.known p.right ≠ none) ∧
+      (state.cache bytes ≠ none → ¬HiddenRows.PairKnown state.known p)
+
+omit [Fintype ι] in
+/-- One step keeps the pair rows settled, for a model whose pair inputs are no row inputs. -/
+theorem costStep_pairsSettled (hrow : ∀ bytes, model.pair bytes ≠ none → model.parse bytes = none)
+    (input : (SourceCostSpec D R ι).Domain) (state : DebtState D R ι) (h : PairsSettled model state) :
+    ∀ r ∈ support (costStep model input state), PairsSettled model r.2 := by
+  intro r hr bytes p hpair
+  have hext := extends_costStep model input state r hr
+  obtain ⟨⟨hl, hrt⟩, hfree⟩ := h bytes p hpair
+  obtain ⟨vl, hvl⟩ := Option.ne_none_iff_exists'.1 hl
+  obtain ⟨vr, hvr⟩ := Option.ne_none_iff_exists'.1 hrt
+  have hback : HiddenRows.PairKnown r.2.known p → HiddenRows.PairKnown state.known p := by
+    intro hk
+    have h1 := hext.2.1 _ _ hvl
+    have h2 := hext.2.1 _ _ hvr
+    rw [hk.1] at h1
+    rw [hk.2] at h2
+    exact ⟨by rw [hvl, Option.some.inj h1], by rw [hvr, Option.some.inj h2]⟩
+  refine ⟨⟨by rw [hext.2.1 _ _ hvl]; exact Option.some_ne_none _,
+    by rw [hext.2.1 _ _ hvr]; exact Option.some_ne_none _⟩, fun hcache hk => ?_⟩
+  by_cases hold : state.cache bytes = none
+  swap
+  · exact hfree hold (hback hk)
+  -- the input is cached by this step: an outside read at an input that is no exposed pair input
+  have hread : ∀ (other : D) (base : DebtState D R ι) (r' : R × DebtState D R ι), base.cache = state.cache →
+      r' ∈ support (readOutside other base) → r'.2.cache bytes ≠ none → other = bytes := by
+    intro other base r' hbase hres hcache'
+    by_contra hne
+    rcases readOutside_support other base r' hres with hsame | ⟨_, hstore⟩
+    · rw [hsame, hbase] at hcache'
+      exact hcache' hold
+    · rw [hstore, store_cache_ne base other bytes (fun heq => hne heq.symm) r'.1, hbase] at hcache'
+      exact hcache' hold
+  rcases input with (draw | (other | coordinate)) | amount
+  · change r ∈ support ((fun v => (v, state)) <$> (liftM (unifSpec.query draw) : ProbComp _)) at hr
+    rw [support_map] at hr
+    obtain ⟨v, _, rfl⟩ := hr
+    exact hcache hold
+  · rw [costStep_ordinary] at hr
+    unfold ordinaryStep at hr
+    split at hr
+    · rename_i hp
+      rcases unparsedStep_cases model other state.known state with hstep | ⟨answer, hstep⟩
+      · have hstep' := hstep
+        rw [hstep] at hr
+        have hob := hread other state r rfl hr hcache
+        subst hob
+        -- the read is an outside read, so the exposed values are not those of the row
+        have hka : knownAnswer model state.known other = none := by
+          cases hka : knownAnswer model state.known other with
+          | none => rfl
+          | some answer =>
+              exfalso
+              rw [unparsedStep_of_some model other _ state answer hka] at hstep'
+              have hmem : r ∈ support (pure (answer, state) : ProbComp (R × DebtState D R ι)) := by
+                rw [hstep']; exact hr
+              rw [support_pure, Set.mem_singleton_iff] at hmem
+              rw [hmem] at hcache
+              exact hcache hold
+        refine hback hk |> fun hks => ?_
+        simp only [knownAnswer, hpair, Option.bind_some, ite_eq_left hks] at hka
+        cases hka
+      · rw [hstep, support_pure, Set.mem_singleton_iff] at hr
+        rw [hr] at hcache
+        exact hcache hold
+    · rename_i query hp
+      have hnone : model.parse bytes = none := hrow bytes (by rw [hpair]; exact Option.some_ne_none _)
+      split at hr
+      · have hob := hread other (state.record _) r rfl hr hcache
+        subst hob
+        rw [hnone] at hp
+        cases hp
+      · split at hr
+        · rw [support_map] at hr
+          obtain ⟨r', hr', rfl⟩ := hr
+          rw [sampleCoordinate_expose _ state r' hr'] at hcache
+          exact hcache hold
+        · have hob := hread other state r rfl hr hcache
+          subst hob
+          rw [hnone] at hp
+          cases hp
+  · change r ∈ support (sampleCoordinate coordinate state) at hr
+    rw [sampleCoordinate_expose _ state r hr] at hcache
+    exact hcache hold
+  · change r ∈ support (pure ((), state) : ProbComp _) at hr
+    rw [support_pure, Set.mem_singleton_iff] at hr
+    rw [hr] at hcache
+    exact hcache hold
+
+omit [Fintype ι] in
+theorem interp_pairsSettled (hrow : ∀ bytes, model.pair bytes ≠ none → model.parse bytes = none) {α : Type}
+    (computation : OracleComp (SourceCostSpec D R ι) α) :
+    ∀ budget (state : DebtState D R ι), PairsSettled model state →
+      ∀ out ∈ support (interp tg initial model computation budget state), PairsSettled model out.2 := by
+  induction computation using OracleComp.inductionOn with
+  | pure value =>
+      intro budget state h out hout
+      rw [interp_pure, support_pure, Set.mem_singleton_iff] at hout
+      subst hout
+      exact h
+  | query_bind input next ih =>
+      intro budget state h out hout
+      rw [interp_query_bind] at hout
+      split_ifs at hout with hcost
+      · rw [support_bind] at hout
+        simp only [Set.mem_iUnion, support_map, Set.mem_image] at hout
+        obtain ⟨result, hresult, inner, hinner, rfl⟩ := hout
+        exact ih result.1 _ result.2 (costStep_pairsSettled model hrow input state h result hresult) inner hinner
+      · rw [support_pure, Set.mem_singleton_iff] at hout
+        subst hout
+        exact h
+
+omit [Fintype ι] [SampleableType R] in
+/-- With settled pair rows, no completion of the exposed coordinates makes a cached input canonical. -/
+theorem not_pairHit_of_settled (state : DebtState D R ι) (h : PairsSettled model state) (table : ι → Digest)
+    (hagree : Agrees state.known table) : ¬PairHit model table state := by
+  rintro ⟨bytes, p, hpair, hcache, hcanon⟩
+  obtain ⟨⟨hl, hrt⟩, hfree⟩ := h bytes p hpair
+  obtain ⟨vl, hvl⟩ := Option.ne_none_iff_exists'.1 hl
+  obtain ⟨vr, hvr⟩ := Option.ne_none_iff_exists'.1 hrt
+  exact hfree hcache ⟨by rw [hvl, ← hagree _ _ hvl, hcanon.1], by rw [hvr, ← hagree _ _ hvr, hcanon.2]⟩
 
 /-! ### Reveals follow the reveal queries -/
 
@@ -331,7 +463,10 @@ theorem costStep_card_le (T : Finset D) (input : (SourceCostSpec D R ι).Domain)
     unfold ordinaryStep at hr
     change _ ≤ _ + 1
     split at hr
-    · exact hread bytes state rfl r hr
+    · rcases unparsedStep_support model bytes _ state r hr with hr | hr
+      · exact hread bytes state rfl r hr
+      · rw [hr]
+        exact Nat.le_succ _
     · split at hr
       · exact hread bytes (state.record _) rfl r hr
       · split at hr

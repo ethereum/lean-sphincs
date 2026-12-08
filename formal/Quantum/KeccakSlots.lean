@@ -632,8 +632,7 @@ theorem type_hashDomainFields_ne (domain : HashDomain) :
 /-- The type byte of a derivation address other than the key derivation is not `9`. -/
 theorem type_keygenDomainFields_ne (domain : KeygenDomain) (hdomain : domain ≠ .keys) :
     (keygenDomainFields domain).type.toNat ≠ 9 := by
-  cases domain <;> simp_all [keygenDomainFields, toNat_type_treeFields, toNat_type_instanceFields,
-    toNat_type_globalFields]
+  cases domain <;> simp_all [keygenDomainFields, toNat_type_treeFields, toNat_type_instanceFields]
 
 theorem keygenDomainOfFields_eq_none {fields : TweakFields} (h5 : fields.type.toNat ≠ 5)
     (h6 : fields.type.toNat ≠ 6) (h8 : fields.type.toNat ≠ 8) (h9 : fields.type.toNat ≠ 9) :
@@ -685,7 +684,7 @@ theorem keygenDomainOfFields_keygenDomainFields (domain : KeygenDomain) :
     simp only [keygenDomainFields, keygenDomainOfFields, instanceFields, treeFields,
       indexOfWords_instanceFields, toNat_ofNat_of_lt (forsTreeIndex_lt κ 0 _
         (by rw [Nat.sub_zero]; exact hpos))]
-    simp [forsTreeIndex, hdiv]
+    simp [forsTreeIndex]
   | surrogates =>
     simp [keygenDomainFields, keygenDomainOfFields, treeFields]
   | keys =>

@@ -1,7 +1,7 @@
 module
 
 public import Quantum.KeccakSlots
-public import Proof.Generic.OverPermutation
+public import Proof.Rpm.TwoHashes
 
 @[expose] public section
 
@@ -20,14 +20,16 @@ seed stage (`Quantum/PublicEvaluation.lean`), which answers the seed derivations
 is a second instance of the same definitions.
 
 * `SeededHashes`: an implementation `hashes` of the two oracles of the classical model
-  (`HashesSpec`) in `Id` and a seed `seed`; `keccakValue L input`, `shakeValue L input`, the two
-  answers; `run L computation`: a computation over the two hashes evaluated against them.
-  `run_oracleHash`, `run_tweakableHash`, `run_deriveKey`, `run_deriveSecrets`,
+  (`SchemeHashSpec`: Keccak-256 of an input, and SHAKE256 of an input read to the bytes of a
+  `ShakeRead`) in `Id` and a seed `seed`; `keccakValue L input`, `shakeValue L input read`, the
+  two answers; `run L computation`: a computation over the two hashes evaluated against them.
+  `run_oracleHash`, `run_tweakableHash`, `run_deriveSecrets`, `run_deriveKeys`,
   `run_sequenceFin`, `run_sequenceDep` evaluate the scheme's primitives.
 * `viewHashes view`: the two hashes as sponges over a view: Keccak-256 of `input` is the sponge
   over `view` of the padded blocks of `input`, its first 256 rate bits; SHAKE256 of `input` read
-  to `shakeOutputBits = 1008` bits is the first 1008 rate bits of the sponge with the SHAKE
-  padding.
+  to `read.bytes` bytes is the squeeze of the sponge with the SHAKE padding, block by block
+  (`squeezeReading`, `Quantum/KeccakSponge.lean`: block `i` of the output is the rate after `i`
+  further permutations, a further permutation being a round on the zero block).
 * `HonestTable`: a seeded answering with a sponge view `view` whose hashes are `viewHashes
   view` (`hashes_eq`); `ofView view seed` builds it, `keccakValue_eq`, `shakeValue_eq` unfold
   its hashes. The view is the permutation of the sponge state the classical algorithms see
@@ -35,22 +37,26 @@ is a second instance of the same definitions.
   later slices put the decomposed permutation `spongePerm keys inner` of
   `Quantum/Decomposition.lean` in its place.
 * `simulateQ_twoHashOverPermutation`: **the link to the game.** The classical scheme over the
-  permutation (`Common.SufCma.twoHashOverPermutation`, the two hashes as sponges over `π`
-  through the model's `queryPermutation`), simulated by any implementation that answers forward
-  queries with `π`, returns `run L computation` when `L.view = spongeView π`. The proof is one
-  induction over the computation, with the per-hash lemmas of `Quantum/KeccakSponge.lean`
-  (`simulateQ_keccak256OverPermutation`, `simulateQ_shake256OverPermutation`) at the queries. So
-  `simulateQ_rpmScheme_generateKeys`, `simulateQ_rpmScheme_sign`, `simulateQ_rpmScheme_verify`:
-  the key generation, signer and verifier of the statement's scheme `Rpm.rpmScheme`, run against
-  the fixed permutation, are the honest table's evaluations of the seeded algorithms.
-* `cell L first input`: the sponge tail of a hash call, the cells of the rate key that the call
-  reads (§3.2); `slotOf_cell_*`: the slot parser of `Quantum/KeccakSlots.lean` reads the honest
-  calls off their cells, at the table's public key (stated in `Quantum/HonestValues.lean`, where
-  the public key is defined).
+  permutation (`Transfer.twoHashOverPermutation`, the two hashes as sponges over `π` through the
+  model's `queryPermutation`, `Proof/Transfer/TwoHashes.lean`), simulated by any implementation
+  that answers forward queries with `π`, returns `run L computation` when `L.view = spongeView
+  π`. The proof is one induction over the computation, with the per-hash lemmas of
+  `Quantum/KeccakSponge.lean` (`simulateQ_keccak256OverPermutation`,
+  `simulateQ_shake256OverPermutation`) at the queries. So `simulateQ_rpmScheme_generateKeys`,
+  `simulateQ_rpmScheme_sign`, `simulateQ_rpmScheme_verify`: the key generation, signer and
+  verifier of the statement's scheme `Rpm.rpmScheme`, run against the fixed permutation, are the
+  honest table's evaluations of the seeded algorithms (through `Rpm.rpmScheme_generateKeys`,
+  `Rpm.rpmScheme_sign`, `Rpm.rpmScheme_verify` of `Proof/Rpm/TwoHashes.lean`, which write the
+  statement's scheme as the two-hash scheme `Rpm.scheme` over the permutation).
+* `cell L first input`: the sponge tail of a hash call, the cells of the rate key that the call's
+  absorption reads (§3.2); `slotOf_cell_*`: the slot parser of `Quantum/KeccakSlots.lean` reads
+  the honest calls off their cells, at the table's public key (stated in
+  `Quantum/HonestValues.lean`, where the public key is defined). The further cells of a SHAKE256
+  call read to more than one block, the squeeze cells, are the subject of slice S3.
 
-The scheme's seeded algorithms (`Seeded.keygenFromSeed`, `Seeded.sign`, `Scheme/Definitions.lean`)
-are written over any monad with the two hash oracles, so no second copy of the algorithms is
-needed: the table evaluates the statement's own definitions.
+The scheme's seeded algorithms (`Seeded.keygenFromSeed`, `Seeded.sign`,
+`Proof/Generic/Definitions.lean`) are written over any monad with the two hash oracles, so no
+second copy of the algorithms is needed: the table evaluates the statement's own definitions.
 
 **Status.** This file states no security bound. It is the deterministic bookkeeping of the honest
 party that the hiding hybrid (slice S3) and the event classification (slice S4) are stated over.
@@ -59,26 +65,23 @@ party that the hiding hybrid (slice S3) and the event classification (slice S4) 
 open OracleComp OracleSpec leanSphincs.Model
 open leanSphincs.Keccak (padFirst shakePadFirst)
 open leanSphincs.Model (KeccakState)
+open leanSphincs.Transfer (twoHashOverPermutation keccak256OverPermutation
+  shake256OverPermutation)
 
 namespace leanSphincs.Quantum
 
 variable [Params]
 
-/-- The SHAKE256 output, `secretsPerHash · digestBits = ⌊1088 / digestBits⌋ · digestBits` bits,
-fits in one rate (`1088` bits). -/
-theorem shakeOutputBits_le_rateBits : shakeOutputBits ≤ rateBits := by
-  unfold shakeOutputBits secretsPerHash shakeRateBits
-  exact Nat.div_mul_le_self 1088 digestBits
-
 /-- **A seeded answering of the two hashes**: an implementation of the classical model's two
-oracles in `Id` (`HashesSpec = HashSpec + ShakeSpec`: a Keccak-256 query `.inl input` and a
-SHAKE256 query `.inr input`) and a master seed. The honest values (`Quantum/HonestValues.lean`)
-are functions of it. The honest table below is one instance, with the two hashes as sponges over
-a permutation; the public evaluation of the seed stage (`Quantum/PublicEvaluation.lean`), with the
-seed derivations answered by fresh slots, is another. -/
+oracles in `Id` (`SchemeHashSpec = HashSpec + ShakeCallSpec`: a Keccak-256 query `.inl input`
+and a SHAKE256 query `.inr (input, read)`, read to `read.bytes` bytes) and a master seed. The
+honest values (`Quantum/HonestValues.lean`) are functions of it. The honest table below is one
+instance, with the two hashes as sponges over a permutation; the public evaluation of the seed
+stage (`Quantum/PublicEvaluation.lean`), with the seed derivations answered by fresh slots, is
+another. -/
 structure SeededHashes where
   /-- The answers of the two hashes. -/
-  hashes : QueryImpl HashesSpec Id
+  hashes : QueryImpl SchemeHashSpec Id
   /-- The master seed `S`. -/
   seed : MasterSeed
 
@@ -91,37 +94,39 @@ variable (L : SeededHashes)
 /-- **Keccak-256**: the answer to a `.inl` query. -/
 def keccakValue (input : HashInput) : HashOutput := (L.hashes (.inl input)).run
 
-/-- **SHAKE256, read to `shakeOutputBits` bits**: the answer to a `.inr` query. -/
-def shakeValue (input : HashInput) : ShakeOutput := (L.hashes (.inr input)).run
+/-- **SHAKE256, read to the bytes of `read`**: the answer to a `.inr` query. The bytes after
+`read.bytes` of the `ShakeOutput` are not read by the scheme. -/
+def shakeValue (input : HashInput) (read : ShakeRead) : ShakeOutput :=
+  (L.hashes (.inr (input, read))).run
 
 /-- **The evaluation of a computation over the two hashes** against the answers: every query is
 answered by `hashes`. -/
-def run {α : Type} (computation : OracleComp HashesSpec α) : α :=
+def run {α : Type} (computation : OracleComp SchemeHashSpec α) : α :=
   (simulateQ L.hashes computation).run
 
 theorem run_pure {α : Type} (value : α) : L.run (pure value) = value :=
   rfl
 
-theorem run_bind {α β : Type} (computation : OracleComp HashesSpec α)
-    (continuation : α → OracleComp HashesSpec β) :
+theorem run_bind {α β : Type} (computation : OracleComp SchemeHashSpec α)
+    (continuation : α → OracleComp SchemeHashSpec β) :
     L.run (computation >>= continuation) = L.run (continuation (L.run computation)) := by
   simp only [run, simulateQ_bind]
   rfl
 
-theorem run_map {α β : Type} (function : α → β) (computation : OracleComp HashesSpec α) :
+theorem run_map {α β : Type} (function : α → β) (computation : OracleComp SchemeHashSpec α) :
     L.run (function <$> computation) = function (L.run computation) := by
   rw [map_eq_bind_pure_comp, run_bind]
   rfl
 
 theorem run_ite {α : Type} (condition : Prop) [Decidable condition]
-    (computation computation' : OracleComp HashesSpec α) :
+    (computation computation' : OracleComp SchemeHashSpec α) :
     L.run (if condition then computation else computation') =
       if condition then L.run computation else L.run computation' := by
   split_ifs <;> rfl
 
 theorem run_dite {α : Type} (condition : Prop) [Decidable condition]
-    (computation : condition → OracleComp HashesSpec α)
-    (computation' : ¬ condition → OracleComp HashesSpec α) :
+    (computation : condition → OracleComp SchemeHashSpec α)
+    (computation' : ¬ condition → OracleComp SchemeHashSpec α) :
     L.run (if h : condition then computation h else computation' h) =
       if h : condition then L.run (computation h) else L.run (computation' h) := by
   split_ifs <;> rfl
@@ -129,40 +134,35 @@ theorem run_dite {α : Type} (condition : Prop) [Decidable condition]
 /-- A Keccak-256 query of the scheme, through its `HasQuery HashSpec` capability on the two
 oracles, is answered by `keccakValue`. -/
 theorem run_oracleHash (input : HashInput) :
-    L.run (Concrete.oracleHash input : OracleComp HashesSpec HashOutput) = L.keccakValue input :=
+    L.run (Concrete.oracleHash input : OracleComp SchemeHashSpec HashOutput) =
+      L.keccakValue input :=
   rfl
 
-/-- A SHAKE256 derivation of the scheme is answered by `shakeValue`. -/
-theorem run_deriveSecrets (parameter : PublicParameter) (domain : KeygenDomain)
-    (seed : MasterSeed) :
-    L.run (deriveSecrets parameter domain seed : OracleComp HashesSpec ShakeOutput) =
-      L.shakeValue (keygenHashInput parameter domain seed) :=
+/-- A SHAKE256 derivation of the scheme, read to the bytes of `read`, is answered by
+`shakeValue`. -/
+theorem run_deriveSecrets (read : ShakeRead) (parameter : PublicParameter)
+    (domain : KeygenDomain) (seed : MasterSeed) :
+    L.run (deriveSecrets read parameter domain seed : OracleComp SchemeHashSpec ShakeOutput) =
+      L.shakeValue (keygenHashInput parameter domain seed) read :=
   rfl
 
-/-- The key derivation: SHAKE256 at `keyTag` and the `.keys` address. -/
+/-- The key derivation: SHAKE256 at `keyTag` and the `.keys` address, read to `n + 32` bytes. -/
 theorem run_deriveKeys (seed : MasterSeed) :
-    L.run (deriveKeys seed : OracleComp HashesSpec ShakeOutput) =
-      L.shakeValue (keygenHashInput keyTag .keys seed) :=
+    L.run (deriveKeys seed : OracleComp SchemeHashSpec ShakeOutput) =
+      L.shakeValue (keygenHashInput keyTag .keys seed) .keys :=
   rfl
 
 /-- A tweakable hash `Th(P, tw, M)`: the first `n` bytes of Keccak-256 of its input. -/
 theorem run_tweakableHash (parameter : PublicParameter) (domain : HashDomain)
     (payload : HashInput) :
-    L.run (Concrete.tweakableHash parameter domain payload : OracleComp HashesSpec Digest) =
+    L.run (Concrete.tweakableHash parameter domain payload : OracleComp SchemeHashSpec Digest) =
       truncateHash (L.keccakValue (tweakableHashInput parameter domain payload)) :=
-  rfl
-
-/-- A Keccak-256 derivation (`deriveKey`, the surrogates): the first `n` bytes of Keccak-256 of
-`P ‖ ADRS ‖ S`. -/
-theorem run_deriveKey (parameter : PublicParameter) (domain : KeygenDomain) (seed : MasterSeed) :
-    L.run (deriveKey parameter domain seed : OracleComp HashesSpec Digest) =
-      truncateHash (L.keccakValue (keygenHashInput parameter domain seed)) :=
   rfl
 
 /-- `sequenceFin` runs its computations in index order; against a deterministic table its result
 is the function of their results. -/
 theorem run_sequenceFin {α : Type} :
-    ∀ {n : ℕ} (computation : Fin n → OracleComp HashesSpec α),
+    ∀ {n : ℕ} (computation : Fin n → OracleComp SchemeHashSpec α),
       L.run (Concrete.sequenceFin computation) = fun i ↦ L.run (computation i)
   | 0, _ => funext fun i ↦ i.elim0
   | n + 1, computation => by
@@ -174,7 +174,8 @@ theorem run_sequenceFin {α : Type} :
 /-- `sequenceDep` runs its computations from index `0` up and stops at the first `none`; against
 a deterministic table it returns the function of their results when none is `none`. -/
 theorem run_sequenceDep :
-    ∀ {n : ℕ} {α : Fin n → Type} (computation : (i : Fin n) → OracleComp HashesSpec (Option (α i))),
+    ∀ {n : ℕ} {α : Fin n → Type}
+      (computation : (i : Fin n) → OracleComp SchemeHashSpec (Option (α i))),
       L.run (Concrete.sequenceDep computation) =
         if h : ∀ i, (L.run (computation i)).isSome then
           some fun i ↦ (L.run (computation i)).get (h i)
@@ -218,7 +219,7 @@ theorem run_sequenceDep :
 
 /-- `sequenceLayers` is `sequenceDep` over the layers. -/
 theorem run_sequenceLayers {α : Layer → Type}
-    (computation : (lay : Layer) → OracleComp HashesSpec (Option (α lay))) :
+    (computation : (lay : Layer) → OracleComp SchemeHashSpec (Option (α lay))) :
     L.run (Concrete.sequenceLayers computation) =
       if h : ∀ lay, (L.run (computation lay)).isSome then
         some fun lay ↦ (L.run (computation lay)).get (h lay)
@@ -231,15 +232,13 @@ end SeededHashes
 
 /-- **The two hashes over a sponge view**: Keccak-256 of `input` is the sponge over `view` of
 the padded blocks of `input`, its first 256 rate bits, read as the classical model reads a digest
-(`keccakReading_keccak256With`); SHAKE256 of `input` is the sponge over `view` of the blocks of
-`input` with the SHAKE padding, its first `shakeOutputBits = 1008` rate bits, read as the
-classical model reads the 126 bytes (`shakeReading_shake256With`). -/
-def viewHashes (view : Equiv.Perm SpongeState) : QueryImpl HashesSpec Id
+(`keccakReading_keccak256With`); SHAKE256 of `input` read to `read.bytes` bytes is the squeeze
+of the sponge over `view` of the blocks of `input` with the SHAKE padding, read as the classical
+model reads the bytes (`squeezeReading`, `shakeReading_shake256With`). -/
+def viewHashes (view : Equiv.Perm SpongeState) : QueryImpl SchemeHashSpec Id
   | .inl input =>
     pure (rateOutput hashOutputBits (by decide) (spongeOutput view (blocks padFirst input)))
-  | .inr input =>
-    pure (rateOutput shakeOutputBits shakeOutputBits_le_rateBits
-      (spongeOutput view (blocks shakePadFirst input)))
+  | .inr (input, read) => pure (squeezeReading view (blocks shakePadFirst input) read.bytes)
 
 /-- **The honest table**: the permutation of the sponge state that the honest algorithms see
 (`view`) and the master seed (`seed`), with the two hashes answered as sponges over the view
@@ -281,61 +280,51 @@ theorem keccakValue_eq (input : HashInput) :
   rw [SeededHashes.keccakValue, L.hashes_eq]
   rfl
 
-/-- **SHAKE256 over the view, read to `shakeOutputBits` bits**: the sponge over `view` of the
-blocks of `input` with the SHAKE padding, its first `shakeOutputBits = 1008` rate bits. -/
-theorem shakeValue_eq (input : HashInput) :
-    L.shakeValue input =
-      rateOutput shakeOutputBits shakeOutputBits_le_rateBits
-        (spongeOutput L.view (blocks shakePadFirst input)) := by
+/-- **SHAKE256 over the view, read to the bytes of `read`**: the squeeze of the sponge over
+`view` of the blocks of `input` with the SHAKE padding. -/
+theorem shakeValue_eq (input : HashInput) (read : ShakeRead) :
+    L.shakeValue input read = squeezeReading L.view (blocks shakePadFirst input) read.bytes := by
   rw [SeededHashes.shakeValue, L.hashes_eq]
   rfl
 
 /-! ## The link to the game -/
 
-/-- The model's reading of 126 bytes, through the scheme's `shakeReading`, of the sponge's first
-1008 rate bits is `rateOutput shakeOutputBits`: the two readings agree bit by bit. -/
-theorem shakeReading_rateOutput (hshake : shakeOutputBits = 8 * 126) (rate : RateBits) :
-    Rpm.shakeReading hshake ((Rpm.bytesEquivBitVec 126).symm (rateOutput 1008 (by decide) rate)) =
-      rateOutput shakeOutputBits shakeOutputBits_le_rateBits rate := by
-  rw [Rpm.shakeReading, Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.cast_apply]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  rw [getLsbD_cast_congrArg hshake.symm, getLsbD_rateOutput _ _ _ _ hj,
-    getLsbD_rateOutput _ _ _ _ (by omega)]
+/-- The two hashes of the statement's scheme over the model's permutation: Keccak-256 read
+through `Rpm.keccakReading`, SHAKE256 read to the bytes of the call's `ShakeRead` through
+`Rpm.shakeReading` (`Rpm.schemeOverPermutation`, `Proof/Rpm/TwoHashes.lean`). -/
+abbrev rpmHashes : QueryImpl SchemeHashSpec (OracleComp RandomPermutationOracles) :=
+  twoHashOverPermutation Rpm.keccakReading ShakeRead.bytes fun _ ↦ Rpm.shakeReading
 
 section Simulation
 
 variable {r : Type → Type} [Monad r] [LawfulMonad r]
   (impl : QueryImpl RandomPermutationOracles r) (π : Equiv.Perm KeccakState)
   (himpl : ∀ s, impl (.inr (.forward s)) = pure (π s)) (hview : L.view = spongeView π)
-  (hshake : shakeOutputBits = 8 * 126)
 
 include himpl hview
 
 /-- A Keccak-256 query of the scheme over the permutation, simulated by `impl`, is
 `keccakValue`. -/
-theorem simulateQ_twoHashOverPermutation_inl (input : HashInput) :
-    simulateQ impl (twoHashOverPermutation Rpm.keccakReading (Rpm.shakeReading hshake)
-      (.inl input)) = pure (L.keccakValue input) := by
+theorem simulateQ_rpmHashes_inl (input : HashInput) :
+    simulateQ impl (rpmHashes (.inl input)) = pure (L.keccakValue input) := by
   show simulateQ impl (Rpm.keccakReading <$> keccak256OverPermutation input) = _
   rw [simulateQ_map, simulateQ_keccak256OverPermutation π impl himpl, map_pure,
     Equiv.apply_symm_apply, keccakValue_eq, hview]
 
 /-- A SHAKE256 query of the scheme over the permutation, simulated by `impl`, is `shakeValue`. -/
-theorem simulateQ_twoHashOverPermutation_inr (input : HashInput) :
-    simulateQ impl (twoHashOverPermutation Rpm.keccakReading (Rpm.shakeReading hshake)
-      (.inr input)) = pure (L.shakeValue input) := by
-  show simulateQ impl (Rpm.shakeReading hshake <$> shake256OverPermutation input) = _
+theorem simulateQ_rpmHashes_inr (input : HashInput) (read : ShakeRead) :
+    simulateQ impl (rpmHashes (.inr (input, read))) = pure (L.shakeValue input read) := by
+  show simulateQ impl ((fun bytes : Vector UInt8 read.bytes ↦ Rpm.shakeReading bytes.toList) <$>
+    shake256OverPermutation input read.bytes) = _
   rw [simulateQ_map, simulateQ_shake256OverPermutation π impl himpl, map_pure,
-    shakeReading_rateOutput, shakeValue_eq, hview]
+    shakeReading_shake256With, shakeValue_eq, hview]
 
 /-- **The scheme over the permutation, run against `π`, is the honest table's evaluation.** A
 computation over the two hashes, each hash answered as a sponge over the model's permutation
-(`twoHashOverPermutation`), simulated by any implementation answering forward queries with `π`,
-returns `run L computation`, for the table whose view is `spongeView π`. -/
-theorem simulateQ_twoHashOverPermutation {α : Type} (computation : OracleComp HashesSpec α) :
-    simulateQ impl (simulateQ (twoHashOverPermutation Rpm.keccakReading (Rpm.shakeReading hshake))
-      computation) = pure (L.run computation) := by
+(`rpmHashes`), simulated by any implementation answering forward queries with `π`, returns
+`run L computation`, for the table whose view is `spongeView π`. -/
+theorem simulateQ_rpmHashes {α : Type} (computation : OracleComp SchemeHashSpec α) :
+    simulateQ impl (simulateQ rpmHashes computation) = pure (L.run computation) := by
   induction computation using OracleComp.inductionOn with
   | pure value => rw [simulateQ_pure, simulateQ_pure, run_pure]
   | query_bind t continuation ih =>
@@ -347,41 +336,45 @@ theorem simulateQ_twoHashOverPermutation {α : Type} (computation : OracleComp H
     rw [hrun]
     cases t with
     | inl input =>
-      rw [simulateQ_twoHashOverPermutation_inl L impl π himpl hview hshake, pure_bind, ih]
+      rw [simulateQ_rpmHashes_inl L impl π himpl hview, pure_bind, ih]
       rfl
-    | inr input =>
-      rw [simulateQ_twoHashOverPermutation_inr L impl π himpl hview hshake, pure_bind, ih]
+    | inr call =>
+      rw [simulateQ_rpmHashes_inr L impl π himpl hview, pure_bind, ih]
       rfl
 
 /-- **Key generation of the statement's scheme** (`Rpm.rpmScheme`), run against `π`, returns the
 honest table's evaluation of `Seeded.keygenFromSeed`. -/
 theorem simulateQ_rpmScheme_generateKeys (seed : MasterSeed) :
-    simulateQ impl ((Rpm.rpmScheme hshake).generateKeys seed) =
-      pure (L.run (Seeded.keygenFromSeed seed : OracleComp HashesSpec _)) :=
-  L.simulateQ_twoHashOverPermutation impl π himpl hview hshake _
+    simulateQ impl (Rpm.rpmScheme.generateKeys seed) =
+      pure (L.run (Seeded.keygenFromSeed seed : OracleComp SchemeHashSpec _)) := by
+  rw [Rpm.rpmScheme_generateKeys]
+  exact L.simulateQ_rpmHashes impl π himpl hview _
 
 /-- **The signer of the statement's scheme**, run against `π`, returns the honest table's
 evaluation of `Seeded.sign`. -/
 theorem simulateQ_rpmScheme_sign (secretKey : Seeded.SecretKey) (message : Message) :
-    simulateQ impl ((Rpm.rpmScheme hshake).sign secretKey message) =
-      pure (L.run (Seeded.sign secretKey message : OracleComp HashesSpec _)) :=
-  L.simulateQ_twoHashOverPermutation impl π himpl hview hshake _
+    simulateQ impl (Rpm.rpmScheme.sign secretKey message) =
+      pure (L.run (Seeded.sign secretKey message : OracleComp SchemeHashSpec _)) := by
+  rw [Rpm.rpmScheme_sign]
+  exact L.simulateQ_rpmHashes impl π himpl hview _
 
 /-- **The verifier of the statement's scheme**, run against `π`, returns the honest table's
 evaluation of `Concrete.verify` over Keccak-256 alone. -/
-theorem simulateQ_rpmScheme_verify (publicKey : PublicKey) (forgery : Forgery) :
-    simulateQ impl ((Rpm.rpmScheme hshake).verify publicKey forgery) =
-      pure (L.run (simulateQ Rpm.keccakOnly (Concrete.verify publicKey forgery.message
-        forgery.signature : OracleComp HashSpec Bool))) :=
-  L.simulateQ_twoHashOverPermutation impl π himpl hview hshake _
+theorem simulateQ_rpmScheme_verify (publicKey : PublicKey) (message : Message)
+    (signature : Signature) :
+    simulateQ impl (Rpm.rpmScheme.verify publicKey message signature) =
+      pure (L.run (simulateQ Rpm.keccakOnly (Concrete.verify publicKey message signature :
+        OracleComp HashSpec Bool))) := by
+  rw [Rpm.rpmScheme_verify]
+  exact L.simulateQ_rpmHashes impl π himpl hview _
 
 end Simulation
 
 /-! ## The cells of a hash call -/
 
-/-- **The cells of a hash call**: the sponge tail of its padded blocks over the view, one cell of
-the rate key per absorbed block (§3.2). The last cell is the one whose output is the hash
-value. -/
+/-- **The cells of a hash call's absorption**: the sponge tail of its padded blocks over the view,
+one cell of the rate key per absorbed block (§3.2). The last cell is the one whose output is the
+hash value, or the first block of a SHAKE256 output. -/
 def cell (first : UInt8) (input : HashInput) : List RateBits :=
   spongeTail L.view (blocks first input)
 

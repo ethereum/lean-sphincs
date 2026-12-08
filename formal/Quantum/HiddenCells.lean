@@ -28,31 +28,33 @@ secrets the cells carry.
   `spongeOutput_spongePerm_singleton`: a one-block call under the decomposed table reads
   `capacityKeyIn` at its block, `capacityKeyOut` at the inner rate and `rateKey` at the hidden
   capacity, and its output is the inner rate plus that `rateKey` value;
-  `keysOutput_decomposedTable`: the key derivation, so the public parameter and `SK.prf`, are
-  read off one `rateKey` value.
+  `keysOutput_decomposedTable`: the key derivation (read to `n + 32 = 50` bytes, within one
+  block), so the public parameter and `SK.prf`, are read off one `rateKey` value.
 * **The bytes a block holds.** `blockSlice start count`: bytes `start` to `start + count - 1` of
   a block as a bit vector; `blockSlice_blockBits`: the slice at the position of a serialized
   value is that value.
-* **The seed-keyed cells.** `seedOf block`: bytes `50` to `81` of a block, where every seed
+* **The seed-keyed cells.** `seedOf block`: bytes `40` to `71` of a block, where every seed
   derivation `P ‖ ADRS ‖ S` (`keyTag ‖ ADRS ‖ S` for the key derivation) puts the seed;
   `seedCells seed`: the cells holding `seed`, exactly one seed per cell
-  (`sum_indicator_seedCells`). `HonestTable.seedCell L domain`: the one cell of a seed
-  derivation (its input is one block of `82` bytes, `honestCell_keygen`), which holds the
-  table's seed (`seedCell_mem_seedCells`); distinct derivations have distinct cells
-  (`seedCell_injective`). These are the cells §3.4 never programs: the key derivation, every
-  SHAKE secret cell and every surrogate.
+  (`sum_indicator_seedCells`). `HonestTable.seedCell L domain`: the one absorbed cell of a seed
+  derivation (its input is one block of `n + 54 = 72` bytes, `honestCell_keygen`), which holds
+  the table's seed (`seedCell_mem_seedCells`); distinct derivations have distinct cells
+  (`seedCell_injective`). These are the cells §3.4 never programs: the key derivation, the chain
+  starts, the FORS secrets and the surrogates. A derivation read to more than one block squeezes
+  further blocks, each a further round of the sponge from a state whose capacity is hidden; those
+  squeeze cells are the subject of `Quantum/SeedStage.lean`.
 * **The `SK.prf`-keyed cells.** `prfOf block`: bytes `0` to `31`, where a randomizer hash
   `SK.prf ‖ P ‖ M'` puts the key; `prfKeyCells prf`, one key per cell
   (`sum_indicator_prfKeyCells`); `HonestTable.randomizerCell L message`, the one cell of a
-  randomizer hash (`99` bytes, `honestCell_randomizer`), holds the table's `SK.prf`
-  (`randomizerCell_mem_prfKeyCells`).
-* **The digest cells.** `randomnessOf block`: bytes `0` to `n - 1`, where a digest call
-  `R ‖ P ‖ root ‖ M'` puts its randomness; `digestCells randomness`;
-  `HonestTable.digestCell L message randomness`, the one cell of a digest call (`103` bytes,
-  `honestCell_digest`), holds its randomness (`digestCell_mem_digestCells`). The digest cells of
-  the walk's attempts are read by the challenger as classical read ports (§3.3), not hidden; the
-  randomness a cell holds is what the read-mass charge of §3.6 and the events of §3.5 are stated
-  with.
+  randomizer hash (`32 + n + 78 = 128` bytes, `honestCell_randomizer`), holds the table's
+  `SK.prf` (`randomizerCell_mem_prfKeyCells`).
+* **The digest cells.** `randomnessOf block`: bytes `0` to `n - 1`, read big-endian, where a
+  digest call `R ‖ P ‖ root ‖ M'` puts its randomness; `digestCells randomness`;
+  `HonestTable.digestCell L message randomness`, the one cell of a digest call (`3 n + 78 = 132`
+  bytes, `honestCell_digest`), holds its randomness (`digestCell_mem_digestCells`). The
+  digest cells of the walk's attempts are read by the challenger as classical read ports (§3.3),
+  not hidden; the randomness a cell holds is what the read-mass charge of §3.6 and the events of
+  §3.5 are stated with.
 * **The view lemmas.** `seedHiddenCells seed`, `prfHiddenCells prf`: the hidden sets with the
   `capacityKeyIn` cells holding a seed, respectively a randomizer key, and no other cells;
   `avg_hiddenMass_seedCells_le`, `avg_hiddenMass_prfKeyCells_le`: for a reparametrization
@@ -200,9 +202,9 @@ theorem blockSlice_blockBits (start count : ℕ) (hcount : 8 * (start + count) �
 
 /-! ## The seed-keyed cells -/
 
-/-- **The seed a block holds**: its bytes `50` to `81`, where every seed derivation
+/-- **The seed a block holds**: its bytes `40` to `71`, where every seed derivation
 `P ‖ ADRS ‖ S` (`keyTag ‖ ADRS ‖ S` for the key derivation) puts the seed. -/
-def seedOf (block : RateBits) : MasterSeed := blockSlice 50 32 (by decide) block
+def seedOf (block : RateBits) : MasterSeed := blockSlice 40 32 (by decide) block
 
 /-- The cells holding the seed `seed`. -/
 def seedCells (seed : MasterSeed) : Set RateBits := {block | seedOf block = seed}
@@ -220,7 +222,7 @@ theorem sum_indicator_seedCells (block : RateBits) :
   simp only [h, sum_ite_eq, mem_univ, ite_true]
 
 theorem length_keygenPrefix (parameter : PublicParameter) (domain : KeygenDomain) :
-    (bytesLE hashBytes parameter ++ fieldBytes (keygenDomainFields domain)).length = 50 := by
+    (bytesLE hashBytes parameter ++ fieldBytes (keygenDomainFields domain)).length = 40 := by
   rw [List.length_append, length_bytesLE_parameter, fieldBytes_length, hashBytes_eq]
 
 /-- The padded block of a seed derivation holds its seed. -/
@@ -229,7 +231,7 @@ theorem seedOf_padBlock_keygenHashInput (first : UInt8) (parameter : PublicParam
     seedOf (blockBits (padBlock first (keygenHashInput parameter domain seed))) = seed := by
   rw [seedOf, padBlock_eq_append _ _ (by rw [length_keygenHashInput, hashBytes_eq]; decide),
     keygenHashInput, List.append_assoc]
-  exact blockSlice_blockBits 50 32 (by decide) _ (length_keygenPrefix parameter domain) seed _
+  exact blockSlice_blockBits 40 32 (by decide) _ (length_keygenPrefix parameter domain) seed _
 
 
 /-! ## One-block calls -/
@@ -288,12 +290,26 @@ theorem keccakValue_of_lt (input : HashInput) (hlength : input.length < rate) :
         (spongeOutput L.view [blockBits (padBlock padFirst input)]) := by
   rw [keccakValue_eq, blocks_of_lt _ _ hlength]
 
-/-- SHAKE256 of a one-block input: the first `1008` bits of the output at its padded block. -/
-theorem shakeValue_of_lt (input : HashInput) (hlength : input.length < rate) :
-    L.shakeValue input =
-      rateOutput shakeOutputBits shakeOutputBits_le_rateBits
-        (spongeOutput L.view [blockBits (padBlock shakePadFirst input)]) := by
+/-- SHAKE256 of a one-block input, read to the bytes of `read`: the squeeze from its padded
+block. -/
+theorem shakeValue_of_lt (input : HashInput) (read : ShakeRead) (hlength : input.length < rate) :
+    L.shakeValue input read =
+      squeezeReading L.view [blockBits (padBlock shakePadFirst input)] read.bytes := by
   rw [shakeValue_eq, blocks_of_lt _ _ hlength]
+
+/-- The key derivation is read to `n + 32 = 50` bytes, within one block. -/
+theorem keysBytes_le : 8 * ShakeRead.bytes .keys ≤ rateBits := by
+  rw [ShakeRead.bytes, hashBytes_eq]
+  decide
+
+/-- SHAKE256 of a one-block input read to at most one block: the reading of the output rate at
+its padded block. -/
+theorem shakeValue_of_lt_of_le (input : HashInput) (read : ShakeRead)
+    (hlength : input.length < rate) (hbytes : 8 * read.bytes ≤ rateBits) :
+    L.shakeValue input read =
+      rateReading read.bytes hbytes
+        (spongeOutput L.view [blockBits (padBlock shakePadFirst input)]) := by
+  rw [shakeValue_of_lt _ _ _ hlength, squeezeReading_eq_rateReading]
 
 /-! ## The seed derivations' cells -/
 
@@ -308,9 +324,9 @@ theorem honestInput_keygen (domain : KeygenDomain) :
       some (keygenHashInput (L.keygenParameter domain) domain L.seed) := by
   cases domain <;> rfl
 
-/-- **The cell of a seed derivation**: the padded block of `P ‖ ADRS ‖ S` (SHAKE256 padding for
-the chain starts, the FORS secrets and the key derivation, Keccak-256 padding for a surrogate).
-Its input is one block of `n + 64 = 82` bytes, so it is the one cell of the call. -/
+/-- **The absorbed cell of a seed derivation**: the padded block of `P ‖ ADRS ‖ S` with the
+SHAKE256 padding. Its input is one block of `n + 54 = 72` bytes, so it is the one cell of the
+call's absorption; a call read to more than one block squeezes further cells. -/
 def seedCell (domain : KeygenDomain) : RateBits :=
   blockBits (padBlock (slotPadding (.keygen domain))
     (keygenHashInput (L.keygenParameter domain) domain L.seed))
@@ -326,14 +342,15 @@ theorem seedCell_mem_seedCells (domain : KeygenDomain) : L.seedCell domain ∈ s
 
 /-- **The key derivation under the decomposed table** is read off `rateKey` at the hidden
 capacity of its cell: the public parameter and `SK.prf` are functions of the inner rate and of
-that one `rateKey` value. -/
+that one `rateKey` value (the derivation is read to `50` bytes, within the first rate). -/
 theorem keysOutput_decomposedTable (θ : DecomposedTable) :
     (decomposedTable θ).keysOutput =
-      rateOutput shakeOutputBits shakeOutputBits_le_rateBits
+      rateReading (ShakeRead.bytes .keys) keysBytes_le
         (innerRate θ.1 θ.2.1 ((decomposedTable θ).seedCell .keys) +
           θ.1.rateKey (hiddenCapacity θ.1 θ.2.1 ((decomposedTable θ).seedCell .keys))) := by
   rw [SeededHashes.keysOutput,
-    shakeValue_of_lt _ _ (by rw [length_keygenHashInput, hashBytes_eq]; decide),
+    shakeValue_of_lt_of_le _ _ _ (by rw [length_keygenHashInput, hashBytes_eq]; decide)
+      keysBytes_le,
     decomposedTable_view, spongeOutput_spongePerm_singleton]
   rfl
 
@@ -346,7 +363,7 @@ theorem seedCell_injective : Function.Injective L.seedCell := by
 /-! ## The randomizer cells -/
 
 /-- **The cell of a randomizer hash** `PRF_msg(SK.prf, P, M')`: the padded block of its
-`32 + n + 49 = 99`-byte input. -/
+`32 + n + 78 = 128`-byte input. -/
 def randomizerCell (message : Message) : RateBits :=
   blockBits (padBlock padFirst (randomizerHashInput L.prf L.parameter message))
 
@@ -358,7 +375,7 @@ theorem honestCell_randomizer (message : Message) :
 /-! ## The digest cells -/
 
 /-- **The cell of a digest call** `H_msg(R, P, root, M')`: the padded block of its
-`3 n + 49 = 103`-byte input. -/
+`3 n + 78 = 132`-byte input. -/
 def digestCell (message : Message) (randomness : Randomness) : RateBits :=
   blockBits (padBlock padFirst (messageDigestInput L.parameter L.root message randomness))
 
@@ -406,10 +423,10 @@ theorem HonestTable.randomizerCell_mem_prfKeyCells (L : HonestTable) (message : 
 
 /-! ## The randomness a digest cell holds -/
 
-/-- **The randomness a block holds**: its bytes `0` to `n - 1`, where a digest call
-`R ‖ P ‖ root ‖ M'` puts `R`. -/
+/-- **The randomness a block holds**: its bytes `0` to `n - 1`, read big-endian, where a digest
+call `R ‖ P ‖ root ‖ M'` puts `R`. -/
 def randomnessOf (block : RateBits) : Randomness :=
-  blockSlice 0 hashBytes (by rw [hashBytes_eq]; decide) block
+  randomnessOfBytes ((blockBytes block).take hashBytes)
 
 /-- The cells holding the randomness `randomness`. -/
 def digestCells (randomness : Randomness) : Set RateBits :=
@@ -432,11 +449,13 @@ theorem randomnessOf_padBlock_messageDigestInput (parameter : PublicParameter) (
     (message : Message) (randomness : Randomness) :
     randomnessOf (blockBits (padBlock padFirst
       (messageDigestInput parameter root message randomness))) = randomness := by
-  rw [randomnessOf,
-    padBlock_eq_append _ _ (by rw [length_messageDigestInput, hashBytes_eq]; decide),
-    messageDigestInput, List.append_assoc, List.append_assoc, List.append_assoc,
-    ← List.nil_append (bytesLE hashBytes randomness ++ _)]
-  exact blockSlice_blockBits 0 hashBytes _ [] rfl randomness _
+  have hlength : (messageDigestInput parameter root message randomness).length < rate := by
+    rw [length_messageDigestInput, hashBytes_eq]
+    decide
+  rw [randomnessOf, blockBytes_blockBits _ (length_padBlock _ _ hlength),
+    padBlock_eq_append _ _ hlength, messageDigestInput, List.append_assoc, List.append_assoc,
+    List.append_assoc, List.take_left' (length_bytesBE_randomness randomness),
+    randomnessOfBytes_bytesBE]
 
 /-- The honest digest cells hold their randomness. -/
 theorem HonestTable.digestCell_mem_digestCells (L : HonestTable) (message : Message)

@@ -549,6 +549,39 @@ theorem getLsbD_squeezeReading [Params] (φ : Equiv.Perm SpongeState) (blocks : 
   · simp [hlt]
   · simp [hlt]
 
+/-- **The reading of one rate** to `bytes` bytes, `8 · bytes ≤ 1088`: bit `t < 8 · bytes` is
+rate bit `t`, the bits from `8 · bytes` on are zero. The reading of a SHAKE256 call to at most
+one block is the reading of the sponge's first rate (`squeezeReading_eq_rateReading`). -/
+def rateReading [Params] (bytes : ℕ) (hbytes : 8 * bytes ≤ rateBits) (rate : RateBits) :
+    ShakeOutput :=
+  (bitsEquiv shakeOutputBits).symm fun t ↦
+    if ht : t.val < 8 * bytes then rate ⟨t.val, by omega⟩ else 0
+
+theorem getLsbD_rateReading [Params] (bytes : ℕ) (hbytes : 8 * bytes ≤ rateBits)
+    (rate : RateBits) (t : ℕ) (ht : t < shakeOutputBits) :
+    (rateReading bytes hbytes rate).getLsbD t =
+      decide (∃ h : t < 8 * bytes, rate ⟨t, by omega⟩ = 1) := by
+  rw [rateReading, getLsbD_bitsEquiv_symm _ _ t ht]
+  by_cases hlt : t < 8 * bytes
+  · simp [hlt]
+  · simp [hlt]
+
+/-- A SHAKE256 call read to at most one block reads the sponge's first rate. -/
+theorem squeezeReading_eq_rateReading [Params] (φ : Equiv.Perm SpongeState)
+    (blocks : List RateBits) (bytes : ℕ) (hbytes : 8 * bytes ≤ rateBits) :
+    squeezeReading φ blocks bytes = rateReading bytes hbytes (spongeOutput φ blocks) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro t ht
+  rw [getLsbD_squeezeReading _ _ _ _ ht, getLsbD_rateReading _ _ _ _ ht]
+  by_cases hlt : t < 8 * bytes
+  · have hrate : rateBits = 1088 := rfl
+    have hdiv : t / rateBits = 0 := Nat.div_eq_of_lt (by omega)
+    have hmod : t % rateBits = t := Nat.mod_eq_of_lt (by omega)
+    simp only [hlt, true_and, exists_true_left, hdiv, List.replicate_zero, List.append_nil]
+    rw [show (⟨t % rateBits, Nat.mod_lt _ (by decide)⟩ : Fin rateBits) = ⟨t, by omega⟩ from
+      Fin.ext hmod]
+  · simp [hlt]
+
 /-- Bit `t` of the model's reading of a byte string: bit `t % 8` of byte `t / 8`, for
 `t < shakeOutputBits`. -/
 theorem getLsbD_shakeReading [Params] (bytes : List UInt8) (t : ℕ) (ht : t < shakeOutputBits) :

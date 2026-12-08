@@ -416,6 +416,7 @@ with the deferred read-mass bound of §3.6.
   `z` makes at most `2^z (leafCost + 1) - 1` rounds), **`roundsLE_keygenFromSeed`**: at most
   `keygenRoundBound` rounds under any permutation; `keygenRounds_le` and
   `fraction_badTable_keygen'`: the bad fraction of key generation is at most `n'² / 2^511` with
-  `n' = chainSteps + keygenRoundBound`, under `n' ≤ 2^1599` (to be discharged once
-  `|KeygenDomain|` is computed).
+  `n' = chainSteps + keygenRoundBound`; in numbers (`domainCount_eq`, `chainSteps ≤ 2^81`,
+  `keygenRoundBound ≤ 2^43` from the parameter limits), **`fraction_badTable_keygen_le`**: at
+  most `2^164 / 2^511`, with no hypothesis.
 -/

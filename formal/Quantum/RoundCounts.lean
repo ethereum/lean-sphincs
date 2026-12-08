@@ -25,8 +25,11 @@ bounds that number by an expression in the parameters, `keygenRoundBound`.
   rounds, under any permutation and at any seed.
 * **The bound.** `keygenRounds_le`: `keygenRounds ≤ keygenRoundBound`;
   `fraction_badTable_keygen'`: the bad fraction of key generation is at most `n'² / 2^511` with
-  `n' = chainSteps + keygenRoundBound`, under `n' ≤ 2^1599` (to be discharged once
-  `|KeygenDomain|` is computed).
+  `n' = chainSteps + keygenRoundBound`, under `n' ≤ 2^1599`.
+* **The numbers.** `domainCount_eq`, the number of derivations (`|KeygenDomain|`, at most
+  `2^70` by the parameter limits); `chainSteps ≤ 2^81`, `keygenRoundBound ≤ 2^43`, so
+  `n' ≤ 2^82` (`chainSteps_add_keygenRoundBound_le`) and **`fraction_badTable_keygen_le`**: the
+  bad fraction of key generation is at most `2^164 / 2^511`, with no hypothesis.
 
 **Status.** This file states no security bound: it counts rounds. No theorem concludes
 `QuantumStronglyUnforgeableRpm` at this stage.
@@ -368,5 +371,102 @@ theorem fraction_badTable_keygen' (hn : chainSteps + keygenRoundBound ≤ 2 ^ 15
       ((chainSteps + keygenRoundBound) * (chainSteps + keygenRoundBound) : ℕ) / 2 ^ 511 :=
   fraction_badTable_keccak keygenOf ⟨noStagedFirstBlockAt_keygen, fun _ ↦
     roundsLE_keygenFromSeed _ _⟩ hn
+
+end leanSphincs.Quantum
+
+namespace leanSphincs.Quantum
+
+variable [Params]
+
+/-! ## The numbers
+
+The size hypothesis `chainSteps + keygenRoundBound ≤ 2^1599` is discharged from the parameter
+limits (`Params`): at most `6` layers, an index of at most `34` bits, a top layer of at most `32`
+levels, at most `36` FORS trees of height at most `13`. -/
+
+theorem numLayers_le_six : numLayers ≤ 6 := by
+  have h1 := Params.lowerHeight_ge
+  have h2 := Params.lower_le
+  have h3 := Params.totalHeight_le
+  have h4 := Nat.mul_le_mul_right numLayers h1
+  omega
+
+theorem two_pow_totalHeight_le : 2 ^ totalHeight ≤ 2 ^ 34 :=
+  Nat.pow_le_pow_right (by decide) Params.totalHeight_le
+
+theorem two_pow_maxLayerHeight_le : 2 ^ maxLayerHeight ≤ 2 ^ 32 :=
+  Nat.pow_le_pow_right (by decide) maxLayerHeight_le_32
+
+/-- **The number of derivations**: the one-time keys of every layer, tree and leaf, the FORS trees
+of every instance, the surrogates, the key derivation. -/
+theorem domainCount_eq :
+    domainCount = numLayers * (2 ^ totalHeight * 2 ^ maxLayerHeight) +
+      (2 ^ totalHeight * forsTrees + (1 + 1)) := by
+  rw [domainCount, Fintype.card_congr keygenDomainEquiv]
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_unit]
+
+theorem domainCount_le : domainCount ≤ 2 ^ 70 := by
+  rw [domainCount_eq]
+  have h1 := Nat.mul_le_mul numLayers_le_six
+    (Nat.mul_le_mul two_pow_totalHeight_le two_pow_maxLayerHeight_le)
+  have h2 := Nat.mul_le_mul two_pow_totalHeight_le (Params.forsTrees_le.trans numChains_eq.le)
+  calc _ ≤ 6 * (2 ^ 34 * 2 ^ 32) + (2 ^ 34 * 36 + (1 + 1)) :=
+        Nat.add_le_add h1 (Nat.add_le_add_right h2 _)
+    _ ≤ 2 ^ 70 := by norm_num
+
+theorem derivationBlocks_le : derivationBlocks ≤ 1085 := by
+  rw [derivationBlocks, shakeBytes, hashBytes_eq, numChains_eq]
+  have h : max 36 (2 ^ forsHeight) ≤ 8192 :=
+    max_le (by norm_num)
+      ((Nat.pow_le_pow_right (by decide) Params.forsHeight_le).trans (by norm_num))
+  omega
+
+theorem chainSteps_le : chainSteps ≤ 2 ^ 81 :=
+  (Nat.mul_le_mul domainCount_le derivationBlocks_le).trans (by norm_num)
+
+theorem leafRounds_eq : leafRounds = 6 := by
+  rw [leafRounds, hashBytes_eq, numChains_eq]
+
+theorem chainLength_eq : chainLength = 16 := by
+  rw [chainLength, winternitzBits_eq]
+  norm_num
+
+theorem leafCost_le : leafCost ≤ 1631 := by
+  rw [leafCost, leafRounds_eq, chainLength_eq, numChains_eq]
+  have := derivationBlocks_le
+  omega
+
+theorem keptHeight_topLayer_le : keptHeight topLayer ≤ 32 :=
+  (Completeness.keptHeight_le topLayer).trans ((layerHeight_le topLayer).trans maxLayerHeight_le_32)
+
+theorem keygenRoundBound_le : keygenRoundBound ≤ 2 ^ 43 := by
+  rw [keygenRoundBound]
+  have h1 := derivationBlocks_le
+  have h2 : 2 ^ keptHeight topLayer * (leafCost + 1) ≤ 7009386627072 :=
+    (Nat.mul_le_mul (Nat.pow_le_pow_right (by decide) keptHeight_topLayer_le)
+      (Nat.succ_le_succ leafCost_le)).trans (by norm_num)
+  have h3 : layerHeight topLayer - keptHeight topLayer ≤ 32 :=
+    (Nat.sub_le _ _).trans ((layerHeight_le topLayer).trans maxLayerHeight_le_32)
+  calc _ ≤ 8796093022208 := by omega
+    _ = 2 ^ 43 := by norm_num
+
+/-- **The size hypothesis holds**: `chainSteps + keygenRoundBound ≤ 2^82`. -/
+theorem chainSteps_add_keygenRoundBound_le : chainSteps + keygenRoundBound ≤ 2 ^ 82 :=
+  (Nat.add_le_add chainSteps_le keygenRoundBound_le).trans (by norm_num)
+
+theorem two_pow_82_le : (2 : ℕ) ^ 82 ≤ 2 ^ 1599 :=
+  pow_le_pow_right₀ (by norm_num) (by norm_num)
+
+/-- **The bad fraction of key generation, in numbers**: at most `2^164 / 2^511`. -/
+theorem fraction_badTable_keygen_le :
+    (#(univ.filter (BadTable keygenOf)) : ℝ≥0∞) / Fintype.card SlottedTable ≤
+      ((2 ^ 164 : ℕ) : ℝ≥0∞) / 2 ^ 511 := by
+  refine (fraction_badTable_keygen' (chainSteps_add_keygenRoundBound_le.trans two_pow_82_le)).trans
+    ?_
+  refine ENNReal.div_le_div_right (Nat.cast_le.2 ?_) _
+  calc (chainSteps + keygenRoundBound) * (chainSteps + keygenRoundBound)
+      ≤ 2 ^ 82 * 2 ^ 82 :=
+        Nat.mul_le_mul chainSteps_add_keygenRoundBound_le chainSteps_add_keygenRoundBound_le
+    _ = 2 ^ 164 := by norm_num
 
 end leanSphincs.Quantum

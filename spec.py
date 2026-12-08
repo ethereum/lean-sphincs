@@ -2,13 +2,15 @@ N = 18                    # bytes of a hash value
 LAYERS = (6, 6, 22)       # tree heights, bottom layer first: 34 in all
 K, A = 18, 9              # FORS: K trees of height A
 V, W, T = 36, 16, 340     # WOTS+C: V chains of W positions, digits of sum T
-STANDARD, BOTS = 9, 22    # the two pruning profiles: the signer keeps the first 2^9 leaves of the top tree, or all 2^22
+MSG_LEN = 36              # bytes of a message
+STANDARD, AUTOMATED = 9, 22    # the two pruning profiles: the signer keeps the first 2^9 leaves of the top tree, or all 2^22
 SIG = N + K * (A + 1) * N + sum(4 + V * N + h * N for h in LAYERS)
 TAG = b"leanSPHINCS"
-FRAME = b"\x00\x0b" + TAG   # FIPS 205's framing of a message under a context: 0x00 || len(TAG) || TAG
+CONTEXT = b"leanSPHINCS:n18:h6.6.22:k18a9:w16v36T340"    # 40 bytes: the parameter set
+FRAME = b"\x00\x28" + CONTEXT   # FIPS 205's framing of a message under a context: 0x00 || len(CONTEXT) || CONTEXT
 
 # Address types. 0 to 6 are FIPS 205's.
-CHAIN, WOTS_PK, TREE, FORS_TREE, FORS_ROOTS, WOTS_PRF, FORS_PRF, ENCODING, SURROGATE, KEYS = 0, 1, 2, 3, 4, 5, 6, 7, 11, 12
+CHAIN, WOTS_PK, TREE, FORS_TREE, FORS_ROOTS, WOTS_PRF, FORS_PRF, ENCODING, SURROGATE, KEYS = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
 
 # Keccak-f[1600] and the two sponges over it (rate 136 bytes): Keccak-256 (Ethereum's) and SHAKE256.
@@ -54,8 +56,11 @@ def sponge(data, suffix, length):
         for i in range(17):
             s[i] ^= int.from_bytes(data[at + 8 * i:at + 8 * i + 8], "little")
         s = keccak_f(s)
-    assert length <= 136
-    return b"".join(x.to_bytes(8, "little") for x in s[:17])[:length]
+    out = b"".join(x.to_bytes(8, "little") for x in s[:17])
+    while len(out) < length:        # an output longer than a block: one more permutation for each 136 bytes
+        s = keccak_f(s)
+        out += b"".join(x.to_bytes(8, "little") for x in s[:17])
+    return out[:length]
 
 
 def keccak256(data):
@@ -73,8 +78,9 @@ def be32(x):
 
 
 def adrs(layer, tree, typ, keypair=0, word2=0, word3=0):
-    """The 32-byte address of FIPS 205."""
-    return be32(layer) + tree.to_bytes(12, "big") + be32(typ) + be32(keypair) + be32(word2) + be32(word3)
+    """The 22-byte compressed address of FIPS 205 (ADRSc, Section 11.2): layer (1 byte), tree (8), type (1),
+    then the key pair and the two words (4 each), big-endian."""
+    return bytes([layer]) + tree.to_bytes(8, "big") + bytes([typ]) + be32(keypair) + be32(word2) + be32(word3)
 
 
 def th(P, address, x):
@@ -82,12 +88,8 @@ def th(P, address, x):
 
 
 def secrets(P, S, count, address):
-    """`count` secrets, 7 per SHAKE256 call: the call at `address(g)`, g a multiple of 7, gives the secrets g ... g + 6."""
-    out = []
-    for g in range(0, count, 7):
-        o = shake256(P + address(g) + S, 7 * N)
-        out += [o[N * i:N * (i + 1)] for i in range(7)]
-    return out[:count]
+    """`count` secrets from one SHAKE256 call, N bytes each, in order."""
+    return chunks(shake256(P + address + S, count * N), N)
 
 
 def merkle(leaves, node):
@@ -125,7 +127,7 @@ def digits(P, layer, tree, leaf, M, counter):
 
 
 def wots_secrets(P, S, layer, tree, leaf):
-    return secrets(P, S, V, lambda g: adrs(layer, tree, WOTS_PRF, leaf, g))
+    return secrets(P, S, V, adrs(layer, tree, WOTS_PRF, leaf))
 
 
 def wots_pk(P, S, layer, tree, leaf):
@@ -163,7 +165,7 @@ def fors_sign(P, S, tree, leaf, indices):
     roots, sig = b"", b""
     for c, s in enumerate(indices):
         node = fors_node(P, tree, leaf, c)
-        sk = secrets(P, S, 1 << A, lambda g: adrs(0, tree, FORS_PRF, leaf, 0, (c << A) + g))
+        sk = secrets(P, S, 1 << A, adrs(0, tree, FORS_PRF, leaf, 0, c << A))      # the address of the tree's first leaf
         levels = merkle([node(0, j, x) for j, x in enumerate(sk)], node)
         roots += levels[A][0]
         sig += sk[s] + b"".join(levels[z][(s >> z) ^ 1] for z in range(A))
@@ -198,12 +200,13 @@ def position(index, layer):
 def keygen(S, b):
     """The key of the seed S whose signer keeps the first 2^b leaves of the top tree; the nodes of the rest
     of the top tree are replaced by surrogates, so b changes the public key."""
-    assert b in (STANDARD, BOTS)
+    assert b in (STANDARD, AUTOMATED)
     o = shake256(TAG + bytes(6) + bytes([b]) + adrs(0, 0, KEYS) + S, N + 32)    # the profile b in P's place: a key per profile
     P, prf = o[:N], o[N:]
     node = tree_node(P, 2, 0)
     kept = merkle([wots_pk(P, S, 2, 0, j) for j in range(2**b)], node)
-    surrogates = [th(P, adrs(0, 0, SURROGATE, 0, z), S) for z in range(b, LAYERS[2])]
+    # the surrogates of the top tree, from height b up, are the blocks of one SHAKE256 call: S never enters Keccak-256
+    surrogates = secrets(P, S, LAYERS[2] - b, adrs(2, 0, SURROGATE)) if b < LAYERS[2] else []
     root = kept[b][0]
     for z, surrogate in enumerate(surrogates, b + 1):
         root = node(z, 0, root + surrogate)
@@ -212,12 +215,12 @@ def keygen(S, b):
 
 def sign(sk, m):
     S, P, prf, root, b, kept, surrogates = sk
-    assert len(m) == 36
-    # the randomizer: the least R0 + i step (i >= 0) whose index lands in the kept leaves
+    assert len(m) == MSG_LEN
+    # the randomizer: the first of R0, R0 + 1, R0 + 2, ... whose index lands in the kept leaves
     o = keccak256(prf + P + FRAME + m)
-    R0, step, i = int.from_bytes(o[:N], "little"), int.from_bytes(o[N:], "little") | 1, 0
+    R0, i = int.from_bytes(o[:N], "big"), 0
     while True:
-        R = ((R0 + i * step) % 2**(8 * N)).to_bytes(N, "little")
+        R = ((R0 + i) % 2**(8 * N)).to_bytes(N, "big")
         index, indices = digest(R, P, root, m)
         if position(index, 2)[1] < 2**b:
             break
@@ -237,7 +240,7 @@ def sign(sk, m):
 
 
 def verify(pk, m, sig):
-    if len(pk) != 2 * N or len(m) != 36 or len(sig) != SIG:
+    if len(pk) != 2 * N or len(m) != MSG_LEN or len(sig) != SIG:
         return False
     P, root, at = pk[:N], pk[N:], N + K * (A + 1) * N
     index, indices = digest(sig[:N], P, root, m)
@@ -257,7 +260,7 @@ if __name__ == "__main__":
     assert keccak256(b"").hex() == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
     assert shake256(b"", 4).hex() == "46b9dd2b"
     pk, sk = keygen(bytes(32), STANDARD)
-    m = bytes(range(36))
+    m = bytes(range(MSG_LEN))
     sig = sign(sk, m)
     assert len(sig) == SIG == 5826 and verify(pk, m, sig)
     assert not verify(pk, m[::-1], sig) and not verify(pk, m, sig[:-1] + bytes([sig[-1] ^ 1]))

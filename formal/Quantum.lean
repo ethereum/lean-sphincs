@@ -50,6 +50,7 @@ public import Quantum.LazyRandomizers
 public import Quantum.RandomizerExchange
 public import Quantum.HonestQueries
 public import Quantum.ComputationFraction
+public import Quantum.KeygenRounds
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -395,4 +396,16 @@ with the deferred read-mass bound of §3.6.
   a Keccak-256 round at a hidden position are at most an `n'² / 2^511` fraction,
   `n' = chainSteps + N`. Key generation's instance (its shapes, its first blocks, its number of
   rounds) is to be supplied.
+* `Quantum/KeygenRounds.lean` (S3): key generation's instance of the count. `firstBlock`,
+  `getD_blocks_zero`; the address fields read off a first block
+  (`fieldsOfBytes_firstBlock_tweakable`, `fieldsOfBytes_stagedCell`) and the type bytes
+  (`hashDomainFields_ne_keygenDomainFields`): no first block of a tweakable hash is a staged
+  cell at any parameter and seed (`firstBlock_tweakable_ne_stagedCell`); digest and randomizer
+  calls differ from staged cells at their padding byte (`blockBits_padBlock_ne_of_length_lt`);
+  `firstBlock_ne_stagedCell_of_queryShape`. `keygenOf`, `noStagedFirstBlockAt_keygen`,
+  `keygenRounds` (the maximum number of rounds over the tables, not yet computed from the
+  parameters), `boundedComputations_keygen`, **`fraction_badTable_keygen`** (`n'² / 2^511`,
+  `n' = chainSteps + keygenRounds`), `goodQuery_keygen` and `publicRun_keygen_of_not_badTable`:
+  on a table that is not bad, every query of key generation is good and key generation
+  evaluates publicly to the honest keys.
 -/

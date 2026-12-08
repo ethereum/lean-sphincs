@@ -103,7 +103,12 @@ formally established.
   adversary with the same winning probability and the same budgets (`winProb_classicalAdversary`).
 * `Quantum/Statement.lean`: the headline statement `QuantumStronglyUnforgeableRpm P shape`, with the
   bound `qrpmBound` in `queries`, `attacker_depth` and the constants `C_grover`, `C_encoding`,
-  `C_floor`, `C_capacity`, and its consequence for the classical adversaries.
+  `C_floor`, `C_capacity`, and its consequences for the classical adversaries: in the form with
+  bounds on every path (`prEvent_plainForgeryGame_le_of_quantumStronglyUnforgeableRpm`) and in
+  the classical statement's counted game, mode `{direct}`
+  (`advantage_le_of_quantumStronglyUnforgeableRpm`). The quantum statement keeps the kinds of
+  work apart as resources (the adversary's own calls, in depth and width, and its signing
+  requests), where the classical statement charges the kinds of a counting mode to one bound.
 
 The toolkit (design note §5, T1 to T4), independent of the scheme; T1 to T4 are written:
 

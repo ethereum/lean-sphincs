@@ -2,6 +2,7 @@ module
 
 public import Quantum.Classical
 public import Quantum.Game
+public import Proof.Transfer.OnPaths
 
 @[expose] public section
 

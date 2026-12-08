@@ -5,7 +5,7 @@ public import Quantum.Embedding
 public import Quantum.ClassicalAdversary
 public import Quantum.SpongeState
 public import Proof.Rpm.Headline
-public import Proof.Transfer.StatementGame
+public import Proof.Transfer.CountingModes
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 @[expose] public section
@@ -19,7 +19,7 @@ The headline shape of `quantum-security/qrpm-design.md`, §0, for leanSphincs as
 **Status: a definition, not a theorem.** `QuantumStronglyUnforgeableRpm P shape` is a `def` of
 type `Prop`; this file, and the repository at this stage, prove it for no key `P` and no
 constants `shape`. What is proved here is only what the definition implies for weaker
-adversaries (`prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm`: *if* the quantum
+adversaries (`prEvent_plainForgeryGame_le_of_quantumStronglyUnforgeableRpm`: *if* the quantum
 statement holds, the classical adversaries are bounded). The quantum theorems for
 `standardUsersKey` and `automatedUsersKey`, the counterparts of `Rpm.standardUsers` and
 `Rpm.automatedUsers` (`Proof/Rpm/Keys.lean`), are the goal of the later slices of the design note
@@ -53,11 +53,26 @@ leanSphincs over the random permutation (`Rpm.rpmScheme`, the scheme of the clas
 `StronglyUnforgeable`) with probability at most `qrpmBound shape queries attacker_depth`. The game's
 state type is the sponge state `SpongeState` through `keccakStateEquiv`.
 
-**The classical case.** `QuantumStronglyUnforgeableRpm` restricted to classical adversaries is the
-classical statement's form: `prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm`. This is
-how the classical theorems `Rpm.standardUsers` and `Rpm.automatedUsers` behind
-`Statements/Security.lean` become instances of the quantum ones once those are proved (design
-note §6).
+**The resources against the classical statement's.** The classical statement
+(`Model/SufCma.lean`) counts the work of a run by kind and charges the kinds of a counting mode to
+one bound `q`; its headline theorems are in the mode `{direct, verifier}`. The quantum statement
+keeps the kinds apart as resources, as it keeps depth and width apart: the adversary's own calls
+(`queries`, in `attacker_depth` rounds) and its signing requests (`num_signatures`) are bounded
+separately, and the honest parties' calls, the verification's included, are not charged. A bound
+by separate resources and a bound by their sum are not comparable in general, since an adversary
+may choose the kind of its next query adaptively or at random; the resources are the finer
+statement for the quantum case, and the classical corollaries below read the quantum bound in
+the classical forms.
+
+**The classical case.** `QuantumStronglyUnforgeableRpm` restricted to classical adversaries gives
+the classical statement's form with bounds on every path
+(`prEvent_plainForgeryGame_le_of_quantumStronglyUnforgeableRpm`, the game without counts of
+`Proof/Transfer/OnPaths.lean`) and the counted form in the mode `{direct}`
+(`advantage_le_of_quantumStronglyUnforgeableRpm`, by the cut adversary of
+`Proof/Transfer/CountingModes.lean`). This is how the classical theorems `Rpm.standardUsers` and
+`Rpm.automatedUsers` behind `Statements/Security.lean` become instances of the quantum ones once
+those are proved (design note §6); the mode `{direct, verifier}` of the headline is reached from
+the on-paths form as in `Proof/Transfer/VerifierMode.lean`, for a linear bound.
 -/
 
 open OracleComp OracleSpec leanSphincs.Model
@@ -128,14 +143,15 @@ theorem quantumStronglyUnforgeableRpm_iff (P : Params) (shape : BoundShape) :
     exact fun queries attacker_depth num_signatures A hn hq hd hs ↦
       h queries attacker_depth A hq hd fun pk ↦ IPFunctor.IFreeM.IsChargeBound.mono (hs pk) hn
 
-/-- **The classical adversaries are covered**: under `QuantumStronglyUnforgeableRpm P shape`,
-every classical adversary of the classical statement's game (`Model.forgeryGame`, the game of
-`StronglyUnforgeable`) that itself makes at most `queries` calls of `π` and `π⁻¹` and at most
-`signatureLimit` signing requests forges, against the lazily sampled random permutation, with
-probability at most `qrpmBound shape queries queries`: a classical adversary makes its calls one
-at a time, so its depth is its number of calls. -/
-theorem prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm {P : Params} {shape : BoundShape}
-    (h : QuantumStronglyUnforgeableRpm P shape) :
+/-- **The classical adversaries are covered, with bounds on every path**: under
+`QuantumStronglyUnforgeableRpm P shape`, every classical adversary of the game without counts
+(`Model.plainForgeryGame`, the game of `StronglyUnforgeableOnPaths`) that itself makes at most
+`queries` calls of `π` and `π⁻¹` and at most `signatureLimit` signing requests on every path
+forges, against the lazily sampled random permutation, with probability at most
+`qrpmBound shape queries queries`: a classical adversary makes its calls one at a time, so its
+depth is its number of calls. -/
+theorem prEvent_plainForgeryGame_le_of_quantumStronglyUnforgeableRpm {P : Params}
+    {shape : BoundShape} (h : QuantumStronglyUnforgeableRpm P shape) :
     letI := P
     ∀ queries : ℕ,
       ∀ adversary : PublicKey →
@@ -143,13 +159,52 @@ theorem prEvent_forgeryGame_le_of_quantumStronglyUnforgeableRpm {P : Params} {sh
           (Message × Signature),
       (∀ pk, QueryCostAtMost (adversary pk) adversaryPermutationCost queries) →
       (∀ pk, QueryCostAtMost (adversary pk) signingRequestCost signatureLimit) →
-        Pr{let b ← runWithRandomPermutation (forgeryGame Rpm.rpmScheme adversary)}[b = true] ≤
+        Pr{let b ← runWithRandomPermutation (plainForgeryGame Rpm.rpmScheme adversary)}[b = true] ≤
           ENNReal.ofReal (qrpmBound shape queries queries) := by
   intro queries adversary hq hs
-  rw [Transfer.forgeryGame_eq_withWin Rpm.rpmScheme signatureLimit adversary hs]
+  rw [Transfer.plainForgeryGame_eq_withWin Rpm.rpmScheme signatureLimit adversary hs]
   exact SufCma.prEvent_forgeryGame_le_of_quantumStronglyUnforgeable _ _ adversary
     (SufCma.Parallel.QuantumStronglyUnforgeable.sequential _ _
       ((quantumStronglyUnforgeableRpm_iff P shape).mp h)) hq hs
+
+/-- **The classical adversaries are covered, in the statement's counted game**: under
+`QuantumStronglyUnforgeableRpm P shape`, every classical adversary of the statement's game
+(`Model.forgeryGame`, which counts the work of a run by kind) whose own calls of `π` and `π⁻¹`
+are at most `q` (the counting mode `{direct}`) and whose signing requests are at most
+`signatureLimit`, each with probability one, forges with probability at most
+`qrpmBound shape q q`. The verification's calls are not charged, as in the quantum statement;
+the adversary cut to `q` calls and `signatureLimit` requests wins as often, and has the bounds on
+every path. -/
+theorem advantage_le_of_quantumStronglyUnforgeableRpm {P : Params} {shape : BoundShape}
+    (h : QuantumStronglyUnforgeableRpm P shape) :
+    letI := P
+    ∀ q : ℕ,
+      ∀ adversary : PublicKey →
+        OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature))
+          (Message × Signature),
+      WithinSigningLimit Rpm.rpmScheme signatureLimit adversary →
+      HasQueryBound Rpm.rpmScheme {.direct} adversary q →
+        advantage Rpm.rpmScheme adversary ≤ ENNReal.ofReal (qrpmBound shape q q) := by
+  intro q adversary hN hq
+  have hN' := (OracleComp.prEvent_eq_one_iff _ _).mp hN
+  have hq' := (OracleComp.prEvent_eq_one_iff _ _).mp hq
+  have hsum : ∀ r : Bool × QueryCounts,
+      ∑ kind ∈ ({.direct} : Finset QueryKind), r.2 kind = r.2 .direct := fun r ↦
+    Finset.sum_singleton _ _
+  have hadv : advantage Rpm.rpmScheme adversary =
+      Pr{let r ← runWithRandomPermutation (forgeryGame Rpm.rpmScheme adversary)}[
+        r.1 = true ∧ r.2 .direct ≤ q ∧ r.2 .sign ≤ signatureLimit] :=
+    prEvent_congr_of_support _ _ _ fun r hr ↦
+      ⟨fun hw ↦ ⟨hw, hsum r ▸ hq' r hr, hN' r hr⟩, And.left⟩
+  rw [hadv]
+  calc _ ≤ Pr{let b ← runWithRandomPermutation (plainForgeryGame Rpm.rpmScheme fun pk ↦
+          Transfer.truncate (adversary pk) q signatureLimit)}[b = true] :=
+        prEvent_runWithRandomPermutation_le _ _ _ _ fun σ ↦
+          Transfer.prEvent_countedGame_le_truncate Rpm.rpmScheme σ adversary q signatureLimit
+    _ ≤ ENNReal.ofReal (qrpmBound shape q q) :=
+        prEvent_plainForgeryGame_le_of_quantumStronglyUnforgeableRpm h q _
+          (fun _ ↦ Transfer.truncate_permutationCost _ _ _)
+          (fun _ ↦ Transfer.truncate_signingCost _ _ _)
 
 end leanSphincs.Quantum
 

@@ -54,6 +54,7 @@ public import Quantum.KeygenRounds
 public import Quantum.RoundCounts
 public import Quantum.KeygenLazy
 public import Quantum.KeygenPrfFraction
+public import Quantum.SeedFibers
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -438,6 +439,7 @@ with the deferred read-mass bound of §3.6.
   a table bad neither for key generation nor for the stage, every query of the rest of key
   generation is lazily good.
 * `Quantum/KeygenPrfFraction.lean` (S3): the count of the stage's bad event for key generation.
+* `Quantum/SeedFibers.lean` (S3): the seeds at which a digest call reads a hidden position.
   Generic counts over products of finite types, stated with one predicate and a pointwise
   description so that their instantiation never unfolds the concrete finite-type instances
   (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);

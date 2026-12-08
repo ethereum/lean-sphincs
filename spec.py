@@ -5,6 +5,7 @@ V, W, T = 36, 16, 340     # WOTS+C: V chains of W positions, digits of sum T
 MSG_LEN = 36              # bytes of a message
 STANDARD, AUTOMATED = 9, 22    # the two pruning profiles: the signer keeps the first 2^9 leaves of the top tree, or all 2^22
 SIG = N + K * (A + 1) * N + sum(4 + V * N + h * N for h in LAYERS)
+ATTEMPTS = 2**32          # the two searches of the signer stop after this many attempts
 TAG = b"leanSPHINCS"
 CONTEXT = b"leanSPHINCS:n18:h6.6.22:k18a9:w16v36T340"    # 40 bytes: the parameter set
 FRAME = b"\x00\x28" + CONTEXT   # FIPS 205's framing of a message under a context: 0x00 || len(CONTEXT) || CONTEXT
@@ -136,11 +137,12 @@ def wots_pk(P, S, layer, tree, leaf):
 
 
 def wots_sign(P, S, layer, tree, leaf, M):
-    c = 0
-    while sum(x := digits(P, layer, tree, leaf, M, be32(c))) != T:      # the least counter whose digits sum to T
-        c += 1
-    starts = wots_secrets(P, S, layer, tree, leaf)
-    return be32(c) + b"".join(chain(P, layer, tree, leaf, i, starts[i], 0, x[i]) for i in range(V))
+    for c in range(ATTEMPTS):                                           # the least counter whose digits sum to T
+        x = digits(P, layer, tree, leaf, M, be32(c))
+        if sum(x) == T:
+            starts = wots_secrets(P, S, layer, tree, leaf)
+            return be32(c) + b"".join(chain(P, layer, tree, leaf, i, starts[i], 0, x[i]) for i in range(V))
+    return None
 
 
 def wots_pk_from_sig(P, layer, tree, leaf, M, sig):
@@ -215,21 +217,26 @@ def keygen(S, b):
 
 def sign(sk, m):
     S, P, prf, root, b, kept, surrogates = sk
-    assert len(m) == MSG_LEN
+    if len(m) != MSG_LEN:
+        return None
     # the randomizer: the first of R0, R0 + 1, R0 + 2, ... whose index lands in the kept leaves
     o = keccak256(prf + P + FRAME + m)
-    R0, i = int.from_bytes(o[:N], "big"), 0
-    while True:
+    R0 = int.from_bytes(o[:N], "big")
+    for i in range(ATTEMPTS):
         R = ((R0 + i) % 2**(8 * N)).to_bytes(N, "big")
         index, indices = digest(R, P, root, m)
         if position(index, 2)[1] < 2**b:
             break
-        i += 1
+    else:
+        return None
     M, fors = fors_sign(P, S, *position(index, 0), indices)
     sig = R + fors
     for layer in range(3):
         tree, leaf = position(index, layer)
-        sig += wots_sign(P, S, layer, tree, leaf, M)
+        wots = wots_sign(P, S, layer, tree, leaf, M)
+        if wots is None:
+            return None
+        sig += wots
         if layer < 2:       # a lower tree is rebuilt
             levels = merkle([wots_pk(P, S, layer, tree, j) for j in range(2**LAYERS[layer])], tree_node(P, layer, tree))
             path, M = [levels[z][(leaf >> z) ^ 1] for z in range(LAYERS[layer])], levels[-1][0]
@@ -262,6 +269,7 @@ if __name__ == "__main__":
     pk, sk = keygen(bytes(32), STANDARD)
     m = bytes(range(MSG_LEN))
     sig = sign(sk, m)
-    assert len(sig) == SIG == 5826 and verify(pk, m, sig)
+    assert sig is not None and len(sig) == SIG == 5826 and verify(pk, m, sig)
+    assert sign(sk, m[:-1]) is None
     assert not verify(pk, m[::-1], sig) and not verify(pk, m, sig[:-1] + bytes([sig[-1] ^ 1]))
     print("ok: public key", pk.hex())

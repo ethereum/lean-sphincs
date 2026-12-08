@@ -15,7 +15,8 @@ honest challenger's run is not: its randomizer `PRF_msg(SK.prf, P, M')` is a has
 holding `SK.prf`. The lazy challenger draws, for every message, the randomizer from a fresh
 slot instead (`RandomizerSlots`, uniform and ignored by the honest game), and reads nothing of
 `SK.prf`: its implementation of the two hashes answers a Keccak-256 input *shaped* as a
-randomizer input, whatever its first `32` bytes, by the slot of the message the input names.
+randomizer input, whatever its first `32` bytes, by the first `256` bits of the slot of the
+message the input names (a slot is a rate, like the output rate of a randomizer call).
 This file defines the lazy implementation as a function of `PrfPublic`, shows that the honest
 algorithms read `SK.prf` nowhere else (so that the lazy challenger may run them with `SK.prf`
 zeroed), and proves the transfer: against a table whose randomizer of a message is the slot
@@ -153,8 +154,9 @@ theorem publicParameter_toPublicTable (p : PrfPublic) (prf : HashOutput) :
     publicParameter (toPublicTable p prf) = (bitsEquiv publicParameterBits).symm p.2.2.2.1.1 := by
   rw [publicParameter, toPublicTable, slotParameter_eq_keySlotSplit, Equiv.apply_symm_apply]
 
-/-- **The randomizer slots**: a fresh hash output per message, drawn uniformly. -/
-abbrev RandomizerSlots : Type := Message → HashOutput
+/-- **The randomizer slots**: a fresh rate per message, drawn uniformly; a randomizer is read
+off its first `256` bits, as off the output rate of its call. -/
+abbrev RandomizerSlots : Type := Message → RateBits
 
 /-- **The lazy implementation over a public table**: a Keccak-256 input shaped as a randomizer
 input at the public parameter is answered by the slot of the message it names, whatever its first
@@ -162,13 +164,14 @@ input at the public parameter is answered by the slot of the message it names, w
 def lazyHashesOf (P : PublicTable) (slots : RandomizerSlots) : QueryImpl SchemeHashSpec Id
   | .inl input =>
     (randomizerOf (publicParameter P) input).elim (publicHashes P (.inl input))
-      fun message ↦ pure (slots message)
+      fun message ↦ pure (rateOutput hashOutputBits (by decide) (slots message))
   | .inr pair => publicHashes P (.inr pair)
 
 theorem lazyHashesOf_inl_of_randomizerOf_eq_some (P : PublicTable) (slots : RandomizerSlots)
     {input : HashInput} {message : Message}
     (h : randomizerOf (publicParameter P) input = some message) :
-    lazyHashesOf P slots (.inl input) = pure (slots message) := by
+    lazyHashesOf P slots (.inl input) =
+      pure (rateOutput hashOutputBits (by decide) (slots message)) := by
   rw [lazyHashesOf, h, Option.elim_some]
 
 theorem lazyHashesOf_inl_of_randomizerOf_eq_none (P : PublicTable) (slots : RandomizerSlots)
@@ -238,7 +241,8 @@ theorem lazyTable_secrets (p : PrfPublic) (slots : RandomizerSlots) (seed : Mast
 theorem lazyTable_keccakValue_of_randomizerOf (p : PrfPublic) (slots : RandomizerSlots)
     (seed : MasterSeed) {input : HashInput} {message : Message}
     (h : randomizerOf (publicParameter (toPublicTable p 0)) input = some message) :
-    (lazyTable p slots seed).keccakValue input = slots message := by
+    (lazyTable p slots seed).keccakValue input =
+      rateOutput hashOutputBits (by decide) (slots message) := by
   rw [SeededHashes.keccakValue]
   change (lazyHashes p slots (.inl input)).run = _
   rw [lazyHashes, lazyHashesOf_inl_of_randomizerOf_eq_some _ _ h]
@@ -246,7 +250,9 @@ theorem lazyTable_keccakValue_of_randomizerOf (p : PrfPublic) (slots : Randomize
 
 /-- **The randomizer of the lazy table is its slot.** -/
 theorem lazyTable_walkOutput (p : PrfPublic) (slots : RandomizerSlots) (seed : MasterSeed)
-    (message : Message) : (lazyTable p slots seed).walkOutput message = slots message := by
+    (message : Message) :
+    (lazyTable p slots seed).walkOutput message =
+      rateOutput hashOutputBits (by decide) (slots message) := by
   rw [SeededHashes.walkOutput, lazyTable_parameter,
     lazyTable_keccakValue_of_randomizerOf _ _ _ (randomizerOf_randomizerHashInput _ _ _)]
 

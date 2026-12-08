@@ -47,6 +47,7 @@ public import Quantum.PublicEvaluation
 public import Quantum.PrfStage
 public import Quantum.CellPositions
 public import Quantum.LazyRandomizers
+public import Quantum.RandomizerExchange
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -340,5 +341,18 @@ with the deferred read-mass bound of §3.6.
   lazy ones (`lazyTable_keys_eq`: the lazy keys are the table's with `SK.prf` zeroed;
   `lazyTable_signature_eq`: the lazy signature is the table's). The exchange of `rateKey` at
   the signed messages' positions, the query conditions relative to the signed messages and the
-  game-level comparison of the two challengers are not yet written.
+  game-level comparison of the two challengers are in the next module and later ones.
+* `Quantum/RandomizerExchange.lean` (S3): the per-transcript exchange of the lazily sampled
+  randomizers. `exchangeWithin`, the exchange of the cells of a finite set of labels with their
+  slots; sponge values under keys that agree where the rounds read them
+  (`spongeOutput_eq_of_keys_eq_on`, `keccakValue_eq_of_keys_eq_on`, with `capacityKeyIn` agreeing
+  on the sponge tail); the randomizer cells at a state of the `SK.prf` stage (`PrfState.position`,
+  `PrfState.shift`, `walkOutput_eq_rateOutput`); `randomizerExchange`, `randomizerReparam` (a
+  bijection for every set of messages), `exchangedState`, `exchangedSlots`
+  (`exchangedState_rateKey_of_notMem`, `rateOutput_exchangedSlots_of_mem`: the slot of a signed
+  message holds its honest randomizer); the lazily good queries (`LazyGoodQuery`) and the
+  transfer (`lazyHashes_exchangedState_eq_hashes`, `lazyTable_exchangedState_keys_eq`,
+  `lazyTable_exchangedState_signature_eq`: the lazy keys and signatures at the exchanged state
+  are the honest ones). The bad fraction of the lazily good queries, the view lemma at the
+  composed reparametrization and the game-level comparison are not yet written.
 -/

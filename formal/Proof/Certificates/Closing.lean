@@ -258,8 +258,8 @@ theorem checkCoversHD_sound (D H b k a K N : ℕ) (heavy : List H0.CoverW) :
         · exact Or.inr hheavy
 
 set_option maxRecDepth 100000 in
-/-- The bound `q / 2^(D - 1)` at every budget `q < 2^(D - 1)` with `qs ≤ q - keygenCost`, `qs` the
-start of a checked chain of light covers, then heavy covers. -/
+/-- The bound `q / 2^(D - 1)` on a win within `q` hash queries, at every budget `q < 2^(D - 1)` with
+`qs ≤ q - keygenCost`, `qs` the start of a checked chain of light covers, then heavy covers. -/
 theorem det_large_caseD (hb0 : 0 < keptHeight topLayer) (D H b k a K N : ℕ) (hD : digestBits = D)
     (hH : totalHeight = H) (hb : subtreeHeight = b) (hk : forsTrees = k) (ha : forsHeight = a)
     (hK : Prefix.keygenHashCost = K) (hN : signatureLimit = N)
@@ -293,8 +293,9 @@ theorem det_large_caseD (hb0 : 0 < keptHeight topLayer) (D H b k a K N : ℕ) (h
     rw [Nat.cast_pow, Nat.cast_ofNat]
 
 set_option maxRecDepth 100000 in
-/-- `D - 1` bits for the deterministic signer at digests of `D` bits and at most `v` chains, from the
-small-route check at `qh` and a checked chain of light then heavy covers of the large budgets from `qh + 1`. -/
+/-- `D - 1` bits within every budget (`Proof/Rom/Budgeted.lean`) for the deterministic signer at digests of `D`
+bits and at most `v` chains, from the small-route check at `qh` and a checked chain of light then heavy covers
+of the large budgets from `qh + 1`. -/
 theorem det_bitsFHD (hb0 : 0 < keptHeight topLayer) (D v H b k a K N : ℕ)
     (hD : digestBits = D) (hv : numChains ≤ v)
     (hH : totalHeight = H) (hb : subtreeHeight = b) (hk : forsTrees = k) (ha : forsHeight = a)

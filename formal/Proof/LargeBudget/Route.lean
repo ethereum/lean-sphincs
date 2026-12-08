@@ -351,7 +351,8 @@ theorem lt_two_pow_256 {q : ℕ} (hq : q < 2 ^ (digestBits - 1)) : q < 2 ^ 256 :
 set_option maxRecDepth 100000 in
 /-- Large budgets, deterministic signer, weighted baseline: if the large-budget inequality `hH0`
 holds at the budget after key generation, with a slack term `(q + N) 2^-G`, `G ≤ 254`
-(`slackOf digestBits` in the certificates), the advantage is at most `q / 2^(digestBits - 1)`. -/
+(`slackOf digestBits` in the certificates), a win within `q` hash queries has probability at most
+`q / 2^(digestBits - 1)`. -/
 theorem det_largeW (hb : 0 < keptHeight topLayer) (G : ℕ) (hG : G ≤ 254) (adversary : Game.Adversary) (q : ℕ)
     (hq : q < 2 ^ (digestBits - 1)) (hK : keygenCost ≤ q)
     (hfairq : q - keygenCost + 2 ^ 32 + (H0.scanM - 1) * H0.LmaxOf (q - keygenCost) + (2 * H0.scanM - 1) ≤ 2 ^ digestBits)

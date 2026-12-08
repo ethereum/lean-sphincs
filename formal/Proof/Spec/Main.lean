@@ -81,12 +81,11 @@ noncomputable def encoding (p : Profile) : Model.Encoding (@rpmScheme p.params) 
   publicKey_eq := keys_fst p
   sign_eq := sign_value p
 
-/-- Security of the proofs' scheme is security of the scheme of `Scheme/Spec.lean`. -/
-theorem stronglyUnforgeable_of_rpm (p : Profile) {slack securityBits : ℕ}
-    (h : StronglyUnforgeableOnPaths (@rpmScheme p.params) (@signatureLimit p.params) slack securityBits) :
-    StronglyUnforgeableOnPaths (scheme p) p.limit slack securityBits := by
-  have hlimit : @signatureLimit p.params = p.limit := by cases p <;> rfl
-  rw [hlimit] at h
+/-- Security of the proofs' scheme is security of the scheme of `Scheme/Spec.lean`, at any number of
+signing requests. -/
+theorem stronglyUnforgeable_of_rpm_requests (p : Profile) {maxSignings slack securityBits : ℕ}
+    (h : StronglyUnforgeableOnPaths (@rpmScheme p.params) maxSignings slack securityBits) :
+    StronglyUnforgeableOnPaths (scheme p) maxSignings slack securityBits := by
   refine (encoding p).stronglyUnforgeable (fun σ pk f L hv hw ↦ ?_) h
   dsimp only [encoding] at hv hw ⊢
   obtain ⟨-, hsig⟩ := verify_lengths _ _ _ _ hv
@@ -107,6 +106,14 @@ theorem stronglyUnforgeable_of_rpm (p : Profile) {slack securityBits : ℕ}
   · show Option.map (@encSignature p.params) x.2 = some f.2
     rw [show x.2 = some (decSignature p f.2) from h2, Option.map_some,
       encSignature_decSignature p _ hsig]
+
+/-- Security of the proofs' scheme is security of the scheme of `Scheme/Spec.lean`. -/
+theorem stronglyUnforgeable_of_rpm (p : Profile) {slack securityBits : ℕ}
+    (h : StronglyUnforgeableOnPaths (@rpmScheme p.params) (@signatureLimit p.params) slack securityBits) :
+    StronglyUnforgeableOnPaths (scheme p) p.limit slack securityBits := by
+  have hlimit : @signatureLimit p.params = p.limit := by cases p <;> rfl
+  rw [hlimit] at h
+  exact stronglyUnforgeable_of_rpm_requests p h
 
 /-- Correctness of the proofs' scheme is correctness of the scheme of `Scheme/Spec.lean`. -/
 theorem correct_of_rpm (p : Profile) {failure : ℕ → ℝ≥0∞}

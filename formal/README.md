@@ -23,6 +23,12 @@ The proofs run on another form of the scheme (`Proof/Generic/`); `Proof/Spec/` p
   The terms `2^42` and `2^51` cover key generation, the verification and the signatures, each at the calls of a
   signature whose searches end early (`Proof/ShortSearches/`).
   **Todo:** remove the terms `2^42` and `2^51` (<https://eprint.iacr.org/2026/2626.pdf>).
+- `noSlackStandardUsers` and `noSlackAutomatedUsers` (`Statements/Security.lean`): the same without a slack
+  term, in the mode that charges to `q` the adversary's calls of the permutation, one unit for each signing
+  request, and the calls of the verification of its output. An adversary of work `q` that asks for at most
+  715,800 signatures (1,480,000,000 for automated users) forges with probability at most `q / 2^120`
+  (`q / 2^111`). The bits below 143 pay for the work that this mode does not charge: the signer's calls for
+  each request, and key generation (about `2^31` calls for automated users).
 - `costsStandardUsers` and `costsAutomatedUsers` (`Statements/Costs.lean`): key generation calls the permutation
   at most 282,639 times (2,315,255,808 for automated users), one signature at most 17,179,960,515 times (every
   search run to its limit of `2^32` attempts), one verification at most 839 times.

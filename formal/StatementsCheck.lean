@@ -25,6 +25,22 @@ info: leanSphincs.automatedUsers : leanSphincs.Model.StronglyUnforgeable
 #check @leanSphincs.automatedUsers
 
 /--
+info: leanSphincs.noSlackStandardUsers : leanSphincs.Model.StronglyUnforgeable
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 715800
+  {leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 0 120
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.noSlackStandardUsers
+
+/--
+info: leanSphincs.noSlackAutomatedUsers : leanSphincs.Model.StronglyUnforgeable
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1480000000
+  {leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 0 111
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.noSlackAutomatedUsers
+
+/--
 info: leanSphincs.costsStandardUsers : leanSphincs.Model.CostsAtMost
   (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 282639 17179960515 839
 -/

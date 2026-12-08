@@ -286,7 +286,7 @@ set_option maxRecDepth 100000 in
 /-- Large budgets, deterministic signer, one heavy message. For a coin `wbar` that pays the rate at
 `(q - keygenCost) / 2` cached digests and `Lmax` landed pairs, with a negligible cap term: if the
 large-budget inequality `hH0` holds at the budget after key generation, with a slack term
-`(q + N) 2^-G`, `G ≤ 254`, the advantage is at most `q / 2^(digestBits - 1)`. -/
+`(q + N) 2^-G`, `G ≤ 254`, a win within `q` hash queries has probability at most `q / 2^(digestBits - 1)`. -/
 theorem det_largeH (hb : 0 < keptHeight topLayer) (G : ℕ) (hG : G ≤ 254) (adversary : Game.Adversary) (q : ℕ)
     (hq : q < 2 ^ (digestBits - 1)) (hK : keygenCost ≤ q)
     (wbar : ℝ≥0∞) (Lmax : ℕ) (hfair : FairS wbar ((q - keygenCost) / 2) Lmax)

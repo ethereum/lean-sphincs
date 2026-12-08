@@ -28,6 +28,16 @@ signature is about `2^34` calls, `Statements/Costs.lean`). The runs in which a s
 goes on for longer have probability at most `2^-143` in all, which the slack covers. The same bound
 holds in every mode that charges more kinds (`StronglyUnforgeable.mono_mode`).
 
+Without slack (`noSlackStandardUsers`, `noSlackAutomatedUsers`): in the mode `{sign, direct, verifier}`
+a signing request is charged to `q` as one unit of work, next to the adversary's calls and those of
+the verification of its output. An adversary of work `q` then makes at most `q` signing requests, so
+the signatures cost the slack `q · 5,556,176` (`q · 1,361,874`) in place of `N` times that number,
+and the bound is `(q · 5,556,177 + 284,532) · 2^-143` for the standard profile and
+`(q · 1,361,875 + 2,315,257,701) · 2^-143` for the automated profile, where the constant is key
+generation, the verification and two. For `q ≥ 1` that is at most `q · 2^-120` and `q · 2^-111`: 120
+and 111 bits without slack. The automated profile has fewer bits because its key generation makes
+about `2^31` calls, which this mode does not charge to `q`.
+
 Obligation: the scheme is stateless, so the application must stop a key after `N` signatures.
 
 Not covered: several keys; quantum adversaries; messages of other than 36 bytes; a signer other than
@@ -54,5 +64,27 @@ theorem automatedUsers :
   have onPaths : StronglyUnforgeableOnPaths (Spec.scheme .automated) 1_480_000_000 (2 ^ 51) 143 :=
     Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers
   stronglyUnforgeable_of_onPaths onPaths _ (by simp)
+
+/-- The standard profile has 120 bits of security without slack when a signing request counts as
+work: an adversary that makes at most 715,800 signing requests and whose calls of `π` and `π⁻¹`,
+signing requests and calls of the verification of its output are at most `q` in all forges with
+probability at most `q · 2^-120`. -/
+theorem noSlackStandardUsers :
+    StronglyUnforgeable (Spec.scheme .standard) 715_800 {.sign, .direct, .verifier} 0 120 :=
+  -- `1 + 5,556,176 + 284,532 ≤ 2^23`, and `120 + 23 = 143`
+  stronglyUnforgeable_of_onPaths_requests (bits := 120) (loss := 23)
+    (fun n hn ↦ Spec.stronglyUnforgeable_of_rpm_requests .standard (Rpm.standardUsers_requests n hn))
+    (by norm_num) _ (by simp) (by simp)
+
+/-- The automated profile has 111 bits of security without slack when a signing request counts as
+work: an adversary that makes at most 1,480,000,000 signing requests and whose calls of `π` and
+`π⁻¹`, signing requests and calls of the verification of its output are at most `q` in all forges
+with probability at most `q · 2^-111`. -/
+theorem noSlackAutomatedUsers :
+    StronglyUnforgeable (Spec.scheme .automated) 1_480_000_000 {.sign, .direct, .verifier} 0 111 :=
+  -- `1 + 1,361,874 + 2,315,257,701 ≤ 2^32`, and `111 + 32 = 143`
+  stronglyUnforgeable_of_onPaths_requests (bits := 111) (loss := 32)
+    (fun n hn ↦ Spec.stronglyUnforgeable_of_rpm_requests .automated (Rpm.automatedUsers_requests n hn))
+    (by norm_num) _ (by simp) (by simp)
 
 end leanSphincs

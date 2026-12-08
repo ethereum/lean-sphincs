@@ -486,7 +486,8 @@ theorem det_small_caseW (hb0 : 0 < keptHeight topLayer) (H b a N : ℕ)
   exact small_closeW q qh hq1 hs hqh hNs' (ρ : ℝ) (by linarith [hnum.low]) B (κ * c) hB hc2 W hW hcheck'
 
 /-- Small budgets at digests of `D` bits and at most `v` chains: from the check `checkSmallFD` and the three
-facts about the scan coin at the budget `q - keygenCost`, the advantage is at most `q / 2^(D - 1)`. -/
+facts about the scan coin at the budget `q - keygenCost`, a win within `q` hash queries has probability at most
+`q / 2^(D - 1)`. -/
 theorem det_small_caseD (hb0 : 0 < keptHeight topLayer) (D v H b a N : ℕ)
     (hD : digestBits = D) (hv : numChains ≤ v)
     (hH : totalHeight = H) (hb : subtreeHeight = b) (ha : forsHeight = a) (hN : signatureLimit = N)

@@ -46,7 +46,8 @@ theorem ofReal_sub_le_ofReal (a b : ℝ) : ENNReal.ofReal a - ENNReal.ofReal b �
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 /-- Small budgets at graded rates, at digests of `D` bits and at most `v` chains: from the check `checkSmallLD`
-and the three facts about the scan coin at the budget `q - keygenCost`, the advantage is at most `q / 2^(D - 1)`. -/
+and the three facts about the scan coin at the budget `q - keygenCost`, a win within `q` hash queries has
+probability at most `q / 2^(D - 1)`. -/
 theorem det_small_caseLD (hb0 : 0 < keptHeight topLayer) (D v H b a N : ℕ)
     (hD : digestBits = D) (hv : numChains ≤ v)
     (hH : totalHeight = H) (hb : subtreeHeight = b) (ha : forsHeight = a) (hN : signatureLimit = N)

@@ -15,6 +15,8 @@ that its counts are within the bounds with probability one. The proofs establish
 adversaries whose queries are within the bounds on every path, in the game without counts
 (`StronglyUnforgeableOnPaths`, `Proof/Transfer/OnPaths.lean`). The second gives the first in every
 counting mode that counts the adversary's own calls of `π` and `π⁻¹` (`stronglyUnforgeable_of_onPaths`).
+In a mode that also counts the signing requests, a slack that grows with the number of signing
+requests is paid by bits (`stronglyUnforgeable_of_onPaths_requests`).
 
 The adversary is cut to the bounds: a query beyond a bound is not asked (`truncate`). The cut
 adversary is within the bounds on every path. Under every fixed permutation, a run of the counted
@@ -369,6 +371,53 @@ theorem stronglyUnforgeable_of_onPaths {scheme : SignatureScheme Seed PK SK M Si
         hN' r hr⟩, And.left⟩]
   exact prEvent_runWithRandomPermutation_le _ _ _ _ fun σ ↦
     prEvent_countedGame_le_truncate scheme σ adversary q maxSignings
+
+/-- A slack that grows with the signing requests gives bits without slack in a counting mode that
+counts them. If `n ≤ maxSignings` signing requests cost the slack `n · C + c` at `bits + loss` bits,
+with bounds on every path, and `1 + C + c ≤ 2^loss`, then the scheme has `bits` bits without slack in
+every mode that counts the adversary's own calls and its signing requests: an adversary of work
+`q ≥ 1` makes at most `min q maxSignings` signing requests, so it wins with probability at most
+`(q + q · C + c) · 2^-(bits + loss) ≤ q · 2^-bits`. -/
+theorem stronglyUnforgeable_of_onPaths_requests {scheme : SignatureScheme Seed PK SK M Sig}
+    {maxSignings C c bits loss : ℕ}
+    (h : ∀ n ≤ maxSignings, StronglyUnforgeableOnPaths scheme n (n * C + c) (bits + loss))
+    (hloss : 1 + C + c ≤ 2 ^ loss)
+    (mode : Finset QueryKind) (hdirect : QueryKind.direct ∈ mode) (hsign : QueryKind.sign ∈ mode) :
+    StronglyUnforgeable scheme maxSignings mode 0 bits := by
+  intro q hq1 adversary hN hq
+  have hN' := (OracleComp.prEvent_eq_one_iff _ _).mp hN
+  have hq' := (OracleComp.prEvent_eq_one_iff _ _).mp hq
+  -- the adversary cut to `q` calls and `min q maxSignings` signing requests wins as often
+  have hcut : advantage scheme adversary ≤
+      Pr{let b ← runWithRandomPermutation (plainForgeryGame scheme fun pk ↦
+        truncate (adversary pk) q (min q maxSignings))}[b = true] := by
+    unfold advantage
+    rw [prEvent_congr_of_support _ _
+      (fun r ↦ r.1 = true ∧ r.2 .direct ≤ q ∧ r.2 .sign ≤ min q maxSignings) fun r hr ↦
+        ⟨fun hw ↦ ⟨hw, (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hdirect).trans (hq' r hr),
+          le_min ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hsign).trans (hq' r hr))
+            (hN' r hr)⟩, And.left⟩]
+    exact prEvent_runWithRandomPermutation_le _ _ _ _ fun σ ↦
+      prEvent_countedGame_le_truncate scheme σ adversary q (min q maxSignings)
+  refine (hcut.trans (h (min q maxSignings) (min_le_right _ _) q
+    (fun pk ↦ truncate (adversary pk) q (min q maxSignings))
+    (fun pk ↦ truncate_permutationCost _ _ _) (fun pk ↦ truncate_signingCost _ _ _))).trans ?_
+  -- the slack of at most `q` signing requests is paid by `loss` bits
+  have hnat : q + (min q maxSignings * C + c) ≤ q * 2 ^ loss := by
+    have h1 : min q maxSignings * C ≤ q * C := Nat.mul_le_mul_right _ (min_le_left _ _)
+    have h2 : c ≤ q * c := Nat.le_mul_of_pos_left _ hq1
+    calc q + (min q maxSignings * C + c) ≤ q * (1 + C + c) := by nlinarith
+      _ ≤ q * 2 ^ loss := Nat.mul_le_mul_left _ hloss
+  calc ((q : ℝ≥0∞) + ((min q maxSignings * C + c : ℕ) : ℝ≥0∞)) * (2 : ℝ≥0∞)⁻¹ ^ (bits + loss)
+      ≤ ((q * 2 ^ loss : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ (bits + loss) := by
+        gcongr
+        exact_mod_cast hnat
+    _ = (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ bits := by
+        rw [pow_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, mul_assoc,
+          mul_left_comm (2 ^ loss), ← mul_pow, ENNReal.mul_inv_cancel (by norm_num) (by norm_num),
+          one_pow, mul_one]
+    _ = ((q : ℝ≥0∞) + ((0 : ℕ) : ℝ≥0∞)) * (2 : ℝ≥0∞)⁻¹ ^ bits := by
+        rw [Nat.cast_zero, add_zero]
 
 /-- A mode that counts more kinds charges more work to the adversary's bound: security in a mode
 gives security in every larger mode. -/

@@ -9,8 +9,9 @@ public import Proof.Correctness.Numbers
 /-!
 # Security over the random permutation, with short searches
 
-Security at the adversary's own count over the random permutation, with the slack of a signer whose
-searches stay short (`stronglyUnforgeable_of_budgeted`), and the numbers of the two keys: a
+Security at the adversary's own count and any number of signing requests up to the limit of the
+key, over the random permutation, with the slack of a signer whose searches stay short
+(`stronglyUnforgeable_of_budgeted`), and the numbers of the two keys: a
 randomizer search of the standard profile that rejects a block of `2^21` answers, and a counter
 search that rejects its first 393,216 answers, each have probability at most `2^-287`.
 -/
@@ -76,20 +77,24 @@ theorem landShare_pow_short : (1 - ((2 : ℝ≥0∞) ^ 13)⁻¹) ^ 2 ^ 21 ≤ (2
 
 variable [Params]
 
-/-- Security within every budget gives security of the scheme over `π` at the adversary's own count,
-with the slack of a signer whose searches stay short: key generation, `signatureLimit` signatures of
-at most `shortSignCost ℓ Te` hash queries each, the verification, and two. -/
+/-- Security within every budget gives security of the scheme over `π` at the adversary's own count
+and at most `n ≤ signatureLimit` signing requests, with the slack of a signer whose searches stay
+short: key generation, `n` signatures of at most `shortSignCost ℓ Te` hash queries each, the
+verification, and two. -/
 theorem stronglyUnforgeable_of_budgeted {bits k ℓ Te : ℕ}
     (hbud : Game.HasBudgetedSecurityBits bits) (hℓ : ℓ ≤ digestBits) (hTe0 : 0 < Te)
     (hTe : Te ≤ 2 ^ 32) (hbits : bits ≤ k) (hk : 2 * k + 2 + bits ≤ 509)
     (hsmall : keygenCost + signatureLimit * signCost + verifierCost ≤ 2 ^ k)
     (hland : landFail ^ 2 ^ ℓ ≤ (2 : ℝ≥0∞)⁻¹ ^ (bits + k + 1))
-    (henc : encodeFail ^ Te ≤ (2 : ℝ≥0∞)⁻¹ ^ (bits + k + 1)) :
-    StronglyUnforgeableOnPaths rpmScheme signatureLimit
-      (keygenCost + signatureLimit * shortSignCost ℓ Te + verifierCost + 2) bits := by
-  have hrom := romBoundAdv_of_budgeted hbud hℓ hTe0 hTe hbits hsmall hland henc
-  have hwin : StronglyUnforgeableWithWin schemeOverPermutation signatureLimit
-      (keygenCost + signatureLimit * shortSignCost ℓ Te + verifierCost + 1 + 1) bits :=
+    (henc : encodeFail ^ Te ≤ (2 : ℝ≥0∞)⁻¹ ^ (bits + k + 1)) (n : ℕ) (hnN : n ≤ signatureLimit) :
+    StronglyUnforgeableOnPaths rpmScheme n
+      (keygenCost + n * shortSignCost ℓ Te + verifierCost + 2) bits := by
+  have hrom := romBoundAdv_of_budgeted hbud hℓ hTe0 hTe hbits hsmall hland henc n hnN
+  have hsmall' : keygenCost + n * signCost + verifierCost ≤ 2 ^ k :=
+    (Nat.add_le_add_right (Nat.add_le_add_left (Nat.mul_le_mul_right signCost hnN) keygenCost)
+      verifierCost).trans hsmall
+  have hwin : StronglyUnforgeableWithWin schemeOverPermutation n
+      (keygenCost + n * shortSignCost ℓ Te + verifierCost + 1 + 1) bits :=
     stronglyUnforgeable_of_romBoundAdv keccakReading shakeXofReading scheme (k := k) hbits hk hrom
       (fun seed ↦ by
         have h := rpm_keygen_cost seed
@@ -103,9 +108,9 @@ theorem stronglyUnforgeable_of_budgeted {bits k ℓ Te : ℕ}
         have h := rpm_verify_cost pk f.message f.signature
         rw [rpmScheme_verify] at h
         exact h)
-      hsmall
+      hsmall'
   intro q adversary hq hn
-  rw [plainForgeryGame_rpmScheme adversary hn]
+  rw [plainForgeryGame_rpmScheme adversary fun pk ↦ (hn pk).mono hnN]
   exact hwin q (fun pk ↦ signedMessage <$> adversary pk) (fun pk ↦ isWeightBound_map _ (hq pk))
     fun pk ↦ isWeightBound_map _ (hn pk)
 

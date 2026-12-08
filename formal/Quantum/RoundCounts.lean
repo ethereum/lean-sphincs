@@ -427,16 +427,19 @@ theorem two_pow_totalHeight_le : 2 ^ totalHeight ≤ 2 ^ 34 :=
 theorem two_pow_maxLayerHeight_le : 2 ^ maxLayerHeight ≤ 2 ^ 32 :=
   Nat.pow_le_pow_right (by decide) maxLayerHeight_le_32
 
-/-- **The number of derivations**: the one-time keys of every layer, tree and leaf, the FORS trees
-of every instance, the surrogates, the key derivation. -/
-theorem domainCount_eq :
-    domainCount = numLayers * (2 ^ totalHeight * 2 ^ maxLayerHeight) +
+/-- **The number of derivations of the type**: the one-time keys of every layer, tree and
+leaf, the FORS trees of every instance, the surrogates, the key derivation. The hidden
+derivations are the reachable ones among them (`Quantum/SeedStage.lean`). -/
+theorem card_keygenDomain_eq :
+    Fintype.card KeygenDomain = numLayers * (2 ^ totalHeight * 2 ^ maxLayerHeight) +
       (2 ^ totalHeight * forsTrees + (1 + 1)) := by
-  rw [domainCount, Fintype.card_congr keygenDomainEquiv]
+  rw [Fintype.card_congr keygenDomainEquiv]
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_unit]
 
+/-- A crude bound on the hidden derivations: all derivations of the type. -/
 theorem domainCount_le : domainCount ≤ 2 ^ 70 := by
-  rw [domainCount_eq]
+  refine (Fintype.card_subtype_le _).trans ?_
+  rw [card_keygenDomain_eq]
   have h1 := Nat.mul_le_mul numLayers_le_six
     (Nat.mul_le_mul two_pow_totalHeight_le two_pow_maxLayerHeight_le)
   have h2 := Nat.mul_le_mul two_pow_totalHeight_le (Params.forsTrees_le.trans numChains_eq.le)

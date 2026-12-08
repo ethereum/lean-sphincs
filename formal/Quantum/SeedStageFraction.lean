@@ -424,18 +424,21 @@ theorem stagedCell_injective (parameter : PublicParameter) (seed : MasterSeed) :
 /-! ## The chains of the derivations -/
 
 /-- The number of seed derivations. -/
-abbrev domainCount : ℕ := Fintype.card KeygenDomain
+abbrev domainCount : ℕ := Fintype.card HiddenDomain
 
-theorem domainCount_pos : 0 < domainCount := Fintype.card_pos_iff.2 ⟨.keys⟩
+/-- The key derivation as a hidden derivation. -/
+def keysDomain : HiddenDomain := ⟨.keys, reachable_keys⟩
 
-/-- An enumeration of the derivations with the key derivation at index `0`. -/
-noncomputable def domainOfIndex : Fin domainCount ≃ KeygenDomain :=
-  (Equiv.swap ⟨0, domainCount_pos⟩ (Fintype.equivFin KeygenDomain KeygenDomain.keys)).trans
-    (Fintype.equivFin KeygenDomain).symm
+theorem domainCount_pos : 0 < domainCount := Fintype.card_pos_iff.2 ⟨keysDomain⟩
 
-theorem domainOfIndex_zero : domainOfIndex ⟨0, domainCount_pos⟩ = .keys := by
-  show (Fintype.equivFin KeygenDomain).symm
-    (Equiv.swap ⟨0, domainCount_pos⟩ (Fintype.equivFin KeygenDomain KeygenDomain.keys)
+/-- An enumeration of the hidden derivations with the key derivation at index `0`. -/
+noncomputable def domainOfIndex : Fin domainCount ≃ HiddenDomain :=
+  (Equiv.swap ⟨0, domainCount_pos⟩ (Fintype.equivFin HiddenDomain keysDomain)).trans
+    (Fintype.equivFin HiddenDomain).symm
+
+theorem domainOfIndex_zero : domainOfIndex ⟨0, domainCount_pos⟩ = keysDomain := by
+  show (Fintype.equivFin HiddenDomain).symm
+    (Equiv.swap ⟨0, domainCount_pos⟩ (Fintype.equivFin HiddenDomain keysDomain)
       ⟨0, domainCount_pos⟩) = _
   rw [Equiv.swap_apply_left, Equiv.symm_apply_apply]
 
@@ -443,14 +446,14 @@ theorem domainOfIndex_zero : domainOfIndex ⟨0, domainCount_pos⟩ = .keys := b
 def stepRound (t : ℕ) : ℕ := t / domainCount
 
 /-- The derivation of step `t`. -/
-noncomputable def stepDomain (t : ℕ) : KeygenDomain :=
+noncomputable def stepDomain (t : ℕ) : HiddenDomain :=
   domainOfIndex ⟨t % domainCount, Nat.mod_lt _ domainCount_pos⟩
 
 /-- The step of squeeze round `round` of a derivation. -/
-noncomputable def stepOf (domain : KeygenDomain) (round : ℕ) : ℕ :=
+noncomputable def stepOf (domain : HiddenDomain) (round : ℕ) : ℕ :=
   (domainOfIndex.symm domain).val + round * domainCount
 
-theorem stepRound_stepOf (domain : KeygenDomain) (round : ℕ) :
+theorem stepRound_stepOf (domain : HiddenDomain) (round : ℕ) :
     stepRound (stepOf domain round) = round := by
   rw [stepRound, stepOf, Nat.add_mul_div_right _ _ domainCount_pos,
     Nat.div_eq_of_lt (domainOfIndex.symm domain).isLt, zero_add]
@@ -461,13 +464,13 @@ theorem stepDomain_eq (t : ℕ) (index : Fin domainCount) (h : t % domainCount =
   congr 1
   exact Fin.ext h
 
-theorem stepDomain_stepOf (domain : KeygenDomain) (round : ℕ) :
+theorem stepDomain_stepOf (domain : HiddenDomain) (round : ℕ) :
     stepDomain (stepOf domain round) = domain := by
   rw [stepDomain_eq _ (domainOfIndex.symm domain)
     (by rw [stepOf, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (domainOfIndex.symm domain).isLt])]
   exact domainOfIndex.apply_symm_apply domain
 
-theorem stepOf_lt (domain : KeygenDomain) {round : ℕ} (hround : round < derivationBlocks) :
+theorem stepOf_lt (domain : HiddenDomain) {round : ℕ} (hround : round < derivationBlocks) :
     stepOf domain round < domainCount * derivationBlocks := by
   rw [stepOf]
   calc (domainOfIndex.symm domain).val + round * domainCount
@@ -477,7 +480,7 @@ theorem stepOf_lt (domain : KeygenDomain) {round : ℕ} (hround : round < deriva
     _ ≤ derivationBlocks * domainCount := Nat.mul_le_mul_right _ hround
     _ = domainCount * derivationBlocks := Nat.mul_comm _ _
 
-theorem stepOf_injective {domain domain' : KeygenDomain} {round round' : ℕ}
+theorem stepOf_injective {domain domain' : HiddenDomain} {round round' : ℕ}
     (h : stepOf domain round = stepOf domain' round') : domain = domain' ∧ round = round' := by
   have hdomain := stepDomain_stepOf domain round
   have hround := stepRound_stepOf domain round
@@ -509,11 +512,11 @@ def chainParameter (φ : Equiv.Perm SpongeState) (seed : MasterSeed) : PublicPar
 derivation at the parameter `φ` and the seed determine. -/
 noncomputable def chainInput (φ : Equiv.Perm SpongeState) (seed : MasterSeed) (t : ℕ) :
     SpongeState :=
-  φ^[stepRound t] (stagedCell (chainParameter φ seed) (stepDomain t) seed, 0)
+  φ^[stepRound t] (stagedCell (chainParameter φ seed) (stepDomain t).1 seed, 0)
 
 theorem chainInput_of_lt (φ : Equiv.Perm SpongeState) (seed : MasterSeed) {t : ℕ}
     (ht : t < domainCount) :
-    chainInput φ seed t = (stagedCell (chainParameter φ seed) (stepDomain t) seed, 0) := by
+    chainInput φ seed t = (stagedCell (chainParameter φ seed) (stepDomain t).1 seed, 0) := by
   rw [chainInput, stepRound, Nat.div_eq_of_lt ht, Function.iterate_zero_apply]
 
 theorem chainInput_of_ge (φ : Equiv.Perm SpongeState) (seed : MasterSeed) {t : ℕ}
@@ -532,22 +535,22 @@ theorem snd_chainInput_of_ge (φ : Equiv.Perm SpongeState) (seed : MasterSeed) {
 /-- The default pair of states of a lookup beyond a history. -/
 def zeroPair : SpongeState × SpongeState := ((0, 0), (0, 0))
 
-/-- **The next input from the history.** Round `0` (the first `|KeygenDomain|` steps) reads the
+/-- **The next input from the history.** Round `0` (the first `|HiddenDomain|` steps) reads the
 cell of the step's derivation at the parameter read off the output of step `0`, the key
 derivation's output block (the key derivation's own cell carries `keyTag` and needs no
 parameter); a later round reads the output of the same derivation's previous round. -/
 noncomputable def chainNext (seed : MasterSeed) (history : List (SpongeState × SpongeState)) :
     SpongeState :=
   if h : history.length < domainCount then
-    (stagedCell (slotParameter (history.getD 0 zeroPair).2.1) (domainOfIndex ⟨history.length, h⟩)
-      seed, 0)
+    (stagedCell (slotParameter (history.getD 0 zeroPair).2.1)
+      (domainOfIndex ⟨history.length, h⟩).1 seed, 0)
   else (history.getD (history.length - domainCount) zeroPair).2
 
 theorem chainNext_of_lt (seed : MasterSeed) {history : List (SpongeState × SpongeState)}
     (h : history.length < domainCount) :
     chainNext seed history =
-      (stagedCell (slotParameter (history.getD 0 zeroPair).2.1) (domainOfIndex ⟨history.length, h⟩)
-        seed, 0) := by
+      (stagedCell (slotParameter (history.getD 0 zeroPair).2.1)
+        (domainOfIndex ⟨history.length, h⟩).1 seed, 0) := by
   rw [chainNext, dite_eq_left h]
 
 theorem chainNext_of_not_lt (seed : MasterSeed) {history : List (SpongeState × SpongeState)}
@@ -571,8 +574,9 @@ theorem chainNext_map_range (φ : Equiv.Perm SpongeState) (seed : MasterSeed) (t
   have hlength : ((List.range t).map fun s ↦ (chainInput φ seed s, φ (chainInput φ seed s))).length
       = t := by
     rw [List.length_map, List.length_range]
-  have hkeys : stepDomain 0 = .keys :=
-    (stepDomain_eq 0 ⟨0, domainCount_pos⟩ (Nat.zero_mod _)).trans domainOfIndex_zero
+  have hkeys : (stepDomain 0).1 = .keys :=
+    congrArg Subtype.val
+      ((stepDomain_eq 0 ⟨0, domainCount_pos⟩ (Nat.zero_mod _)).trans domainOfIndex_zero)
   by_cases ht : t < domainCount
   · have hlt : ((List.range t).map fun s ↦ (chainInput φ seed s, φ (chainInput φ seed s))).length <
         domainCount := by
@@ -657,7 +661,7 @@ theorem chainInput_notMem_of_first (φ : Equiv.Perm SpongeState) (seed : MasterS
   · by_cases hs' : s < domainCount
     · rw [chainInput_of_lt φ seed ht, chainInput_of_lt φ seed hs'] at heq
       have hdomain := stagedCell_injective (chainParameter φ seed) seed (Prod.mk.inj heq).1
-      exact hs.ne' (stepDomain_eq_of_lt ht hs' hdomain)
+      exact hs.ne' (stepDomain_eq_of_lt ht hs' (Subtype.ext hdomain))
     · exact absurd hs (not_lt.2 (ht.le.trans (not_lt.1 hs')))
   · have ht' := not_lt.1 ht
     have hpos := domainCount_pos
@@ -699,8 +703,8 @@ theorem chainParameter_decomposedTable (θ : SlottedTable) :
   rfl
 
 /-- **The hidden positions of a table are the capacities of the chains' outputs.** -/
-theorem hiddenPosition_eq_chain (θ : SlottedTable) (domain : KeygenDomain) (round : ℕ) :
-    hiddenPosition θ domain round =
+theorem hiddenPosition_eq_chain (θ : SlottedTable) (domain : HiddenDomain) (round : ℕ) :
+    hiddenPosition θ domain.1 round =
       (spongePerm θ.1.1 θ.1.2.1
         (chainInput (spongePerm θ.1.1 θ.1.2.1) θ.1.2.2 (stepOf domain round))).2 := by
   rw [hiddenPosition, chainInput, stepRound_stepOf, stepDomain_stepOf,
@@ -993,8 +997,8 @@ end publicCells
 /-- **The good set against public cells**: the good set of the seed stage, and no hidden position
 is the capacity a public cell's one-block round reads `rateKey` at. -/
 def GoodSeedStageAgainst (θ : SlottedTable) (cells : List RateBits) : Prop :=
-  GoodSeedStage θ ∧ ∀ cell ∈ cells, ∀ (domain : KeygenDomain) (k : Fin derivationBlocks),
-    hiddenPosition θ domain k.val ≠ roundCapacity θ.1.1 θ.1.2.1 (cell, 0)
+  GoodSeedStage θ ∧ ∀ cell ∈ cells, ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
+    hiddenPosition θ domain.1 k.val ≠ roundCapacity θ.1.1 θ.1.2.1 (cell, 0)
 
 noncomputable instance (θ : SlottedTable) (cells : List RateBits) :
     Decidable (GoodSeedStageAgainst θ cells) :=

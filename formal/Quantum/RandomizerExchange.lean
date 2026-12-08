@@ -559,7 +559,7 @@ def LazyGoodQuery (θ : PrfTable) (m : Finset Message) : SchemeHashSpec.Domain �
       ∀ capacity ∈ roundCapacities θ.1.1.1 θ.1.1.2.1 0 (blocks padFirst input),
         NotHidden θ.1 capacity ∧ ∀ message ∈ m, randomizerPosition θ message ≠ capacity)
   | .inr (input, read) =>
-    ∃ domain : KeygenDomain, domain ≠ .keys ∧
+    ∃ domain : KeygenDomain, domain ≠ .keys ∧ Reachable domain ∧
       derivationOf (decomposedTable θ.1.1).parameter input = some domain ∧
       input = keygenHashInput (decomposedTable θ.1.1).parameter domain θ.1.1.2.2 ∧
       read = read
@@ -603,7 +603,7 @@ theorem lazyHashes_exchangedState_eq_hashes (t : SchemeHashSpec.Domain)
           prfReparam_rateKey, seedStage_rateKey_of_notMem hgood (hrounds capacity hcapacity).1]
   | inr pair =>
     obtain ⟨input, read⟩ := pair
-    obtain ⟨domain, hdomain, hderivation, hinput, -⟩ := ht
+    obtain ⟨domain, hdomain, hreach, hderivation, hinput, -⟩ := ht
     rw [lazyHashes, lazyHashesOf_inr]
     have hanswer := publicHashes_keygenHashInput (toPublicTable (exchangedState θ slots m).1 0)
       domain θ.1.1.2.2 read
@@ -613,10 +613,10 @@ theorem lazyHashes_exchangedState_eq_hashes (t : SchemeHashSpec.Domain)
     congr 1
     rw [hinput]
     change _ = (decomposedTable θ.1.1).secrets read domain
-    rw [secrets_eq_slots hgood ⟨domain, hdomain⟩ read, slotsReading_eq_blocksReading]
+    rw [secrets_eq_slots hgood ⟨domain, hdomain, hreach⟩ read, slotsReading_eq_blocksReading]
     congr 1
     funext k
-    rw [publicSlots_of_ne _ hdomain, toPublicTable_otherSlots, exchangedState_otherSlots]
+    rw [publicSlots_of_ne _ hdomain hreach, toPublicTable_otherSlots, exchangedState_otherSlots]
 
 /-- **The lazy keys at the exchanged state are the honest ones** (with `SK.prf` zeroed in the
 secret key), when the queries of the rest of key generation are lazily good. -/

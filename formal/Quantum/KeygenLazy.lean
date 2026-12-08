@@ -158,7 +158,7 @@ theorem publicHashes_prfReparam_eq_hashes {θ : PrfTable} (hgood : GoodSeedStage
       rw [prfReparam_rateKey, seedStage_rateKey_of_notMem hgood (hrounds capacity hcapacity)]
   | inr pair =>
     obtain ⟨input, read⟩ := pair
-    obtain ⟨domain, hdomain, -, hinput⟩ := hshape.derivation_cases
+    obtain ⟨domain, hdomain, hreach, -, hinput⟩ := hshape.derivation_cases
     have hanswer := publicHashes_keygenHashInput (toPublicTable (prfReparam θ).1 0) domain
       θ.1.1.2.2 read
     rw [publicParameter_prfReparam, ite_eq_right hdomain, ← hinput] at hanswer
@@ -167,10 +167,10 @@ theorem publicHashes_prfReparam_eq_hashes {θ : PrfTable} (hgood : GoodSeedStage
     congr 1
     rw [hinput]
     change _ = (decomposedTable θ.1.1).secrets read domain
-    rw [secrets_eq_slots hgood ⟨domain, hdomain⟩ read, slotsReading_eq_blocksReading]
+    rw [secrets_eq_slots hgood ⟨domain, hdomain, hreach⟩ read, slotsReading_eq_blocksReading]
     congr 1
     funext k
-    rw [publicSlots_of_ne _ hdomain, toPublicTable_otherSlots, prfReparam_otherSlots]
+    rw [publicSlots_of_ne _ hdomain hreach, toPublicTable_otherSlots, prfReparam_otherSlots]
 
 /-! ## The public rounds of key generation -/
 

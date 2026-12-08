@@ -204,12 +204,118 @@ theorem shaped_sequenceLayers {α : Layer → Type}
 
 end primitives
 
+/-! ## The reachability of the honest derivations -/
+
+section reachable
+
+theorem landed_iff (index : Index) : Landed index ↔ index.val < 2 ^ subtreeHeight :=
+  Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)
+
+/-- The trees of a layer on the paths of the landed indices are the first `2^treeBits lay`. -/
+theorem treeIndexAt_lt_of_landed {index : Index} (hland : Landed index) (lay : Layer) :
+    (treeIndexAt index lay).val < 2 ^ treeBits lay := by
+  rw [landed_iff] at hland
+  show index.val / 2 ^ (heightBelow lay + layerHeight lay) < 2 ^ treeBits lay
+  rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← pow_add]
+  refine hland.trans_le (Nat.pow_le_pow_right (by decide) ?_)
+  rw [treeBits]
+  omega
+
+/-- **The one-time key on the path of a landed index at a layer is reachable.** -/
+theorem reachable_ots_of_landed {index : Index} (hland : Landed index) (lay : Layer) :
+    Reachable (.ots lay (treeIndexAt index lay) (leafIndexAt index lay)) :=
+  ⟨treeIndexAt_lt_of_landed hland lay, Completeness.kept_leafIndexAt index hland lay⟩
+
+theorem rootTree_lt_treeBits (lay : Layer) : rootTree.val < 2 ^ treeBits lay :=
+  Nat.two_pow_pos _
+
+/-- A node index below the kept height is a kept leaf. -/
+theorem kept_leafOfNat_of_lt (lay : Layer) {j : ℕ} (hj : j < 2 ^ keptHeight lay) :
+    Kept lay (leafOfNat j) := by
+  have hle : j < 2 ^ maxLayerHeight := hj.trans_le (Nat.pow_le_pow_right (by decide)
+    ((Completeness.keptHeight_le lay).trans (layerHeight_le lay)))
+  show j % 2 ^ maxLayerHeight / 2 ^ keptHeight lay = 0
+  rw [Nat.mod_eq_of_lt hle]
+  exact Nat.div_eq_of_lt hj
+
+/-- **The tree below a kept leaf of a tree of the kept subtree lies in the kept subtree**: its
+index is below `2^(subtreeHeight - heightBelow lay)`. -/
+theorem childTree_lt {lay : Layer} {tree : TreeIndex} {leaf : LeafIndex}
+    (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
+    (childTree lay tree leaf).val < 2 ^ (subtreeHeight - heightBelow lay) := by
+  have hleaf : leaf.val < 2 ^ keptHeight lay :=
+    (Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)).1 hkept
+  have htotal : 2 ^ (subtreeHeight - heightBelow lay) ≤ 2 ^ totalHeight :=
+    Nat.pow_le_pow_right (by decide) ((Nat.sub_le _ _).trans Params.subtreeHeight_le)
+  show (tree.val * 2 ^ layerHeight lay + leaf.val) % 2 ^ totalHeight < _
+  by_cases htop : lay.val = 0
+  · have hl : lay = topLayer := Fin.ext htop
+    subst hl
+    have htb : treeBits topLayer = 0 := by
+      rw [treeBits]
+      have h1 := Completeness.maxLayerHeight_add
+      have h2 := Completeness.layerHeight_top
+      have h3 := Params.subtreeHeight_le
+      omega
+    rw [htb, pow_zero] at htree
+    have hzero : tree.val = 0 := by omega
+    rw [Completeness.keptHeight_top] at hleaf
+    rw [hzero, Nat.zero_mul, Nat.zero_add,
+      Nat.mod_eq_of_lt (hleaf.trans_le htotal)]
+    exact hleaf
+  · rw [Completeness.keptHeight_of_ne_top lay htop] at hleaf
+    have hsum : heightBelow lay + layerHeight lay ≤ subtreeHeight := by
+      rw [Completeness.layerHeight_of_ne_top lay htop, heightBelow, ← Nat.mul_succ]
+      have hle := Completeness.heightBelow_le_subtree
+      rw [Completeness.heightBelow_top] at hle
+      refine le_trans (Nat.mul_le_mul_left _ ?_) hle
+      have := lay.isLt
+      omega
+    have hbits : treeBits lay + layerHeight lay = subtreeHeight - heightBelow lay := by
+      rw [treeBits]
+      omega
+    have hlt : tree.val * 2 ^ layerHeight lay + leaf.val <
+        2 ^ (subtreeHeight - heightBelow lay) := by
+      calc tree.val * 2 ^ layerHeight lay + leaf.val
+          < (tree.val + 1) * 2 ^ layerHeight lay := by rw [Nat.succ_mul]; omega
+        _ ≤ 2 ^ treeBits lay * 2 ^ layerHeight lay := Nat.mul_le_mul_right _ htree
+        _ = 2 ^ (subtreeHeight - heightBelow lay) := by rw [← pow_add, hbits]
+    rw [Nat.mod_eq_of_lt (hlt.trans_le htotal)]
+    exact hlt
+
+/-- The tree below a kept leaf, at the layer below, is a tree of the kept subtree. -/
+theorem childTree_lt_treeBits {lay : Layer} (hbelow : lay.val + 1 < numLayers)
+    {tree : TreeIndex} {leaf : LeafIndex} (htree : tree.val < 2 ^ treeBits lay)
+    (hkept : Kept lay leaf) :
+    (childTree lay tree leaf).val < 2 ^ treeBits ⟨lay.val + 1, hbelow⟩ := by
+  rw [treeBits, Nat.sub_sub, Completeness.heightBelow_succ lay hbelow]
+  exact childTree_lt htree hkept
+
+/-- The instance below a kept leaf of the bottom layer is landed. -/
+theorem landed_childTree_bottom {tree : TreeIndex} {leaf : LeafIndex}
+    (htree : tree.val < 2 ^ treeBits bottomLayer) (hkept : Kept bottomLayer leaf) :
+    Landed (childTree bottomLayer tree leaf) := by
+  rw [landed_iff]
+  have h := childTree_lt htree hkept
+  have hb : heightBelow bottomLayer = 0 := by simp [heightBelow, bottomLayer]
+  rwa [hb, Nat.sub_zero] at h
+
+theorem eq_bottomLayer_of_not_lt (lay : Layer) (h : ¬ lay.val + 1 < numLayers) :
+    lay = bottomLayer := by
+  refine Fin.ext ?_
+  show lay.val = numLayers - 1
+  have := lay.isLt
+  omega
+
+end reachable
+
 /-! ## The shapes of the honest queries -/
 
 /-- **The shapes of the honest queries** at a parameter, a seed, `SK.prf` and a set of messages:
 a tweakable hash at the parameter whose payload is a whole number of digests, or a digest and a
 4-byte counter; a digest call at the parameter; the randomizer call of a message of the set; a
-seed derivation at the parameter and the seed, at any domain but the key derivation. -/
+seed derivation at the parameter and the seed, at a reachable domain other than the key
+derivation. -/
 inductive QueryShape (parameter : PublicParameter) (seed : MasterSeed) (prf : HashOutput)
     (m : Finset Message) : SchemeHashSpec.Domain → Prop
   | tweakable (domain : HashDomain) (payload : HashInput)
@@ -219,7 +325,8 @@ inductive QueryShape (parameter : PublicParameter) (seed : MasterSeed) (prf : Ha
       QueryShape parameter seed prf m (.inl (messageDigestInput parameter root message randomness))
   | randomizer (message : Message) (hmessage : message ∈ m) :
       QueryShape parameter seed prf m (.inl (randomizerHashInput prf parameter message))
-  | derivation (read : ShakeRead) (domain : KeygenDomain) (hdomain : domain ≠ .keys) :
+  | derivation (read : ShakeRead) (domain : KeygenDomain) (hdomain : domain ≠ .keys)
+      (hreach : Reachable domain) :
       QueryShape parameter seed prf m (.inr (keygenHashInput parameter domain seed, read))
 
 /-- A shape at a set of messages is one at a larger set. -/
@@ -230,7 +337,7 @@ theorem QueryShape.mono {parameter : PublicParameter} {seed : MasterSeed} {prf :
   | tweakable domain payload hlength => exact .tweakable domain payload hlength
   | digest root message randomness => exact .digest root message randomness
   | randomizer message hmessage => exact .randomizer message (hm hmessage)
-  | derivation read domain hdomain => exact .derivation read domain hdomain
+  | derivation read domain hdomain hreach => exact .derivation read domain hdomain hreach
 
 /-- The payload of a digest. -/
 theorem length_mod_of_digest (digest : Digest) :
@@ -274,11 +381,12 @@ parameter, seed and `SK.prf`, and at a set of messages. -/
 abbrev ShapedQueries {α : Type} (computation : OracleComp SchemeHashSpec α) : Prop :=
   Shaped L.hashes (QueryShape L.parameter L.seed L.prf m) computation
 
-theorem shaped_otsSecrets (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+theorem shaped_otsSecrets (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (hreach : Reachable (.ots lay tree leaf)) :
     L.ShapedQueries m
       (Seeded.otsSecrets L.parameter lay tree leaf L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.otsSecrets]
-  exact shaped_bind (shaped_deriveSecrets (.derivation _ _ nofun)) fun _ ↦ shaped_pure _
+  exact shaped_bind (shaped_deriveSecrets (.derivation _ _ nofun hreach)) fun _ ↦ shaped_pure _
 
 theorem shaped_chainWalk (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (chain : ChainIndex) :
     ∀ (start steps : ℕ) (value : Digest),
@@ -291,11 +399,12 @@ theorem shaped_chainWalk (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (ch
     exact shaped_dite _ (fun _ ↦ shaped_tweakableHash (.tweakable _ _ (length_mod_of_digest _)))
       fun _ ↦ shaped_pure _
 
-theorem shaped_oneTimePublicKey (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+theorem shaped_oneTimePublicKey (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (hreach : Reachable (.ots lay tree leaf)) :
     L.ShapedQueries m (Seeded.oneTimePublicKey L.parameter lay tree leaf L.seed :
       OracleComp SchemeHashSpec _) := by
   simp only [Seeded.oneTimePublicKey]
-  exact shaped_bind (L.shaped_otsSecrets m lay tree leaf) fun _ ↦
+  exact shaped_bind (L.shaped_otsSecrets m lay tree leaf hreach) fun _ ↦
     shaped_sequenceFin fun _ ↦ L.shaped_chainWalk m lay tree leaf _ _ _ _
 
 theorem shaped_encode (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) {message : HashInput}
@@ -307,7 +416,8 @@ theorem shaped_encode (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) {messa
     fun _ ↦ shaped_pure _
 
 theorem shaped_otsSignFrom (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
-    {message : HashInput} (hmessage : message.length = hashBytes) :
+    (hreach : Reachable (.ots lay tree leaf)) {message : HashInput}
+    (hmessage : message.length = hashBytes) :
     ∀ attempts counter : ℕ,
       L.ShapedQueries m
         (Seeded.otsSignFrom L.parameter lay tree leaf L.seed message attempts counter :
@@ -317,45 +427,73 @@ theorem shaped_otsSignFrom (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
     simp only [Seeded.otsSignFrom]
     refine shaped_bind (L.shaped_encode m lay tree leaf hmessage _) fun encoding ↦ ?_
     cases encoding with
-    | none => exact shaped_otsSignFrom lay tree leaf hmessage attempts (counter + 1)
+    | none => exact shaped_otsSignFrom lay tree leaf hreach hmessage attempts (counter + 1)
     | some encoding =>
-      exact shaped_bind (L.shaped_otsSecrets m lay tree leaf) fun _ ↦
+      exact shaped_bind (L.shaped_otsSecrets m lay tree leaf hreach) fun _ ↦
         shaped_bind (shaped_sequenceFin fun _ ↦ L.shaped_chainWalk m lay tree leaf _ _ _ _)
           fun _ ↦ shaped_pure _
 
-theorem shaped_otsSign (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) {message : HashInput}
+theorem shaped_otsSign (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (hreach : Reachable (.ots lay tree leaf)) {message : HashInput}
     (hmessage : message.length = hashBytes) :
     L.ShapedQueries m (Seeded.otsSign L.parameter lay tree leaf L.seed message :
       OracleComp SchemeHashSpec _) :=
-  L.shaped_otsSignFrom m lay tree leaf hmessage _ _
+  L.shaped_otsSignFrom m lay tree leaf hreach hmessage _ _
 
-theorem shaped_treeNode (lay : Layer) (tree : TreeIndex) :
-    ∀ level nodeIdx : ℕ,
+/-- **A tree of the kept subtree is shaped**: its leaves `nodeIdx · 2^level + j` must be kept. -/
+theorem shaped_treeNode (lay : Layer) (tree : TreeIndex) (htree : tree.val < 2 ^ treeBits lay) :
+    ∀ level nodeIdx : ℕ, (∀ j < 2 ^ level, Kept lay (leafOfNat (nodeIdx * 2 ^ level + j))) →
       L.ShapedQueries m (Seeded.treeNode L.parameter lay tree L.seed level nodeIdx :
         OracleComp SchemeHashSpec _)
-  | 0, nodeIdx => by
+  | 0, nodeIdx, hkept => by
     simp only [Seeded.treeNode]
-    exact shaped_bind (L.shaped_oneTimePublicKey m lay tree _) fun _ ↦
+    have hreach : Reachable (.ots lay tree (leafOfNat nodeIdx)) := ⟨htree, by
+      have h := hkept 0 (by rw [pow_zero]; exact Nat.one_pos)
+      rwa [pow_zero, Nat.mul_one, Nat.add_zero] at h⟩
+    exact shaped_bind (L.shaped_oneTimePublicKey m lay tree _ hreach) fun _ ↦
       shaped_tweakableHash (.tweakable _ _ (length_mod_leafPayload _))
-  | level + 1, nodeIdx => by
+  | level + 1, nodeIdx, hkept => by
     simp only [Seeded.treeNode]
-    exact shaped_bind (shaped_treeNode lay tree level (2 * nodeIdx)) fun _ ↦
-      shaped_bind (shaped_treeNode lay tree level (2 * nodeIdx + 1)) fun _ ↦
+    have hleft : ∀ j < 2 ^ level, Kept lay (leafOfNat (2 * nodeIdx * 2 ^ level + j)) :=
+      fun j hj ↦ by
+        have h := hkept j (by rw [pow_succ]; omega)
+        rwa [show nodeIdx * 2 ^ (level + 1) + j = 2 * nodeIdx * 2 ^ level + j by
+          rw [pow_succ]; ring] at h
+    have hright : ∀ j < 2 ^ level, Kept lay (leafOfNat ((2 * nodeIdx + 1) * 2 ^ level + j)) :=
+      fun j hj ↦ by
+        have h := hkept (2 ^ level + j) (by rw [pow_succ]; omega)
+        rwa [show nodeIdx * 2 ^ (level + 1) + (2 ^ level + j) =
+          (2 * nodeIdx + 1) * 2 ^ level + j by rw [pow_succ]; ring] at h
+    exact shaped_bind (shaped_treeNode lay tree htree level (2 * nodeIdx) hleft) fun _ ↦
+      shaped_bind (shaped_treeNode lay tree htree level (2 * nodeIdx + 1) hright) fun _ ↦
         shaped_tweakableHash (.tweakable _ _ (length_mod_nodePayload _ _))
 
-theorem shaped_treeNodes (lay : Layer) (tree : TreeIndex) :
-    ∀ level nodeIdx : ℕ,
+theorem shaped_treeNodes (lay : Layer) (tree : TreeIndex) (htree : tree.val < 2 ^ treeBits lay) :
+    ∀ level nodeIdx : ℕ, (∀ j < 2 ^ level, Kept lay (leafOfNat (nodeIdx * 2 ^ level + j))) →
       L.ShapedQueries m (Seeded.treeNodes L.parameter lay tree L.seed level nodeIdx :
         OracleComp SchemeHashSpec _)
-  | 0, nodeIdx => by
+  | 0, nodeIdx, hkept => by
     simp only [Seeded.treeNodes]
-    exact shaped_bind (L.shaped_oneTimePublicKey m lay tree _) fun _ ↦
+    have hreach : Reachable (.ots lay tree (leafOfNat nodeIdx)) := ⟨htree, by
+      have h := hkept 0 (by rw [pow_zero]; exact Nat.one_pos)
+      rwa [pow_zero, Nat.mul_one, Nat.add_zero] at h⟩
+    exact shaped_bind (L.shaped_oneTimePublicKey m lay tree _ hreach) fun _ ↦
       shaped_bind (shaped_tweakableHash (.tweakable _ _ (length_mod_leafPayload _))) fun _ ↦
         shaped_pure _
-  | level + 1, nodeIdx => by
+  | level + 1, nodeIdx, hkept => by
     simp only [Seeded.treeNodes]
-    exact shaped_bind (shaped_treeNodes lay tree level (2 * nodeIdx)) fun _ ↦
-      shaped_bind (shaped_treeNodes lay tree level (2 * nodeIdx + 1)) fun _ ↦
+    have hleft : ∀ j < 2 ^ level, Kept lay (leafOfNat (2 * nodeIdx * 2 ^ level + j)) :=
+      fun j hj ↦ by
+        have h := hkept j (by rw [pow_succ]; omega)
+        rwa [show nodeIdx * 2 ^ (level + 1) + j = 2 * nodeIdx * 2 ^ level + j by
+          rw [pow_succ]; ring] at h
+    have hright : ∀ j < 2 ^ level, Kept lay (leafOfNat ((2 * nodeIdx + 1) * 2 ^ level + j)) :=
+      fun j hj ↦ by
+        have h := hkept (2 ^ level + j) (by rw [pow_succ]; omega)
+        rwa [show nodeIdx * 2 ^ (level + 1) + (2 ^ level + j) =
+          (2 * nodeIdx + 1) * 2 ^ level + j by rw [pow_succ]; ring] at h
+    exact shaped_bind (shaped_treeNodes lay tree htree level (2 * nodeIdx) hleft) fun _ ↦
+      shaped_bind (shaped_treeNodes lay tree htree level (2 * nodeIdx + 1) hright) fun _ ↦
         shaped_bind (shaped_tweakableHash (.tweakable _ _ (length_mod_nodePayload _ _))) fun _ ↦
           shaped_pure _
 
@@ -363,7 +501,8 @@ theorem shaped_surrogates (lay : Layer) :
     L.ShapedQueries m (Seeded.surrogates L.parameter L.seed lay : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.surrogates]
   exact shaped_ite _
-    (fun _ ↦ shaped_bind (shaped_deriveSecrets (.derivation _ _ nofun)) fun _ ↦ shaped_pure _)
+    (fun _ ↦ shaped_bind (shaped_deriveSecrets (.derivation _ _ nofun reachable_surrogates))
+      fun _ ↦ shaped_pure _)
     fun _ ↦ shaped_pure _
 
 theorem shaped_spineNode (lay : Layer) (tree : TreeIndex) (sibling : ℕ → Digest)
@@ -377,33 +516,57 @@ theorem shaped_spineNode (lay : Layer) (tree : TreeIndex) (sibling : ℕ → Dig
     exact shaped_bind (shaped_spineNode lay tree sibling keptRoot steps) fun _ ↦
       shaped_tweakableHash (.tweakable _ _ (length_mod_nodePayload _ _))
 
-theorem shaped_treeRoot (lay : Layer) (tree : TreeIndex) :
+/-- The leaves of a kept tree, counted from node `0`. -/
+theorem kept_of_forall_lt (lay : Layer) (hkept : ∀ j < 2 ^ keptHeight lay, Kept lay (leafOfNat j)) :
+    ∀ j < 2 ^ keptHeight lay, Kept lay (leafOfNat (0 * 2 ^ keptHeight lay + j)) := by
+  intro j hj
+  rw [Nat.zero_mul, Nat.zero_add]
+  exact hkept j hj
+
+theorem shaped_treeRoot (lay : Layer) (tree : TreeIndex) (htree : tree.val < 2 ^ treeBits lay)
+    (hkept : ∀ j < 2 ^ keptHeight lay, Kept lay (leafOfNat j)) :
     L.ShapedQueries m
       (Seeded.treeRoot L.parameter lay tree L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.treeRoot]
   exact shaped_bind (L.shaped_surrogates m lay) fun _ ↦
-    shaped_bind (L.shaped_treeNode m lay tree _ _) fun _ ↦ L.shaped_spineNode m lay tree _ _ _
+    shaped_bind (L.shaped_treeNode m lay tree htree _ 0 (kept_of_forall_lt lay hkept)) fun _ ↦
+      L.shaped_spineNode m lay tree _ _ _
 
-theorem shaped_treePath (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+theorem shaped_treePath (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
     L.ShapedQueries m
       (Seeded.treePath L.parameter lay tree L.seed leaf : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.treePath]
-  exact shaped_bind (L.shaped_surrogates m lay) fun _ ↦
-    shaped_sequenceFin fun _ ↦ shaped_ite _ (fun _ ↦ L.shaped_treeNode m lay tree _ _)
-      fun _ ↦ shaped_pure _
+  refine shaped_bind (L.shaped_surrogates m lay) fun _ ↦
+    shaped_sequenceFin fun level ↦ shaped_ite _ (fun hlevel ↦ ?_) fun _ ↦ shaped_pure _
+  refine L.shaped_treeNode m lay tree htree level.val _ fun j hj ↦ ?_
+  refine kept_leafOfNat_of_lt lay ?_
+  have hx : Nat.xor (leaf.val / 2 ^ level.val) 1 < 2 ^ (keptHeight lay - level.val) := by
+    have h0 : 0 < keptHeight lay - level.val := by omega
+    have hdiv : leaf.val / 2 ^ level.val / 2 ^ (keptHeight lay - level.val) = 0 := by
+      rw [Nat.div_div_eq_div_mul, ← pow_add, Nat.add_sub_cancel' hlevel.le]
+      exact hkept
+    exact (Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)).1 (Completeness.xor_one_div _ _ h0 hdiv)
+  calc Nat.xor (leaf.val / 2 ^ level.val) 1 * 2 ^ level.val + j
+      < (Nat.xor (leaf.val / 2 ^ level.val) 1 + 1) * 2 ^ level.val := by rw [Nat.succ_mul]; omega
+    _ ≤ 2 ^ (keptHeight lay - level.val) * 2 ^ level.val := Nat.mul_le_mul_right _ hx
+    _ = 2 ^ keptHeight lay := by rw [← pow_add, Nat.sub_add_cancel hlevel.le]
 
-theorem shaped_layerPath (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+theorem shaped_layerPath (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
     L.ShapedQueries m
       (Seeded.layerPath L.secretKey lay tree leaf : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.layerPath]
-  exact shaped_ite _ (fun _ ↦ shaped_pure _) fun _ ↦ L.shaped_treePath m lay tree leaf
+  exact shaped_ite _ (fun _ ↦ shaped_pure _) fun _ ↦ L.shaped_treePath m lay tree leaf htree hkept
 
-/-- **The rest of key generation is shaped**, at any `SK.prf` stored. -/
+/-- **The rest of key generation is shaped**, at any `SK.prf` stored: the kept part of the top
+tree is made of kept leaves. -/
 theorem shaped_keygenRest (prf : HashOutput) :
     L.ShapedQueries m (keygenRest L.parameter L.seed prf) := by
   simp only [keygenRest]
   exact shaped_bind (L.shaped_surrogates m topLayer) fun _ ↦
-    shaped_bind (L.shaped_treeNodes m topLayer rootTree _ _) fun _ ↦
+    shaped_bind (L.shaped_treeNodes m topLayer rootTree (rootTree_lt_treeBits _) _ 0
+      (kept_of_forall_lt topLayer fun j hj ↦ kept_leafOfNat_of_lt _ hj)) fun _ ↦
       shaped_bind (L.shaped_spineNode m topLayer rootTree _ _ _) fun _ ↦ shaped_pure _
 
 /-- **The queries of key generation**: the key derivation, then those of the rest at the
@@ -427,11 +590,11 @@ theorem shaped_keygenFromSeed_of_ne {t : SchemeHashSpec.Domain}
   · exact absurd rfl hkeys
   · exact L.shaped_keygenRest m _ t ht
 
-theorem shaped_forsSecrets (index : Index) (κ : FTree) :
+theorem shaped_forsSecrets (index : Index) (hland : Landed index) (κ : FTree) :
     L.ShapedQueries m
       (Seeded.forsSecrets L.parameter index κ L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.forsSecrets]
-  exact shaped_bind (shaped_deriveSecrets (.derivation _ _ nofun)) fun _ ↦ shaped_pure _
+  exact shaped_bind (shaped_deriveSecrets (.derivation _ _ nofun hland)) fun _ ↦ shaped_pure _
 
 theorem shaped_forsNode (index : Index) (κ : FTree) (secrets : FLeaf → Digest) :
     ∀ level node : ℕ,
@@ -447,30 +610,31 @@ theorem shaped_forsNode (index : Index) (κ : FTree) (secrets : FLeaf → Digest
         shaped_dite _ (fun _ ↦ shaped_tweakableHash (.tweakable _ _ (length_mod_nodePayload _ _)))
           fun _ ↦ shaped_pure _
 
-theorem shaped_forsRoot (index : Index) (κ : FTree) :
+theorem shaped_forsRoot (index : Index) (hland : Landed index) (κ : FTree) :
     L.ShapedQueries m
       (Seeded.forsRoot L.parameter index κ L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.forsRoot]
-  exact shaped_bind (L.shaped_forsSecrets m index κ) fun _ ↦ L.shaped_forsNode m index κ _ _ _
+  exact shaped_bind (L.shaped_forsSecrets m index hland κ) fun _ ↦
+    L.shaped_forsNode m index κ _ _ _
 
-theorem shaped_forsKey (index : Index) :
+theorem shaped_forsKey (index : Index) (hland : Landed index) :
     L.ShapedQueries m (Seeded.forsKey L.parameter index L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.forsKey]
-  exact shaped_bind (shaped_sequenceFin fun κ ↦ L.shaped_forsRoot m index κ) fun _ ↦
+  exact shaped_bind (shaped_sequenceFin fun κ ↦ L.shaped_forsRoot m index hland κ) fun _ ↦
     shaped_tweakableHash (.tweakable _ _ (length_mod_rootsPayload _))
 
-theorem shaped_treeOpen (index : Index) (κ : FTree) (leaf : FLeaf) :
+theorem shaped_treeOpen (index : Index) (hland : Landed index) (κ : FTree) (leaf : FLeaf) :
     L.ShapedQueries m
       (Seeded.treeOpen L.parameter index κ leaf L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.treeOpen]
-  exact shaped_bind (L.shaped_forsSecrets m index κ) fun _ ↦
+  exact shaped_bind (L.shaped_forsSecrets m index hland κ) fun _ ↦
     shaped_bind (shaped_sequenceFin fun _ ↦ L.shaped_forsNode m index κ _ _ _) fun _ ↦
       shaped_pure _
 
-theorem shaped_forsOpen (index : Index) (leaves : FTree → FLeaf) :
+theorem shaped_forsOpen (index : Index) (hland : Landed index) (leaves : FTree → FLeaf) :
     L.ShapedQueries m
       (Seeded.forsOpen L.parameter index leaves L.seed : OracleComp SchemeHashSpec _) :=
-  shaped_sequenceFin fun κ ↦ L.shaped_treeOpen m index κ (leaves κ)
+  shaped_sequenceFin fun κ ↦ L.shaped_treeOpen m index hland κ (leaves κ)
 
 /-- The randomizer call is shaped when its message is one of the set. -/
 theorem shaped_deriveRandomizer {message : Message} (hmessage : message ∈ m) :
@@ -511,18 +675,26 @@ theorem shaped_signDigestLoop (message : Message) :
     | none => exact shaped_signDigestLoop message attempts (randomness + 1)
     | some index => exact shaped_pure _
 
-theorem shaped_keyMessage (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
+/-- **What a key of the kept subtree signs is shaped**: the tree below a kept leaf is in the
+kept subtree, and the instance below a kept leaf of the bottom layer is landed. -/
+theorem shaped_keyMessage (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
     L.ShapedQueries m
       (Seeded.keyMessage L.parameter L.seed lay tree leaf : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.keyMessage]
-  exact shaped_dite _
-    (fun _ ↦ shaped_bind (L.shaped_treeRoot m _ _) fun _ ↦ shaped_pure _)
-    fun _ ↦ shaped_bind (L.shaped_forsKey m _) fun _ ↦ shaped_pure _
+  refine shaped_dite _ (fun hbelow ↦ ?_) fun hbelow ↦ ?_
+  · refine shaped_bind (L.shaped_treeRoot m _ _ (childTree_lt_treeBits hbelow htree hkept)
+      fun j hj ↦ kept_leafOfNat_of_lt _ hj) fun _ ↦ shaped_pure _
+  · have hl := eq_bottomLayer_of_not_lt lay hbelow
+    subst hl
+    exact shaped_bind (L.shaped_forsKey m _ (landed_childTree_bottom htree hkept)) fun _ ↦
+      shaped_pure _
 
-theorem shaped_layerMessage (index : Index) (lay : Layer) :
+theorem shaped_layerMessage (index : Index) (hland : Landed index) (lay : Layer) :
     L.ShapedQueries m
       (Seeded.layerMessage L.secretKey index lay : OracleComp SchemeHashSpec _) :=
-  L.shaped_keyMessage m lay _ _
+  L.shaped_keyMessage m lay _ _ (treeIndexAt_lt_of_landed hland lay)
+    (Completeness.kept_leafIndexAt index hland lay)
 
 /-- What a WOTS+C key signs is one digest. -/
 theorem length_keyMessage (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
@@ -536,7 +708,7 @@ theorem length_layerMessage (index : Index) (lay : Layer) :
     (L.layerMessage index lay).length = hashBytes :=
   L.length_keyMessage lay _ _
 
-theorem shaped_signLayer (index : Index) (lay : Layer) :
+theorem shaped_signLayer (index : Index) (hland : Landed index) (lay : Layer) :
     L.ShapedQueries m
       (Seeded.signLayer L.secretKey index lay : OracleComp SchemeHashSpec _) := by
   have hmessage :
@@ -545,28 +717,61 @@ theorem shaped_signLayer (index : Index) (lay : Layer) :
     rw [run_layerMessage]
     exact L.length_layerMessage index lay
   simp only [Seeded.signLayer]
-  refine shaped_bind_of_run (L.shaped_layerMessage m index lay) ?_
-  refine shaped_bind (L.shaped_otsSign m lay _ _ hmessage) fun opened ↦ ?_
+  refine shaped_bind_of_run (L.shaped_layerMessage m index hland lay) ?_
+  refine shaped_bind (L.shaped_otsSign m lay _ _ (reachable_ots_of_landed hland lay) hmessage)
+    fun opened ↦ ?_
   cases opened with
   | none => exact shaped_pure _
   | some opened =>
     obtain ⟨counter, values⟩ := opened
-    exact shaped_bind (L.shaped_layerPath m lay _ _) fun _ ↦ shaped_pure _
+    exact shaped_bind (L.shaped_layerPath m lay _ _ (treeIndexAt_lt_of_landed hland lay)
+      (Completeness.kept_leafIndexAt index hland lay)) fun _ ↦ shaped_pure _
+
+/-- The index of a landing is landed (`Quantum/HonestDisclosure.lean`, at any answering). -/
+theorem landed_of_walkSearch' (message : Message) :
+    ∀ (attempts : ℕ) (randomness : Randomness) {landedAt : Randomness} {landedIndex : Index},
+      L.walkSearch message attempts randomness = some (landedAt, landedIndex) →
+        Landed (L.index message landedAt)
+  | 0, _, _, _, h => by
+    unfold walkSearch at h
+    exact (Option.some_ne_none _ h.symm).elim
+  | attempts + 1, randomness, landedAt, landedIndex, h => by
+    unfold walkSearch at h
+    cases hattempt : L.attemptIndex message randomness with
+    | none =>
+      rw [hattempt] at h
+      exact landed_of_walkSearch' message attempts (randomness + 1) h
+    | some attempted =>
+      rw [hattempt, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      unfold attemptIndex at hattempt
+      split_ifs at hattempt with hlanded
+      rw [SeededHashes.index, SeededHashes.messageDigest, Concrete.digestIndex_truncate]
+      exact hlanded
 
 /-- **Signing is shaped** at a set holding the message signed: the randomizer call is the
-message's, every other call is a tweakable hash, a digest call or a derivation. -/
+message's, every other call is a tweakable hash, a digest call or a derivation at a reachable
+domain, the walk landing in the kept subtree. -/
 theorem shaped_sign {message : Message} (hmessage : message ∈ m) :
     L.ShapedQueries m (Seeded.sign L.secretKey message : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.sign]
   refine shaped_bind (L.shaped_deriveRandomizer m hmessage) fun base ↦ ?_
-  refine shaped_bind (L.shaped_signDigestLoop m message _ base) fun landed ↦ ?_
-  cases landed with
+  refine shaped_bind_of_run (L.shaped_signDigestLoop m message _ base) ?_
+  rw [show (simulateQ L.hashes (Seeded.signDigestLoop L.secretKey message digestAttemptLimit
+    base : OracleComp SchemeHashSpec _)).run = L.walkSearch message digestAttemptLimit base from
+    L.run_signDigestLoop message _ base]
+  cases hwalk : L.walkSearch message digestAttemptLimit base with
   | none => exact shaped_pure _
   | some landed =>
-    obtain ⟨randomness, _⟩ := landed
-    refine shaped_bind (L.shaped_messageDigest m L.root message randomness) fun digest ↦ ?_
-    refine shaped_bind (L.shaped_forsOpen m _ _) fun opening ↦ ?_
-    refine shaped_bind (shaped_sequenceLayers fun lay ↦ L.shaped_signLayer m _ lay)
+    obtain ⟨randomness, landedIndex⟩ := landed
+    have hland : Landed (L.index message randomness) :=
+      L.landed_of_walkSearch' message _ _ hwalk
+    refine shaped_bind_of_run (L.shaped_messageDigest m L.root message randomness) ?_
+    rw [show (simulateQ L.hashes (Concrete.messageDigest L.secretKey.parameter L.secretKey.root
+      message randomness : OracleComp SchemeHashSpec _)).run =
+      L.messageDigest message randomness from L.run_messageDigest message randomness]
+    refine shaped_bind (L.shaped_forsOpen m _ hland _) fun opening ↦ ?_
+    refine shaped_bind (shaped_sequenceLayers fun lay ↦ L.shaped_signLayer m _ hland lay)
       fun layers ↦ ?_
     cases layers <;> exact shaped_pure _
 
@@ -617,16 +822,16 @@ theorem derivationOf_eq_none {input : HashInput} (h : QueryShape parameter seed 
     rw [length_randomizerHashInput]
     omega
 
-/-- **A shaped SHAKE256 call is a derivation of the seed at its domain**, other than the key
-derivation. -/
+/-- **A shaped SHAKE256 call is a derivation of the seed at a reachable domain**, other than the
+key derivation. -/
 theorem derivation_cases {input : HashInput} {read : ShakeRead}
     (h : QueryShape parameter seed prf m (.inr (input, read))) :
-    ∃ domain : KeygenDomain, domain ≠ .keys ∧
+    ∃ domain : KeygenDomain, domain ≠ .keys ∧ Reachable domain ∧
       derivationOf parameter input = some domain ∧
         input = keygenHashInput parameter domain seed := by
   cases h with
-  | derivation read domain hdomain =>
-    exact ⟨domain, hdomain,
+  | derivation read domain hdomain hreach =>
+    exact ⟨domain, hdomain, hreach,
       by rw [derivationOf_keygenHashInput, derivationOfFields_keygenDomainFields _ _ hdomain], rfl⟩
 
 end QueryShape
@@ -644,8 +849,8 @@ theorem goodQuery_of_queryShape (θ : SlottedTable) {m : Finset Message} {t : Sc
   | inl input => exact ⟨ht.derivationOf_eq_none _, hrounds input rfl⟩
   | inr pair =>
     obtain ⟨input, read⟩ := pair
-    obtain ⟨domain, hdomain, _, hinput⟩ := ht.derivation_cases
-    have h := goodQuery_derivation θ domain read fun h ↦ absurd h hdomain
+    obtain ⟨domain, hdomain, hreach, _, hinput⟩ := ht.derivation_cases
+    have h := goodQuery_derivation θ domain hreach read fun h ↦ absurd h hdomain
     rw [HonestTable.keygenParameter_of_ne _ hdomain] at h
     rw [hinput]
     exact h
@@ -673,7 +878,7 @@ theorem lazyGoodQuery_of_queryShape (θ : PrfTable) {m : Finset Message} {t : Sc
       exact Or.inr ⟨hnone, ht.derivationOf_eq_none _, hrounds input rfl hnone⟩
   | inr pair =>
     obtain ⟨input, read⟩ := pair
-    obtain ⟨domain, hdomain, hderivation, hinput⟩ := ht.derivation_cases
-    exact ⟨domain, hdomain, hderivation, hinput, rfl⟩
+    obtain ⟨domain, hdomain, hreach, hderivation, hinput⟩ := ht.derivation_cases
+    exact ⟨domain, hdomain, hreach, hderivation, hinput, rfl⟩
 
 end leanSphincs.Quantum

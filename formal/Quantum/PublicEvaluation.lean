@@ -205,15 +205,17 @@ def publicView (P : PublicTable) : Equiv.Perm SpongeState := spongePerm P.1 P.2.
 zero beyond for the key derivation, its own slots otherwise. -/
 def publicSlots (P : PublicTable) (domain : KeygenDomain) : Fin derivationBlocks → RateBits :=
   if h : domain = .keys then fun k ↦ if k.val = 0 then P.2.2.1 else 0
-  else fun k ↦ P.2.2.2 k ⟨domain, h⟩
+  else if hreach : Reachable domain then fun k ↦ P.2.2.2 k ⟨domain, h, hreach⟩
+  else fun _ ↦ 0
 
 theorem publicSlots_keys (P : PublicTable) (k : Fin derivationBlocks) :
     publicSlots P .keys k = if k.val = 0 then P.2.2.1 else 0 := by
   rw [publicSlots, dite_eq_left rfl]
 
 theorem publicSlots_of_ne (P : PublicTable) {domain : KeygenDomain} (hdomain : domain ≠ .keys)
-    (k : Fin derivationBlocks) : publicSlots P domain k = P.2.2.2 k ⟨domain, hdomain⟩ := by
-  rw [publicSlots, dite_eq_right hdomain]
+    (hreach : Reachable domain) (k : Fin derivationBlocks) :
+    publicSlots P domain k = P.2.2.2 k ⟨domain, hdomain, hreach⟩ := by
+  rw [publicSlots, dite_eq_right hdomain, dite_eq_left hreach]
 
 /-- **The reading of a read's bytes off a sequence of rates**: bit `t < 8 · bytes` is bit
 `t % 1088` of the rate of round `t / 1088`. -/
@@ -312,7 +314,8 @@ theorem publicHashes_inl_of_derivationOf_eq_none (P : PublicTable) {input : Hash
 /-- A capacity that is no hidden position of the table: no seed derivation reads `rateKey` there
 at any squeeze round. -/
 def NotHidden (θ : SlottedTable) (capacity : CapacityBits) : Prop :=
-  ∀ (domain : KeygenDomain) (k : Fin derivationBlocks), hiddenPosition θ domain k.val ≠ capacity
+  ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
+    hiddenPosition θ domain.1 k.val ≠ capacity
 
 /-- **A good query** of a table with slots. A SHAKE256 input that names a derivation (at the
 table's parameter) is the honest derivation input at the table's seed, read to the key
@@ -327,19 +330,20 @@ def GoodQuery (θ : SlottedTable) : SchemeHashSpec.Domain → Prop
   | .inr (input, read) =>
     match derivationOf (decomposedTable θ.1).parameter input with
     | some domain =>
-      input = keygenHashInput ((decomposedTable θ.1).keygenParameter domain) domain θ.1.2.2 ∧
+      Reachable domain ∧
+        input = keygenHashInput ((decomposedTable θ.1).keygenParameter domain) domain θ.1.2.2 ∧
         (domain = .keys → read = .keys)
     | none =>
       ∀ k < read.blocks, ∀ capacity ∈ roundCapacities θ.1.1 θ.1.2.1 0
         (blocks shakePadFirst input ++ List.replicate k 0), NotHidden θ capacity
 
 /-- **The honest derivation calls are good.** -/
-theorem goodQuery_derivation (θ : SlottedTable) (domain : KeygenDomain) (read : ShakeRead)
-    (hread : domain = .keys → read = .keys) :
+theorem goodQuery_derivation (θ : SlottedTable) (domain : KeygenDomain) (hreach : Reachable domain)
+    (read : ShakeRead) (hread : domain = .keys → read = .keys) :
     GoodQuery θ (.inr
       (keygenHashInput ((decomposedTable θ.1).keygenParameter domain) domain θ.1.2.2, read)) := by
   simp only [GoodQuery, derivationOf_honest]
-  exact ⟨trivial, hread⟩
+  exact ⟨hreach, trivial, hread⟩
 
 /-- **A SHAKE256 call of another length is good when its rounds avoid the hidden positions.** -/
 theorem goodQuery_inr_of_length_ne (θ : SlottedTable) {input : HashInput} (read : ShakeRead)
@@ -378,9 +382,10 @@ theorem publicSlots_keys_seedReparam :
 
 /-- On the good set, every slot of another derivation holds its output block. -/
 theorem publicSlots_seedReparam {domain : KeygenDomain} (hdomain : domain ≠ .keys)
-    (k : Fin derivationBlocks) :
+    (hreach : Reachable domain) (k : Fin derivationBlocks) :
     publicSlots (seedReparam θ).1 domain k = honestOutput θ domain k.val := by
-  rw [publicSlots_of_ne _ hdomain, seedReparam_fst, seedStage_otherSlot hgood ⟨domain, hdomain⟩]
+  rw [publicSlots_of_ne _ hdomain hreach, seedReparam_fst,
+    seedStage_otherSlot hgood ⟨domain, hdomain, hreach⟩]
 
 theorem publicView_seedReparam :
     publicView (seedReparam θ).1 =
@@ -409,7 +414,7 @@ theorem publicHashes_eq_hashes (t : SchemeHashSpec.Domain) (ht : GoodQuery θ t)
       rfl
     | some domain =>
       simp only [h] at ht
-      obtain ⟨hinput, hread⟩ := ht
+      obtain ⟨hreach, hinput, hread⟩ := ht
       have hanswer := publicHashes_keygenHashInput (seedReparam θ).1 domain θ.1.2.2 read
       rw [publicParameter_seedReparam hgood] at hanswer
       have hparameter : (if domain = .keys then keyTag else (decomposedTable θ.1).parameter) =
@@ -427,10 +432,10 @@ theorem publicHashes_eq_hashes (t : SchemeHashSpec.Domain) (ht : GoodQuery θ t)
         rfl
       · rw [hinput, HonestTable.keygenParameter_of_ne _ hdomain]
         change _ = (decomposedTable θ.1).secrets read domain
-        rw [secrets_eq_slots hgood ⟨domain, hdomain⟩ read, slotsReading_eq_blocksReading]
+        rw [secrets_eq_slots hgood ⟨domain, hdomain, hreach⟩ read, slotsReading_eq_blocksReading]
         congr 1
         funext k
-        rw [publicSlots_seedReparam hgood hdomain, seedStage_otherSlot hgood]
+        rw [publicSlots_seedReparam hgood hdomain hreach, seedStage_otherSlot hgood]
 
 /-- **The transfer theorem.** On the good set, a computation all of whose queries against the
 table are good evaluates publicly to the table's value. -/

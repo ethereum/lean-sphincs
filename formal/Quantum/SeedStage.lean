@@ -17,6 +17,12 @@ read to `read.bytes` bytes: the call absorbs one block holding the seed and sque
 `rateKey` values into fresh uniform slots, squeeze round by squeeze round, after which the
 derivations' outputs are slots of the public part, and shows what the public part determines.
 
+* **The reachable derivations.** `Reachable`: the key derivation, the surrogates, the one-time
+  keys at the kept leaves of the trees of the kept subtree and the FORS trees of the landed
+  indices, the derivations the honest algorithms may make; `HiddenDomain`, the reachable ones,
+  are the derivations the stage hides (about `2^25` for the standard parameters, against the
+  `2^70` of the type, which would put about `2^81` hidden positions in the way of every other
+  call).
 * **Finiteness.** `keygenDomainEquiv`, `instFintypeKeygenDomain`: the seed derivations are a
   finite type.
 * **Exchanges.** `exchangeOne cell shift`: the cell takes the slot's value and the slot the
@@ -119,6 +125,35 @@ def keygenDomainEquiv : KeygenDomain ≃
 
 instance instFintypeKeygenDomain : Fintype KeygenDomain :=
   Fintype.ofEquiv _ keygenDomainEquiv.symm
+
+/-! ## The reachable derivations -/
+
+/-- **The derivations the honest algorithms may make**: the key derivation, the surrogates, the
+one-time keys at the kept leaves of the trees of the kept subtree (`Quantum/HonestDisclosure.lean`
+counts the trees of a layer there by `treeBits`), and the FORS trees of the landed indices. The
+seed stage hides these alone: the other derivations of the type `KeygenDomain` are never made,
+and hiding them would put their squeeze rounds' positions, about `2^81` of them, among the
+hidden positions every other call must avoid. -/
+def Reachable : KeygenDomain → Prop
+  | .ots lay tree leaf => tree.val < 2 ^ treeBits lay ∧ Kept lay leaf
+  | .fors index _ => Landed index
+  | .surrogates => True
+  | .keys => True
+
+instance instDecidablePredReachable : DecidablePred Reachable := fun domain ↦ by
+  cases domain with
+  | ots lay tree leaf =>
+    exact inferInstanceAs (Decidable (tree.val < 2 ^ treeBits lay ∧ Kept lay leaf))
+  | fors index κ => exact inferInstanceAs (Decidable (Landed index))
+  | surrogates => exact inferInstanceAs (Decidable True)
+  | keys => exact inferInstanceAs (Decidable True)
+
+theorem reachable_keys : Reachable .keys := trivial
+
+theorem reachable_surrogates : Reachable .surrogates := trivial
+
+/-- **The hidden derivations**: the reachable ones. -/
+abbrev HiddenDomain : Type := {domain : KeygenDomain // Reachable domain}
 
 /-! ## Exchanging cells with slots -/
 
@@ -419,7 +454,18 @@ theorem div_rateBits_lt_blocks {read : ShakeRead} {t : ℕ} (ht : t < 8 * read.b
   omega
 
 /-- The seed derivations other than the key derivation. -/
-abbrev OtherDomain : Type := {domain : KeygenDomain // domain ≠ .keys}
+abbrev OtherDomain : Type := {domain : KeygenDomain // domain ≠ .keys ∧ Reachable domain}
+
+/-- Another hidden derivation as a hidden derivation. -/
+def OtherDomain.toHidden (domain : OtherDomain) : HiddenDomain := ⟨domain.1, domain.2.2⟩
+
+instance instFintypeHiddenDomain : Fintype HiddenDomain := Subtype.fintype _
+
+instance instDecidablePredOther :
+    DecidablePred fun domain : KeygenDomain ↦ domain ≠ .keys ∧ Reachable domain :=
+  fun _ ↦ instDecidableAnd
+
+instance instFintypeOtherDomain : Fintype OtherDomain := Subtype.fintype _
 
 /-- The slots of the other derivations: a fresh rate per squeeze round and derivation. -/
 abbrev OtherSlots : Type := Fin derivationBlocks → OtherDomain → RateBits
@@ -495,8 +541,8 @@ theorem honestOutput_eq (θ : SlottedTable) (domain : KeygenDomain) (k : ℕ) :
 /-- **The good set of the seed stage**: the hidden positions of all derivations at all squeeze
 rounds are pairwise distinct. -/
 def GoodSeedStage (θ : SlottedTable) : Prop :=
-  Function.Injective fun pair : KeygenDomain × Fin derivationBlocks ↦
-    hiddenPosition θ pair.1 pair.2.val
+  Function.Injective fun pair : HiddenDomain × Fin derivationBlocks ↦
+    hiddenPosition θ pair.1.1 pair.2.val
 
 instance instDecidableGoodSeedStage (θ : SlottedTable) : Decidable (GoodSeedStage θ) :=
   inferInstanceAs (Decidable (Function.Injective _))
@@ -921,7 +967,7 @@ theorem derivationCell_of_stagesInvariant {θ : SlottedTable} {n : ℕ} {θ' : S
     derivationCell (slotParameter θ'.2.1) domain.1 θ'.1.2.2 =
       (decomposedTable θ.1).seedCell domain.1 := by
   rw [hinv.keySlot, slotParameter_honestOutput, hinv.seed, HonestTable.seedCell_eq,
-    HonestTable.keygenParameter_of_ne _ domain.2]
+    HonestTable.keygenParameter_of_ne _ domain.2.1]
   rfl
 
 /-- Under the invariant before round `k`, the chain stage `k` computes from the slots enters
@@ -974,9 +1020,9 @@ variable {θ : SlottedTable} (hgood : GoodSeedStage θ)
 include hgood
 
 /-- On the good set, two hidden positions are equal only at the same derivation and round. -/
-theorem GoodSeedStage.eq_of_hiddenPosition_eq {domain domain' : KeygenDomain}
+theorem GoodSeedStage.eq_of_hiddenPosition_eq {domain domain' : HiddenDomain}
     {k k' : Fin derivationBlocks}
-    (h : hiddenPosition θ domain k.val = hiddenPosition θ domain' k'.val) :
+    (h : hiddenPosition θ domain.1 k.val = hiddenPosition θ domain'.1 k'.val) :
     domain = domain' ∧ k = k' :=
   Prod.mk.inj (hgood (a₁ := (domain, k)) (a₂ := (domain', k')) h)
 
@@ -996,7 +1042,10 @@ theorem stagesInvariant_blockStages :
         (blockStages n (keyStage θ)).2.2 n) := by
       intro domain domain' h
       rw [hpos, hpos] at h
-      exact Subtype.ext (hgood.eq_of_hiddenPosition_eq h).1
+      have heq : domain.toHidden = domain'.toHidden :=
+        (hgood.eq_of_hiddenPosition_eq (domain := domain.toHidden) (domain' := domain'.toHidden)
+          h).1
+      exact Subtype.ext (congrArg (fun d : HiddenDomain ↦ d.1) heq)
     exact {
       capacityKeyIn := by rw [blockStage_capacityKeyIn, hinv.capacityKeyIn]
       capacityKeyOut := by rw [blockStage_capacityKeyOut, hinv.capacityKeyOut]
@@ -1015,10 +1064,15 @@ theorem stagesInvariant_blockStages :
           rw [blockStage_otherSlots_self _ _ hinj, blockShifts_of_stagesInvariant _ hinv, hpos,
             hinv.rateKey _ ?_ ?_, honestOutput_eq]
           · intro h
-            exact domain.2 (hgood.eq_of_hiddenPosition_eq (k := ⟨0, derivationBlocks_pos⟩) h).1.symm
+            have heq : (⟨.keys, reachable_keys⟩ : HiddenDomain) = domain.toHidden :=
+              (hgood.eq_of_hiddenPosition_eq (domain := ⟨.keys, reachable_keys⟩)
+                (domain' := domain.toHidden) (k := ⟨0, derivationBlocks_pos⟩) (k' := ⟨n, hlt⟩)
+                h).1
+            exact domain.2.1 (congrArg (fun d : HiddenDomain ↦ d.1) heq).symm
           · intro domain' j hj h
             have hjd : j < derivationBlocks := hj.trans hlt
-            have := (hgood.eq_of_hiddenPosition_eq (k := ⟨j, hjd⟩) h).2
+            have := (hgood.eq_of_hiddenPosition_eq (domain := domain'.toHidden)
+              (domain' := domain.toHidden) (k := ⟨j, hjd⟩) (k' := ⟨n, hlt⟩) h).2
             exact absurd (congrArg Fin.val this) (Nat.ne_of_lt hj)
         · rw [blockStage_otherSlots_of_ne _ _ hjn]
           exact hinv.slots domain j
@@ -1030,11 +1084,12 @@ theorem stagesInvariant_seedStage : StagesInvariant θ derivationBlocks (seedSta
 
 /-- Off the hidden positions, `rateKey` is unchanged by the seed stage. -/
 theorem seedStage_rateKey_of_notMem {capacity : CapacityBits}
-    (h : ∀ (domain : KeygenDomain) (k : Fin derivationBlocks),
-      hiddenPosition θ domain k.val ≠ capacity) :
+    (h : ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
+      hiddenPosition θ domain.1 k.val ≠ capacity) :
     (seedStage θ).1.1.rateKey capacity = θ.1.1.rateKey capacity :=
-  (stagesInvariant_seedStage hgood).rateKey capacity (h .keys ⟨0, derivationBlocks_pos⟩)
-    fun domain j hj ↦ h domain.1 ⟨j, hj⟩
+  (stagesInvariant_seedStage hgood).rateKey capacity
+    (h ⟨.keys, reachable_keys⟩ ⟨0, derivationBlocks_pos⟩)
+    fun domain j hj ↦ h domain.toHidden ⟨j, hj⟩
 
 /-- **A slot of another derivation holds that derivation's output block.** -/
 theorem seedStage_otherSlot (domain : OtherDomain) (k : Fin derivationBlocks) :
@@ -1066,7 +1121,7 @@ theorem secrets_eq_slots {θ : SlottedTable} (hgood : GoodSeedStage θ) (domain 
   by_cases hlt : t < 8 * read.bytes
   · simp only [hlt, true_and, dite_true]
     rw [seedStage_otherSlot hgood, honestOutput, spongeOutput_singleton_replicate,
-      HonestTable.seedCell_eq, HonestTable.keygenParameter_of_ne _ domain.2]
+      HonestTable.seedCell_eq, HonestTable.keygenParameter_of_ne _ domain.2.1]
     rfl
   · simp [hlt]
 
@@ -1111,8 +1166,8 @@ rounds reads `rateKey` at a hidden position has the same value under the staged 
 table's. -/
 theorem keccakValue_seedStage_eq {θ : SlottedTable} (hgood : GoodSeedStage θ) (input : HashInput)
     (h : ∀ capacity ∈ roundCapacities θ.1.1 θ.1.2.1 0 (blocks padFirst input),
-      ∀ (domain : KeygenDomain) (k : Fin derivationBlocks),
-        hiddenPosition θ domain k.val ≠ capacity) :
+      ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
+        hiddenPosition θ domain.1 k.val ≠ capacity) :
     (decomposedTable ((seedStage θ).1.1, θ.1.2.1, θ.1.2.2)).keccakValue input =
       (decomposedTable θ.1).keccakValue input :=
   keccakValue_decomposedTable_eq (seedStage_capacityKeyIn θ) (seedStage_capacityKeyOut θ) θ.1.2.1
@@ -1125,8 +1180,8 @@ theorem shakeValue_seedStage_eq {θ : SlottedTable} (hgood : GoodSeedStage θ) (
     (read : ShakeRead)
     (h : ∀ k < read.blocks, ∀ capacity ∈ roundCapacities θ.1.1 θ.1.2.1 0
       (blocks shakePadFirst input ++ List.replicate k 0),
-      ∀ (domain : KeygenDomain) (k : Fin derivationBlocks),
-        hiddenPosition θ domain k.val ≠ capacity) :
+      ∀ (domain : HiddenDomain) (k : Fin derivationBlocks),
+        hiddenPosition θ domain.1 k.val ≠ capacity) :
     (decomposedTable ((seedStage θ).1.1, θ.1.2.1, θ.1.2.2)).shakeValue input read =
       (decomposedTable θ.1).shakeValue input read :=
   shakeValue_decomposedTable_eq (seedStage_capacityKeyIn θ) (seedStage_capacityKeyOut θ) θ.1.2.1

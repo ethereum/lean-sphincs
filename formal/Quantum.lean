@@ -268,9 +268,12 @@ with the deferred read-mass bound of §3.6.
   (`avg_hiddenMass_seedCells_le`, `avg_hiddenMass_prfKeyCells_le`: `2^-256` per call plus the
   bad fraction, for a reparametrization hiding the seed, respectively `SK.prf`). The
   reparametrization hiding `SK.prf`, its good set and bad fraction are not yet written.
-* `Quantum/SeedStage.lean` (S3): the reparametrization hiding the seed: the tables with slots
-  (`SlottedTable`, a decomposed table, a fresh rate for the key derivation and one per squeeze
-  round of every other derivation, `derivationBlocks` rounds), the exchanges of cells with slots
+* `Quantum/SeedStage.lean` (S3): the reparametrization hiding the seed: the reachable
+  derivations (`Reachable`, `HiddenDomain`: the key derivation, the surrogates, the one-time
+  keys of the kept subtree, the FORS trees of the landed indices; the stage hides these alone),
+  the tables with slots (`SlottedTable`, a decomposed table, a fresh rate for the key
+  derivation and one per squeeze round of every other hidden derivation, `derivationBlocks`
+  rounds), the exchanges of cells with slots
   (`exchangeOne`, `exchangeMany`, classical equality of cells), the rounds of a squeeze
   (`roundCapacity`, `chainState`, `chainState_iterate`), stage 0 and the block stages
   (`keyStage`, `blockStage k`: `rateKey` at the hidden capacity of the key derivation, then at

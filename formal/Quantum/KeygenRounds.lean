@@ -249,7 +249,7 @@ theorem goodQuery_keygen (θ : SlottedTable) (hθ : ¬ BadTable keygenOf θ) :
   intro t ht
   by_cases hkeys : t = .inr (keygenHashInput keyTag .keys θ.1.2.2, .keys)
   · subst hkeys
-    exact goodQuery_derivation θ .keys .keys fun _ ↦ rfl
+    exact goodQuery_derivation θ .keys reachable_keys .keys fun _ ↦ rfl
   · have hshape := SeededHashes.shaped_keygenFromSeed_of_ne (decomposedTable θ.1).toSeededHashes
       ∅ ht hkeys
     refine goodQuery_of_queryShape θ hshape fun input hinput capacity hcapacity ↦ ?_

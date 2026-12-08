@@ -420,7 +420,8 @@ with the deferred read-mass bound of §3.6.
   `fraction_badTable_keygen'`: the bad fraction of key generation is at most `n'² / 2^511` with
   `n' = chainSteps + keygenRoundBound`; in numbers (`domainCount_eq`, `chainSteps ≤ 2^81`,
   `keygenRoundBound ≤ 2^43` from the parameter limits), **`fraction_badTable_keygen_le`**: at
-  most `2^164 / 2^511`, with no hypothesis.
+  most `2^164 / 2^511`, with no hypothesis, and `fraction_not_goodSeedStage_numeric` for the
+  seed stage alone (`2^162 / 2^511`).
 * `Quantum/KeygenLazy.lean` (S3): key generation at the `SK.prf` stage.
   `find?_queries_eq_of_agree`, two implementations agreeing on the queries a predicate does not
   stop at make the same queries up to the first stopped one; `publicHashes_prfReparam_eq_hashes`,

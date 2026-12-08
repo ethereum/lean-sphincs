@@ -31,7 +31,9 @@ bounds that number by an expression in the parameters, `keygenRoundBound`.
 * **The numbers.** `domainCount_eq`, the number of derivations (`|KeygenDomain|`, at most
   `2^70` by the parameter limits); `chainSteps ≤ 2^81`, `keygenRoundBound ≤ 2^43`, so
   `n' ≤ 2^82` (`chainSteps_add_keygenRoundBound_le`) and **`fraction_badTable_keygen_le`**: the
-  bad fraction of key generation is at most `2^164 / 2^511`, with no hypothesis.
+  bad fraction of key generation is at most `2^164 / 2^511`, with no hypothesis, and
+  `fraction_not_goodSeedStage_numeric`: the seed stage's own bad fraction is at most
+  `2^162 / 2^511`.
 
 **Status.** This file states no security bound: it counts rounds. No theorem concludes
 `QuantumStronglyUnforgeableRpm` at this stage.
@@ -496,5 +498,24 @@ theorem fraction_badTable_keygen_le :
       ≤ 2 ^ 82 * 2 ^ 82 :=
         Nat.mul_le_mul chainSteps_add_keygenRoundBound_le chainSteps_add_keygenRoundBound_le
     _ = 2 ^ 164 := by norm_num
+
+end leanSphincs.Quantum
+
+namespace leanSphincs.Quantum
+
+variable [Params]
+
+/-- **The bad fraction of the seed stage, in numbers**: at most `2^162 / 2^511`, the size
+hypothesis of `fraction_not_goodSeedStage_keccak` discharged by `chainSteps ≤ 2^81`. -/
+theorem fraction_not_goodSeedStage_numeric :
+    (#(univ.filter fun θ : SlottedTable ↦ ¬ GoodSeedStage θ) : ℝ≥0∞) /
+        Fintype.card SlottedTable ≤
+      ((2 ^ 162 : ℕ) : ℝ≥0∞) / 2 ^ 511 := by
+  have h81 : (2 : ℕ) ^ 81 ≤ 2 ^ 1599 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+  refine (fraction_not_goodSeedStage_keccak (chainSteps_le.trans h81)).trans ?_
+  refine ENNReal.div_le_div_right (Nat.cast_le.2 ?_) _
+  calc domainCount * derivationBlocks * (domainCount * derivationBlocks)
+      ≤ 2 ^ 81 * 2 ^ 81 := Nat.mul_le_mul chainSteps_le chainSteps_le
+    _ = 2 ^ 162 := by norm_num
 
 end leanSphincs.Quantum

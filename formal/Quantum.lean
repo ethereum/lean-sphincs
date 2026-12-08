@@ -268,16 +268,19 @@ with the deferred read-mass bound of §3.6.
   changes of `rateKey` off the capacities their rounds read (`keccakValue_seedStage_eq`,
   `shakeValue_seedStage_eq`, the squeeze rounds included), and the view lemma at the
   reparametrization (`avg_hiddenMass_seedCells_seedReparam_le`).
-* `Quantum/SeedStageFraction.lean` (S3): towards the bad fraction of the seed stage: the
-  resampling of one value of a uniform table (`card_mul_sum_eq_sum_sum_update`), the collision
-  counts of hidden capacities over any `Rate` and `Capacity` (`capacityOf`,
-  `card_mul_sum_capacityOf_eq_le`, `card_mul_sum_not_injective_capacityOf_le`: distinct cells
-  collide for at most `|Label|² (bound + 1) / |Capacity|` of the capacity keys of a
-  `GoodPermutation _ bound` inner permutation), the staged cells (`stagedCell`,
-  `stagedCell_injective`) and the hidden positions of squeeze round `0` as hidden capacities of
-  the staged cells (`hiddenPosition_zero_eq_capacityOf`). The count over all squeeze rounds,
-  whose positions depend on the earlier output blocks, the charge of the `capacityKeyOut` and
-  `rateKey` cells of the seed derivations and the disclosure schedule are not yet written.
+* `Quantum/SeedStageFraction.lean` (S3): the bad fraction of the seed stage, over all squeeze
+  rounds. The hidden positions of a table are the capacities along the chains of a uniform
+  permutation `φ = spongePerm keys inner` (`hiddenPosition_eq_chain`), so the tables outside
+  `GoodSeedStage` are counted as permutations: an adaptive exploration (`explore`, `HitsAt`,
+  `HitsBefore`, generic over any finite `Point`) with the swap argument on each history
+  (`card_hitsAt_mul_le`, `card_hitsBefore_mul_le`), the chains of the derivations in round-major
+  order (`chainInput`, `chainNext`, `chainTarget`, `explore_chainNext`), a bad table's permutation
+  hits at a fresh input (`hitsAt_of_hit`, `hitsBefore_of_not_good`), and the counts
+  (`card_not_goodSeedStage_mul_le`, `fraction_not_goodSeedStage_le`: at most
+  `n² |RateBits| / (|SpongeState| - n)` of the slotted tables are bad,
+  `n = |KeygenDomain| · derivationBlocks`; `fraction_not_goodSeedStage_keccak`: `n² / 2^511` at
+  Keccak's sizes for `n ≤ 2^1599`). The charge of the `capacityKeyOut` and `rateKey` cells of
+  the seed derivations and the disclosure schedule are not yet written.
 * `Quantum/PublicEvaluation.lean` (S3): the public evaluation of the honest algorithms: the
   queries of a computation under a deterministic implementation (`queries`,
   `simulateQ_eq_of_forall_mem_queries`: implementations that agree on them agree), the

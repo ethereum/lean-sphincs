@@ -33,6 +33,7 @@ public import leanSphincs.Quantum.ParallelEventBound
 public import leanSphincs.Quantum.ParallelEventSplit
 public import leanSphincs.Quantum.SpongeAbsorb
 public import leanSphincs.Quantum.KeccakSponge
+public import leanSphincs.Quantum.KeccakBounds
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -175,4 +176,12 @@ with the deferred read-mass bound of §3.6.
   (`keccakReading_keccak256With`, `shakeReading_shake256With`, the `simulateQ_*` forms), the
   padded blocks of both paddings (`blocks`), the hash value of a rate (`rateDigest`, the first
   144 rate bits) and the fibers (`card_fiber_rateDigest`: `2^944` rates per hash value).
+* `Quantum/KeccakBounds.lean` (S1): the T3 capacity bounds at Keccak's sizes for the 144-bit
+  hash value: a uniform permutation of `SpongeState` is `GoodPermutation π 18` except with
+  probability `2^-771` (`prob_not_goodPermutation_keccak`), and for `queries ≤ 2^k` a program of
+  the compressed key tables ends in `CollisionBad` with weight at most `2^(3k) / 2^141`
+  (`k ≤ 179`) and in `PreimageBad` or `TargetBad` with weight at most `2^(2k) / 2^141`
+  (`k ≤ 119`), the hash-value terms `6 queries³ / 2^144` and `6 queries² / 2^144` dominating
+  (`keccak_eventWeight_collisionBad_le`, `keccak_eventWeight_preimageBad_le`,
+  `keccak_eventWeight_targetBad_le`).
 -/

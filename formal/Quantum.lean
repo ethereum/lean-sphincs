@@ -49,6 +49,7 @@ public import Quantum.CellPositions
 public import Quantum.LazyRandomizers
 public import Quantum.RandomizerExchange
 public import Quantum.HonestQueries
+public import Quantum.ProgramFraction
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -377,4 +378,15 @@ with the deferred read-mass bound of §3.6.
   `QueryShape.derivationOf_eq_none`, `QueryShape.derivation_cases`) and the bridges to the good
   and the lazily good queries (`goodQuery_of_queryShape`, `lazyGoodQuery_of_queryShape`): what
   remains is the bad fraction of the round conditions over the shaped inputs.
+* `Quantum/ProgramFraction.lean` (S3): the chains against a public program, the count of
+  `Quantum/SeedStageFraction.lean` generalized from one-block cells to multi-block calls (the
+  leaf hashes and `T_k` absorb several blocks). `roundInputFrom`, the states entering the rounds
+  of a call (`roundCapacities_eq_map`: the capacities the rounds read `rateKey` at are the
+  capacities of their outputs); `programSteps`, `programInput`, the program's blocks in order
+  and the states entering them (`programInput_eq_roundInputFrom`); the exploration with the
+  program first (`programNext`, `explore_programNext_add`); the first hit is fresh
+  (`hitsBefore_programNext_of_zero`, `hitsAt_of_hitProgram`: no condition on the program but
+  that its first blocks are no staged cells, `NoStagedFirstBlock`);
+  `GoodSeedStageAgainstProgram` and **`fraction_not_goodAgainstProgram_keccak`**: the bad
+  fraction is at most `n'² / 2^511` for `n' = programRounds + |KeygenDomain| · derivationBlocks`.
 -/

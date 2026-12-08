@@ -393,6 +393,7 @@ public import Quantum.KeygenPrfFraction
 public import Quantum.SeedFibers
 public import Quantum.SignerCalls
 public import Quantum.HitCounts
+public import Quantum.PublicChains
 
 /-!
 # leanSphincs

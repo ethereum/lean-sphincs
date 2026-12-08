@@ -281,6 +281,8 @@ public import leanSphincs.Quantum.LockstepLift
 public import leanSphincs.Quantum.ParallelTransition
 public import leanSphincs.Quantum.ParallelEventBound
 public import leanSphincs.Quantum.ParallelEventSplit
+public import leanSphincs.Quantum.SpongeAbsorb
+public import leanSphincs.Quantum.KeccakSponge
 
 /-!
 # leanSphincs

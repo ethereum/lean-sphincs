@@ -31,6 +31,8 @@ public import leanSphincs.Quantum.LockstepLift
 public import leanSphincs.Quantum.ParallelTransition
 public import leanSphincs.Quantum.ParallelEventBound
 public import leanSphincs.Quantum.ParallelEventSplit
+public import leanSphincs.Quantum.SpongeAbsorb
+public import leanSphincs.Quantum.KeccakSponge
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -161,4 +163,16 @@ The toolkit (design note §5, T1 to T4), independent of the scheme; T1 to T4 are
 
 Not yet written in T4: the mass of the lockstep rounds on the hardwired cells, which belongs
 with the deferred read-mass bound of §3.6.
+
+## The scheme layer
+
+* `Quantum/SpongeAbsorb.lean` (S1): the honest sponge on `Rate × Capacity`: absorbing blocks,
+  the output, the Msponge tail `spongeTail` (the rates entering the permutation), and the link
+  to the T2 tails and the T3 outputs once the databases hold the rounds (`isTail_spongeTail`,
+  `tailReaches_spongeTail`).
+* `Quantum/KeccakSponge.lean` (S1): Keccak-256 and SHAKE256 of the classical model over a
+  permutation `π` of `KeccakState` as the honest sponge over `spongeView π` on `SpongeState`
+  (`keccakReading_keccak256With`, `shakeReading_shake256With`, the `simulateQ_*` forms), the
+  padded blocks of both paddings (`blocks`), the hash value of a rate (`rateDigest`, the first
+  144 rate bits) and the fibers (`card_fiber_rateDigest`: `2^944` rates per hash value).
 -/

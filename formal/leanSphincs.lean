@@ -264,6 +264,15 @@ public import leanSphincs.Quantum.SpongeOracle
 public import leanSphincs.Quantum.SpongeDatabase
 public import leanSphincs.Quantum.SpongeCombinatorics
 public import leanSphincs.Quantum.PermutationGoodness
+public import leanSphincs.Quantum.SpongeCompressed
+public import leanSphincs.Quantum.MixedEventBound
+public import leanSphincs.Quantum.SpongeEvent
+public import leanSphincs.Quantum.HardwiredRuntime
+public import leanSphincs.Quantum.HardwiredEvent
+public import leanSphincs.Quantum.HardwiredFlipCost
+public import leanSphincs.Quantum.HardwiredAverage
+public import leanSphincs.Quantum.SpongeOutputs
+public import leanSphincs.Quantum.CapacityEvents
 
 /-!
 # leanSphincs

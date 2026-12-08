@@ -14,14 +14,24 @@ public import leanSphincs.Quantum.SpongeOracle
 public import leanSphincs.Quantum.SpongeDatabase
 public import leanSphincs.Quantum.SpongeCombinatorics
 public import leanSphincs.Quantum.PermutationGoodness
+public import leanSphincs.Quantum.SpongeCompressed
+public import leanSphincs.Quantum.MixedEventBound
+public import leanSphincs.Quantum.SpongeEvent
+public import leanSphincs.Quantum.HardwiredRuntime
+public import leanSphincs.Quantum.HardwiredEvent
+public import leanSphincs.Quantum.HardwiredFlipCost
+public import leanSphincs.Quantum.HardwiredAverage
+public import leanSphincs.Quantum.SpongeOutputs
+public import leanSphincs.Quantum.CapacityEvents
 
 /-!
 # Quantum security of leanSphincs in the QRPM
 
 The quantum random-permutation model (QRPM) of `quantum-security/qrpm-design.md`: slice M1, the
 model, the games, the budgets and the shape of the headline statement, for leanSphincs as this
-repository specifies it; and the toolkit, from slice T1 on. The classical security statements of `Statements/Security.lean` are the
-reference; the quantum statement is to be proved for the same scheme, keys and limits.
+repository specifies it; and the toolkit, from slice T1 on. The classical security statements
+of `Statements/Security.lean` are the reference; the quantum statement is to be proved for the
+same scheme, keys and limits.
 
 **Status: no quantum security theorem is proved yet.** This slice defines what the eventual
 theorems say and proves that the definitions behave as intended (the parallel game covers the
@@ -70,7 +80,7 @@ formally established.
   bound `qrpmBound` in `queries`, `attacker_depth` and the constants `C_grover`, `C_encoding`,
   `C_floor`, `C_capacity`, and its consequence for the classical adversaries.
 
-The toolkit (design note §5, T1 to T4), independent of the scheme; T1 and T2 are written:
+The toolkit (design note §5, T1 to T4), independent of the scheme; T1 to T3 are written:
 
 * `Quantum/Decomposition.lean` (T1): a uniform permutation of `Rate × Capacity` as Feistel rounds
   with uniformly random keys around a uniform permutation, `spongePerm keys π`, and the exactness
@@ -88,4 +98,30 @@ The toolkit (design note §5, T1 to T4), independent of the scheme; T1 and T2 ar
   (`card_badCapacityKeyIn_le`, `card_badCapacityKeyOut_le`).
 * `Quantum/PermutationGoodness.lean` (T2): a uniformly random permutation is `GoodPermutation`
   except with a small probability (`prob_not_goodPermutation_le`), by the swap argument.
+* `Quantum/SpongeCompressed.lean` (T3): the three compressed oracles on one database register,
+  `spongeCompressed`, and their exactness: a program against them, started empty, sees the law
+  of the experiment with uniformly random keys (`evalDistMap_spongeCompressedRuntime`).
+* `Quantum/MixedEventBound.lean` (T3): the square-root event bound for runtimes with quantum and
+  classical ports (`rpow_inv_two_eventWeight_le_mixed`), the generic tool of the hardwired
+  runtime.
+* `Quantum/SpongeEvent.lean` (T3): the one-cell transition bound against the three compressed
+  oracles: an upward-closed event (`UpwardClosed`) with a fresh-cell bound (`FreshCellBound`)
+  has weight at most `6 queries² ε` (`eventWeight_spongeCompressedRuntime_le`).
+* `Quantum/HardwiredRuntime.lean` (T3): the hardwired runtime of §3.3, `spongeHardwiredRuntime`:
+  the sponge ports fixed on the hardwired cells (`spongeHardwired`), the classical read ports
+  (`ReadPort`, `readPortStep`) and program ports (`ProgramPort`, `programPortStep`).
+* `Quantum/HardwiredEvent.lean` (T3): the graded event bound for the hardwired runtime
+  (`eventWeight_spongeHardwiredRuntime_le`): the sponge calls at the fresh-cell rate, the
+  classical calls at their costs, under one square root.
+* `Quantum/HardwiredFlipCost.lean` (T3): the cost of a read or program call for an event, the
+  flip cost `flipCost` (`potential_readPortKraus_le`, `potential_programPortKraus_le`).
+* `Quantum/HardwiredAverage.lean` (T3): the hardwired runtime computes the experiment with
+  uniform keys consistent with the hardwired cells
+  (`evalDistMap_spongeHardwiredReadRuntime_eq_average_consistent`).
+* `Quantum/SpongeOutputs.lean` (T3): the outputs a database reaches (`TailReaches`), collisions
+  (`OutputCollision`) and preimages (`ReachesOutput`) of the paper's §6.1, with the per-port
+  counts of the values of a fresh cell that create one.
+* `Quantum/CapacityEvents.lean` (T3): the capacity events of §3.5 as upward-closed events with
+  fresh-cell bounds: `CollisionBad`, `PreimageBad` and the per-tail targets `TargetBad`
+  (`freshCellBound_collisionBad`, `freshCellBound_preimageBad`, `freshCellBound_targetBad`).
 -/

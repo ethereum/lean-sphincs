@@ -27,7 +27,7 @@ rounds are a function of the public part, so at a fixed public part
 `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^512 + 2^-448` fraction. With the
 bad fraction of key generation at the seed stage (`Quantum/RoundCounts.lean`),
 **`fraction_keygen_not_lazyGood_le`**: the tables at which some query of the rest of key
-generation is not lazily good are at most a `2^164 / 2^511` fraction more.
+generation is not lazily good are at most a `2^104 / 2^511` fraction more.
 
 The counts over the κ-slots and over `SK.prf` are stated through generic lemmas over abstract
 finite types and instantiated, so that no membership in a filter over the concrete types is
@@ -565,14 +565,14 @@ theorem lazy_keygen_arith (a b s k : ℕ) (hk : k ≠ 0) (x : ℝ≥0∞)
 
 open scoped Classical in
 /-- **The tables at which some query of the rest of key generation is not lazily good** are at
-most a `2^164 / 2^511 + keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits
+most a `2^104 / 2^511 + keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits
 + 2^-448` fraction: the bad tables of the seed stage for key generation, and the bad event of
 the `SK.prf` stage. -/
 theorem fraction_keygen_not_lazyGood_le (m : Finset Message) :
     (#(univ.filter fun θ : PrfTable ↦ ¬ ∀ t ∈ queries (decomposedTable θ.1.1).hashes
         (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t) :
           ℝ≥0∞) / Fintype.card PrfTable ≤
-      ((2 ^ 164 : ℕ) : ℝ≥0∞) / 2 ^ 511 +
+      ((2 ^ 104 : ℕ) : ℝ≥0∞) / 2 ^ 511 +
         ((keygenRoundBound : ℕ) / ((2 ^ 256 : ℕ) : ℝ≥0∞) +
           ((#m * (keygenRoundBound * 320) : ℕ) : ℝ≥0∞) / ((2 ^ capacityBits : ℕ) : ℝ≥0∞) +
           ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 448 : ℕ) : ℝ≥0∞)) := by

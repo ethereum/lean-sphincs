@@ -28,12 +28,14 @@ bounds that number by an expression in the parameters, `keygenRoundBound`.
 * **The bound.** `keygenRounds_le`: `keygenRounds ≤ keygenRoundBound`;
   `fraction_badTable_keygen'`: the bad fraction of key generation is at most `n'² / 2^511` with
   `n' = chainSteps + keygenRoundBound`, under `n' ≤ 2^1599`.
-* **The numbers.** `domainCount_eq`, the number of derivations (`|KeygenDomain|`, at most
-  `2^70` by the parameter limits); `chainSteps ≤ 2^81`, `keygenRoundBound ≤ 2^43`, so
-  `n' ≤ 2^82` (`chainSteps_add_keygenRoundBound_le`) and **`fraction_badTable_keygen_le`**: the
-  bad fraction of key generation is at most `2^164 / 2^511`, with no hypothesis, and
-  `fraction_not_goodSeedStage_numeric`: the seed stage's own bad fraction is at most
-  `2^162 / 2^511`.
+* **The numbers.** `domainCount_le_reachable`: the hidden derivations are at most
+  `numLayers · 2^subtreeHeight + 2^subtreeHeight · forsTrees + 2` (the reachable ones inject
+  into a layer with a tree of the kept subtree and a kept leaf, or a landed index with a FORS
+  tree, `hiddenIndex`), at most `2^40` by the parameter limits; `chainSteps ≤ 2^51`,
+  `keygenRoundBound ≤ 2^43`, so `n' ≤ 2^52` (`chainSteps_add_keygenRoundBound_le`) and
+  **`fraction_badTable_keygen_le`**: the bad fraction of key generation is at most
+  `2^104 / 2^511`, with no hypothesis, and `fraction_not_goodSeedStage_numeric`: the seed
+  stage's own bad fraction is at most `2^102 / 2^511`.
 
 **Status.** This file states no security bound: it counts rounds. No theorem concludes
 `QuantumStronglyUnforgeableRpm` at this stage.
@@ -411,8 +413,8 @@ variable [Params]
 /-! ## The numbers
 
 The size hypothesis `chainSteps + keygenRoundBound ≤ 2^1599` is discharged from the parameter
-limits (`Params`): at most `6` layers, an index of at most `34` bits, a top layer of at most `32`
-levels, at most `36` FORS trees of height at most `13`. -/
+limits (`Params`): at most `6` layers, an index and a kept subtree of at most `34` bits, a top
+layer of at most `32` levels, at most `36` FORS trees of height at most `13`. -/
 
 theorem numLayers_le_six : numLayers ≤ 6 := by
   have h1 := Params.lowerHeight_ge
@@ -436,16 +438,124 @@ theorem card_keygenDomain_eq :
   rw [Fintype.card_congr keygenDomainEquiv]
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_unit]
 
-/-- A crude bound on the hidden derivations: all derivations of the type. -/
-theorem domainCount_le : domainCount ≤ 2 ^ 70 := by
-  refine (Fintype.card_subtype_le _).trans ?_
-  rw [card_keygenDomain_eq]
-  have h1 := Nat.mul_le_mul numLayers_le_six
-    (Nat.mul_le_mul two_pow_totalHeight_le two_pow_maxLayerHeight_le)
-  have h2 := Nat.mul_le_mul two_pow_totalHeight_le (Params.forsTrees_le.trans numChains_eq.le)
-  calc _ ≤ 6 * (2 ^ 34 * 2 ^ 32) + (2 ^ 34 * 36 + (1 + 1)) :=
-        Nat.add_le_add h1 (Nat.add_le_add_right h2 _)
-    _ ≤ 2 ^ 70 := by norm_num
+/-- The index types the hidden derivations inject into: a layer with a tree of the kept subtree
+and a kept leaf, a landed index with a FORS tree, the surrogates, the key derivation. -/
+abbrev HiddenIndex : Type :=
+  (Σ lay : Layer, Fin (2 ^ treeBits lay) × Fin (2 ^ keptHeight lay)) ⊕
+    ({index : Index // Landed index} × FTree) ⊕ Unit ⊕ Unit
+
+/-- A reachable derivation as its indices. -/
+def hiddenIndex : HiddenDomain → HiddenIndex
+  | ⟨.ots lay tree leaf, hreach⟩ =>
+    .inl ⟨lay, (⟨tree.val, hreach.1⟩,
+      ⟨leaf.val, (Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)).1 hreach.2⟩)⟩
+  | ⟨.fors index κ, hreach⟩ => .inr (.inl (⟨index, hreach⟩, κ))
+  | ⟨.surrogates, _⟩ => .inr (.inr (.inl ()))
+  | ⟨.keys, _⟩ => .inr (.inr (.inr ()))
+
+theorem hiddenIndex_injective : Function.Injective hiddenIndex := by
+  intro domain domain' h
+  obtain ⟨domain, hreach⟩ := domain
+  obtain ⟨domain', hreach'⟩ := domain'
+  cases domain with
+  | ots lay tree leaf =>
+    cases domain' with
+    | ots lay' tree' leaf' =>
+      simp only [hiddenIndex, Sum.inl.injEq, Sigma.mk.inj_iff] at h
+      obtain ⟨rfl, h⟩ := h
+      have h' := eq_of_heq h
+      simp only [Prod.mk.injEq, Fin.mk.injEq] at h'
+      obtain ⟨h1, h2⟩ := h'
+      have h1' : tree = tree' := Fin.ext h1
+      have h2' : leaf = leaf' := Fin.ext h2
+      subst h1' h2'
+      rfl
+    | fors _ _ => exact absurd h Sum.inl_ne_inr
+    | surrogates => exact absurd h Sum.inl_ne_inr
+    | keys => exact absurd h Sum.inl_ne_inr
+  | fors index κ =>
+    cases domain' with
+    | ots _ _ _ => exact absurd h Sum.inr_ne_inl
+    | fors index' κ' =>
+      simp only [hiddenIndex, Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq] at h
+      obtain ⟨h1, rfl⟩ := h
+      have h1' : index = index' := congrArg Subtype.val h1
+      subst h1'
+      rfl
+    | surrogates => exact absurd (Sum.inr.inj h) Sum.inl_ne_inr
+    | keys => exact absurd (Sum.inr.inj h) Sum.inl_ne_inr
+  | surrogates =>
+    cases domain' with
+    | ots _ _ _ => exact absurd h Sum.inr_ne_inl
+    | fors _ _ => exact absurd (Sum.inr.inj h) Sum.inr_ne_inl
+    | surrogates => rfl
+    | keys => exact absurd (Sum.inr.inj (Sum.inr.inj h)) Sum.inl_ne_inr
+  | keys =>
+    cases domain' with
+    | ots _ _ _ => exact absurd h Sum.inr_ne_inl
+    | fors _ _ => exact absurd (Sum.inr.inj h) Sum.inr_ne_inl
+    | surrogates => exact absurd (Sum.inr.inj (Sum.inr.inj h)) Sum.inr_ne_inl
+    | keys => rfl
+
+/-- The landed indices are at most `2^subtreeHeight`. -/
+theorem card_landed_le : Fintype.card {index : Index // Landed index} ≤ 2 ^ subtreeHeight := by
+  refine (Fintype.card_le_of_injective (fun index ↦ (⟨index.1.val, ?_⟩ : Fin (2 ^ subtreeHeight)))
+    ?_).trans (Fintype.card_fin _).le
+  · exact (landed_iff index.1).1 index.2
+  · intro index index' h
+    exact Subtype.ext (Fin.ext (Fin.mk.inj h))
+
+/-- Below the top layer, a layer's tree and leaves lie in the kept subtree's bits. -/
+theorem heightBelow_add_layerHeight_le (lay : Layer) (htop : lay.val ≠ 0) :
+    heightBelow lay + layerHeight lay ≤ subtreeHeight := by
+  rw [Completeness.layerHeight_of_ne_top lay htop, heightBelow, ← Nat.mul_succ]
+  have hle := Completeness.heightBelow_le_subtree
+  rw [Completeness.heightBelow_top] at hle
+  refine le_trans (Nat.mul_le_mul_left _ ?_) hle
+  have := lay.isLt
+  omega
+
+/-- A tree of the kept subtree with a kept leaf has at most `subtreeHeight` bits. -/
+theorem treeBits_add_keptHeight_le (lay : Layer) :
+    treeBits lay + keptHeight lay ≤ subtreeHeight := by
+  rw [treeBits]
+  by_cases htop : lay.val = 0
+  · have hl : lay = topLayer := Fin.ext htop
+    subst hl
+    rw [Completeness.keptHeight_top]
+    have h1 := Completeness.maxLayerHeight_add
+    have h2 := Completeness.layerHeight_top
+    have h3 := Params.subtreeHeight_le
+    omega
+  · rw [Completeness.keptHeight_of_ne_top lay htop]
+    have := heightBelow_add_layerHeight_le lay htop
+    omega
+
+/-- **The hidden derivations are at most `numLayers · 2^subtreeHeight + 2^subtreeHeight ·
+forsTrees + 2`.** -/
+theorem domainCount_le_reachable :
+    domainCount ≤ numLayers * 2 ^ subtreeHeight + (2 ^ subtreeHeight * forsTrees + (1 + 1)) := by
+  refine (Fintype.card_le_of_injective _ hiddenIndex_injective).trans ?_
+  simp only [Fintype.card_sum, Fintype.card_sigma, Fintype.card_prod, Fintype.card_unit,
+    Fintype.card_fin]
+  refine Nat.add_le_add ?_ (Nat.add_le_add_right (Nat.mul_le_mul_right _ card_landed_le) _)
+  calc (∑ lay : Layer, 2 ^ treeBits lay * 2 ^ keptHeight lay)
+      ≤ ∑ _lay : Layer, 2 ^ subtreeHeight := by
+        refine sum_le_sum fun lay _ ↦ ?_
+        rw [← pow_add]
+        exact Nat.pow_le_pow_right (by decide) (treeBits_add_keptHeight_le lay)
+    _ = numLayers * 2 ^ subtreeHeight := by rw [sum_const, card_univ, smul_eq_mul, Fintype.card_fin]
+
+theorem two_pow_subtreeHeight_le : 2 ^ subtreeHeight ≤ 2 ^ 34 :=
+  Nat.pow_le_pow_right (by decide) (Params.subtreeHeight_le.trans Params.totalHeight_le)
+
+/-- **The hidden derivations are at most `2^40`.** -/
+theorem domainCount_le : domainCount ≤ 2 ^ 40 := by
+  refine domainCount_le_reachable.trans ?_
+  have h1 := Nat.mul_le_mul numLayers_le_six two_pow_subtreeHeight_le
+  have h2 := Nat.mul_le_mul two_pow_subtreeHeight_le (Params.forsTrees_le.trans numChains_eq.le)
+  calc _ ≤ 6 * 2 ^ 34 + (2 ^ 34 * 36 + (1 + 1)) := Nat.add_le_add h1 (Nat.add_le_add_right h2 _)
+    _ ≤ 2 ^ 40 := by norm_num
 
 theorem derivationBlocks_le : derivationBlocks ≤ 1085 := by
   rw [derivationBlocks, shakeBytes, hashBytes_eq, numChains_eq]
@@ -454,7 +564,7 @@ theorem derivationBlocks_le : derivationBlocks ≤ 1085 := by
       ((Nat.pow_le_pow_right (by decide) Params.forsHeight_le).trans (by norm_num))
   omega
 
-theorem chainSteps_le : chainSteps ≤ 2 ^ 81 :=
+theorem chainSteps_le : chainSteps ≤ 2 ^ 51 :=
   (Nat.mul_le_mul domainCount_le derivationBlocks_le).trans (by norm_num)
 
 theorem leafRounds_eq : leafRounds = 6 := by
@@ -483,24 +593,24 @@ theorem keygenRoundBound_le : keygenRoundBound ≤ 2 ^ 43 := by
   calc _ ≤ 8796093022208 := by omega
     _ = 2 ^ 43 := by norm_num
 
-/-- **The size hypothesis holds**: `chainSteps + keygenRoundBound ≤ 2^82`. -/
-theorem chainSteps_add_keygenRoundBound_le : chainSteps + keygenRoundBound ≤ 2 ^ 82 :=
+/-- **The size hypothesis holds**: `chainSteps + keygenRoundBound ≤ 2^52`. -/
+theorem chainSteps_add_keygenRoundBound_le : chainSteps + keygenRoundBound ≤ 2 ^ 52 :=
   (Nat.add_le_add chainSteps_le keygenRoundBound_le).trans (by norm_num)
 
-theorem two_pow_82_le : (2 : ℕ) ^ 82 ≤ 2 ^ 1599 :=
+theorem two_pow_52_le : (2 : ℕ) ^ 52 ≤ 2 ^ 1599 :=
   pow_le_pow_right₀ (by norm_num) (by norm_num)
 
-/-- **The bad fraction of key generation, in numbers**: at most `2^164 / 2^511`. -/
+/-- **The bad fraction of key generation, in numbers**: at most `2^104 / 2^511`. -/
 theorem fraction_badTable_keygen_le :
     (#(univ.filter (BadTable keygenOf)) : ℝ≥0∞) / Fintype.card SlottedTable ≤
-      ((2 ^ 164 : ℕ) : ℝ≥0∞) / 2 ^ 511 := by
-  refine (fraction_badTable_keygen' (chainSteps_add_keygenRoundBound_le.trans two_pow_82_le)).trans
+      ((2 ^ 104 : ℕ) : ℝ≥0∞) / 2 ^ 511 := by
+  refine (fraction_badTable_keygen' (chainSteps_add_keygenRoundBound_le.trans two_pow_52_le)).trans
     ?_
   refine ENNReal.div_le_div_right (Nat.cast_le.2 ?_) _
   calc (chainSteps + keygenRoundBound) * (chainSteps + keygenRoundBound)
-      ≤ 2 ^ 82 * 2 ^ 82 :=
+      ≤ 2 ^ 52 * 2 ^ 52 :=
         Nat.mul_le_mul chainSteps_add_keygenRoundBound_le chainSteps_add_keygenRoundBound_le
-    _ = 2 ^ 164 := by norm_num
+    _ = 2 ^ 104 := by norm_num
 
 end leanSphincs.Quantum
 
@@ -508,17 +618,17 @@ namespace leanSphincs.Quantum
 
 variable [Params]
 
-/-- **The bad fraction of the seed stage, in numbers**: at most `2^162 / 2^511`, the size
-hypothesis of `fraction_not_goodSeedStage_keccak` discharged by `chainSteps ≤ 2^81`. -/
+/-- **The bad fraction of the seed stage, in numbers**: at most `2^102 / 2^511`, the size
+hypothesis of `fraction_not_goodSeedStage_keccak` discharged by `chainSteps ≤ 2^51`. -/
 theorem fraction_not_goodSeedStage_numeric :
     (#(univ.filter fun θ : SlottedTable ↦ ¬ GoodSeedStage θ) : ℝ≥0∞) /
         Fintype.card SlottedTable ≤
-      ((2 ^ 162 : ℕ) : ℝ≥0∞) / 2 ^ 511 := by
-  have h81 : (2 : ℕ) ^ 81 ≤ 2 ^ 1599 := pow_le_pow_right₀ (by norm_num) (by norm_num)
-  refine (fraction_not_goodSeedStage_keccak (chainSteps_le.trans h81)).trans ?_
+      ((2 ^ 102 : ℕ) : ℝ≥0∞) / 2 ^ 511 := by
+  have h51 : (2 : ℕ) ^ 51 ≤ 2 ^ 1599 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+  refine (fraction_not_goodSeedStage_keccak (chainSteps_le.trans h51)).trans ?_
   refine ENNReal.div_le_div_right (Nat.cast_le.2 ?_) _
   calc domainCount * derivationBlocks * (domainCount * derivationBlocks)
-      ≤ 2 ^ 81 * 2 ^ 81 := Nat.mul_le_mul chainSteps_le chainSteps_le
-    _ = 2 ^ 162 := by norm_num
+      ≤ 2 ^ 51 * 2 ^ 51 := Nat.mul_le_mul chainSteps_le chainSteps_le
+    _ = 2 ^ 102 := by norm_num
 
 end leanSphincs.Quantum

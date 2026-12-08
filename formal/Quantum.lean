@@ -421,10 +421,11 @@ with the deferred read-mass bound of §3.6.
   `z` makes at most `2^z (leafCost + 1) - 1` rounds), **`roundsLE_keygenFromSeed`**: at most
   `keygenRoundBound` rounds under any permutation; `keygenRounds_le` and
   `fraction_badTable_keygen'`: the bad fraction of key generation is at most `n'² / 2^511` with
-  `n' = chainSteps + keygenRoundBound`; in numbers (`domainCount_eq`, `chainSteps ≤ 2^81`,
-  `keygenRoundBound ≤ 2^43` from the parameter limits), **`fraction_badTable_keygen_le`**: at
-  most `2^164 / 2^511`, with no hypothesis, and `fraction_not_goodSeedStage_numeric` for the
-  seed stage alone (`2^162 / 2^511`).
+  `n' = chainSteps + keygenRoundBound`; in numbers (`domainCount_le_reachable`: the hidden
+  derivations are at most `numLayers · 2^subtreeHeight + 2^subtreeHeight · forsTrees + 2`, so
+  `chainSteps ≤ 2^51`, and `keygenRoundBound ≤ 2^43`, from the parameter limits),
+  **`fraction_badTable_keygen_le`**: at most `2^104 / 2^511`, with no hypothesis, and
+  `fraction_not_goodSeedStage_numeric` for the seed stage alone (`2^102 / 2^511`).
 * `Quantum/KeygenLazy.lean` (S3): key generation at the `SK.prf` stage.
   `find?_queries_eq_of_agree`, two implementations agreeing on the queries a predicate does not
   stop at make the same queries up to the first stopped one; `publicHashes_prfReparam_eq_hashes`,
@@ -448,6 +449,6 @@ with the deferred read-mass bound of §3.6.
   `card_filter_not_goodFibers_prfPublic_mul_le` (the public parts failing the fiber condition
   are at most a `2^-448` fraction); **`fraction_prfBad_le`**: the bad fraction of the stage is
   at most `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits + 2^-448`;
-  **`fraction_keygen_not_lazyGood_le`**: with the seed stage's `2^164 / 2^511`, the fraction of
+  **`fraction_keygen_not_lazyGood_le`**: with the seed stage's `2^104 / 2^511`, the fraction of
   tables at which some query of the rest of key generation is not lazily good.
 -/

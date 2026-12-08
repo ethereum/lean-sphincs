@@ -75,12 +75,11 @@ derivations' outputs are slots of the public part, and shows what the public par
 * `avg_hiddenMass_seedCells_seedReparam_le`: the seed-level view lemma at `seedReparam`.
 
 **What is not here.** The charge of the `capacityKeyOut` and `rateKey` cells of the seed
-derivations, and the bound on the fraction of tables outside `GoodSeedStage`: the collision
-count of `Quantum/SeedStageFraction.lean` covers cells whose hidden positions are functions of
-the capacity keys alone, and is to be extended to the squeeze rounds, whose positions depend on
-the slots of the earlier rounds. The public evaluation of the honest algorithms, with the
+derivations. The bound on the fraction of tables outside `GoodSeedStage` is in
+`Quantum/SeedStageFraction.lean`. The public evaluation of the honest algorithms, with the
 derivations answered by the slots, and its agreement with the table's evaluation when every
-other call avoids the hidden positions, is in `Quantum/PublicEvaluation.lean`.
+other call avoids the hidden positions, is in `Quantum/PublicEvaluation.lean`. The
+reparametrization hiding `SK.prf`, on top of this one, is in `Quantum/PrfStage.lean`.
 
 **Status.** This file states no security bound: it is a bijection of tables and its bookkeeping.
 No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.

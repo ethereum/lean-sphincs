@@ -44,6 +44,7 @@ public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
 public import Quantum.PublicEvaluation
+public import Quantum.PrfStage
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -296,4 +297,19 @@ with the deferred read-mass bound of §3.6.
   signatures as its values at any seed, functions of the public part
   (`publicKey_eq_publicTable`, `signature_eq_publicTable`). The bad fraction of the good
   queries is not yet written.
+* `Quantum/PrfStage.lean` (S3): the reparametrization hiding `SK.prf`, on top of the seed
+  stage. The key slot is split into `P`, `SK.prf` and the rest (`keySlotSplit`,
+  `slotParameter_eq_keySlotSplit`, `slotPrf_eq_keySlotSplit`), so that `SK.prf` is a coordinate
+  of its own; the `capacityKeyIn` entries at the cells holding `SK.prf` (`prfCell prf suffix`,
+  one per `PrfSuffix`) are exchanged with fresh uniform κ-slots (`KappaSlots`, `prfExchange`,
+  unguarded since the cells are distinct) and hidden together with `SK.prf`, so that the
+  positions at which the randomizer hashes read `rateKey` are functions of hidden data uniform
+  and independent of the public part. `prfReparam : PrfTable ≃ PrfPublic × (HashOutput ×
+  KappaSlots)` with its coordinates (`prfReparam_prf`, `prfReparam_kappa`,
+  `prfReparam_capacityKeyIn_of_notMem`, …) and the key-level view lemma at it
+  (`avg_hiddenMass_prfKeyCells_prfReparam_le`: `2^-256` per call plus the bad fraction, through
+  `avg_hiddenMass_prod_le`, the view lemma for a hidden set depending on the first of two
+  jointly uniform hidden coordinates). The lazily sampled randomizers, the per-message exchange
+  of `rateKey` at the randomizer cells' positions, the collision count of those positions and
+  the comparison with the honest challenger are not yet written.
 -/

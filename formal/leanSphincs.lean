@@ -351,6 +351,7 @@ public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
 public import Quantum.PublicEvaluation
+public import Quantum.PrfStage
 
 /-!
 # leanSphincs

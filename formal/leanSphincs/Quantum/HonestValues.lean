@@ -7,12 +7,15 @@ public import leanSphincs.Quantum.HonestTable
 /-!
 # The honest values: what key generation and signing compute
 
-Slice S2 of `quantum-security/qrpm-design.md` (§3.1), part 2 of 3. The honest table
-(`Quantum/HonestTable.lean`) evaluates the scheme's seeded algorithms against the two hashes of a
-fixed permutation; this file names what they compute, value by value, so that the later slices
-can speak of "the chain value at this position" or "the FORS key of this instance" without
+Slice S2 of `quantum-security/qrpm-design.md` (§3.1), part 2 of 3. A seeded answering of the
+two hashes (`SeededHashes`, `Quantum/HonestTable.lean`: the honest table, whose hashes are the
+sponges over a fixed permutation, or the public evaluation of the seed stage) evaluates the
+scheme's seeded algorithms; this file names what they compute, value by value, so that the later
+slices can speak of "the chain value at this position" or "the FORS key of this instance" without
 unfolding an algorithm, and proves that the algorithms return these values (`run_keygenFromSeed`,
-`run_sign`, with one `run_*` lemma per seeded algorithm along the way).
+`run_sign`, with one `run_*` lemma per seeded algorithm along the way). Every value is a
+function of the answering `L : SeededHashes`, written `L.value`; for the honest table the
+answering is the table itself.
 
 The values, all at the table's public parameter `parameter` and seed `seed`:
 
@@ -51,9 +54,9 @@ open OracleComp OracleSpec
 open leanSphincs.Concrete (leafOfNat leafPayload nodePayload rootTree rootsPayload blockIndex
   digestIndex digestLeaves rootPayload treeIndexAt leafIndexAt childTree)
 
-namespace leanSphincs.Quantum.HonestTable
+namespace leanSphincs.Quantum.SeededHashes
 
-variable [Params] (L : HonestTable)
+variable [Params] (L : SeededHashes)
 
 /-! ## The key derivation and the hashes at the key -/
 
@@ -513,4 +516,4 @@ theorem run_sign (message : Message) :
     · simp only [dite_eq_right hlayers]
       rfl
 
-end leanSphincs.Quantum.HonestTable
+end leanSphincs.Quantum.SeededHashes

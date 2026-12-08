@@ -523,7 +523,7 @@ def GoodSeedStage (θ : SlottedTable) : Prop := Function.Injective (hiddenPositi
 
 theorem slotParameter_keyStage (θ : SlottedTable) :
     slotParameter (keyStage θ).2.1 = (decomposedTable θ.1).parameter := by
-  rw [keyStage_keySlot, slotParameter, HonestTable.parameter,
+  rw [keyStage_keySlot, slotParameter, SeededHashes.parameter,
     HonestTable.keysOutput_decomposedTable]
   rfl
 
@@ -606,7 +606,7 @@ theorem secrets_eq_otherSlot (domain : OtherDomain)
     (hpadding : slotPadding (.keygen domain.1) = shakePadFirst) :
     (decomposedTable θ.1).secrets domain.1 =
       rateOutput shakeOutputBits shakeOutputBits_le_rateBits ((seedStage θ).2.2 domain) := by
-  rw [seedStage_otherSlot hgood, HonestTable.secrets,
+  rw [seedStage_otherSlot hgood, SeededHashes.secrets,
     HonestTable.shakeValue_of_lt _ _ (by rw [length_keygenHashInput, hashBytes_eq]; decide),
     decomposedTable_view, spongeOutput_spongePerm_singleton, hiddenPositions,
     HonestTable.seedCell_eq, HonestTable.keygenParameter_of_ne _ domain.2, derivationCell, hpadding]
@@ -616,7 +616,7 @@ theorem derived_eq_otherSlot (domain : OtherDomain)
     (hpadding : slotPadding (.keygen domain.1) = padFirst) :
     (decomposedTable θ.1).derived domain.1 =
       truncateHash (rateOutput hashOutputBits (by decide) ((seedStage θ).2.2 domain)) := by
-  rw [seedStage_otherSlot hgood, HonestTable.derived,
+  rw [seedStage_otherSlot hgood, SeededHashes.derived,
     HonestTable.keccakValue_of_lt _ _ (by rw [length_keygenHashInput, hashBytes_eq]; decide),
     decomposedTable_view, spongeOutput_spongePerm_singleton, hiddenPositions,
     HonestTable.seedCell_eq, HonestTable.keygenParameter_of_ne _ domain.2, derivationCell, hpadding]
@@ -703,8 +703,8 @@ theorem keccakValue_decomposedTable_eq {keys keys' : SpongeKeys RateBits Capacit
       keys'.rateKey capacity = keys.rateKey capacity) :
     (decomposedTable (keys', inner, seed)).keccakValue input =
       (decomposedTable (keys, inner, seed)).keccakValue input := by
-  rw [HonestTable.keccakValue, HonestTable.keccakValue, decomposedTable_view, decomposedTable_view,
-    spongeOutput_eq_of_rateKey_eq hin hout inner _ h]
+  rw [HonestTable.keccakValue_eq, HonestTable.keccakValue_eq, decomposedTable_view,
+    decomposedTable_view, spongeOutput_eq_of_rateKey_eq hin hout inner _ h]
 
 /-- **SHAKE256 agrees** under two decompositions with the same capacity keys whose `rateKey`s
 agree at the capacities the call's rounds read. -/
@@ -716,8 +716,8 @@ theorem shakeValue_decomposedTable_eq {keys keys' : SpongeKeys RateBits Capacity
       keys'.rateKey capacity = keys.rateKey capacity) :
     (decomposedTable (keys', inner, seed)).shakeValue input =
       (decomposedTable (keys, inner, seed)).shakeValue input := by
-  rw [HonestTable.shakeValue, HonestTable.shakeValue, decomposedTable_view, decomposedTable_view,
-    spongeOutput_eq_of_rateKey_eq hin hout inner _ h]
+  rw [HonestTable.shakeValue_eq, HonestTable.shakeValue_eq, decomposedTable_view,
+    decomposedTable_view, spongeOutput_eq_of_rateKey_eq hin hout inner _ h]
 
 /-- **The public hash values of the seed stage.** On the good set, a Keccak-256 call none of whose
 rounds reads `rateKey` at a hidden position has the same value under the staged keys as under the

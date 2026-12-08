@@ -203,14 +203,17 @@ with the deferred read-mass bound of §3.6.
   `keygenDomainOfFields`) and the two address-free inputs by their padding shape; one lemma per
   honest call (`slotOf_tweakableHashInput`, `slotOf_keygenHashInput`, `slotOf_randomizerHashInput`,
   `slotOf_messageDigestInput`); and tails determine inputs (`spongeTail_blocks_injective`).
-* `Quantum/HonestTable.lean` (S2): the honest table `HonestTable`, a sponge view and a seed;
-  Keccak-256 and SHAKE256 over the view (`keccakValue`, `shakeValue`), the two as an
-  implementation of the classical model's oracles (`hashes`) and the evaluation of a computation
-  over them (`run`, with `run_*` for the scheme's primitives); the link to the game: the scheme
-  over the permutation, simulated by any implementation answering with `π`, returns the table's
-  evaluation (`simulateQ_twoHashOverPermutation`, `simulateQ_rpmScheme_generateKeys`, `_sign`,
-  `_verify`); the cells of a hash call (`cell`).
-* `Quantum/HonestValues.lean` (S2): what key generation and signing compute, value by value:
+* `Quantum/HonestTable.lean` (S2): a seeded answering of the two hashes `SeededHashes`, an
+  implementation of the classical model's oracles (`hashes`) and a seed, with its two answers
+  (`keccakValue`, `shakeValue`) and the evaluation of a computation over them (`run`, with
+  `run_*` for the scheme's primitives); the honest table `HonestTable`, a seeded answering with
+  a sponge view whose hashes are the sponges over the view (`viewHashes`, `ofView`,
+  `keccakValue_eq`, `shakeValue_eq`); the link to the game: the scheme over the permutation,
+  simulated by any implementation answering with `π`, returns the table's evaluation
+  (`simulateQ_twoHashOverPermutation`, `simulateQ_rpmScheme_generateKeys`, `_sign`, `_verify`);
+  the cells of a hash call (`cell`).
+* `Quantum/HonestValues.lean` (S2): what key generation and signing compute, value by value,
+  over any seeded answering of the two hashes:
   the key derivation (`parameter`, `prf`), chains (`chainStart`, `chainValue`, `endpoints`), the
   counter search (`encoding`, `counterSearch`, `otsSignature`), the hypertree with the kept
   subtree, the surrogates and the spine (`treeValue`, `surrogate`, `spineValue`, `treeRoot`,

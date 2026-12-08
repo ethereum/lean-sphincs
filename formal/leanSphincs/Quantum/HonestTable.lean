@@ -11,22 +11,29 @@ public import leanSphincs.Scheme.OverPermutation
 Slice S2 of `quantum-security/qrpm-design.md` (§3.1, G1: the honest table), part 1 of 3. For a
 fixed permutation the challenger is deterministic: key generation and signing are functions of
 the permutation's sponge view `φ : Equiv.Perm SpongeState` and the 256-bit master seed. This file
-defines that pair as the `HonestTable`, the two hashes it answers, and the evaluation of a
-computation over the two hash oracles against those answers; the next two files
-(`Quantum/HonestValues.lean`, `Quantum/HonestDisclosure.lean`) name the values and positions.
+defines the answers of the two hash oracles with a seed (`SeededHashes`), the evaluation of a
+computation over the two hash oracles against those answers, and the pair view and seed as the
+`HonestTable`, a seeded answering whose two hashes are the sponges over the view; the next two
+files (`Quantum/HonestValues.lean`, `Quantum/HonestDisclosure.lean`) name the values and
+positions. The values are defined over any `SeededHashes`, so that the public evaluation of the
+seed stage (`Quantum/PublicEvaluation.lean`), which answers the seed derivations by fresh slots,
+is a second instance of the same definitions.
 
-* `HonestTable`: the sponge view `view` and the seed `seed`. The view is the permutation of the
-  sponge state the classical algorithms see (`spongeView π` for the model's `π` on the Keccak
-  state, `Quantum/KeccakSponge.lean`); the later slices put the decomposed permutation
-  `spongePerm keys inner` of `Quantum/Decomposition.lean` in its place.
-* `keccakValue L input`: Keccak-256 of `input` over the view, the sponge over `view` of the
-  padded blocks of `input`, its first 256 rate bits; `shakeValue L input`: SHAKE256 of `input`
-  read to `shakeOutputBits = 1008` bits, the first 1008 rate bits of the sponge with the SHAKE
-  padding. These are the answers of the two hash oracles of the classical model (`HashesSpec`).
-* `hashes L`: the two answers as a deterministic implementation of `HashesSpec` in `Id`;
-  `run L computation`: a computation over the two hashes evaluated against them. `run_oracleHash`,
-  `run_tweakableHash`, `run_deriveKey`, `run_deriveSecrets`, `run_sequenceFin`, `run_sequenceDep`
-  evaluate the scheme's primitives.
+* `SeededHashes`: an implementation `hashes` of the two oracles of the classical model
+  (`HashesSpec`) in `Id` and a seed `seed`; `keccakValue L input`, `shakeValue L input`, the two
+  answers; `run L computation`: a computation over the two hashes evaluated against them.
+  `run_oracleHash`, `run_tweakableHash`, `run_deriveKey`, `run_deriveSecrets`,
+  `run_sequenceFin`, `run_sequenceDep` evaluate the scheme's primitives.
+* `viewHashes view`: the two hashes as sponges over a view: Keccak-256 of `input` is the sponge
+  over `view` of the padded blocks of `input`, its first 256 rate bits; SHAKE256 of `input` read
+  to `shakeOutputBits = 1008` bits is the first 1008 rate bits of the sponge with the SHAKE
+  padding.
+* `HonestTable`: a seeded answering with a sponge view `view` whose hashes are `viewHashes
+  view` (`hashes_eq`); `ofView view seed` builds it, `keccakValue_eq`, `shakeValue_eq` unfold
+  its hashes. The view is the permutation of the sponge state the classical algorithms see
+  (`spongeView π` for the model's `π` on the Keccak state, `Quantum/KeccakSponge.lean`); the
+  later slices put the decomposed permutation `spongePerm keys inner` of
+  `Quantum/Decomposition.lean` in its place.
 * `simulateQ_twoHashOverPermutation`: **the link to the game.** The classical scheme over the
   permutation (`Common.SufCma.twoHashOverPermutation`, the two hashes as sponges over `π`
   through the model's `queryPermutation`), simulated by any implementation that answers forward
@@ -63,43 +70,31 @@ theorem shakeOutputBits_le_rateBits : shakeOutputBits ≤ rateBits := by
   unfold shakeOutputBits secretsPerHash shakeRateBits
   exact Nat.div_mul_le_self 1088 digestBits
 
-/-- **The honest table**: the permutation of the sponge state that the honest algorithms see
-(`view`) and the master seed (`seed`). Key generation and signing are functions of the two
-(design note §3.1). -/
-structure HonestTable where
-  /-- The permutation of the sponge state: the model's `π` viewed on `RateBits × CapacityBits`
-  (`spongeView π`), or the decomposed permutation of the later slices. -/
-  view : Equiv.Perm SpongeState
+/-- **A seeded answering of the two hashes**: an implementation of the classical model's two
+oracles in `Id` (`HashesSpec = HashSpec + ShakeSpec`: a Keccak-256 query `.inl input` and a
+SHAKE256 query `.inr input`) and a master seed. The honest values (`Quantum/HonestValues.lean`)
+are functions of it. The honest table below is one instance, with the two hashes as sponges over
+a permutation; the public evaluation of the seed stage (`Quantum/PublicEvaluation.lean`), with the
+seed derivations answered by fresh slots, is another. -/
+structure SeededHashes where
+  /-- The answers of the two hashes. -/
+  hashes : QueryImpl HashesSpec Id
   /-- The master seed `S`. -/
   seed : MasterSeed
 
-namespace HonestTable
+namespace SeededHashes
 
-variable (L : HonestTable)
+variable (L : SeededHashes)
 
 /-! ## The two hashes -/
 
-/-- **Keccak-256 over the view**: the sponge over `view` of the padded blocks of `input`, its
-first `hashOutputBits = 256` rate bits, read as the classical model reads a digest
-(`keccakReading_keccak256With`). -/
-def keccakValue (input : HashInput) : HashOutput :=
-  rateOutput hashOutputBits (by decide) (spongeOutput L.view (blocks padFirst input))
+/-- **Keccak-256**: the answer to a `.inl` query. -/
+def keccakValue (input : HashInput) : HashOutput := (L.hashes (.inl input)).run
 
-/-- **SHAKE256 over the view, read to `shakeOutputBits` bits**: the sponge over `view` of the
-blocks of `input` with the SHAKE padding, its first `shakeOutputBits = 1008` rate bits, read as
-the classical model reads the 126 bytes (`shakeReading_shake256With`). -/
-def shakeValue (input : HashInput) : ShakeOutput :=
-  rateOutput shakeOutputBits shakeOutputBits_le_rateBits
-    (spongeOutput L.view (blocks shakePadFirst input))
+/-- **SHAKE256, read to `shakeOutputBits` bits**: the answer to a `.inr` query. -/
+def shakeValue (input : HashInput) : ShakeOutput := (L.hashes (.inr input)).run
 
-/-- **The two hashes as an implementation** of the classical model's two oracles
-(`HashesSpec = HashSpec + ShakeSpec`) in `Id`: a Keccak-256 query `.inl input` is answered by
-`keccakValue`, a SHAKE256 query `.inr input` by `shakeValue`. -/
-def hashes : QueryImpl HashesSpec Id
-  | .inl input => pure (L.keccakValue input)
-  | .inr input => pure (L.shakeValue input)
-
-/-- **The evaluation of a computation over the two hashes** against the table: every query is
+/-- **The evaluation of a computation over the two hashes** against the answers: every query is
 answered by `hashes`. -/
 def run {α : Type} (computation : OracleComp HashesSpec α) : α :=
   (simulateQ L.hashes computation).run
@@ -230,6 +225,71 @@ theorem run_sequenceLayers {α : Layer → Type}
       else none :=
   L.run_sequenceDep computation
 
+end SeededHashes
+
+/-! ## The honest table -/
+
+/-- **The two hashes over a sponge view**: Keccak-256 of `input` is the sponge over `view` of
+the padded blocks of `input`, its first 256 rate bits, read as the classical model reads a digest
+(`keccakReading_keccak256With`); SHAKE256 of `input` is the sponge over `view` of the blocks of
+`input` with the SHAKE padding, its first `shakeOutputBits = 1008` rate bits, read as the
+classical model reads the 126 bytes (`shakeReading_shake256With`). -/
+def viewHashes (view : Equiv.Perm SpongeState) : QueryImpl HashesSpec Id
+  | .inl input =>
+    pure (rateOutput hashOutputBits (by decide) (spongeOutput view (blocks padFirst input)))
+  | .inr input =>
+    pure (rateOutput shakeOutputBits shakeOutputBits_le_rateBits
+      (spongeOutput view (blocks shakePadFirst input)))
+
+/-- **The honest table**: the permutation of the sponge state that the honest algorithms see
+(`view`) and the master seed (`seed`), with the two hashes answered as sponges over the view
+(`viewHashes`). Key generation and signing are functions of the two (design note §3.1). -/
+structure HonestTable extends SeededHashes where
+  /-- The permutation of the sponge state: the model's `π` viewed on `RateBits × CapacityBits`
+  (`spongeView π`), or the decomposed permutation of the later slices. -/
+  view : Equiv.Perm SpongeState
+  /-- The two hashes are the sponges over the view. -/
+  hashes_eq : hashes = viewHashes view
+
+namespace HonestTable
+
+open SeededHashes
+
+/-- The honest table of a view and a seed. -/
+def ofView (view : Equiv.Perm SpongeState) (seed : MasterSeed) : HonestTable :=
+  ⟨⟨viewHashes view, seed⟩, view, rfl⟩
+
+theorem ofView_view (view : Equiv.Perm SpongeState) (seed : MasterSeed) :
+    (ofView view seed).view = view :=
+  rfl
+
+theorem ofView_seed (view : Equiv.Perm SpongeState) (seed : MasterSeed) :
+    (ofView view seed).seed = seed :=
+  rfl
+
+theorem ofView_hashes (view : Equiv.Perm SpongeState) (seed : MasterSeed) :
+    (ofView view seed).hashes = viewHashes view :=
+  rfl
+
+variable (L : HonestTable)
+
+/-- **Keccak-256 over the view**: the sponge over `view` of the padded blocks of `input`, its
+first `hashOutputBits = 256` rate bits. -/
+theorem keccakValue_eq (input : HashInput) :
+    L.keccakValue input =
+      rateOutput hashOutputBits (by decide) (spongeOutput L.view (blocks padFirst input)) := by
+  rw [SeededHashes.keccakValue, L.hashes_eq]
+  rfl
+
+/-- **SHAKE256 over the view, read to `shakeOutputBits` bits**: the sponge over `view` of the
+blocks of `input` with the SHAKE padding, its first `shakeOutputBits = 1008` rate bits. -/
+theorem shakeValue_eq (input : HashInput) :
+    L.shakeValue input =
+      rateOutput shakeOutputBits shakeOutputBits_le_rateBits
+        (spongeOutput L.view (blocks shakePadFirst input)) := by
+  rw [SeededHashes.shakeValue, L.hashes_eq]
+  rfl
+
 /-! ## The link to the game -/
 
 /-- The model's reading of 126 bytes, through the scheme's `shakeReading`, of the sponge's first
@@ -259,7 +319,7 @@ theorem simulateQ_twoHashOverPermutation_inl (input : HashInput) :
       (.inl input)) = pure (L.keccakValue input) := by
   show simulateQ impl (Rpm.keccakReading <$> keccak256OverPermutation input) = _
   rw [simulateQ_map, simulateQ_keccak256OverPermutation π impl himpl, map_pure,
-    Equiv.apply_symm_apply, keccakValue, hview]
+    Equiv.apply_symm_apply, keccakValue_eq, hview]
 
 /-- A SHAKE256 query of the scheme over the permutation, simulated by `impl`, is `shakeValue`. -/
 theorem simulateQ_twoHashOverPermutation_inr (input : HashInput) :
@@ -267,7 +327,7 @@ theorem simulateQ_twoHashOverPermutation_inr (input : HashInput) :
       (.inr input)) = pure (L.shakeValue input) := by
   show simulateQ impl (Rpm.shakeReading hshake <$> shake256OverPermutation input) = _
   rw [simulateQ_map, simulateQ_shake256OverPermutation π impl himpl, map_pure,
-    shakeReading_rateOutput, shakeValue, hview]
+    shakeReading_rateOutput, shakeValue_eq, hview]
 
 /-- **The scheme over the permutation, run against `π`, is the honest table's evaluation.** A
 computation over the two hashes, each hash answered as a sponge over the model's permutation
@@ -324,12 +384,6 @@ the rate key per absorbed block (§3.2). The last cell is the one whose output i
 value. -/
 def cell (first : UInt8) (input : HashInput) : List RateBits :=
   spongeTail L.view (blocks first input)
-
-/-- The hash value of a Keccak-256 call is the output of the sponge at its cells. -/
-theorem keccakValue_eq (input : HashInput) :
-    L.keccakValue input =
-      rateOutput hashOutputBits (by decide) (spongeOutput L.view (blocks padFirst input)) :=
-  rfl
 
 /-- Two Keccak-256 calls with the same cells have the same input. -/
 theorem cell_injective {first first' : UInt8} (hfirst : first ≠ 0) (hfirst' : first' ≠ 0)

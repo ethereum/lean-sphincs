@@ -92,14 +92,18 @@ variable [Params]
 /-- The honest table as its two fields. -/
 def HonestTable.equivProd : HonestTable ≃ Equiv.Perm SpongeState × MasterSeed where
   toFun L := (L.view, L.seed)
-  invFun pair := ⟨pair.1, pair.2⟩
-  left_inv _ := rfl
+  invFun pair := .ofView pair.1 pair.2
+  left_inv L := by
+    obtain ⟨⟨hashes, seed⟩, view, hashes_eq⟩ := L
+    change hashes = viewHashes view at hashes_eq
+    subst hashes_eq
+    rfl
   right_inv _ := rfl
 
 instance instFintypeHonestTable : Fintype HonestTable :=
   Fintype.ofEquiv _ HonestTable.equivProd.symm
 
-instance instNonemptyHonestTable : Nonempty HonestTable := ⟨⟨Equiv.refl _, 0⟩⟩
+instance instNonemptyHonestTable : Nonempty HonestTable := ⟨.ofView (Equiv.refl _) 0⟩
 
 theorem card_masterSeed : Fintype.card MasterSeed = 2 ^ 256 := Fintype.card_bitVec 256
 
@@ -112,7 +116,7 @@ abbrev DecomposedTable : Type :=
   SpongeKeys RateBits CapacityBits × Equiv.Perm SpongeState × MasterSeed
 
 /-- The honest table of a decomposed table: its view is `spongePerm keys inner`. -/
-def decomposedTable (θ : DecomposedTable) : HonestTable := ⟨spongePerm θ.1 θ.2.1, θ.2.2⟩
+def decomposedTable (θ : DecomposedTable) : HonestTable := .ofView (spongePerm θ.1 θ.2.1) θ.2.2
 
 theorem decomposedTable_view (θ : DecomposedTable) :
     (decomposedTable θ).view = spongePerm θ.1 θ.2.1 :=
@@ -129,9 +133,11 @@ def decomposedTableEquiv : DecomposedTable ≃ HonestTable × SpongeKeys RateBit
   left_inv θ :=
     Prod.ext rfl (Prod.ext ((spongePermEquivOfKeys θ.1).symm_apply_apply θ.2.1) rfl)
   right_inv pair := by
-    obtain ⟨⟨view, seed⟩, keys⟩ := pair
-    simp only [decomposedTable, Prod.mk.injEq, HonestTable.mk.injEq, and_true]
-    exact (spongePermEquivOfKeys keys).apply_symm_apply view
+    obtain ⟨⟨⟨hashes, seed⟩, view, hashes_eq⟩, keys⟩ := pair
+    change hashes = viewHashes view at hashes_eq
+    subst hashes_eq
+    exact Prod.ext (congrArg (fun view ↦ HonestTable.ofView view seed)
+      ((spongePermEquivOfKeys keys).apply_symm_apply view)) rfl
 
 theorem decomposedTableEquiv_apply (θ : DecomposedTable) :
     decomposedTableEquiv θ = (decomposedTable θ, θ.1) :=
@@ -280,14 +286,14 @@ theorem keccakValue_of_lt (input : HashInput) (hlength : input.length < rate) :
     L.keccakValue input =
       rateOutput hashOutputBits (by decide)
         (spongeOutput L.view [blockBits (padBlock padFirst input)]) := by
-  rw [keccakValue, blocks_of_lt _ _ hlength]
+  rw [keccakValue_eq, blocks_of_lt _ _ hlength]
 
 /-- SHAKE256 of a one-block input: the first `1008` bits of the output at its padded block. -/
 theorem shakeValue_of_lt (input : HashInput) (hlength : input.length < rate) :
     L.shakeValue input =
       rateOutput shakeOutputBits shakeOutputBits_le_rateBits
         (spongeOutput L.view [blockBits (padBlock shakePadFirst input)]) := by
-  rw [shakeValue, blocks_of_lt _ _ hlength]
+  rw [shakeValue_eq, blocks_of_lt _ _ hlength]
 
 /-! ## The seed derivations' cells -/
 
@@ -326,7 +332,8 @@ theorem keysOutput_decomposedTable (θ : DecomposedTable) :
       rateOutput shakeOutputBits shakeOutputBits_le_rateBits
         (innerRate θ.1 θ.2.1 ((decomposedTable θ).seedCell .keys) +
           θ.1.rateKey (hiddenCapacity θ.1 θ.2.1 ((decomposedTable θ).seedCell .keys))) := by
-  rw [keysOutput, shakeValue_of_lt _ _ (by rw [length_keygenHashInput, hashBytes_eq]; decide),
+  rw [SeededHashes.keysOutput,
+    shakeValue_of_lt _ _ (by rw [length_keygenHashInput, hashBytes_eq]; decide),
     decomposedTable_view, spongeOutput_spongePerm_singleton]
   rfl
 

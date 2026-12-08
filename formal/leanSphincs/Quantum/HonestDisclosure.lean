@@ -18,7 +18,7 @@ vocabulary for leanSphincs.
 * `ValuePosition`: a position of an honest `n`-byte value: a chain position of a one-time key
   (`chain`, position `0` the chain start), a node of a layer's tree (`tree`, level `0` the
   one-time leaves, index `0` of a level above `keptHeight lay` the spine node, see
-  `HonestTable.spineValue`), a surrogate sibling of the pruned top tree (`surrogate`), a FORS
+  `SeededHashes.spineValue`), a surrogate sibling of the pruned top tree (`surrogate`), a FORS
   secret (`forsSecret`), a FORS tree node (`forsTree`, height `0` the leaf hashes, height
   `forsHeight` the root), a FORS key (`forsKey`). `chainPosition`, `treePosition`,
   `surrogatePosition`, `forsPosition` build positions from natural indices, reduced into range;
@@ -62,6 +62,7 @@ open leanSphincs.Concrete (leafOfNat leafPayload nodePayload rootTree rootsPaylo
   leafIndexAt childTree)
 open leanSphincs.Completeness (keptHeight_le layerHeight_top)
 open LeanVM.Protocol.KeccakHash (padFirst shakePadFirst)
+open leanSphincs.Quantum.SeededHashes
 
 namespace leanSphincs.Quantum
 

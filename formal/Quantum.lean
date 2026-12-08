@@ -58,6 +58,8 @@ public import Quantum.SeedFibers
 public import Quantum.SignerCalls
 public import Quantum.HitCounts
 public import Quantum.PublicChains
+public import Quantum.SeedExploration
+public import Quantum.SeedFiberHits
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -446,6 +448,8 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/SignerCalls.lean` (S3): the signer's message-independent calls and their bad tables.
 * `Quantum/HitCounts.lean` (S3): the binomial tail of the number of hits of an exploration.
 * `Quantum/PublicChains.lean` (S3): the hidden positions as explicit chains of the public part.
+* `Quantum/SeedExploration.lean` (S3): the exploration of all seeds' chains at a public part.
+* `Quantum/SeedFiberHits.lean` (S3): the seed fibers as weights along it; a failing condition hits.
   Generic counts over products of finite types, stated with one predicate and a pointwise
   description so that their instantiation never unfolds the concrete finite-type instances
   (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);

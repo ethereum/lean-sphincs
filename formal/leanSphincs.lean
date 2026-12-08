@@ -384,6 +384,7 @@ public import Quantum.PrfStage
 public import Quantum.CellPositions
 public import Quantum.LazyRandomizers
 public import Quantum.RandomizerExchange
+public import Quantum.HonestQueries
 
 /-!
 # leanSphincs

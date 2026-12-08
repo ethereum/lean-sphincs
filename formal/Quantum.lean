@@ -48,6 +48,7 @@ public import Quantum.PrfStage
 public import Quantum.CellPositions
 public import Quantum.LazyRandomizers
 public import Quantum.RandomizerExchange
+public import Quantum.HonestQueries
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -365,4 +366,15 @@ with the deferred read-mass bound of §3.6.
   are the honest ones); the key-level view lemma at the composed reparametrization
   (`composedReparam`, `avg_hiddenMass_prfKeyCells_composedReparam_le`). The bad fraction of the
   lazily good queries and the game-level comparison are not yet written.
+* `Quantum/HonestQueries.lean` (S3): the queries of the honest algorithms. `Shaped impl shape
+  computation`, every query of a computation under a deterministic implementation has the
+  shape, with its closure lemmas; `QueryShape parameter seed prf m`, the shapes of the honest
+  queries (a tweakable hash at the parameter of a payload of whole digests or a digest and a
+  counter, a digest call, the randomizer call of a message of `m`, a derivation of the seed at a
+  domain other than the key derivation); one lemma per seeded algorithm, `shaped_keygenRest`
+  (the rest of key generation after the key derivation, `queries_keygenFromSeed`) and
+  `shaped_sign`; the shapes decide the parsers (`QueryShape.randomizerOf_eq_none`,
+  `QueryShape.derivationOf_eq_none`, `QueryShape.derivation_cases`) and the bridges to the good
+  and the lazily good queries (`goodQuery_of_queryShape`, `lazyGoodQuery_of_queryShape`): what
+  remains is the bad fraction of the round conditions over the shaped inputs.
 -/

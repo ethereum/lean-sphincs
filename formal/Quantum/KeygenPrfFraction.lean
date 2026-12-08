@@ -24,7 +24,10 @@ rounds are a function of the public part, so at a fixed public part
   fraction of the public parts (`card_filter_not_goodFibers_prfPublic_mul_le`).
 
 **`fraction_prfBad_le`**: the tables at which `PrfBad θ m` holds are at most a
-`keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^512 + 2^-448` fraction.
+`keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^512 + 2^-448` fraction. With the
+bad fraction of key generation at the seed stage (`Quantum/RoundCounts.lean`),
+**`fraction_keygen_not_lazyGood_le`**: the tables at which some query of the rest of key
+generation is not lazily good are at most a `2^164 / 2^511` fraction more.
 
 The counts over the κ-slots and over `SK.prf` are stated through generic lemmas over abstract
 finite types and instantiated, so that no membership in a filter over the concrete types is
@@ -533,5 +536,68 @@ theorem fraction_prfBad_le (m : Finset Message) :
     (two_pow_ne_zero 448) ha hb ?_
   rw [hc, fibers_total_arith]
   exact Nat.mul_le_mul_right _ hc'
+
+/-! ## The lazy challenger's key generation -/
+
+section pair
+
+variable {A B : Type} [Fintype A] [Fintype B]
+
+/-- A count of an event on the first coordinate of a pair. -/
+theorem card_filter_fst_pair_eq (F : A × B → Prop) [DecidablePred F] (f : A → Prop)
+    [DecidablePred f] (hF : ∀ x, F x ↔ f x.1) :
+    #(univ.filter F) = #(univ.filter f) * Fintype.card B := by
+  rw [filter_congr fun x _ ↦ hF x, card_filter, Fintype.sum_prod_type, card_filter, sum_mul]
+  refine sum_congr rfl fun a _ ↦ ?_
+  show (∑ _y : B, if f a then 1 else 0) = _
+  rw [sum_const, card_univ, smul_eq_mul, Nat.mul_comm]
+
+end pair
+
+/-- The arithmetic of the two fractions, over plain variables. -/
+theorem lazy_keygen_arith (a b s k : ℕ) (hk : k ≠ 0) (x : ℝ≥0∞)
+    (ha : (a : ℝ≥0∞) / s ≤ x) (y : ℝ≥0∞) (hb : (b : ℝ≥0∞) / (s * k : ℕ) ≤ y) :
+    ((a * k + b : ℕ) : ℝ≥0∞) / (s * k : ℕ) ≤ x + y := by
+  rw [Nat.cast_add, ENNReal.add_div]
+  refine add_le_add (le_trans (le_of_eq ?_) ha) hb
+  rw [Nat.cast_mul, Nat.cast_mul, ENNReal.mul_div_mul_right _ _ (by exact_mod_cast hk)
+    (ENNReal.natCast_ne_top k)]
+
+open scoped Classical in
+/-- **The tables at which some query of the rest of key generation is not lazily good** are at
+most a `2^164 / 2^511 + keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits
++ 2^-448` fraction: the bad tables of the seed stage for key generation, and the bad event of
+the `SK.prf` stage. -/
+theorem fraction_keygen_not_lazyGood_le (m : Finset Message) :
+    (#(univ.filter fun θ : PrfTable ↦ ¬ ∀ t ∈ queries (decomposedTable θ.1.1).hashes
+        (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t) :
+          ℝ≥0∞) / Fintype.card PrfTable ≤
+      ((2 ^ 164 : ℕ) : ℝ≥0∞) / 2 ^ 511 +
+        ((keygenRoundBound : ℕ) / ((2 ^ 256 : ℕ) : ℝ≥0∞) +
+          ((#m * (keygenRoundBound * 320) : ℕ) : ℝ≥0∞) / ((2 ^ capacityBits : ℕ) : ℝ≥0∞) +
+          ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 448 : ℕ) : ℝ≥0∞)) := by
+  have hsub : #(univ.filter fun θ : PrfTable ↦ ¬ ∀ t ∈ queries (decomposedTable θ.1.1).hashes
+      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t) ≤
+      #(univ.filter fun θ : PrfTable ↦ BadTable keygenOf θ.1) +
+        #(univ.filter fun θ : PrfTable ↦ PrfBad θ m) := by
+    calc _ ≤ #(univ.filter fun θ : PrfTable ↦ BadTable keygenOf θ.1 ∨ PrfBad θ m) :=
+          card_filter_le_card_filter_of_imp _ _ fun θ h ↦ by
+            by_contra hnot
+            rw [not_or] at hnot
+            exact h (lazyGoodQuery_keygen hnot.1 hnot.2)
+      _ ≤ _ := by
+          rw [filter_or]
+          exact card_union_le _ _
+  have hseed : #(univ.filter fun θ : PrfTable ↦ BadTable keygenOf θ.1) =
+      #(univ.filter fun θ : SlottedTable ↦ BadTable keygenOf θ) * Fintype.card KappaSlots :=
+    card_filter_fst_pair_eq (fun θ : PrfTable ↦ BadTable keygenOf θ.1) (BadTable keygenOf)
+      fun _ ↦ Iff.rfl
+  have hprf := fraction_prfBad_le m
+  have hkeygen := fraction_badTable_keygen_le
+  rw [show Fintype.card PrfTable = Fintype.card SlottedTable * Fintype.card KappaSlots from
+    Fintype.card_prod _ _] at hprf ⊢
+  refine (ENNReal.div_le_div_right (Nat.cast_le.2 hsub) _).trans ?_
+  rw [hseed]
+  exact lazy_keygen_arith _ _ _ _ Fintype.card_ne_zero _ hkeygen _ hprf
 
 end leanSphincs.Quantum

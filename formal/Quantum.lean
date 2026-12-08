@@ -443,5 +443,7 @@ with the deferred read-mass bound of §3.6.
   most a `320 · keygenRoundBound / 2^512` fraction of the κ-slots under the fiber condition),
   `card_filter_not_goodFibers_prfPublic_mul_le` (the public parts failing the fiber condition
   are at most a `2^-448` fraction); **`fraction_prfBad_le`**: the bad fraction of the stage is
-  at most `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits + 2^-448`.
+  at most `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits + 2^-448`;
+  **`fraction_keygen_not_lazyGood_le`**: with the seed stage's `2^164 / 2^511`, the fraction of
+  tables at which some query of the rest of key generation is not lazily good.
 -/

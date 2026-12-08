@@ -51,6 +51,7 @@ public import Quantum.RandomizerExchange
 public import Quantum.HonestQueries
 public import Quantum.ComputationFraction
 public import Quantum.KeygenRounds
+public import Quantum.RoundCounts
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -408,4 +409,13 @@ with the deferred read-mass bound of §3.6.
   `n' = chainSteps + keygenRounds`), `goodQuery_keygen` and `publicRun_keygen_of_not_badTable`:
   on a table that is not bad, every query of key generation is good and key generation
   evaluates publicly to the honest keys.
+* `Quantum/RoundCounts.lean` (S3): the number of rounds of key generation. `RoundsLE φ
+  computation n` with its closure lemmas (`roundsLE_bind`, `roundsLE_sequenceFin`, …), a
+  Keccak-256 call of `b` bytes making `b / 136 + 1` rounds and a derivation at most
+  `derivationBlocks`; one lemma per seeded algorithm of key generation (a kept tree of height
+  `z` makes at most `2^z (leafCost + 1) - 1` rounds), **`roundsLE_keygenFromSeed`**: at most
+  `keygenRoundBound` rounds under any permutation; `keygenRounds_le` and
+  `fraction_badTable_keygen'`: the bad fraction of key generation is at most `n'² / 2^511` with
+  `n' = chainSteps + keygenRoundBound`, under `n' ≤ 2^1599` (to be discharged once
+  `|KeygenDomain|` is computed).
 -/

@@ -1087,7 +1087,7 @@ theorem stirling_tail_sound [Params] (kMax jTail : ℕ) (mu tail : ℚ)
   have hlamR : (lam : ℝ) = ((2 ^ subtreeHeight : ℚ) * mu : ℚ) := by simp [lam, hμ_eq]
   have hm_pos : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
   have hdelR : (0 : ℝ) < (lam : ℝ) - (m : ℝ) := by rw [hlamR]; exact_mod_cast hdel
-  have hlam_gt : ((S - 1 : ℕ) : ℝ) < lam := by linarith
+  have hlam_gt : ((S - 1 : ℕ) : ℝ) < lam := by linarith only [hdelR]
   refine (pois_lower_tail_le lam S hS2 hlam_gt).trans (ENNReal.ofReal_le_ofReal ?_)
   set δ : ℝ := (lam : ℝ) - (m : ℝ) with hδ
   have hu0 : 0 ≤ δ / (m : ℝ) := div_nonneg hdelR.le hm_pos.le
@@ -1100,7 +1100,7 @@ theorem stirling_tail_sound [Params] (kMax jTail : ℕ) (mu tail : ℚ)
     have halg : -(lam : ℝ) + (m : ℝ) + (m : ℝ) * (δ / (m : ℝ) - (δ / (m : ℝ)) ^ 2 / 2 + (δ / (m : ℝ)) ^ 3 / 3) =
         -(δ ^ 2 / (2 * (m : ℝ)) - δ ^ 3 / (3 * (m : ℝ) * (m : ℝ))) := by
       rw [hδ]; field_simp [hm_pos.ne']; ring
-    linarith
+    linarith only [hmul, halg]
   set eLoQ : ℚ := ((2 ^ subtreeHeight : ℚ) * mu - (m : ℚ)) * ((2 ^ subtreeHeight : ℚ) * mu - (m : ℚ)) / (2 * (m : ℚ)) -
     ((2 ^ subtreeHeight : ℚ) * mu - (m : ℚ)) * ((2 ^ subtreeHeight : ℚ) * mu - (m : ℚ)) *
       ((2 ^ subtreeHeight : ℚ) * mu - (m : ℚ)) / (3 * (m : ℚ) * (m : ℚ))
@@ -1111,11 +1111,12 @@ theorem stirling_tail_sound [Params] (kMax jTail : ℕ) (mu tail : ℚ)
   have hexp_le : Real.exp (-(lam : ℝ) + (m : ℝ) + (m : ℝ) * Real.log ((lam : ℝ) / (m : ℝ))) ≤
       1 / (expLow eLoQ jTail 64 : ℝ) := by
     calc Real.exp (-(lam : ℝ) + (m : ℝ) + (m : ℝ) * Real.log ((lam : ℝ) / (m : ℝ)))
-        ≤ Real.exp (-(eLoQ : ℝ)) := Real.exp_le_exp.2 (by linarith [heLoR])
+        ≤ Real.exp (-(eLoQ : ℝ)) := Real.exp_le_exp.2 (by linarith only [hexp_arg, heLoR])
       _ = 1 / Real.exp (eLoQ : ℝ) := by rw [Real.exp_neg, one_div]
-      _ ≤ 1 / (expLow eLoQ jTail 64 : ℝ) := one_div_le_one_div_of_le (by linarith) he2
+      _ ≤ 1 / (expLow eLoQ jTail 64 : ℝ) := one_div_le_one_div_of_le (by linarith only [he1]) he2
   have hpi : ((628 / 100 : ℚ) : ℝ) * (m : ℝ) ≤ 2 * Real.pi * (m : ℝ) := by
-    have := Real.pi_gt_d2; push_cast; nlinarith
+    refine mul_le_mul_of_nonneg_right ?_ hm_pos.le
+    have := Real.pi_gt_d2; push_cast; linarith only [this]
   have hsqrt : Real.sqrt (((628 / 100 : ℚ) : ℝ) * (m : ℝ)) ≤ Real.sqrt (2 * Real.pi * (m : ℝ)) :=
     Real.sqrt_le_sqrt hpi
   have hsqrt_pos : 0 < Real.sqrt (((628 / 100 : ℚ) : ℝ) * (m : ℝ)) :=
@@ -1137,7 +1138,7 @@ theorem stirling_tail_sound [Params] (kMax jTail : ℕ) (mu tail : ℚ)
                 ((628 / 100 : ℚ) * (m : ℚ)) * (expLow eLoQ jTail 64) ^ 2 : ℚ) : ℝ) := by exact_mod_cast hstirl
           have hlam_eq : (lam : ℝ) = (2 : ℝ) ^ subtreeHeight * (mu : ℝ) := by rw [hlamR]; push_cast; rfl
           have hdel_eq : δ = (2 : ℝ) ^ subtreeHeight * (mu : ℝ) - (m : ℝ) := by rw [hδ, hlam_eq]
-          rw [hlam_eq, hdel_eq]; push_cast at hq ⊢; linarith
+          rw [hlam_eq, hdel_eq]; push_cast at hq ⊢; linarith only [hq]
         have hsq : ((lam : ℝ) / δ * (1 / (expLow eLoQ jTail 64 : ℝ))) ^ 2 ≤
             ((tail : ℝ) * Real.sqrt (((628 / 100 : ℚ) : ℝ) * (m : ℝ))) ^ 2 := by
           have hpi0 : 0 ≤ ((628 / 100 : ℚ) : ℝ) * (m : ℝ) := by push_cast; positivity
@@ -1146,11 +1147,8 @@ theorem stirling_tail_sound [Params] (kMax jTail : ℕ) (mu tail : ℚ)
           have h1 : ((lam : ℝ) / δ) ^ 2 * (1 / (expLow eLoQ jTail 64 : ℝ)) ^ 2 =
               (lam : ℝ) ^ 2 / (δ ^ 2 * (expLow eLoQ jTail 64 : ℝ) ^ 2) := by
             rw [div_pow, div_pow, one_pow, div_mul_div_comm, mul_one]
-          rw [h1, div_le_iff₀ hden_pos]; linarith
-        nlinarith [sq_nonneg ((tail : ℝ) * Real.sqrt (((628 / 100 : ℚ) : ℝ) * (m : ℝ)) -
-          (lam : ℝ) / δ * (1 / (expLow eLoQ jTail 64 : ℝ))),
-          show (0 : ℝ) ≤ (lam : ℝ) / δ * (1 / (expLow eLoQ jTail 64 : ℝ)) by positivity,
-          show (0 : ℝ) ≤ (tail : ℝ) * Real.sqrt (((628 / 100 : ℚ) : ℝ) * (m : ℝ)) by positivity]
+          rw [h1, div_le_iff₀ hden_pos]; linarith only [hstR]
+        exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hsq
 
 theorem cellExpect_varMark_le [Params] {env : PoisEnvCert} (hp : PoisEnvProps env)
     (var : ℕ) {c : UCell} (hc : cellSum c ≤ 2 ^ subtreeHeight) :

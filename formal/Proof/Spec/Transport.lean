@@ -48,18 +48,18 @@ def translate (request : Req' → Req) (response : Resp → Resp') :
 
 theorem translate_adversaryPermutationCost (request : Req' → Req) (response : Resp → Resp')
     (t : (RandomPermutationOracles + (Req' →ₒ Resp')).Domain) :
-    QueryCostAtMost (translate request response t) adversaryPermutationCost
-      (adversaryPermutationCost t) := by
+    QueryCostAtMost (translate request response t) ownCalls
+      (ownCalls t) := by
   rcases t with t | m
   · exact isWeightBound_query _ _
-  · exact isWeightBound_map _ ((isWeightBound_query _ _).mono (by simp [adversaryPermutationCost]))
+  · exact isWeightBound_map _ ((isWeightBound_query _ _).mono (by simp [ownCalls]))
 
 theorem translate_signingRequestCost (request : Req' → Req) (response : Resp → Resp')
     (t : (RandomPermutationOracles + (Req' →ₒ Resp')).Domain) :
-    QueryCostAtMost (translate request response t) signingRequestCost (signingRequestCost t) := by
+    QueryCostAtMost (translate request response t) signingRequests (signingRequests t) := by
   rcases t with t | m
   · exact isWeightBound_query _ _
-  · exact isWeightBound_map _ ((isWeightBound_query _ _).mono (by simp [signingRequestCost]))
+  · exact isWeightBound_map _ ((isWeightBound_query _ _).mono (by simp [signingRequests]))
 
 /-- Under a fixed permutation, with signers that return the same values in the two encodings, an
 event of the signing phase in one encoding implies the corresponding event of the translated

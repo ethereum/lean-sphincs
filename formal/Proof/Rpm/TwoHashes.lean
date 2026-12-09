@@ -211,7 +211,7 @@ signing requests on every path, is the game of `scheme` with its two hashes comp
 theorem plainForgeryGame_rpmScheme
     (adversary : PublicKey →
       OracleComp (RandomPermutationOracles + SigningSpec) (Message × Signature))
-    (hn : ∀ pk, QueryCostAtMost (adversary pk) signingRequestCost signatureLimit) :
+    (hn : ∀ pk, QueryCostAtMost (adversary pk) signingRequests signatureLimit) :
     plainForgeryGame rpmScheme adversary =
       forgeryGameWithWin schemeOverPermutation fun pk ↦ signedMessage <$> adversary pk := by
   rw [plainForgeryGame_eq_withWin rpmScheme signatureLimit adversary hn, rpmScheme_withWin,

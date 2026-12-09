@@ -551,7 +551,7 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.StronglyUnforgeable
 
-/-! The cost of signing (`Model/SigningCost.lean`). -/
+/-! The costs of the honest parties (`Model/Costs.lean`). -/
 
 /--
 info: def leanSphincs.Model.withQueryCost : {ι : Type} →
@@ -584,8 +584,6 @@ fun {Seed PublicKey SecretKey Message Signature} scheme calls failure =>
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.SignsWithin
-
-/-! The costs of the honest parties (`Model/Costs.lean`). -/
 
 /--
 info: structure leanSphincs.Model.CostsAtMost {Seed PublicKey SecretKey Message Signature : Type}

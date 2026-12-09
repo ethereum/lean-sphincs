@@ -69,6 +69,7 @@ public import Quantum.UnionView
 public import Quantum.TraceEvents
 public import Quantum.HardwiredRounds
 public import Quantum.VerifierRounds
+public import Quantum.VerifierReads
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -487,4 +488,7 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/HardwiredRounds.lean` (S4): the hardwired cells of a set of honest inputs; the union
   view over any register agrees with the honest table on them.
 * `Quantum/VerifierRounds.lean` (S4): the rounds of the verifier, at most `2^14`.
+* `Quantum/VerifierReads.lean` (S4): the verifier through the read ports: a classical program
+  whose leaves carry the verifier's decision at the union view of its log, with the trace
+  determined; no sponge call, at most `3 · 2^14` read calls.
 -/

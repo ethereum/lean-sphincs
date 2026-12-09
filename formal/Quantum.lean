@@ -75,6 +75,7 @@ public import Quantum.HardwiredReadError
 public import Quantum.EmptyOutcome
 public import Quantum.CoverageCertificate
 public import Quantum.CoverageCount
+public import Quantum.DigestLanding
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -522,4 +523,12 @@ with the deferred read-mass bound of §3.6.
   binomial mean (`expectedPrice_eq_binomialMean`), and the coverage probability of a key is
   the probability of landing in the kept subtree times the mean price on its instances
   (`coverageProbability_eq_expectedPrice`).
+* `Quantum/DigestLanding.lean` (S5): a uniform hash output lands uniformly: the landing of a
+  digest (`digestLanding`, its index and FORS leaves) factors through the digest's three byte
+  groups into bijections and reductions with equal fibers (`EqualFibers`), so every landing
+  is the image of the same number of hash outputs (`equalFibers_outputLanding`) and the
+  outputs whose landing the disclosures cover are the price times all outputs
+  (`card_filter_covered_outputLanding`); disclosures on the kept instances embed into all
+  indices (`keptDisclosures`), and a uniform stream of kept landings with a uniform output
+  is covered with the coverage probability (`mean_covered_outputLanding_signatureLimit`).
 -/

@@ -508,6 +508,7 @@ public import Quantum.HardwiredReadError
 public import Quantum.EmptyOutcome
 public import Quantum.CoverageCertificate
 public import Quantum.CoverageCount
+public import Quantum.DigestLanding
 
 /-!
 # leanSphincs

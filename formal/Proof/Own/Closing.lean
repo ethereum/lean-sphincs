@@ -9,7 +9,10 @@ then heavy covers checked with the cushion 1, an adversary that itself makes at 
 of at most `q + 2^70` hash calls in all, forges with probability at most
 `(q + verifierHashCalls + 2) / 2^(D - 1)` (`det_bitsFLHD`). The level of the routes is
 `x = q + verifierHashCalls`; they give `(x + 1) / 2^(D - 1)`, and one more unit pays the guesses of the seed and
-of `SK.prf` among the hash calls that are not charged, at most `2 · 2^70 / 2^256`. -/
+of `SK.prf` among the hash calls that are not charged, at most `2 · 2^70 / 2^256`. At `bits < D - 1` bits the
+small route alone closes, checked at `bits` bits up to a `qh ≥ 2^bits`, above which the bound
+`(q + verifierHashCalls + 2) / 2^bits` is at least 1 (`det_bitsSD`). Both are `det_bitsLD`, with the larger
+levels as a hypothesis. -/
 
 open OracleComp OracleSpec ENNReal
 
@@ -26,11 +29,11 @@ set_option maxRecDepth 10000
 set_option linter.constructorNameAsVariable false
 attribute [local instance] Classical.propDecidable
 
-/-- A bound `(x + 1) / 2^(D - 1)` plus the guesses of the seed among at most `2^70` other hash calls is at most
-`(x + 2) / 2^(D - 1)`. -/
-theorem own_absorb (x m s : ℕ) (hm : m ≤ 2 ^ 70) (hs : x + 2 ≤ s) :
-    ((x + 1 : ℕ) : ℝ≥0∞) / ((2 ^ (digestBits - 1) : ℕ) : ℝ≥0∞) + 2 * ((m : ℝ≥0∞) / 2 ^ 256) ≤
-      (s : ℝ≥0∞) / ((2 ^ (digestBits - 1) : ℕ) : ℝ≥0∞) := by
+/-- A bound `(x + 1) / 2^bits` plus the guesses of the seed among at most `2^70` other hash calls is at most
+`(x + 2) / 2^bits`, for `bits ≤ 185`. -/
+theorem own_absorb (bits x m s : ℕ) (hbits : bits ≤ 185) (hm : m ≤ 2 ^ 70) (hs : x + 2 ≤ s) :
+    ((x + 1 : ℕ) : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) + 2 * ((m : ℝ≥0∞) / 2 ^ 256) ≤
+      (s : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) := by
   have hm256 : (m : ℝ≥0∞) / 2 ^ 256 = ENNReal.ofReal ((m : ℝ) / 2 ^ 256) := by
     rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat,
       ENNReal.ofReal_natCast]
@@ -40,16 +43,67 @@ theorem own_absorb (x m s : ℕ) (hm : m ≤ 2 ^ 70) (hs : x + 2 ≤ s) :
   refine ENNReal.ofReal_le_ofReal ?_
   have hmR : (m : ℝ) ≤ 2 ^ 70 := by exact_mod_cast hm
   have hsR : ((x + 1 : ℕ) : ℝ) + 1 ≤ s := by exact_mod_cast hs
-  rw [digestBits_eq]
-  have h1 : (2 : ℝ) * ((m : ℝ) / 2 ^ 256) ≤ 1 / 2 ^ (144 - 1) := by
+  have h1 : (2 : ℝ) * ((m : ℝ) / 2 ^ 256) ≤ 1 / 2 ^ bits := by
     calc (2 : ℝ) * ((m : ℝ) / 2 ^ 256) ≤ 2 * (2 ^ 70 / 2 ^ 256) := by gcongr
-      _ ≤ 1 / 2 ^ (144 - 1) := by norm_num
-  have h3 : ((x + 1 : ℕ) : ℝ) / 2 ^ (144 - 1) + 1 / 2 ^ (144 - 1) ≤ (s : ℝ) / 2 ^ (144 - 1) := by
+      _ = 1 / 2 ^ 185 := by norm_num
+      _ ≤ 1 / 2 ^ bits := one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ one_le_two hbits)
+  have h3 : ((x + 1 : ℕ) : ℝ) / 2 ^ bits + 1 / 2 ^ bits ≤ (s : ℝ) / 2 ^ bits := by
     rw [← add_div]
     gcongr
   linarith
 
-set_option maxRecDepth 100000 in
+omit [Params] in
+/-- The level of the check `checkSmallLD` is below the digest size. -/
+theorem checkSmallLD_bits {D bits v H b a N qh : ℕ} {segs : List (ℕ × ℚ)} {cthr B cN : ℚ} {J : ℕ}
+    (h : checkSmallLD D bits v H b a N qh segs cthr B cN J = true) : bits < D := by
+  cases segs with
+  | nil => simp [checkSmallLD] at h
+  | cons s rest =>
+    simp only [checkSmallLD, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.2
+
+/-- `bits` bits at the adversary's own count, with the slack `verifierHashCalls + 2`, for the deterministic
+signer at digests of `D` bits and at most `v` chains: from the small-route check at `bits` bits at graded rates
+at `qh` and the bound `hlarge` of the larger levels. -/
+theorem det_bitsLD (hb0 : 0 < keptHeight topLayer) (D bits v H b k a N : ℕ)
+    (hD : digestBits = D) (hv : numChains ≤ v)
+    (hH : totalHeight = H) (hb : subtreeHeight = b) (hk : forsTrees = k) (ha : forsHeight = a)
+    (hN : signatureLimit = N)
+    (qh : ℕ) (segs : List (ℕ × ℚ)) (t : H0.PoisT) (o : H0.Opt) (on : H0.OptN) (J : ℕ) (hpt : H0.checkPT t = true)
+    (hrt : H0.checkRateD D H b N qh t = true) (ho : H0.checkOptD D H b k a t o = true)
+    (hon : H0.checkOptN H k a t on = true)
+    (hsmall : checkSmallLD D bits v H b a N qh segs o.cthr o.B (2 ^ b * on.En) J = true)
+    (hlarge : ∀ q adversary, q + 2 ^ 70 < 2 ^ 256 → Game.HasOwnQueryBound adversary q →
+      Game.HasHashQueryBound adversary (q + 2 ^ 70) → qh < q + verifierHashCalls →
+      q + (verifierHashCalls + 2) < 2 ^ bits → Game.forgeAdvantage adversary ≤
+        ((q + verifierHashCalls + 1 : ℕ) : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) +
+          2 * (((q + 2 ^ 70 - (q + verifierHashCalls + 1) : ℕ) : ℝ≥0∞) / 2 ^ 256)) :
+    Game.HasSecurityBits bits (verifierHashCalls + 2) := by
+  subst hD
+  have hbits : bits ≤ 143 := by have := checkSmallLD_bits hsmall; have := digestBits_eq; omega
+  intro q adversary hown hbound
+  by_cases hbig : 2 ^ bits ≤ q + (verifierHashCalls + 2)
+  · refine le_trans (prEvent_le_one _) ?_
+    rw [ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (ENNReal.natCast_ne_top _)), one_mul]
+    exact_mod_cast hbig
+  have hq : q + (verifierHashCalls + 2) < 2 ^ bits := Nat.lt_of_not_le hbig
+  have hQ : q + 2 ^ 70 < 2 ^ 256 := by
+    have h1 : 2 ^ bits ≤ 2 ^ 143 := Nat.pow_le_pow_right (by norm_num) hbits
+    omega
+  have hkey : Game.forgeAdvantage adversary ≤
+      ((q + verifierHashCalls + 1 : ℕ) : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) +
+        2 * (((q + 2 ^ 70 - (q + verifierHashCalls + 1) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
+    by_cases hs : q + verifierHashCalls ≤ qh
+    · exact det_small_caseLD hb0 digestBits bits v H b a N rfl hv hH hb ha hN qh segs o.cthr o.B (2 ^ b * on.En) J
+        hsmall (q + 2 ^ 70) hQ q (q + verifierHashCalls) hs (H0.fair_of_rateD H b N qh t hrt hH hb _ hs)
+        (fun β hβ => H0.startExcessO_le_optD H b k a N qh t o hrt hpt ho hH hb hk ha hN _ hs β hβ)
+        (H0.hNearOf_leD H b k a N qh hH hb hk ha hN t on hrt hpt hon _ hs) adversary hbound hown le_rfl
+    · exact hlarge q adversary hQ hown hbound (Nat.lt_of_not_le hs) hq
+  refine le_trans hkey (le_trans (own_absorb bits (q + verifierHashCalls) _ (q + (verifierHashCalls + 2))
+    (by omega) (by omega) (by omega)) (le_of_eq ?_))
+  push_cast
+  rfl
+
 /-- `D - 1` bits at the adversary's own count, with the slack `verifierHashCalls + 2`, for the deterministic
 signer at digests of `D` bits and at most `v` chains: from the small-route check at graded rates at `qh` and a
 chain of light then heavy covers of the larger levels from `qh + 1`, checked with the cushion 1. -/
@@ -60,32 +114,27 @@ theorem det_bitsFLHD (hb0 : 0 < keptHeight topLayer) (D v H b k a N : ℕ)
     (qh : ℕ) (segs : List (ℕ × ℚ)) (t : H0.PoisT) (o : H0.Opt) (on : H0.OptN) (J : ℕ) (hpt : H0.checkPT t = true)
     (hrt : H0.checkRateD D H b N qh t = true) (ho : H0.checkOptD D H b k a t o = true)
     (hon : H0.checkOptN H k a t on = true)
-    (hsmall : checkSmallLD D v H b a N qh segs o.cthr o.B (2 ^ b * on.En) J = true)
+    (hsmall : checkSmallLD D (D - 1) v H b a N qh segs o.cthr o.B (2 ^ b * on.En) J = true)
     (covers heavy : List H0.CoverW) (hcov : checkCoversHD D H b k a 1 N (qh + 1) covers heavy = true) :
-    Game.HasSecurityBits (D - 1) (verifierHashCalls + 2) := by
-  subst hD
-  intro q adversary hown hbound
-  by_cases hbig : 2 ^ (digestBits - 1) ≤ q + (verifierHashCalls + 2)
-  · refine le_trans (prEvent_le_one _) ?_
-    rw [ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (ENNReal.natCast_ne_top _)), one_mul]
-    exact_mod_cast hbig
-  have hq : q + (verifierHashCalls + 2) < 2 ^ (digestBits - 1) := Nat.lt_of_not_le hbig
-  have hQ : q + 2 ^ 70 < 2 ^ 256 := by
-    have h1 : 2 ^ (digestBits - 1) + 2 ^ 70 < 2 ^ 256 := by rw [digestBits_eq]; norm_num
-    omega
-  have hkey : Game.forgeAdvantage adversary ≤
-      ((q + verifierHashCalls + 1 : ℕ) : ℝ≥0∞) / ((2 ^ (digestBits - 1) : ℕ) : ℝ≥0∞) +
-        2 * (((q + 2 ^ 70 - (q + verifierHashCalls + 1) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
-    by_cases hs : q + verifierHashCalls ≤ qh
-    · exact det_small_caseLD hb0 digestBits v H b a N rfl hv hH hb ha hN qh segs o.cthr o.B (2 ^ b * on.En) J
-        hsmall (q + 2 ^ 70) hQ q (q + verifierHashCalls) hs (H0.fair_of_rateD H b N qh t hrt hH hb _ hs)
-        (fun β hβ => H0.startExcessO_le_optD H b k a N qh t o hrt hpt ho hH hb hk ha hN _ hs β hβ)
-        (H0.hNearOf_leD H b k a N qh hH hb hk ha hN t on hrt hpt hon _ hs) adversary hbound hown le_rfl
-    · exact det_large_caseD hb0 digestBits H b k a N rfl hH hb hk ha hN (qh + 1) covers heavy hcov
-        (q + 2 ^ 70) hQ adversary hbound q (q + verifierHashCalls) hown le_rfl (by omega) (by omega)
-  refine le_trans hkey (le_trans (own_absorb (q + verifierHashCalls) _ (q + (verifierHashCalls + 2))
-    (by omega) (by omega)) (le_of_eq ?_))
-  push_cast
-  rfl
+    Game.HasSecurityBits (D - 1) (verifierHashCalls + 2) :=
+  det_bitsLD hb0 D (D - 1) v H b k a N hD hv hH hb hk ha hN qh segs t o on J hpt hrt ho hon hsmall
+    fun q adversary hQ hown hbound hs hq =>
+      det_large_caseD hb0 D H b k a N hD hH hb hk ha hN (qh + 1) covers heavy hcov (q + 2 ^ 70) hQ adversary hbound
+        q (q + verifierHashCalls) hown le_rfl (by omega) (by omega)
+
+/-- `bits` bits below `D - 1`, with the same slack, from the small route alone: its check at `bits` bits at a
+`qh` of at least `2^bits`, above which the bound is at least 1. -/
+theorem det_bitsSD (hb0 : 0 < keptHeight topLayer) (D bits v H b k a N : ℕ)
+    (hD : digestBits = D) (hv : numChains ≤ v)
+    (hH : totalHeight = H) (hb : subtreeHeight = b) (hk : forsTrees = k) (ha : forsHeight = a)
+    (hN : signatureLimit = N)
+    (qh : ℕ) (segs : List (ℕ × ℚ)) (t : H0.PoisT) (o : H0.Opt) (on : H0.OptN) (J : ℕ) (hpt : H0.checkPT t = true)
+    (hrt : H0.checkRateD D H b N qh t = true) (ho : H0.checkOptD D H b k a t o = true)
+    (hon : H0.checkOptN H k a t on = true)
+    (hsmall : checkSmallLD D bits v H b a N qh segs o.cthr o.B (2 ^ b * on.En) J = true)
+    (hqh : 2 ^ bits ≤ qh) :
+    Game.HasSecurityBits bits (verifierHashCalls + 2) :=
+  det_bitsLD hb0 D bits v H b k a N hD hv hH hb hk ha hN qh segs t o on J hpt hrt ho hon hsmall
+    fun q _ _ _ _ hs hq => by omega
 
 end leanSphincs.Security.ForsPotential

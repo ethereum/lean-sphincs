@@ -19,7 +19,8 @@ theorem Rpm.standardUsers :
     StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 829 143 :=
   letI := standardUsersKey
   Rpm.stronglyUnforgeable_mono_slack
-    (stronglyUnforgeableRpm_of standardUsersKey standardUsers_rom (by decide +kernel)) (by norm_num)
+    (stronglyUnforgeableRpm_of standardUsersKey standardUsers_rom (by norm_num) (by norm_num) (by decide +kernel))
+    (by norm_num)
 
 /-- The proofs' scheme with the automated users' key has 143 bits of security, with the same slack. -/
 theorem Rpm.automatedUsers :
@@ -27,6 +28,26 @@ theorem Rpm.automatedUsers :
     StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 829 143 :=
   letI := automatedUsersKey
   Rpm.stronglyUnforgeable_mono_slack
-    (stronglyUnforgeableRpm_of automatedUsersKey automatedUsers_rom (by decide +kernel)) (by norm_num)
+    (stronglyUnforgeableRpm_of automatedUsersKey automatedUsers_rom (by norm_num) (by norm_num) (by decide +kernel))
+    (by norm_num)
+
+/-- The proofs' scheme with the standard users' key at its larger limit has 100 bits of security. -/
+theorem Rpm.standardUsers100 :
+    letI := standardUsersKey100
+    StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 829 100 :=
+  letI := standardUsersKey100
+  Rpm.stronglyUnforgeable_mono_slack
+    (stronglyUnforgeableRpm_of standardUsersKey100 standardUsers100_rom (by norm_num) (by norm_num) (by decide +kernel))
+    (by norm_num)
+
+/-- The proofs' scheme with the automated users' key at its larger limit has 100 bits of security. -/
+theorem Rpm.automatedUsers100 :
+    letI := automatedUsersKey100
+    StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 829 100 :=
+  letI := automatedUsersKey100
+  Rpm.stronglyUnforgeable_mono_slack
+    (stronglyUnforgeableRpm_of automatedUsersKey100 automatedUsers100_rom (by norm_num) (by norm_num)
+      (by decide +kernel))
+    (by norm_num)
 
 end leanSphincs

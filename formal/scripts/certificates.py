@@ -951,8 +951,9 @@ def segsSumD(Nr, PB, c, J, lo, segs):
         lo = top
     return tot
 
-def checkSmallL(b, N, qh, segs, cthr, B, cN, J):
-    """checkSmallLD (Checkers/Levels.lean)"""
+def checkSmallL(b, N, qh, segs, cthr, B, cN, J, target=2):
+    """checkSmallLD (Checkers/Levels.lean); target: the mean cost allowed per level, 2 = 2^(D - LEVEL) at D - 1 bits
+    and 2^(D - bits) at a lower level (the check of the certificates at 100 bits)"""
     if not segs: return False
     r0 = segs[0][1]
     Nr = revealR(b, N)
@@ -960,7 +961,7 @@ def checkSmallL(b, N, qh, segs, cthr, B, cN, J):
     return (Fr(3, 2) <= r0 and segsOKD(Nr, 0, Fr(0), r0, segs) and segsLast(0, segs) == qh and
             VC * Fr(qh, 2 ** D) <= 1 and qh <= 2 ** (D - 1) and N <= 2 ** (slackOf(D) - D - 2) and
             cthr <= r0 / 2 ** D and 0 <= B and 0 <= cN and 1 <= qh and 1 <= J and J <= qh and
-            (J - 1) * c <= 1 and segsSumD(Nr, 2 ** D * B, c, J, 0, segs) + Fr(qh, 2 ** 60) <= 2 * qh)
+            (J - 1) * c <= 1 and segsSumD(Nr, 2 ** D * B, c, J, 0, segs) + Fr(qh, 2 ** 60) <= target * qh)
 
 def small_lhsL(b, N, qh, segs, B, cN, J):
     """the mean cost of the levels below qh (at most 2 when the check passes)"""
@@ -1048,6 +1049,50 @@ def small_route_L(b, N, lx):
         return None
     return dict(qh=qh, segs=segs, t=t, o=o, on=on, J=J)
 
+# ---------------- the certificates at 100 bits (the small route alone) ----------------
+#
+# At LEVEL100 bits the claim is (q + SLACK) / 2^LEVEL100: the budgets above 2^LEVEL100 are trivial, and the small
+# route alone covers the others, at qh = 2^LEVEL100 with one segment of rate 2 and the mean cost 2^(D - LEVEL100)
+# per level in place of 2. The whole cost is the cover chance of a fresh digest, 2^D B: the threshold 2 / 2^D is
+# nothing against it. The option is OptF with a cap c1 below every positive cover chance of an instance
+# (2^-(H + a k)): its excess part is then the mean cover chance itself, 2^b E[kappa P1(n)^k], and its Chernoff part
+# is about 1 / (e^2 theta).
+
+LEVEL100 = 100
+QH100 = 2 ** LEVEL100
+TARGET100 = 2 ** (D - LEVEL100)
+N1_100 = 96                # the length of the Poisson table (mean loads 13.5 and 8.3)
+TH100 = Fr(2 ** (D - 1))   # theta of the option: its Chernoff part is 2^-(D - 1) / e^2
+C1_100 = Fr(1, 2 ** (D + 63))      # the cap of the option: theta c1 = 2^-64
+# The signature limits at 100 bits, by kept subtree (r): the largest N that the check certifies, rounded down to
+# four significant digits.
+LIMITS100 = {
+    28: 2220000000,
+    20: 14120000,
+}
+assert tuple(LIMITS100) == KEPT
+
+def make_opt100(b, t, cthr):
+    """the option at a large load: one Chernoff factor with fixed scalars (no search)"""
+    assert TH100 * C1_100 < 1
+    return fill_opt(b, t, C1_100, TH100, 0, cthr)
+
+def small_route_100(b, N, n1=N1_100):
+    """the small route at 100 bits: qh = 2^100, one segment of rate 2; None if the check fails"""
+    qh = QH100
+    t = make_poisT(b, N, qh, n1=n1)
+    assert checkPT(t) and checkRate(b, N, qh, t)
+    on = make_optN(b, t)
+    assert checkOptN(t, on)
+    cN = 2 ** b * on.En
+    J = nearJ(qh, contactC(b, cN))
+    segs = [(qh, Fr(2))]
+    o = make_opt100(b, t, segs[0][1] / 2 ** D)
+    assert checkOpt(b, t, o)
+    if not checkSmallL(b, N, qh, segs, o.cthr, o.B, cN, J, target=TARGET100):
+        return None
+    return dict(qh=qh, segs=segs, t=t, o=o, on=on, J=J)
+
 def cover_segs(b, qh, qstart):
     """the segments (qtop, heavy, qstart) of the large route from qstart: each starts where the previous one stops,
     so that they can be built independently"""
@@ -1094,7 +1139,7 @@ def qt(x):
     return '(%d : ℚ)' % x.numerator + ('' if x.denominator == 1 else ' / %d' % x.denominator)
 
 # The checkers and the builders take the digest size (`checkRateD 144`, `buildOptD 144`, ...), the small-route
-# check also the chain bound (`checkSmallLD 144 36`).
+# check also the level and the chain bound (`checkSmallLD 144 143 36`).
 
 OPT_FIELDS = ('c1', 'th', 'cthr', 's', 'eC', 'A2', 'gt', 'Jg', 'ht', 'Jh', 'Eg', 'Ee', 'B')
 
@@ -1216,9 +1261,9 @@ def emit_one(out, c):
     opens = ['(ForsPotential.checkChunkLD_append ' * len(range(i, min(i + 3, n))) for i in range(0, n, 3)]
     proof = '\n    '.join([''] + [o.rstrip() for o in opens[:-1]] + opens[-1:]) if n else ' '
     proof += 'check_%s_0_ok' % tag + ''.join('\n    check_%s_%d_ok)' % (tag, j) for j in range(1, n + 1))
-    out.append('theorem check_%s_ok : ForsPotential.checkSmallLD %d %d %d %d %d %d %d segs_%s small_%s.cthr small_%s.B\n'
+    out.append('theorem check_%s_ok : ForsPotential.checkSmallLD %d %d %d %d %d %d %d %d segs_%s small_%s.cthr small_%s.B\n'
                '    (2 ^ %d * near_%s.En) cut_%s = true :=\n  ForsPotential.checkSmallLD_of_chunks%s\n    (by decide +kernel)\n'
-               % (tag, D, VC, H, b, a, N, c['qh'], tag, tag, tag, b, tag, tag, proof))
+               % (tag, D, LEVEL, VC, H, b, a, N, c['qh'], tag, tag, tag, b, tag, tag, proof))
     names = {'': [], 'h': []}
     for kind, lst, chk, of in (('', c['covers'], 'checkCoverWD', 'checkCoverWD_of_pt'),
                                ('h', c['heavy'], 'checkCoverHD', 'checkCoverHD_of_pt')):
@@ -1253,6 +1298,99 @@ def emit_one(out, c):
                      ['coverh_%s_%d_ok' % (tag, ci) for ci in range(len(c['heavy']))])
     out.append('  simp only [ForsPotential.checkCoversHD, ForsPotential.checkCoversHeavyD, Bool.and_eq_true]')
     out.append('  exact ⟨%s, by decide +kernel⟩\n' % lems)
+
+# ---------------- Lean output at 100 bits ----------------
+#
+# One module, `Certificates/H<H>Bits100.lean`: per kept subtree a Poisson table, the option, the near certificate, the
+# cut, the segment and five checks. The names carry `100` (`tab100_h28_b28`, ...): they live beside those of the
+# certificates at D - 1 bits. The small-route check takes the level (the sum of the costs at most 2^(D - bits) qh);
+# `det_bitsSD` is the closing theorem of the small route alone.
+
+HEADER100 = '''module
+
+public import Proof.Certificates.BuildLevels
+
+@[expose] public section
+
+/-! Certificates for the FORS lifetimes at %(level100)d bits (generated by `scripts/certificates.py`, checked by the
+kernel with `decide +kernel`): total height %(h)d%(shape)s, FORS with %(k)d trees of height %(a)d, hash values of
+%(n)d bytes, WOTS+C of %(v)d chains of length %(w)d. The levels of the checks count the adversary's own hash calls
+and those of the final verification. For each kept subtree: a Poisson table, the option, the near certificate and
+the small-route check at `qh = 2^%(level100)d` with one segment of rate 2 and the mean cost `2^%(gap)d` per level
+(`%(check)s`): the budgets above `2^%(level100)d` are trivial at %(level100)d bits, and there is no large route.
+Tables, options and near certificates are rebuilt from their scalars (`poisOf`, `buildOptD`, `buildOptND`). -/
+
+namespace leanSphincs.Security.H0
+
+set_option maxRecDepth 1000000
+set_option maxHeartbeats 0
+-- one check at a time: with asynchronous elaboration the memory of the finished checks is kept
+set_option Elab.async false
+'''
+
+def emit100(certs, path):
+    '''The certificates at 100 bits of the kept subtrees, one module.'''
+    out = [HEADER100 % words(level100=LEVEL100, gap=D - LEVEL100, check='checkSmallLD')]
+    for c in certs:
+        b, N, H, k, a = c['b'], c['N'], TOTAL, FK, FA
+        tag = tag_of(c)
+        o, on, t = c['o'], c['on'], c['t']
+        assert o.kind == 'F' and len(c['segs']) == 1
+        out.append('/-- Poisson table at %d bits, %s. -/' % (LEVEL100, describe(c)))
+        out.append('def tab100_%s : PoisT := %s\n' % (tag, lean_tab(t)))
+        out.append('theorem tab100_%s_ok : checkPT tab100_%s = true := checkPT_poisOf (by decide +kernel)\n' % (tag, tag))
+        out.append('theorem rate100_%s_ok : checkRateD %d %d %d %d %d tab100_%s = true := by decide +kernel\n'
+                   % (tag, D, H, b, N, c['qh'], tag))
+        out.append('/-- The option at baseline `2 / 2^%d`: its cap is below every positive cover chance of an instance. -/' % D)
+        out.append('def small100_%s : Opt := %s\n' % (tag, lean_opt(b, 'tab100_' + tag, t, o)))
+        out.append('theorem small100_%s_ok : checkOptD %d %d %d %d %d tab100_%s small100_%s = true :=\n'
+                   '    checkOptF_buildD (by decide +kernel)\n' % (tag, D, H, b, k, a, tag, tag))
+        out.append('/-- The near certificate. -/')
+        out.append('def near100_%s : OptN := %s\n' % (tag, lean_optN(b, 'tab100_' + tag, t, on)))
+        out.append('theorem near100_%s_ok : checkOptN %d %d %d tab100_%s near100_%s = true :=\n'
+                   '    checkOptN_buildD (by decide +kernel)\n' % (tag, H, k, a, tag, tag))
+        out.append('/-- The cut of the capped near forecasts. -/')
+        out.append('def cut100_%s : ℕ := %d\n' % (tag, c['J']))
+        out.append('/-- The segment: every level below `2^%d` at the rate 2. -/' % LEVEL100)
+        out.append('def segs100_%s : List (ℕ × ℚ) := [%s]\n' % (
+            tag, ', '.join('((%d : ℕ), %s)' % (tp, qt(r)) for tp, r in c['segs'])))
+        out.append('theorem check100_%s_ok : ForsPotential.checkSmallLD %d %d %d %d %d %d %d %d segs100_%s small100_%s.cthr small100_%s.B\n'
+                   '    (2 ^ %d * near100_%s.En) cut100_%s = true := by decide +kernel\n'
+                   % (tag, D, LEVEL100, VC, H, b, a, N, c['qh'], tag, tag, tag, b, tag, tag))
+    out.append('end leanSphincs.Security.H0\n')
+    open(path, 'w').write('\n'.join(out))
+
+LIFETIMES100_HEADER = '''module
+
+public import Proof.Own.Closing
+public import Proof.Certificates.H%(h)dBits%(level100)d
+
+@[expose] public section
+
+/-! Proofs of the lifetimes at %(level100)d bits of the key of height %(h)d (generated by `scripts/certificates.py`,
+key `%(key)s`), at the adversary's own count: an adversary that itself makes at most `q` hash calls forges with
+probability at most `(q + %(slack)d) / 2^%(level100)d` (`SecurityBits`, `Rom/Game.lean`). Each theorem holds for every
+`Params` with the key's fields and applies the closing theorem of the small route alone (`%(closing)s`) to the
+certificates of the kept subtree (`Certificates/H%(h)dBits%(level100)d.lean`). -/
+
+namespace leanSphincs.LifetimesH%(h)dBits%(level100)d
+
+open Security ForsPotential
+'''
+
+def emit_lifetimes100(certs, path):
+    out = [LIFETIMES100_HEADER % words(key=KEY, level100=LEVEL100, closing='det_bitsSD')]
+    for c in certs:
+        b, N = c['b'], c['N']
+        tag = tag_of(c)
+        out.append("/-- %s. -/" % upper1(describe(c)))
+        out.append('theorem %s_bits%d %s :\n    SecurityBits P %d %d := by' % (pname(c), LEVEL100, param_binders(b, N), LEVEL100, SLACK))
+        out.append(("  have h := @det_bitsSD P hb0 %d %d %d %d %d %d %d %d hD hv hH hb hk ha hN\n    %d\n"
+                    '    H0.segs100_%s H0.tab100_%s H0.small100_%s H0.near100_%s H0.cut100_%s H0.tab100_%s_ok H0.rate100_%s_ok\n'
+                    '    H0.small100_%s_ok H0.near100_%s_ok H0.check100_%s_ok (by decide)\n  rwa [hV] at h\n')
+                   % (D, LEVEL100, VC, TOTAL, b, FK, FA, N, c['qh'], tag, tag, tag, tag, tag, tag, tag, tag, tag, tag))
+    out.append('end leanSphincs.LifetimesH%dBits%d\n' % (TOTAL, LEVEL100))
+    open(path, 'w').write('\n'.join(out))
 
 # ---------------- Module layout ----------------
 # The certificates are written as small modules, so that the kernel checks build in parallel. `H28.lean` is the text
@@ -1436,7 +1574,7 @@ def emit_lifetimes_param(certs, path):
 # Every kept subtree splits into independent tasks: its small route and each segment of its large route. Each task
 # is a function of its arguments, so the parallel run writes the same files as the sequential one.
 
-_TASKS = dict(small=small_route_L, seg=cover_segment)
+_TASKS = dict(small=small_route_L, seg=cover_segment, small100=small_route_100)
 
 def _run(task):
     t0 = time.time()
@@ -1446,6 +1584,7 @@ def _run(task):
 def _label(task):
     k = task[0]
     if k == 'small': return 'small  b%d N %d' % (task[1], task[2])
+    if k == 'small100': return 'small  b%d N %d at %d bits' % (task[1], task[2], LEVEL100)
     return 'cover  b%d N %d to 2^%.4f%s' % (task[1], task[2], math.log2(task[3]), ' heavy' if task[4] else '')
 
 class Engine:
@@ -1478,7 +1617,7 @@ def config_tasks(b, N, lx):
 
 def regen(root, jobs):
     """certify every kept subtree (parallel tasks, Engine) and write under root: Certificates/H<H>.lean and its
-    modules, and LifetimesH<H>.lean"""
+    modules, and LifetimesH<H>.lean; then the same at 100 bits: Certificates/H<H>Bits100.lean, LifetimesH<H>Bits100.lean"""
     E = Engine(jobs)
     t0 = time.time()
     plan = {b: config_tasks(b, *LIMITS[b]) for b in KEPT}
@@ -1486,6 +1625,7 @@ def regen(root, jobs):
     segs = [t for b in KEPT for t in plan[b][1]]
     for t in sorted(segs, key=lambda t: (t[1] != TOTAL, -t[3])): E.submit(t)
     for b in KEPT: E.submit(plan[b][0])
+    for b in KEPT: E.submit(('small100', b, LIMITS100[b]))
     certs = []
     for b in KEPT:
         N, (ts, tsegs) = LIMITS[b][0], plan[b]
@@ -1499,6 +1639,13 @@ def regen(root, jobs):
     os.makedirs(d, exist_ok=True)
     emit(certs, os.path.join(d, 'H%d.lean' % TOTAL))
     emit_lifetimes_param(certs, os.path.join(root, 'Proof', 'LifetimesH%d.lean' % TOTAL))
+    certs100 = []
+    for b in KEPT:
+        s = E.get(('small100', b, LIMITS100[b]))
+        assert s is not None, ('small route at %d bits' % LEVEL100, b)
+        certs100.append(dict(b=b, N=LIMITS100[b], qh=s['qh'], segs=s['segs'], t=s['t'], o=s['o'], on=s['on'], J=s['J']))
+    emit100(certs100, os.path.join(d, 'H%dBits%d.lean' % (TOTAL, LEVEL100)))
+    emit_lifetimes100(certs100, os.path.join(root, 'Proof', 'LifetimesH%dBits%d.lean' % (TOTAL, LEVEL100)))
     E.close()
     print('written under %s: %.1fs wall, %.1fs in tasks' % (root, time.time() - t0, E.cpu), flush=True)
 

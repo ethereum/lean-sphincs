@@ -21,12 +21,13 @@ def StronglyUnforgeableRpm (P : Params) (slack bits : ℕ) : Prop :=
   StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit slack bits
 
 open Rpm.Cost in
-/-- `SecurityBits` at 143 bits with the constant `slack` gives `StronglyUnforgeableRpm` with the constant
-`slack + 1`, for a key whose honest parties make at most `2^70` permutation calls. -/
-theorem stronglyUnforgeableRpm_of (P : Params) {slack : ℕ} (h : SecurityBits P 143 slack)
+/-- `SecurityBits` at `bits` bits, from 70 to 169, with the constant `slack` gives `StronglyUnforgeableRpm` with
+the constant `slack + 1`, for a key whose honest parties make at most `2^70` permutation calls. -/
+theorem stronglyUnforgeableRpm_of (P : Params) {slack bits : ℕ} (h : SecurityBits P bits slack)
+    (hlow : 70 ≤ bits) (hhigh : 3 * bits + 2 ≤ 509)
     (hhonest : letI := P; keygenCost + signatureLimit * signCost + verifierCost ≤ 2 ^ 70) :
-    StronglyUnforgeableRpm P (slack + 1) 143 :=
+    StronglyUnforgeableRpm P (slack + 1) bits :=
   letI := P
-  Rpm.stronglyUnforgeable_of_ownBits h (by norm_num) (by norm_num) hhonest
+  Rpm.stronglyUnforgeable_of_ownBits h hlow hhigh hhonest
 
 end leanSphincs

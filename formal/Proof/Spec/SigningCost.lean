@@ -40,13 +40,13 @@ theorem slow_of_counted (p : Profile) (σ : Equiv.Perm KeccakState) (T : ℕ) (s
         (@Seeded.keygenFromSeed p.params Id _ (idHash (@keccakOf p.params σ))
           (@idShake p.params (@shakeOf p.params σ)) (decSeed s)).2 (decMessage m)).2 := by
   have hk := keygen_bridge p (hashesOf σ) (@keccakOf p.params σ) (@shakeOf p.params σ)
-    (hashesAgree_of p σ) (decSeed s)
+    (hashesAgree_of p _ σ) (decSeed s)
   rw [encSeed_decSeed] at hk
   have hsk : (Id.run (Gen.keygen (hashesOf σ) s.toList p.b)).2 =
       @encSecretKey p.params p.b (@Seeded.keygenFromSeed p.params Id _
         (idHash (@keccakOf p.params σ)) (@idShake p.params (@shakeOf p.params σ)) (decSeed s)).2 :=
     congrArg Prod.snd hk
-  have hvalue := sign_value p σ s m
+  have hvalue := sign_value p p.limit σ s m
   rw [← sign_counted_fst] at hvalue
   have hcalls := sign_calls_le (hashesOf σ) (hashesOf_sized σ)
     (Id.run (Gen.keygen (hashesOf σ) s.toList p.b)).2
@@ -56,7 +56,7 @@ theorem slow_of_counted (p : Profile) (σ : Equiv.Perm KeccakState) (T : ℕ) (s
         (@idShake p.params (@shakeOf p.params σ)) (decSeed s)).2 (decMessage m)).1 = none
   · exact Or.inl hold
   · have htries := signTries_le_searches p (hashesOf σ) (@keccakOf p.params σ)
-      (@shakeOf p.params σ) (hashesAgree_of p σ) (decSeed s) (decMessage m) hold
+      (@shakeOf p.params σ) (hashesAgree_of p _ σ) (decSeed s) (decMessage m) hold
     rw [encMessage_decMessage, ← hsk] at htries
     rcases h with h | h
     · refine absurd ?_ hold

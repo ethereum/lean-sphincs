@@ -254,13 +254,15 @@ theorem encMessage_decMessageBytes (m : Bytes) (h : m.length = MSG_LEN) :
   exact bytesLE_ofBytesLE h
 
 /-- The proofs' signature of a byte string (any signature when it is not 5,646 bytes). -/
-def decSignature (p : Profile) (sig : Bytes) : @Signature p.params :=
-  @deserializeSignature p.params sig
+def decSignature (p : Profile) (N : ℕ) (sig : Bytes) : @Signature (p.paramsAt N) :=
+  @deserializeSignature (p.paramsAt N) sig
 
-theorem encSignature_decSignature (p : Profile) (sig : Bytes) (h : sig.length = SIG) :
-    @encSignature p.params (decSignature p sig) = sig := by
+theorem encSignature_decSignature (p : Profile) (N : ℕ) (sig : Bytes) (h : sig.length = SIG) :
+    @encSignature (p.paramsAt N) (decSignature p N sig) = sig := by
+  -- `SIG` as the sum of `serializeSignature_deserializeSignature`
+  have hlen : sig.length = 18 + 18 * 16 * (10 + 1) + (4 + 18 * 36) * 3 + 18 * 28 := h
   cases p
-  · exact @serializeSignature_deserializeSignature (Profile.params .standard) sig (h.trans rfl)
-  · exact @serializeSignature_deserializeSignature (Profile.params .automated) sig (h.trans rfl)
+  · exact @serializeSignature_deserializeSignature (Profile.paramsAt .standard N) sig hlen
+  · exact @serializeSignature_deserializeSignature (Profile.paramsAt .automated N) sig hlen
 
 end leanSphincs.Spec

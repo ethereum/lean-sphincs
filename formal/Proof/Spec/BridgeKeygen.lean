@@ -566,14 +566,17 @@ theorem keygen_value (hH : HashesAgree H f T) (seed : MasterSeed) (b : ℕ)
 end Generic
 
 /-- Key generation of the spec, with fixed hash functions, is that of the proofs, encoded. -/
-theorem keygen_bridge (p : Profile) (H : Hashes Id) (f : QueryImpl HashSpec Id)
-    (T : @HashInput → @ShakeOutput p.params) (hH : @HashesAgree p.params H f T) (seed : MasterSeed) :
+theorem keygen_bridge (p : Profile) {N : ℕ} (H : Hashes Id) (f : QueryImpl HashSpec Id)
+    (T : @HashInput → @ShakeOutput (p.paramsAt N)) (hH : @HashesAgree (p.paramsAt N) H f T)
+    (seed : MasterSeed) :
     Gen.keygen H (encSeed seed) p.b =
-      (@encPublicKey p.params (@Seeded.keygenFromSeed p.params Id _ (idHash f)
-          (@idShake p.params T) seed).1,
-        @encSecretKey p.params p.b (@Seeded.keygenFromSeed p.params Id _ (idHash f)
-          (@idShake p.params T) seed).2) :=
-  @keygen_value p.params H f T hH seed p.b (by cases p <;> rfl) (by cases p <;> rfl)
-    (by cases p <;> rfl) (by cases p <;> rfl) (by cases p <;> decide +kernel)
+      (@encPublicKey (p.paramsAt N) (@Seeded.keygenFromSeed (p.paramsAt N) Id _ (idHash f)
+          (@idShake (p.paramsAt N) T) seed).1,
+        @encSecretKey (p.paramsAt N) p.b (@Seeded.keygenFromSeed (p.paramsAt N) Id _ (idHash f)
+          (@idShake (p.paramsAt N) T) seed).2) := by
+  -- the tag does not read the limit: at the profile's own limit, `decide` has a closed goal
+  have htag : letI := p.params; TAG ++ List.replicate 6 0 ++ be 1 p.b = bytesLE hashBytes keyTag := by
+    cases p <;> decide +kernel
+  cases p <;> exact @keygen_value (Profile.paramsAt _ N) H f T hH seed _ rfl rfl rfl rfl htag
 
 end leanSphincs.Spec

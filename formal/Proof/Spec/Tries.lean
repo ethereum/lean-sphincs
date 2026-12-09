@@ -521,13 +521,13 @@ theorem signTries_le_searches (p : Profile) (H : Hashes Id) (f : QueryImpl HashS
   rw [@oldSearches_fst_eq p.params] at hsome
   rw [@oldSearches_snd_eq p.params]
   cases p
-  · have hA : @Agree (Profile.par .standard) (idHash f) (@idShake (Profile.params .standard) T) H T :=
-      @Agree.mk (Profile.par .standard) (idHash f) (@idShake (Profile.params .standard) T) H T
+  · have hA : @Agree (Profile.par .standard _) (idHash f) (@idShake (Profile.params .standard) T) H T :=
+      @Agree.mk (Profile.par .standard _) (idHash f) (@idShake (Profile.params .standard) T) H T
         hH.1 (fun x length hl ↦ hH.2 x length hl) (fun _ ↦ rfl)
-    exact @signTries_le_fcnt (Profile.par .standard) f T H hA _ m hsome
-  · have hA : @Agree (Profile.par .automated) (idHash f) (@idShake (Profile.params .automated) T) H T :=
-      @Agree.mk (Profile.par .automated) (idHash f) (@idShake (Profile.params .automated) T) H T
+    exact @signTries_le_fcnt (Profile.par .standard _) f T H hA _ m hsome
+  · have hA : @Agree (Profile.par .automated _) (idHash f) (@idShake (Profile.params .automated) T) H T :=
+      @Agree.mk (Profile.par .automated _) (idHash f) (@idShake (Profile.params .automated) T) H T
         hH.1 (fun x length hl ↦ hH.2 x length hl) (fun _ ↦ rfl)
-    exact @signTries_le_fcnt (Profile.par .automated) f T H hA _ m hsome
+    exact @signTries_le_fcnt (Profile.par .automated _) f T H hA _ m hsome
 
 end leanSphincs.Spec

@@ -25,6 +25,22 @@ info: leanSphincs.automatedUsers : leanSphincs.Model.StronglyUnforgeable
 #check @leanSphincs.automatedUsers
 
 /--
+info: leanSphincs.standardUsers100 : leanSphincs.Model.StronglyUnforgeable
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 14120000
+  {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 100
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.standardUsers100
+
+/--
+info: leanSphincs.automatedUsers100 : leanSphincs.Model.StronglyUnforgeable
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 2220000000
+  {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 100
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.automatedUsers100
+
+/--
 info: leanSphincs.costsStandardUsers : leanSphincs.Model.CostsAtMost
   (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) @KEYGEN_STANDARD@ 17179940477 @VERIFY@
 -/

@@ -177,10 +177,10 @@ def segsSumD (D : ℕ) (Nr PB c : ℚ) (J : ℕ) : ℕ → List (ℕ × ℚ) →
           ((top - min (max J lo) top : ℕ) : ℚ)) +
         segsSumD D Nr PB c J top rest
 
-/-- The rational small-route check at graded rates, for the segments `segs` of the rates. The reveal rate is
-`2 N / (2^b 2^a)`: a signature reveals a coordinate of a FORS leaf when its digest selects the leaf or its
-sibling. -/
-def checkSmallLD (D v H b a N qh : ℕ) (segs : List (ℕ × ℚ)) (cthr B cN : ℚ) (J : ℕ) : Bool :=
+/-- The rational small-route check at graded rates, for the segments `segs` of the rates, at the rate
+`2^(D - bits)` per level (`bits = D - 1` is the rate 2). The reveal rate is `2 N / (2^b 2^a)`: a signature
+reveals a coordinate of a FORS leaf when its digest selects the leaf or its sibling. -/
+def checkSmallLD (D bits v H b a N qh : ℕ) (segs : List (ℕ × ℚ)) (cthr B cN : ℚ) (J : ℕ) : Bool :=
   match segs with
   | [] => false
   | (_, r0) :: _ =>
@@ -193,7 +193,8 @@ def checkSmallLD (D v H b a N qh : ℕ) (segs : List (ℕ × ℚ)) (cthr B cN : 
       decide (((J - 1 : ℕ) : ℚ) * (cN + ((2 * H0.scanMb H b - 1 : ℕ) : ℚ) / ((H0.scanMb H b : ℚ) * 2 ^ D) + 1 / 2 ^ D) ≤ 1) &&
       decide (segsSumD D (2 * (N : ℚ) / (2 ^ b * 2 ^ a)) (2 ^ D * B)
         (cN + ((2 * H0.scanMb H b - 1 : ℕ) : ℚ) / ((H0.scanMb H b : ℚ) * 2 ^ D) + 1 / 2 ^ D) J 0 segs + (qh : ℚ) / 2 ^ 60 ≤
-          2 * qh)
+          2 ^ (D - bits) * qh) &&
+      decide (bits < D)
 
 /-! ### The small route chunk by chunk
 
@@ -220,7 +221,7 @@ def checkChunkLD (D v H b a N : ℕ) (B cN : ℚ) (J : ℕ) (st : ℕ × ℚ × 
       (cN + ((2 * H0.scanMb H b - 1 : ℕ) : ℚ) / ((H0.scanMb H b : ℚ) * 2 ^ D) + 1 / 2 ^ D) J st.1 segs ≤ S)
 
 /-- What `checkSmallLD` asks beyond the chunks, which start at `st`, end at `st'` and cost at most `S`. -/
-def checkSmallEndD (D v H b N qh : ℕ) (segs : List (ℕ × ℚ)) (cthr B cN : ℚ) (J : ℕ) (st st' : ℕ × ℚ × ℚ)
+def checkSmallEndD (D bits v H b N qh : ℕ) (segs : List (ℕ × ℚ)) (cthr B cN : ℚ) (J : ℕ) (st st' : ℕ × ℚ × ℚ)
     (S : ℚ) : Bool :=
   decide (st.1 = 0) && decide (st.2.1 = 0) && decide (segs.head?.map Prod.snd = some st.2.2) &&
     decide (st'.1 = qh) && decide (3 / 2 ≤ st.2.2) &&
@@ -229,7 +230,7 @@ def checkSmallEndD (D v H b N qh : ℕ) (segs : List (ℕ × ℚ)) (cthr B cN : 
     decide (cthr ≤ st.2.2 / 2 ^ D) && decide (0 ≤ B) && decide (0 ≤ cN) && decide (1 ≤ qh) && decide (1 ≤ J) &&
     decide (J ≤ qh) &&
     decide (((J - 1 : ℕ) : ℚ) * (cN + ((2 * H0.scanMb H b - 1 : ℕ) : ℚ) / ((H0.scanMb H b : ℚ) * 2 ^ D) + 1 / 2 ^ D) ≤ 1) &&
-    decide (S + (qh : ℚ) / 2 ^ 60 ≤ 2 * qh)
+    decide (S + (qh : ℚ) / 2 ^ 60 ≤ 2 ^ (D - bits) * qh) && decide (bits < D)
 
 end leanSphincs.Security.ForsPotential
 

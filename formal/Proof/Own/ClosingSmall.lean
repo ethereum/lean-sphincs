@@ -8,8 +8,9 @@ public import Proof.Own.ClosingLarge
 /-! The small route at graded rates at a level `x` of charged hash calls (the adversary's own and those of the
 final verification), in a game of at most `Q` hash calls in all: the deterministic signer (`det_smallL`), the
 closed form (`small_closeWR`, `small_closeL`), and the bound from the rational check `checkSmallLD`
-(`det_small_caseLD`). The bound is `(x + 1) / 2^(D - 1)` plus `2 (Q - (x + 1)) / 2^256`; the guess of a pair of
-hidden leaf values, `x / 2^(2D)`, is one of the negligible terms of the closed form. -/
+(`det_small_caseLD`). The bound is `(x + 1) / 2^bits` plus `2 (Q - (x + 1)) / 2^256`, at the level `bits < D`
+of the check (the rate `2^(D - bits)` per level); the guess of a pair of hidden leaf values, `x / 2^(2D)`, is one
+of the negligible terms of the closed form. -/
 
 open OracleComp OracleSpec ENNReal
 
@@ -161,13 +162,13 @@ theorem small_closeL (x q qh : ℕ) (hxq : x + 1 ≤ q) (hx : x ≤ qh) (hqh : q
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 /-- Small levels at graded rates, at digests of `D` bits and at most `v` chains: from the check `checkSmallLD`
-and the three facts about the scan coin at the level `x`, the advantage is at most `(x + 1) / 2^(D - 1)` plus
-the guesses of the seed among the other hash calls. -/
-theorem det_small_caseLD (hb0 : 0 < keptHeight topLayer) (D v H b a N : ℕ)
+at `bits` bits and the three facts about the scan coin at the level `x`, the advantage is at most
+`(x + 1) / 2^bits` plus the guesses of the seed among the other hash calls. -/
+theorem det_small_caseLD (hb0 : 0 < keptHeight topLayer) (D bits v H b a N : ℕ)
     (hD : digestBits = D) (hv : numChains ≤ v)
     (hH : totalHeight = H) (hb : subtreeHeight = b) (ha : forsHeight = a) (hN : signatureLimit = N)
     (qh : ℕ) (segs : List (ℕ × ℚ)) (cthr B cN : ℚ) (J : ℕ)
-    (hsmall : checkSmallLD D v H b a N qh segs cthr B cN J = true)
+    (hsmall : checkSmallLD D bits v H b a N qh segs cthr B cN J = true)
     (Q : ℕ) (hQ : Q < 2 ^ 256) (own x : ℕ) (hs : x ≤ qh)
     (hfair : x + 2 ^ 32 + (H0.scanM - 1) * H0.LmaxOf x + (2 * H0.scanM - 1) ≤ 2 ^ digestBits)
     (hval : ∀ β : ℝ≥0∞, ENNReal.ofReal (cthr : ℝ) ≤ β →
@@ -176,7 +177,7 @@ theorem det_small_caseLD (hb0 : 0 < keptHeight topLayer) (D v H b a N : ℕ)
     (adversary : Game.Adversary) (hbound : Game.HasHashQueryBound adversary Q)
     (hown : Game.HasOwnQueryBound adversary own) (hx : own + verifierHashCalls ≤ x) :
     Game.forgeAdvantage adversary ≤
-      ((x + 1 : ℕ) : ℝ≥0∞) / ((2 ^ (D - 1) : ℕ) : ℝ≥0∞) + 2 * (((Q - (x + 1) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
+      ((x + 1 : ℕ) : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) + 2 * (((Q - (x + 1) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
   subst hD
   obtain ⟨⟨top0, r0⟩, rest, rfl⟩ : ∃ s rest, segs = s :: rest := by
     cases segs with
@@ -187,8 +188,8 @@ theorem det_small_caseLD (hb0 : 0 < keptHeight topLayer) (D v H b a N : ℕ)
   set segs := (top0, r0) :: rest with hsegs
   set Nr : ℚ := 2 * (N : ℚ) / (2 ^ b * 2 ^ a) with hNr
   set cc : ℚ := cN + ((2 * H0.scanMb H b - 1 : ℕ) : ℚ) / ((H0.scanMb H b : ℚ) * 2 ^ digestBits) + 1 / 2 ^ digestBits with hcc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hr0, hok⟩, hlast⟩, hsmallv⟩, hqh⟩, hNs⟩, hcthr⟩, hB⟩, hc⟩, hqh1⟩, hJ1⟩, hJ⟩, hJc⟩,
-    hsumQ⟩ := hsm
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hr0, hok⟩, hlast⟩, hsmallv⟩, hqh⟩, hNs⟩, hcthr⟩, hB⟩, hc⟩, hqh1⟩, hJ1⟩, hJ⟩, hJc⟩,
+    hsumQ⟩, hbits⟩ := hsm
   obtain ⟨pA, pM, pT, pE⟩ := segs_props digestBits v Nr segs 0 0 r0 hok (List.cons_ne_nil _ _)
   rw [hlast] at pA pT pE
   have hNr0 : (0 : ℚ) ≤ Nr := by positivity
@@ -405,7 +406,9 @@ theorem det_small_caseLD (hb0 : 0 < keptHeight topLayer) (D v H b a N : ℕ)
     simp only [hFdef, fcost, hκdef, ite_eq_left hj, hκhdef, hρdef, hmdef, hPB]
     push_cast
     ring
-  have htot : ∑ j ∈ Finset.range qh, F j + (qh : ℝ) / 2 ^ 60 ≤ 2 * qh := by
+  set W : ℝ := 2 ^ (digestBits - bits)
+  have hW : 2 ≤ W := le_self_pow₀ one_le_two (by omega)
+  have htot : ∑ j ∈ Finset.range qh, F j + (qh : ℝ) / 2 ^ 60 ≤ W * qh := by
     have h := sum_fcost digestBits v Nr PB cc J segs 0 0 r0 hok
     rw [hlast, ← Finset.range_eq_Ico] at h
     have hR : ∑ j ∈ Finset.range qh, F j = ((segsSumD digestBits Nr PB cc J 0 segs : ℚ) : ℝ) := by
@@ -417,29 +420,27 @@ theorem det_small_caseLD (hb0 : 0 < keptHeight topLayer) (D v H b a N : ℕ)
     push_cast at this
     exact this
   have hqh0 : (0 : ℝ) < qh := by exact_mod_cast hqh1
-  have havg : ∀ y ≤ qh, ∑ j ∈ Finset.range y, F j + (y : ℝ) / 2 ^ 60 ≤ 2 * y := by
+  have havg : ∀ y ≤ qh, ∑ j ∈ Finset.range y, F j + (y : ℝ) / 2 ^ 60 ≤ W * y := by
     intro y hy
     have h1 := sum_range_mul_le_of_monotone F hFmono hy
-    have h2 : ∑ j ∈ Finset.range qh, F j ≤ 2 * qh - (qh : ℝ) / 2 ^ 60 := by linarith
-    have h3 : (qh : ℝ) * ∑ j ∈ Finset.range y, F j ≤ (qh : ℝ) * (2 * y - (y : ℝ) / 2 ^ 60) := by
+    have h2 : ∑ j ∈ Finset.range qh, F j ≤ W * qh - (qh : ℝ) / 2 ^ 60 := by linarith
+    have h3 : (qh : ℝ) * ∑ j ∈ Finset.range y, F j ≤ (qh : ℝ) * (W * y - (y : ℝ) / 2 ^ 60) := by
       calc (qh : ℝ) * ∑ j ∈ Finset.range y, F j ≤ (y : ℝ) * ∑ j ∈ Finset.range qh, F j := h1
-        _ ≤ (y : ℝ) * (2 * qh - (qh : ℝ) / 2 ^ 60) := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg _)
-        _ = (qh : ℝ) * (2 * y - (y : ℝ) / 2 ^ 60) := by ring
+        _ ≤ (y : ℝ) * (W * qh - (qh : ℝ) / 2 ^ 60) := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg _)
+        _ = (qh : ℝ) * (W * y - (y : ℝ) / 2 ^ 60) := by ring
     have := le_of_mul_le_mul_left h3 hqh0
     linarith
   have hsum : ∑ j ∈ Finset.range (x), (ρ j + 2 ^ digestBits * (B : ℝ) + κ j * m j) +
-      ((x : ℕ) : ℝ) / 2 ^ 60 ≤ 2 * (x : ℕ) := by
+      ((x : ℕ) : ℝ) / 2 ^ 60 ≤ W * (x : ℕ) := by
     rw [← Finset.sum_congr rfl fun j hj => hFeq j (lt_of_lt_of_le (Finset.mem_range.1 hj) hs)]
     exact havg _ hs
-  have hcost0 : ρ 0 + 2 ^ digestBits * (B : ℝ) + κ 0 * m 0 + 1 / 2 ^ 60 ≤ 2 := by
+  have hcost0 : ρ 0 + 2 ^ digestBits * (B : ℝ) + κ 0 * m 0 + 1 / 2 ^ 60 ≤ W := by
     have h := havg 1 hqh1
     rw [Finset.sum_range_one, hFeq 0 (by omega)] at h
     push_cast at h
     linarith
-  refine le_trans (small_closeL x (x + 1) qh le_rfl hs hqh hNs' ρ κ m hρ0 hκ0 B cN (cc : ℝ)
-    (by exact_mod_cast hB) (by exact_mod_cast hcc0) hrate hm 2 le_rfl hcost0 hsum) (le_of_eq ?_)
-  have h := ofReal_budget_bits (x + 1) (digestBits - 1) digestBits (Nat.sub_le _ _)
-  rw [show digestBits - (digestBits - 1) = 1 by have := digestBits_pos; omega, pow_one] at h
-  exact h
+  exact le_trans (small_closeL x (x + 1) qh le_rfl hs hqh hNs' ρ κ m hρ0 hκ0 B cN (cc : ℝ)
+    (by exact_mod_cast hB) (by exact_mod_cast hcc0) hrate hm W hW hcost0 hsum)
+    (le_of_eq (ofReal_budget_bits (x + 1) bits digestBits hbits.le))
 
 end leanSphincs.Security.ForsPotential

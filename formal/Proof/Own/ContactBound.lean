@@ -278,11 +278,11 @@ section Contact
 
 variable (K : Ctx) (data : PublicData) (model : HiddenRows.Model HashInput HashOutput Address Coordinate)
   (hMp : model.parse = HiddenGraph.parse K.p (candidateActive))
-  (hMi : model.incoming = Address.inputCoordinate) (hMo : model.outgoing = Address.outputCoordinate)
+  (hMo : model.outgoing = Address.outputCoordinate)
 
 variable {K data model}
 
-include hMp hMi hMo in
+include hMp hMo in
 /-- One contact through a signing call, at any interpreter budget, from the invariant of the pairs alone: the
 mean of its weight times its capped coefficient after the call is at most their product before, with the reveal
 rate and the mass off the identity of the message added to the coefficient. -/
@@ -298,8 +298,8 @@ theorem sign_contact {m : Message} {budget : ℕ} {s : State} {P : List Pair}
           Z o1) f := by
   set run := interp K.tg K.initial model (signCostSource K.p data m) budget s with hrun
   set nm : ℝ≥0∞ := offMass K.p data s m with hnm
-  have hfacts := fun o1 (ho1 : o1 ∈ support run) => sign_step_facts (R := R) hMp hMi hMo o1 ho1 f
-  obtain ⟨hmean, hopen⟩ := sign_cw_mean (m := m) (R := R) hMp hMi hMo f
+  have hfacts := fun o1 (ho1 : o1 ∈ support run) => sign_step_facts (R := R) hMp hMo o1 ho1 f
+  obtain ⟨hmean, hopen⟩ := sign_cw_mean (m := m) (R := R) hMp hMo f
   have hmass : ∑' o1, Pr{let x ← run}[x = o1] = 1 := HiddenDebt.interp_mass _ _ _ _ _ _
   by_cases hS : Settled R f
   · unfold gA
@@ -574,7 +574,7 @@ theorem psiF_sign (hparse : ∀ p call, model.Plain (pblk K.p data p call))
           unfold Ctx.plw
           refine Finset.sum_le_sum fun g _ => ?_
           split_ifs
-          · exact (sign_cw_mean (m := m) (R := R) hMp hMi hMo g).1
+          · exact (sign_cw_mean (m := m) (R := R) hMp hMo g).1
           · simp
   set EZ : FIn → ℝ≥0∞ := fun f => ∑' o1, Pr{let x ← (run)}[x = o1] * Z f o1 with hEZ
   have hEZle : ∀ f, EZ f ≤ min 1 (potNF K data wbar Fail s P Ms L d y + K.plw s f) := fun f =>
@@ -598,14 +598,14 @@ theorem psiF_sign (hparse : ∀ p call, model.Plain (pblk K.p data p call))
             split_ifs
             · exact mul_le_mul_right (gA_mono _ (min_le_right _ _) f) _
             · exact le_rfl) _)
-          (sign_contact hMp hMi hMo hB.pinv hparse hmsg f Cd (Z f) (hZ1 f))
+          (sign_contact hMp hMo hB.pinv hparse hmsg f Cd (Z f) (hZ1 f))
       have h2 : ∑' o1, Pr{let x ← (run)}[x = o1] *
           (if o1.1.1.isSome then K.cw o1.2 f * gA (R ++ o1.1.2.1) (min 1 (Cd + Z f o1)) f else 0) ≤ K.cw s f :=
         le_trans (tsum_le_tsum fun o1 => mul_le_mul_right (by
             split_ifs
             · exact mul_le_of_le_one_right' (gA_le_one _ (min_le_left _ _) f)
             · exact zero_le) _)
-          (sign_cw_mean (m := m) (R := R) hMp hMi hMo f).1
+          (sign_cw_mean (m := m) (R := R) hMp hMo f).1
       exact le_gA_min h1 h2
     · simp only [ite_eq_right hr, mul_zero, tsum_zero, le_refl]
   have hlevel : ∀ j, ∑' o1, Pr{let x ← (run)}[x = o1] * min 1 (cl j + canon j o1 + (j : ℝ≥0∞) * ν) ≤

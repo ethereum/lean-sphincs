@@ -66,6 +66,7 @@ theorem arith_contact : 1 + Y * (ENNReal.ofReal (2 - ρ) + numChains) ≤ ENNRea
         (mul_nonneg hx (by linarith [hN.high]))).symm
     _ ≤ _ := ENNReal.ofReal_le_ofReal (by nlinarith [hN.contact, hN.low])
 
+omit hx in
 theorem arith_small : numChains * Y ≤ 1 := by
   calc (numChains : ℝ≥0∞) * Y ≤ ENNReal.ofReal (numChains : ℝ) * ENNReal.ofReal x := by
         rw [ENNReal.ofReal_natCast]
@@ -151,6 +152,7 @@ theorem arith_contactS : 1 + Y * (ENNReal.ofReal (2 - ρ) + numChains) ≤ ENNRe
         (mul_nonneg hx (by linarith [hN.fhigh]))).symm
     _ ≤ _ := ENNReal.ofReal_le_ofReal (by nlinarith [hN.contact, hN.flow])
 
+omit hx in
 theorem arith_smallS : numChains * Y ≤ 1 := by
   calc (numChains : ℝ≥0∞) * Y ≤ ENNReal.ofReal (numChains : ℝ) * ENNReal.ofReal x := by
         rw [ENNReal.ofReal_natCast]

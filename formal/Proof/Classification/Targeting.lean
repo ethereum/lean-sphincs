@@ -428,11 +428,10 @@ theorem sampleTargeting_hit (keyOutput : HashOutput) (fixed : HiddenGraph.Table)
         · exact Or.inl (Or.inl ⟨input, answer, _, hcache, hinit, hfixed, rfl⟩)
         · exact hit_of_debt hagree coordinate (Or.inr ⟨input, answer, hcache, hinit, hhidden, hvalue⟩)
 
-set_option linter.unusedVariables false in
 /-- A targeting for the saturation bound that covers the win implication's cached hits: its kind map
 is compatible with the sample's row model, and message-digest inputs are untargeted digest queries. -/
-theorem exists_targeting (hb : 0 < keptHeight topLayer) (keyOutput : HashOutput) (fixed : HiddenGraph.Table)
-    (highs : CoordinateHighs) (remaining : RemainingOutputs)
+theorem exists_targeting (keyOutput : HashOutput) (fixed : HiddenGraph.Table) (highs : CoordinateHighs)
+    (remaining : RemainingOutputs)
     (prepared : (OtsKey → Option (Counter × Encoding)) × QueryCache HashSpec)
     (hprepared : prepared ∈ support (preparation keyOutput fixed highs remaining)) :
     ∃ tg : HiddenDebt.Targeting HashInput HashOutput HiddenGraph.Coordinate,

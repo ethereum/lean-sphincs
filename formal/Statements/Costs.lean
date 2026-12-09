@@ -8,13 +8,9 @@ public import Proof.Spec.Costs
 /-!
 # leanSphincs: the costs of the honest parties
 
-The worst-case costs of key generation, of one signature and of one verification.
-
-The signer of `Scheme/Spec.lean` searches for a randomizer and for three counters, each search
-stopping after `2^32` attempts. For every message, after key generation from a uniform seed, it
-returns a signature within the number of calls of `π` below, except with probability `2^-144` over
-the seed and the random permutation: the searches are bounded together. Outside its searches a
-signature makes 71,293 calls.
+Key generation and verification make a fixed number of calls of `π` (`fixedCosts…`). Signing is
+bounded against an adversary that chooses the seed and the message after its own calls of `π`, except
+with a probability that grows with those calls (`signingCost…`).
 -/
 
 namespace leanSphincs
@@ -22,26 +18,26 @@ namespace leanSphincs
 open Model
 open scoped ENNReal
 
-/-- The standard profile: key generation, one signature and one verification make at most 565,258,
-17,179,940,477 and 829 calls of `π`. -/
-theorem costsStandardUsers :
-    CostsAtMost (Spec.scheme .standard) 565_258 17_179_940_477 829 :=
-  Spec.costsAtMost .standard
+/-- The standard profile: key generation makes at most 565,258 calls of `π` and a verification at
+most 829. -/
+theorem fixedCostsStandardUsers : CostsAtMost (Spec.scheme .standard) 565_258 829 :=
+  sorry
 
-/-- The automated profile: key generation, one signature and one verification make at most
-144,703,488, 17,179,940,477 and 829 calls of `π`. -/
-theorem costsAutomatedUsers :
-    CostsAtMost (Spec.scheme .automated) 144_703_488 17_179_940_477 829 :=
-  Spec.costsAtMost .automated
+/-- The automated profile: key generation makes at most 144,703,488 calls of `π` and a verification
+at most 829. -/
+theorem fixedCostsAutomatedUsers : CostsAtMost (Spec.scheme .automated) 144_703_488 829 :=
+  sorry
 
-/-- The standard profile signs within 267,017 calls of `π`, except with probability `2^-144`. -/
-theorem signingFastStandardUsers :
-    SignsWithin (Spec.scheme .standard) 267_017 ((2 : ℝ≥0∞)⁻¹ ^ 144) :=
-  Signing.specScheme_signsWithin_standard
+/-- The standard profile: whatever seed and message an adversary chooses after `q` calls of `π`, the
+signer returns a signature within 267,017 calls of `π`, except with probability `(q + 1) · 2^-144`. -/
+theorem signingCostStandardUsers :
+    SignsWithin (Spec.scheme .standard) 267_017 fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144 :=
+  sorry
 
-/-- The automated profile signs within 266,742 calls of `π`, except with probability `2^-144`. -/
-theorem signingFastAutomatedUsers :
-    SignsWithin (Spec.scheme .automated) 266_742 ((2 : ℝ≥0∞)⁻¹ ^ 144) :=
-  Signing.specScheme_signsWithin_automated
+/-- The automated profile: whatever seed and message an adversary chooses after `q` calls of `π`, the
+signer returns a signature within 266,742 calls of `π`, except with probability `(q + 1) · 2^-144`. -/
+theorem signingCostAutomatedUsers :
+    SignsWithin (Spec.scheme .automated) 266_742 fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144 :=
+  sorry
 
 end leanSphincs

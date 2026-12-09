@@ -72,6 +72,7 @@ public import Quantum.VerifierRounds
 public import Quantum.VerifierReads
 public import Quantum.CellOperators
 public import Quantum.HardwiredReadError
+public import Quantum.EmptyOutcome
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -502,4 +503,8 @@ with the deferred read-mass bound of §3.6.
   failure weight at most `n · ε` times the trace after `n` reads
   (`tsum_potential_failProjector_run_le`); the verifier's final databases hold its leaf's log
   except for weight `3 · 2^14 · 2^-511` (`tsum_potential_failProjector_verifyReads_le`).
+* `Quantum/EmptyOutcome.lean` (S4): the empty read outcome weighs nothing: no port of the
+  hardwired runtime creates a decompressed empty cell (`NoEmptyCell`, `noEmptyCell_run`), the
+  branch of a read with the empty outcome weighs at most that cell, and the verifier's leaves
+  that stopped reading have weight zero (`potential_one_verifyReads_eq_zero`).
 -/

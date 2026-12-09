@@ -505,6 +505,7 @@ public import Quantum.VerifierRounds
 public import Quantum.VerifierReads
 public import Quantum.CellOperators
 public import Quantum.HardwiredReadError
+public import Quantum.EmptyOutcome
 
 /-!
 # leanSphincs

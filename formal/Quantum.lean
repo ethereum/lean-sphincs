@@ -74,6 +74,7 @@ public import Quantum.CellOperators
 public import Quantum.HardwiredReadError
 public import Quantum.EmptyOutcome
 public import Quantum.CoverageCertificate
+public import Quantum.CoverageCount
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -515,4 +516,10 @@ with the deferred read-mass bound of §3.6.
   tail), and the two keys at the exact limits of `Scheme/Spec.lean`: `0.6198 · 2^-144` for the
   standard users and `1.3343 · 2^-144` for the automated users
   (`coverageProbability_standardUsersKey_le`, `coverageProbability_automatedUsersKey_le`).
+* `Quantum/CoverageCount.lean` (S5): the price of the event `CoverageHit`: the disclosures of a
+  stream of landings (`disclosed`), the covered landings (`Covered`, `coveredCount`) and their
+  fraction (`price`); the mean price of `n` uniform independent landings is the certificate's
+  binomial mean (`expectedPrice_eq_binomialMean`), and the coverage probability of a key is
+  the probability of landing in the kept subtree times the mean price on its instances
+  (`coverageProbability_eq_expectedPrice`).
 -/

@@ -554,6 +554,173 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.StronglyUnforgeable
 
+/-! Multi-user strong unforgeability (`Model/MuSufCma.lean`). -/
+
+/--
+info: def leanSphincs.Model.multiUserCountedOracles : {Seed PublicKey SecretKey Message Signature : Type} →
+  {u : ℕ} →
+    leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+      (Fin u → SecretKey) →
+        QueryImpl (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature)
+          (StateT ((OracleSpec.ofFn fun x => Option Signature).QueryLog × leanSphincs.Model.QueryCounts)
+            (OracleComp leanSphincs.Model.RandomPermutationOracles)) :=
+fun {Seed PublicKey SecretKey Message Signature} {u} scheme secretKeys x =>
+  match x with
+  | Sum.inl t => do
+    modify fun state =>
+        (state.1,
+          state.2 +
+            leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.direct
+              (leanSphincs.Model.permutationCallCost t))
+    liftM (OracleSpec.query t)
+  | Sum.inr req => do
+    let __x ←
+      liftM
+          (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost (scheme.sign (secretKeys req.1) req.2))
+    match __x with
+      | (answer, calls) => do
+        modify fun state =>
+            (state.1 ++ [⟨req, answer⟩],
+              state.2 + leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.sign 1 +
+                leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.signer calls)
+        pure answer
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.multiUserCountedOracles
+
+/--
+info: def leanSphincs.Model.multiUserForgeryGame : {Seed PublicKey SecretKey Message Signature : Type} →
+  [DecidableEq Message] →
+    [DecidableEq Signature] →
+      leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+        (u : ℕ) →
+          ((Fin u → PublicKey) →
+              OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature)
+                (Fin u × Message × Signature)) →
+            OracleComp leanSphincs.Model.RandomPermutationOracles
+              (Bool × (Fin u → ℕ) × leanSphincs.Model.QueryCounts) :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme u adversary => do
+  let keygenRes ←
+    Vector.ofFnM fun x => do
+        let seed ← liftM scheme.sampleSeed
+        leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost (scheme.generateKeys seed)
+  have publicKeys : Fin u → PublicKey := fun i => (keygenRes.get i).1.1
+  have secretKeys : Fin u → SecretKey := fun i => (keygenRes.get i).1.2
+  have keygenCalls : ℕ := ∑ i, (keygenRes.get i).2
+  let __x ← (simulateQ (leanSphincs.Model.multiUserCountedOracles scheme secretKeys) (adversary publicKeys)).run ([], 0)
+  match __x with
+    | ((user, message, signature), log, counts) => do
+      let __x ←
+        leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
+            (scheme.verify (publicKeys user) message signature)
+      match __x with
+        | (verified, verifierCalls) =>
+          have wins := verified && decide ¬∃ entry ∈ log, entry.fst = (user, message) ∧ entry.snd = some signature;
+          have perUserSignings := fun i => List.countP (fun entry => decide (entry.fst.1 = i)) log;
+          pure
+            (wins, perUserSignings,
+              counts + leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.keygen keygenCalls +
+                leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.verifier verifierCalls)
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.multiUserForgeryGame
+
+/--
+info: def leanSphincs.Model.multiUserAdvantage : {Seed PublicKey SecretKey Message Signature : Type} →
+  [DecidableEq Message] →
+    [DecidableEq Signature] →
+      leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+        (u : ℕ) →
+          ((Fin u → PublicKey) →
+              OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature)
+                (Fin u × Message × Signature)) →
+            ENNReal :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme u adversary =>
+  Pr{let result ←
+        leanSphincs.Model.runWithRandomPermutation
+            (leanSphincs.Model.multiUserForgeryGame scheme u adversary)}[result.1 = true]
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.multiUserAdvantage
+
+/--
+info: def leanSphincs.Model.MultiUserHasQueryBound : {Seed PublicKey SecretKey Message Signature : Type} →
+  [DecidableEq Message] →
+    [DecidableEq Signature] →
+      leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+        (u : ℕ) →
+          Finset leanSphincs.Model.QueryKind →
+            ((Fin u → PublicKey) →
+                OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature)
+                  (Fin u × Message × Signature)) →
+              ℕ → Prop :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme u mode adversary
+    q =>
+  Pr{let result ←
+          leanSphincs.Model.runWithRandomPermutation
+              (leanSphincs.Model.multiUserForgeryGame scheme u adversary)}[∑ kind ∈ mode, result.2.2 kind ≤ q] =
+    1
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.MultiUserHasQueryBound
+
+/--
+info: def leanSphincs.Model.MultiUserWithinSigningLimit : {Seed PublicKey SecretKey Message Signature : Type} →
+  [DecidableEq Message] →
+    [DecidableEq Signature] →
+      leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+        (u : ℕ) →
+          ℕ →
+            ((Fin u → PublicKey) →
+                OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature)
+                  (Fin u × Message × Signature)) →
+              Prop :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme u maxSignings
+    adversary =>
+  Pr{let result ←
+          leanSphincs.Model.runWithRandomPermutation
+              (leanSphincs.Model.multiUserForgeryGame scheme u adversary)}[∀ (i : Fin u), result.2.1 i ≤ maxSignings] =
+    1
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.MultiUserWithinSigningLimit
+
+/--
+info: def leanSphincs.Model.MultiUserStronglyUnforgeable : {Seed PublicKey SecretKey Message Signature : Type} →
+  [DecidableEq Message] →
+    [DecidableEq Signature] →
+      leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+        ℕ → ℕ → Finset leanSphincs.Model.QueryKind → ℕ → Prop :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme maxUsers
+    maxSignings mode securityBits =>
+  ∀ (u : ℕ),
+    1 ≤ u →
+      u ≤ maxUsers →
+        ∀ (q : ℕ),
+          1 ≤ q →
+            ∀
+              (adversary :
+                (Fin u → PublicKey) →
+                  OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature)
+                    (Fin u × Message × Signature)),
+              leanSphincs.Model.MultiUserWithinSigningLimit scheme u maxSignings adversary →
+                leanSphincs.Model.MultiUserHasQueryBound scheme u mode adversary q →
+                  leanSphincs.Model.multiUserAdvantage scheme u adversary ≤ ↑q * 2⁻¹ ^ securityBits
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.MultiUserStronglyUnforgeable
+
+/--
+info: @leanSphincs.Model.multiUserStronglyUnforgeable_one_iff : ∀ {Seed PublicKey SecretKey Message Signature : Type}
+  [inst : DecidableEq Message] [inst_1 : DecidableEq Signature]
+  (scheme : leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature) (maxSignings : ℕ)
+  (mode : Finset leanSphincs.Model.QueryKind) (securityBits : ℕ),
+  leanSphincs.Model.MultiUserStronglyUnforgeable scheme 1 maxSignings mode securityBits ↔
+    leanSphincs.Model.StronglyUnforgeable scheme maxSignings mode securityBits
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.Model.multiUserStronglyUnforgeable_one_iff
+
 /-! The costs of the honest parties (`Model/Costs.lean`). -/
 
 /--

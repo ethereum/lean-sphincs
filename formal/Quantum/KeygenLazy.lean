@@ -5,15 +5,20 @@ public import Quantum.RoundCounts
 @[expose] public section
 
 /-!
-# Key generation at the `SK.prf` stage
+# The honest computations at the `SK.prf` stage
 
 Slice S3 of `quantum-security/qrpm-design.md` (§3.4), part 10. The lazy challenger
 (`Quantum/LazyRandomizers.lean`, `Quantum/RandomizerExchange.lean`) computes the honest keys when
 the queries of the rest of key generation are *lazily good*: good for the seed stage, and
 reading `rateKey` at no signed message's randomizer position, with no round entering the
 permutation at a cell of `SK.prf`. The first condition is `Quantum/KeygenRounds.lean`'s. This
-file reduces the other two to events on the **public rounds** of key generation: its Keccak-256
+file reduces the other two to events on the **public rounds** of the computation: its Keccak-256
 rounds under the public evaluation of the stage, a function of the stage's public part alone.
+The argument is made for any **lazy family** (`LazyFamily`): a computation of the parameter, the
+seed and `SK.prf` whose queries do not read `SK.prf`, are shaped, are good on the tables that are
+not bad for the family's full computation (the key derivation followed by it), and are bounded in
+number; key generation is the first instance (`keygenFamily`), the honest calls of
+`Quantum/SignerCalls.lean` the second (`Quantum/HonestLazy.lean`).
 
 * **The first stopped query.** `find?_queries_eq_of_agree`: two implementations agreeing on the
   queries a predicate does not stop at make the same queries up to the first stopped one;
@@ -22,19 +27,19 @@ rounds under the public evaluation of the stage, a function of the stage's publi
   **agrees with the honest table** on a shaped good query whose rounds read no cell of `SK.prf`
   (`publicHashes_prfReparam_eq_hashes`): `rateKey` agrees off the hidden positions, `capacityKeyIn`
   off the cells of `SK.prf`, and the derivations are read off the slots.
-* **The public rounds.** `keygenPublicQueries p`, `keygenPublicRounds p`: the queries of the rest
-  of key generation under the public evaluation at `p`, and the rounds of its Keccak-256 calls
+* **The public rounds.** `publicQueries F p`, `publicRounds F p`: the queries of the family's
+  computation under the public evaluation at `p`, and the rounds of its Keccak-256 calls
   under the public permutation `spongePerm p.1 p.2.1`.
-* **The bad event of the stage.** `PrfBad θ m`: a public round enters at a cell of `SK.prf`, or
-  reads `rateKey` at the randomizer position of a message of `m`. `exists_publicRound_of_prf`:
-  an honest round at a cell of `SK.prf` is one (the honest and the public runs agree up to the
-  first such round); `keygenPublicRounds_eq`: with no such round the public queries and rounds
-  are the honest ones. **`lazyGoodQuery_keygen`**: on a table that is neither bad for key
-  generation (`BadTable keygenOf`) nor bad for the stage, every query of the rest of key
-  generation is lazily good.
+* **The bad event of the stage.** `PrfBad F θ m`: a public round enters at a cell of `SK.prf`,
+  or reads `rateKey` at the randomizer position of a message of `m`.
+  `exists_publicRound_of_prf`: an honest round at a cell of `SK.prf` is one (the honest and the
+  public runs agree up to the first such round); `publicQueries_eq`: with no such round the
+  public queries and rounds are the honest ones. **`lazyGoodQuery`**: on a table that is neither
+  bad for the family (`BadTable F.full`) nor bad for the stage, every query of the family's
+  computation is lazily good; `lazyGoodQuery_keygen` is the instance for key generation.
 
-**Status.** This file states no security bound: it transfers key generation to the lazy
-challenger. The count of `PrfBad` (over `SK.prf` and the κ-slots) is not here.
+**Status.** This file states no security bound: it transfers the honest computations to the
+lazy challenger. The count of `PrfBad` (over `SK.prf` and the κ-slots) is not here.
 -/
 
 open Finset OracleComp OracleSpec
@@ -172,42 +177,72 @@ theorem publicHashes_prfReparam_eq_hashes {θ : PrfTable} (hgood : GoodSeedStage
     funext k
     rw [publicSlots_of_ne _ hdomain hreach, toPublicTable_otherSlots, prfReparam_otherSlots]
 
-/-! ## The public rounds of key generation -/
+/-! ## The lazy families -/
 
-/-- The queries of the rest of key generation do not depend on the `SK.prf` stored. -/
-theorem queries_keygenRest_prf (impl : QueryImpl SchemeHashSpec Id)
-    (parameter : PublicParameter) (seed : MasterSeed) (prf prf' : HashOutput) :
-    queries impl (keygenRest parameter seed prf) =
-      queries impl (keygenRest parameter seed prf') := by
-  simp only [keygenRest, queries_bind, queries_pure]
+/-- **A lazy family**: a computation of the parameter, the seed and `SK.prf` (the rest of key
+generation, or key generation followed by the signer's calls), with the properties the transfer
+to the lazy challenger needs: its queries do not depend on `SK.prf`; they are shaped at the honest
+table; they are good on the tables that are not bad for the family's full computation (the key
+derivation followed by it, counted by `Quantum/ComputationFraction.lean`); and they make at most
+`roundBound` rounds under any permutation. -/
+structure LazyFamily where
+  /-- The result type of the full computation. -/
+  {β : Type}
+  /-- The full computation from the seed, whose bad tables the seed stage counts. -/
+  full : MasterSeed → OracleComp SchemeHashSpec β
+  /-- The result type of the computation. -/
+  {α : Type}
+  /-- The computation of the parameter, the seed and `SK.prf`. -/
+  rest : PublicParameter → MasterSeed → HashOutput → OracleComp SchemeHashSpec α
+  /-- The queries do not read `SK.prf`. -/
+  queries_prf : ∀ (impl : QueryImpl SchemeHashSpec Id) (parameter : PublicParameter)
+    (seed : MasterSeed) (prf prf' : HashOutput),
+    queries impl (rest parameter seed prf) = queries impl (rest parameter seed prf')
+  /-- The queries are shaped at the honest table, at any set of messages. -/
+  shaped : ∀ (L : SeededHashes) (m : Finset Message),
+    ∀ t ∈ queries L.hashes (rest L.parameter L.seed 0), QueryShape L.parameter L.seed L.prf m t
+  /-- The queries are good on a table that is not bad for the full computation. -/
+  good : ∀ θ : SlottedTable, ¬ BadTable full θ →
+    ∀ t ∈ queries (decomposedTable θ.1).hashes (rest (decomposedTable θ.1).parameter θ.1.2.2 0),
+      GoodQuery θ t
+  /-- The bound on the rounds. -/
+  roundBound : ℕ
+  /-- The computation makes at most `roundBound` rounds under any permutation. -/
+  rounds : ∀ (φ : Equiv.Perm SpongeState) (impl : QueryImpl SchemeHashSpec Id)
+    (parameter : PublicParameter) (seed : MasterSeed) (prf : HashOutput),
+    RoundsLE φ impl (rest parameter seed prf) roundBound
 
-/-- **The public queries of key generation**: the rest of key generation under the public
-evaluation at the public part `p`. -/
-noncomputable def keygenPublicQueries (p : PrfPublic) : List SchemeHashSpec.Domain :=
+/-! ## The public rounds of a family -/
+
+variable (F : LazyFamily)
+
+/-- **The public queries of a family**: its computation under the public evaluation at the
+public part `p`. -/
+noncomputable def publicQueries (p : PrfPublic) : List SchemeHashSpec.Domain :=
   queries (publicHashes (toPublicTable p 0))
-    (keygenRest (publicParameter (toPublicTable p 0)) p.2.2.1 0)
+    (F.rest (publicParameter (toPublicTable p 0)) p.2.2.1 0)
 
 /-- The Keccak-256 rounds of a query. -/
 def keccakRoundsOf (φ : Equiv.Perm SpongeState) : SchemeHashSpec.Domain → List SpongeState
   | .inl input => absorbInputs φ 0 (blocks padFirst input)
   | .inr _ => []
 
-/-- **The public rounds of key generation**: the rounds of its Keccak-256 calls under the public
+/-- **The public rounds of a family**: the rounds of its Keccak-256 calls under the public
 permutation of `p`. -/
-noncomputable def keygenPublicRounds (p : PrfPublic) : List SpongeState :=
-  (keygenPublicQueries p).flatMap (keccakRoundsOf (spongePerm p.1 p.2.1))
+noncomputable def publicRounds (p : PrfPublic) : List SpongeState :=
+  (publicQueries F p).flatMap (keccakRoundsOf (spongePerm p.1 p.2.1))
 
-theorem mem_keygenPublicRounds {p : PrfPublic} {input : HashInput}
-    (hquery : .inl input ∈ keygenPublicQueries p) {x : SpongeState}
+theorem mem_publicRounds {p : PrfPublic} {input : HashInput}
+    (hquery : .inl input ∈ publicQueries F p) {x : SpongeState}
     (hx : x ∈ absorbInputs (spongePerm p.1 p.2.1) 0 (blocks padFirst input)) :
-    x ∈ keygenPublicRounds p :=
+    x ∈ publicRounds F p :=
   List.mem_flatMap.2 ⟨_, hquery, hx⟩
 
-/-- **The bad event of the stage for key generation**: a public round enters at a cell of
-`SK.prf`, or reads `rateKey` at the randomizer position of a message of `m`. -/
+/-- **The bad event of the stage for a family**: a public round enters at a cell of `SK.prf`,
+or reads `rateKey` at the randomizer position of a message of `m`. -/
 def PrfBad (θ : PrfTable) (m : Finset Message) : Prop :=
-  (∃ x ∈ keygenPublicRounds (prfReparam θ).1, x.1 ∈ prfKeyCells (tablePrf θ)) ∨
-    ∃ message ∈ m, ∃ x ∈ keygenPublicRounds (prfReparam θ).1,
+  (∃ x ∈ publicRounds F (prfReparam θ).1, x.1 ∈ prfKeyCells (tablePrf θ)) ∨
+    ∃ message ∈ m, ∃ x ∈ publicRounds F (prfReparam θ).1,
       roundCapacity (prfReparam θ).1.1 (prfReparam θ).1.2.1 x = randomizerPosition θ message
 
 open scoped Classical in
@@ -261,52 +296,48 @@ theorem atPrfCell_eq_false_iff (prf : HashOutput) (x : SpongeState) :
 
 section transfer
 
-variable {θ : PrfTable} (hθ : ¬ BadTable keygenOf θ.1) {m : Finset Message}
+variable {θ : PrfTable} (hθ : ¬ BadTable F.full θ.1) {m : Finset Message}
 include hθ
 
 theorem goodSeedStage_of_not_badTable : GoodSeedStage θ.1 :=
   not_not.1 (not_or.1 hθ).1
 
-/-- The queries of the rest of key generation are good on a table that is not bad. -/
-theorem goodQuery_keygenRest :
+/-- The queries of the family's computation are good on a table that is not bad. -/
+theorem goodQuery_rest :
     ∀ t ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), GoodQuery θ.1 t := by
-  intro t ht
-  refine goodQuery_keygen θ.1 hθ t ?_
-  rw [SeededHashes.queries_keygenFromSeed]
-  refine List.mem_cons_of_mem _ ?_
-  rw [queries_keygenRest_prf _ _ _ _ 0]
-  exact ht
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), GoodQuery θ.1 t :=
+  F.good θ.1 hθ
 
-/-- The queries of the rest of key generation are shaped. -/
-theorem shaped_keygenRest' :
+omit hθ in
+/-- The queries of the family's computation are shaped. -/
+theorem shaped_rest :
     ∀ t ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0),
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0),
       QueryShape (decomposedTable θ.1.1).parameter θ.1.1.2.2 (decomposedTable θ.1.1).prf m t :=
-  fun t ht ↦ SeededHashes.shaped_keygenRest (decomposedTable θ.1.1).toSeededHashes m 0 t ht
+  F.shaped (decomposedTable θ.1.1).toSeededHashes m
 
 /-- The public evaluation agrees with the honest table on the queries not stopped at. -/
 theorem publicHashes_eq_of_stopAt_eq_false (t : SchemeHashSpec.Domain)
     (h : stopAt θ m t = false) :
     publicHashes (toPublicTable (prfReparam θ).1 0) t = (decomposedTable θ.1.1).hashes t := by
   obtain ⟨hshape, hgoodq, hprf⟩ := (stopAt_eq_false_iff θ m t).1 h
-  exact publicHashes_prfReparam_eq_hashes (goodSeedStage_of_not_badTable hθ) hshape hgoodq hprf
+  exact publicHashes_prfReparam_eq_hashes (goodSeedStage_of_not_badTable F hθ) hshape hgoodq hprf
 
 /-- The honest and the public queries of key generation agree up to the first stopped one. -/
-theorem find?_keygenPublicQueries :
-    (keygenPublicQueries (prfReparam θ).1).find? (stopAt θ m) =
+theorem find?_publicQueries :
+    (publicQueries F (prfReparam θ).1).find? (stopAt θ m) =
         (queries (decomposedTable θ.1.1).hashes
-          (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) ∧
+          (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) ∧
       ((queries (decomposedTable θ.1.1).hashes
-          (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) = none →
-        keygenPublicQueries (prfReparam θ).1 =
+          (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) = none →
+        publicQueries F (prfReparam θ).1 =
           queries (decomposedTable θ.1.1).hashes
-            (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)) := by
+            (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)) := by
   have h := find?_queries_eq_of_agree (decomposedTable θ.1.1).hashes
     (publicHashes (toPublicTable (prfReparam θ).1 0)) (stopAt θ m)
-    (fun t ht ↦ publicHashes_eq_of_stopAt_eq_false hθ t ht)
-    (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)
-  rw [keygenPublicQueries, publicParameter_prfReparam, prfReparam_seed]
+    (fun t ht ↦ publicHashes_eq_of_stopAt_eq_false F hθ t ht)
+    (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)
+  rw [publicQueries, publicParameter_prfReparam, prfReparam_seed]
   exact h
 
 /-- The public round of a query of key generation: a round stopping the predicate "at a cell of
@@ -316,7 +347,7 @@ theorem find?_absorbInputs_prfReparam {input : HashInput} (hgoodq : GoodQuery θ
         (blocks padFirst input)).find? (atPrfCell (tablePrf θ)) =
       (absorbInputs (spongePerm θ.1.1.1 θ.1.1.2.1) 0 (blocks padFirst input)).find?
         (atPrfCell (tablePrf θ)) := by
-  have hgood := goodSeedStage_of_not_badTable hθ
+  have hgood := goodSeedStage_of_not_badTable F hθ
   refine find?_absorbInputs_eq_of_mem _ _ _ 0 _ fun x hx hp ↦ ?_
   rw [prfReparam_inner]
   refine spongePerm_eq_of_keys_eq_at _ _ ?_ (prfReparam_capacityKeyOut θ) ?_
@@ -329,27 +360,27 @@ theorem find?_absorbInputs_prfReparam {input : HashInput} (hgoodq : GoodQuery θ
 /-- **An honest round at a cell of `SK.prf` is a public one.** -/
 theorem exists_publicRound_of_prf (m : Finset Message) {t : SchemeHashSpec.Domain}
     (ht : t ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0))
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0))
     {input : HashInput} (hinput : t = .inl input) {rate : RateBits}
     (hrate : rate ∈ spongeTail (spongePerm θ.1.1.1 θ.1.1.2.1) (blocks padFirst input))
     (hprf : rate ∈ prfKeyCells (tablePrf θ)) :
-    ∃ x ∈ keygenPublicRounds (prfReparam θ).1, x.1 ∈ prfKeyCells (tablePrf θ) := by
+    ∃ x ∈ publicRounds F (prfReparam θ).1, x.1 ∈ prfKeyCells (tablePrf θ) := by
   classical
   -- The honest list has a stopped query: `t` itself.
   have hstop : stopAt θ m t = true := (stopAt_eq_true_iff θ m t).2 fun h ↦
     h.2.2 input hinput rate hrate hprf
   obtain ⟨t₀, ht₀⟩ : ∃ t₀, (queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) = some t₀ := by
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) = some t₀ := by
     cases hfind : (queries (decomposedTable θ.1.1).hashes
-        (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) with
+        (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0)).find? (stopAt θ m) with
     | none => exact absurd hstop (List.find?_eq_none.1 hfind t ht)
     | some t₀ => exact ⟨t₀, rfl⟩
-  have hpublic := (find?_keygenPublicQueries hθ (m := m)).1.trans ht₀
+  have hpublic := (find?_publicQueries F hθ (m := m)).1.trans ht₀
   have hmem₀ : t₀ ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0) := List.mem_of_find?_eq_some ht₀
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0) := List.mem_of_find?_eq_some ht₀
   have hstop₀ := (stopAt_eq_true_iff θ m t₀).1 (List.find?_some ht₀)
-  have hshape₀ := shaped_keygenRest' hθ (m := m) t₀ hmem₀
-  have hgood₀ := goodQuery_keygenRest hθ t₀ hmem₀
+  have hshape₀ := shaped_rest F (m := m) t₀ hmem₀
+  have hgood₀ := goodQuery_rest F hθ t₀ hmem₀
   -- `t₀` is stopped by a round at a cell of `SK.prf`.
   obtain ⟨input₀, rfl, rate₀, hrate₀, hprf₀⟩ : ∃ input₀, t₀ = .inl input₀ ∧
       ∃ rate₀ ∈ spongeTail (spongePerm θ.1.1.1 θ.1.1.2.1) (blocks padFirst input₀),
@@ -368,23 +399,23 @@ theorem exists_publicRound_of_prf (m : Finset Message) {t : SchemeHashSpec.Domai
         (atPrfCell (tablePrf θ)) with
     | none => exact absurd hstopx (List.find?_eq_none.1 hfind x hx)
     | some x₀ => exact ⟨x₀, rfl⟩
-  have hpublicx := (find?_absorbInputs_prfReparam hθ hgood₀).trans hx₀
-  refine ⟨x₀, mem_keygenPublicRounds (List.mem_of_find?_eq_some hpublic)
+  have hpublicx := (find?_absorbInputs_prfReparam F hθ hgood₀).trans hx₀
+  refine ⟨x₀, mem_publicRounds F (List.mem_of_find?_eq_some hpublic)
     (List.mem_of_find?_eq_some hpublicx), ?_⟩
   exact (atPrfCell_eq_true_iff _ _).1 (List.find?_some hx₀)
 
 /-- **With no honest round at a cell of `SK.prf`, the public queries are the honest ones.** -/
-theorem keygenPublicQueries_eq (m : Finset Message)
+theorem publicQueries_eq (m : Finset Message)
     (hprf : ∀ t ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), ∀ input, t = .inl input →
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), ∀ input, t = .inl input →
         ∀ rate ∈ spongeTail (spongePerm θ.1.1.1 θ.1.1.2.1) (blocks padFirst input),
           rate ∉ prfKeyCells (tablePrf θ)) :
-    keygenPublicQueries (prfReparam θ).1 =
+    publicQueries F (prfReparam θ).1 =
       queries (decomposedTable θ.1.1).hashes
-        (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0) := by
-  refine (find?_keygenPublicQueries hθ (m := m)).2 (List.find?_eq_none.2 fun t ht h ↦ ?_)
+        (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0) := by
+  refine (find?_publicQueries F hθ (m := m)).2 (List.find?_eq_none.2 fun t ht h ↦ ?_)
   exact (stopAt_eq_true_iff θ m t).1 h
-    ⟨shaped_keygenRest' hθ t ht, goodQuery_keygenRest hθ t ht, hprf t ht⟩
+    ⟨shaped_rest F t ht, goodQuery_rest F hθ t ht, hprf t ht⟩
 
 /-- With no round of a good call at a cell of `SK.prf`, its public rounds are the honest ones. -/
 theorem absorbInputs_prfReparam_eq {input : HashInput} (hgoodq : GoodQuery θ.1 (.inl input))
@@ -392,7 +423,7 @@ theorem absorbInputs_prfReparam_eq {input : HashInput} (hgoodq : GoodQuery θ.1 
       rate ∉ prfKeyCells (tablePrf θ)) :
     absorbInputs (spongePerm (prfReparam θ).1.1 (prfReparam θ).1.2.1) 0 (blocks padFirst input) =
       absorbInputs (spongePerm θ.1.1.1 θ.1.1.2.1) 0 (blocks padFirst input) := by
-  have hgood := goodSeedStage_of_not_badTable hθ
+  have hgood := goodSeedStage_of_not_badTable F hθ
   refine (absorbInputs_eq_of_agree _ _ 0 _ fun x hx ↦ ?_).1
   rw [prfReparam_inner]
   refine spongePerm_eq_of_keys_eq_at _ _ ?_ (prfReparam_capacityKeyOut θ) ?_
@@ -404,23 +435,23 @@ theorem absorbInputs_prfReparam_eq {input : HashInput} (hgoodq : GoodQuery θ.1 
     rw [roundCapacities_eq_map_absorbInputs, List.mem_map]
     exact ⟨x, hx, (congrArg Prod.snd (spongePerm_apply_round _ _ _)).symm⟩
 
-/-- **On a table that is bad neither for key generation nor for the stage, every query of the
-rest of key generation is lazily good.** -/
-theorem lazyGoodQuery_keygen (hprf : ¬ PrfBad θ m) :
+/-- **On a table that is bad neither for the family nor for the stage, every query of the
+family's computation is lazily good.** -/
+theorem lazyGoodQuery (hprf : ¬ PrfBad F θ m) :
     ∀ t ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t := by
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t := by
   rw [PrfBad, not_or] at hprf
   obtain ⟨hcells, hpositions⟩ := hprf
   -- No honest round is at a cell of `SK.prf`.
   have hnone : ∀ t ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), ∀ input, t = .inl input →
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), ∀ input, t = .inl input →
         ∀ rate ∈ spongeTail (spongePerm θ.1.1.1 θ.1.1.2.1) (blocks padFirst input),
           rate ∉ prfKeyCells (tablePrf θ) :=
     fun t ht input hinput rate hrate hmem ↦
-      hcells (exists_publicRound_of_prf hθ m ht hinput hrate hmem)
+      hcells (exists_publicRound_of_prf F hθ m ht hinput hrate hmem)
   intro t ht
-  refine lazyGoodQuery_of_queryShape θ (shaped_keygenRest' hθ t ht) fun input hinput _ ↦ ?_
-  have hgoodq := goodQuery_keygenRest hθ t ht
+  refine lazyGoodQuery_of_queryShape θ (shaped_rest F t ht) fun input hinput _ ↦ ?_
+  have hgoodq := goodQuery_rest F hθ t ht
   rw [hinput] at hgoodq
   refine ⟨fun rate hrate ↦ by rw [← tablePrf_eq]; exact hnone t ht input hinput rate hrate, ?_⟩
   intro capacity hcapacity
@@ -429,10 +460,10 @@ theorem lazyGoodQuery_keygen (hprf : ¬ PrfBad θ m) :
   rw [roundCapacities_eq_map_absorbInputs, List.mem_map] at hcapacity
   obtain ⟨x, hx, rfl⟩ := hcapacity
   refine ⟨x, ?_, ?_⟩
-  · refine mem_keygenPublicRounds (input := input) ?_ ?_
-    · rw [keygenPublicQueries_eq hθ m hnone, ← hinput]
+  · refine mem_publicRounds F (input := input) ?_ ?_
+    · rw [publicQueries_eq F hθ m hnone, ← hinput]
       exact ht
-    · rw [absorbInputs_prfReparam_eq hθ hgoodq (hnone t ht input hinput)]
+    · rw [absorbInputs_prfReparam_eq F hθ hgoodq (hnone t ht input hinput)]
       exact hx
   · rw [prfReparam_inner, roundCapacity_eq_of_keys_at _ _
       (prfReparam_capacityKeyIn_of_notMem _ (hnone t ht input hinput x.1
@@ -441,5 +472,39 @@ theorem lazyGoodQuery_keygen (hprf : ¬ PrfBad θ m) :
     exact (congrArg Prod.snd (spongePerm_apply_round _ _ _)).symm
 
 end transfer
+
+/-! ## Key generation as a lazy family -/
+
+/-- The queries of the rest of key generation do not depend on the `SK.prf` stored. -/
+theorem queries_keygenRest_prf (impl : QueryImpl SchemeHashSpec Id)
+    (parameter : PublicParameter) (seed : MasterSeed) (prf prf' : HashOutput) :
+    queries impl (keygenRest parameter seed prf) =
+      queries impl (keygenRest parameter seed prf') := by
+  simp only [keygenRest, queries_bind, queries_pure]
+
+/-- **Key generation as a lazy family**: the rest of key generation, with the key derivation
+as its full computation and `keygenRoundBound` as its bound. -/
+noncomputable def keygenFamily : LazyFamily where
+  full := keygenOf
+  rest := keygenRest
+  queries_prf := queries_keygenRest_prf
+  shaped := fun L m t ht ↦ SeededHashes.shaped_keygenRest L m 0 t ht
+  good := fun θ hθ t ht ↦ by
+    refine goodQuery_keygen θ hθ t ?_
+    rw [SeededHashes.queries_keygenFromSeed]
+    refine List.mem_cons_of_mem _ ?_
+    rw [queries_keygenRest_prf _ _ _ _ 0]
+    exact ht
+  roundBound := keygenRoundBound
+  rounds := fun φ impl parameter seed prf ↦
+    (roundsLE_keygenRest φ impl parameter seed prf).mono (by rw [keygenRoundBound]; omega)
+
+/-- **On a table that is bad neither for key generation nor for the stage, every query of the
+rest of key generation is lazily good.** -/
+theorem lazyGoodQuery_keygen {θ : PrfTable} (hθ : ¬ BadTable keygenOf θ.1) {m : Finset Message}
+    (hprf : ¬ PrfBad keygenFamily θ m) :
+    ∀ t ∈ queries (decomposedTable θ.1.1).hashes
+      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t :=
+  lazyGoodQuery keygenFamily hθ hprf
 
 end leanSphincs.Quantum

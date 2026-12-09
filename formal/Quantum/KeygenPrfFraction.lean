@@ -8,26 +8,29 @@ public import Quantum.KeygenLazy
 # The bad fraction of key generation at the `SK.prf` stage
 
 Slice S3 of `quantum-security/qrpm-design.md` (§3.4), part 11. `Quantum/KeygenLazy.lean` reduces
-the lazily-good conditions of key generation to the bad event `PrfBad θ m` of the stage: a public
-round of key generation at a cell of `SK.prf`, or reading `rateKey` at the randomizer position
-of a signed message. This file counts the tables with κ-slots at which it happens, through the
-reparametrization `prfReparam : PrfTable ≃ PrfPublic × (HashOutput × KappaSlots)`: the public
-rounds are a function of the public part, so at a fixed public part
+the lazily-good conditions of a lazy family `F` (the rest of key generation, or the honest calls)
+to the bad event `PrfBad F θ m` of the stage: a public round of the family's computation at a
+cell of `SK.prf`, or reading `rateKey` at the randomizer position of a signed message. This file
+counts the tables with κ-slots at which it happens, through the reparametrization
+`prfReparam : PrfTable ≃ PrfPublic × (HashOutput × KappaSlots)`: the public rounds are a function
+of the public part, at most `F.roundBound` of them (`length_publicRounds_le`), so at a fixed
+public part
 
-* `SK.prf` is the randomizer key of one of at most `keygenRoundBound` rounds for at most
-  `keygenRoundBound` of the `2^256` values of `SK.prf` (`card_filter_prfHit_le`);
+* `SK.prf` is the randomizer key of one of at most `F.roundBound` rounds for at most
+  `F.roundBound` of the `2^256` values of `SK.prf` (`card_filter_prfHit_le`);
 * for a fixed `SK.prf` and a signed message, its randomizer position (a function of the κ-slot
-  at the message's suffix) is one of the at most `keygenRoundBound` round capacities for at most
-  a `320 · keygenRoundBound / 2^512` fraction of the κ-slots, when the public part satisfies the
+  at the message's suffix) is one of the at most `F.roundBound` round capacities for at most
+  a `320 · F.roundBound / 2^512` fraction of the κ-slots, when the public part satisfies the
   fiber condition `GoodFibers` at the bound `320` (`card_filter_positionHit_le`, from
   `Quantum/CellPositions.lean`), which a uniform `capacityKeyOut` fails for at most a `2^-448`
   fraction of the public parts (`card_filter_not_goodFibers_prfPublic_mul_le`).
 
-**`fraction_prfBad_le`**: the tables at which `PrfBad θ m` holds are at most a
-`keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^512 + 2^-448` fraction. With the
-bad fraction of key generation at the seed stage (`Quantum/RoundCounts.lean`),
-**`fraction_keygen_not_lazyGood_le`**: the tables at which some query of the rest of key
-generation is not lazily good are at most a `2^104 / 2^511` fraction more.
+**`fraction_prfBad_le`**: the tables at which `PrfBad F θ m` holds are at most a
+`F.roundBound / 2^256 + |m| · 320 · F.roundBound / 2^512 + 2^-448` fraction. With the family's
+bad fraction at the seed stage, **`fraction_not_lazyGood_le`**: the tables at which some query of
+the family's computation is not lazily good are at most that much more; for key generation
+(`fraction_keygen_not_lazyGood_le`, with `Quantum/RoundCounts.lean`'s `2^104 / 2^511` and
+`keygenRoundBound`).
 
 The counts over the κ-slots and over `SK.prf` are stated through generic lemmas over abstract
 finite types and instantiated, so that no membership in a filter over the concrete types is
@@ -211,15 +214,14 @@ theorem length_keccakRoundsOf_le (φ : Equiv.Perm SpongeState) (t : SchemeHashSp
   | inl input => exact le_rfl
   | inr pair => exact Nat.zero_le _
 
-/-- **The public rounds of key generation are at most `keygenRoundBound`.** -/
-theorem length_keygenPublicRounds_le (p : PrfPublic) :
-    (keygenPublicRounds p).length ≤ keygenRoundBound := by
-  refine (length_flatMap_le_of_le _ _ (length_keccakRoundsOf_le (spongePerm p.1 p.2.1)) _).trans
-    ?_
-  refine (roundsLE_keygenRest (spongePerm p.1 p.2.1) (publicHashes (toPublicTable p 0))
-    (publicParameter (toPublicTable p 0)) p.2.2.1 0).trans ?_
-  rw [keygenRoundBound]
-  omega
+variable (F : LazyFamily)
+
+/-- **The public rounds of a family are at most its bound.** -/
+theorem length_publicRounds_le (p : PrfPublic) :
+    (publicRounds F p).length ≤ F.roundBound :=
+  (length_flatMap_le_of_le _ _ (length_keccakRoundsOf_le (spongePerm p.1 p.2.1)) _).trans
+    (F.rounds (spongePerm p.1 p.2.1) (publicHashes (toPublicTable p 0))
+      (publicParameter (toPublicTable p 0)) p.2.2.1 0)
 
 /-! ## The bad event in the coordinates of the reparametrization -/
 
@@ -235,28 +237,28 @@ theorem randomizerSuffix_eq (θ : PrfTable) (message : Message) :
 
 /-- **`SK.prf` is the randomizer key of a public round.** -/
 noncomputable def PrfHit (p : PrfPublic) (prf : HashOutput) : Prop :=
-  ∃ x ∈ keygenPublicRounds p, prfOf x.1 = prf
+  ∃ x ∈ publicRounds F p, prfOf x.1 = prf
 
-noncomputable instance (p : PrfPublic) (prf : HashOutput) : Decidable (PrfHit p prf) := by
+noncomputable instance (p : PrfPublic) (prf : HashOutput) : Decidable (PrfHit F p prf) := by
   unfold PrfHit
   infer_instance
 
 /-- **A signed message's randomizer position is a public round capacity.** -/
 noncomputable def PositionHit (m : Finset Message) (p : PrfPublic) (prf : HashOutput)
     (κ : KappaSlots) : Prop :=
-  ∃ message ∈ m, ∃ x ∈ keygenPublicRounds p,
+  ∃ message ∈ m, ∃ x ∈ publicRounds F p,
     positionOf p.2.1 p.1.capacityKeyOut (prfCell prf (suffixOf p prf message))
       (κ (suffixOf p prf message)) = roundCapacity p.1 p.2.1 x
 
 noncomputable instance (m : Finset Message) (p : PrfPublic) (prf : HashOutput) (κ : KappaSlots) :
-    Decidable (PositionHit m p prf κ) := by
+    Decidable (PositionHit F m p prf κ) := by
   unfold PositionHit
   infer_instance
 
 theorem prfBad_iff (θ : PrfTable) (m : Finset Message) :
-    PrfBad θ m ↔
-      PrfHit (prfReparam θ).1 (prfReparam θ).2.1 ∨
-        PositionHit m (prfReparam θ).1 (prfReparam θ).2.1 (prfReparam θ).2.2 := by
+    PrfBad F θ m ↔
+      PrfHit F (prfReparam θ).1 (prfReparam θ).2.1 ∨
+        PositionHit F m (prfReparam θ).1 (prfReparam θ).2.1 (prfReparam θ).2.2 := by
   rw [PrfBad, PrfHit, PositionHit, prfReparam_prf]
   refine or_congr Iff.rfl ?_
   refine exists_congr fun message ↦ and_congr_right fun _ ↦ exists_congr fun x ↦
@@ -265,25 +267,25 @@ theorem prfBad_iff (θ : PrfTable) (m : Finset Message) :
     randomizerSuffix_eq]
   exact eq_comm
 
-noncomputable instance (θ : PrfTable) (m : Finset Message) : Decidable (PrfBad θ m) :=
-  decidable_of_iff _ (prfBad_iff θ m).symm
+noncomputable instance (θ : PrfTable) (m : Finset Message) : Decidable (PrfBad F θ m) :=
+  decidable_of_iff _ (prfBad_iff F θ m).symm
 
 /-! ## The counts -/
 
 /-- At a fixed public part, `SK.prf` is a public round's randomizer key for at most as many
 values as there are rounds. -/
 theorem card_filter_prfHit_le (p : PrfPublic) :
-    #(univ.filter fun prf : HashOutput ↦ PrfHit p prf) ≤ keygenRoundBound :=
-  (card_filter_exists_eq_le (keygenPublicRounds p) (fun x ↦ prfOf x.1) _ fun _ h ↦ h).trans
-    (length_keygenPublicRounds_le p)
+    #(univ.filter fun prf : HashOutput ↦ PrfHit F p prf) ≤ F.roundBound :=
+  (card_filter_exists_eq_le (publicRounds F p) (fun x ↦ prfOf x.1) _ fun _ h ↦ h).trans
+    (length_publicRounds_le F p)
 
 /-- The capacities the public rounds read, as a finite set. -/
 noncomputable def capacitiesOf (p : PrfPublic) : Finset CapacityBits :=
-  ((keygenPublicRounds p).map fun x ↦ roundCapacity p.1 p.2.1 x).toFinset
+  ((publicRounds F p).map fun x ↦ roundCapacity p.1 p.2.1 x).toFinset
 
-theorem card_capacitiesOf_le (p : PrfPublic) : #(capacitiesOf p) ≤ keygenRoundBound :=
+theorem card_capacitiesOf_le (p : PrfPublic) : #(capacitiesOf F p) ≤ F.roundBound :=
   (List.toFinset_card_le _).trans
-    (by rw [List.length_map]; exact length_keygenPublicRounds_le p)
+    (by rw [List.length_map]; exact length_publicRounds_le F p)
 
 /-- `card_kappa_mem_le` of `Quantum/CellPositions.lean` at a cell and a suffix. -/
 theorem card_filter_kappa_mem_le {inner : Equiv.Perm SpongeState}
@@ -308,39 +310,39 @@ theorem card_filter_kappa_mem_le {inner : Equiv.Perm SpongeState}
 which a signed message's position is a public round capacity. -/
 theorem card_filter_positionHit_le (m : Finset Message) (p : PrfPublic) (prf : HashOutput)
     (hgood : GoodFibers p.2.1 p.1.capacityKeyOut 320) :
-    #(univ.filter fun κ : KappaSlots ↦ PositionHit m p prf κ) * Fintype.card CapacityBits ≤
-      #m * (keygenRoundBound * 320) * Fintype.card KappaSlots := by
+    #(univ.filter fun κ : KappaSlots ↦ PositionHit F m p prf κ) * Fintype.card CapacityBits ≤
+      #m * (F.roundBound * 320) * Fintype.card KappaSlots := by
   have hunion := card_filter_exists_le (K := KappaSlots) m (fun message κ ↦
-    ∃ x ∈ keygenPublicRounds p,
+    ∃ x ∈ publicRounds F p,
       positionOf p.2.1 p.1.capacityKeyOut (prfCell prf (suffixOf p prf message))
         (κ (suffixOf p prf message)) = roundCapacity p.1 p.2.1 x)
-    (fun κ ↦ PositionHit m p prf κ) fun _ h ↦ h
-  have hmessage : ∀ message, #(univ.filter fun κ : KappaSlots ↦ ∃ x ∈ keygenPublicRounds p,
+    (fun κ ↦ PositionHit F m p prf κ) fun _ h ↦ h
+  have hmessage : ∀ message, #(univ.filter fun κ : KappaSlots ↦ ∃ x ∈ publicRounds F p,
       positionOf p.2.1 p.1.capacityKeyOut (prfCell prf (suffixOf p prf message))
         (κ (suffixOf p prf message)) = roundCapacity p.1 p.2.1 x) ≤
       #(univ.filter fun κ : KappaSlots ↦
         positionOf p.2.1 p.1.capacityKeyOut (prfCell prf (suffixOf p prf message))
-          (κ (suffixOf p prf message)) ∈ capacitiesOf p) := by
+          (κ (suffixOf p prf message)) ∈ capacitiesOf F p) := by
     intro message
     refine card_filter_le_card_filter_of_imp _ _ fun κ h ↦ ?_
     obtain ⟨x, hx, heq⟩ := h
     rw [heq, capacitiesOf, List.mem_toFinset]
     exact List.mem_map.2 ⟨x, hx, rfl⟩
-  calc #(univ.filter fun κ : KappaSlots ↦ PositionHit m p prf κ) * Fintype.card CapacityBits
+  calc #(univ.filter fun κ : KappaSlots ↦ PositionHit F m p prf κ) * Fintype.card CapacityBits
       ≤ (∑ message ∈ m, #(univ.filter fun κ : KappaSlots ↦
           positionOf p.2.1 p.1.capacityKeyOut (prfCell prf (suffixOf p prf message))
-            (κ (suffixOf p prf message)) ∈ capacitiesOf p)) * Fintype.card CapacityBits :=
+            (κ (suffixOf p prf message)) ∈ capacitiesOf F p)) * Fintype.card CapacityBits :=
         Nat.mul_le_mul_right _ (hunion.trans (sum_le_sum fun message _ ↦ hmessage message))
     _ = ∑ message ∈ m, #(univ.filter fun κ : KappaSlots ↦
           positionOf p.2.1 p.1.capacityKeyOut (prfCell prf (suffixOf p prf message))
-            (κ (suffixOf p prf message)) ∈ capacitiesOf p) * Fintype.card CapacityBits :=
+            (κ (suffixOf p prf message)) ∈ capacitiesOf F p) * Fintype.card CapacityBits :=
         sum_mul _ _ _
-    _ ≤ ∑ _message ∈ m, #(capacitiesOf p) * 320 * Fintype.card KappaSlots :=
+    _ ≤ ∑ _message ∈ m, #(capacitiesOf F p) * 320 * Fintype.card KappaSlots :=
         sum_le_sum fun message _ ↦ card_filter_kappa_mem_le hgood _ _ _
-    _ ≤ ∑ _message ∈ m, keygenRoundBound * 320 * Fintype.card KappaSlots :=
+    _ ≤ ∑ _message ∈ m, F.roundBound * 320 * Fintype.card KappaSlots :=
         sum_le_sum fun _ _ ↦
-          Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (card_capacitiesOf_le p))
-    _ = #m * (keygenRoundBound * 320) * Fintype.card KappaSlots := by
+          Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (card_capacitiesOf_le F p))
+    _ = #m * (F.roundBound * 320) * Fintype.card KappaSlots := by
         rw [sum_const, smul_eq_mul]
         ring
 
@@ -434,29 +436,29 @@ theorem card_prfTable_eq :
 
 /-- The bad tables, counted in the coordinates of the reparametrization. -/
 theorem card_filter_prfBad_eq (m : Finset Message) :
-    #(univ.filter fun θ : PrfTable ↦ PrfBad θ m) =
+    #(univ.filter fun θ : PrfTable ↦ PrfBad F θ m) =
       #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦
-        PrfHit x.1 x.2.1 ∨ PositionHit m x.1 x.2.1 x.2.2) :=
-  card_filter_equiv_eq prfReparam (fun θ ↦ PrfBad θ m)
-    (fun x ↦ PrfHit x.1 x.2.1 ∨ PositionHit m x.1 x.2.1 x.2.2) (prfBad_iff · m)
+        PrfHit F x.1 x.2.1 ∨ PositionHit F m x.1 x.2.1 x.2.2) :=
+  card_filter_equiv_eq prfReparam (fun θ ↦ PrfBad F θ m)
+    (fun x ↦ PrfHit F x.1 x.2.1 ∨ PositionHit F m x.1 x.2.1 x.2.2) (prfBad_iff F · m)
 
 open scoped Classical in
 /-- **The tables with the bad event of the stage**: a `SK.prf` hit, a position hit under the
 fiber condition, or a public part failing the fiber condition. -/
 theorem card_filter_prfBad_le (m : Finset Message) :
-    #(univ.filter fun θ : PrfTable ↦ PrfBad θ m) ≤
-      #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit x.1 x.2.1) +
+    #(univ.filter fun θ : PrfTable ↦ PrfBad F θ m) ≤
+      #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit F x.1 x.2.1) +
         #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦
-          PositionHit m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320) +
+          PositionHit F m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320) +
         #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦
           ¬ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320) := by
-  rw [card_filter_prfBad_eq]
+  rw [card_filter_prfBad_eq F]
   refine card_filter_le_add_three
     (fun x : PrfPublic × HashOutput × KappaSlots ↦
-      PrfHit x.1 x.2.1 ∨ PositionHit m x.1 x.2.1 x.2.2)
-    (fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit x.1 x.2.1)
+      PrfHit F x.1 x.2.1 ∨ PositionHit F m x.1 x.2.1 x.2.2)
+    (fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit F x.1 x.2.1)
     (fun x : PrfPublic × HashOutput × KappaSlots ↦
-      PositionHit m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320)
+      PositionHit F m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320)
     (fun x : PrfPublic × HashOutput × KappaSlots ↦ ¬ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320)
     fun x h ↦ ?_
   rcases h with h | h
@@ -489,31 +491,31 @@ open scoped Classical in
 `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits + 2^-448`
 (`capacityBits = 512`). -/
 theorem fraction_prfBad_le (m : Finset Message) :
-    (#(univ.filter fun θ : PrfTable ↦ PrfBad θ m) : ℝ≥0∞) / Fintype.card PrfTable ≤
-      (keygenRoundBound : ℕ) / ((2 ^ 256 : ℕ) : ℝ≥0∞) +
-        ((#m * (keygenRoundBound * 320) : ℕ) : ℝ≥0∞) / ((2 ^ capacityBits : ℕ) : ℝ≥0∞) +
+    (#(univ.filter fun θ : PrfTable ↦ PrfBad F θ m) : ℝ≥0∞) / Fintype.card PrfTable ≤
+      (F.roundBound : ℕ) / ((2 ^ 256 : ℕ) : ℝ≥0∞) +
+        ((#m * (F.roundBound * 320) : ℕ) : ℝ≥0∞) / ((2 ^ capacityBits : ℕ) : ℝ≥0∞) +
         ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 448 : ℕ) : ℝ≥0∞) := by
-  have ha : #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit x.1 x.2.1) ≤
-      Fintype.card PrfPublic * (keygenRoundBound * Fintype.card KappaSlots) :=
+  have ha : #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit F x.1 x.2.1) ≤
+      Fintype.card PrfPublic * (F.roundBound * Fintype.card KappaSlots) :=
     by
       refine card_filter_fst_snd_le
-        (fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit x.1 x.2.1)
-        (fun p prf ↦ PrfHit p prf) ?_ card_filter_prfHit_le
+        (fun x : PrfPublic × HashOutput × KappaSlots ↦ PrfHit F x.1 x.2.1)
+        (fun p prf ↦ PrfHit F p prf) ?_ (card_filter_prfHit_le F)
       intro x
       exact Iff.rfl
   have hb : #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦
-      PositionHit m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320) *
+      PositionHit F m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320) *
         Fintype.card CapacityBits ≤
       Fintype.card PrfPublic * (Fintype.card HashOutput *
-        (#m * (keygenRoundBound * 320) * Fintype.card KappaSlots)) :=
+        (#m * (F.roundBound * 320) * Fintype.card KappaSlots)) :=
     card_filter_triple_mul_le
       (fun x : PrfPublic × HashOutput × KappaSlots ↦
-        PositionHit m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320)
-      (fun p prf κ ↦ PositionHit m p prf κ ∧ GoodFibers p.2.1 p.1.capacityKeyOut 320)
+        PositionHit F m x.1 x.2.1 x.2.2 ∧ GoodFibers x.1.2.1 x.1.1.capacityKeyOut 320)
+      (fun p prf κ ↦ PositionHit F m p prf κ ∧ GoodFibers p.2.1 p.1.capacityKeyOut 320)
       (by intro x; exact Iff.rfl) fun p prf ↦ by
         by_cases hgood : GoodFibers p.2.1 p.1.capacityKeyOut 320
         · exact (Nat.mul_le_mul_right _ (card_filter_and_left_le _ _)).trans
-            (card_filter_positionHit_le m p prf hgood)
+            (card_filter_positionHit_le F m p prf hgood)
         · rw [card_filter_eq_zero_of_forall _ fun κ h ↦ hgood h.2, Nat.zero_mul]
           exact Nat.zero_le _
   have hc : #(univ.filter fun x : PrfPublic × HashOutput × KappaSlots ↦
@@ -531,7 +533,7 @@ theorem fraction_prfBad_le (m : Finset Message) :
   rw [card_prfTable_eq, card_hashOutput]
   rw [card_hashOutput] at hb hc
   rw [card_capacityBits] at hb
-  refine (ENNReal.div_le_div_right (Nat.cast_le.2 (card_filter_prfBad_le m)) _).trans ?_
+  refine (ENNReal.div_le_div_right (Nat.cast_le.2 (card_filter_prfBad_le F m)) _).trans ?_
   refine prfBad_arith _ _ _ _ _ _ _ _ _ _ (two_pow_ne_zero 256) (two_pow_ne_zero capacityBits)
     (two_pow_ne_zero 448) ha hb ?_
   rw [hc, fibers_total_arith]
@@ -564,6 +566,41 @@ theorem lazy_keygen_arith (a b s k : ℕ) (hk : k ≠ 0) (x : ℝ≥0∞)
     (ENNReal.natCast_ne_top k)]
 
 open scoped Classical in
+/-- **The tables at which some query of a family's computation is not lazily good** are at
+most the family's bad fraction for the seed stage added to the bad fraction of the `SK.prf`
+stage: `x + F.roundBound / 2^256 + |m| · 320 · F.roundBound / 2^capacityBits + 2^-448`. -/
+theorem fraction_not_lazyGood_le (m : Finset Message) {x : ℝ≥0∞}
+    (hx : (#(univ.filter (BadTable F.full)) : ℝ≥0∞) / Fintype.card SlottedTable ≤ x) :
+    (#(univ.filter fun θ : PrfTable ↦ ¬ ∀ t ∈ queries (decomposedTable θ.1.1).hashes
+        (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t) :
+          ℝ≥0∞) / Fintype.card PrfTable ≤
+      x + ((F.roundBound : ℕ) / ((2 ^ 256 : ℕ) : ℝ≥0∞) +
+          ((#m * (F.roundBound * 320) : ℕ) : ℝ≥0∞) / ((2 ^ capacityBits : ℕ) : ℝ≥0∞) +
+          ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 448 : ℕ) : ℝ≥0∞)) := by
+  have hsub : #(univ.filter fun θ : PrfTable ↦ ¬ ∀ t ∈ queries (decomposedTable θ.1.1).hashes
+      (F.rest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t) ≤
+      #(univ.filter fun θ : PrfTable ↦ BadTable F.full θ.1) +
+        #(univ.filter fun θ : PrfTable ↦ PrfBad F θ m) := by
+    calc _ ≤ #(univ.filter fun θ : PrfTable ↦ BadTable F.full θ.1 ∨ PrfBad F θ m) :=
+          card_filter_le_card_filter_of_imp _ _ fun θ h ↦ by
+            by_contra hnot
+            rw [not_or] at hnot
+            exact h (lazyGoodQuery F hnot.1 hnot.2)
+      _ ≤ _ := by
+          rw [filter_or]
+          exact card_union_le _ _
+  have hseed : #(univ.filter fun θ : PrfTable ↦ BadTable F.full θ.1) =
+      #(univ.filter fun θ : SlottedTable ↦ BadTable F.full θ) * Fintype.card KappaSlots :=
+    card_filter_fst_pair_eq (fun θ : PrfTable ↦ BadTable F.full θ.1) (BadTable F.full)
+      fun _ ↦ Iff.rfl
+  have hprf := fraction_prfBad_le F m
+  rw [show Fintype.card PrfTable = Fintype.card SlottedTable * Fintype.card KappaSlots from
+    Fintype.card_prod _ _] at hprf ⊢
+  refine (ENNReal.div_le_div_right (Nat.cast_le.2 hsub) _).trans ?_
+  rw [hseed]
+  exact lazy_keygen_arith _ _ _ _ Fintype.card_ne_zero _ hx _ hprf
+
+open scoped Classical in
 /-- **The tables at which some query of the rest of key generation is not lazily good** are at
 most a `2^104 / 2^511 + keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits
 + 2^-448` fraction: the bad tables of the seed stage for key generation, and the bad event of
@@ -575,29 +612,7 @@ theorem fraction_keygen_not_lazyGood_le (m : Finset Message) :
       ((2 ^ 104 : ℕ) : ℝ≥0∞) / 2 ^ 511 +
         ((keygenRoundBound : ℕ) / ((2 ^ 256 : ℕ) : ℝ≥0∞) +
           ((#m * (keygenRoundBound * 320) : ℕ) : ℝ≥0∞) / ((2 ^ capacityBits : ℕ) : ℝ≥0∞) +
-          ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 448 : ℕ) : ℝ≥0∞)) := by
-  have hsub : #(univ.filter fun θ : PrfTable ↦ ¬ ∀ t ∈ queries (decomposedTable θ.1.1).hashes
-      (keygenRest (decomposedTable θ.1.1).parameter θ.1.1.2.2 0), LazyGoodQuery θ m t) ≤
-      #(univ.filter fun θ : PrfTable ↦ BadTable keygenOf θ.1) +
-        #(univ.filter fun θ : PrfTable ↦ PrfBad θ m) := by
-    calc _ ≤ #(univ.filter fun θ : PrfTable ↦ BadTable keygenOf θ.1 ∨ PrfBad θ m) :=
-          card_filter_le_card_filter_of_imp _ _ fun θ h ↦ by
-            by_contra hnot
-            rw [not_or] at hnot
-            exact h (lazyGoodQuery_keygen hnot.1 hnot.2)
-      _ ≤ _ := by
-          rw [filter_or]
-          exact card_union_le _ _
-  have hseed : #(univ.filter fun θ : PrfTable ↦ BadTable keygenOf θ.1) =
-      #(univ.filter fun θ : SlottedTable ↦ BadTable keygenOf θ) * Fintype.card KappaSlots :=
-    card_filter_fst_pair_eq (fun θ : PrfTable ↦ BadTable keygenOf θ.1) (BadTable keygenOf)
-      fun _ ↦ Iff.rfl
-  have hprf := fraction_prfBad_le m
-  have hkeygen := fraction_badTable_keygen_le
-  rw [show Fintype.card PrfTable = Fintype.card SlottedTable * Fintype.card KappaSlots from
-    Fintype.card_prod _ _] at hprf ⊢
-  refine (ENNReal.div_le_div_right (Nat.cast_le.2 hsub) _).trans ?_
-  rw [hseed]
-  exact lazy_keygen_arith _ _ _ _ Fintype.card_ne_zero _ hkeygen _ hprf
+          ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 448 : ℕ) : ℝ≥0∞)) :=
+  fraction_not_lazyGood_le keygenFamily m fraction_badTable_keygen_le
 
 end leanSphincs.Quantum

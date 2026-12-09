@@ -63,6 +63,7 @@ public import Quantum.SeedFiberHits
 public import Quantum.SeedFiberFraction
 public import Quantum.SeedFiberNumbers
 public import Quantum.SignerRounds
+public import Quantum.HonestLazy
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -435,7 +436,7 @@ with the deferred read-mass bound of §3.6.
   `chainSteps ≤ 2^51`, and `keygenRoundBound ≤ 2^43`, from the parameter limits),
   **`fraction_badTable_keygen_le`**: at most `2^104 / 2^511`, with no hypothesis, and
   `fraction_not_goodSeedStage_numeric` for the seed stage alone (`2^102 / 2^511`).
-* `Quantum/KeygenLazy.lean` (S3): key generation at the `SK.prf` stage.
+* `Quantum/KeygenLazy.lean` (S3): the lazy families at the `SK.prf` stage; key generation as one.
   `find?_queries_eq_of_agree`, two implementations agreeing on the queries a predicate does not
   stop at make the same queries up to the first stopped one; `publicHashes_prfReparam_eq_hashes`,
   the public evaluation of the stage agrees with the honest table on a shaped good query whose
@@ -446,7 +447,7 @@ with the deferred read-mass bound of §3.6.
   public runs agree up to the first round at a cell of `SK.prf`); **`lazyGoodQuery_keygen`**: on
   a table bad neither for key generation nor for the stage, every query of the rest of key
   generation is lazily good.
-* `Quantum/KeygenPrfFraction.lean` (S3): the count of the stage's bad event for key generation.
+* `Quantum/KeygenPrfFraction.lean` (S3): the count of the stage's bad event for a lazy family.
 * `Quantum/SeedFibers.lean` (S3): the seeds at which a digest call reads a hidden position.
 * `Quantum/SignerCalls.lean` (S3): the signer's message-independent calls and their bad tables.
 * `Quantum/HitCounts.lean` (S3): the binomial tail of the number of hits of an exploration.
@@ -457,6 +458,8 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/SeedFiberNumbers.lean` (S3): the seed-fiber condition fails for at most `2^-182`.
 * `Quantum/SignerRounds.lean` (S3): the rounds of the honest calls, their bad fraction
   `2^178 / 2^511`.
+* `Quantum/HonestLazy.lean` (S3): the honest calls as a lazy family; their bad fraction at the
+  `SK.prf` stage.
   Generic counts over products of finite types, stated with one predicate and a pointwise
   description so that their instantiation never unfolds the concrete finite-type instances
   (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);

@@ -73,6 +73,7 @@ public import Quantum.VerifierReads
 public import Quantum.CellOperators
 public import Quantum.HardwiredReadError
 public import Quantum.EmptyOutcome
+public import Quantum.CoverageCertificate
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -507,4 +508,11 @@ with the deferred read-mass bound of §3.6.
   hardwired runtime creates a decompressed empty cell (`NoEmptyCell`, `noEmptyCell_run`), the
   branch of a read with the empty outcome weighs at most that cell, and the verifier's leaves
   that stopped reading have weight zero (`potential_one_verifyReads_eq_zero`).
+* `Quantum/CoverageCertificate.lean` (S5): the FORS coverage rates certified by the kernel: the
+  coverage probability of a key (`coverageProbability`, a binomial mean over the loads of the
+  kept instances), the certificate's three parts (`binomialMean_le`: the loads below a cut,
+  their common factor `(1 - p)^(N - M₀)` bounded by a partial expansion, and a geometric
+  tail), and the two keys at the exact limits of `Scheme/Spec.lean`: `0.6198 · 2^-144` for the
+  standard users and `1.3343 · 2^-144` for the automated users
+  (`coverageProbability_standardUsersKey_le`, `coverageProbability_automatedUsersKey_le`).
 -/

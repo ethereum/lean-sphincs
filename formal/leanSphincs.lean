@@ -406,6 +406,8 @@ public import Quantum.TraceEvents
 public import Quantum.HardwiredRounds
 public import Quantum.VerifierRounds
 public import Quantum.VerifierReads
+public import Quantum.CellOperators
+public import Quantum.HardwiredReadError
 
 /-!
 # leanSphincs

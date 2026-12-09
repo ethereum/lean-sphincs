@@ -44,7 +44,7 @@ What this file does not do: relate the log to the databases of the register. A r
 that is not hardwired projects the cell, in the decompressed basis, onto its outcome, so the
 compressed databases hold the logged value except with probability `2 / |Value|` per read; the
 bound of this *read error*, after which `hardwiredUnion hardwired databases` extends the log and
-the classification applies at the union view, is not yet written.
+the classification applies at the union view, is `Quantum/HardwiredReadError.lean`.
 
 **Status.** This file defines the verifier's program and its specification: no security bound is
 stated. No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.

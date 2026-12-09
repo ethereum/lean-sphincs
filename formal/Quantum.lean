@@ -70,6 +70,8 @@ public import Quantum.TraceEvents
 public import Quantum.HardwiredRounds
 public import Quantum.VerifierRounds
 public import Quantum.VerifierReads
+public import Quantum.CellOperators
+public import Quantum.HardwiredReadError
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -491,4 +493,13 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/VerifierReads.lean` (S4): the verifier through the read ports: a classical program
   whose leaves carry the verifier's decision at the union view of its log, with the trace
   determined; no sponge call, at most `3 · 2^14` read calls.
+* `Quantum/CellOperators.lean` (T3): operators on one cell of a database (`oneCell`,
+  `spongeCellOp`), their algebra, and the read of a cell as a projector in the decompressed
+  basis (`readCell`) with its error `2 / |Value| - 1 / |Value|²` on the compressed cell.
+* `Quantum/HardwiredReadError.lean` (S4): the read error: the states whose union view does not
+  hold a program's log (`failProjector`) gain weight at most `2 / |Value|` times the trace per
+  read (`tsum_potential_readPortKraus_le`); a program that only reads (`LogsReads`) ends with
+  failure weight at most `n · ε` times the trace after `n` reads
+  (`tsum_potential_failProjector_run_le`); the verifier's final databases hold its leaf's log
+  except for weight `3 · 2^14 · 2^-511` (`tsum_potential_failProjector_verifyReads_le`).
 -/

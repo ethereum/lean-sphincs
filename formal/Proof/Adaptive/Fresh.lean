@@ -45,7 +45,7 @@ def Members (sk : Seeded.SecretKey) (c : Cache) : Set Message :=
 
 /-- A signature of a message outside `Members`: the fresh randomizer search, then the layers of a
 uniform kept index. -/
-theorem signMean_le_of_not_mem {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (_hzt : z ≠ ⊤) (hV : 1 ≤ V)
+theorem signMean_le_of_not_mem {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hV : 1 ≤ V)
     (hg : (1 - landFail) * z + landFail * z * Mg ≤ Mg) (hg1 : z ≤ Mg)
     (sk : Seeded.SecretKey) (m : Message) (c : Cache) (hm : m ∉ Members sk c) :
     signMean z V sk m c ≤

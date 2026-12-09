@@ -10,7 +10,8 @@ public import Proof.Correctness.Transfer
 query: the means are martingales of the cache, and a query that makes a new member costs one unit of
 the budget, whose share `G · keyMean` bounds the new member's mean (`signMean_le_of_not_mem`). The
 adversary's phase adds at most one member per own hash query and per signing request; the final
-signature's mean is at most `Φ`; so its chance to be slow is at most `B · G · L³ / z^(T+1)`. -/
+signature's mean is at most `Φ`; so its chance to be slow is at most `B · G · L³ / z^(T+1)`, where
+`L` bounds the mean of one layer from a key-generation cache (`keyMean_le`). -/
 
 open OracleComp OracleSpec ENNReal
 
@@ -152,7 +153,7 @@ noncomputable def adaptivePotential (z V G : ℝ≥0∞) (B : ℕ) (sk : Seeded.
     ((B - (Members sk c).ncard : ℕ) : ℝ≥0∞) * (G * keyMean z V sk c)
 
 /-- The potential does not grow on average at a fresh query that keeps `Members` within `B - 1`. -/
-theorem adaptivePotential_step {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hzt : z ≠ ⊤) (hV : 1 ≤ V)
+theorem adaptivePotential_step {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hV : 1 ≤ V)
     (hg : (1 - landFail) * z + landFail * z * Mg ≤ Mg) (hg1 : z ≤ Mg) (B : ℕ)
     (sk : Seeded.SecretKey) (t : (RoSpec HashOutput ShakeOutput).Domain) (c : Cache) (hc : c t = none)
     (hgood : ∀ u, (Members sk (c.cacheQuery t u)).Finite ∧ (Members sk (c.cacheQuery t u)).ncard + 1 ≤ B) :
@@ -236,7 +237,7 @@ theorem adaptivePotential_step {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hzt : z ≠
       simp only [hMem, hcard, mul_add]
       rw [tsum_add, tsum_add, hold, hW m0]
       have hlt : (Members sk c).ncard + 1 ≤ B := by rw [hcard] at hB; omega
-      have hnew := signMean_le_of_not_mem hz hzt hV hg hg1 sk m0 c hm0
+      have hnew := signMean_le_of_not_mem hz hV hg hg1 sk m0 c hm0
       have hbud : ((B - (Members sk c).ncard : ℕ) : ℝ≥0∞) =
           ((B - ((Members sk c).ncard + 1) : ℕ) : ℝ≥0∞) + 1 := by
         rw [show B - (Members sk c).ncard = (B - ((Members sk c).ncard + 1)) + 1 by omega,
@@ -250,7 +251,7 @@ theorem adaptivePotential_step {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hzt : z ≠
       exact add_le_add le_rfl (add_le_add (le_of_eq (by simp only [G, mul_assoc])) hnew)
 
 /-- The final signature's mean is at most the potential, with a unit of budget left. -/
-theorem signMean_le_adaptivePotential {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hzt : z ≠ ⊤) (hV : 1 ≤ V)
+theorem signMean_le_adaptivePotential {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hV : 1 ≤ V)
     (hg : (1 - landFail) * z + landFail * z * Mg ≤ Mg) (hg1 : z ≤ Mg) (B : ℕ)
     (sk : Seeded.SecretKey) (m : Message) (c : Cache)
     (hB : (Members sk c).ncard + 1 ≤ B) :
@@ -263,7 +264,7 @@ theorem signMean_le_adaptivePotential {z Mg V : ℝ≥0∞} (hz : 1 ≤ z) (hzt 
     refine le_trans (le_of_eq ?_) (le_tsum _ m)
     simp only [hm, ite_true]
   · refine le_trans ?_ le_add_self
-    refine (signMean_le_of_not_mem hz hzt hV hg hg1 sk m c hm).trans ?_
+    refine (signMean_le_of_not_mem hz hV hg hg1 sk m c hm).trans ?_
     have h1 : (1 : ℝ≥0∞) ≤ ((B - (Members sk c).ncard : ℕ) : ℝ≥0∞) := by
       exact_mod_cast (by omega : 1 ≤ B - (Members sk c).ncard)
     exact le_mul_of_one_le_left' h1
@@ -366,7 +367,7 @@ theorem rom_adaptive_le (T : ℕ) {z Mg Mc : ℝ≥0∞} (hz : 1 ≤ z) (hzt : z
     (fun c ↦ (Members sk c).Finite ∧ (Members sk c).ncard + 1 ≤ B)
     (fun c c' hcc' hgood ↦ ⟨hgood.1.subset (hmono c c' hcc'),
       le_trans (Nat.add_le_add_right (Set.ncard_le_ncard (hmono c c' hcc') hgood.1) 1) hgood.2⟩)
-    (fun t c hc hgood ↦ adaptivePotential_step hz hzt hV hg hg1 B sk t c hc hgood)
+    (fun t c hc hgood ↦ adaptivePotential_step hz hV hg hg1 B sk t c hc hgood)
     (romPhase T sk (main o.1)) o.2 hends
   rw [hsplit, prEvent_bind_eq_tsum]
   calc ∑' x, Pr{let y ← roRunW (romPhase T sk (main o.1)) o.2}[y = x] *
@@ -379,7 +380,7 @@ theorem rom_adaptive_le (T : ℕ) {z Mg Mc : ℝ≥0∞} (hz : 1 ≤ z) (hzt : z
         by_cases hx : x ∈ support (roRunW (romPhase T sk (main o.1)) o.2)
         · refine mul_le_mul' le_rfl ((prEvent_slow_le_signMean hz hzt T sk x.1.1 x.2).trans ?_)
           exact ENNReal.div_le_div_right
-            (signMean_le_adaptivePotential hz hzt hV hg hg1 B sk x.1.1 x.2 (hends x hx).2) _
+            (signMean_le_adaptivePotential hz hV hg hg1 B sk x.1.1 x.2 (hends x hx).2) _
         · rw [prEvent_eq_zero_of_not_mem_support _ hx, zero_mul, zero_mul]
     _ = (∑' x, Pr{let y ← roRunW (romPhase T sk (main o.1)) o.2}[y = x] *
           adaptivePotential z V G B sk x.2) / V := by

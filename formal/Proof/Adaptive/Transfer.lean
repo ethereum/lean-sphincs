@@ -152,10 +152,10 @@ theorem signsWithin_of_rom (p : Profile) (T : ℕ) (f : ℕ → ℝ≥0∞) :
   intro hrom q adversary hq hn
   have hq' : ∀ keys, QueryCostAtMost (costAdversary p adversary keys) ownCalls q := fun _ ↦
     isWeightBound_map _ (isWeightBound_simulateQ _ _ _
-      (translate_adversaryPermutationCost _ _) (hq _))
+      (translate_ownCalls _ _) (hq _))
   have hn' : ∀ keys, QueryCostAtMost (costAdversary p adversary keys) signingRequests p.limit :=
     fun _ ↦ isWeightBound_map _ (isWeightBound_simulateQ _ _ _
-      (translate_signingRequestCost _ _) (hn _))
+      (translate_signingRequests _ _) (hn _))
   have hQ := forgeryGameWithWin_cost ((Signing.adaptiveScheme T).overPermutation keccakReading
       ShakeRead.bytes (fun _ ↦ shakeReading)) (costAdversary p adversary)
     (K := keygenCost) (s := signCost) (V := signCost)

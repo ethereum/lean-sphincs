@@ -1,7 +1,8 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Basic.ENNReal.Inv
+public import Mathlib.Basic.ENNReal.Operations
+public import Mathlib.Basic.ENNReal.Real
 
 @[expose] public section
 

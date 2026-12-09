@@ -115,12 +115,6 @@ theorem tsum_supermartingale {α : Type} (Φ : Cache → ℝ≥0∞) (Good : Cac
       Φ c :=
   tsum_run_supermartingale Φ Good (fun c c' h ↦ hmono c c' fun _ _ hv ↦ h hv) hstep X c hgood
 
-/-- A run only adds answers to the cache. -/
-theorem cacheLE_of_mem_support {α : Type} (X : OracleComp (World HashOutput ShakeOutput) α) (c : Cache)
-    (o : α × Cache) (ho : o ∈ support ((simulateQ (RoSpec HashOutput ShakeOutput).romImpl X).run c)) :
-    CacheLE c o.2 :=
-  fun _ _ hv ↦ le_of_mem_support_run X c ho hv
-
 end leanSphincs.Signing
 
 end

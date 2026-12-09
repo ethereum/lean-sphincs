@@ -91,9 +91,9 @@ example (p : leanSphincs.Spec.Profile) :
     (leanSphincs.Spec.scheme p).verify = fun pk m signature ↦ leanSphincs.Spec.verify pk m.toList signature := rfl
 example : leanSphincs.Spec.Profile.standard.b = 10 ∧ leanSphincs.Spec.Profile.automated.b = 18 := ⟨rfl, rfl⟩
 
-/-- Signing: for a message an adversary chooses after `q` calls of `π` and `π⁻¹` and at most the signature
-limit of signing requests, the signer returns a signature within that many permutation calls, except with
-probability `(q + 1) · 2^-144`. -/
+/-- Signing: for a message an adversary chooses after at most `q` calls of `π` and `π⁻¹` and at most
+the signature limit of signing requests, the signer returns a signature within that many permutation
+calls, except with probability `(q + 1) · 2^-144`. -/
 example : leanSphincs.Model.SignsWithin (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
     (maxSignings := 340000) (calls := 289468) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 144) :=
   leanSphincs.signingCostStandardUsers

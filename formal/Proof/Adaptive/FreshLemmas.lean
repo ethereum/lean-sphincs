@@ -45,11 +45,6 @@ theorem potMean_bind (φ : β → ℝ≥0∞) (oa : OracleComp TwoHash α) (f : 
   simp only [← ENNReal.tsum_mul_left]
   exact tsum_congr fun x ↦ by rw [pow_add]; ring
 
-theorem potMean_map (φ : β → ℝ≥0∞) (g : α → β) (oa : OracleComp TwoHash α) (c : Cache) :
-    potMean z φ (g <$> oa) c = potMean z (fun a ↦ φ (g a)) oa c := by
-  rw [← bind_pure_comp, potMean_bind, potMean]
-  simp only [potMean_pure]
-
 /-- A Keccak-256 call: one step of the lazy random oracle. -/
 theorem roRun_hash (x : HashInput) (c : Cache) :
     roRun (liftM (TwoHash.query (.inl x)) : OracleComp TwoHash (TwoHash.Range (.inl x))) c =

@@ -32,15 +32,13 @@ noncomputable def adaptiveScheme (T : ℕ) :
     withQueryCost searchWeight (Seeded.sign pk.2 m : OracleComp TwoHash (Option Signature))
   win := fun _ _ ↦ true
 
-/-- The bound of one signature whose searches are fresh, a fixed message from a fresh key. -/
+/-- The bound of one signature of a message outside `Members`, from a cache of key-generation entries
+only (`signMean_le_of_not_mem`, `keyMean_le`), divided by `z^(T+1)`. -/
 noncomputable def freshBound (z Mg Mc : ℝ≥0∞) (T : ℕ) : ℝ≥0∞ :=
   (Mg + z ^ (T + 1) * (landFail * z) ^ digestAttemptLimit) * z ^ (digestCalls * digestCallCost) *
     (Mc + z ^ (T + 1) * (encodeFail * z) ^ encodingAttemptLimit) ^ numLayers / z ^ (T + 1)
 
-end leanSphincs.Signing
-
-namespace leanSphincs.Signing
-
+omit [Params] in
 /-- A certificate for `T` search queries over `N + 1` signatures, with room `2^-200` for the transfer. -/
 def CertificateN (ρg ρc : ℝ≥0∞) (T N : ℕ) : Prop :=
   ∃ z Mg Mc : ℝ≥0∞, 1 ≤ z ∧ z ≠ ⊤ ∧

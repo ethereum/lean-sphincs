@@ -185,10 +185,6 @@ theorem rpmScheme_verify (publicKey : PublicKey) (message : Message) (signature 
   (@SchemeHom.map_verify _ _ _ _ _ _ (noShake _) _ (noShake _) keccakPermutationHom
     publicKey message signature).symm
 
-theorem rpmScheme_generateKeys_eq :
-    rpmScheme.generateKeys = schemeOverPermutation.generateKeys :=
-  funext rpmScheme_generateKeys
-
 /-- A message with a signature, as the forgery of `scheme`. -/
 def signedMessage (forgery : Message × Signature) : SignedMessage := ⟨forgery.1, forgery.2⟩
 

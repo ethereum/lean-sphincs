@@ -7,8 +7,8 @@ public import Model.SignatureScheme
 
 The work of the honest parties, in calls of `π`. The worst case of key generation and of one
 verification, with probability one over the random permutation (`CostsAtMost`). A signature within a
-number of calls, against an adversary that chooses the seed and the message, except with a small
-probability (`SignsWithin`).
+number of calls, for a message chosen by an adversary that sees the public key and earlier
+signatures, except with a small probability (`SignsWithin`).
 -/
 
 @[expose] public section
@@ -43,19 +43,43 @@ structure CostsAtMost
         (withQueryCost permutationCallCost (scheme.verify publicKey message signature))}[
       verifyCalls < out.2] = 0
 
-/-- Signing within `calls` calls of `π`, against an adversary that chooses the seed and the message:
-every adversary that makes at most `q` calls of `π` and `π⁻¹`, on every path, and then outputs a seed
-and a message, makes the signer of that message, under the key of that seed, return no signature or
-make more than `calls` calls of `π` with probability at most `failure q`. -/
+/-- The adversary's own calls of `π` and `π⁻¹`, one each; signing requests cost nothing here. -/
+def ownCalls : RandomPermutationOracles.Domain ⊕ Message → ℕ
+  | .inl t => permutationCallCost t
+  | .inr _ => 0
+
+/-- The adversary's signing requests, one each. -/
+def signingRequests : RandomPermutationOracles.Domain ⊕ Message → ℕ
+  | .inl _ => 0
+  | .inr _ => 1
+
+/-- Key generation from a uniform seed; the adversary, on the public key, with `π`, `π⁻¹` and the
+signing oracle, outputs a message; the signer signs it. Returns the answer and the signer's calls of
+`π` for that message. -/
+noncomputable def signingCostGame
+    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
+    (adversary : PublicKey →
+      OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) Message) :
+    OracleComp RandomPermutationOracles (Option Signature × ℕ) := do
+  let seed ← liftM scheme.sampleSeed
+  let (publicKey, secretKey) ← scheme.generateKeys seed
+  let message ← simulateQ
+    (QueryImpl.ofLift RandomPermutationOracles (OracleComp RandomPermutationOracles) +
+      (scheme.sign secretKey : QueryImpl (Message →ₒ Option Signature) _)) (adversary publicKey)
+  withQueryCost permutationCallCost (scheme.sign secretKey message)
+
+/-- Signing within `calls` calls of `π`, for a message an adversary chooses: every adversary that, on
+the public key of a uniform seed, makes at most `q` calls of `π` and `π⁻¹` and at most `maxSignings`
+signing requests, on every path, and then outputs a message, makes the signer of that message return
+no signature or make more than `calls` calls of `π` with probability at most `failure q`. -/
 def SignsWithin
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
-    (calls : ℕ) (failure : ℕ → ℝ≥0∞) : Prop :=
-  ∀ q : ℕ, ∀ adversary : OracleComp RandomPermutationOracles (Seed × Message),
-    QueryCostAtMost adversary permutationCallCost q →
-      Pr{let out ← runWithRandomPermutation (do
-          let (seed, message) ← adversary
-          let (_, secretKey) ← scheme.generateKeys seed
-          withQueryCost permutationCallCost (scheme.sign secretKey message))}[
+    (maxSignings calls : ℕ) (failure : ℕ → ℝ≥0∞) : Prop :=
+  ∀ q : ℕ, ∀ adversary : PublicKey →
+      OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) Message,
+    (∀ publicKey, QueryCostAtMost (adversary publicKey) ownCalls q) →
+    (∀ publicKey, QueryCostAtMost (adversary publicKey) signingRequests maxSignings) →
+      Pr{let out ← runWithRandomPermutation (signingCostGame scheme adversary)}[
         out.1 = none ∨ calls < out.2] ≤ failure q
 
 end leanSphincs.Model

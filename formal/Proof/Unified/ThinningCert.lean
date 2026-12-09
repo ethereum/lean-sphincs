@@ -3319,7 +3319,7 @@ theorem excRat_sound [Params] (hHD : totalHeight ≤ digestBits)
         have : (0 : ℝ) < x := by exact_mod_cast (by omega : 0 < x)
         have : (0 : ℝ) < xLo := by exact_mod_cast (by omega : 0 < xLo)
         positivity
-      nlinarith
+      exact (mul_nonneg_iff_of_pos_left hpos).1 (h1.trans hpow_le)
     have hp_nn : (0 : ℝ) ≤ envE.cellP.getD i 0 := env_cellP_nonneg hpE hi
     have hjen2 : cellExpect (envMu envE) c (excFn x) ≤
         ENNReal.ofReal (bLoUb : ℝ) * ENNReal.ofReal (((x : ℝ) / (xLo : ℝ)) * ((if linQ ≤ expBQ then linQ else expBQ : ℚ) : ℝ)) := by
@@ -3376,7 +3376,7 @@ theorem excRat_sound [Params] (hHD : totalHeight ≤ digestBits)
       have hx1 : (1 : ℝ) ≤ (x : ℝ) / (xLo : ℝ) := (one_le_div (by exact_mod_cast (by omega : 0 < xLo))).2 (by exact_mod_cast hleLo)
       have hnn : (0 : ℝ) ≤ ((bLoUb * envE.restProb : ℚ) : ℝ) := by
         rw [Rat.cast_mul]; exact mul_nonneg hbUb_nn (by exact_mod_cast hpE.hrestProb_nn)
-      nlinarith
+      exact le_mul_of_one_le_left hnn hx1
     · exact h2
   -- Step 5: Combine cells + rest + binTail!
   have hdecomp := poisIID_cell_decomp (envMu envE) (excFn_indexSymm x) envE.cells hpE.hcells_sum
@@ -3433,7 +3433,7 @@ theorem excRat_sound [Params] (hHD : totalHeight ≤ digestBits)
     have h1 : Real.exp ((x : ℝ) * (landing * wbar).toReal) / (2 : ℝ) ^ (envE.kMax + 1) ≤ (binE : ℝ) := by
       simp only [binE, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat]
       exact div_le_div_of_nonneg_right hexp (by positivity)
-    nlinarith
+    exact h1.trans (le_mul_of_one_le_left hbin_nn hx1)
   calc startVal wbar (excFn x) x
       ≤ poisIID (envMu envE) (avgK (excFn x)) 0 / (1 - ENNReal.ofReal (envE.tail : ℝ)) +
           1 * ENNReal.ofReal (Real.exp ((x : ℝ) * (landing * wbar).toReal) / 2 ^ (envE.kMax + 1)) := hpois

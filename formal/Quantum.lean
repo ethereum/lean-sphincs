@@ -64,6 +64,7 @@ public import Quantum.SeedFiberFraction
 public import Quantum.SeedFiberNumbers
 public import Quantum.SignerRounds
 public import Quantum.HonestLazy
+public import Quantum.OneOracle
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -460,6 +461,8 @@ with the deferred read-mass bound of §3.6.
   `2^178 / 2^511`.
 * `Quantum/HonestLazy.lean` (S3): the honest calls as a lazy family; their bad fraction at the
   `SK.prf` stage.
+* `Quantum/OneOracle.lean` (S4): the two-oracle world translated into the classification's
+  one-oracle world.
   Generic counts over products of finite types, stated with one predicate and a pointwise
   description so that their instantiation never unfolds the concrete finite-type instances
   (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);

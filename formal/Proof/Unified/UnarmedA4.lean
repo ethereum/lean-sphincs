@@ -2148,7 +2148,7 @@ theorem sign_contactU (K : Ctx) (data : PublicData) (Fail : Finset (Fin (2 ^ sub
   have hsum1 : PO + PN = 1 := by
     rw [hPOdef, hPNdef, ← tsum_add, ← hmass]
     refine tsum_congr fun o1 => ?_
-    split_ifs <;> simp
+    split_ifs <;> simp only [OracleComp.tsum_prEvent_eq_one, mul_one, mul_zero, add_zero, zero_add]
   -- Pointwise bound on each o1 ∈ support run:
   have hpt : ∀ o1 ∈ support run,
       (match o1.1.1 with
@@ -2369,7 +2369,7 @@ theorem psiU_sign (K : Ctx) (data : PublicData) (wbar : ℝ≥0∞)
           refine Finset.sum_congr rfl fun g _ => ?_
           split_ifs
           · rfl
-          · simp
+          · simp only [mul_zero, tsum_zero]
       _ ≤ plwU K F_arm s f := by
           unfold plwU
           refine Finset.sum_le_sum fun g _ => ?_

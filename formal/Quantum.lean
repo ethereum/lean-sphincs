@@ -66,6 +66,7 @@ public import Quantum.SignerRounds
 public import Quantum.HonestLazy
 public import Quantum.OneOracle
 public import Quantum.UnionView
+public import Quantum.TraceEvents
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -479,4 +480,6 @@ with the deferred read-mass bound of §3.6.
   one-oracle world.
 * `Quantum/UnionView.lean` (S4): the union view of the databases as a total Keccak-256 answer
   function; its agreement with the honest table; its determined values are reached by tails.
+* `Quantum/TraceEvents.lean` (S4): the trace conditions of the classification read as the T3
+  capacity events at the union view.
 -/

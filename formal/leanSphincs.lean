@@ -402,6 +402,7 @@ public import Quantum.SignerRounds
 public import Quantum.HonestLazy
 public import Quantum.OneOracle
 public import Quantum.UnionView
+public import Quantum.TraceEvents
 
 /-!
 # leanSphincs

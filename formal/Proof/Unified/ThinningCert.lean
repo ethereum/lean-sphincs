@@ -5508,7 +5508,11 @@ theorem det_small_caseUnified [Params] (hb0 : 0 < keptHeight topLayer) (D v H b 
     have h1 : ((signatureLimit + cert.envExc.kMax - 1 : ℕ) : ℚ) < (2 ^ 32 : ℚ) * 45 := by
       have h2b : (2 ^ subtreeHeight : ℚ) < (2 ^ 32 : ℚ) := by exact_mod_cast hb32
       have hμ0 : (0 : ℚ) < cert.envExc.mu := hpE.hμ_pos
-      nlinarith
+      have h3 : (2 ^ subtreeHeight : ℚ) * cert.envExc.mu < (2 ^ 32 : ℚ) * 45 :=
+        calc (2 ^ subtreeHeight : ℚ) * cert.envExc.mu < (2 ^ 32 : ℚ) * cert.envExc.mu :=
+              mul_lt_mul_of_pos_right h2b hμ0
+          _ < (2 ^ 32 : ℚ) * 45 := mul_lt_mul_of_pos_left hμ45 (by norm_num)
+      linarith only [hdel, h3]
     have h2 : signatureLimit + cert.envExc.kMax - 1 < 2 ^ 32 * 45 := by exact_mod_cast h1
     have hS2 : 2 ≤ signatureLimit + cert.envExc.kMax :=
       hEnvE.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2

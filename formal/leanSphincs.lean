@@ -3,6 +3,7 @@ module
 public import Model.Correctness
 public import Model.Costs
 public import Model.RandomPermutationModel
+public import Model.SeedRecovery
 public import Model.SignatureScheme
 public import Model.SigningCost
 public import Model.SufCma
@@ -195,6 +196,7 @@ public import Proof.Rpm.Cost
 public import Proof.Rpm.Headline
 public import Proof.Rpm.Keys
 public import Proof.Rpm.Security
+public import Proof.Rpm.SeedRecovery
 public import Proof.Rpm.TwoHashes
 public import Proof.ScanSigner.AfterSigning
 public import Proof.ScanSigner.FairShare
@@ -297,6 +299,7 @@ public import Proof.Spec.LiftCount
 public import Proof.Spec.LiftRpm
 public import Proof.Spec.LiftSpec
 public import Proof.Spec.Main
+public import Proof.Spec.SeedRecovery
 public import Proof.Spec.SigningCost
 public import Proof.Spec.Transport
 public import Proof.Spec.Tries
@@ -323,6 +326,7 @@ public import Proof.Transfer.Prob
 public import Proof.Transfer.QueryCost
 public import Proof.Transfer.Rerun
 public import Proof.Transfer.RomComm
+public import Proof.Transfer.SeedRecovery
 public import Proof.Transfer.Signature
 public import Proof.Transfer.Sponge
 public import Proof.Transfer.StatementGame
@@ -337,6 +341,7 @@ public import Scheme.Spec
 public import Statements.Correctness
 public import Statements.Costs
 public import Statements.Security
+public import Statements.SeedRecovery
 public import Statements.SigningCost
 
 /-!

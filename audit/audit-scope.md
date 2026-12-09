@@ -28,24 +28,24 @@ The audit aims to answer, with evidence, the following questions.
    application must enforce.
 2. Is the security game in Lean a correct instantiation of strong unforgeability under chosen-message
    attacks (SUF-CMA)?
-3. Is SUF-CMA, with a single key and a classical adversary, an adequate notion for the Ethereum L1
-   (quantum) threat model? In particular, what do multi-key (multi-user) and quantum adversaries change?
-4. Is the random permutation model (RPM) used in the Lean proofs sound, and is it a standard model
-   for sponge-based hash functions?
-5. What evidence justifies instantiating the random permutation with Keccak-f[1600], so that SUF-CMA
+3.  Is the random permutation model (RPM) used in the Lean proofs sound, and is it a common model for the protocols employing sponge-based hash functions?
+4. What evidence justifies instantiating the random permutation with Keccak-f[1600], so that SUF-CMA
    carries over to the scheme over the real permutation?
-6. Does the proven security level provide an adequate security margin if the security properties of
-   Keccak-f[1600] degrade because of improved attacks? In particular, which properties of Keccak-256
-   and SHAKE256 does the scheme actually rely on, and how much of the 143-bit level would remain if
-   attacks on them, or on their truncation to 18 bytes, became faster than generic ones?
-7. Do the Lean statements prove the claim: SUF-CMA with forgery probability at most q / 2^143 for
+5. Does the proven security level provide an adequate security margin if the security properties of
+   Keccak-f[1600] degrade because of improved attacks?
+6. Do the Lean statements prove the claim: SUF-CMA with forgery probability at most q / 2^143 for
    the stated signature limits? Is the counting mode `{direct, verifier}` (q counts the adversary's
    calls of the permutation and its inverse, and the calls of the final verification; key
    generation and the signer are not charged) an appropriate measure of the adversary's work?
-8. Does the Lean proof assume anything about the security of the underlying components beyond the
+7. Does the Lean proof assume anything about the security of the underlying components beyond the
    random permutation model?
-9. Does the Lean proof rely on any unproved hypothesis, axiom or opaque definition, or on any
+8. Does the Lean proof rely on any unproven hypothesis or non-standard axioms, or on any
    certificate or computation outside the Lean kernel?
-10. Is the EVM verifier a faithful implementation of the verifier of `formal/Scheme/Spec.lean`, with
+9. Is the EVM verifier a faithful implementation of the verifier of `formal/Scheme/Spec.lean`, with
     Keccak-f[1600] as the permutation? This includes the generator `evm/gen.py`, the reference
     `evm/sphincs.py` from which it is generated, and the test vectors shared with `formal/Tests/`.
+
+
+The audit does not answer the following questions, as these issues will be covered in separate modules:
+1. How do multi-key (multi-user) and quantum adversaries affect the security of the scheme?
+

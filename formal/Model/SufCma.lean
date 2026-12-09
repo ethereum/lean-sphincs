@@ -1,14 +1,15 @@
 module
 
-public import Model.Costs
+public import Model.Counting
 
 /-!
 # Strong unforgeability (SUF-CMA)
 
 The SUF-CMA game of a signature scheme in the random permutation model, with one key. The game
-returns whether the adversary wins and a count for each kind of work of the run (`QueryKind`). A
-counting mode is a set of kinds: the work of a run in that mode is the sum of its counts of these
-kinds. Security in a mode bounds the probability that an adversary wins by its work in that mode.
+returns whether the adversary wins and a count for each kind of work of the run (`QueryKind`, in
+`Model/Counting.lean`). A counting mode is a set of kinds: the work of a run in that mode is the sum
+of its counts of these kinds. Security in a mode bounds the probability that an adversary wins by its
+work in that mode.
 -/
 
 @[expose] public section
@@ -18,53 +19,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Model
 
-/-- The kinds of work that the game counts. -/
-inductive QueryKind where
-  /-- `q_S`: the adversary's signing requests. -/
-  | sign
-  /-- `q_H`: the adversary's own calls of `π` and `π⁻¹`. -/
-  | direct
-  /-- `q_Gen`: the calls of `π` of key generation. -/
-  | keygen
-  /-- `q_Sign`: the calls of `π` of the signer, over all signing requests. -/
-  | signer
-  /-- `q_Verify`: the calls of `π` of the verification of the adversary's output. -/
-  | verifier
-deriving DecidableEq
-
-/-- A count for each kind of work. -/
-abbrev QueryCounts := QueryKind → ℕ
-
-/-- The count `n` for `kind`, and zero for the other kinds. -/
-def QueryCounts.single (kind : QueryKind) (n : ℕ) : QueryCounts := Pi.single kind n
-
 variable {Seed PublicKey SecretKey Message Signature : Type}
-
-/-- The adversary's oracles in the game, with the transcript of the signing oracle and the counts as
-state. A coin or a call of `π` or `π⁻¹` is passed on, a call counted as `direct`. A signing request
-is counted as `sign` and answered by the signer, whose calls of `π` are counted as `signer`; the
-message and the answer are added to the transcript. -/
-noncomputable def countedOracles
-    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature) (secretKey : SecretKey) :
-    QueryImpl (RandomPermutationOracles + (Message →ₒ Option Signature))
-      (StateT (QueryLog (Message →ₒ Option Signature) × QueryCounts)
-        (OracleComp RandomPermutationOracles))
-  -- a coin, or a call of `π` or `π⁻¹`
-  | .inl t => do
-      -- count the call as `direct` (a coin costs nothing)
-      modify fun state ↦ (state.1, state.2 + QueryCounts.single .direct (permutationCallCost t))
-      -- pass the query on
-      liftM (RandomPermutationOracles.query t)
-  -- a signing request
-  | .inr message => do
-      -- sign the message, counting the signer's calls of `π`
-      let (answer, calls) ←
-        liftM (withQueryCost permutationCallCost (scheme.sign secretKey message))
-      -- add the message and the answer to the transcript; count one `sign` and the signer's calls
-      modify fun state ↦ (state.1 ++ [⟨message, answer⟩],
-        state.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer calls)
-      -- answer the adversary
-      return answer
 
 /-- The game: key generation, then the adversary with `countedOracles`, which returns a message and
 a signature, then their verification. It returns whether the adversary wins (the verifier accepts

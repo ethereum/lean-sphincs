@@ -89,6 +89,23 @@ theorem phase_bind_congr {α β : Type} (sign : Req → OracleComp RandomPermuta
       exact ih u (n - 1) (hn.2 u) _ _ fun a L hL ↦
         h a ((⟨r, u⟩ : (_ : Req) × Resp) :: L) (by rw [List.length_cons]; omega)
 
+/-- The signing oracle without a log is the signing phase without its log. -/
+theorem simulateQ_eq_fst_phase {α : Type} (sign : Req → OracleComp RandomPermutationOracles Resp)
+    (oa : OracleComp (RandomPermutationOracles + (Req →ₒ Resp)) α) :
+    simulateQ (QueryImpl.ofLift RandomPermutationOracles (OracleComp RandomPermutationOracles) +
+      (sign : QueryImpl (Req →ₒ Resp) (OracleComp RandomPermutationOracles))) oa =
+      Prod.fst <$> phase sign oa := by
+  induction oa using OracleComp.inductionOn with
+  | pure a => simp [phase_pure]
+  | query_bind t k ih =>
+    rcases t with t | r
+    · rw [phase_query_bind_inl, map_bind, simulateQ_bind, simulateQ_spec_query]
+      simp only [ih]
+      rfl
+    · rw [phase_query_bind_inr, map_bind, simulateQ_bind, simulateQ_spec_query]
+      simp only [ih, Functor.map_map]
+      rfl
+
 end leanSphincs.Model
 
 namespace leanSphincs.Transfer

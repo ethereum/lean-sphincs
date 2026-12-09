@@ -20,7 +20,8 @@ The adversary is cut to the bounds: a query beyond a bound is not asked (`trunca
 adversary is within the bounds on every path. Under every fixed permutation, a run of the counted
 game that the adversary wins with counts within the bounds is a run of the game without counts that
 the cut adversary wins (`prEvent_countedGame_le_truncate`), and the runs with counts beyond the bounds
-have probability zero by the hypothesis.
+have probability zero by the hypothesis. The signing bound of `Model/Costs.lean` is derived the same
+way (`signsWithin_of_onPaths`).
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -264,6 +265,82 @@ theorem prEvent_countedRun_le_truncate {α γ β : Type} (B₁ B₂ : ℕ)
           (prEvent_countedRun_eq_zero scheme sk σ B₁ B₂ F P hF _ _ _ ?_).le) bot_le
         rw [counts_sign_direct, counts_sign_sign]
         exact fun h ↦ hs (by omega)
+
+/-! ## The signing game -/
+
+/-- The signing game after the adversary's phase: the signature of its message, and the counts. -/
+noncomputable def countedSignTail (sk : SK) (z : M × (QueryLog (M →ₒ Option Sig) × QueryCounts)) :
+    OracleComp RandomPermutationOracles ((Option Sig × ℕ) × QueryCounts) :=
+  withQueryCost permutationCallCost (scheme.sign sk z.1) >>= fun r ↦ pure (r, z.2.2)
+
+theorem signingCostGame_eq (adversary : PK → OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) M) :
+    signingCostGame scheme adversary =
+      liftM scheme.sampleSeed >>= fun seed ↦
+        scheme.generateKeys seed >>= fun keys ↦
+          (simulateQ (countedOracles scheme keys.2) (adversary keys.1)).run ([], 0) >>=
+            countedSignTail scheme keys.2 := rfl
+
+theorem plainSigningCostGame_eq
+    (adversary : PK → OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) M) :
+    plainSigningCostGame scheme adversary =
+      liftM scheme.sampleSeed >>= fun seed ↦
+        scheme.generateKeys seed >>= fun keys ↦
+          phase (scheme.sign keys.2) (adversary keys.1) >>= fun z ↦
+            withQueryCost permutationCallCost (scheme.sign keys.2 z.1) := by
+  unfold plainSigningCostGame
+  refine bind_congr fun seed ↦ bind_congr fun keys ↦ ?_
+  obtain ⟨pk, sk⟩ := keys
+  dsimp only
+  rw [simulateQ_eq_fst_phase, bind_map_left]
+
+/-- Under a fixed permutation: a slow or failed signature in the counted signing game, after at most
+`q` calls and `N` signing requests of the adversary, against the same in the game without counts of
+the adversary cut to `q` and `N`. -/
+theorem prEvent_countedSigning_le_truncate
+    (adversary : PK → OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) M) (calls q N : ℕ) :
+    Pr{let r ← simulateQ (permutationImpl σ) (signingCostGame scheme adversary)}[
+        (r.1.1 = none ∨ calls < r.1.2) ∧ r.2 .direct ≤ q ∧ r.2 .sign ≤ N] ≤
+      Pr{let out ← simulateQ (permutationImpl σ)
+          (plainSigningCostGame scheme fun pk ↦ truncate (adversary pk) q N)}[
+        out.1 = none ∨ calls < out.2] := by
+  rw [signingCostGame_eq, plainSigningCostGame_eq, simulateQ_bind, simulateQ_bind]
+  refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun seed ↦ ?_
+  rw [simulateQ_bind, simulateQ_bind]
+  refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun keys ↦ ?_
+  have key := prEvent_countedRun_le_truncate scheme keys.2 σ q N
+    (countedSignTail scheme keys.2)
+    (fun z ↦ withQueryCost permutationCallCost (scheme.sign keys.2 z.1))
+    (fun r ↦ (r.1.1 = none ∨ calls < r.1.2) ∧ r.2 .direct ≤ q ∧ r.2 .sign ≤ N)
+    (fun out ↦ out.1 = none ∨ calls < out.2) ?_ ?_ (adversary keys.1) [] 0
+  · simpa using key
+  · intro x L C hC
+    refine prEvent_eq_zero_of_forall_mem_support _ _ fun r hr ↦ ?_
+    simp only [countedSignTail, simulateQ_bind, simulateQ_pure, support_bind, support_pure,
+      Set.mem_iUnion, Set.mem_singleton_iff] at hr
+    obtain ⟨v, -, rfl⟩ := hr
+    exact fun h ↦ hC h.2
+  · intro x L C _ _
+    rw [countedSignTail, simulateQ_bind]
+    simp only [simulateQ_pure, bind_pure_comp, prEvent_map]
+    exact prEvent_mono _ _ _ fun r h ↦ h.1
+
+/-- The signing bound with bounds on every path gives the signing bound with probability one: the
+runs with counts within the bounds are runs of the adversary cut to them. -/
+theorem signsWithin_of_onPaths {maxSignings calls : ℕ} {failure : ℕ → ℝ≥0∞}
+    (h : SignsWithinOnPaths scheme maxSignings calls failure) :
+    SignsWithin scheme maxSignings calls failure := by
+  intro q adversary hq hN
+  have hq' := (OracleComp.prEvent_eq_one_iff _ _).mp hq
+  have hN' := (OracleComp.prEvent_eq_one_iff _ _).mp hN
+  calc _ = Pr{let out ← runWithRandomPermutation (signingCostGame scheme adversary)}[
+          (out.1.1 = none ∨ calls < out.1.2) ∧ out.2 .direct ≤ q ∧ out.2 .sign ≤ maxSignings] :=
+        prEvent_congr_of_support _ _ _ fun r hr ↦ ⟨fun hw ↦ ⟨hw, hq' r hr, hN' r hr⟩, And.left⟩
+    _ ≤ Pr{let out ← runWithRandomPermutation (plainSigningCostGame scheme fun pk ↦
+          truncate (adversary pk) q maxSignings)}[out.1 = none ∨ calls < out.2] :=
+        prEvent_runWithRandomPermutation_le _ _ _ _ fun σ ↦
+          prEvent_countedSigning_le_truncate scheme σ adversary calls q maxSignings
+    _ ≤ failure q :=
+        h q _ (fun _ ↦ truncate_permutationCost _ _ _) (fun _ ↦ truncate_signingCost _ _ _)
 
 /-! ## The two games -/
 

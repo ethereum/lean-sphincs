@@ -386,7 +386,21 @@ fun {Seed PublicKey SecretKey Message Signature} scheme failure =>
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Correct
 
-/-! Strong unforgeability (`Model/SufCma.lean`). -/
+/-! Counting the work of a run (`Model/Counting.lean`). -/
+
+/--
+info: def leanSphincs.Model.withQueryCost : {ι : Type} →
+  {spec : OracleSpec ι} → {α : Type} → (ι → ℕ) → OracleComp spec α → OracleComp spec (α × ℕ) :=
+fun {ι} {spec} {α} cost oa =>
+  OracleComp.construct (fun a => pure (a, 0))
+    (fun t x next => do
+      let u ← liftM (OracleSpec.query t)
+      let r ← next u
+      pure (r.1, cost t + r.2))
+    oa
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.withQueryCost
 
 /--
 info: inductive leanSphincs.Model.QueryKind : Type
@@ -444,6 +458,8 @@ fun {Seed PublicKey SecretKey Message Signature} scheme secretKey x =>
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.countedOracles
+
+/-! Strong unforgeability (`Model/SufCma.lean`). -/
 
 /--
 info: def leanSphincs.Model.forgeryGame : {Seed PublicKey SecretKey Message Signature : Type} →
@@ -557,58 +573,23 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
 /-! The costs of the honest parties (`Model/Costs.lean`). -/
 
 /--
-info: def leanSphincs.Model.withQueryCost : {ι : Type} →
-  {spec : OracleSpec ι} → {α : Type} → (ι → ℕ) → OracleComp spec α → OracleComp spec (α × ℕ) :=
-fun {ι} {spec} {α} cost oa =>
-  OracleComp.construct (fun a => pure (a, 0))
-    (fun t x next => do
-      let u ← liftM (OracleSpec.query t)
-      let r ← next u
-      pure (r.1, cost t + r.2))
-    oa
--/
-#guard_msgs (whitespace := lax) in
-#print leanSphincs.Model.withQueryCost
-
-/--
-info: def leanSphincs.Model.ownCalls : {Message : Type} → leanSphincs.Model.RandomPermutationOracles.Domain ⊕ Message → ℕ :=
-fun {Message} x =>
-  match x with
-  | Sum.inl t => leanSphincs.Model.permutationCallCost t
-  | Sum.inr val => 0
--/
-#guard_msgs (whitespace := lax) in
-#print leanSphincs.Model.ownCalls
-
-/--
-info: def leanSphincs.Model.signingRequests : {Message : Type} →
-  leanSphincs.Model.RandomPermutationOracles.Domain ⊕ Message → ℕ :=
-fun {Message} x =>
-  match x with
-  | Sum.inl val => 0
-  | Sum.inr val => 1
--/
-#guard_msgs (whitespace := lax) in
-#print leanSphincs.Model.signingRequests
-
-/--
 info: def leanSphincs.Model.signingCostGame : {Seed PublicKey SecretKey Message Signature : Type} →
   leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
     (PublicKey →
         OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature) Message) →
-      OracleComp leanSphincs.Model.RandomPermutationOracles (Option Signature × ℕ) :=
+      OracleComp leanSphincs.Model.RandomPermutationOracles ((Option Signature × ℕ) × leanSphincs.Model.QueryCounts) :=
 fun {Seed PublicKey SecretKey Message Signature} scheme adversary => do
   let seed ← liftM scheme.sampleSeed
   let __x ← scheme.generateKeys seed
   match __x with
     | (publicKey, secretKey) => do
-      let message ←
-        simulateQ
-            (QueryImpl.ofLift leanSphincs.Model.RandomPermutationOracles
-                (OracleComp leanSphincs.Model.RandomPermutationOracles) +
-              scheme.sign secretKey)
-            (adversary publicKey)
-      leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost (scheme.sign secretKey message)
+      let __x ← (simulateQ (leanSphincs.Model.countedOracles scheme secretKey) (adversary publicKey)).run ([], 0)
+      match __x with
+        | (message, state) => do
+          let __x ←
+            leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost (scheme.sign secretKey message)
+          match __x with
+            | (answer, calls) => pure ((answer, calls), state.2)
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.signingCostGame
@@ -621,12 +602,18 @@ fun {Seed PublicKey SecretKey Message Signature} scheme maxSignings calls failur
     (adversary :
       PublicKey →
         OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature) Message),
-    (∀ (publicKey : PublicKey), leanSphincs.Model.QueryCostAtMost (adversary publicKey) leanSphincs.Model.ownCalls q) →
-      (∀ (publicKey : PublicKey),
-          leanSphincs.Model.QueryCostAtMost (adversary publicKey) leanSphincs.Model.signingRequests maxSignings) →
+    Pr{let out ←
+              leanSphincs.Model.runWithRandomPermutation
+                  (leanSphincs.Model.signingCostGame scheme adversary)}[out.2 leanSphincs.Model.QueryKind.direct ≤ q] =
+        1 →
+      Pr{let out ←
+                leanSphincs.Model.runWithRandomPermutation
+                    (leanSphincs.Model.signingCostGame scheme
+                      adversary)}[out.2 leanSphincs.Model.QueryKind.sign ≤ maxSignings] =
+          1 →
         Pr{let out ←
                 leanSphincs.Model.runWithRandomPermutation
-                    (leanSphincs.Model.signingCostGame scheme adversary)}[out.1 = none ∨ calls < out.2] ≤
+                    (leanSphincs.Model.signingCostGame scheme adversary)}[out.1.1 = none ∨ calls < out.1.2] ≤
           failure q
 -/
 #guard_msgs (whitespace := lax) in

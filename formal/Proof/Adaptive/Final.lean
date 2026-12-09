@@ -3,12 +3,14 @@ module
 public import Proof.Adaptive.Numbers
 public import Proof.Adaptive.Rom
 public import Proof.Adaptive.Transfer
+public import Proof.Transfer.CountingModes
 
 @[expose] public section
 
 /-! The assembly of the adaptive signing bound: the random-oracle bound `rom_adaptive_le` carried to the
 spec (`Spec.signsWithin_of_rom`), with a certificate over `limit + 1` signatures, gives the failure
-`(q + 1) · 2^-144`. -/
+`(q + 1) · 2^-144` with bounds on every path, and so with probability one
+(`Transfer.signsWithin_of_onPaths`). -/
 
 open OracleComp OracleSpec ENNReal
 
@@ -17,9 +19,10 @@ namespace leanSphincs.Model
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
 /-- A probability is at most one, so a bound `f` gives every bound `g` above `min 1 f`. -/
-theorem SignsWithin.of_min_le {scheme : SignatureScheme Seed PublicKey SecretKey Message Signature}
-    {maxSignings calls : ℕ} {f g : ℕ → ℝ≥0∞} (h : SignsWithin scheme maxSignings calls f)
-    (hfg : ∀ q, min 1 (f q) ≤ g q) : SignsWithin scheme maxSignings calls g :=
+theorem SignsWithinOnPaths.of_min_le
+    {scheme : SignatureScheme Seed PublicKey SecretKey Message Signature}
+    {maxSignings calls : ℕ} {f g : ℕ → ℝ≥0∞} (h : SignsWithinOnPaths scheme maxSignings calls f)
+    (hfg : ∀ q, min 1 (f q) ≤ g q) : SignsWithinOnPaths scheme maxSignings calls g :=
   fun q adversary hq hN ↦ (le_min (prEvent_le_one _) (h q adversary hq hN)).trans (hfg q)
 
 end leanSphincs.Model
@@ -75,7 +78,7 @@ theorem signsWithin_of_certificateN (p : Profile) (T : ℕ) {z Mg Mc : ℝ≥0�
     (hH : honestCalls p < 2 ^ 144) :
     SignsWithin (scheme p) p.limit (signFixed + T) fun q ↦ ((q : ℝ≥0∞) + 1) * 2⁻¹ ^ 144 := by
   let := p.params
-  refine (signsWithin_of_rom p T
+  refine Transfer.signsWithin_of_onPaths _ <| (signsWithin_of_rom p T
     (fun q ↦ ((q + p.limit + 1 : ℕ) : ℝ≥0∞) * freshBound z Mg Mc T)
     fun q main hq hN ↦ rom_adaptive_le T hz hzt hg hg1 hc hc1 q p.limit main hq hN).of_min_le
     fun q ↦ min_failure_le hH hmain q

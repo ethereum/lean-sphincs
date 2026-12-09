@@ -7,35 +7,12 @@ public import Proof.Rpm.Keys
 
 @[expose] public section
 
-/-! From the random-oracle bound of the game of `adaptiveScheme` to `SignsWithin` for the scheme of
-`Scheme/Spec.lean`: under every fixed permutation the game of the spec's signer is that of the proofs'
+/-! From the random-oracle bound of the game of `adaptiveScheme` to `SignsWithinOnPaths` for the scheme
+of `Scheme/Spec.lean`: under every fixed permutation the game of the spec's signer is that of the proofs'
 signer, a slow signature of the spec being a slow or failed one of the proofs (`slow_of_counted`); then
 the transfer to the two random oracles at the adversary's own count, with `Q² / 2^509`. -/
 
 open OracleComp OracleSpec ENNReal
-
-namespace leanSphincs.Model
-
-variable {Req Resp : Type}
-
-/-- The signing oracle without a log is the signing phase without its log. -/
-theorem simulateQ_eq_fst_phase {α : Type} (sign : Req → OracleComp RandomPermutationOracles Resp)
-    (oa : OracleComp (RandomPermutationOracles + (Req →ₒ Resp)) α) :
-    simulateQ (QueryImpl.ofLift RandomPermutationOracles (OracleComp RandomPermutationOracles) +
-      (sign : QueryImpl (Req →ₒ Resp) (OracleComp RandomPermutationOracles))) oa =
-      Prod.fst <$> phase sign oa := by
-  induction oa using OracleComp.inductionOn with
-  | pure a => simp [phase_pure]
-  | query_bind t k ih =>
-    rcases t with t | r
-    · rw [phase_query_bind_inl, map_bind, simulateQ_bind, simulateQ_spec_query]
-      simp only [ih]
-      rfl
-    · rw [phase_query_bind_inr, map_bind, simulateQ_bind, simulateQ_spec_query]
-      simp only [ih, Functor.map_map]
-      rfl
-
-end leanSphincs.Model
 
 namespace leanSphincs.Spec
 
@@ -59,12 +36,12 @@ noncomputable def costAdversary (p : Profile)
 
 /-- Under a fixed permutation, a slow or failed signature in the spec's game is a won game of
 `adaptiveScheme T` against `costAdversary`. -/
-theorem signingCostGame_le (p : Profile) (T : ℕ)
+theorem plainSigningCostGame_le (p : Profile) (T : ℕ)
     (adversary : Bytes →
       OracleComp (RandomPermutationOracles + (Vector UInt8 MSG_LEN →ₒ Option Bytes))
         (Vector UInt8 MSG_LEN)) (σ : Equiv.Perm KeccakState) :
     letI := p.params
-    Pr{let out ← simulateQ (permutationImpl σ) (signingCostGame (scheme p) adversary)}[
+    Pr{let out ← simulateQ (permutationImpl σ) (plainSigningCostGame (scheme p) adversary)}[
         out.1 = none ∨ signFixed + T < out.2] ≤
       Pr{let b ← simulateQ (permutationImpl σ) (forgeryGameWithWin
         ((Signing.adaptiveScheme T).overPermutation keccakReading ShakeRead.bytes
@@ -80,13 +57,13 @@ theorem signingCostGame_le (p : Profile) (T : ℕ)
       simulateQ (permutationImpl σ) (phase (fun r ↦ simulateQ Signing.overPi
         (Seeded.sign (e.keysOld σ s).2 r : OracleComp TwoHash (Option Signature)))
         (costAdversary p adversary (e.keysOld σ s)))
-  have hN : simulateQ (permutationImpl σ) (signingCostGame (scheme p) adversary) =
+  have hN : simulateQ (permutationImpl σ) (plainSigningCostGame (scheme p) adversary) =
       (scheme p).sampleSeed >>= A := by
     have hsc : ∀ sk (m : Vector UInt8 MSG_LEN), simulateQ (permutationImpl σ)
         (withQueryCost permutationCallCost ((scheme p).sign sk m)) =
         pure (Gen.sign (counted (hashesOf σ)) sk m.toList).run :=
       fun sk m ↦ simulateQ_sign_cost σ sk m.toList
-    simp only [signingCostGame, simulateQ_bind, simulateQ_permutationImpl_liftM, e.keysNew_eq,
+    simp only [plainSigningCostGame, simulateQ_bind, simulateQ_permutationImpl_liftM, e.keysNew_eq,
       pure_bind, simulateQ_eq_fst_phase, bind_map_left, hsc, bind_pure_comp]
     rfl
   have hk : ∀ seed, simulateQ (permutationImpl σ) (simulateQ Signing.overPi
@@ -136,8 +113,8 @@ theorem signingCostGame_le (p : Profile) (T : ℕ)
         rw [← (e.seed_uniform.bind_left _).prEvent_eq, bind_map_left]
 
 /-- A random-oracle bound `f q` of the game of `adaptiveScheme T` at the adversary's own count `q` is
-`SignsWithin` for the scheme of a profile, with `T` search queries over the fixed part of a signature
-and `(q + honestCalls p)² / 2^509` more. -/
+`SignsWithinOnPaths` for the scheme of a profile, with `T` search queries over the fixed part of a
+signature and `(q + honestCalls p)² / 2^509` more. -/
 theorem signsWithin_of_rom (p : Profile) (T : ℕ) (f : ℕ → ℝ≥0∞) :
     letI := p.params
     (∀ (q : ℕ) (main : PublicKey × Seeded.SecretKey →
@@ -146,7 +123,7 @@ theorem signsWithin_of_rom (p : Profile) (T : ℕ) (f : ℕ → ℝ≥0∞) :
       (∀ pk, QueryCostAtMost (main pk) requestCalls p.limit) →
         Pr{let r ← romExperiment shakeXofReading.cut (Signing.adaptiveScheme T) main}[
           r.1 = true] ≤ f q) →
-    SignsWithin (scheme p) p.limit (signFixed + T)
+    SignsWithinOnPaths (scheme p) p.limit (signFixed + T)
       fun q ↦ f q + ((q + honestCalls p : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509 := by
   let _ : Params := p.params
   intro hrom q adversary hq hn
@@ -175,7 +152,8 @@ theorem signsWithin_of_rom (p : Profile) (T : ℕ) (f : ℕ → ℝ≥0∞) :
     have : (p.limit + 1) * signCost = signCost * p.limit + signCost := by ring
     unfold honestCalls
     omega
-  refine (prEvent_runWithRandomPermutation_le _ _ _ _ (signingCostGame_le p T adversary)).trans ?_
+  refine (prEvent_runWithRandomPermutation_le _ _ _ _
+    (plainSigningCostGame_le p T adversary)).trans ?_
   refine h1.trans (add_le_add hrom' ?_)
   gcongr
 

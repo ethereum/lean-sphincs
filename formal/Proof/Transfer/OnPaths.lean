@@ -9,7 +9,8 @@ The statement (`Model/SufCma.lean`) counts the work of a run inside its game and
 with probability one. The proofs bound the adversary's queries on every path of its computation
 instead, and their game returns the winning bit alone (`plainForgeryGame`,
 `StronglyUnforgeableOnPaths`). `Proof/Transfer/CountingModes.lean` derives the statement's notion from
-this one.
+this one. The same holds for the signing bound of `Model/Costs.lean` (`plainSigningCostGame`,
+`SignsWithinOnPaths`).
 -/
 
 @[expose] public section
@@ -18,6 +19,16 @@ open OracleComp OracleSpec MeasureTheory
 open scoped ENNReal
 
 namespace leanSphincs.Model
+
+/-- The adversary's own calls of `π` and `π⁻¹`, one each; coins and signing requests cost nothing here. -/
+def ownCalls {Message : Type} : RandomPermutationOracles.Domain ⊕ Message → ℕ
+  | .inl t => permutationCallCost t
+  | .inr _ => 0
+
+/-- The adversary's signing requests, one each. -/
+def signingRequests {Message : Type} : RandomPermutationOracles.Domain ⊕ Message → ℕ
+  | .inl _ => 0
+  | .inr _ => 1
 
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
@@ -55,6 +66,35 @@ def StronglyUnforgeableOnPaths [DecidableEq Message] [DecidableEq Signature]
     (∀ pk : PublicKey, QueryCostAtMost (adversary pk) signingRequests maxSignings) →
       Pr{let b ← runWithRandomPermutation (plainForgeryGame scheme adversary)}[b = true] ≤
         ((q : ℝ≥0∞) + slack) * (2 : ℝ≥0∞)⁻¹ ^ securityBits
+
+/-- The signing game without counts: key generation from a uniform seed; the adversary, on the public
+key, with `π`, `π⁻¹` and the signing oracle, outputs a message; the signer signs it. Returns the
+answer and the signer's calls of `π` for that message. -/
+noncomputable def plainSigningCostGame
+    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
+    (adversary : PublicKey →
+      OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) Message) :
+    OracleComp RandomPermutationOracles (Option Signature × ℕ) := do
+  let seed ← liftM scheme.sampleSeed
+  let (publicKey, secretKey) ← scheme.generateKeys seed
+  let message ← simulateQ
+    (QueryImpl.ofLift RandomPermutationOracles (OracleComp RandomPermutationOracles) +
+      (scheme.sign secretKey : QueryImpl (Message →ₒ Option Signature) _)) (adversary publicKey)
+  withQueryCost permutationCallCost (scheme.sign secretKey message)
+
+/-- `SignsWithin` with bounds on every path: every adversary that, on any public key, makes at most
+`q` calls of `π` and `π⁻¹` and at most `maxSignings` signing requests on every path makes the signer
+of its message return no signature or make more than `calls` calls of `π` with probability at most
+`failure q`. -/
+def SignsWithinOnPaths
+    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
+    (maxSignings calls : ℕ) (failure : ℕ → ℝ≥0∞) : Prop :=
+  ∀ q : ℕ, ∀ adversary : PublicKey →
+      OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) Message,
+    (∀ publicKey, QueryCostAtMost (adversary publicKey) ownCalls q) →
+    (∀ publicKey, QueryCostAtMost (adversary publicKey) signingRequests maxSignings) →
+      Pr{let out ← runWithRandomPermutation (plainSigningCostGame scheme adversary)}[
+        out.1 = none ∨ calls < out.2] ≤ failure q
 
 end leanSphincs.Model
 

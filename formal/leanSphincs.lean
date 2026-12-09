@@ -2,6 +2,7 @@ module
 
 public import Model.Correctness
 public import Model.Costs
+public import Model.Counting
 public import Model.RandomPermutationModel
 public import Model.SignatureScheme
 public import Model.SufCma

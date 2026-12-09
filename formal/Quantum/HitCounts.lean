@@ -65,14 +65,15 @@ theorem hitsAt_iff_of_explore_eq (next : List (Point × Point) → Point)
 
 open scoped Classical in
 /-- **The swap argument on an event closed under the history**: for a set of permutations
-determined by their exploration up to step `t`, the ones hitting at step `t` are at most a
-`bound / (N - t)` fraction of the set. -/
+determined by their exploration up to step `t`, on which the target of the history has at most
+`bound` points, the ones hitting at step `t` are at most a `bound / (N - t)` fraction of the
+set. -/
 theorem card_filter_hitsAt_mul_le (next : List (Point × Point) → Point)
     (target : List (Point × Point) → Finset Point) (t bound : ℕ)
     (event : Finset (Equiv.Perm Point))
     (hevent : ∀ π ∈ event, ∀ σ : Equiv.Perm Point,
       explore next σ t = explore next π t → σ ∈ event)
-    (hbound : ∀ history : List (Point × Point), history.length = t → #(target history) ≤ bound) :
+    (hbound : ∀ π ∈ event, #(target (explore next π t)) ≤ bound) :
     #(event.filter fun π ↦ HitsAt next target t π) * (Fintype.card Point - t) ≤
       #event * bound := by
   have hfiber : ∀ history : List (Point × Point),
@@ -99,7 +100,11 @@ theorem card_filter_hitsAt_mul_le (next : List (Point × Point) → Point)
               rw [← hπ.2]
               exact explore_eq_of_agree next t fun x hx ↦ hσ x (hπ.2 ▸ hx)
             exact ⟨hevent π hπ.1 σ (hexplore.trans hπ.2.symm), hexplore⟩)
-          (fun _ _ _ _ ↦ rfl) (fun _ _ ↦ hbound history hlength)
+          (fun _ _ _ _ ↦ rfl) (fun π hπ ↦ by
+            rw [mem_filter] at hπ
+            have h := hbound π hπ.1
+            rw [hπ.2] at h
+            exact h)
         have heq : ((event.filter fun π ↦ HitsAt next target t π).filter
             fun π ↦ explore next π t = history) =
             (event.filter fun π ↦ explore next π t = history).filter
@@ -255,7 +260,7 @@ theorem card_filter_le_hitCount_mul_le (next : List (Point × Point) → Point)
         exact ⟨mem_univ _, hπ.2⟩
       have hstep := card_filter_hitsAt_mul_le next target n bound
         (univ.filter fun π : Equiv.Perm Point ↦ M ≤ hitCount next target n₀ n π) hclosed
-        fun history _ ↦ hbound history
+        fun π _ ↦ hbound _
       have hgap : Fintype.card Point - (n + 1) ≤ Fintype.card Point - n :=
         Nat.sub_le_sub_left (Nat.le_succ n) _
       have hpow : (Fintype.card Point - (n + 1)) ^ (M + 1) ≤ (Fintype.card Point - n) ^ (M + 1) :=

@@ -21,7 +21,8 @@ round `k + 1` at the slot of round `k` and the capacity of the previous round's 
 later rounds of the key derivation, which it never reads, repeat its cell (never fresh, never
 hit). The exploration records the explicit chains (`explore_seedsNext`), and under the
 **distinct-slots condition** `DistinctSlots` (the slots pairwise distinct and distinct from
-the seed cells) a step's state is an earlier step's state only within one block, when the two
+the hidden derivations' seed cells) a step's state is an earlier step's state only within one
+block, when the two
 seeds' previous positions agree (`seedsInput_eq_of_lt`): the chains of two seeds that have
 **merged**.
 
@@ -370,8 +371,8 @@ theorem stepSeed_injective_of_block {u t : ℕ} (hblock : stepBlock u = stepBloc
 derivations, and distinct from every seed cell at the parameter. -/
 def DistinctSlots (parameter : PublicParameter) (slots : OtherSlots) : Prop :=
   Function.Injective (fun pair : Fin derivationBlocks × OtherDomain ↦ slots pair.1 pair.2) ∧
-    ∀ (k : Fin derivationBlocks) (domain : OtherDomain) (domain' : KeygenDomain)
-      (seed : MasterSeed), slots k domain ≠ stagedCell parameter domain' seed
+    ∀ (k : Fin derivationBlocks) (domain : OtherDomain) (domain' : HiddenDomain)
+      (seed : MasterSeed), slots k domain ≠ stagedCell parameter domain'.1 seed
 
 /-- The block of a cell-shaped step that is no key derivation step is a round-`0` block, the
 first of its derivation. -/
@@ -424,7 +425,7 @@ theorem seedsInput_eq_of_lt (φ : Equiv.Perm SpongeState) {parameter : PublicPar
       have hround : stepRound (stepBlock u) - 1 < derivationBlocks :=
         lt_of_le_of_lt (Nat.sub_le _ _) (stepRound_lt_of_lt hu)
       rw [slotOutputs_of_lt _ _ hround] at h
-      exact hdistinct.2 _ _ _ _ h.1
+      exact hdistinct.2 _ _ (stepDomain (stepBlock t)) _ h.1
   · rw [seedsInput_of_not_cellStep φ parameter slots hct] at h
     by_cases hcu : CellStep u
     · rw [seedsInput_of_cellStep φ parameter slots hcu, Prod.mk.injEq] at h
@@ -432,7 +433,7 @@ theorem seedsInput_eq_of_lt (φ : Equiv.Perm SpongeState) {parameter : PublicPar
       have hround : stepRound (stepBlock t) - 1 < derivationBlocks :=
         lt_of_le_of_lt (Nat.sub_le _ _) (stepRound_lt_of_lt ht)
       rw [slotOutputs_of_lt _ _ hround] at h
-      exact hdistinct.2 _ _ _ _ h.1.symm
+      exact hdistinct.2 _ _ (stepDomain (stepBlock u)) _ h.1.symm
     · rw [seedsInput_of_not_cellStep φ parameter slots hcu, Prod.mk.injEq] at h
       have hroundt : stepRound (stepBlock t) - 1 < derivationBlocks :=
         lt_of_le_of_lt (Nat.sub_le _ _) (stepRound_lt_of_lt ht)

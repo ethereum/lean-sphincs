@@ -304,12 +304,16 @@ noncomputable def historyWeight (history : List (SpongeState × SpongeState)) (y
     ℕ :=
   ∑ e ∈ (historyEntries history).filter fun e ↦ e.2.2 = y, historyClass history e.1
 
-/-- **The violation target**: the states whose image's capacity has a weight that, with the
-class of the next state, reaches `3`; empty when that class is `3` or more (a violation at the
-previous block then). -/
+noncomputable instance (b : ℕ) : Decidable (RelevantBlock b) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+/-- **The violation target**: at a relevant block, the states whose image's capacity has a
+weight that, with the class of the next state, reaches `3`; empty when that class is `3` or
+more (a violation at the previous block then), and at the key derivation's dummy blocks. -/
 noncomputable def violationTarget (parameter : PublicParameter) (slots : OtherSlots)
     (history : List (SpongeState × SpongeState)) : Finset SpongeState :=
-  if 3 ≤ historyClass history (seedsNext parameter slots history) then ∅
+  if ¬ RelevantBlock (stepBlock history.length) ∨
+      3 ≤ historyClass history (seedsNext parameter slots history) then ∅
   else univ.filter fun x ↦
     3 ≤ historyWeight history x.2 + historyClass history (seedsNext parameter slots history)
 
@@ -374,24 +378,26 @@ theorem historyWeight_explore (b : ℕ) {n : ℕ} (hn : n < seedCount) (y : Capa
 
 /-- **A violation hit at a step**: the step's state is new in the exploration and its class,
 added to the weight so far at its image's capacity, reaches `3`, the class being at most `2`. -/
-theorem hitsAt_violationTarget_iff (b : ℕ) {n : ℕ} (hn : n < seedCount) :
+theorem hitsAt_violationTarget_iff {b : ℕ} (hb : RelevantBlock b) {n : ℕ} (hn : n < seedCount) :
     HitsAt (seedsNext parameter slots) (violationTarget parameter slots) (seedStep b n) φ ↔
       blockInput φ parameter slots b n ∉
           inputs (explore (seedsNext parameter slots) φ (seedStep b n)) ∧
         classSize φ parameter slots b (blockInput φ parameter slots b n) < 3 ∧
         3 ≤ weightBelow φ parameter slots b n (φ (blockInput φ parameter slots b n)).2 +
           classSize φ parameter slots b (blockInput φ parameter slots b n) := by
-  rw [HitsAt, seedsNext_explore, violationTarget, seedsNext_explore]
+  rw [HitsAt, seedsNext_explore, violationTarget, seedsNext_explore, length_explore,
+    stepBlock_seedStep b hn]
   rw [← blockInput, historyClass_explore φ parameter slots b hn hn]
   constructor
   · rintro ⟨hfresh, hmem⟩
     split_ifs at hmem with hclass
     · exact absurd hmem (Finset.notMem_empty _)
-    · rw [mem_filter, historyWeight_explore φ parameter slots b hn] at hmem
-      exact ⟨hfresh, Nat.lt_of_not_le hclass, hmem.2⟩
+    · rw [not_or, not_not] at hclass
+      rw [mem_filter, historyWeight_explore φ parameter slots b hn] at hmem
+      exact ⟨hfresh, Nat.lt_of_not_le hclass.2, hmem.2⟩
   · rintro ⟨hfresh, hclass, hweight⟩
     refine ⟨hfresh, ?_⟩
-    rw [ite_eq_right (Nat.not_le.2 hclass)]
+    rw [ite_eq_right (not_or.2 ⟨not_not.2 hb, Nat.not_le.2 hclass⟩)]
     simp only [mem_filter, mem_univ, true_and]
     rw [historyWeight_explore φ parameter slots b hn]
     exact hweight
@@ -553,7 +559,7 @@ theorem exists_hitsAt_of_three_le_blockFiber {b : ℕ} (hb : RelevantBlock b)
       HitsAt (seedsNext parameter slots) (violationTarget parameter slots) (seedStep b n) φ := by
   obtain ⟨n, hn, hnew, rfl, hweight⟩ := exists_hit_of_three_le_blockFiber φ parameter slots b hy
   refine ⟨n, hn, ?_⟩
-  rw [hitsAt_violationTarget_iff φ parameter slots b hn]
+  rw [hitsAt_violationTarget_iff φ parameter slots hb hn]
   have hclass := classSize_le_two φ parameter slots hprev hn
   exact ⟨notMem_inputs_of_notMem_inputsBelow φ hdistinct hb hn hnew, by omega, hweight⟩
 
@@ -581,5 +587,391 @@ theorem exists_hitsAt_of_not_goodPublicFibers {P : PublicTable}
       ⟨relevantBlock_prevBlock hrel hcell, y', Nat.not_le.1 hlt⟩
   obtain ⟨n, hn, hhit⟩ := exists_hitsAt_of_three_le_blockFiber _ hdistinct hrel hprev hy
   exact ⟨seedStep b n, seedStep_lt_of_lt hrel.1 hn, hhit⟩
+
+end leanSphincs.Quantum
+
+namespace leanSphincs.Quantum
+
+variable [Params]
+
+/-! ## The merges of a block and the capacities of weight `2`, generically -/
+
+/-- A count over the seed indices below `n` is a count over `Fin`. -/
+theorem card_filter_range_eq (p : ℕ → Prop) [DecidablePred p] (n : ℕ) :
+    #((range n).filter p) = #(univ.filter fun i : Fin n ↦ p i.val) := by
+  rw [card_filter, card_filter, Fin.sum_univ_eq_sum_range (fun j ↦ if p j then 1 else 0)]
+
+section generic
+
+/-! The accounting is proved over abstract types (states `State` with positions in `Cap` and
+class sizes `cls`), so that no membership in a universe of the concrete sponge types is ever
+elaborated; the block-level statements instantiate it. -/
+
+variable {State Cap : Type} [DecidableEq State] [DecidableEq Cap] [Fintype Cap]
+  (x : ℕ → State) (pos : State → Cap) (cls : State → ℕ)
+
+/-- The states below `n`. -/
+def inputsBelowG (n : ℕ) : Finset State := (range n).image x
+
+/-- The weight of a position after the states below `n`. -/
+def weightG (n : ℕ) (y : Cap) : ℕ :=
+  ∑ s ∈ (inputsBelowG x n).filter fun s ↦ pos s = y, cls s
+
+/-- A merge at index `n`: a new state whose position is already taken. -/
+def MergeAtG (n : ℕ) : Prop :=
+  x n ∉ inputsBelowG x n ∧ pos (x n) ∈ (inputsBelowG x n).image pos
+
+open scoped Classical in
+/-- The merges below `n`. -/
+noncomputable def mergesG (n : ℕ) : ℕ := #((range n).filter fun j ↦ MergeAtG x pos j)
+
+/-- The positions of weight at least `2` after the states below `n`. -/
+def heavyG (n : ℕ) : Finset Cap := univ.filter fun y ↦ 2 ≤ weightG x pos cls n y
+
+/-- The states below `n` of class at least `2`. -/
+def heavyInputsG (n : ℕ) : Finset State := (inputsBelowG x n).filter fun s ↦ 2 ≤ cls s
+
+theorem weightG_zero (y : Cap) : weightG x pos cls 0 y = 0 := by
+  rw [weightG, inputsBelowG, range_zero, image_empty, filter_empty, sum_empty]
+
+theorem weightG_succ (n : ℕ) (y : Cap) :
+    weightG x pos cls (n + 1) y =
+      weightG x pos cls n y +
+        if x n ∉ inputsBelowG x n ∧ pos (x n) = y then cls (x n) else 0 := by
+  rw [weightG, weightG, inputsBelowG, range_add_one, image_insert, ← inputsBelowG]
+  by_cases hnew : x n ∉ inputsBelowG x n
+  · rw [filter_insert]
+    by_cases hy : pos (x n) = y
+    · rw [ite_eq_left hy, sum_insert (fun h ↦ hnew (mem_filter.1 h).1), ite_eq_left ⟨hnew, hy⟩,
+        Nat.add_comm]
+    · rw [ite_eq_right hy, ite_eq_right fun h ↦ hy h.2, Nat.add_zero]
+  · rw [not_not] at hnew
+    rw [insert_eq_of_mem hnew, ite_eq_right fun h ↦ h.1 hnew, Nat.add_zero]
+
+theorem exists_of_one_le_weightG (n : ℕ) {y : Cap} (h : 1 ≤ weightG x pos cls n y) :
+    y ∈ (inputsBelowG x n).image pos := by
+  rw [weightG] at h
+  obtain ⟨s, hs, -⟩ := exists_ne_zero_of_sum_ne_zero (Nat.pos_iff_ne_zero.1 h)
+  rw [mem_filter] at hs
+  exact mem_image.2 ⟨s, hs.1, hs.2⟩
+
+open scoped Classical in
+/-- **The positions of weight `2` are accounted for by the heavy classes and the merges**: a
+position's weight reaches `2` at a new state, either of a class of `2` or more, or of a class of
+`1` landing on a position already taken, a merge. -/
+theorem card_heavyG_le :
+    ∀ n : ℕ, (∀ m < n, 1 ≤ cls (x m)) →
+      #(heavyG x pos cls n) ≤ #(heavyInputsG x cls n) + mergesG x pos n
+  | 0, _ => by
+    have hempty : heavyG x pos cls 0 = ∅ := by
+      rw [heavyG, filter_eq_empty_iff]
+      intro y _ h
+      rw [weightG_zero] at h
+      exact absurd h (by decide)
+    rw [hempty, card_empty]
+    exact Nat.zero_le _
+  | n + 1, hcls => by
+    have ih := card_heavyG_le n fun m hm ↦ hcls m (Nat.lt_succ_of_lt hm)
+    have hmono_inputs : heavyInputsG x cls n ⊆ heavyInputsG x cls (n + 1) := by
+      refine filter_subset_filter _ ?_
+      rw [inputsBelowG, inputsBelowG, range_add_one, image_insert]
+      exact subset_insert _ _
+    have hmono_merges : mergesG x pos n ≤ mergesG x pos (n + 1) :=
+      card_le_card (filter_subset_filter _ (range_mono (Nat.le_succ n)))
+    by_cases hnew : x n ∉ inputsBelowG x n
+    · have hsub : heavyG x pos cls (n + 1) ⊆ insert (pos (x n)) (heavyG x pos cls n) := by
+        intro y hy
+        rw [heavyG, mem_filter, weightG_succ] at hy
+        rw [mem_insert, heavyG, mem_filter]
+        by_cases hpos : pos (x n) = y
+        · exact Or.inl hpos.symm
+        · rw [ite_eq_right fun h ↦ hpos h.2, Nat.add_zero] at hy
+          exact Or.inr ⟨mem_univ _, hy.2⟩
+      by_cases hin : pos (x n) ∈ heavyG x pos cls (n + 1)
+      · by_cases hold : pos (x n) ∈ heavyG x pos cls n
+        · rw [insert_eq_of_mem hold] at hsub
+          exact (card_le_card hsub).trans (ih.trans
+            (Nat.add_le_add (card_le_card hmono_inputs) hmono_merges))
+        · have hcard := (card_le_card hsub).trans (card_insert_le _ _)
+          rw [heavyG, mem_filter, weightG_succ, ite_eq_left ⟨hnew, rfl⟩] at hin
+          rw [heavyG, mem_filter, not_and] at hold
+          have hold' := Nat.lt_of_not_le (hold (mem_univ _))
+          by_cases hclass : 2 ≤ cls (x n)
+          · have hgrow : #(heavyInputsG x cls n) + 1 ≤ #(heavyInputsG x cls (n + 1)) := by
+              rw [heavyInputsG, heavyInputsG,
+                ← card_insert_of_notMem (fun h ↦ hnew (mem_filter.1 h).1)]
+              refine card_le_card ?_
+              rw [inputsBelowG, inputsBelowG, range_add_one, image_insert, filter_insert,
+                ite_eq_left hclass, ← inputsBelowG]
+            omega
+          · have hone : cls (x n) = 1 := by
+              have := hcls n (Nat.lt_succ_self n)
+              omega
+            rw [hone] at hin
+            have hmerge : MergeAtG x pos n :=
+              ⟨hnew, exists_of_one_le_weightG x pos cls n (by omega)⟩
+            have hgrow : mergesG x pos n + 1 ≤ mergesG x pos (n + 1) := by
+              rw [mergesG, mergesG, range_add_one, filter_insert, ite_eq_left hmerge,
+                card_insert_of_notMem fun h ↦ absurd (mem_range.1 (mem_filter.1 h).1)
+                  (Nat.lt_irrefl n)]
+            have := card_le_card hmono_inputs
+            omega
+      · have hsub' : heavyG x pos cls (n + 1) ⊆ heavyG x pos cls n := by
+          intro y hy
+          rcases mem_insert.1 (hsub hy) with rfl | h
+          · exact absurd hy hin
+          · exact h
+        exact (card_le_card hsub').trans (ih.trans
+          (Nat.add_le_add (card_le_card hmono_inputs) hmono_merges))
+    · rw [not_not] at hnew
+      have heq : heavyG x pos cls (n + 1) = heavyG x pos cls n := by
+        rw [heavyG, heavyG]
+        refine filter_congr fun y _ ↦ ?_
+        rw [weightG_succ, ite_eq_right fun h ↦ h.1 hnew, Nat.add_zero]
+      rw [heq]
+      exact ih.trans (Nat.add_le_add (card_le_card hmono_inputs) hmono_merges)
+
+/-- **The heavy classes inject into the heavy keys** when the class of a state is a function
+`g` of a key `f` injective on the states. -/
+theorem card_heavyInputsG_le {K : Type} [DecidableEq K] [Fintype K] (f : State → K) (g : K → ℕ)
+    (n : ℕ) (hinj : ∀ s ∈ inputsBelowG x n, ∀ s' ∈ inputsBelowG x n, f s = f s' → s = s')
+    (hcls : ∀ s ∈ inputsBelowG x n, cls s = g (f s)) :
+    #(heavyInputsG x cls n) ≤ #(univ.filter fun k ↦ 2 ≤ g k) := by
+  refine card_le_card_of_injOn f ?_ ?_
+  · intro s hs
+    rw [heavyInputsG, coe_filter] at hs
+    rw [mem_coe, mem_filter]
+    exact ⟨mem_univ _, hcls s hs.1 ▸ hs.2⟩
+  · intro s hs s' hs' h
+    rw [heavyInputsG, coe_filter] at hs hs'
+    exact hinj s hs.1 s' hs'.1 h
+
+/-- No heavy class when every class has one state. -/
+theorem heavyInputsG_eq_empty (n : ℕ) (hcls : ∀ s ∈ inputsBelowG x n, cls s = 1) :
+    heavyInputsG x cls n = ∅ := by
+  rw [heavyInputsG, filter_eq_empty_iff]
+  intro s hs h
+  rw [hcls s hs] at h
+  exact absurd h (by decide)
+
+end generic
+
+/-! ## The merges of a block, at the sponge -/
+
+section merges
+
+variable (φ : Equiv.Perm SpongeState) (parameter : PublicParameter) (slots : OtherSlots)
+
+theorem inputsBelow_eq (b n : ℕ) :
+    inputsBelow φ parameter slots b n = inputsBelowG (blockInput φ parameter slots b) n :=
+  rfl
+
+theorem weightBelow_eq (b n : ℕ) (y : CapacityBits) :
+    weightBelow φ parameter slots b n y =
+      weightG (blockInput φ parameter slots b) (fun x ↦ (φ x).2) (classSize φ parameter slots b)
+        n y :=
+  rfl
+
+/-- A class holds its own seed. -/
+theorem one_le_classSize (b : ℕ) {n : ℕ} (hn : n < seedCount) :
+    1 ≤ classSize φ parameter slots b (blockInput φ parameter slots b n) := by
+  rw [classSize]
+  exact card_pos.2 ⟨⟨n, hn⟩, by rw [mem_filter]; exact ⟨mem_univ _, rfl⟩⟩
+
+/-- **A merge at a seed index**: its state is new and its image's capacity is already read in
+the block (the two seeds' chains merge at the next round). -/
+def MergeAt (b n : ℕ) : Prop :=
+  MergeAtG (blockInput φ parameter slots b) (fun x ↦ (φ x).2) n
+
+open scoped Classical in
+/-- The merges of a block among the seed indices below `n`. -/
+noncomputable def mergesBelow (b n : ℕ) : ℕ :=
+  mergesG (blockInput φ parameter slots b) (fun x ↦ (φ x).2) n
+
+/-- The capacities of weight at least `2` after the seeds below `n`. -/
+noncomputable def heavyBelow (b n : ℕ) : Finset CapacityBits :=
+  heavyG (blockInput φ parameter slots b) (fun x ↦ (φ x).2) (classSize φ parameter slots b) n
+
+/-- The states seen below `n` whose class has at least `2` seeds. -/
+noncomputable def heavyInputsBelow (b n : ℕ) : Finset SpongeState :=
+  heavyInputsG (blockInput φ parameter slots b) (classSize φ parameter slots b) n
+
+open scoped Classical in
+/-- **The capacities of weight `2` are accounted for by the heavy classes and the merges.** -/
+theorem card_heavyBelow_le (b : ℕ) {n : ℕ} (hn : n ≤ seedCount) :
+    #(heavyBelow φ parameter slots b n) ≤
+      #(heavyInputsBelow φ parameter slots b n) + mergesBelow φ parameter slots b n :=
+  card_heavyG_le _ _ _ n fun _ hm ↦ one_le_classSize φ parameter slots b (lt_of_lt_of_le hm hn)
+
+open scoped Classical in
+/-- **The heavy classes of a block are the heavy capacities of the previous block**: a class is
+the previous block's fiber at the state's capacity. -/
+theorem card_heavyInputsBelow_le {b : ℕ} (hb : ¬ CellBlock b) {n : ℕ} (hn : n ≤ seedCount) :
+    #(heavyInputsBelow φ parameter slots b n) ≤
+      #(univ.filter fun y ↦ 2 ≤ blockFiber φ parameter slots (prevBlock b) y) := by
+  refine card_heavyInputsG_le _ _ (fun x ↦ x.2) (blockFiber φ parameter slots (prevBlock b)) n ?_ ?_
+  · intro s hs s' hs' h
+    obtain ⟨j, hj, rfl⟩ := mem_image.1 hs
+    obtain ⟨j', hj', rfl⟩ := mem_image.1 hs'
+    have hjlt : j < seedCount := lt_of_lt_of_le (mem_range.1 hj) hn
+    have hjlt' : j' < seedCount := lt_of_lt_of_le (mem_range.1 hj') hn
+    rw [blockInput_of_not_cellBlock φ parameter slots hb hjlt,
+      blockInput_of_not_cellBlock φ parameter slots hb hjlt'] at h ⊢
+    exact Prod.ext rfl h
+  · intro s hs
+    obtain ⟨j, hj, rfl⟩ := mem_image.1 hs
+    have hjlt : j < seedCount := lt_of_lt_of_le (mem_range.1 hj) hn
+    rw [classSize_of_not_cellBlock φ parameter slots hb hjlt,
+      blockInput_of_not_cellBlock φ parameter slots hb hjlt]
+
+/-- At a cell block every class has one seed: no heavy class. -/
+theorem heavyInputsBelow_of_cellBlock {b : ℕ} (hb : CellBlock b) {n : ℕ} (hn : n ≤ seedCount) :
+    heavyInputsBelow φ parameter slots b n = ∅ := by
+  refine heavyInputsG_eq_empty _ _ n fun s hs ↦ ?_
+  obtain ⟨j, hj, rfl⟩ := mem_image.1 hs
+  exact classSize_of_cellBlock φ parameter slots hb (lt_of_lt_of_le (mem_range.1 hj) hn)
+
+/-- The heavy capacities after all seeds are those of the fibers. -/
+theorem heavyBelow_seedCount (b : ℕ) :
+    heavyBelow φ parameter slots b seedCount =
+      univ.filter fun y ↦ 2 ≤ blockFiber φ parameter slots b y := by
+  rw [heavyBelow, heavyG]
+  refine filter_congr fun y _ ↦ ?_
+  rw [blockFiber_eq_weightBelow, weightBelow_eq]
+
+open scoped Classical in
+/-- **The heavy capacities of a block are at most the merges of its derivation's rounds so
+far**, by induction over the rounds. -/
+theorem card_heavy_le_sum_merges (domain : HiddenDomain) :
+    ∀ round : ℕ,
+      #(univ.filter fun y ↦ 2 ≤ blockFiber φ parameter slots (stepOf domain round) y) ≤
+        ∑ r ∈ range (round + 1), mergesBelow φ parameter slots (stepOf domain r) seedCount := by
+  intro round
+  induction round with
+  | zero =>
+    have hcell : CellBlock (stepOf domain 0) := Or.inr (stepRound_stepOf domain 0)
+    have h := card_heavyBelow_le φ parameter slots (stepOf domain 0) le_rfl
+    rw [heavyInputsBelow_of_cellBlock φ parameter slots hcell le_rfl, card_empty, Nat.zero_add,
+      heavyBelow_seedCount] at h
+    rw [sum_range_one]
+    exact h
+  | succ round ih =>
+    have h := card_heavyBelow_le φ parameter slots (stepOf domain (round + 1)) le_rfl
+    rw [heavyBelow_seedCount] at h
+    rw [sum_range_succ]
+    refine h.trans (Nat.add_le_add ?_ le_rfl)
+    by_cases hcell : CellBlock (stepOf domain (round + 1))
+    · rw [heavyInputsBelow_of_cellBlock φ parameter slots hcell le_rfl, card_empty]
+      exact Nat.zero_le _
+    · refine (card_heavyInputsBelow_le φ parameter slots hcell le_rfl).trans ?_
+      have hprev : prevBlock (stepOf domain (round + 1)) = stepOf domain round := by
+        rw [prevBlock, stepDomain_stepOf, stepRound_stepOf, Nat.add_sub_cancel]
+      rw [hprev]
+      exact ih
+
+end merges
+
+end leanSphincs.Quantum
+
+namespace leanSphincs.Quantum
+
+variable [Params]
+
+/-! ## The merge target, from the history -/
+
+/-- **The merge target**: the states whose image's capacity is already read in the current
+block. -/
+noncomputable def mergeTarget (history : List (SpongeState × SpongeState)) : Finset SpongeState :=
+  univ.filter fun x ↦ x.2 ∈ (historyEntries history).image fun e ↦ e.2.2
+
+section mergeHits
+
+variable (φ : Equiv.Perm SpongeState) {parameter : PublicParameter} {slots : OtherSlots}
+
+/-- The capacities read so far in a block, from the explored history. -/
+theorem image_historyEntries_explore (b : ℕ) {n : ℕ} (hn : n < seedCount) :
+    (historyEntries (explore (seedsNext parameter slots) φ (seedStep b n))).image
+        (fun e ↦ e.2.2) =
+      (inputsBelow φ parameter slots b n).image fun x ↦ (φ x).2 := by
+  rw [historyEntries_explore φ parameter slots b hn, image_image, inputsBelow, image_image]
+  rfl
+
+/-- **A merge hit at a step of a relevant block is a merge**, under the distinct-slots
+condition. -/
+theorem hitsAt_mergeTarget_iff (hdistinct : DistinctSlots parameter slots) {b : ℕ}
+    (hb : RelevantBlock b) {n : ℕ} (hn : n < seedCount) :
+    HitsAt (seedsNext parameter slots) mergeTarget (seedStep b n) φ ↔
+      MergeAt φ parameter slots b n := by
+  rw [HitsAt, seedsNext_explore, mergeTarget, MergeAt, MergeAtG, ← inputsBelow_eq]
+  have hmem : φ (seedsInput φ parameter slots (seedStep b n)) ∈
+      (univ.filter fun x : SpongeState ↦ x.2 ∈
+        (historyEntries (explore (seedsNext parameter slots) φ (seedStep b n))).image
+          fun e ↦ e.2.2) ↔
+      (φ (blockInput φ parameter slots b n)).2 ∈
+        (inputsBelow φ parameter slots b n).image fun x ↦ (φ x).2 := by
+    rw [image_historyEntries_explore φ b hn]
+    simp only [mem_filter, mem_univ, true_and]
+    rfl
+  rw [hmem]
+  constructor
+  · rintro ⟨hfresh, hmem⟩
+    refine ⟨fun h ↦ hfresh ?_, hmem⟩
+    rw [inputsBelow] at h
+    obtain ⟨j, hj, hx⟩ := mem_image.1 h
+    rw [mem_inputs_explore_seedsNext]
+    exact ⟨seedStep b j, Nat.add_lt_add_left (mem_range.1 hj) _, hx.symm⟩
+  · rintro ⟨hnew, hmem⟩
+    exact ⟨notMem_inputs_of_notMem_inputsBelow φ hdistinct hb hn hnew, hmem⟩
+
+open scoped Classical in
+/-- **The merge hits of a block's steps are its merges**: the hit count over the block's first
+`n` steps is `mergesBelow`. -/
+theorem hitCount_mergeTarget_eq (hdistinct : DistinctSlots parameter slots) {b : ℕ}
+    (hb : RelevantBlock b) {n : ℕ} (hn : n ≤ seedCount) :
+    hitCount (seedsNext parameter slots) mergeTarget (b * seedCount) (b * seedCount + n) φ =
+      mergesBelow φ parameter slots b n := by
+  have hIco : Ico (b * seedCount) (b * seedCount + n) =
+      (range n).image fun j ↦ b * seedCount + j := by
+    rw [range_eq_Ico, image_add_left_Ico, Nat.add_zero]
+  rw [hitCount, mergesBelow, mergesG, hIco, filter_image,
+    card_image_of_injective _ (add_right_injective _)]
+  refine congrArg card (filter_congr fun j hj ↦ ?_)
+  have hjlt : j < seedCount := lt_of_lt_of_le (mem_range.1 hj) hn
+  exact hitsAt_mergeTarget_iff φ hdistinct hb hjlt
+
+/-- The states whose second coordinate lies in a set: `|A| · |Y|` of them (generic, so that
+no membership at the sponge types is elaborated). -/
+theorem card_filter_snd_mem {A B : Type} [Fintype A] [Fintype B] [DecidableEq B]
+    (Y : Finset B) :
+    #((univ : Finset (A × B)).filter fun x ↦ x.2 ∈ Y) = Fintype.card A * #Y := by
+  have h : ((univ : Finset (A × B)).filter fun x ↦ x.2 ∈ Y) = (univ : Finset A) ×ˢ Y := by
+    ext ⟨a, b⟩
+    simp only [mem_filter, mem_univ, true_and, mem_product]
+  rw [h, card_product, card_univ]
+
+/-- The entries of a block so far are fewer than the seeds. -/
+theorem card_historyEntries_lt (history : List (SpongeState × SpongeState)) :
+    #(historyEntries history) < seedCount :=
+  lt_of_le_of_lt card_image_le (by
+    rw [card_range, historyIndex, stepBlock, Nat.mul_comm, ← Nat.mod_eq_sub_mul_div]
+    exact Nat.mod_lt _ seedCount_pos)
+
+/-- The states whose second coordinate lies in the image of a set: at most `|A| · |s|`. -/
+theorem card_filter_snd_mem_image_le {A B E : Type} [Fintype A] [Fintype B] [DecidableEq B]
+    (s : Finset E) (f : E → B) :
+    #((univ : Finset (A × B)).filter fun x ↦ x.2 ∈ s.image f) ≤ Fintype.card A * #s := by
+  rw [card_filter_snd_mem]
+  exact Nat.mul_le_mul_left _ card_image_le
+
+/-- The merge target holds at most `|RateBits| · seedCount` states. -/
+theorem card_mergeTarget_le (history : List (SpongeState × SpongeState)) :
+    #(mergeTarget history) ≤ Fintype.card RateBits * seedCount := by
+  rw [mergeTarget]
+  have h := card_filter_snd_mem_image_le (A := RateBits) (B := CapacityBits)
+    (historyEntries history) fun e ↦ e.2.2
+  refine h.trans (Nat.mul_le_mul_left _ ?_)
+  exact (card_historyEntries_lt history).le
+
+end mergeHits
 
 end leanSphincs.Quantum

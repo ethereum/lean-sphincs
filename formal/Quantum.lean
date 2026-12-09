@@ -60,6 +60,8 @@ public import Quantum.HitCounts
 public import Quantum.PublicChains
 public import Quantum.SeedExploration
 public import Quantum.SeedFiberHits
+public import Quantum.SeedFiberFraction
+public import Quantum.SeedFiberNumbers
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -450,6 +452,8 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/PublicChains.lean` (S3): the hidden positions as explicit chains of the public part.
 * `Quantum/SeedExploration.lean` (S3): the exploration of all seeds' chains at a public part.
 * `Quantum/SeedFiberHits.lean` (S3): the seed fibers as weights along it; a failing condition hits.
+* `Quantum/SeedFiberFraction.lean` (S3): the violation hits counted, over the public parts.
+* `Quantum/SeedFiberNumbers.lean` (S3): the seed-fiber condition fails for at most `2^-182`.
   Generic counts over products of finite types, stated with one predicate and a pointwise
   description so that their instantiation never unfolds the concrete finite-type instances
   (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);

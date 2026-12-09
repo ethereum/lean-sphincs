@@ -396,6 +396,8 @@ public import Quantum.HitCounts
 public import Quantum.PublicChains
 public import Quantum.SeedExploration
 public import Quantum.SeedFiberHits
+public import Quantum.SeedFiberFraction
+public import Quantum.SeedFiberNumbers
 
 /-!
 # leanSphincs

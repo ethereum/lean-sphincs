@@ -1,5 +1,6 @@
 module
 
+public import Proof.Signing.Spec
 public import Proof.Spec.Costs
 
 @[expose] public section
@@ -7,26 +8,40 @@ public import Proof.Spec.Costs
 /-!
 # leanSphincs: the costs of the honest parties
 
-Worst-case calls of the permutation `π` for the two profiles of `Scheme/Spec.lean`, with probability
-one over the random permutation (`Model/Costs.lean`): key generation, one signature (every search to
-its limit of `2^32` attempts; `Statements/SigningCost.lean` has the cost of a typical signature) and
-one verification.
+The worst-case costs of key generation, of one signature and of one verification.
+
+The signer of `Scheme/Spec.lean` searches for a randomizer and for three counters, each search
+stopping after `2^32` attempts. For every message, after key generation from a uniform seed, it
+returns a signature within the number of calls of `π` below, except with probability `2^-144` over
+the seed and the random permutation: the searches are bounded together. Outside its searches a
+signature makes 71,293 calls.
 -/
 
 namespace leanSphincs
 
 open Model
+open scoped ENNReal
 
-/-- The standard profile: key generation, one signature and one verification make at most 282,639,
-17,179,960,515 and 839 calls of `π`. -/
+/-- The standard profile: key generation, one signature and one verification make at most 565,258,
+17,179,940,477 and 829 calls of `π`. -/
 theorem costsStandardUsers :
-    CostsAtMost (Spec.scheme .standard) 282_639 17_179_960_515 839 :=
+    CostsAtMost (Spec.scheme .standard) 565_258 17_179_940_477 829 :=
   Spec.costsAtMost .standard
 
 /-- The automated profile: key generation, one signature and one verification make at most
-2,315,255,808, 17,179,960,515 and 839 calls of `π`. -/
+144,703,488, 17,179,940,477 and 829 calls of `π`. -/
 theorem costsAutomatedUsers :
-    CostsAtMost (Spec.scheme .automated) 2_315_255_808 17_179_960_515 839 :=
+    CostsAtMost (Spec.scheme .automated) 144_703_488 17_179_940_477 829 :=
   Spec.costsAtMost .automated
+
+/-- The standard profile signs within 267,017 calls of `π`, except with probability `2^-144`. -/
+theorem signingFastStandardUsers :
+    SignsWithin (Spec.scheme .standard) 267_017 ((2 : ℝ≥0∞)⁻¹ ^ 144) :=
+  Signing.specScheme_signsWithin_standard
+
+/-- The automated profile signs within 266,742 calls of `π`, except with probability `2^-144`. -/
+theorem signingFastAutomatedUsers :
+    SignsWithin (Spec.scheme .automated) 266_742 ((2 : ℝ≥0∞)⁻¹ ^ 144) :=
+  Signing.specScheme_signsWithin_automated
 
 end leanSphincs

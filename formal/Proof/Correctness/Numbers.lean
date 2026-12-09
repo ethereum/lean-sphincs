@@ -44,13 +44,13 @@ theorem rejectShare_pow_le : rejectShare ^ 2 ^ 32 ≤ (2 : ℝ≥0∞)⁻¹ ^ 50
 
 /-- A randomizer search of the standard profile that rejects `2^31` answers in a row: at most
 `2^-509`. -/
-theorem landShare_pow_le : (1 - ((2 : ℝ≥0∞) ^ 13)⁻¹) ^ 2 ^ 31 ≤ (2 : ℝ≥0∞)⁻¹ ^ 509 := by
-  have hg : (1 - ((2 : ℝ≥0∞) ^ 13)⁻¹) = ENNReal.ofReal (1 - (2 ^ 13)⁻¹) := by
+theorem landShare_pow_le : (1 - ((2 : ℝ≥0∞) ^ 8)⁻¹) ^ 2 ^ 31 ≤ (2 : ℝ≥0∞)⁻¹ ^ 509 := by
+  have hg : (1 - ((2 : ℝ≥0∞) ^ 8)⁻¹) = ENNReal.ofReal (1 - (2 ^ 8)⁻¹) := by
     simp (disch := positivity) only [ENNReal.ofReal_sub, ENNReal.ofReal_one,
       ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_pow, ENNReal.ofReal_ofNat]
   rw [hg]
   refine ofReal_pow_le (by norm_num) ?_
-  exact pow_le_half_pow (c := 8191) (d := 8192) 13 18 (by norm_num) (by norm_num) (by norm_num)
+  exact pow_le_half_pow (c := 255) (d := 256) 8 23 (by norm_num) (by norm_num) (by norm_num)
     (by decide +kernel)
 
 /-- The bound in the adversary's calls. -/
@@ -69,5 +69,19 @@ theorem bound_le (q n : ℕ) (hn : n ≤ q + 2 ^ 35) :
     mul_comm ((2 ^ 509 : ℝ≥0∞)⁻¹) ((n : ℝ≥0∞) ^ 2)]
   exact add_le_add (mul_le_mul' (hN.trans hsq) le_rfl)
     (mul_le_mul' (pow_le_pow_left' hN 2) le_rfl)
+
+/-- The bound in the adversary's calls, when it makes at least one: `q + 2^35 ≤ 2^36 · q`. -/
+theorem bound_le_sq (q n : ℕ) (hq : 1 ≤ q) (hn : n ≤ q + 2 ^ 35) :
+    (n : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 509 + (n : ℝ≥0∞) ^ 2 / 2 ^ 509 ≤ (q : ℝ≥0∞) ^ 2 / 2 ^ 436 := by
+  refine (bound_le q n hn).trans ?_
+  have hc : (q : ℝ≥0∞) + 2 ^ 35 ≤ 2 ^ 36 * q := by
+    have : q + 2 ^ 35 ≤ 2 ^ 36 * q := by omega
+    exact_mod_cast this
+  calc ((q : ℝ≥0∞) + 2 ^ 35) ^ 2 * (2 : ℝ≥0∞)⁻¹ ^ 508
+      ≤ (2 ^ 36 * q) ^ 2 * (2 : ℝ≥0∞)⁻¹ ^ 508 := by gcongr
+    _ = (q : ℝ≥0∞) ^ 2 * ((2 * (2 : ℝ≥0∞)⁻¹) ^ 72 * (2 : ℝ≥0∞)⁻¹ ^ 436) := by ring
+    _ = (q : ℝ≥0∞) ^ 2 / 2 ^ 436 := by
+        rw [ENNReal.mul_inv_cancel two_ne_zero (by simp), one_pow, one_mul,
+          div_eq_mul_inv, ENNReal.inv_pow]
 
 end leanSphincs.Correctness

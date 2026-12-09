@@ -4563,6 +4563,459 @@ theorem checkInterval_rat_sum [Params] (hHD : totalHeight ≤ digestBits) (hk4 :
     exact_mod_cast hqQ
   simp only [Rat.cast_add, Rat.cast_sub] at hq; linarith
 
+/-- The `RouteBellman` branch (`iv.useBellman = true`) of `checkInterval_sound`, from the facts its common part
+establishes. -/
+theorem checkInterval_sound_bellman [Params] (hb0 : 0 < keptHeight topLayer)
+    (hHD : totalHeight ≤ digestBits) (hk4 : 4 ≤ forsTrees) (hb32 : 2 ^ subtreeHeight < 2 ^ 32)
+    (hnb : neighborBound + 1 = 1261) {v : ℕ} (hv : numChains ≤ v) (hvS : v + 1 < 2 ^ digestBits) (hN38 : signatureLimit < 2 ^ 38)
+    {envE envD : PoisEnvCert} (hpE : PoisEnvProps envE) (hpD : PoisEnvProps envD)
+    {nearTabs p1Tabs : List HingeTableCert} {deltaCands : List DeltaCandCert}
+    (hnearTabs : ∀ t ∈ nearTabs, checkHingeTable digestBits totalHeight subtreeHeight forsTrees forsHeight 1 envE t = true)
+    (hp1Tabs : ∀ t ∈ p1Tabs, checkHingeTable digestBits totalHeight subtreeHeight forsTrees forsHeight 0 envE t = true)
+    (hdeltaCands : ∀ dc ∈ deltaCands, checkDeltaCand digestBits totalHeight subtreeHeight forsTrees forsHeight envD dc = true)
+    {iv : IntervalCert} (hub : iv.useBellman = true)
+    (Q : ℕ) (hQ : Q < 2 ^ 256) (a x : ℕ) (hxLo : iv.xLo ≤ x) (hxHi : x ≤ iv.xHi)
+    (adversary : Game.Adversary) (hbound : Game.HasHashQueryBound adversary Q)
+    (hown : Game.HasOwnQueryBound adversary a) (hax : a + verifierHashCalls ≤ x)
+    {excRat lossRat : ℚ} (hwbar1 : H0.wbarOf x ≤ 1) (hx1 : 1 ≤ x) (hxS : (x : ℝ) < spaceReal)
+    (hxHiS : (iv.xHi : ℝ) < spaceReal) (hS_mul_ν : ((2 ^ digestBits : ℕ) : ℝ≥0∞) * ν = 1)
+    (h2xHi : 2 * iv.xHi < 2 ^ digestBits) (hbHi0 : 0 ≤ iv.bHi) (hcov0 : 0 ≤ iv.covCap) (hcov1 : iv.covCap ≤ 1)
+    (hLmax_le : H0.LmaxOf x ≤ H0.LmaxOf iv.xHi) (hfair_x : FairS (H0.wbarOf x) (x + digestAttemptLimit) (H0.LmaxOf x))
+    (hloss_le : 1 - budget 0 x ≤ (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (lossRat : ℝ))
+    (hexc_le : startVal (H0.wbarOf x) (excFn x) x ≤ (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (excRat : ℝ))
+    (h1tE_pos : (0 : ℝ) < 1 - (envE.tail : ℝ)) (hloss_nn : (0 : ℝ) ≤ lossRat) (hexc_nn : (0 : ℝ) ≤ excRat)
+    (hxLo2 : 2 ≤ iv.xLo) (hbHi_pos : 0 < iv.bHi) (hrCap0 : 0 ≤ iv.rCap)
+    (hokCands : iv.candChoices.length = envD.cells.length ∧
+      ((List.range envD.cells.length).all fun i =>
+        match iv.candChoices.getD i none with
+        | none => true
+        | some j =>
+            let dc := deltaCands.getD j ⟨0, 0, 0, 0, 0, 0, ⟨0,0,0,0,0,0,0,0,0,0,0⟩, ⟨0,0,0,0,0,0,0,0,0,0,0⟩, ⟨0,0,0,0,0,0,0,0,0,0,0⟩⟩
+            decide (j < deltaCands.length) && decide (dc.cellIdx = i) && decide (dc.rEff ≤ iv.rCap)) = true) :
+    let S : ℚ := (2 : ℚ) ^ digestBits
+    let uLo : ℚ := (iv.xLo : ℚ) / S
+    let uHi : ℚ := (iv.xHi : ℚ) / S
+    let Mscan := scanMb totalHeight subtreeHeight
+    let lmaxHi := lmaxB totalHeight subtreeHeight iv.xHi
+    let denHi : ℚ := S - ((iv.xHi + 2 ^ 32 + (Mscan - 1) * lmaxHi : ℕ) : ℚ)
+    let lwHi : ℚ := (2 * (Mscan : ℚ) - 1) / ((Mscan : ℚ) * denHi)
+    let xlw : ℚ := (iv.xHi : ℚ) * lwHi
+    let binE : ℚ := expUp xlw 4 64 / (2 : ℚ) ^ (envE.kMax + 1)
+    let binD : ℚ := expUp xlw 4 64 / (2 : ℚ) ^ (envD.kMax + 1)
+    let meanP_mul : ℚ := envE.meanPTot / (1 - envE.tail) + S * binE
+    let meanC_mul : ℚ := envE.meanCTot / (1 - envE.tail) + (forsTrees : ℚ) * S * binE
+    let gNewRat : ℚ := (lwHi / 2) * (meanP_mul + meanC_mul * (if iv.useBellman then iv.bHi / 1261 else 0))
+    let price2Rat : ℚ := (uHi * lwHi / 2) * meanP_mul
+    let pfLo : ℚ := 1 - 1 / (S - (iv.xHi : ℚ))
+    let wMinArg : ℚ := (2 * (iv.xHi : ℚ)) / (S - (iv.xHi : ℚ) - 1)
+    let wMinLo : ℚ := 1 / expUp wMinArg 4 64
+    let l0 : ℚ := (signatureLimit : ℚ) / (2 : ℚ) ^ subtreeHeight + ((2 * iv.xHi + (Mscan - 1) * lmaxHi : ℕ) : ℚ) / S + uHi
+    let targetRat : ℚ := (1 - 1 / (2 : ℚ) ^ 40) * (1 + 1 / (iv.xHi : ℚ))
+    let ccArg : ℚ := ((iv.xHi : ℚ) * ((v + 1 : ℕ) : ℚ)) / (S - ((v + 1 : ℕ) : ℚ))
+    let ccLo : ℚ := 1 / expUp ccArg 4 64
+    let dcap : ℚ := iv.bHi / 1261
+    let sCap : ℚ := iv.rCap * iv.bHi
+    let useTabs : Bool := decide (iv.nearIdx < nearTabs.length) && decide (iv.p1Idx < p1Tabs.length)
+    let nearTab := nearTabs.getD iv.nearIdx ⟨0, []⟩
+    let p1Tab := p1Tabs.getD iv.p1Idx ⟨0, []⟩
+    let c0Thr : ℚ := if useTabs then nearTab.thr else 0
+    let p1Thr : ℚ := if useTabs then p1Tab.thr else 0
+    let nearHinge : ℚ :=
+      if useTabs then
+        let nearCells := ((List.range envE.cells.length).map fun i =>
+          envE.cellP.getD i 0 * (nearTab.certs.getD i ⟨0,0,0,0,0,0,0,0,0,0,0⟩).val).sum
+        (nearCells + envE.restC) / (1 - envE.tail) + (forsTrees : ℚ) * S * binE
+      else meanC_mul
+    let p1Hinge : ℚ :=
+      if useTabs then
+        let p1Cells := ((List.range envE.cells.length).map fun i =>
+          envE.cellP.getD i 0 * (p1Tab.certs.getD i ⟨0,0,0,0,0,0,0,0,0,0,0⟩).val).sum
+        (p1Cells + envE.restP) / (1 - envE.tail) + S * binE
+      else meanP_mul
+    let hRat : ℚ := ((uHi / (2 ^ forsHeight : ℚ)) * nearHinge + uHi * p1Hinge) / 2
+    let covRat : ℚ := (iv.covCap / 2) * (uHi * meanP_mul)
+    let dlbPois : ℚ := ((List.range envD.cells.length).map fun i =>
+      match iv.candChoices.getD i none with
+      | none => 0
+      | some j =>
+          let dc := deltaCands.getD j ⟨0, 0, 0, 0, 0, 0, ⟨0,0,0,0,0,0,0,0,0,0,0⟩, ⟨0,0,0,0,0,0,0,0,0,0,0⟩, ⟨0,0,0,0,0,0,0,0,0,0,0⟩⟩
+          let arg := ((iv.xHi - 1 : ℕ) : ℚ) / S * (dc.rEff / dc.m0)
+          let expF := 1 - 1 / expLow arg iv.jDel 64
+          envD.cellPLo.getD i 0 * iv.bHi * dc.mNet * expF).sum
+    let dcapRatHi : ℚ := if dcap / (2 * uLo) ≤ sCap / 2 then dcap / (2 * uLo) else sCap / 2
+    let dlbPosRat : ℚ := (((iv.xLo - 1 : ℕ) : ℚ) / (iv.xLo : ℚ)) * (dlbPois / (2 * (((iv.xHi - 1 : ℕ) : ℚ) / S)))
+    let dlbRat : ℚ :=
+      if iv.useMulDelta then dlbPosRat / (1 - envD.tail) - dcapRatHi * (envD.tail / (1 - envD.tail) + binD)
+      else dlbPosRat - dcapRatHi * (envD.tail + binD)
+    let nearDropRat : ℚ := ((2 : ℚ) ^ 32 / S) * (sCap + 3 * dcap) / 2
+    landing * H0.wbarOf x ≤ ENNReal.ofReal (lwHi : ℝ) → (0 : ℝ) < S → ν = ENNReal.ofReal (1 / (S : ℝ)) →
+    2 * (x : ℝ≥0∞) * ν = ENNReal.ofReal (2 * (x : ℝ) / (S : ℝ)) → (0 : ℝ) ≤ lwHi →
+    (x : ℝ) * (landing * H0.wbarOf x).toReal ≤ (xlw : ℝ) → (0 : ℚ) ≤ xlw → (0 : ℝ) ≤ binE →
+    ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x ≤ ENNReal.ofReal (meanP_mul : ℝ) →
+    ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) priceNear x ≤ ENNReal.ofReal (meanC_mul : ℝ) →
+    (0 : ℝ) ≤ meanP_mul → (0 : ℝ) ≤ meanC_mul → xlw < 16 → wMinArg < 16 →
+    (iv.bHi ≤ (1 - 1 / S) * (1 - uHi) * (1 - uHi) ∨ ((iv.xHi : ℚ) / (S - 1) < 16 ∧
+      iv.bHi * expUp ((iv.xHi : ℚ) / (S - 1)) 10 64 ≤ (1 - 1 / S) * (1 - uHi))) →
+    ccArg < 16 → sCap + 3 * dcap ≤ (1 / 2 : ℚ) * (1 - 1 / S) * pfLo * iv.bHi →
+    sCap + 3 * dcap ≤ pfLo * ccLo * iv.bHi → iv.covCap + sCap + 2 * dcap ≤ wMinLo * pfLo * iv.bHi →
+    l0 + uHi / (2 ^ forsHeight : ℚ) * c0Thr ≤ iv.covCap →
+    iv.covCap + sCap + 2 * dcap + wMinLo * pfLo * (uHi * p1Thr) ≤ wMinLo * pfLo → 0 ≤ dlbRat →
+    lossRat - dlbRat + excRat + covRat + hRat + gNewRat + price2Rat + nearDropRat ≤ targetRat →
+    Game.forgeAdvantage adversary ≤
+      ((x + 1 : ℕ) : ℝ≥0∞) / ((2 ^ (digestBits - 1) : ℕ) : ℝ≥0∞) +
+        2 * (((Q - (x + 1) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
+  intro S uLo uHi Mscan lmaxHi denHi lwHi xlw binE binD meanP_mul meanC_mul gNewRat price2Rat pfLo wMinArg wMinLo l0
+    targetRat ccArg ccLo dcap sCap useTabs nearTab p1Tab c0Thr p1Thr nearHinge p1Hinge hRat covRat dlbPois dcapRatHi
+    dlbPosRat dlbRat nearDropRat hlw_le hS_pos hνR h2xν_eq hlw_nn hxlw_le hxlw_nn hbinE_nn
+    hP_start hC_start hmeanP_mul_nn hmeanC_mul_nn hxlw16 hwMin16 hbHiChk hccArg16 hbpA hbpB hhBgap hhCov' hhPgap'
+    hdlb0 hqQ
+  set B_min : ℝ≥0∞ := ENNReal.ofReal (iv.bHi : ℝ)
+  set s_cap : ℝ≥0∞ := ENNReal.ofReal (sCap : ℝ)
+  set covCapE : ℝ≥0∞ := ENNReal.ofReal (iv.covCap : ℝ)
+  have hB_le_hi : B_min ≤ (1 - ν) * budget 0 iv.xHi := by
+    have h1ν : 1 - ν = ENNReal.ofReal (1 - 1 / (S : ℝ)) := by
+      rw [hνR, ENNReal.ofReal_sub 1 (by positivity), ENNReal.ofReal_one]
+    have h1S_pos : (0 : ℝ) < 1 - 1 / (S : ℝ) := by
+      have : (1 : ℝ) < S := by unfold S; rw [digestBits_eq]; norm_num
+      rw [sub_pos, div_lt_one hS_pos]; exact this
+    have hb_div : ENNReal.ofReal ((iv.bHi / (1 - 1 / S) : ℚ) : ℝ) ≤ budget 0 iv.xHi := by
+      have h1S_posQ : (0 : ℚ) < 1 - 1 / S := by exact_mod_cast h1S_pos
+      rcases hbHiChk with hber | ⟨harg, hexp⟩
+      · refine budget_zero_ge_bernoulli hxHiS ?_
+        rw [div_le_iff₀ h1S_posQ]
+        linarith only [hber]
+      · refine budget_zero_ge_expUp hxHiS (div_nonneg hbHi0 h1S_posQ.le) harg ?_
+        rw [div_mul_eq_mul_div, div_le_iff₀ h1S_posQ]
+        linarith only [hexp]
+    calc B_min = ENNReal.ofReal (1 - 1 / (S : ℝ)) * ENNReal.ofReal ((iv.bHi / (1 - 1 / S) : ℚ) : ℝ) := by
+          dsimp only [B_min]; rw [← ENNReal.ofReal_mul h1S_pos.le]; congr 1
+          simp only [Rat.cast_div, Rat.cast_sub, Rat.cast_one]
+          exact (mul_div_cancel₀ _ h1S_pos.ne').symm
+      _ ≤ (1 - ν) * budget 0 iv.xHi := by rw [h1ν]; exact mul_le_mul_right hb_div _
+  have hB_le : B_min ≤ (1 - ν) * budget 0 x :=
+    hB_le_hi.trans (mul_le_mul_right (budget_zero_anti hxHi hxHiS) _)
+  have hB_le_bud : B_min ≤ budget 0 x := hB_le.trans (mul_le_of_le_one_left' tsub_le_self)
+  have hdeltaCap_eq : deltaCap B_min = ENNReal.ofReal (dcap : ℝ) := by
+    unfold deltaCap; rw [hnb]
+    simp only [B_min, dcap, Rat.cast_div, Rat.cast_ofNat]
+    rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 1261)]
+    congr 1; norm_num
+  -- Lower bounds on `probeFactor x`, `wMinOf x`, `ccStep ^ x`
+  have hpf_ge : ENNReal.ofReal (pfLo : ℝ) ≤ probeFactor x := by
+    unfold probeFactor; refine ENNReal.ofReal_le_ofReal ?_
+    have hxle : (x : ℝ) ≤ iv.xHi := by exact_mod_cast hxHi
+    have hsp_eq : spaceReal = (S : ℝ) := by unfold spaceReal S; push_cast; rfl
+    have hden_pos : (0 : ℝ) < (S : ℝ) - (iv.xHi : ℝ) := by rw [← hsp_eq]; linarith only [hxHiS]
+    simp only [pfLo, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_natCast, hsp_eq]
+    exact sub_le_sub_left (one_div_le_one_div_of_le hden_pos (by linarith only [hxle])) 1
+  have hpf_nn : (0 : ℝ) ≤ pfLo := by
+    have h1 : (1 : ℝ) ≤ (S : ℝ) - (iv.xHi : ℝ) := by
+      have : iv.xHi + 1 ≤ 2 ^ digestBits := by omega
+      have hR : ((iv.xHi + 1 : ℕ) : ℝ) ≤ (S : ℝ) := by unfold S; exact_mod_cast this
+      push_cast at hR; linarith only [hR]
+    simp only [pfLo, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_natCast]
+    rw [sub_nonneg, div_le_one (by linarith only [h1])]; exact h1
+  have hwMin_ge : ENNReal.ofReal (wMinLo : ℝ) ≤ wMinOf x :=
+    checkInterval_wMin_ge hxHi hxS h2xHi hwMin16 hpf_ge hpf_nn
+  have hcc_ge : ENNReal.ofReal (ccLo : ℝ) ≤ ccStep ^ x := checkInterval_cc_ge hv hvS hxHi hS_pos hνR hccArg16
+  -- Verify `BellmanParams x s_cap B_min`
+  have hsCap_nn : (0 : ℝ) ≤ sCap := by
+    simp only [sCap, Rat.cast_mul]; exact mul_nonneg (by exact_mod_cast hrCap0) (by exact_mod_cast hbHi0)
+  have hdcap_nn : (0 : ℝ) ≤ dcap := by
+    simp only [dcap, Rat.cast_div, Rat.cast_ofNat]; exact div_nonneg (by exact_mod_cast hbHi0) (by norm_num)
+  have hwMin_nn : (0 : ℝ) ≤ wMinLo := by
+    simp only [wMinLo, Rat.cast_div, Rat.cast_one]
+    have hden1 : (1 : ℝ) < (S : ℝ) - (iv.xHi : ℝ) := by
+      have : iv.xHi + 2 ≤ 2 ^ digestBits := by rw [digestBits_eq] at h2xHi ⊢; omega
+      have hR : ((iv.xHi + 2 : ℕ) : ℝ) ≤ (S : ℝ) := by unfold S; exact_mod_cast this
+      push_cast at hR; linarith only [hR]
+    have hwArg_nn : (0 : ℚ) ≤ wMinArg := div_nonneg (by positivity) (by exact_mod_cast (by linarith only [hden1] : (0 : ℝ) ≤ (S : ℝ) - (iv.xHi : ℝ) - 1))
+    exact div_nonneg zero_le_one ((Real.exp_pos _).le.trans (exp_le_expUp wMinArg 4 64 hwArg_nn (by norm_num at hwMin16 ⊢; exact hwMin16)))
+  have hccLo_nn : (0 : ℝ) ≤ ccLo := by
+    simp only [ccLo, Rat.cast_div, Rat.cast_one]
+    have hv_ltS : ((v + 1 : ℕ) : ℝ) < (S : ℝ) := by unfold S; exact_mod_cast hvS
+    have hccArg_nn : (0 : ℚ) ≤ ccArg := div_nonneg (by positivity) (by exact_mod_cast (by linarith only [hv_ltS] : (0 : ℝ) ≤ (S : ℝ) - ((v + 1 : ℕ) : ℝ)))
+    exact div_nonneg zero_le_one ((Real.exp_pos _).le.trans (exp_le_expUp ccArg 4 64 hccArg_nn (by norm_num at hccArg16 ⊢; exact hccArg16)))
+  have hbp : BellmanParams x s_cap B_min := {
+    hx := by unfold spaceReal; exact_mod_cast (by omega : 2 * x < 2 ^ digestBits),
+    hBmin := hB_le,
+    hsCap_isA := by
+      rw [hdeltaCap_eq]
+      have h1ν : 1 - ν = ENNReal.ofReal (1 - 1 / (S : ℝ)) := by
+        rw [hνR, ENNReal.ofReal_sub 1 (by positivity), ENNReal.ofReal_one]
+      have h1S_nn : (0 : ℝ) ≤ 1 - 1 / (S : ℝ) := by
+        have : (1 : ℝ) ≤ S := by unfold S; rw [digestBits_eq]; norm_num
+        rw [sub_nonneg, div_le_one hS_pos]; exact this
+      calc s_cap + 3 * ENNReal.ofReal (dcap : ℝ)
+          = ENNReal.ofReal ((sCap + 3 * dcap : ℚ) : ℝ) := by
+            rw [show (3 : ℝ≥0∞) = ENNReal.ofReal 3 by norm_num, ← ENNReal.ofReal_mul (by norm_num),
+              ← ENNReal.ofReal_add hsCap_nn (by positivity)]
+            congr 1; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]
+        _ ≤ ENNReal.ofReal (((1 / 2 : ℚ) * (1 - 1 / S) * pfLo * iv.bHi : ℚ) : ℝ) :=
+            ENNReal.ofReal_le_ofReal (by exact_mod_cast hbpA)
+        _ = (2 : ℝ≥0∞)⁻¹ * (1 - ν) * ENNReal.ofReal (pfLo : ℝ) * B_min := by
+            rw [h1ν, show (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 / 2) by rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num)]; norm_num,
+              ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (mul_nonneg (by norm_num) h1S_nn),
+              ← ENNReal.ofReal_mul (mul_nonneg (mul_nonneg (by norm_num) h1S_nn) hpf_nn)]
+            congr 1; simp only [Rat.cast_mul, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat]
+        _ ≤ (2 : ℝ≥0∞)⁻¹ * (1 - ν) * probeFactor x * B_min := by gcongr,
+    hsCap_isB := by
+      rw [hdeltaCap_eq]
+      calc s_cap + 3 * ENNReal.ofReal (dcap : ℝ)
+          = ENNReal.ofReal ((sCap + 3 * dcap : ℚ) : ℝ) := by
+            rw [show (3 : ℝ≥0∞) = ENNReal.ofReal 3 by norm_num, ← ENNReal.ofReal_mul (by norm_num),
+              ← ENNReal.ofReal_add hsCap_nn (by positivity)]
+            congr 1; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]
+        _ ≤ ENNReal.ofReal ((pfLo * ccLo * iv.bHi : ℚ) : ℝ) := ENNReal.ofReal_le_ofReal (by exact_mod_cast hbpB)
+        _ = ENNReal.ofReal (pfLo : ℝ) * ENNReal.ofReal (ccLo : ℝ) * B_min := by
+            rw [← ENNReal.ofReal_mul hpf_nn, ← ENNReal.ofReal_mul (mul_nonneg hpf_nn hccLo_nn)]
+            congr 1; simp only [Rat.cast_mul]
+        _ ≤ probeFactor x * ccStep ^ x * B_min := by gcongr
+  }
+  have hcov_le1 : covCapE ≤ 1 := by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by exact_mod_cast hcov1)
+  -- Term A: `bellmanDelta` lower bound via `Dcap = min (deltaCap B_min) (x * (s_cap * ν))`!
+  set Dcap : ℝ≥0∞ := min (deltaCap B_min) ((x : ℝ≥0∞) * (s_cap * ν))
+  have hDcap_le : ∀ d, bellmanDelta s_cap B_min x (price d) (priceNear d) ≤ Dcap := fun d =>
+    le_min (bellmanDelta_le_deltaCap s_cap B_min _ _ x) (bellmanDelta_le_mul_sCap s_cap B_min _ _ x)
+  have hDcap_nt : Dcap ≠ ⊤ := ne_top_of_le_ne_top (by rw [hdeltaCap_eq]; exact ENNReal.ofReal_ne_top) (min_le_left _ _)
+  have hDcap_rat : Dcap ≤ (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dcapRatHi : ℝ) := by
+    have hdcapRat_nn : (0 : ℝ) ≤ dcapRatHi := by
+      dsimp only [dcapRatHi]; split_ifs
+      · rw [Rat.cast_div, Rat.cast_mul, Rat.cast_ofNat]; exact div_nonneg hdcap_nn (by unfold uLo S; positivity)
+      · rw [Rat.cast_div, Rat.cast_ofNat]; exact div_nonneg hsCap_nn (by norm_num)
+    dsimp only [dcapRatHi]; split_ifs with hle
+    · refine (min_le_left _ _).trans ?_
+      rw [hdeltaCap_eq, h2xν_eq, ← ENNReal.ofReal_mul (by positivity)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hxLo_pos : (0 : ℝ) < iv.xLo := by exact_mod_cast (by omega : 0 < iv.xLo)
+      have h1 : (2 * (x : ℝ) / (S : ℝ)) * ((dcap : ℝ) / (2 * ((iv.xLo : ℝ) / (S : ℝ)))) =
+          ((x : ℝ) / (iv.xLo : ℝ)) * (dcap : ℝ) := by field_simp [hS_pos.ne', hxLo_pos.ne']
+      have hx1 : (1 : ℝ) ≤ (x : ℝ) / (iv.xLo : ℝ) := (one_le_div hxLo_pos).2 (by exact_mod_cast hxLo)
+      simp only [uLo, Rat.cast_div, Rat.cast_mul, Rat.cast_ofNat, Rat.cast_natCast]
+      rw [h1]; exact le_mul_of_one_le_left hdcap_nn hx1
+    · refine (min_le_right _ _).trans ?_
+      rw [show (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal ((sCap / 2 : ℚ) : ℝ) = (x : ℝ≥0∞) * (s_cap * ν) by
+        rw [mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν),
+          show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
+        have : (2 : ℝ) * ((sCap / 2 : ℚ) : ℝ) = (sCap : ℝ) := by simp only [Rat.cast_div, Rat.cast_ofNat]; ring
+        rw [this]; ring]
+  -- Lower bound `poisIID (envMu envD) (avgK (bellmanDelta ...)) 0 ≥ (2 * x * ν) * ofReal dlbPosRat`
+  have hpoisDelta_ge : (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbPosRat : ℝ) ≤
+      poisIID (envMu envD) (avgK fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) 0 :=
+    checkInterval_poisDelta_ge hHD hk4 hb32 hnb hpD hdeltaCands hxLo hxHi hxLo2 hx1 hxS hbHi0 hS_pos hνR h2xν_eq
+      hB_le_bud hokCands
+  -- Combine `bellmanUFn` + `Dcap`!
+  have hμD_pos : (0 : ℝ≥0) < envMu envD := by
+    change (0 : ℝ) < (envMu envD : ℝ); rw [hpD.hμ_eq]; exact_mod_cast hpD.hμ_pos
+  have htD1 : ENNReal.ofReal (envD.tail : ℝ) < 1 := by
+    rw [← ENNReal.ofReal_one]; exact (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).2 (by exact_mod_cast hpD.htail_lt1)
+  have h1tD_pos : (0 : ℝ) < 1 - (envD.tail : ℝ) := by
+    have hlt1 : (envD.tail : ℝ) < 1 := by exact_mod_cast hpD.htail_lt1
+    linarith only [hlt1]
+  have hbinD_le : ENNReal.ofReal (Real.exp ((x : ℝ) * (landing * H0.wbarOf x).toReal) / 2 ^ (envD.kMax + 1)) ≤
+      ENNReal.ofReal (binD : ℝ) := by
+    refine ENNReal.ofReal_le_ofReal ?_
+    simp only [binD, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat]
+    exact div_le_div_of_nonneg_right
+      ((Real.exp_le_exp.2 hxlw_le).trans (exp_le_expUp xlw 4 64 hxlw_nn (by norm_num at hxlw16 ⊢; exact hxlw16))) (by positivity)
+  have hbinD_nn : (0 : ℝ) ≤ binD := by
+    simp only [binD, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat]
+    exact div_nonneg ((Real.exp_pos _).le.trans (exp_le_expUp xlw 4 64 hxlw_nn (by norm_num at hxlw16 ⊢; exact hxlw16))) (by positivity)
+  have hdcap_sub_mono : Monotone' (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) :=
+    fun d₁ d₂ hle => tsub_le_tsub_left (bellmanDelta_anti s_cap B_min x (price_mono d₁ d₂ hle) (priceNear_mono hle)) Dcap
+  have hpois_sub : poisIID (envMu envD) (avgK fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) 0 +
+      poisIID (envMu envD) (avgK fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) 0 = Dcap := by
+    have hsum_fun : (fun d => (Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) +
+        bellmanDelta s_cap B_min x (price d) (priceNear d)) = fun _ => Dcap :=
+      funext fun d => tsub_add_cancel_of_le (hDcap_le d)
+    have havg_add : ∀ k, avgK (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) k +
+        avgK (fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) k = Dcap := fun k => by
+      have h1 : avgK (fun d => (Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) +
+          bellmanDelta s_cap B_min x (price d) (priceNear d)) k =
+        avgK (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) k +
+          avgK (fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) k := by
+        unfold avgK; exact avgMs_add _ _ _
+      rw [← h1, hsum_fun]; unfold avgK; exact avgMs_const Dcap _
+    -- `poisIID` is additive and preserves constants!
+    rw [← poisIID_add]
+    have hconst : (fun k => avgK (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) k +
+        avgK (fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) k) = fun _ => Dcap := funext havg_add
+    rw [hconst, poisIID_const]
+  have hstartBellman_add : startVal (H0.wbarOf x) (bellmanUFn s_cap B_min x) x +
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ) ≤
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (lossRat : ℝ) +
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (excRat : ℝ) :=
+    checkInterval_startBellman_add (iv := iv) hpD hxS hwbar1 hDcap_le hDcap_nt hdcap_nn hsCap_nn h1tD_pos hbinD_nn
+      hbinD_le hμD_pos htD1 hdcap_sub_mono hpoisDelta_ge hpois_sub hloss_le hexc_le hDcap_rat hdlb0
+  -- Term B: `hExtraRate` bound (`hRat`)
+  have hh_le : (x : ℝ≥0∞) * (ν * startVal (H0.wbarOf x) (hExtraRate x (H0.LmaxOf x) s_cap B_min covCapE) x) ≤
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (hRat : ℝ) :=
+    checkInterval_hh_le hHD hk4 hb32 hpE hnearTabs hp1Tabs hxHi hxS h2xHi hwbar1 hxlw_le hxlw16 hcov0 hLmax_le
+      hS_mul_ν hP_start hC_start hmeanP_mul_nn hmeanC_mul_nn h1tE_pos hS_pos hνR hbinE_nn hwMin16 hpf_nn hwMin_nn
+      hpf_ge hwMin_ge hB_le_bud hsCap_nn hdcap_nn hdeltaCap_eq hhBgap hhCov' hhPgap'
+  -- Term C: `covFn x` bound (`covRat`)
+  have hcov_le : (x : ℝ≥0∞) * (ν * covCapE * startVal (H0.wbarOf x) (covFn x) x) ≤
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (covRat : ℝ) := by
+    have hstart_cov : startVal (H0.wbarOf x) (covFn x) x ≤ ENNReal.ofReal ((uHi * meanP_mul : ℚ) : ℝ) := by
+      calc startVal (H0.wbarOf x) (covFn x) x
+          ≤ startVal (H0.wbarOf x) (fun d => (x : ℝ≥0∞) * price d) x :=
+            startVal_mono _ (fun d => one_sub_pow_le_mul (price d) x) x
+        _ = ((x : ℝ≥0∞) * ν) * (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x) := by
+            rw [startVal_const_mul]
+            calc (x : ℝ≥0∞) * startVal (H0.wbarOf x) price x
+                = (x : ℝ≥0∞) * ((ν * ((2 ^ digestBits : ℕ) : ℝ≥0∞)) * startVal (H0.wbarOf x) price x) := by
+                  rw [mul_comm ν, hS_mul_ν, one_mul]
+              _ = _ := by ring
+        _ ≤ ENNReal.ofReal (uHi : ℝ) * ENNReal.ofReal (meanP_mul : ℝ) := by
+            refine mul_le_mul' ?_ hP_start
+            rw [hνR, ← ENNReal.ofReal_natCast x, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+            refine ENNReal.ofReal_le_ofReal ?_
+            rw [mul_one_div]; simp only [uHi, Rat.cast_div, Rat.cast_natCast]
+            exact div_le_div_of_nonneg_right (by exact_mod_cast hxHi) hS_pos.le
+        _ = ENNReal.ofReal ((uHi * meanP_mul : ℚ) : ℝ) := by
+            rw [Rat.cast_mul, ENNReal.ofReal_mul (by simp only [uHi, Rat.cast_div, Rat.cast_natCast]; exact div_nonneg (Nat.cast_nonneg _) hS_pos.le)]
+    calc (x : ℝ≥0∞) * (ν * covCapE * startVal (H0.wbarOf x) (covFn x) x)
+        = ((x : ℝ≥0∞) * ν) * (covCapE * startVal (H0.wbarOf x) (covFn x) x) := by ring
+      _ ≤ ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal (iv.covCap : ℝ) * ENNReal.ofReal ((uHi * meanP_mul : ℚ) : ℝ)) :=
+          mul_le_mul_right (mul_le_mul_right hstart_cov _) _
+      _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (covRat : ℝ) := by
+          rw [← ENNReal.ofReal_mul (by exact_mod_cast hcov0), mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞),
+            mul_assoc ((x : ℝ≥0∞) * ν)]
+          congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
+          congr 1; simp only [covRat, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat]; ring
+  -- Term D: `gNew B_min` bound (`gNewRat`)
+  have hgNew_le : (x : ℝ≥0∞) * (landing * H0.wbarOf x * startVal (H0.wbarOf x) (gNew B_min) x) ≤
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (gNewRat : ℝ) := by
+    have hg_start : ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) (gNew B_min) x ≤
+        ENNReal.ofReal ((meanP_mul + meanC_mul * (iv.bHi / 1261) : ℚ) : ℝ) := by
+      have hfun : gNew B_min = fun d => price d + deltaCap B_min * priceNear d := funext fun d => by unfold gNew; ring
+      rw [hfun, startVal_add, startVal_const_mul, mul_add, hdeltaCap_eq]
+      calc ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x +
+            ((2 ^ digestBits : ℕ) : ℝ≥0∞) * (ENNReal.ofReal (dcap : ℝ) * startVal (H0.wbarOf x) priceNear x)
+          = ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x +
+            ENNReal.ofReal (dcap : ℝ) * (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) priceNear x) := by ring
+        _ ≤ ENNReal.ofReal (meanP_mul : ℝ) + ENNReal.ofReal (dcap : ℝ) * ENNReal.ofReal (meanC_mul : ℝ) :=
+            add_le_add hP_start (mul_le_mul_right hC_start _)
+        _ = ENNReal.ofReal ((meanP_mul + meanC_mul * (iv.bHi / 1261) : ℚ) : ℝ) := by
+            rw [← ENNReal.ofReal_mul hdcap_nn, ← ENNReal.ofReal_add hmeanP_mul_nn (mul_nonneg hdcap_nn hmeanC_mul_nn)]
+            congr 1; simp only [dcap, Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat]; ring
+    calc (x : ℝ≥0∞) * (landing * H0.wbarOf x * startVal (H0.wbarOf x) (gNew B_min) x)
+        = ((x : ℝ≥0∞) * ν) * ((landing * H0.wbarOf x) * (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) (gNew B_min) x)) := by
+          calc _ = (x : ℝ≥0∞) * (landing * H0.wbarOf x * ((ν * ((2 ^ digestBits : ℕ) : ℝ≥0∞)) * startVal (H0.wbarOf x) (gNew B_min) x)) := by
+                rw [mul_comm ν, hS_mul_ν, one_mul]
+            _ = _ := by ring
+      _ ≤ ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal (lwHi : ℝ) * ENNReal.ofReal ((meanP_mul + meanC_mul * (iv.bHi / 1261) : ℚ) : ℝ)) :=
+          mul_le_mul_right (mul_le_mul' hlw_le hg_start) _
+      _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (gNewRat : ℝ) := by
+          rw [← ENNReal.ofReal_mul hlw_nn, mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν)]
+          congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
+          congr 1; simp only [gNewRat, hub, ↓reduceIte, Rat.cast_mul, Rat.cast_div, Rat.cast_add, Rat.cast_ofNat]; ring
+  -- Term E: `x * x * ν * landing * wbar * price` bound (`price2Rat`)
+  have hprice2_le : (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x * startVal (H0.wbarOf x) price x) ≤
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (price2Rat : ℝ) := by
+    have hxν_le : (x : ℝ≥0∞) * ν ≤ ENNReal.ofReal (uHi : ℝ) := by
+      rw [hνR, ← ENNReal.ofReal_natCast x, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      rw [mul_one_div]; simp only [uHi, Rat.cast_div, Rat.cast_natCast]
+      exact div_le_div_of_nonneg_right (by exact_mod_cast hxHi) hS_pos.le
+    calc (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x * startVal (H0.wbarOf x) price x)
+        = ((x : ℝ≥0∞) * ν) * (((x : ℝ≥0∞) * ν) * (landing * H0.wbarOf x) *
+            (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x)) := by
+          calc _ = (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x *
+                ((ν * ((2 ^ digestBits : ℕ) : ℝ≥0∞)) * startVal (H0.wbarOf x) price x)) := by
+                rw [mul_comm ν, hS_mul_ν, one_mul]
+            _ = _ := by ring
+      _ ≤ ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal (uHi : ℝ) * ENNReal.ofReal (lwHi : ℝ) * ENNReal.ofReal (meanP_mul : ℝ)) :=
+          mul_le_mul_right (mul_le_mul' (mul_le_mul' hxν_le hlw_le) hP_start) _
+      _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (price2Rat : ℝ) := by
+          have huHi_nn : (0 : ℝ) ≤ uHi := by simp only [uHi, Rat.cast_div, Rat.cast_natCast]; exact div_nonneg (Nat.cast_nonneg _) hS_pos.le
+          rw [← ENNReal.ofReal_mul huHi_nn, ← ENNReal.ofReal_mul (mul_nonneg huHi_nn hlw_nn),
+            mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν)]
+          congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
+          congr 1; simp only [price2Rat, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat]; ring
+  -- Term F: `cNearDrop` bound (`nearDropRat`)
+  have hnearDrop_le : (x : ℝ≥0∞) * (cNearDrop * (s_cap + 3 * deltaCap B_min) * ν) ≤
+      (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (nearDropRat : ℝ) := by
+    have hcnd : cNearDrop = ENNReal.ofReal ((2 : ℝ) ^ 32 / (S : ℝ)) := by
+      unfold cNearDrop digestAttemptLimit
+      rw [hνR, two_pow_eq_ofReal 32, ← ENNReal.ofReal_mul (by positivity)]
+      congr 1; ring
+    rw [hcnd, hdeltaCap_eq]
+    refine le_of_eq ?_
+    calc (x : ℝ≥0∞) * (ENNReal.ofReal ((2 : ℝ) ^ 32 / (S : ℝ)) * (s_cap + 3 * ENNReal.ofReal (dcap : ℝ)) * ν)
+        = ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal ((2 : ℝ) ^ 32 / (S : ℝ)) * ENNReal.ofReal ((sCap + 3 * dcap : ℚ) : ℝ)) := by
+          rw [show (3 : ℝ≥0∞) = ENNReal.ofReal 3 by norm_num, ← ENNReal.ofReal_mul (by norm_num),
+            ← ENNReal.ofReal_add hsCap_nn (by positivity),
+            show (sCap : ℝ) + 3 * (dcap : ℝ) = ((sCap + 3 * dcap : ℚ) : ℝ) by simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]]
+          ring
+      _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (nearDropRat : ℝ) := by
+          rw [← ENNReal.ofReal_mul (by positivity), mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν)]
+          congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
+          congr 1; simp only [nearDropRat, Rat.cast_div, Rat.cast_mul, Rat.cast_add, Rat.cast_pow, Rat.cast_ofNat]; ring
+  -- Combine ALL terms in `small_seedFree_boundBellman` and invoke `cHit_slack_absorb`!
+  have hfail_coef : ((x + signatureLimit : ℕ) : ℝ≥0∞) + (x : ℝ≥0∞) * (ν * failCoefU x) +
+      ((x : ℝ≥0∞) * ν) * (signatureLimit : ℝ≥0∞) ≤ ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) :=
+    checkInterval_fail_coef (by omega)
+  set RHS : ℝ≥0∞ := (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (targetRat : ℝ) +
+    lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail
+  have hc_pos : cHit ≠ 0 := by
+    unfold cHit digestAttemptLimit
+    rw [GraphView.card_randomness, digestBits_eq, two_pow_eq_ofReal 32, two_pow_eq_ofReal 144,
+      ← ENNReal.ofReal_div_of_pos (by positivity), ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub 1 (by positivity)]
+    exact (ENNReal.ofReal_pos.2 (by
+      have hpow : (2 : ℝ) ^ 144 = (2 : ℝ) ^ 32 * (2 : ℝ) ^ 112 := by rw [← pow_add]
+      have : (2 : ℝ) ^ 32 / (2 : ℝ) ^ 144 = 1 / (2 : ℝ) ^ 112 := by
+        rw [hpow]; field_simp [(by positivity : (2 : ℝ) ^ 32 ≠ 0), (by positivity : (2 : ℝ) ^ 112 ≠ 0)]
+      rw [this]; norm_num)).ne'
+  have hc_nt : cHit ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top cHit_le_one
+  have hstep_seed : ∀ gs : Absorb.STab,
+      Pr{let r ← seedFreeExperiment (Internalize.internalize (Memo.memoAdv (Absorb.absorb gs adversary))) Q}[Win r] ≤ RHS / cHit := by
+    intro gs
+    rw [ENNReal.le_div_iff_mul_le (Or.inl hc_pos) (Or.inl hc_nt), mul_comm]
+    have hbell := small_seedFree_boundBellman hb0 (Memo.memoAdv (Absorb.absorb gs adversary))
+      (Memo.memoAdv_noRepeat _) Q hQ a x (ownBound_memo_absorb gs adversary a hown) hax
+      (H0.wbarOf x) (H0.LmaxOf x) s_cap B_min covCapE hfair_x hbp hcov_le1
+    refine hbell.trans ?_
+    -- Cancel `(2 * x * ν) * ofReal dlbRat` after adding it to both sides!
+    have hfin_dlb : (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ) ≠ ⊤ :=
+      ENNReal.mul_ne_top (by rw [h2xν_eq]; exact ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top
+    rw [← ENNReal.add_le_add_iff_right hfin_dlb]
+    have hrat_sum : ENNReal.ofReal (lossRat : ℝ) + ENNReal.ofReal (excRat : ℝ) + ENNReal.ofReal (hRat : ℝ) +
+        ENNReal.ofReal (covRat : ℝ) + ENNReal.ofReal (gNewRat : ℝ) + ENNReal.ofReal (price2Rat : ℝ) +
+        ENNReal.ofReal (nearDropRat : ℝ) ≤
+        ENNReal.ofReal (targetRat : ℝ) + ENNReal.ofReal (dlbRat : ℝ) :=
+      checkInterval_rat_sum (xlw := xlw) (dlbRat := dlbRat) hHD hk4 hb32 hpE hnearTabs hp1Tabs hub hcov0 hbHi0
+        hlw_nn hmeanP_mul_nn hmeanC_mul_nn h1tE_pos hloss_nn hexc_nn hdlb0 hS_pos hbinE_nn hsCap_nn hdcap_nn hqQ
+    calc _ = (startVal (H0.wbarOf x) (bellmanUFn s_cap B_min x) x + (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ)) +
+          (x : ℝ≥0∞) * (ν * startVal (H0.wbarOf x) (hExtraRate x (H0.LmaxOf x) s_cap B_min covCapE) x) +
+          (x : ℝ≥0∞) * (ν * covCapE * startVal (H0.wbarOf x) (covFn x) x) +
+          (x : ℝ≥0∞) * (landing * H0.wbarOf x * startVal (H0.wbarOf x) (gNew B_min) x) +
+          (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x * startVal (H0.wbarOf x) price x) +
+          (x : ℝ≥0∞) * (cNearDrop * (s_cap + 3 * deltaCap B_min) * ν) +
+          lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν +
+          (((x + signatureLimit : ℕ) : ℝ≥0∞) + (x : ℝ≥0∞) * (ν * failCoefU x) +
+            ((x : ℝ≥0∞) * ν) * (signatureLimit : ℝ≥0∞)) * expectedFail := by ring
+      _ ≤ ((2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (lossRat : ℝ) + (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (excRat : ℝ)) +
+          (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (hRat : ℝ) +
+          (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (covRat : ℝ) +
+          (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (gNewRat : ℝ) +
+          (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (price2Rat : ℝ) +
+          (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (nearDropRat : ℝ) +
+          lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail :=
+        add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add
+          hstartBellman_add hh_le) hcov_le) hgNew_le) hprice2_le) hnearDrop_le) le_rfl) le_rfl)
+          (mul_le_mul_left hfail_coef _)
+      _ = (2 * (x : ℝ≥0∞) * ν) * (ENNReal.ofReal (lossRat : ℝ) + ENNReal.ofReal (excRat : ℝ) +
+            ENNReal.ofReal (hRat : ℝ) + ENNReal.ofReal (covRat : ℝ) + ENNReal.ofReal (gNewRat : ℝ) +
+            ENNReal.ofReal (price2Rat : ℝ) + ENNReal.ofReal (nearDropRat : ℝ)) +
+          lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail := by ring
+      _ ≤ (2 * (x : ℝ≥0∞) * ν) * (ENNReal.ofReal (targetRat : ℝ) + ENNReal.ofReal (dlbRat : ℝ)) +
+          lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail :=
+        add_le_add (add_le_add (add_le_add (mul_le_mul_right hrat_sum _) le_rfl) le_rfl) le_rfl
+      _ = RHS + (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ) := by simp only [RHS]; ring
+  exact (Det.forgeAdvantage_le_seedFree adversary Q hbound (RHS / cHit) hstep_seed).trans
+    (cHit_slack_absorb hx1 hxHi h2xHi hN38 (RHS / cHit) (le_of_eq (ENNReal.mul_div_cancel hc_pos hc_nt)))
+
 set_option maxHeartbeats 1200000 in
 /-- Soundness of one interval certificate `iv` for any `x ∈ [iv.xLo, iv.xHi]`. -/
 theorem checkInterval_sound [Params] (hb0 : 0 < keptHeight topLayer)
@@ -4994,360 +5447,18 @@ theorem checkInterval_sound [Params] (hb0 : 0 < keptHeight topLayer)
       if iv.useMulDelta then dlbPosRat / (1 - envD.tail) - dcapRatHi * (envD.tail / (1 - envD.tail) + binD)
       else dlbPosRat - dcapRatHi * (envD.tail + binD)
     set nearDropRat : ℚ := ((2 : ℚ) ^ 32 / S) * (sCap + 3 * dcap) / 2
-    -- Set concrete `B_min`, `s_cap`, `covCap`
-    set B_min : ℝ≥0∞ := ENNReal.ofReal (iv.bHi : ℝ)
-    set s_cap : ℝ≥0∞ := ENNReal.ofReal (sCap : ℝ)
-    set covCapE : ℝ≥0∞ := ENNReal.ofReal (iv.covCap : ℝ)
-    have hB_le_hi : B_min ≤ (1 - ν) * budget 0 iv.xHi := by
-      have h1ν : 1 - ν = ENNReal.ofReal (1 - 1 / (S : ℝ)) := by
-        rw [hνR, ENNReal.ofReal_sub 1 (by positivity), ENNReal.ofReal_one]
-      have h1S_pos : (0 : ℝ) < 1 - 1 / (S : ℝ) := by
-        have : (1 : ℝ) < S := by unfold S; rw [digestBits_eq]; norm_num
-        rw [sub_pos, div_lt_one hS_pos]; exact this
-      have hb_div : ENNReal.ofReal ((iv.bHi / (1 - 1 / S) : ℚ) : ℝ) ≤ budget 0 iv.xHi := by
-        have h1S_posQ : (0 : ℚ) < 1 - 1 / S := by exact_mod_cast h1S_pos
-        rcases hbHiChk with hber | ⟨harg, hexp⟩
-        · refine budget_zero_ge_bernoulli hxHiS ?_
-          rw [div_le_iff₀ h1S_posQ]
-          linarith only [hber]
-        · refine budget_zero_ge_expUp hxHiS (div_nonneg hbHi0 h1S_posQ.le) harg ?_
-          rw [div_mul_eq_mul_div, div_le_iff₀ h1S_posQ]
-          linarith only [hexp]
-      calc B_min = ENNReal.ofReal (1 - 1 / (S : ℝ)) * ENNReal.ofReal ((iv.bHi / (1 - 1 / S) : ℚ) : ℝ) := by
-            dsimp only [B_min]; rw [← ENNReal.ofReal_mul h1S_pos.le]; congr 1
-            simp only [Rat.cast_div, Rat.cast_sub, Rat.cast_one]
-            exact (mul_div_cancel₀ _ h1S_pos.ne').symm
-        _ ≤ (1 - ν) * budget 0 iv.xHi := by rw [h1ν]; exact mul_le_mul_right hb_div _
-    have hB_le : B_min ≤ (1 - ν) * budget 0 x :=
-      hB_le_hi.trans (mul_le_mul_right (budget_zero_anti hxHi hxHiS) _)
-    have hB_le_bud : B_min ≤ budget 0 x := hB_le.trans (mul_le_of_le_one_left' tsub_le_self)
-    have hdeltaCap_eq : deltaCap B_min = ENNReal.ofReal (dcap : ℝ) := by
-      unfold deltaCap; rw [hnb]
-      simp only [B_min, dcap, Rat.cast_div, Rat.cast_ofNat]
-      rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 1261)]
-      congr 1; norm_num
-    -- Lower bounds on `probeFactor x`, `wMinOf x`, `ccStep ^ x`
-    have hpf_ge : ENNReal.ofReal (pfLo : ℝ) ≤ probeFactor x := by
-      unfold probeFactor; refine ENNReal.ofReal_le_ofReal ?_
-      have hxle : (x : ℝ) ≤ iv.xHi := by exact_mod_cast hxHi
-      have hsp_eq : spaceReal = (S : ℝ) := by unfold spaceReal S; push_cast; rfl
-      have hden_pos : (0 : ℝ) < (S : ℝ) - (iv.xHi : ℝ) := by rw [← hsp_eq]; linarith only [hxHiS]
-      simp only [pfLo, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_natCast, hsp_eq]
-      exact sub_le_sub_left (one_div_le_one_div_of_le hden_pos (by linarith only [hxle])) 1
-    have hpf_nn : (0 : ℝ) ≤ pfLo := by
-      have h1 : (1 : ℝ) ≤ (S : ℝ) - (iv.xHi : ℝ) := by
-        have : iv.xHi + 1 ≤ 2 ^ digestBits := by omega
-        have hR : ((iv.xHi + 1 : ℕ) : ℝ) ≤ (S : ℝ) := by unfold S; exact_mod_cast this
-        push_cast at hR; linarith only [hR]
-      simp only [pfLo, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_natCast]
-      rw [sub_nonneg, div_le_one (by linarith only [h1])]; exact h1
-    have hwMin_ge : ENNReal.ofReal (wMinLo : ℝ) ≤ wMinOf x :=
-      checkInterval_wMin_ge hxHi hxS h2xHi hwMin16 hpf_ge hpf_nn
-    have hcc_ge : ENNReal.ofReal (ccLo : ℝ) ≤ ccStep ^ x := checkInterval_cc_ge hv hvS hxHi hS_pos hνR hccArg16
-    -- Verify `BellmanParams x s_cap B_min`
-    have hsCap_nn : (0 : ℝ) ≤ sCap := by
-      simp only [sCap, Rat.cast_mul]; exact mul_nonneg (by exact_mod_cast hrCap0) (by exact_mod_cast hbHi0)
-    have hdcap_nn : (0 : ℝ) ≤ dcap := by
-      simp only [dcap, Rat.cast_div, Rat.cast_ofNat]; exact div_nonneg (by exact_mod_cast hbHi0) (by norm_num)
-    have hwMin_nn : (0 : ℝ) ≤ wMinLo := by
-      simp only [wMinLo, Rat.cast_div, Rat.cast_one]
-      have hden1 : (1 : ℝ) < (S : ℝ) - (iv.xHi : ℝ) := by
-        have : iv.xHi + 2 ≤ 2 ^ digestBits := by rw [digestBits_eq] at h2xHi ⊢; omega
-        have hR : ((iv.xHi + 2 : ℕ) : ℝ) ≤ (S : ℝ) := by unfold S; exact_mod_cast this
-        push_cast at hR; linarith only [hR]
-      have hwArg_nn : (0 : ℚ) ≤ wMinArg := div_nonneg (by positivity) (by exact_mod_cast (by linarith only [hden1] : (0 : ℝ) ≤ (S : ℝ) - (iv.xHi : ℝ) - 1))
-      exact div_nonneg zero_le_one ((Real.exp_pos _).le.trans (exp_le_expUp wMinArg 4 64 hwArg_nn (by norm_num at hwMin16 ⊢; exact hwMin16)))
-    have hccLo_nn : (0 : ℝ) ≤ ccLo := by
-      simp only [ccLo, Rat.cast_div, Rat.cast_one]
-      have hv_ltS : ((v + 1 : ℕ) : ℝ) < (S : ℝ) := by unfold S; exact_mod_cast hvS
-      have hccArg_nn : (0 : ℚ) ≤ ccArg := div_nonneg (by positivity) (by exact_mod_cast (by linarith only [hv_ltS] : (0 : ℝ) ≤ (S : ℝ) - ((v + 1 : ℕ) : ℝ)))
-      exact div_nonneg zero_le_one ((Real.exp_pos _).le.trans (exp_le_expUp ccArg 4 64 hccArg_nn (by norm_num at hccArg16 ⊢; exact hccArg16)))
-    have hbp : BellmanParams x s_cap B_min := {
-      hx := by unfold spaceReal; exact_mod_cast (by omega : 2 * x < 2 ^ digestBits),
-      hBmin := hB_le,
-      hsCap_isA := by
-        rw [hdeltaCap_eq]
-        have h1ν : 1 - ν = ENNReal.ofReal (1 - 1 / (S : ℝ)) := by
-          rw [hνR, ENNReal.ofReal_sub 1 (by positivity), ENNReal.ofReal_one]
-        have h1S_nn : (0 : ℝ) ≤ 1 - 1 / (S : ℝ) := by
-          have : (1 : ℝ) ≤ S := by unfold S; rw [digestBits_eq]; norm_num
-          rw [sub_nonneg, div_le_one hS_pos]; exact this
-        calc s_cap + 3 * ENNReal.ofReal (dcap : ℝ)
-            = ENNReal.ofReal ((sCap + 3 * dcap : ℚ) : ℝ) := by
-              rw [show (3 : ℝ≥0∞) = ENNReal.ofReal 3 by norm_num, ← ENNReal.ofReal_mul (by norm_num),
-                ← ENNReal.ofReal_add hsCap_nn (by positivity)]
-              congr 1; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]
-          _ ≤ ENNReal.ofReal (((1 / 2 : ℚ) * (1 - 1 / S) * pfLo * iv.bHi : ℚ) : ℝ) :=
-              ENNReal.ofReal_le_ofReal (by exact_mod_cast hbpA)
-          _ = (2 : ℝ≥0∞)⁻¹ * (1 - ν) * ENNReal.ofReal (pfLo : ℝ) * B_min := by
-              rw [h1ν, show (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 / 2) by rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num)]; norm_num,
-                ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (mul_nonneg (by norm_num) h1S_nn),
-                ← ENNReal.ofReal_mul (mul_nonneg (mul_nonneg (by norm_num) h1S_nn) hpf_nn)]
-              congr 1; simp only [Rat.cast_mul, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat]
-          _ ≤ (2 : ℝ≥0∞)⁻¹ * (1 - ν) * probeFactor x * B_min := by gcongr,
-      hsCap_isB := by
-        rw [hdeltaCap_eq]
-        calc s_cap + 3 * ENNReal.ofReal (dcap : ℝ)
-            = ENNReal.ofReal ((sCap + 3 * dcap : ℚ) : ℝ) := by
-              rw [show (3 : ℝ≥0∞) = ENNReal.ofReal 3 by norm_num, ← ENNReal.ofReal_mul (by norm_num),
-                ← ENNReal.ofReal_add hsCap_nn (by positivity)]
-              congr 1; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]
-          _ ≤ ENNReal.ofReal ((pfLo * ccLo * iv.bHi : ℚ) : ℝ) := ENNReal.ofReal_le_ofReal (by exact_mod_cast hbpB)
-          _ = ENNReal.ofReal (pfLo : ℝ) * ENNReal.ofReal (ccLo : ℝ) * B_min := by
-              rw [← ENNReal.ofReal_mul hpf_nn, ← ENNReal.ofReal_mul (mul_nonneg hpf_nn hccLo_nn)]
-              congr 1; simp only [Rat.cast_mul]
-          _ ≤ probeFactor x * ccStep ^ x * B_min := by gcongr
-    }
-    have hcov_le1 : covCapE ≤ 1 := by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by exact_mod_cast hcov1)
-    -- Term A: `bellmanDelta` lower bound via `Dcap = min (deltaCap B_min) (x * (s_cap * ν))`!
-    set Dcap : ℝ≥0∞ := min (deltaCap B_min) ((x : ℝ≥0∞) * (s_cap * ν))
-    have hDcap_le : ∀ d, bellmanDelta s_cap B_min x (price d) (priceNear d) ≤ Dcap := fun d =>
-      le_min (bellmanDelta_le_deltaCap s_cap B_min _ _ x) (bellmanDelta_le_mul_sCap s_cap B_min _ _ x)
-    have hDcap_nt : Dcap ≠ ⊤ := ne_top_of_le_ne_top (by rw [hdeltaCap_eq]; exact ENNReal.ofReal_ne_top) (min_le_left _ _)
-    have hDcap_rat : Dcap ≤ (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dcapRatHi : ℝ) := by
-      have hdcapRat_nn : (0 : ℝ) ≤ dcapRatHi := by
-        dsimp only [dcapRatHi]; split_ifs
-        · rw [Rat.cast_div, Rat.cast_mul, Rat.cast_ofNat]; exact div_nonneg hdcap_nn (by unfold uLo S; positivity)
-        · rw [Rat.cast_div, Rat.cast_ofNat]; exact div_nonneg hsCap_nn (by norm_num)
-      dsimp only [dcapRatHi]; split_ifs with hle
-      · refine (min_le_left _ _).trans ?_
-        rw [hdeltaCap_eq, h2xν_eq, ← ENNReal.ofReal_mul (by positivity)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have hxLo_pos : (0 : ℝ) < iv.xLo := by exact_mod_cast (by omega : 0 < iv.xLo)
-        have h1 : (2 * (x : ℝ) / (S : ℝ)) * ((dcap : ℝ) / (2 * ((iv.xLo : ℝ) / (S : ℝ)))) =
-            ((x : ℝ) / (iv.xLo : ℝ)) * (dcap : ℝ) := by field_simp [hS_pos.ne', hxLo_pos.ne']
-        have hx1 : (1 : ℝ) ≤ (x : ℝ) / (iv.xLo : ℝ) := (one_le_div hxLo_pos).2 (by exact_mod_cast hxLo)
-        simp only [uLo, Rat.cast_div, Rat.cast_mul, Rat.cast_ofNat, Rat.cast_natCast]
-        rw [h1]; exact le_mul_of_one_le_left hdcap_nn hx1
-      · refine (min_le_right _ _).trans ?_
-        rw [show (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal ((sCap / 2 : ℚ) : ℝ) = (x : ℝ≥0∞) * (s_cap * ν) by
-          rw [mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν),
-            show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
-          have : (2 : ℝ) * ((sCap / 2 : ℚ) : ℝ) = (sCap : ℝ) := by simp only [Rat.cast_div, Rat.cast_ofNat]; ring
-          rw [this]; ring]
-    -- Lower bound `poisIID (envMu envD) (avgK (bellmanDelta ...)) 0 ≥ (2 * x * ν) * ofReal dlbPosRat`
-    have hpoisDelta_ge : (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbPosRat : ℝ) ≤
-        poisIID (envMu envD) (avgK fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) 0 :=
-      checkInterval_poisDelta_ge hHD hk4 hb32 hnb hpD hdeltaCands hxLo hxHi hxLo2 hx1 hxS hbHi0 hS_pos hνR h2xν_eq
-        hB_le_bud hokCands
-    -- Combine `bellmanUFn` + `Dcap`!
-    have hμD_pos : (0 : ℝ≥0) < envMu envD := by
-      change (0 : ℝ) < (envMu envD : ℝ); rw [hpD.hμ_eq]; exact_mod_cast hpD.hμ_pos
-    have htD1 : ENNReal.ofReal (envD.tail : ℝ) < 1 := by
-      rw [← ENNReal.ofReal_one]; exact (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).2 (by exact_mod_cast hpD.htail_lt1)
-    have h1tD_pos : (0 : ℝ) < 1 - (envD.tail : ℝ) := by
-      have hlt1 : (envD.tail : ℝ) < 1 := by exact_mod_cast hpD.htail_lt1
-      linarith only [hlt1]
-    have hbinD_le : ENNReal.ofReal (Real.exp ((x : ℝ) * (landing * H0.wbarOf x).toReal) / 2 ^ (envD.kMax + 1)) ≤
-        ENNReal.ofReal (binD : ℝ) := by
-      refine ENNReal.ofReal_le_ofReal ?_
-      simp only [binD, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat]
-      exact div_le_div_of_nonneg_right
-        ((Real.exp_le_exp.2 hxlw_le).trans (exp_le_expUp xlw 4 64 hxlw_nn (by norm_num at hxlw16 ⊢; exact hxlw16))) (by positivity)
-    have hbinD_nn : (0 : ℝ) ≤ binD := by
-      simp only [binD, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat]
-      exact div_nonneg ((Real.exp_pos _).le.trans (exp_le_expUp xlw 4 64 hxlw_nn (by norm_num at hxlw16 ⊢; exact hxlw16))) (by positivity)
-    have hdcap_sub_mono : Monotone' (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) :=
-      fun d₁ d₂ hle => tsub_le_tsub_left (bellmanDelta_anti s_cap B_min x (price_mono d₁ d₂ hle) (priceNear_mono hle)) Dcap
-    have hpois_sub : poisIID (envMu envD) (avgK fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) 0 +
-        poisIID (envMu envD) (avgK fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) 0 = Dcap := by
-      have hsum_fun : (fun d => (Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) +
-          bellmanDelta s_cap B_min x (price d) (priceNear d)) = fun _ => Dcap :=
-        funext fun d => tsub_add_cancel_of_le (hDcap_le d)
-      have havg_add : ∀ k, avgK (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) k +
-          avgK (fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) k = Dcap := fun k => by
-        have h1 : avgK (fun d => (Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) +
-            bellmanDelta s_cap B_min x (price d) (priceNear d)) k =
-          avgK (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) k +
-            avgK (fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) k := by
-          unfold avgK; exact avgMs_add _ _ _
-        rw [← h1, hsum_fun]; unfold avgK; exact avgMs_const Dcap _
-      -- `poisIID` is additive and preserves constants!
-      rw [← poisIID_add]
-      have hconst : (fun k => avgK (fun d => Dcap - bellmanDelta s_cap B_min x (price d) (priceNear d)) k +
-          avgK (fun d => bellmanDelta s_cap B_min x (price d) (priceNear d)) k) = fun _ => Dcap := funext havg_add
-      rw [hconst, poisIID_const]
-    have hstartBellman_add : startVal (H0.wbarOf x) (bellmanUFn s_cap B_min x) x +
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ) ≤
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (lossRat : ℝ) +
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (excRat : ℝ) :=
-      checkInterval_startBellman_add (iv := iv) hpD hxS hwbar1 hDcap_le hDcap_nt hdcap_nn hsCap_nn h1tD_pos hbinD_nn
-        hbinD_le hμD_pos htD1 hdcap_sub_mono hpoisDelta_ge hpois_sub hloss_le hexc_le hDcap_rat hdlb0
-    -- Term B: `hExtraRate` bound (`hRat`)
     have hhCov' : l0 + uHi / (2 ^ forsHeight : ℚ) * c0Thr ≤ iv.covCap := by
       dsimp only [c0Thr]; simp only [useTabs, Bool.and_eq_true, decide_eq_true_eq]; exact hhCov
     have hhPgap' : iv.covCap + sCap + 2 * dcap + wMinLo * pfLo * (uHi * p1Thr) ≤ wMinLo * pfLo := by
       dsimp only [p1Thr]; simp only [useTabs, Bool.and_eq_true, decide_eq_true_eq]; exact hhPgap
-    have hh_le : (x : ℝ≥0∞) * (ν * startVal (H0.wbarOf x) (hExtraRate x (H0.LmaxOf x) s_cap B_min covCapE) x) ≤
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (hRat : ℝ) :=
-      checkInterval_hh_le hHD hk4 hb32 hpE hnearTabs hp1Tabs hxHi hxS h2xHi hwbar1 hxlw_le hxlw16 hcov0 hLmax_le
-        hS_mul_ν hP_start hC_start hmeanP_mul_nn hmeanC_mul_nn h1tE_pos hS_pos hνR hbinE_nn hwMin16 hpf_nn hwMin_nn
-        hpf_ge hwMin_ge hB_le_bud hsCap_nn hdcap_nn hdeltaCap_eq hhBgap hhCov' hhPgap'
-    -- Term C: `covFn x` bound (`covRat`)
-    have hcov_le : (x : ℝ≥0∞) * (ν * covCapE * startVal (H0.wbarOf x) (covFn x) x) ≤
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (covRat : ℝ) := by
-      have hstart_cov : startVal (H0.wbarOf x) (covFn x) x ≤ ENNReal.ofReal ((uHi * meanP_mul : ℚ) : ℝ) := by
-        calc startVal (H0.wbarOf x) (covFn x) x
-            ≤ startVal (H0.wbarOf x) (fun d => (x : ℝ≥0∞) * price d) x :=
-              startVal_mono _ (fun d => one_sub_pow_le_mul (price d) x) x
-          _ = ((x : ℝ≥0∞) * ν) * (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x) := by
-              rw [startVal_const_mul]
-              calc (x : ℝ≥0∞) * startVal (H0.wbarOf x) price x
-                  = (x : ℝ≥0∞) * ((ν * ((2 ^ digestBits : ℕ) : ℝ≥0∞)) * startVal (H0.wbarOf x) price x) := by
-                    rw [mul_comm ν, hS_mul_ν, one_mul]
-                _ = _ := by ring
-          _ ≤ ENNReal.ofReal (uHi : ℝ) * ENNReal.ofReal (meanP_mul : ℝ) := by
-              refine mul_le_mul' ?_ hP_start
-              rw [hνR, ← ENNReal.ofReal_natCast x, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-              refine ENNReal.ofReal_le_ofReal ?_
-              rw [mul_one_div]; simp only [uHi, Rat.cast_div, Rat.cast_natCast]
-              exact div_le_div_of_nonneg_right (by exact_mod_cast hxHi) hS_pos.le
-          _ = ENNReal.ofReal ((uHi * meanP_mul : ℚ) : ℝ) := by
-              rw [Rat.cast_mul, ENNReal.ofReal_mul (by simp only [uHi, Rat.cast_div, Rat.cast_natCast]; exact div_nonneg (Nat.cast_nonneg _) hS_pos.le)]
-      calc (x : ℝ≥0∞) * (ν * covCapE * startVal (H0.wbarOf x) (covFn x) x)
-          = ((x : ℝ≥0∞) * ν) * (covCapE * startVal (H0.wbarOf x) (covFn x) x) := by ring
-        _ ≤ ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal (iv.covCap : ℝ) * ENNReal.ofReal ((uHi * meanP_mul : ℚ) : ℝ)) :=
-            mul_le_mul_right (mul_le_mul_right hstart_cov _) _
-        _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (covRat : ℝ) := by
-            rw [← ENNReal.ofReal_mul (by exact_mod_cast hcov0), mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞),
-              mul_assoc ((x : ℝ≥0∞) * ν)]
-            congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
-            congr 1; simp only [covRat, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat]; ring
-    -- Term D: `gNew B_min` bound (`gNewRat`)
-    have hgNew_le : (x : ℝ≥0∞) * (landing * H0.wbarOf x * startVal (H0.wbarOf x) (gNew B_min) x) ≤
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (gNewRat : ℝ) := by
-      have hg_start : ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) (gNew B_min) x ≤
-          ENNReal.ofReal ((meanP_mul + meanC_mul * (iv.bHi / 1261) : ℚ) : ℝ) := by
-        have hfun : gNew B_min = fun d => price d + deltaCap B_min * priceNear d := funext fun d => by unfold gNew; ring
-        rw [hfun, startVal_add, startVal_const_mul, mul_add, hdeltaCap_eq]
-        calc ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x +
-              ((2 ^ digestBits : ℕ) : ℝ≥0∞) * (ENNReal.ofReal (dcap : ℝ) * startVal (H0.wbarOf x) priceNear x)
-            = ((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x +
-              ENNReal.ofReal (dcap : ℝ) * (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) priceNear x) := by ring
-          _ ≤ ENNReal.ofReal (meanP_mul : ℝ) + ENNReal.ofReal (dcap : ℝ) * ENNReal.ofReal (meanC_mul : ℝ) :=
-              add_le_add hP_start (mul_le_mul_right hC_start _)
-          _ = ENNReal.ofReal ((meanP_mul + meanC_mul * (iv.bHi / 1261) : ℚ) : ℝ) := by
-              rw [← ENNReal.ofReal_mul hdcap_nn, ← ENNReal.ofReal_add hmeanP_mul_nn (mul_nonneg hdcap_nn hmeanC_mul_nn)]
-              congr 1; simp only [dcap, Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat]; ring
-      calc (x : ℝ≥0∞) * (landing * H0.wbarOf x * startVal (H0.wbarOf x) (gNew B_min) x)
-          = ((x : ℝ≥0∞) * ν) * ((landing * H0.wbarOf x) * (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) (gNew B_min) x)) := by
-            calc _ = (x : ℝ≥0∞) * (landing * H0.wbarOf x * ((ν * ((2 ^ digestBits : ℕ) : ℝ≥0∞)) * startVal (H0.wbarOf x) (gNew B_min) x)) := by
-                  rw [mul_comm ν, hS_mul_ν, one_mul]
-              _ = _ := by ring
-        _ ≤ ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal (lwHi : ℝ) * ENNReal.ofReal ((meanP_mul + meanC_mul * (iv.bHi / 1261) : ℚ) : ℝ)) :=
-            mul_le_mul_right (mul_le_mul' hlw_le hg_start) _
-        _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (gNewRat : ℝ) := by
-            rw [← ENNReal.ofReal_mul hlw_nn, mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν)]
-            congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
-            congr 1; simp only [gNewRat, hub, ↓reduceIte, Rat.cast_mul, Rat.cast_div, Rat.cast_add, Rat.cast_ofNat]; ring
-    -- Term E: `x * x * ν * landing * wbar * price` bound (`price2Rat`)
-    have hprice2_le : (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x * startVal (H0.wbarOf x) price x) ≤
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (price2Rat : ℝ) := by
-      have hxν_le : (x : ℝ≥0∞) * ν ≤ ENNReal.ofReal (uHi : ℝ) := by
-        rw [hνR, ← ENNReal.ofReal_natCast x, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        rw [mul_one_div]; simp only [uHi, Rat.cast_div, Rat.cast_natCast]
-        exact div_le_div_of_nonneg_right (by exact_mod_cast hxHi) hS_pos.le
-      calc (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x * startVal (H0.wbarOf x) price x)
-          = ((x : ℝ≥0∞) * ν) * (((x : ℝ≥0∞) * ν) * (landing * H0.wbarOf x) *
-              (((2 ^ digestBits : ℕ) : ℝ≥0∞) * startVal (H0.wbarOf x) price x)) := by
-            calc _ = (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x *
-                  ((ν * ((2 ^ digestBits : ℕ) : ℝ≥0∞)) * startVal (H0.wbarOf x) price x)) := by
-                  rw [mul_comm ν, hS_mul_ν, one_mul]
-              _ = _ := by ring
-        _ ≤ ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal (uHi : ℝ) * ENNReal.ofReal (lwHi : ℝ) * ENNReal.ofReal (meanP_mul : ℝ)) :=
-            mul_le_mul_right (mul_le_mul' (mul_le_mul' hxν_le hlw_le) hP_start) _
-        _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (price2Rat : ℝ) := by
-            have huHi_nn : (0 : ℝ) ≤ uHi := by simp only [uHi, Rat.cast_div, Rat.cast_natCast]; exact div_nonneg (Nat.cast_nonneg _) hS_pos.le
-            rw [← ENNReal.ofReal_mul huHi_nn, ← ENNReal.ofReal_mul (mul_nonneg huHi_nn hlw_nn),
-              mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν)]
-            congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
-            congr 1; simp only [price2Rat, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat]; ring
-    -- Term F: `cNearDrop` bound (`nearDropRat`)
-    have hnearDrop_le : (x : ℝ≥0∞) * (cNearDrop * (s_cap + 3 * deltaCap B_min) * ν) ≤
-        (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (nearDropRat : ℝ) := by
-      have hcnd : cNearDrop = ENNReal.ofReal ((2 : ℝ) ^ 32 / (S : ℝ)) := by
-        unfold cNearDrop digestAttemptLimit
-        rw [hνR, two_pow_eq_ofReal 32, ← ENNReal.ofReal_mul (by positivity)]
-        congr 1; ring
-      rw [hcnd, hdeltaCap_eq]
-      refine le_of_eq ?_
-      calc (x : ℝ≥0∞) * (ENNReal.ofReal ((2 : ℝ) ^ 32 / (S : ℝ)) * (s_cap + 3 * ENNReal.ofReal (dcap : ℝ)) * ν)
-          = ((x : ℝ≥0∞) * ν) * (ENNReal.ofReal ((2 : ℝ) ^ 32 / (S : ℝ)) * ENNReal.ofReal ((sCap + 3 * dcap : ℚ) : ℝ)) := by
-            rw [show (3 : ℝ≥0∞) = ENNReal.ofReal 3 by norm_num, ← ENNReal.ofReal_mul (by norm_num),
-              ← ENNReal.ofReal_add hsCap_nn (by positivity),
-              show (sCap : ℝ) + 3 * (dcap : ℝ) = ((sCap + 3 * dcap : ℚ) : ℝ) by simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]]
-            ring
-        _ = (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (nearDropRat : ℝ) := by
-            rw [← ENNReal.ofReal_mul (by positivity), mul_assoc (2 : ℝ≥0∞), mul_comm (2 : ℝ≥0∞), mul_assoc ((x : ℝ≥0∞) * ν)]
-            congr 1; rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
-            congr 1; simp only [nearDropRat, Rat.cast_div, Rat.cast_mul, Rat.cast_add, Rat.cast_pow, Rat.cast_ofNat]; ring
-    -- Combine ALL terms in `small_seedFree_boundBellman` and invoke `cHit_slack_absorb`!
-    have hfail_coef : ((x + signatureLimit : ℕ) : ℝ≥0∞) + (x : ℝ≥0∞) * (ν * failCoefU x) +
-        ((x : ℝ≥0∞) * ν) * (signatureLimit : ℝ≥0∞) ≤ ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) :=
-      checkInterval_fail_coef (by omega)
-    set RHS : ℝ≥0∞ := (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (targetRat : ℝ) +
-      lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail
-    have hc_pos : cHit ≠ 0 := by
-      unfold cHit digestAttemptLimit
-      rw [GraphView.card_randomness, digestBits_eq, two_pow_eq_ofReal 32, two_pow_eq_ofReal 144,
-        ← ENNReal.ofReal_div_of_pos (by positivity), ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub 1 (by positivity)]
-      exact (ENNReal.ofReal_pos.2 (by
-        have hpow : (2 : ℝ) ^ 144 = (2 : ℝ) ^ 32 * (2 : ℝ) ^ 112 := by rw [← pow_add]
-        have : (2 : ℝ) ^ 32 / (2 : ℝ) ^ 144 = 1 / (2 : ℝ) ^ 112 := by
-          rw [hpow]; field_simp [(by positivity : (2 : ℝ) ^ 32 ≠ 0), (by positivity : (2 : ℝ) ^ 112 ≠ 0)]
-        rw [this]; norm_num)).ne'
-    have hc_nt : cHit ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top cHit_le_one
-    have hstep_seed : ∀ gs : Absorb.STab,
-        Pr{let r ← seedFreeExperiment (Internalize.internalize (Memo.memoAdv (Absorb.absorb gs adversary))) Q}[Win r] ≤ RHS / cHit := by
-      intro gs
-      rw [ENNReal.le_div_iff_mul_le (Or.inl hc_pos) (Or.inl hc_nt), mul_comm]
-      have hbell := small_seedFree_boundBellman hb0 (Memo.memoAdv (Absorb.absorb gs adversary))
-        (Memo.memoAdv_noRepeat _) Q hQ a x (ownBound_memo_absorb gs adversary a hown) hax
-        (H0.wbarOf x) (H0.LmaxOf x) s_cap B_min covCapE hfair_x hbp hcov_le1
-      refine hbell.trans ?_
-      -- Cancel `(2 * x * ν) * ofReal dlbRat` after adding it to both sides!
-      have hfin_dlb : (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ) ≠ ⊤ :=
-        ENNReal.mul_ne_top (by rw [h2xν_eq]; exact ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top
-      rw [← ENNReal.add_le_add_iff_right hfin_dlb]
-      have hqQ : lossRat - dlbRat + excRat + covRat + hRat + gNewRat + price2Rat + nearDropRat ≤ targetRat := by
-        dsimp only [hRat, nearHinge, p1Hinge]; simp only [useTabs, Bool.and_eq_true, decide_eq_true_eq]
-        exact hsum_le
-      have hrat_sum : ENNReal.ofReal (lossRat : ℝ) + ENNReal.ofReal (excRat : ℝ) + ENNReal.ofReal (hRat : ℝ) +
-          ENNReal.ofReal (covRat : ℝ) + ENNReal.ofReal (gNewRat : ℝ) + ENNReal.ofReal (price2Rat : ℝ) +
-          ENNReal.ofReal (nearDropRat : ℝ) ≤
-          ENNReal.ofReal (targetRat : ℝ) + ENNReal.ofReal (dlbRat : ℝ) :=
-        checkInterval_rat_sum (xlw := xlw) (dlbRat := dlbRat) hHD hk4 hb32 hpE hnearTabs hp1Tabs hub hcov0 hbHi0
-          hlw_nn hmeanP_mul_nn hmeanC_mul_nn h1tE_pos hloss_nn hexc_nn hdlb0 hS_pos hbinE_nn hsCap_nn hdcap_nn hqQ
-      calc _ = (startVal (H0.wbarOf x) (bellmanUFn s_cap B_min x) x + (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ)) +
-            (x : ℝ≥0∞) * (ν * startVal (H0.wbarOf x) (hExtraRate x (H0.LmaxOf x) s_cap B_min covCapE) x) +
-            (x : ℝ≥0∞) * (ν * covCapE * startVal (H0.wbarOf x) (covFn x) x) +
-            (x : ℝ≥0∞) * (landing * H0.wbarOf x * startVal (H0.wbarOf x) (gNew B_min) x) +
-            (x : ℝ≥0∞) * ((x : ℝ≥0∞) * ν * landing * H0.wbarOf x * startVal (H0.wbarOf x) price x) +
-            (x : ℝ≥0∞) * (cNearDrop * (s_cap + 3 * deltaCap B_min) * ν) +
-            lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν +
-            (((x + signatureLimit : ℕ) : ℝ≥0∞) + (x : ℝ≥0∞) * (ν * failCoefU x) +
-              ((x : ℝ≥0∞) * ν) * (signatureLimit : ℝ≥0∞)) * expectedFail := by ring
-        _ ≤ ((2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (lossRat : ℝ) + (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (excRat : ℝ)) +
-            (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (hRat : ℝ) +
-            (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (covRat : ℝ) +
-            (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (gNewRat : ℝ) +
-            (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (price2Rat : ℝ) +
-            (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (nearDropRat : ℝ) +
-            lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail :=
-          add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add
-            hstartBellman_add hh_le) hcov_le) hgNew_le) hprice2_le) hnearDrop_le) le_rfl) le_rfl)
-            (mul_le_mul_left hfail_coef _)
-        _ = (2 * (x : ℝ≥0∞) * ν) * (ENNReal.ofReal (lossRat : ℝ) + ENNReal.ofReal (excRat : ℝ) +
-              ENNReal.ofReal (hRat : ℝ) + ENNReal.ofReal (covRat : ℝ) + ENNReal.ofReal (gNewRat : ℝ) +
-              ENNReal.ofReal (price2Rat : ℝ) + ENNReal.ofReal (nearDropRat : ℝ)) +
-            lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail := by ring
-        _ ≤ (2 * (x : ℝ≥0∞) * ν) * (ENNReal.ofReal (targetRat : ℝ) + ENNReal.ofReal (dlbRat : ℝ)) +
-            lam (H0.LmaxOf x) 0 x + (x : ℝ≥0∞) * ν * ν + ((4 * (x + signatureLimit) : ℕ) : ℝ≥0∞) * expectedFail :=
-          add_le_add (add_le_add (add_le_add (mul_le_mul_right hrat_sum _) le_rfl) le_rfl) le_rfl
-        _ = RHS + (2 * (x : ℝ≥0∞) * ν) * ENNReal.ofReal (dlbRat : ℝ) := by simp only [RHS]; ring
-    exact (Det.forgeAdvantage_le_seedFree adversary Q hbound (RHS / cHit) hstep_seed).trans
-      (cHit_slack_absorb hx1 hxHi h2xHi hN38 (RHS / cHit) (le_of_eq (ENNReal.mul_div_cancel hc_pos hc_nt)))
+    have hqQ : lossRat - dlbRat + excRat + covRat + hRat + gNewRat + price2Rat + nearDropRat ≤ targetRat := by
+      dsimp only [hRat, nearHinge, p1Hinge]; simp only [useTabs, Bool.and_eq_true, decide_eq_true_eq]
+      exact hsum_le
+    exact checkInterval_sound_bellman (excRat := excRat) (lossRat := lossRat) hb0 hHD hk4 hb32 hnb hv hvS hN38 hpE hpD
+      hnearTabs hp1Tabs hdeltaCands hub Q hQ a x hxLo hxHi adversary hbound hown hax hwbar1 hx1 hxS hxHiS hS_mul_ν
+      h2xHi hbHi0 hcov0 hcov1 hLmax_le hfair_x hloss_le hexc_le h1tE_pos hloss_nn hexc_nn hxLo2 hbHi_pos hrCap0
+      hokCands hlw_le hS_pos hνR h2xν_eq hlw_nn hxlw_le hxlw_nn hbinE_nn hP_start hC_start hmeanP_mul_nn
+      hmeanC_mul_nn hxlw16 hwMin16 hbHiChk hccArg16 hbpA hbpB hhBgap hhCov' hhPgap' hdlb0 hqQ
 
 end Interval
 

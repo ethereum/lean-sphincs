@@ -43,7 +43,7 @@ structure CostsAtMost
         (withQueryCost permutationCallCost (scheme.verify publicKey message signature))}[
       verifyCalls < out.2] = 0
 
-/-- The adversary's own calls of `π` and `π⁻¹`, one each; signing requests cost nothing here. -/
+/-- The adversary's own calls of `π` and `π⁻¹`, one each; coins and signing requests cost nothing here. -/
 def ownCalls : RandomPermutationOracles.Domain ⊕ Message → ℕ
   | .inl t => permutationCallCost t
   | .inr _ => 0
@@ -69,9 +69,10 @@ noncomputable def signingCostGame
   withQueryCost permutationCallCost (scheme.sign secretKey message)
 
 /-- Signing within `calls` calls of `π`, for a message an adversary chooses: every adversary that, on
-the public key of a uniform seed, makes at most `q` calls of `π` and `π⁻¹` and at most `maxSignings`
-signing requests, on every path, and then outputs a message, makes the signer of that message return
-no signature or make more than `calls` calls of `π` with probability at most `failure q`. -/
+any public key, makes at most `q` calls of `π` and `π⁻¹` and at most `maxSignings` signing requests,
+on every path, and then outputs a message, makes the signer of that message return no signature or
+make more than `calls` calls of `π` with probability at most `failure q`, the key coming from a
+uniform seed (`signingCostGame`). -/
 def SignsWithin
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxSignings calls : ℕ) (failure : ℕ → ℝ≥0∞) : Prop :=

@@ -23,6 +23,9 @@ file reads the shapes as the capacity events of slice T3:
   of `input`; monotone under extensions, and implied by `HoldsFullRounds`.
 * `databaseTail_blocks_injective`: the Msponge tails of two determined inputs agree only if the
   inputs do, so distinct inputs give the distinct tails `OutputCollision` asks for.
+* `evalWithAnswerFn_verify_union_of_determines`: at consistent databases (`ConsistentKeys`),
+  the classification's verifier is the honest table's verifier once the databases determine the
+  inputs the verification queries, which the recorded calls of the verifier will supply.
 * `outputCollision_of_truncateHash_eq`, `mem_collisionBad_of_truncateHash_eq`: two distinct
   determined inputs with the same hash value put the databases into `CollisionBad π rateDigest`.
 * `reachesOutput_of_truncateHash_eq`, `mem_preimageBad_of_truncateHash_eq`: a determined input
@@ -256,6 +259,49 @@ theorem mem_targetBad_of_truncateHash_eq (target : List RateBits → Option Dige
     databases ∈ TargetBad π rateDigest target := by
   obtain ⟨rate, hrate⟩ := h
   exact Or.inr ⟨_, _, htarget, tailReaches_truncateHash_unionKeccak hrate⟩
+
+/-! ## Consistent databases -/
+
+namespace HonestTable
+
+variable (L : HonestTable) {keys : SpongeKeys RateBits CapacityBits}
+  (hview : L.view = spongePerm keys π)
+
+include hview
+
+/-- The union view of consistent databases agrees with the honest table on every determined
+input. -/
+theorem unionKeccak_eq_keccakValue_of_determines (hcons : ConsistentKeys keys databases)
+    {input : HashInput} (h : Determines π databases input) :
+    (unionKeccak π databases input).run = L.keccakValue input :=
+  L.unionKeccak_eq_keccakValue_of_consistentKeys hview hcons h.choose_spec
+
+/-- **The verifier of the classification at the union view of consistent databases is the
+honest table's verifier**, once the databases determine every Keccak-256 input the verification
+queries: the hypothesis `hverified` of `accepted_full_classification` from a verification against
+the table. -/
+theorem evalWithAnswerFn_verify_union_of_determines (hcons : ConsistentKeys keys databases)
+    (publicKey : PublicKey) (message : Message) (signature : Signature)
+    (hdet : ∀ input, .inl input ∈ queries L.hashes (Concrete.verify publicKey message signature :
+      OracleComp SchemeHashSpec Bool) → Determines π databases input) :
+    evalWithAnswerFn (unionKeccak π databases)
+      (@Concrete.verify _ (OracleComp HashSpec) _ _ publicKey message signature) =
+      L.run (Concrete.verify publicKey message signature : OracleComp SchemeHashSpec Bool) :=
+  L.evalWithAnswerFn_verify _ publicKey message signature fun input hmem ↦
+    L.unionKeccak_eq_keccakValue_of_determines hview hcons (hdet input hmem)
+
+/-- The root of the classification at the union view of consistent databases is the honest
+root, once the databases determine every Keccak-256 input the top tree's root queries. -/
+theorem evalWithAnswerFn_treeRoot_union_of_determines (hcons : ConsistentKeys keys databases)
+    (hdet : ∀ input, .inl input ∈ queries L.hashes (Seeded.treeRoot L.parameter topLayer
+      Concrete.rootTree L.seed : OracleComp SchemeHashSpec Digest) →
+      Determines π databases input) :
+    evalWithAnswerFn (unionKeccak π databases) (@Seeded.treeRoot _ (OracleComp HashSpec) _ _
+      (@shakeTableCall _ L.shakeTable) L.parameter topLayer Concrete.rootTree L.seed) = L.root :=
+  L.evalWithAnswerFn_treeRoot _ fun input hmem ↦
+    L.unionKeccak_eq_keccakValue_of_determines hview hcons (hdet input hmem)
+
+end HonestTable
 
 /-! ## The classification's node matches -/
 

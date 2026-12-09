@@ -35,6 +35,10 @@ function off such databases and the public permutation `π`:
   query (`evalWithAnswerFn_treeRoot_union`, `evalWithAnswerFn_verify_union`), and every value
   it determines is reached by a tail (`tailReaches_unionKeccak`).
 
+* `ConsistentKeys keys databases`: every recorded cell holds the keys' value; then every
+  determined value is the honest one (`databaseOutput_eq_of_consistentKeys`,
+  `unionKeccak_eq_keccakValue_of_consistentKeys`), whether or not its rounds are all held.
+
 The default value `0` is never looked at by the classification: its conclusion names `f` only at
 inputs of the verifier's trace, which are recorded, and at honest cells, which are hardwired. The
 hypotheses `HoldsFullRounds` at the honest inputs are what the hardwired cells will supply.
@@ -359,7 +363,8 @@ theorem databaseOutput_eq_of_holdsFullRounds {blocks : List Rate}
 
 theorem databaseTailFrom_eq_of_holdsFullRoundsFrom {state : Rate × Capacity}
     {blocks : List Rate} (h : HoldsFullRoundsFrom keys π databases state blocks) :
-    databaseTailFrom π databases state blocks = spongeTailFrom (spongePerm keys π) state blocks := by
+    databaseTailFrom π databases state blocks =
+      spongeTailFrom (spongePerm keys π) state blocks := by
   induction blocks generalizing state with
   | nil => rfl
   | cons block rest ih =>
@@ -373,6 +378,62 @@ theorem databaseTail_eq_of_holdsFullRounds {blocks : List Rate}
     (h : HoldsFullRounds keys π databases blocks) :
     databaseTail π databases blocks = spongeTail (spongePerm keys π) blocks :=
   databaseTailFrom_eq_of_holdsFullRoundsFrom h
+
+/-! ### Consistent databases -/
+
+/-- **The databases are consistent with the keys**: every recorded cell holds the keys'
+value. The databases of the world in which the adversary's calls are answered by the honest
+table have this property; those of the final game do only at the hardwired cells. -/
+def ConsistentKeys (keys : SpongeKeys Rate Capacity) (databases : SpongeDatabases Rate Capacity) :
+    Prop :=
+  (∀ block keyIn, databases.capacityKeyIn block = some keyIn → keyIn = keys.capacityKeyIn block) ∧
+    (∀ rateMid keyOut, databases.capacityKeyOut rateMid = some keyOut →
+      keyOut = keys.capacityKeyOut rateMid) ∧
+    ∀ capacity keyRate, databases.rateKey capacity = some keyRate →
+      keyRate = keys.rateKey capacity
+
+/-- A round determined by consistent databases is the honest round. -/
+theorem databaseStep_eq_of_consistentKeys (hcons : ConsistentKeys keys databases)
+    {state state' : Rate × Capacity} {block : Rate}
+    (h : databaseStep π databases state block = some state') :
+    state' = absorbStep (spongePerm keys π) state block := by
+  obtain ⟨keyIn, keyOut, keyRate, hkeyIn, hkeyOut, hkeyRate, rfl⟩ :=
+    databaseStep_eq_some_iff.1 h
+  obtain rfl := hcons.1 _ _ hkeyIn
+  obtain rfl := hcons.2.1 _ _ hkeyOut
+  obtain rfl := hcons.2.2 _ _ hkeyRate
+  rw [absorbStep_spongePerm]
+  rfl
+
+theorem databaseAbsorbFrom_eq_of_consistentKeys (hcons : ConsistentKeys keys databases)
+    {state state' : Rate × Capacity} {blocks : List Rate}
+    (h : databaseAbsorbFrom π databases state blocks = some state') :
+    state' = absorbFrom (spongePerm keys π) state blocks := by
+  induction blocks generalizing state with
+  | nil =>
+    simp only [databaseAbsorbFrom_nil, Option.some.injEq] at h
+    exact h.symm
+  | cons block rest ih =>
+    rw [databaseAbsorbFrom_cons, Option.bind_eq_some_iff] at h
+    obtain ⟨state'', hstep, hrest⟩ := h
+    rw [absorbFrom_cons, ← databaseStep_eq_of_consistentKeys hcons hstep]
+    exact ih hrest
+
+/-- **A determined evaluation of consistent databases is the honest one.** -/
+theorem databaseAbsorb_eq_of_consistentKeys (hcons : ConsistentKeys keys databases)
+    {state : Rate × Capacity} {blocks : List Rate}
+    (h : databaseAbsorb π databases blocks = some state) :
+    state = absorbBlocks (spongePerm keys π) blocks :=
+  databaseAbsorbFrom_eq_of_consistentKeys hcons h
+
+/-- **A determined output of consistent databases is the honest sponge output.** -/
+theorem databaseOutput_eq_of_consistentKeys (hcons : ConsistentKeys keys databases)
+    {rate : Rate} {blocks : List Rate} (h : databaseOutput π databases blocks = some rate) :
+    rate = spongeOutput (spongePerm keys π) blocks := by
+  rw [databaseOutput, Option.map_eq_some_iff] at h
+  obtain ⟨state, hstate, rfl⟩ := h
+  rw [databaseAbsorb_eq_of_consistentKeys hcons hstate]
+  rfl
 
 end decomposition
 
@@ -459,6 +520,15 @@ theorem unionKeccak_eq_keccakValue {input : HashInput}
     (h : HoldsFullRounds keys π databases (blocks padFirst input)) :
     (unionKeccak π databases input).run = L.keccakValue input := by
   rw [unionKeccak_of_eq_some (databaseOutput_eq_of_holdsFullRounds h), L.keccakValue_eq, hview]
+
+/-- **The union view of consistent databases agrees with the honest table on every input it
+determines.** -/
+theorem unionKeccak_eq_keccakValue_of_consistentKeys (hcons : ConsistentKeys keys databases)
+    {input : HashInput} {rate : RateBits}
+    (h : databaseOutput π databases (blocks padFirst input) = some rate) :
+    (unionKeccak π databases input).run = L.keccakValue input := by
+  rw [unionKeccak_of_eq_some h, databaseOutput_eq_of_consistentKeys hcons h, L.keccakValue_eq,
+    hview]
 
 /-- **The root of the classification at the union view is the honest root**, once the databases
 hold the full rounds of every Keccak-256 input the top tree's root queries. -/

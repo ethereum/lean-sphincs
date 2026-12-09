@@ -67,6 +67,7 @@ public import Quantum.HonestLazy
 public import Quantum.OneOracle
 public import Quantum.UnionView
 public import Quantum.TraceEvents
+public import Quantum.HardwiredRounds
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -482,4 +483,6 @@ with the deferred read-mass bound of §3.6.
   function; its agreement with the honest table; its determined values are reached by tails.
 * `Quantum/TraceEvents.lean` (S4): the trace conditions of the classification read as the T3
   capacity events at the union view.
+* `Quantum/HardwiredRounds.lean` (S4): the hardwired cells of a set of honest inputs; the union
+  view over any register agrees with the honest table on them.
 -/

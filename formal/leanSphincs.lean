@@ -404,6 +404,7 @@ public import Quantum.OneOracle
 public import Quantum.UnionView
 public import Quantum.TraceEvents
 public import Quantum.HardwiredRounds
+public import Quantum.VerifierRounds
 
 /-!
 # leanSphincs

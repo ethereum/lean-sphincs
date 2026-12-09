@@ -68,6 +68,7 @@ public import Quantum.OneOracle
 public import Quantum.UnionView
 public import Quantum.TraceEvents
 public import Quantum.HardwiredRounds
+public import Quantum.VerifierRounds
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -485,4 +486,5 @@ with the deferred read-mass bound of §3.6.
   capacity events at the union view.
 * `Quantum/HardwiredRounds.lean` (S4): the hardwired cells of a set of honest inputs; the union
   view over any register agrees with the honest table on them.
+* `Quantum/VerifierRounds.lean` (S4): the rounds of the verifier, at most `2^14`.
 -/

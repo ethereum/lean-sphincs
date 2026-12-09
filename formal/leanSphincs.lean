@@ -401,6 +401,7 @@ public import Quantum.SeedFiberNumbers
 public import Quantum.SignerRounds
 public import Quantum.HonestLazy
 public import Quantum.OneOracle
+public import Quantum.UnionView
 
 /-!
 # leanSphincs

@@ -65,6 +65,7 @@ public import Quantum.SeedFiberNumbers
 public import Quantum.SignerRounds
 public import Quantum.HonestLazy
 public import Quantum.OneOracle
+public import Quantum.UnionView
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -449,6 +450,19 @@ with the deferred read-mass bound of §3.6.
   a table bad neither for key generation nor for the stage, every query of the rest of key
   generation is lazily good.
 * `Quantum/KeygenPrfFraction.lean` (S3): the count of the stage's bad event for a lazy family.
+  Generic counts over products of finite types, stated with one predicate and a pointwise
+  description so that their instantiation never unfolds the concrete finite-type instances
+  (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);
+  `length_keygenPublicRounds_le` (the public rounds are at most `keygenRoundBound`);
+  `PrfHit`, `PositionHit`, the bad event in the coordinates of `prfReparam` (`prfBad_iff`);
+  `card_filter_prfHit_le` (at most `keygenRoundBound` values of `SK.prf` hit a public round),
+  `card_filter_positionHit_le` (a signed message's position hits a public round capacity for at
+  most a `320 · keygenRoundBound / 2^512` fraction of the κ-slots under the fiber condition),
+  `card_filter_not_goodFibers_prfPublic_mul_le` (the public parts failing the fiber condition
+  are at most a `2^-448` fraction); **`fraction_prfBad_le`**: the bad fraction of the stage is
+  at most `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits + 2^-448`;
+  **`fraction_keygen_not_lazyGood_le`**: with the seed stage's `2^104 / 2^511`, the fraction of
+  tables at which some query of the rest of key generation is not lazily good.
 * `Quantum/SeedFibers.lean` (S3): the seeds at which a digest call reads a hidden position.
 * `Quantum/SignerCalls.lean` (S3): the signer's message-independent calls and their bad tables.
 * `Quantum/HitCounts.lean` (S3): the binomial tail of the number of hits of an exploration.
@@ -463,17 +477,6 @@ with the deferred read-mass bound of §3.6.
   `SK.prf` stage.
 * `Quantum/OneOracle.lean` (S4): the two-oracle world translated into the classification's
   one-oracle world.
-  Generic counts over products of finite types, stated with one predicate and a pointwise
-  description so that their instantiation never unfolds the concrete finite-type instances
-  (`card_filter_fst_snd_le`, `card_filter_triple_mul_le`, `card_filter_equiv_eq`, …);
-  `length_keygenPublicRounds_le` (the public rounds are at most `keygenRoundBound`);
-  `PrfHit`, `PositionHit`, the bad event in the coordinates of `prfReparam` (`prfBad_iff`);
-  `card_filter_prfHit_le` (at most `keygenRoundBound` values of `SK.prf` hit a public round),
-  `card_filter_positionHit_le` (a signed message's position hits a public round capacity for at
-  most a `320 · keygenRoundBound / 2^512` fraction of the κ-slots under the fiber condition),
-  `card_filter_not_goodFibers_prfPublic_mul_le` (the public parts failing the fiber condition
-  are at most a `2^-448` fraction); **`fraction_prfBad_le`**: the bad fraction of the stage is
-  at most `keygenRoundBound / 2^256 + |m| · 320 · keygenRoundBound / 2^capacityBits + 2^-448`;
-  **`fraction_keygen_not_lazyGood_le`**: with the seed stage's `2^104 / 2^511`, the fraction of
-  tables at which some query of the rest of key generation is not lazily good.
+* `Quantum/UnionView.lean` (S4): the union view of the databases as a total Keccak-256 answer
+  function; its agreement with the honest table; its determined values are reached by tails.
 -/

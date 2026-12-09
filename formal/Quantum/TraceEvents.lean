@@ -31,8 +31,16 @@ file reads the shapes as the capacity events of slice T3:
 * `mem_targetBad_of_truncateHash_eq`: a determined input whose hash value is the target of its
   own tail puts the databases into `TargetBad π rateDigest target`, the per-tail form the
   fresh-cell bounds of `Quantum/CapacityEvents.lean` charge.
-* `merkleMatch_outputCollision`: the first instance, the classification's `MerkleMatch` at the
-  union view is a collision once its two node inputs are determined.
+* `reachesOutput_comp_of_eq`: a determined input reaches `g` of its answer at the truncation
+  `g ∘ rateOutput`, the reading of a condition on the full answer (its decoding to a codeword)
+  as a preimage event at the fibers of `g`.
+* The instances: `MerkleMatch` and the FORS `NodeMatch`, `LeafMatch`, `RootsMatch` and the
+  WOTS+C `LeafOutputMatch` are collisions once their two inputs are determined
+  (`merkleMatch_outputCollision`, …); a chain `Contact` or `TwoEdge` reaches the frontier, a
+  `ForwardMatch` a honest chain value above the reference position
+  (`contact_reachesOutput`, `twoEdge_reachesOutput`, `forwardMatch_reachesOutput`); an
+  `EncodingMatch` reaches the reference target at the hash value and `some word` at the
+  decoding (`encodingMatch_reachesOutput`), once the inputs of the trace are determined.
 
 The honest cells enter through the hardwired union (`hardwiredUnion`, slice T3): the union
 extends the hardwired cells (`extendsAll_hardwiredUnion`), so full rounds held by the hardwired
@@ -269,6 +277,153 @@ theorem merkleMatch_outputCollision (parameter : PublicParameter)
   obtain ⟨-, hne, heq⟩ := hmatch
   rw [merkleValue_succ] at heq
   exact outputCollision_of_truncateHash_eq hne h h' heq
+
+/-! ## Outputs mapped -/
+
+/-- **A determined input reaches `g` of its answer** at the truncation `g ∘ rateOutput`: the
+reading of an event on the full answer, such as its decoding to a codeword, as a preimage event
+at the fibers of `g`. -/
+theorem reachesOutput_comp_of_eq {β : Type} (g : HashOutput → β) {input : HashInput}
+    (h : Determines π databases input) {value : β}
+    (heq : g (unionKeccak π databases input).run = value) :
+    ReachesOutput π databases (g ∘ rateOutput hashOutputBits (by decide)) value := by
+  obtain ⟨rate, hrate⟩ := h
+  obtain ⟨capacity, rateMid, keyRate, hhead, hkeyRate, hout⟩ := tailReaches_unionKeccak hrate
+  exact ⟨_, capacity, rateMid, keyRate, hhead, hkeyRate, by rw [← heq, hout]; rfl⟩
+
+/-! ## The classification's other shapes -/
+
+section instances
+
+open leanSphincs.Security leanSphincs.Completeness leanSphincs.Concrete
+
+/-- Two tweakable-hash inputs at the same parameter and domain with distinct payloads
+differ. -/
+theorem tweakableHashInput_ne_of_ne (parameter : PublicParameter) (domain : HashDomain)
+    {payload payload' : HashInput} (h : payload ≠ payload') :
+    tweakableHashInput parameter domain payload ≠ tweakableHashInput parameter domain payload' :=
+  fun heq ↦ h (List.append_cancel_left heq)
+
+/-- **A FORS `NodeMatch` at the union view is a collision** once its two node inputs are
+determined. -/
+theorem nodeMatch_outputCollision [ShakeTable] (parameter : PublicParameter) (index : Index)
+    (κ : FTree) (seed : MasterSeed) (leaf : FLeaf) (secret : Digest)
+    (path : Fin forsHeight → Digest) (level : ℕ)
+    (hmatch : Fors.NodeMatch (unionKeccak π databases) parameter index κ seed leaf secret path
+      level)
+    (h : Determines π databases (merkleInput (unionKeccak π databases) parameter
+      (Fors.forsDomain index κ) leaf.val (Fors.extendPath path)
+      (Fors.leafValue (unionKeccak π databases) parameter index κ leaf secret) level))
+    (h' : Determines π databases (merkleInput (unionKeccak π databases) parameter
+      (Fors.forsDomain index κ) leaf.val
+      (Fors.extendPath (Fors.canonicalPath (unionKeccak π databases) parameter index κ seed leaf))
+      (Fors.leafValue (unionKeccak π databases) parameter index κ leaf
+        (forsSecretValue (unionKeccak π databases) parameter index κ seed leaf)) level)) :
+    OutputCollision π databases rateDigest :=
+  merkleMatch_outputCollision _ _ _ _ _ _ _ _ _ hmatch h h'
+
+/-- **A FORS `LeafMatch` at the union view is a collision** once the leaf inputs of the selected
+secret and of the honest secret are determined. -/
+theorem leafMatch_outputCollision [ShakeTable] (parameter : PublicParameter) (index : Index)
+    (κ : FTree) (seed : MasterSeed) (leaf : FLeaf) (secret : Digest)
+    (hmatch : Fors.LeafMatch (unionKeccak π databases) parameter index κ seed leaf secret)
+    (h : Determines π databases
+      (tweakableHashInput parameter (.forsLeaf index κ leaf) (bytesLE hashBytes secret)))
+    (h' : Determines π databases (tweakableHashInput parameter (.forsLeaf index κ leaf)
+      (bytesLE hashBytes
+        (forsSecretValue (unionKeccak π databases) parameter index κ seed leaf)))) :
+    OutputCollision π databases rateDigest := by
+  obtain ⟨hne, heq⟩ := hmatch
+  simp only [Fors.leafValue, forsLeafHash, eval_tweakableHash] at heq
+  exact outputCollision_of_truncateHash_eq
+    (tweakableHashInput_ne_of_ne _ _ fun hpayload ↦ hne (bytesLE_injective hpayload)) h h' heq
+
+/-- **A WOTS+C `LeafOutputMatch` at the union view is a collision** once the leaf inputs of the
+trace and the honest leaf input are determined. -/
+theorem leafOutputMatch_outputCollision (parameter : PublicParameter) (lay : Layer)
+    (tree : TreeIndex) (leaf : LeafIndex) (secret : ChainIndex → Digest) (trace : List HashInput)
+    (hmatch : Wots.LeafOutputMatch (unionKeccak π databases) parameter lay tree leaf secret trace)
+    (htrace : ∀ input ∈ trace, Determines π databases input)
+    (h' : Determines π databases (tweakableHashInput parameter (.leaf lay tree leaf)
+      (leafPayload fun index ↦ Chain.honestChain (unionKeccak π databases) parameter lay tree
+        leaf index (secret index) (chainLength - 1)))) :
+    OutputCollision π databases rateDigest := by
+  obtain ⟨endpoints, hne, hmem, heq⟩ := hmatch
+  simp only [Wots.canonicalLeaf, leafHash, eval_tweakableHash] at heq
+  exact outputCollision_of_truncateHash_eq (tweakableHashInput_ne_of_ne _ _ hne)
+    (htrace _ hmem) h' heq
+
+/-- **A FORS `RootsMatch` at the union view is a collision** once the `T_k` input of the opening
+and the honest `T_k` input are determined. -/
+theorem rootsMatch_outputCollision [ShakeTable] (parameter : PublicParameter) (index : Index)
+    (seed : MasterSeed) (leaves : FTree → FLeaf) (opening : FTree → TreeOpening)
+    (hmatch : Fors.RootsMatch (unionKeccak π databases) parameter index seed leaves opening)
+    (h : Determines π databases
+      (Fors.rootsInput (unionKeccak π databases) parameter index leaves opening))
+    (h' : Determines π databases (tweakableHashInput parameter (.forsRoots index)
+      (rootsPayload (rootValue (unionKeccak π databases) parameter index seed)))) :
+    OutputCollision π databases rateDigest := by
+  obtain ⟨hne, heq⟩ := hmatch
+  exact outputCollision_of_truncateHash_eq
+    (tweakableHashInput_ne_of_ne _ _ fun hpayload ↦ hne (rootsPayload_injective hpayload)) h h' heq
+
+/-- **A chain `Contact` at the union view reaches the frontier**, once the trace is
+determined. -/
+theorem contact_reachesOutput (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
+    (leaf : LeafIndex) (chainIdx : ChainIndex) (reference : Digit) (frontier : Digest)
+    (trace : List HashInput)
+    (hcontact : Chain.Contact (unionKeccak π databases) parameter lay tree leaf chainIdx reference
+      frontier trace)
+    (htrace : ∀ input ∈ trace, Determines π databases input) :
+    ReachesOutput π databases rateDigest frontier := by
+  obtain ⟨step, payload, -, hmem, heq⟩ := hcontact
+  exact reachesOutput_of_truncateHash_eq (htrace _ hmem) heq
+
+/-- **A chain `TwoEdge` at the union view reaches the frontier**, once the trace is
+determined. -/
+theorem twoEdge_reachesOutput (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
+    (leaf : LeafIndex) (chainIdx : ChainIndex) (reference : Digit) (frontier : Digest)
+    (trace : List HashInput)
+    (hedge : Chain.TwoEdge (unionKeccak π databases) parameter lay tree leaf chainIdx reference
+      frontier trace)
+    (htrace : ∀ input ∈ trace, Determines π databases input) :
+    ReachesOutput π databases rateDigest frontier := by
+  obtain ⟨first, second, payload, middle, -, -, -, hmem, -, heq⟩ := hedge
+  exact reachesOutput_of_truncateHash_eq (htrace _ hmem) heq
+
+/-- **A chain `ForwardMatch` at the union view reaches a honest chain value** above the
+reference position, once the trace is determined. -/
+theorem forwardMatch_reachesOutput (parameter : PublicParameter) (lay : Layer)
+    (tree : TreeIndex) (leaf : LeafIndex) (chainIdx : ChainIndex) (secret : Digest)
+    (reference : Digit) (trace : List HashInput)
+    (hmatch : Chain.ForwardMatch (unionKeccak π databases) parameter lay tree leaf chainIdx secret
+      reference trace)
+    (htrace : ∀ input ∈ trace, Determines π databases input) :
+    ∃ step : ChainStep, reference.val ≤ step.val ∧
+      ReachesOutput π databases rateDigest (Chain.honestChain (unionKeccak π databases) parameter
+        lay tree leaf chainIdx secret (step.val + 1)) := by
+  obtain ⟨step, payload, hle, hmem, -, heq⟩ := hmatch
+  exact ⟨step, hle, reachesOutput_of_truncateHash_eq (htrace _ hmem) heq⟩
+
+/-- **An `EncodingMatch` at the union view reaches the target and decodes to the word**: the
+encoding input reaches the reference target at the hash value, and reaches `some word` at the
+truncation by `decodeOutput`, once the trace is determined. -/
+theorem encodingMatch_reachesOutput (parameter : PublicParameter) (lay : Layer)
+    (tree : TreeIndex) (leaf : LeafIndex) (referenceMessage : HashInput) (trace : List HashInput)
+    (hmatch : ReferenceChoice.EncodingMatch (unionKeccak π databases) parameter lay tree leaf
+      referenceMessage trace)
+    (htrace : ∀ input ∈ trace, Determines π databases input) :
+    ReachesOutput π databases rateDigest
+        (ReferenceChoice.target (unionKeccak π databases) parameter lay tree leaf
+          referenceMessage) ∧
+      ReachesOutput π databases (TargetSum.decodeOutput ∘ rateOutput hashOutputBits (by decide))
+        (some (ReferenceChoice.word (unionKeccak π databases) parameter lay tree leaf
+          referenceMessage)) := by
+  obtain ⟨message, counter, -, -, hmem, htarget, hword⟩ := hmatch
+  exact ⟨reachesOutput_of_truncateHash_eq (htrace _ hmem) htarget,
+    reachesOutput_comp_of_eq _ (htrace _ hmem) hword⟩
+
+end instances
 
 end scheme
 

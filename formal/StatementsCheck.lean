@@ -10,7 +10,7 @@ one written here. `#check` and `#print` do not show instance arguments (the key)
 
 /--
 info: leanSphincs.standardUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 307800
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 340000
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 143
 -/
 #guard_msgs (whitespace := lax) in
@@ -18,7 +18,7 @@ info: leanSphincs.standardUsers : leanSphincs.Model.StronglyUnforgeable
 
 /--
 info: leanSphincs.automatedUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 32480000
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 32610000
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 143
 -/
 #guard_msgs (whitespace := lax) in
@@ -58,6 +58,28 @@ info: leanSphincs.correctness : ∀ (profile : leanSphincs.Spec.Profile),
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.correctness
+
+/--
+info: @leanSphincs.randomPermutationModelEquiv : ∀ {α : Type}
+  (game : OracleComp leanSphincs.Model.RandomPermutationOracles α),
+  leanSphincs.Model.runWithRandomPermutation game =ᵈ do
+    let σ ← leanSphincs.Model.uniformPermutation
+    simulateQ (leanSphincs.Model.permutationImpl σ) game
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.randomPermutationModelEquiv
+
+/--
+info: @leanSphincs.randomPermutationModelEquiv_prEvent : ∀ {α : Type}
+  (game : OracleComp leanSphincs.Model.RandomPermutationOracles α) (p : α → Prop),
+  Pr{let x ← leanSphincs.Model.runWithRandomPermutation game}[p x] =
+    Pr{let x ←
+          do
+            let σ ← leanSphincs.Model.uniformPermutation
+            simulateQ (leanSphincs.Model.permutationImpl σ) game}[p x]
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.randomPermutationModelEquiv_prEvent
 
 /--
 info: leanSphincs.seedRecoveryStandardUsers : leanSphincs.Model.SeedRecoveryResistant
@@ -298,6 +320,25 @@ fun {α} game => (simulateQ leanSphincs.Model.lazyRandomPermutationOracles game)
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.runWithRandomPermutation
+
+/--
+info: def leanSphincs.Model.permutationImpl : Equiv.Perm leanSphincs.Model.KeccakState →
+  QueryImpl leanSphincs.Model.RandomPermutationOracles ProbComp :=
+fun σ x =>
+  match x with
+  | Sum.inl n => liftM (liftM (OracleSpec.query n))
+  | Sum.inr (leanSphincs.Model.PermutationQuery.forward x) => pure (σ x)
+  | Sum.inr (leanSphincs.Model.PermutationQuery.inverse y) => pure ((Equiv.symm σ) y)
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.permutationImpl
+
+/--
+info: def leanSphincs.Model.uniformPermutation : ProbComp (Equiv.Perm leanSphincs.Model.KeccakState) :=
+$ᵗ Equiv.Perm leanSphincs.Model.KeccakState
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.uniformPermutation
 
 /-! A signature scheme over the model's oracles (`Model/SignatureScheme.lean`). -/
 
@@ -703,7 +744,7 @@ constructor:
 
 /-! ## The parameters of the two keys -/
 
-example : @leanSphincs.Params.signatureLimit leanSphincs.standardUsersKey = 307800 := rfl
+example : @leanSphincs.Params.signatureLimit leanSphincs.standardUsersKey = 340000 := rfl
 example : @leanSphincs.Params.totalHeight leanSphincs.standardUsersKey = 28 := rfl
 example : @leanSphincs.Params.numLayers leanSphincs.standardUsersKey = 3 := rfl
 example : @leanSphincs.Params.lowerHeight leanSphincs.standardUsersKey = 5 := rfl
@@ -715,7 +756,7 @@ example : @leanSphincs.Params.numChains leanSphincs.standardUsersKey = 36 := rfl
 example : @leanSphincs.Params.winternitzBits leanSphincs.standardUsersKey = 4 := rfl
 example : @leanSphincs.Params.targetSum leanSphincs.standardUsersKey = 340 := rfl
 
-example : @leanSphincs.Params.signatureLimit leanSphincs.automatedUsersKey = 32480000 := rfl
+example : @leanSphincs.Params.signatureLimit leanSphincs.automatedUsersKey = 32610000 := rfl
 example : @leanSphincs.Params.totalHeight leanSphincs.automatedUsersKey = 28 := rfl
 example : @leanSphincs.Params.numLayers leanSphincs.automatedUsersKey = 3 := rfl
 example : @leanSphincs.Params.lowerHeight leanSphincs.automatedUsersKey = 5 := rfl

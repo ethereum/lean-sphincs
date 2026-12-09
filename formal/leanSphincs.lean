@@ -147,6 +147,7 @@ public import Proof.Correctness.Cells
 public import Proof.Correctness.Numbers
 public import Proof.Correctness.Potential
 public import Proof.Correctness.Signer
+public import Proof.Correctness.Spec
 public import Proof.Correctness.Transfer
 public import Proof.CoverBound.ClassLaw
 public import Proof.CoverBound.FirstMoment

@@ -24,9 +24,11 @@ adversary's own calls of `π` and `π⁻¹` and the calls of `π` of the final v
 key generation and the signer are not. An adversary that makes at most `N` signing requests and whose
 charged work is at most `q ≥ 1`, each with probability one, forges with probability at most
 `q · 2^-143`. The same bound holds in every mode that charges more kinds
-(`StronglyUnforgeable.mono_mode`).
+(`StronglyUnforgeable.mono_mode`). With a larger `N` the same profiles keep 100 bits: probability at most
+`q · 2^-100` (`standardUsers100`, `automatedUsers100`).
 
-Obligation: the scheme is stateless, so the application must stop a key after `N` signatures.
+Obligation: the scheme is stateless, so the application must stop a key after the `N` signatures of the level
+it relies on.
 
 Not covered: several keys; quantum adversaries; messages of other than 36 bytes; a signer other than
 the deterministic one of `Scheme/Spec.lean`; a seed that is not uniformly random; the link between
@@ -53,6 +55,20 @@ generation and the signer are not charged to `q`. -/
 theorem automatedUsers :
     StronglyUnforgeable (Spec.scheme .automated) 32_480_000 {.direct, .verifier} 143 :=
   stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers)
+    (Spec.verify_accept_calls .automated) le_rfl
+
+/-- The standard profile has 100 bits of security up to 14,120,000 signing requests, in the same mode: the
+adversary forges with probability at most `q · 2^-100`. -/
+theorem standardUsers100 :
+    StronglyUnforgeable (Spec.scheme .standard) 14_120_000 {.direct, .verifier} 100 :=
+  stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .standard Rpm.standardUsers100)
+    (Spec.verify_accept_calls .standard) le_rfl
+
+/-- The automated profile has 100 bits of security up to 2,220,000,000 signing requests, in the same mode: the
+adversary forges with probability at most `q · 2^-100`. -/
+theorem automatedUsers100 :
+    StronglyUnforgeable (Spec.scheme .automated) 2_220_000_000 {.direct, .verifier} 100 :=
+  stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers100)
     (Spec.verify_accept_calls .automated) le_rfl
 
 end leanSphincs

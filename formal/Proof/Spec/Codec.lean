@@ -14,10 +14,8 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Spec
 
-/-- The proofs' parameters of a profile. -/
-abbrev Profile.params : Profile → Params
-  | .standard => standardUsersKey
-  | .automated => automatedUsersKey
+/-- The proofs' parameters of a profile: its key with its limit. -/
+abbrev Profile.params (p : Profile) : Params := p.paramsAt p.limit
 
 variable [Params]
 

@@ -1644,32 +1644,34 @@ theorem sign_bridge_par (hH : Agree H T) (sk : Seeded.SecretKey) (msg : Message)
     rw [serializeSignature, sign_flatten_ofFn_three, hu0, hu1, hu2]
     simp only [e2, e1, e0, List.append_assoc]
 
-/-- The kept height and the limit of a profile. -/
-@[reducible] def Profile.par (p : Profile) : Par := ⟨p.b, p.limit, by cases p <;> decide⟩
+/-- The kept height of a profile, with a limit. -/
+@[reducible] def Profile.par (p : Profile) (N : ℕ) : Par := ⟨p.b, N, by cases p <;> decide⟩
 
 omit [Par] [HasQuery HashSpec Id] [HasQuery ShakeCallSpec Id] in
-theorem sign_bridge (p : Profile) (H : Hashes Id) (f : QueryImpl HashSpec Id)
-    (T : @HashInput → @ShakeOutput p.params) (hH : @HashesAgree p.params H f T) (seed : MasterSeed)
-    (m : Message) :
-    Gen.sign H (@encSecretKey p.params p.b (@Seeded.keygenFromSeed p.params Id _ (idHash f)
-        (@idShake p.params T) seed).2) (encMessage m) =
-      (@Seeded.sign p.params Id _ (idHash f) (@idShake p.params T)
-        (@Seeded.keygenFromSeed p.params Id _ (idHash f) (@idShake p.params T) seed).2 m).map
-        (@encSignature p.params) := by
+theorem sign_bridge (p : Profile) {N : ℕ} (H : Hashes Id) (f : QueryImpl HashSpec Id)
+    (T : @HashInput → @ShakeOutput (p.paramsAt N)) (hH : @HashesAgree (p.paramsAt N) H f T)
+    (seed : MasterSeed) (m : Message) :
+    Gen.sign H (@encSecretKey (p.paramsAt N) p.b (@Seeded.keygenFromSeed (p.paramsAt N) Id _ (idHash f)
+        (@idShake (p.paramsAt N) T) seed).2) (encMessage m) =
+      (@Seeded.sign (p.paramsAt N) Id _ (idHash f) (@idShake (p.paramsAt N) T)
+        (@Seeded.keygenFromSeed (p.paramsAt N) Id _ (idHash f) (@idShake (p.paramsAt N) T) seed).2 m).map
+        (@encSignature (p.paramsAt N)) := by
   cases p
-  · have hA : @Agree (Profile.par .standard) (idHash f) (@idShake (Profile.params .standard) T) H T :=
-      @Agree.mk (Profile.par .standard) (idHash f) (@idShake (Profile.params .standard) T) H T
-        hH.1 (fun x length hl ↦ hH.2 x length hl) (fun _ ↦ rfl)
-    exact @sign_bridge_par (Profile.par .standard) (idHash f)
-      (@idShake (Profile.params .standard) T) H T hA
-      (@Seeded.keygenFromSeed (Profile.params .standard) Id _ (idHash f)
-        (@idShake (Profile.params .standard) T) seed).2 m
-  · have hA : @Agree (Profile.par .automated) (idHash f) (@idShake (Profile.params .automated) T) H T :=
-      @Agree.mk (Profile.par .automated) (idHash f) (@idShake (Profile.params .automated) T) H T
-        hH.1 (fun x length hl ↦ hH.2 x length hl) (fun _ ↦ rfl)
-    exact @sign_bridge_par (Profile.par .automated) (idHash f)
-      (@idShake (Profile.params .automated) T) H T hA
-      (@Seeded.keygenFromSeed (Profile.params .automated) Id _ (idHash f)
-        (@idShake (Profile.params .automated) T) seed).2 m
+  · have hA : @Agree (Profile.par .standard N) (idHash f) (@idShake (Profile.paramsAt .standard N) T) H T :=
+      @Agree.mk (Profile.par .standard N) (idHash f) (@idShake (Profile.paramsAt .standard N) T) H T
+        hH.1 (fun x length hl ↦ hH.2 x length (hl.trans_eq (by decide : 18432 = 18 * max 36 (2 ^ 10))))
+        (fun _ ↦ rfl)
+    exact @sign_bridge_par (Profile.par .standard N) (idHash f)
+      (@idShake (Profile.paramsAt .standard N) T) H T hA
+      (@Seeded.keygenFromSeed (Profile.paramsAt .standard N) Id _ (idHash f)
+        (@idShake (Profile.paramsAt .standard N) T) seed).2 m
+  · have hA : @Agree (Profile.par .automated N) (idHash f) (@idShake (Profile.paramsAt .automated N) T) H T :=
+      @Agree.mk (Profile.par .automated N) (idHash f) (@idShake (Profile.paramsAt .automated N) T) H T
+        hH.1 (fun x length hl ↦ hH.2 x length (hl.trans_eq (by decide : 18432 = 18 * max 36 (2 ^ 10))))
+        (fun _ ↦ rfl)
+    exact @sign_bridge_par (Profile.par .automated N) (idHash f)
+      (@idShake (Profile.paramsAt .automated N) T) H T hA
+      (@Seeded.keygenFromSeed (Profile.paramsAt .automated N) Id _ (idHash f)
+        (@idShake (Profile.paramsAt .automated N) T) seed).2 m
 
 end leanSphincs.Spec

@@ -22,6 +22,9 @@ The proofs run on another form of the scheme (`Proof/Generic/`); `Proof/Spec/` p
   users) and whose calls of the permutation, with those of the verification of its forgery, are at most `q`
   forges with probability at most `q / 2^143`. Key generation and the signer are not charged. The same bound
   holds in every mode that charges more.
+- `standardUsers100` and `automatedUsers100` (`Statements/Security.lean`): the same statement at 100 bits, for
+  more signatures: up to 14,120,000 signatures (2,220,000,000 for automated users), the adversary forges with
+  probability at most `q / 2^100`.
 - `costsStandardUsers` and `costsAutomatedUsers` (`Statements/Costs.lean`): key generation calls the permutation
   at most 565,258 times (144,703,488 for automated users), one signature at most 17,179,940,477 times (every
   search run to its limit of `2^32` attempts), one verification at most 829 times.

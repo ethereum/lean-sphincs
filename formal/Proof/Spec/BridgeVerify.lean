@@ -754,17 +754,17 @@ theorem verify_bridge_of_shape (hH : HashesAgree H f sh) (hs : Shape) (pk : Publ
 
 end Generic
 
-/-- The parameters of a profile have the specification's shape. -/
-theorem Profile.shape : (p : Profile) → @Shape p.params
-  | .standard => @Shape.mk (Profile.params .standard) rfl rfl rfl rfl rfl
-  | .automated => @Shape.mk (Profile.params .automated) rfl rfl rfl rfl rfl
+/-- The parameters of a profile have the specification's shape, whatever the limit. -/
+theorem Profile.shape : (p : Profile) → (N : ℕ) → @Shape (p.paramsAt N)
+  | .standard, N => @Shape.mk (Profile.paramsAt .standard N) rfl rfl rfl rfl rfl
+  | .automated, N => @Shape.mk (Profile.paramsAt .automated N) rfl rfl rfl rfl rfl
 
 /-- The verifier of the specification, with fixed hash functions, is the proofs' verifier. -/
-theorem verify_bridge (p : Profile) (H : Hashes Id) (f : QueryImpl HashSpec Id)
-    (T : @HashInput → @ShakeOutput p.params) (hH : @HashesAgree p.params H f T)
-    (pk : @PublicKey p.params) (m : Message) (σ : @Signature p.params) :
-    Gen.verify H (@encPublicKey p.params pk) (encMessage m) (@encSignature p.params σ) =
-      @Concrete.verify p.params Id _ (idHash f) pk m σ :=
-  @verify_bridge_of_shape p.params H f T hH p.shape pk m σ
+theorem verify_bridge (p : Profile) {N : ℕ} (H : Hashes Id) (f : QueryImpl HashSpec Id)
+    (T : @HashInput → @ShakeOutput (p.paramsAt N)) (hH : @HashesAgree (p.paramsAt N) H f T)
+    (pk : @PublicKey (p.paramsAt N)) (m : Message) (σ : @Signature (p.paramsAt N)) :
+    Gen.verify H (@encPublicKey (p.paramsAt N) pk) (encMessage m) (@encSignature (p.paramsAt N) σ) =
+      @Concrete.verify (p.paramsAt N) Id _ (idHash f) pk m σ :=
+  @verify_bridge_of_shape (p.paramsAt N) H f T hH (p.shape N) pk m σ
 
 end leanSphincs.Spec

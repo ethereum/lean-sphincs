@@ -250,14 +250,15 @@ theorem checkChunkLD_append {D v H b a N : ℕ} {B cN : ℚ} {J : ℕ} {st st' s
   exact ⟨⟨⟨⟨⟨h1, g1⟩, g2⟩, g3⟩, g4⟩, add_le_add h5 g5⟩
 
 /-- The small-route check from its segments checked chunk by chunk. -/
-theorem checkSmallLD_of_chunks {D v H b a N qh : ℕ} {segs : List (ℕ × ℚ)} {cthr B cN : ℚ} {J : ℕ}
+theorem checkSmallLD_of_chunks {D bits v H b a N qh : ℕ} {segs : List (ℕ × ℚ)} {cthr B cN : ℚ} {J : ℕ}
     {st st' : ℕ × ℚ × ℚ} {S : ℚ} (h : checkChunkLD D v H b a N B cN J st segs st' S = true)
-    (he : checkSmallEndD D v H b N qh segs cthr B cN J st st' S = true) :
-    checkSmallLD D v H b a N qh segs cthr B cN J = true := by
+    (he : checkSmallEndD D bits v H b N qh segs cthr B cN J st st' S = true) :
+    checkSmallLD D bits v H b a N qh segs cthr B cN J = true := by
   obtain ⟨lo, W, r0⟩ := st
   simp only [checkChunkLD, checkSmallEndD, Bool.and_eq_true, decide_eq_true_eq] at h he
   obtain ⟨⟨⟨⟨h1, h2⟩, -⟩, -⟩, h5⟩ := h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, g1⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩, g7⟩, g8⟩, g9⟩, g10⟩, g11⟩, g12⟩ := he
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, g1⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩, g7⟩, g8⟩, g9⟩, g10⟩, g11⟩, g12⟩, g13⟩ :=
+    he
   subst e1 e2
   cases segs with
   | nil => simp only [List.head?_nil, Option.map_none, reduceCtorEq] at e3
@@ -266,7 +267,7 @@ theorem checkSmallLD_of_chunks {D v H b a N qh : ℕ} {segs : List (ℕ × ℚ)}
     simp only [List.head?_cons, Option.map_some, Option.some.injEq] at e3
     subst e3
     simp only [checkSmallLD, Bool.and_eq_true, decide_eq_true_eq]
-    exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨g1, h1⟩, h2.trans e4⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩, g7⟩, g8⟩, g9⟩, g10⟩, g11⟩, by linarith⟩
+    exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨g1, h1⟩, h2.trans e4⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩, g7⟩, g8⟩, g9⟩, g10⟩, g11⟩, by linarith⟩, g13⟩
 
 end leanSphincs.Security.ForsPotential
 

@@ -152,8 +152,8 @@ theorem hashesAgree_of' (σ : Equiv.Perm KeccakState) :
 end
 
 /-- The spec's sponges over `σ` agree with the proofs' two functions over `σ`. -/
-theorem hashesAgree_of (p : Profile) (σ : Equiv.Perm KeccakState) :
-    @HashesAgree p.params (hashesOf σ) (@keccakOf p.params σ) (@shakeOf p.params σ) :=
-  @hashesAgree_of' p.params σ
+theorem hashesAgree_of (p : Profile) (N : ℕ) (σ : Equiv.Perm KeccakState) :
+    @HashesAgree (p.paramsAt N) (hashesOf σ) (@keccakOf (p.paramsAt N) σ) (@shakeOf (p.paramsAt N) σ) :=
+  @hashesAgree_of' (p.paramsAt N) σ
 
 end leanSphincs.Spec

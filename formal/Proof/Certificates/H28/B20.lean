@@ -21,7 +21,7 @@ set_option maxHeartbeats 0
 -- one check at a time: with asynchronous elaboration the memory of the finished checks is kept
 set_option Elab.async false
 
-theorem check_h28_b20_ok : ForsPotential.checkSmallLD 144 36 28 20 10 307800 586813163681143397622914664855950682226688 segs_h28_b20 small_h28_b20.cthr small_h28_b20.B
+theorem check_h28_b20_ok : ForsPotential.checkSmallLD 144 143 36 28 20 10 307800 586813163681143397622914664855950682226688 segs_h28_b20 small_h28_b20.cthr small_h28_b20.B
     (2 ^ 20 * near_h28_b20.En) cut_h28_b20 = true :=
   ForsPotential.checkSmallLD_of_chunks
     (ForsPotential.checkChunkLD_append (ForsPotential.checkChunkLD_append (ForsPotential.checkChunkLD_append

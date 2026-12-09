@@ -142,12 +142,21 @@ end Concrete
 
 /-! ### The keys of `Statements/Security.lean`, with the limits of `Scheme/Spec.lean` -/
 
+/-- The key of a profile that signs at most `N` messages. -/
+abbrev Spec.Profile.paramsAt : Spec.Profile → ℕ → Params
+  | .standard, N => .hyper18 (H := 28) (lay := 3) (low := 5) (b := 10) (k := 16) (a := 10) (N := N)
+  | .automated, N => .hyper18 (H := 28) (lay := 3) (low := 5) (b := 18) (k := 16) (a := 10) (N := N)
+
 /-- The standard users' key: `2^10` of the `2^18` leaves of the top layer. -/
-abbrev standardUsersKey : Params :=
-  .hyper18 (H := 28) (lay := 3) (low := 5) (b := 10) (k := 16) (a := 10) (N := Spec.Profile.limit .standard)
+abbrev standardUsersKey : Params := Spec.Profile.paramsAt .standard (Spec.Profile.limit .standard)
 
 /-- The automated users' key: every leaf of the top layer. -/
-abbrev automatedUsersKey : Params :=
-  .hyper18 (H := 28) (lay := 3) (low := 5) (b := 18) (k := 16) (a := 10) (N := Spec.Profile.limit .automated)
+abbrev automatedUsersKey : Params := Spec.Profile.paramsAt .automated (Spec.Profile.limit .automated)
+
+/-- The standard users' key at the limit of 100 bits of security. -/
+abbrev standardUsersKey100 : Params := Spec.Profile.paramsAt .standard 14_120_000
+
+/-- The automated users' key at the limit of 100 bits of security. -/
+abbrev automatedUsersKey100 : Params := Spec.Profile.paramsAt .automated 2_220_000_000
 
 end leanSphincs

@@ -1,0 +1,14 @@
+;;; Deployment wrapper for LeanSphincs.eas.
+;;; Copies assembled runtime bytecode to memory and returns it.
+
+#pragma target "cancun"
+
+    push len(runtime)               ; [size]
+    push @runtime                   ; [offset, size]
+    push 0                          ; [dest, offset, size]
+    codecopy                        ; []
+    push len(runtime)               ; [size]
+    push 0                          ; [dest, size]
+    return                          ; []
+
+#bytes runtime: assemble("LeanSphincs.eas")

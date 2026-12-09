@@ -10,6 +10,17 @@ The challenger generates `(pk, sk)` from a uniform seed; the adversary receives 
 coins, `π`, `π⁻¹`, and the signing oracle (with no bound on signing requests), and outputs a
 candidate seed `seed'`. The adversary wins if re-deriving a public key from `seed'` yields `pk`.
 Re-derivation calls of `π` are recorded under `QueryKind.verifier`.
+
+## Motivation
+
+SUF-CMA (`Model/SufCma.lean`) guarantees unforgeability only up to a fixed signing limit
+(`WithinSigningLimit`); beyond that limit, FORS/WOTS+C reuse eventually allows forging individual
+signatures. Seed-recovery resistance captures a stronger, complementary property: even without a
+fixed signing cap — and even if individual forgeries occur — an adversary still cannot recover a
+seed that generates the same public key `pk` (which would enable full key takeover, arbitrary
+signing without further oracle access, or impersonating the key owner in seed-based recovery or
+key-migration protocols). Requiring only `pk' = pk` rather than `seed' = seed` makes the notion
+strictly stronger, as any colliding seed counts as a win.
 -/
 
 @[expose] public section
@@ -30,13 +41,21 @@ noncomputable def seedRecoveryGame [DecidableEq PublicKey]
     (adversary : PublicKey →
       OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) Seed) :
     OracleComp RandomPermutationOracles (Bool × QueryCounts) := do
+  -- sample the seed
   let seed ← liftM scheme.sampleSeed
+  -- generate the keys, counting key generation's calls of `π`
   let ((publicKey, secretKey), keygenCalls) ←
     withQueryCost permutationCallCost (scheme.generateKeys seed)
+  -- run the adversary on the public key, with access to coins, `π`, `π⁻¹` and the signing oracle,
+  -- starting from an empty transcript and zero counts; it returns a candidate seed, and the
+  -- oracles leave the signing transcript (unused here) and the counts `sign`, `direct` and `signer`
   let (candidate, _log, counts) ←
     (simulateQ (countedOracles scheme secretKey) (adversary publicKey)).run ([], 0)
+  -- re-derive a public key from the candidate seed, counting its calls of `π` as `verifier`
   let ((derivedKey, _), verifyCalls) ←
     withQueryCost permutationCallCost (scheme.generateKeys candidate)
+  -- the adversary wins if the re-derived public key matches `publicKey`; the counts of the run are
+  -- those of the adversary's phase, of key generation and of the re-derivation
   return (decide (derivedKey = publicKey),
     counts + QueryCounts.single .keygen keygenCalls + QueryCounts.single .verifier verifyCalls)
 

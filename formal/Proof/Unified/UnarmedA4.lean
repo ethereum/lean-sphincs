@@ -856,12 +856,12 @@ theorem offMass_le_counts (parameter : PublicParameter) (data : PublicData) (s :
           congr 1
           rw [Finset.sum_boole]
   have hcache_eq : (Finset.univ.filter fun r => st r ≠ .fresh).card = cachedCount parameter data m s := by
-    congr 1; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
+    refine congrArg Finset.card ?_; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
     cases s.cache (blk parameter data m ρ) with
     | none => simp
     | some w => simp only [Option.elim, ne_eq, reduceCtorEq, not_false_eq_true, iff_true]; split_ifs <;> simp
   have hhit_eq : (Finset.univ.filter fun x => st x = .hit).card = landedCount parameter data m s := by
-    congr 1; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
+    refine congrArg Finset.card ?_; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
     cases h : s.cache (blk parameter data m ρ) with
     | none => simp
     | some u => simp only [Option.elim, Option.some.injEq, exists_eq_left']; split_ifs with hl <;> simp [hl]

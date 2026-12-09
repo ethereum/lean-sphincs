@@ -398,6 +398,7 @@ public import Quantum.SeedExploration
 public import Quantum.SeedFiberHits
 public import Quantum.SeedFiberFraction
 public import Quantum.SeedFiberNumbers
+public import Quantum.SignerRounds
 
 /-!
 # leanSphincs

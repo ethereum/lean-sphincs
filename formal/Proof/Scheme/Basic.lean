@@ -159,4 +159,10 @@ abbrev standardUsersKey100 : Params := Spec.Profile.paramsAt .standard 14_120_00
 /-- The automated users' key at the limit of 100 bits of security. -/
 abbrev automatedUsersKey100 : Params := Spec.Profile.paramsAt .automated 2_220_000_000
 
+/-- The standard users' key at the limit of 128 bits of security. -/
+abbrev standardUsersKey128 : Params := Spec.Profile.paramsAt .standard 1_979_000
+
+/-- The automated users' key at the limit of 128 bits of security. -/
+abbrev automatedUsersKey128 : Params := Spec.Profile.paramsAt .automated 237_200_000
+
 end leanSphincs

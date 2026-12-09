@@ -23,6 +23,14 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.automatedUsers100
 
+/-- info: 'leanSphincs.standardUsers128' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.standardUsers128
+
+/-- info: 'leanSphincs.automatedUsers128' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.automatedUsers128
+
 /-- info: 'leanSphincs.costsStandardUsers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.costsStandardUsers

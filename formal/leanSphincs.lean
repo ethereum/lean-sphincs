@@ -41,6 +41,7 @@ public import Proof.Certificates.H28.B28.Levels2
 public import Proof.Certificates.H28.B28.Levels3
 public import Proof.Certificates.H28.B28.Small
 public import Proof.Certificates.H28Bits100
+public import Proof.Certificates.H28Bits128
 public import Proof.Checkers.Basic
 public import Proof.Checkers.Covers
 public import Proof.Checkers.Levels
@@ -146,6 +147,7 @@ public import Proof.LazyRun.ShortQueries
 public import Proof.LazyRun.UntilHidden
 public import Proof.LifetimesH28
 public import Proof.LifetimesH28Bits100
+public import Proof.LifetimesH28Bits128
 public import Proof.Own.Adversary
 public import Proof.Own.Bound
 public import Proof.Own.Closing

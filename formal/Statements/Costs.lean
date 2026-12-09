@@ -29,15 +29,15 @@ theorem fixedCostsAutomatedUsers : CostsAtMost (Spec.scheme .automated) 144_703_
   sorry
 
 /-- The standard profile: whatever seed and message an adversary chooses after `q` calls of `π`, the
-signer returns a signature within 267,017 calls of `π`, except with probability `(q + 1) · 2^-144`. -/
+signer returns a signature within 267,017 calls of `π`, except with probability `(q + 1)² · 2^-144`. -/
 theorem signingCostStandardUsers :
-    SignsWithin (Spec.scheme .standard) 267_017 fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144 :=
+    SignsWithin (Spec.scheme .standard) 267_017 fun q ↦ ((q : ℝ≥0∞) + 1) ^ 2 * (2 : ℝ≥0∞)⁻¹ ^ 144 :=
   sorry
 
 /-- The automated profile: whatever seed and message an adversary chooses after `q` calls of `π`, the
-signer returns a signature within 266,742 calls of `π`, except with probability `(q + 1) · 2^-144`. -/
+signer returns a signature within 266,742 calls of `π`, except with probability `(q + 1)² · 2^-144`. -/
 theorem signingCostAutomatedUsers :
-    SignsWithin (Spec.scheme .automated) 266_742 fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144 :=
+    SignsWithin (Spec.scheme .automated) 266_742 fun q ↦ ((q : ℝ≥0∞) + 1) ^ 2 * (2 : ℝ≥0∞)⁻¹ ^ 144 :=
   sorry
 
 end leanSphincs

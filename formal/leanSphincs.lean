@@ -514,6 +514,7 @@ public import Quantum.DigestExchange
 public import Quantum.CoverageJensen
 public import Quantum.CapacityExchange
 public import Quantum.LazyDigests
+public import Quantum.DigestLazyEvents
 
 /-!
 # leanSphincs

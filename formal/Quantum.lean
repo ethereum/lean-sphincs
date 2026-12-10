@@ -81,6 +81,7 @@ public import Quantum.DigestExchange
 public import Quantum.CoverageJensen
 public import Quantum.CapacityExchange
 public import Quantum.LazyDigests
+public import Quantum.DigestLazyEvents
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -585,4 +586,17 @@ with the deferred read-mass bound of §3.6.
   table the implementation agrees with the honest table on lazily good queries
   (`digestLazyHashes_exchanged_eq_hashes`), so the lazy keys and signatures are the honest ones
   (`digestLazyTable_exchanged_keys_eq`, `digestLazyTable_exchanged_signature_eq`).
+* `Quantum/DigestLazyEvents.lean` (S6): the bad events of the lazy challenger with digest slots.
+  A lazily good query whose rounds avoid the digest positions is lazily good with digest slots
+  (`digestLazyGoodQuery_of_lazyGoodQuery`), so on a table bad neither for the family nor for
+  the `SK.prf` stage the one new event is a digest position hit (`DigestPositionHit`: an honest
+  round of a call other than an attempt reads at a digest position;
+  `digestLazyGoodQuery_of_not_bad`). The digest-lazy run at a public part agreeing with the
+  table off the `SK.prf` cells, the digest-shaped cells (`DigestShaped`) and the hidden,
+  randomizer and digest positions (`AgreesOffDigest`, `digestPublicRounds`,
+  `digestLazyHashes_eq_hashes_of_agree`) replays the honest run up to the first round reading a
+  digest position or entering a digest-shaped cell (`stopAtDigest`, `stopRound`), so unless
+  some honest round enters a digest-shaped cell (`DigestEntry`), a digest position hit is a
+  public round of that capacity at the public part, or a randomizer position at it
+  (`exists_digestPublicRound_of_hit`).
 -/

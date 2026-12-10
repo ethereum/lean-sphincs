@@ -94,6 +94,7 @@ public import Quantum.FixedKeysGame
 public import Quantum.FixedKeysEquivalence
 public import Quantum.FixedTableRuntime
 public import Quantum.TableSupport
+public import Quantum.HonestLogAverage
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -729,4 +730,14 @@ with the deferred read-mass bound of §3.6.
   `evalDistMap_tableRuntime_eq_average_consistent`, the law of such a program against the table
   runtime equals the law against the fixed-table runtime, hence the uniform mixture of the
   fixed-keys runtimes of the keys consistent with the table.
+* `Quantum/HonestLogAverage.lean` (S7): `consistentWith_iff`, consistency of a key triple with
+  a table as consistency of its keys; `honestLog_tableAt`, keys consistent with the honest log
+  have the same honest log; `isChargeBound_hardwiredGame_table`, the hardwired game only
+  programs cells of the honest log with their values (budget `0` under `tableCharge`);
+  `gameLaw` and `tableLaw`, the laws of the game and of the hardwired game against the table
+  runtime at the honest log; `tableLaw_eq_average`, the latter as the uniform mixture of the
+  former over the fibre `honestFibre` of the keys consistent with the honest log;
+  `sum_gameLaw_eq_sum_tableLaw` and `sum_gameLaw_eq_sum_tableLaw_all`, the counting identity:
+  summed over the keys, the game's law equals the hardwired game's law against the table
+  runtime at the honest log.
 -/

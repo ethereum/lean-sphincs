@@ -80,6 +80,7 @@ public import Quantum.WalkLanding
 public import Quantum.DigestExchange
 public import Quantum.CoverageJensen
 public import Quantum.CapacityExchange
+public import Quantum.LazyDigests
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -573,4 +574,15 @@ with the deferred read-mass bound of §3.6.
   `(L² + L t) · 320 / 2^capacityBits + 2^-448` fraction (`fraction_digestPositionBad_le`,
   `fraction_le_of_digestPositionBad`), and a digest cell holds `SK.prf` for at most `L / 2^256`
   (`fraction_digestPrfHit_le`), `L` the number of attempts.
+* `Quantum/LazyDigests.lean` (S6): the lazy challenger with digest slots. The digest input of a
+  labelled attempt (`attemptInput`, injective by the slot parser) and the attempt an input is the
+  digest input of (`attemptOf`); the digest-lazy implementation answers an attempt input by the
+  attempt's digest slot and everything else as the randomizer-lazy one (`digestLazyHashesOf`,
+  `digestLazyHashes`, `digestLazyTable`, with its parameter, zero `SK.prf` and randomizers); the
+  lazily good queries with digest slots (`DigestLazyGoodQuery`: the honest attempt inputs, the
+  randomizer inputs of `m`, and the others whose rounds avoid the hidden, randomizer and digest
+  positions; `digestLazyGoodQuery_of_queryShape`); at the doubly exchanged state of a good
+  table the implementation agrees with the honest table on lazily good queries
+  (`digestLazyHashes_exchanged_eq_hashes`), so the lazy keys and signatures are the honest ones
+  (`digestLazyTable_exchanged_keys_eq`, `digestLazyTable_exchanged_signature_eq`).
 -/

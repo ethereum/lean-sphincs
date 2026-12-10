@@ -78,6 +78,7 @@ public import Quantum.CoverageCount
 public import Quantum.DigestLanding
 public import Quantum.WalkLanding
 public import Quantum.DigestExchange
+public import Quantum.CoverageJensen
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -553,4 +554,11 @@ with the deferred read-mass bound of §3.6.
   landings are the walks on the streams the slots hold (`honestStream_eq_of_good`), and the
   mean price of their disclosures over any set of good tables with slots is at most the
   coverage probability (`mean_price_honestLandings_le`).
+* `Quantum/CoverageJensen.lean` (S5): the Jensen step on `ℝ≥0∞`, with the square root
+  `x ^ (2⁻¹ : ℝ)` of the event bounds and the mean `(card Θ)⁻¹ * ∑` of the view lemmas: the
+  mean of the square roots is at most the square root of the mean (`avg_rpow_inv_two_le`, by
+  Hölder with the constant one), so the mean of `(a + √f)²` is at most `(a + √(mean f))²`
+  (`avg_sq_add_rpow_inv_two_le`), and at a rational price whose mean is at most `bound`, the
+  mean of `(a + √(c · ofReal price))²` is at most `(a + √(c · ofReal bound))²`
+  (`avg_sq_add_rpow_inv_two_ofReal_le`).
 -/

@@ -40,6 +40,7 @@ public import Quantum.HonestValues
 public import Quantum.HonestDisclosure
 public import Quantum.HiddenHybrid
 public import Quantum.HiddenView
+public import Quantum.AdaptiveView
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -298,6 +299,17 @@ with the deferred read-mass bound of §3.6.
   run is not a function of the public data (`avg_hiddenMass_le_of_multiplicity`,
   `avg_hiddenMass_slots_le`); the hidden masses of families of hidden sets add up
   (`sum_hiddenMass_le`, `hiddenMass_union_le`).
+* `Quantum/AdaptiveView.lean` (S3): the adaptive view lemma: hidden values
+  `values : (slot : Slot) → Value slot` disclosed during the run, the register labelled by the
+  disclosed coordinates; `AgreeOn`, families agreeing on the disclosed coordinates, and the
+  counts along an undisclosed coordinate (`card_mul_sum_agreeOn_mem`, `sum_agreeOn_and_le`);
+  `LazilySampled`, `LazilySampledOn`, the lazy-sampling property (the input of the `j`-th call
+  on the states labelled `disclosed` depends on the hidden values only through their disclosed
+  coordinates); `sum_queryWeight_adaptive_le`: under it, masses at states naming an undisclosed
+  source whose value lies in a set not depending on it add up over the hidden values to `κ` times
+  the traces; `avg_le_of_sum_le`; `hiddenSet`, `hiddenMass_eq_diagonalMass`,
+  `sum_queryWeight_hiddenMass_adaptive_le`, the instance for the hidden masses of the programmed
+  runtime.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

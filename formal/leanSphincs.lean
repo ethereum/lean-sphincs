@@ -510,6 +510,7 @@ public import Quantum.CoverageCertificate
 public import Quantum.CoverageCount
 public import Quantum.DigestLanding
 public import Quantum.WalkLanding
+public import Quantum.DigestExchange
 
 /-!
 # leanSphincs

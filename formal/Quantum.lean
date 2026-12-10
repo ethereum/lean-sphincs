@@ -77,6 +77,7 @@ public import Quantum.CoverageCertificate
 public import Quantum.CoverageCount
 public import Quantum.DigestLanding
 public import Quantum.WalkLanding
+public import Quantum.DigestExchange
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -540,4 +541,16 @@ with the deferred read-mass bound of §3.6.
   so the mean price of the disclosures of `signatureLimit` walks of `digestAttemptLimit`
   uniform hash outputs each, embedded in all indices, is at most the coverage probability
   (`mean_price_signerWalks_le`).
+* `Quantum/DigestExchange.lean` (S5): the table's digest cells at the signed messages' attempts
+  are a uniform stream: the honest digest output of a message at a randomness is the inner
+  rate of its one-block cell plus `rateKey` at the cell's position (`digestOutput_eq_rateOutput`);
+  the positions of all attempts of all signed messages at a state (the parameter off the key
+  slot, the root, `R_0` off the randomizer slot) do not depend on `rateKey`, so their exchange
+  with fresh digest slots is a bijection for every root and every list of messages
+  (`digestReparam`); on a good table (`GoodDigestTable`: distinct positions off the hidden and
+  randomizer positions, cells holding not `SK.prf`, the table's root), the exchanged slot of an
+  attempt holds its honest digest output (`rateOutput_exchangedDigestSlots`), so the signer's
+  landings are the walks on the streams the slots hold (`honestStream_eq_of_good`), and the
+  mean price of their disclosures over any set of good tables with slots is at most the
+  coverage probability (`mean_price_honestLandings_le`).
 -/

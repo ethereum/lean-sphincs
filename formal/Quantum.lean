@@ -95,6 +95,7 @@ public import Quantum.FixedKeysEquivalence
 public import Quantum.FixedTableRuntime
 public import Quantum.TableSupport
 public import Quantum.HonestLogAverage
+public import Quantum.GameHybrid
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -740,4 +741,11 @@ with the deferred read-mass bound of §3.6.
   `sum_gameLaw_eq_sum_tableLaw` and `sum_gameLaw_eq_sum_tableLaw_all`, the counting identity:
   summed over the keys, the game's law equals the hardwired game's law against the table
   runtime at the honest log.
+* `Quantum/GameHybrid.lean` (S7): `programmedLaw`, the law of the hardwired game against the
+  programmed runtime; `hiddenWeight`, the hidden mass of the `j`-th call of that run at a set of
+  hidden cells; `rpow_inv_two_tableLaw_le`, the square-root hybrid at one table for hidden cells
+  covering the honest log; `isTotalQueryBound_hardwiredGame`, the number of calls of the
+  hardwired game; `rpow_inv_two_sum_tableLaw_le` and `rpow_inv_two_sum_gameLaw_le`, the hybrid
+  summed over the tables by the Minkowski and Cauchy-Schwarz inequalities, with the game's law
+  on the left by the counting identity.
 -/

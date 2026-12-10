@@ -76,6 +76,7 @@ public import Quantum.EmptyOutcome
 public import Quantum.CoverageCertificate
 public import Quantum.CoverageCount
 public import Quantum.DigestLanding
+public import Quantum.WalkLanding
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -531,4 +532,12 @@ with the deferred read-mass bound of §3.6.
   (`card_filter_covered_outputLanding`); disclosures on the kept instances embed into all
   indices (`keptDisclosures`), and a uniform stream of kept landings with a uniform output
   is covered with the coverage probability (`mean_covered_outputLanding_signatureLimit`).
+* `Quantum/WalkLanding.lean` (S5): the walk of uniform attempts lands uniformly: the first
+  landing of a finite stream of attempts (`walkLanding`, `walkValue`) is the signer's walk on
+  the stream of its digest outputs (`walkSearch_eq`, `landing_eq`), the streams landing at a
+  given kept landing are as many for every landing (`card_filter_walkValue_eq_some`), the
+  failed walks disclose nothing and are padded (`disclosedSome`, `exists_equalFibers_getD`),
+  so the mean price of the disclosures of `signatureLimit` walks of `digestAttemptLimit`
+  uniform hash outputs each, embedded in all indices, is at most the coverage probability
+  (`mean_price_signerWalks_le`).
 -/

@@ -509,6 +509,7 @@ public import Quantum.EmptyOutcome
 public import Quantum.CoverageCertificate
 public import Quantum.CoverageCount
 public import Quantum.DigestLanding
+public import Quantum.WalkLanding
 
 /-!
 # leanSphincs

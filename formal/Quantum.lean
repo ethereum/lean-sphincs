@@ -82,6 +82,7 @@ public import Quantum.CoverageJensen
 public import Quantum.CapacityExchange
 public import Quantum.LazyDigests
 public import Quantum.DigestLazyEvents
+public import Quantum.DigestHitFraction
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -599,4 +600,18 @@ with the deferred read-mass bound of §3.6.
   some honest round enters a digest-shaped cell (`DigestEntry`), a digest position hit is a
   public round of that capacity at the public part, or a randomizer position at it
   (`exists_digestPublicRound_of_hit`).
+* `Quantum/DigestHitFraction.lean` (S6): the fraction of tables with a digest position hit. The
+  capacity exchange carrying the digest slots along (`capacityReparamWith`,
+  `digestCapacityReparam`, `honestDigestPosition_eq_imageWith`) and the count with a set
+  computed from the exchanged state and digest slots (`DigestPositionBadWith`,
+  `fraction_digestPositionBadWith_le`, `fraction_le_of_digestPositionBadWith`); the avoided set,
+  the capacities of the digest-lazy public rounds and the randomizer positions read off the
+  hidden κ-slots (`randomizerPositionAt`, `avoidedSet`, `card_avoidedSet_le`); the exchanged
+  public part agrees with the table off the digest cells and positions
+  (`agreesOffDigest_image`); and on a table good for the randomizer exchange, with digest cells
+  holding not `SK.prf` and digest positions no hidden position, bad neither for the family nor
+  for the stage and with no digest entry, a digest position hit is the bad event of the count
+  (`digestPositionBadWith_of_digestHit`), so such tables are at most a
+  `(L² + L (roundBound + |m|)) · 320 / 2^capacityBits + 2^-448` fraction
+  (`fraction_digestHit_le`).
 -/

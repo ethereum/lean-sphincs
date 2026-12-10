@@ -192,11 +192,11 @@ variable {θ : PrfTable} {m : Finset Message} {root : Digest}
   (hagree : AgreesOffDigest θ m messages p) (hgood : GoodSeedStage θ.1)
   (hmessages : Function.Injective messages)
   {rslots : RandomizerSlots}
-  (hrand : ∀ message ∈ m, rateOutput hashOutputBits (by decide) (rslots message) =
+  (hrand : ∀ message ∈ m, rateOutput hashOutputBits hashOutputBits_le_rateBits (rslots message) =
     (decomposedTable θ.1.1).walkOutput message)
   (hmem : ∀ j, messages j ∈ m) (hroot : (decomposedTable θ.1.1).root = root)
   {dslots : DigestSlots}
-  (hdig : ∀ label, rateOutput hashOutputBits (by decide) (dslots label) =
+  (hdig : ∀ label, rateOutput hashOutputBits hashOutputBits_le_rateBits (dslots label) =
     (decomposedTable θ.1.1).digestOutput (messages label.1)
       (attemptRandomness ((decomposedTable θ.1.1).walkStart (messages label.1)) label.2))
 include hagree
@@ -374,11 +374,11 @@ variable {θ : PrfTable} (hθ : ¬ BadTable F.full θ.1) {m : Finset Message} (h
   {root : Digest} {messages : Fin signatureLimit → Message} {p : PrfPublic}
   (hagree : AgreesOffDigest θ m messages p) (hmessages : Function.Injective messages)
   {rslots : RandomizerSlots}
-  (hrand : ∀ message ∈ m, rateOutput hashOutputBits (by decide) (rslots message) =
+  (hrand : ∀ message ∈ m, rateOutput hashOutputBits hashOutputBits_le_rateBits (rslots message) =
     (decomposedTable θ.1.1).walkOutput message)
   (hmem : ∀ j, messages j ∈ m) (hroot : (decomposedTable θ.1.1).root = root)
   {dslots : DigestSlots}
-  (hdig : ∀ label, rateOutput hashOutputBits (by decide) (dslots label) =
+  (hdig : ∀ label, rateOutput hashOutputBits hashOutputBits_le_rateBits (dslots label) =
     (decomposedTable θ.1.1).digestOutput (messages label.1)
       (attemptRandomness ((decomposedTable θ.1.1).walkStart (messages label.1)) label.2))
 include hθ hprf hagree hmessages hrand hmem hroot hdig

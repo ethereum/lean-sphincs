@@ -78,7 +78,14 @@ theorem pAuto_le_one : pAuto ≤ 1 := by
 `p_std ≤ (2 − λ)ν/((1 − λ)·0.18277)`, by `N0min_ge`). -/
 theorem pStd_le_one (hH : totalHeight = 28) (hb : subtreeHeight = 20) (x : ℕ) (hx : 812 ≤ x) (hx' : x < 2 ^ 143) :
     pStd x ≤ 1 := by
-  sorry
+  have hl : (landNN : ℝ) = 1 / 256 := by
+    unfold landNN
+    rw [hH, hb]
+    norm_num
+  have hN := N0min_ge hH hb x hx hx'
+  have hν := nu_le_small
+  rw [pStd, ENNReal.ofReal_le_one, hl]
+  exact div_le_one_of_le₀ (by nlinarith) (by positivity)
 
 theorem risk_mono_k_le (pY : ℝ≥0∞) (σ : HState) (n : ℕ) {k k' : ℕ} (h : k ≤ k') :
     risk pY σ n k ≤ risk pY σ n k' := by

@@ -1,4 +1,4 @@
-# `Proof/V2`: the second security proof (slice 0, sorried skeleton)
+# `Proof/V2`: the second security proof (in progress)
 
 The skeleton of the second proof (BLUEPRINT 2026-12-10; PHASE1A with errata 1–8, PHASE1B-v2, SELECTION,
 PHASE2-v2 with the floor de-Poissonization of PHASE2-v3, REVIEW-DELTA). It proves the same headline statements as `Proof/Rom/Security.lean`:
@@ -19,29 +19,34 @@ Build: `lake build LeanSphincsV2`. This library is not a default target. `leanSp
 | Module | Lines | Content (paper reference) |
 |---|---|---|
 | `Lib/Expect` | 117 | `expect`, `unif`, `bern` on `PMF`, with linearity, monotonicity and Fubini (`expect_bind`). |
+| `Lib/Bracket` | 89 | The cover-or-near bracket `nearBracket` behind `coverNearCount` (Lemma 1.2(b), (c)). |
+| `Lib/Gain` | 198 | `gain m κ u = m(1 − e^{−κu/m})` and its monotonicity and ratio lemmas; exponential inequalities. |
+| `Lib/PoissonTail` | 105 | The Poisson lower tail `P(Pois(Λ) ≤ k) ≤ pmf(k)·Λ/(Λ − k)`, the Stirling bound on `pmf(k)`, the cubic log bound. |
 | `Lib/Bellman` | 86 | `Mdp`, adaptive `Strategy`, `badProb`, and **L1** `Mdp.badProb_le` (BLUEPRINT §6.2). Proved. |
-| `Front/State` | 324 | `HState` with errata 1, 2, 4, 5, 8: pending multiset with phantom ids, tagged disclosures, cache, signed set, WOTS depth/marks/tickets, flags, landed counter, `bad`. Also `openedIn`/`labIn`/`availIn` (Lemma S's sibling condition), `Covered`, `Near`, `Revealed`, `Compatible`, the classes `IsBad`/`InA`/`InC`/`InU`, the updates, completions `Addition`/`complete`, and the order `HState.Le` (PHASE1B-v2 §1.4, §1.5, §3). |
+| `Front/State` | 364 | `HState` with errata 1, 2, 4, 5, 8: pending multiset with phantom ids, tagged disclosures, cache, signed set, WOTS depth/marks/tickets, flags, landed counter, `bad`. Also `openedIn`/`labIn`/`availIn` (Lemma S's sibling condition), `Covered`, `Near`, `Revealed`, `Compatible`, the classes `IsBad`/`InA`/`InC`/`InU`, the updates, completions `Addition`/`complete`, and the order `HState.Le` (PHASE1B-v2 §1.4, §1.5, §3). |
 | `Front/Rows` | 226 | Rates; `StepClass` (P1A §4 table, Erratum 4); `digestLaw`, `signLaw` (P1A §3.7); `KernelRow` (P1A Theorem 4.1 as a kernel decomposition, Erratum 8). |
 | `Front/Sibling` | 34 | Lemma S (sibling condition, single flag). |
-| `Front/Interface` | 85 | `epsCtr`; the `FrontEnd` structure (BLUEPRINT §5.1–§5.2, P1A Theorem 5.1, PHASE1B-v2 §7, §8.1); the leaf `frontEnd`. |
-| `Core/Params` | 128 | `ν, a_p, f_p, γ_p, γ⋆, r_{p,i}, θ, ζ, κ, m, ρ, E_n, M_n` (PHASE1B-v2 §1.1, §1.3). |
-| `Core/Armed` | 85 | `B = budget`, `A_C = bellmanA` reused from `Unified/Bellman`; A1, A2 (proved from the existing lemmas), A5, A6. |
-| `Core/Functionals` | 108 | Padded `C`, `Ĉ`, `c`, `ĉ`; Lemma 1.2 (a–c); L-Δc. |
-| `Core/Potential` | 96 | Class factor, `Ψ₀`, `g`; (M1)–(M4), F-mono, label invariance. |
+| `Front/Interface` | 129 | `epsCtr`; the `FrontEnd` structure (BLUEPRINT §5.1–§5.2, P1A Theorem 5.1, PHASE1B-v2 §7, §8.1); the leaf `frontEnd`. |
+| `Core/Params` | 337 | `ν, a_p, f_p, γ_p, γ⋆, r_{p,i}, θ, ζ, κ, m, ρ, E_n, M_n` (PHASE1B-v2 §1.1, §1.3). |
+| `Core/Armed` | 139 | `B = budget`, `A_C = bellmanA` reused from `Unified/Bellman`; A1, A2 (proved from the existing lemmas), A5, A6. |
+| `Core/Functionals` | 258 | Padded `C`, `Ĉ`, `c`, `ĉ`; Lemma 1.2 (a–c); L-Δc. |
+| `Core/Potential` | 488 | Class factor, `Ψ₀`, `g`; (M1)–(M4), F-mono, label invariance. |
 | `Core/Steps` | 161 | (Row); L-AC with the step ratios; L-I, L-II, L-II with `m = 0`, II-b; L-K; L-T (three rows); L-Δc row. |
 | `Core/Push` | 46 | H_push (PHASE1B-v2 §5); base digest row (BD) (§5.4). |
 | `Core/Selection` | 180 | Group law of `T_m` (`LoopWalk.grp`), `tExp`, `N₀` (`idMass`), Lemma N0, `N₀min`, `p_Y`, Lemma GR, EX, MT; the cap `Λ` (`ForsPotential.lam`) with its step identity and start value (SELECTION §2–§4). |
-| `Core/Risk` | 191 | Completion operators (`viewsAvg`, `phantomsAvg`, `binomAvg`, `compOp`); Def R (`risk`); the standard potential `riskStd = min(1, R + Λ)`; `HState.WF` and the invariant `Inv`; the structure `Supersolution` (BLUEPRINT §4.1 with Erratum 8, monotone in `n` and `k` only); (M5)–(M7). |
-| `Core/Lift` | 263 | `Budget`; **the lift for local steps** (proved from H_push, Fubini, (P1), (M6)); sign and digest rows (leaves); `riskStd_step_of_risk` (proved); `supersolutionAuto`, `supersolutionStd` (assembled). |
-| `Core/Obl` | 130 | `P, D, S⁻, κ, m, h, Φ⁺` with a `ν` slot; `φ_ν`, `φ_ε`; F1–F4, Lemma Lip; `oblExp`; **(OBL)** (PHASE1B-v2 §8.2–§8.3). |
+| `Core/Risk` | 402 | Completion operators (`viewsAvg`, `phantomsAvg`, `binomAvg`, `compOp`); Def R (`risk`); the standard potential `riskStd = min(1, R + Λ)`; `HState.WF` and the invariant `Inv`; the structure `Supersolution` (BLUEPRINT §4.1 with Erratum 8, monotone in `n` and `k` only); (M5)–(M7). |
+| `Core/Lift` | 270 | `Budget`; **the lift for local steps** (proved from H_push, Fubini, (P1), (M6)); sign and digest rows (leaves); `riskStd_step_of_risk` (proved); `supersolutionAuto`, `supersolutionStd` (assembled). |
+| `Core/Obl` | 439 | `P, D, S⁻, κ, m, h, Φ⁺` with a `ν` slot; `φ_ν`, `φ_ε`; F1–F4, Lemma Lip; `oblExp`; **(OBL)** (PHASE1B-v2 §8.2–§8.3). |
 | `Core/Closing` | 251 | L1 through the projection (`FrontEnd.badProb_le`, proved); Theorem C steps 1–4 (leaves); step 5 arithmetic (proved); `bits_of_bad`, `theoremC_auto`, `theoremC_std` (proved). |
 | `Cert/Defs` | 357 | `Statement` and `statementOk` (PHASE2-v3 §4.1, all preconditions, with `z` and the exact `dP = ⌈z√N⌉`); `autoStatement`/`stdStatement`, with `statementOk … = true` by `decide`; fixed-point `mulUp/Dn`, `divUp/Dn`, `expUp/Dn`, `expNegUp/Dn` (§2.8); `pUp`, `pUpOk` (the tail `p_up`, PHASE2-v3 §2.5, from the statement); `phiUp`, `dphiUp` (§3.1); `phi0Lo` (PHASE2-v3 §2.7); `cellsDominate` (§3.4); `intervalsOk` (PHASE2-v3 §2.8); `LawData`, `Certificate`, `lawOk` (placeholder), `check`. Every rounding is `cert.py`'s. |
+| `Cert/Round` | 388 | `fxR` (scale `2^128`) and the directed-rounding lemmas of the fixed-point operations (`expUp_ge`, `expDn_le`, `squareUp_succ`, Taylor, square and exp bounds). |
+| `Cert/Phi` | 478 | The pieces of `phiUp` and `dphiUp` as real bounds; the slope lemma `PhiPlusAt_le_slope`. |
 | `Cert/Data/{Auto,Std}` | 22 each | Certificate data (placeholders). |
 | `Cert/Check/{Auto,Std}` | 23 each | `autoCert_ok`, `stdCert_ok` (leaves; `decide +kernel` once the data exists). |
-| `Cert/Sound` | 443 | `fxR`; fixed-point leaves with Lemma R (`phi0Lo_le`); the floor `φ₀` (Lemmas F0ν, F0u, proved); the floor de-Poissonization (`poisViewsAvg`, Lemma C, (M), (F), **Proposition DP** `depoisson_floor`, proved); `LawHolds` ((Law) of PHASE1B-v2 §8.3, Poissonized); `law_sound`, `pUp_sound`, `cellsDominate_sound`, `intervalsOk_sound`; **`check_sound`** (proved: the "(Lemma)" chain of §8.3 with PHASE2-v3 §2.6); `obl_auto`, `obl_std`. |
+| `Cert/Sound` | 731 | Fixed-point bounds with Lemma R (`phi0Lo_le`); the floor `φ₀` (Lemmas F0ν, F0u, proved); the floor de-Poissonization (`poisViewsAvg`, Lemma C, (M), (F), **Proposition DP** `depoisson_floor`, proved); `LawHolds` ((Law) of PHASE1B-v2 §8.3, Poissonized); `law_sound`, `pUp_sound`, `cellsDominate_sound`, `intervalsOk_sound`; **`check_sound`** (proved: the "(Lemma)" chain of §8.3 with PHASE2-v3 §2.6); `obl_auto`, `obl_std`. |
 | `Security` | 59 | `landE_eq_one`; `automated_bits`, `standard_bits` (generic in `Params`, like `kept28_bits`/`kept20_bits`); the two headline theorems. |
 
-Total: 24 modules, 3,460 lines. The largest module has 324 lines.
+Total: 29 modules, 6,422 lines. The largest module has 731 lines.
 
 ## Composition status
 
@@ -63,61 +68,50 @@ existing `ForsPotential`/`H0` lemmas), `Inv.init`, `budget_of_lt`, `pAuto_le_one
 `HState.complete_le_complete_add`, `cR_nonneg`, `viewsAvg_le_add`, `viewsAvg_le_const`, `tsum_ofReal_poisWt`,
 `phi0_floor_le` (Lemma F0ν, from (F4)), `PhiPlusAt_zero_eq`, `PhiPlusAt_zero_mono_u` (Lemma F0u).
 
+The leaves that are proved: the completion operators (`compOp_*`, `expect_compOp`, (M5)–(M7)); the potential
+(`psi0_le_one`, `psi0_succ_le`, `psi0_anti`, `gfun_complete_mono`, `Mfac_anti`, label invariance
+`psi0_phantom_le_tagged`); the parameter facts of Core/Params; Lemma 1.2(b), (c) (`coverC_mono`, `coverHat_mono`,
+`coverC_le_coverHat`, `coverHat_le_flagFree`); `armedA_step` (A5); `HState.isBad_mono`; `pStd_le_one`; `epsCtr_le`;
+F1–F4, `PhiPlusAt_mem`, Lemma Lip (`phiNu_lip`, `PhiPlus_lip_ge_two`); and the certificate leaves `expUp_ge`,
+`expDn_le`, `phiUp_ge`, `dphiUp_ge`, `phi0Lo_le`, `cellsDominate_sound`, `intervalsOk_sound` and `pUp_sound`.
+
 ## Sorry inventory
 
-88 `sorry`s. 40 are on the critical path: reachable from the two headline theorems (computed by a constant
-traversal). The other 48 are ingredient leaves: the paper's lemmas that the critical leaves' proofs use (for
+46 `sorry`s. 18 are on the critical path: reachable from the two headline theorems (computed by a constant
+traversal). The other 28 are ingredient leaves: the paper's lemmas that the critical leaves' proofs will use (for
 example, the §4 step lemmas inside `hpush`). Sizes are estimates in Lean lines: S < 50, M 50–200, L 200–600,
 XL > 600.
 
-### Critical path (40)
+### Critical path (18)
 
 | Leaf | File | Paper reference | Size |
 |---|---|---|---|
 | `frontEnd` | Front/Interface | BLUEPRINT §5 (H1–H6), P1A Thms 4.1/5.1, errata 1–8, PHASE1B-v2 §7 | XL (the whole front end, phase 4) |
-| `epsCtr_le` | Front/Interface | PHASE1B-v2 §8.1 [num] | S–M |
 | `KernelRow.probes_le`, `KernelRow.local_frozen` | Front/Rows | P1A Thm 4.1; PHASE1B-v2 §5.2 (P1) | S each |
 | `KernelRow.inv_step` | Core/Risk | BLUEPRINT §5.2 invariants, `HState.WF` | M |
 | `KernelRow.sign_landed` | Core/Lift | SELECTION §4.4 | S |
-| `HState.isBad_mono` | Front/State | PHASE1B-v2 §3 (M1) | M |
-| `compOp_le_one`, `compOp_const`, `compOp_mono`, `compOp_congr` | Core/Risk | PHASE1B-v2 §1.5 | S–M each |
-| `expect_compOp` | Core/Risk | Fubini; `LoopWalk.grp_eq_mixAp` | M |
-| `compOp_le_succ` | Core/Risk | (M6), (M7) | M |
-| `compOp_le_succ_k` | Core/Risk | (M5) | M |
-| `psi0_le_one`, `psi0_succ_le`, `gfun_complete_mono` | Core/Potential | §1.5, (M4), (M1)–(M2) | M each |
 | `hpush` | Core/Push | PHASE1B-v2 §5.3 (row by row) | L (uses Steps, Sibling, Functionals) |
 | `lift_sign` | Core/Lift | PHASE1B-v2 §6.1 + SELECTION §4.4 | L |
 | `lift_digest_auto` | Core/Lift | PHASE1B-v2 §6.3, SELECTION §7 (MT, EX, Y, BD) | L |
 | `lift_digest_std` | Core/Lift | SELECTION §4.3 (GR, N0, BD, cap) | L |
-| `pStd_le_one` | Core/Lift | SELECTION §2.2 | S |
+| `N0min_ge` | Core/Selection | SELECTION §2.2 (used by `pStd_le_one`) | M |
 | `closing_auto` | Core/Closing | PHASE1B-v2 §8.1 steps 1–4 [num phantom term] | L |
 | `closing_std` | Core/Closing | SELECTION §5 steps 1–3 [num] | L |
-| `PhiPlusAt_mem`, `PhiPlusAt_mono` (F1), `PhiPlusAt_mono_e` (F4) | Core/Obl | PHASE1B-v2 §8.2, PHASE2-v2 §2.1 | M each |
-| `phiNu_lip` | Core/Obl | Lemma Lip, PHASE2-v2 §3.3 | L |
-| `coverC_le_coverHat`, `coverHat_le_flagFree` | Core/Functionals | Lemma 1.2(c) | M each |
-| `coverC_mono` | Core/Functionals | Lemma 1.2(b); Lemma C of PHASE2-v3 §2.2 (`cR_complete_le`) | M |
 | `law_sound` | Cert/Sound | PHASE2-v2 §2.3–§2.7 (Poisson splitting, Chernoff, compound Poisson, grid) | XL |
-| `pUp_sound` | Cert/Sound | PHASE2-v2 §2.2, PHASE2-v3 §2.5 (Robbins tail, roundings of `pUp`) | M |
-| `cellsDominate_sound` | Cert/Sound | PHASE2-v2 §3.4 | M |
-| `intervalsOk_sound` | Cert/Sound | PHASE2-v3 §2.8 (via `phiUp_ge`, `dphiUp_ge`, `phi0Lo_le`, F0ν, F0u) | M–L |
 | `lawOk` (def) | Cert/Defs | PHASE2-v2 §7.1 items 3–7 | L (computable checker) |
 | `autoCert`, `stdCert` (defs) | Cert/Data | PHASE2-v2 §4.3, §7.2 | generated data |
 | `autoCert_ok`, `stdCert_ok` | Cert/Check | PHASE2-v2 §7.1 | `decide +kernel` |
 
-### Ingredient leaves (48)
+### Ingredient leaves (28)
 
 | File | Leaves | Paper reference | Size |
 |---|---|---|---|
-| Core/Params | `theta_ge`, `theta_le_one`, `kappa_nu_le_mPar`, `rho_ge`, `Mfac_succ`, `one_le_Mfac` | PHASE1B-v2 §1.3 | S each |
-| Core/Armed | `fPE_eq`, `armedA_step` (A5), `armedA_anti_p`, `armedA_cover_step` (A6) | §2 | S–M |
-| Core/Functionals | `landing_covered_le`, `landing_coveredNear_le` (1.2(a)), `coverHat_mono` (1.2(b)), `coverC_flag_le` (L-Δc) | §1.4, §4.6 | M each |
-| Core/Potential | `Mfac_anti` (M-c), `psi0_anti` (F-mono), `psi0_phantom_le_tagged` (label invariance) | §3, SELECTION §4.2 (i) | M |
+| Core/Armed | `fPE_eq`, `armedA_anti_p`, `armedA_cover_step` (A6) | §2 | S–M |
+| Core/Functionals | `landing_covered_le`, `landing_coveredNear_le` (1.2(a)), `coverC_flag_le` (L-Δc) | §1.4, §4.6 | M each |
 | Core/Steps | `row_AC`, `ratio_probe`, `ratio_digest`, `ratio_other`, `row_I`, `row_II`, `row_II_zero`, `IIb_instances`, `LK`, `LT_create`, `LT_deep`, `LT_use`, `LDc` | §4.1–§4.6 | M each |
 | Core/Push | `base_digest_row` (BD) | §5.4 | M |
 | Front/Sibling | `sibling_single_flag`, `near_single_flag` | Lemma S | M |
-| Core/Selection | `idMass_ge_N0`, `idMass_ge_N0min`, `N0min_ge`, `group_row` (GR), `exchange` (EX), `mass_transfer_auto` (MT), `capLam_step` | SELECTION §3, §4.2, §4.3; PHASE1B-v2 §6.2 | M–L |
-| Core/Obl | `PhiPlusAt_mono_u` (F2), `SminusAt_eq_P` (F3), `PhiPlus_lip_ge_two` | §8.2 | M |
-| Cert/Sound | `expUp_ge`, `expDn_le`, `phiUp_ge`, `dphiUp_ge`, `phi0Lo_le` (Lemma R) | PHASE2-v2 §2.8, §3.1; PHASE2-v3 §2.7 | M each |
+| Core/Selection | `idMass_ge_N0`, `idMass_ge_N0min`, `group_row` (GR), `exchange` (EX), `mass_transfer_auto` (MT), `capLam_step` | SELECTION §3, §4.2, §4.3; PHASE1B-v2 §6.2 | M–L |
 
 ## The VCVio port (BLUEPRINT §6.1)
 
@@ -175,7 +169,7 @@ the old core is deleted (phase 6), the reused definitions must move into `Proof/
    - the reduction `Adv ≤ ofReal(q/2^256 + ε_ctr) + badProb` for a strategy within `q + verifierHashCalls`
      paid steps and `N` signatures.
 
-   `ε_ctr` is the closed form `2^29(1 − 2^-10.7476)^(2^32) ≈ 2^-3,605,017.4`, not the exact failure probability.
+   `ε_ctr` is the closed form `2^29(1 − 2^-10.7476)^(2^32) ≈ 2^-3,605,016.5`, not the exact failure probability.
    The exact per-counter success rate is `2^-10.7475045…`, so the exponent `10.7476` (not the paper's rounded
    `10.7475`, which gives a value below the true `P(bad₀) ≈ 2^-3,605,256.1`) makes `ε_ctr` an upper bound.
    `epsCtr_le` (`≤ 2^-3,605,000`) still holds. `frontEnd` assumes only `H = 28`, `k = 16`, `a = 10`:

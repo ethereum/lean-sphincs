@@ -53,10 +53,64 @@ theorem armedA_digest (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spa
     armedA C p (n + 1) ≤ (1 - C) * armedA C p n :=
   Security.Unified.bellmanA_digest p n (1 - C) hb
 
-/-- **A5** (any step; PHASE1B-v2 §2): `A(p, n+1) ≤ (1 − γ⋆) A(p, n)`, with `1 − γ⋆ = (1 − ν)²`. -/
+/-- `B(p, n) ≤ (1 − ν)^{2n}`: each ratio `r_{p,i}` is at most `(1 − ν)²` (in closed form,
+`(S − p − n)/(S − p) ≤ 1 − n/S ≤ (1 − ν)^n` by Bernoulli). -/
+theorem armedB_le_pow (p n : ℕ) (hb : (p + n : ℝ) < spaceReal) :
+    armedB p n ≤ ENNReal.ofReal ((1 - nu) ^ 2) ^ n := by
+  have hS := Security.HiddenDebt.spaceReal_pos
+  have h0 := nu_pos
+  have h1 := nu_le_half
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg p
+  have hνS : nu * spaceReal = 1 := by rw [nu, one_div, inv_mul_cancel₀ hS.ne']
+  have hbern : 1 + n * -nu ≤ (1 + -nu) ^ n := one_add_mul_le_pow (by linarith) n
+  rw [← sub_eq_add_neg] at hbern
+  have hfrac : (spaceReal - p - n) / (spaceReal - p) ≤ (1 - nu) ^ n := by
+    rw [div_le_iff₀ (by linarith)]
+    calc spaceReal - p - n ≤ (1 + n * -nu) * (spaceReal - p) := by
+          nlinarith [mul_nonneg (mul_nonneg hn h0.le) hp]
+      _ ≤ (1 - nu) ^ n * (spaceReal - p) := mul_le_mul_of_nonneg_right hbern (by linarith)
+  rw [armedB_eq, ← ENNReal.ofReal_pow (sq_nonneg _), ← pow_mul, two_mul, pow_add]
+  exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hfrac (pow_nonneg one_sub_nu_pos.le n))
+
+/-- One more step multiplies `B` by `r_{p,n} = (1 − ν)(1 − 1/(S − p − n)) ≤ (1 − ν)²`. -/
+theorem armedB_succ_le (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
+    armedB p (n + 1) ≤ ENNReal.ofReal ((1 - nu) ^ 2) * armedB p n := by
+  have hS := Security.HiddenDebt.spaceReal_pos
+  have h0 := nu_pos
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg p
+  have hνS : nu * spaceReal = 1 := by rw [nu, one_div, inv_mul_cancel₀ hS.ne']
+  have key : spaceReal - p - (n + 1) ≤ (1 - nu) * (spaceReal - p - n) := by
+    nlinarith [mul_nonneg h0.le (add_nonneg hp hn)]
+  have hq : 0 ≤ (1 - nu) ^ (n + 1) / (spaceReal - p) :=
+    div_nonneg (pow_nonneg one_sub_nu_pos.le _) (by linarith)
+  rw [armedB_eq, armedB_eq, ← ENNReal.ofReal_mul (sq_nonneg _)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  push_cast
+  calc (1 - nu) ^ (n + 1) * ((spaceReal - p - (n + 1)) / (spaceReal - p))
+      = (1 - nu) ^ (n + 1) / (spaceReal - p) * (spaceReal - p - (n + 1)) := by ring
+    _ ≤ (1 - nu) ^ (n + 1) / (spaceReal - p) * ((1 - nu) * (spaceReal - p - n)) :=
+        mul_le_mul_of_nonneg_left key hq
+    _ = (1 - nu) ^ 2 * ((1 - nu) ^ n * ((spaceReal - p - n) / (spaceReal - p))) := by ring
+
+/-- **A5** (any step; PHASE1B-v2 §2): `A(p, n+1) ≤ (1 − γ⋆) A(p, n)`, with `1 − γ⋆ = (1 − ν)²`. If the minimum is
+`B`, its ratio is at most `(1 − ν)²`; if it is `D^n` with `D = 1 − C ≤ (1 − ν)²`, the ratio of `D^n` is; otherwise
+`B(p, n) ≤ (1 − ν)^{2n} ≤ D^n`, and the `B` ratio applies again. -/
 theorem armedA_step (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
     armedA C p (n + 1) ≤ ENNReal.ofReal (1 - gammaStar) * armedA C p n := by
-  sorry
+  rw [one_sub_gammaStar]
+  have hB := armedB_succ_le p n hb
+  unfold armedA Security.Unified.bellmanA
+  rcases le_total (armedB p n) ((1 - C) ^ n) with h | h
+  · rw [min_eq_left h]
+    exact (min_le_left _ _).trans hB
+  rw [min_eq_right h]
+  rcases le_total (1 - C) (ENNReal.ofReal ((1 - nu) ^ 2)) with hD | hD
+  · rw [pow_succ']
+    exact (min_le_right _ _).trans (mul_le_mul_left hD _)
+  · refine (min_le_left _ _).trans (hB.trans (mul_le_mul_right ?_ _))
+    exact (armedB_le_pow p n (by linarith)).trans (pow_le_pow_left' hD n)
 
 /-- **A6** (PHASE1B-v2 §2): `A` is nonincreasing in `p`. -/
 theorem armedA_anti_p (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :

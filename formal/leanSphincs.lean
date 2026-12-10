@@ -518,6 +518,10 @@ public import Quantum.DigestLazyEvents
 public import Quantum.DigestHitFraction
 public import Quantum.DigestHiddenFraction
 public import Quantum.DigestGoodFraction
+public import Quantum.HitPairs
+public import Quantum.HonestSources
+public import Quantum.DigestEntryRounds
+public import Quantum.DigestEntryCount
 
 /-!
 # leanSphincs

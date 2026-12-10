@@ -85,6 +85,10 @@ public import Quantum.DigestLazyEvents
 public import Quantum.DigestHitFraction
 public import Quantum.DigestHiddenFraction
 public import Quantum.DigestGoodFraction
+public import Quantum.HitPairs
+public import Quantum.HonestSources
+public import Quantum.DigestEntryRounds
+public import Quantum.DigestEntryCount
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -635,4 +639,37 @@ with the deferred read-mass bound of §3.6.
   the hit with the collisions, `fraction_digestBad_le`); `notDigestGood_imp`,
   `fraction_notDigestGood_le`: the fraction of such tables is at most the sum of the four
   fractions, the digest-entry fraction a hypothesis.
+* `Quantum/HitPairs.lean` (S6): two hits of an exploration. `exists_fresh_step_of_mem_inputs`,
+  every explored input was fresh at the step that explored it, and `hitsBefore_of_mem_inputs`;
+  `card_hitsAt_filter_mul_le`, the count of the permutations hitting at a step restricted to the
+  histories satisfying a predicate; `HitsTwiceBefore` and `card_hitsTwiceBefore_mul_le`, at most
+  `n² · |Perm| · bound₁ · bound₂ / (N - n)²` permutations hit twice before `n` steps;
+  `hitsBefore_of_capacity_zero`, `hitsBefore_of_capacity_eq`: an explored input whose image has
+  capacity `0`, or two explored inputs whose images share a capacity, hit the chain target.
+* `Quantum/HonestSources.lean` (S6): the sources of the honest payloads. `L.answers`, the
+  digests the Keccak-256 calls of a computation return; `LongDomain`, the WOTS+C public key and
+  the FORS roots hash, and `L.longDigests`, `L.longPayload`, the honest payloads at them
+  (`LongDomain.eq_of_tweakBytes_eq`, `long_eq_of_take_eq`); `L.Sourced K`, every Keccak-256
+  query is a short honest input (`ShortInput`) or the honest input of a long domain whose
+  payload digests are known or answered, with its closure lemmas; one lemma per seeded
+  algorithm, up to `sourced_honestCallsOf`: the honest calls are sourced with nothing known in
+  advance (`mem_answers_oneTimePublicKey`, `mem_answers_forsRoot`).
+* `Quantum/DigestEntryRounds.lean` (S6): the rounds of a call by index (`roundFrom`,
+  `absorbFrom_eq_apply_roundFrom`); `Collides` and `collides_or_prefix_of_roundFrom_eq`, two
+  block lists sharing a round collide or agree up to it; the digest-shaped blocks:
+  `not_digestShaped_padBlock_short`, and `digests_of_digestShaped_take`, a digest-shaped first
+  block of a long input names the context segments `contextBytes₁`, `contextBytes₂` as its
+  second and third payload digests; `eq_of_long_first_block_eq`,
+  `not_long_short_first_block_eq`, two honest inputs sharing a first block are equal or
+  impossible; `keccak_cases_honestCallsOf`, `shake_cases_honestCallsOf`,
+  `shake_first_block_honestCallsOf`, the queries of the honest calls classified.
+* `Quantum/DigestEntryCount.lean` (S6): the count of the digest entries by the exploration.
+  The prefix agreement `exists_query_of_find?_roundsList_eq_some`; the targets `contextTarget`
+  (`card_contextTarget_le`), `tailTarget` (`card_tailTarget_le`) and `entryTarget`;
+  `hitsBefore_or_hitsTwiceBefore_of_entry`: a digest entry hits the entry target or twice the
+  context targets before `entrySteps = chainSteps + honestRounds` steps;
+  `fraction_digestEntryTable_le`, `fraction_digestEntry_slots_le`: the tables with a digest entry
+  are at most a `n' (n' + 1) / 2^511 + n' · honestRounds / 2^367 + n'² / 2^286` fraction,
+  `n' = entrySteps`; `fraction_notDigestGood_numeric`, the assembly of
+  `Quantum/DigestGoodFraction.lean` with every term counted.
 -/

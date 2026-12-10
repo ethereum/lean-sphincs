@@ -1,6 +1,8 @@
 module
 
-public import Proof.V2.Core.Obl
+public import Proof.V2.Cert.Phi
+public import Proof.V2.Lib.PoissonTail
+public import Mathlib.Analysis.Real.Pi.Bounds
 public import Proof.V2.Cert.Check.Auto
 public import Proof.V2.Cert.Check.Std
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -38,34 +40,42 @@ variable [Params]
 
 open Cert Base.Domination
 
-/-- A value at scale `2^128` as a real number. -/
-noncomputable def fxR (a : ℕ) : ℝ := a / 2 ^ 128
+/-! ## Fixed-point leaves (PHASE2-v2 §2.8, §3.1)
 
-theorem fxR_nonneg (a : ℕ) : 0 ≤ fxR a := by unfold fxR; positivity
+`fxR`, `expUp_ge` and `expDn_le` are in `Proof/V2/Cert/Round.lean`; the pieces of `phiUp` and `dphiUp` and the
+slope bound `PhiPlusAt_le_slope` are in `Proof/V2/Cert/Phi.lean`. -/
 
-/-! ## Fixed-point leaves (PHASE2-v2 §2.8, §3.1) -/
-
-/-- `expUp` is an upper bound for `exp` (PHASE2-v2 §2.8). -/
-theorem expUp_ge (x : ℕ) : Real.exp (fxR x) ≤ fxR (expUp x) := by
-  sorry
-
-/-- `expDn` is a lower bound for `exp` (PHASE2-v2 §2.8). -/
-theorem expDn_le (x : ℕ) : fxR (expDn x) ≤ Real.exp (fxR x) := by
-  sorry
-
-/-- `phiUp` is an upper bound for `φ_ε` on `u ∈ [0, 1]` (PHASE2-v2 §3.1). -/
+/-- `phiUp` is an upper bound for `φ_ε` on `u ∈ [0, 1]` (PHASE2-v2 §3.1): `S⁻` and `h` are rounded down, the product
+down, and the truncated subtraction only raises the result. -/
 theorem phiUp_ge (c u : ℕ) (hu : u ≤ Fx) : phiEps (fxR c) (fxR u) ≤ fxR (phiUp c u) := by
-  sorry
+  have hS0 := SminusAt_nonneg epsCert (fxR c) (fxR_le_one hu)
+  have hprod : fxR (mulDn (sminusDn c u) (Fx + hDn c u)) ≤
+      SminusAt epsCert (fxR c) (fxR u) * (1 + hAt epsCert (fxR c) (17 * fxR c) (fxR u)) := by
+    refine (fxR_mulDn_le _ _).trans ?_
+    rw [fxR_add, fxR_Fx]
+    exact mul_le_mul (fxR_sminusDn_le c u hu) (by linarith [fxR_hDn_le c u])
+      (by linarith [fxR_nonneg (hDn c u)]) hS0
+  have hsub := sub_le_fxR_sub Fx (mulDn (sminusDn c u) (Fx + hDn c u))
+  rw [fxR_Fx] at hsub
+  unfold phiEps PhiPlusAt phiUp
+  linarith
 
-/-- `dphiUp` bounds the `u`-slope of `φ_ε` on `[u₀, u₁]` (PHASE2-v2 §3.1). -/
+/-- `dphiUp` bounds the `u`-slope of `φ_ε` on `[u₀, u₁]` (PHASE2-v2 §3.1): the slope bound `PhiPlusAt_le_slope`
+with `−P′(u₀)`, `−D′(u₀)` and `h(u₁)` rounded up and the gain term `S⁻(u₁)h′(u₁)` rounded down. -/
 theorem dphiUp_ge (c u0 u1 : ℕ) (h01 : u0 ≤ u1) (hu1 : u1 ≤ Fx) (u : ℝ) (hu0 : fxR u0 ≤ u) (hu : u ≤ fxR u1) :
     phiEps (fxR c) u ≤ phiEps (fxR c) (fxR u0) + (u - fxR u0) * fxR (dphiUp c u0 u1) := by
-  sorry
-
-/-- **Lemma R** (PHASE2-v3 §2.7): `φ₀_lo(u) ≤ φ₀⁽⁰⁾(u) = Φ⁺₀(0, 0, u)` on `[0, 1]`; every rounding of `phi0Lo` goes
-down. -/
-theorem phi0Lo_le (u : ℕ) (hu : u ≤ Fx) : fxR (phi0Lo u) ≤ PhiPlusAt 0 0 0 (fxR u) := by
-  sorry
+  have hε : 0 ≤ epsCert := by unfold epsCert; positivity
+  have hslope := PhiPlusAt_le_slope (chat := 17 * fxR c) hε (fxR_nonneg c) (fxR_nonneg u0) hu0 hu
+    (fxR_le_one hu1) (fxR_gainTerm_le c u1 hu1)
+  refine hslope.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 hu0)))
+  unfold dphiUp
+  dsimp only
+  refine le_trans ?_ (sub_le_fxR_sub _ _)
+  refine sub_le_sub_right (le_trans ?_ (le_fxR_mulUp _ _)) _
+  rw [fxR_max, fxR_add, fxR_Fx]
+  have hh0 := hAt_nonneg epsCert (fxR c) (17 * fxR c) (fxR_nonneg u1)
+  exact mul_le_mul (max_le_max (le_fxR_negP u0 (h01.trans hu1)) (le_fxR_negD c u0))
+    (by linarith [le_fxR_hUp c u1]) (by linarith) ((fxR_nonneg _).trans (le_max_right _ _))
 
 /-! ## The floor `φ₀` (PHASE2-v3 §2.7) -/
 
@@ -150,6 +160,42 @@ theorem PhiPlusAt_zero_mono_u (u u' : ℝ) (hu : 0 ≤ u) (huu : u ≤ u') (hu' 
           mul_le_mul_of_nonneg_right hPu (by linarith)
       _ = (1 - u) * Real.exp (-u) * (Real.exp (-(2 * δ)) * (1 + h + δ / 2)) := by ring
       _ ≤ (1 - u) * Real.exp (-u) * (1 + h) := mul_le_mul_of_nonneg_left hexp hPu0
+  linarith
+
+/-- **Lemma R** (PHASE2-v3 §2.7): `φ₀_lo(u) ≤ φ₀⁽⁰⁾(u) = Φ⁺₀(0, 0, u)` on `[0, 1]`; every rounding of `phi0Lo` goes
+down. -/
+theorem phi0Lo_le (u : ℕ) (hu : u ≤ Fx) : fxR (phi0Lo u) ≤ PhiPlusAt 0 0 0 (fxR u) := by
+  have hu1 := fxR_le_one hu
+  have hu0 := fxR_nonneg u
+  have hmem := (PhiPlusAt_mem 0 0 0 (fxR u) le_rfl le_rfl le_rfl hu0 hu1).1
+  rw [PhiPlusAt_zero_eq _ hu0] at hmem ⊢
+  -- `S_up ≥ (1 − u)e^{−u}`
+  have hS : (1 - fxR u) * Real.exp (-fxR u) ≤ fxR (mulUp (Fx - u) (expNegUp u)) := by
+    refine le_trans ?_ (le_fxR_mulUp _ _)
+    rw [fxR_sub hu, fxR_Fx]
+    exact mul_le_mul_of_nonneg_left (le_fxR_expNegUp u) (by linarith)
+  -- `g_up ≥ h₀(u) = (1/1261)(1 − e^{−1261u/2})`
+  have hm : (1 : ℝ) / 1261 ≤ fxR m0Up := by
+    have := le_fxR_ceilDiv Fx (k := 1261) (by norm_num)
+    rw [show Fx + 1261 - 1 = Fx + 1260 by omega, fxR_Fx] at this
+    unfold m0Up
+    exact_mod_cast this
+  have hg : 1 / 1261 * (1 - Real.exp (-(1261 / 2 * fxR u))) ≤
+      fxR (mulUp m0Up (Fx - expNegDn (divUp (mulUp (Fx / 2) u) m0Up))) := by
+    have := le_fxR_gainUp (u := u) (by norm_num) hm (by norm_num) fxR_Fx_div_two.ge
+    unfold gain at this
+    rwa [show (1 : ℝ) / 2 / (1 / 1261) = 1261 / 2 by norm_num] at this
+  have hh0 : 0 ≤ 1 / 1261 * (1 - Real.exp (-(1261 / 2 * fxR u))) :=
+    mul_nonneg (by norm_num) (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
+  have hP0 : 0 ≤ (1 - fxR u) * Real.exp (-fxR u) := mul_nonneg (by linarith) (Real.exp_pos _).le
+  have hprod := mul_le_mul hS (add_le_add (le_refl (1 : ℝ)) hg) (by linarith) (hP0.trans hS)
+  have hup := le_fxR_mulUp (mulUp (Fx - u) (expNegUp u))
+    (Fx + mulUp m0Up (Fx - expNegDn (divUp (mulUp (Fx / 2) u) m0Up)))
+  rw [fxR_add, fxR_Fx] at hup
+  unfold phi0Lo
+  dsimp only
+  refine fxR_sub_le ?_ hmem
+  rw [fxR_Fx]
   linarith
 
 /-! ## The floor de-Poissonization (PHASE2-v3 §2.1–§2.5) -/
@@ -328,16 +374,230 @@ theorem law_sound (s : Statement) (d : LawData) (atoms : List (ℕ × ℕ)) (T1 
 /-- **(Tail)** (PHASE2-v2 §2.2, PHASE2-v3 §2.5): `P(Pois(Λ) ≤ N_sig − 1) ≤ p_up` at `Λ = N_sig + dP` (Robbins'
 Stirling bound at `k = N_sig − 1`, `k − Λ + k ln(Λ/k) ≤ −k(z_k²/2 − z_k³/3)`, the geometric tail `Λ/(Λ − k)`, and the
 roundings of `pUp`). -/
-theorem pUp_sound (s : Statement) (hs : statementOk s = true) (hp : pUpOk s = true) :
+theorem pUp_sound (s : Statement) (_hs : statementOk s = true) (hp : pUpOk s = true) :
     ∑ j ∈ Finset.range s.Nsig, poisWt ((s.Nsig + s.dP : ℕ) : ℝ≥0) j ≤ fxR (pUp s) := by
-  sorry
+  simp only [pUpOk, Bool.and_eq_true, decide_eq_true_eq] at hp
+  obtain ⟨h23, -⟩ := hp
+  rcases Nat.eq_zero_or_pos s.Nsig with hN0 | hN0
+  · rw [hN0, Finset.sum_range_zero]
+    exact fxR_nonneg _
+  obtain ⟨k, hN⟩ : ∃ k, s.Nsig = k + 1 := ⟨s.Nsig - 1, by omega⟩
+  have e1 : s.Nsig - 1 = k := by omega
+  have e2 : s.Nsig + s.dP - k = s.dP + 1 := by omega
+  rw [e1, e2] at h23
+  have hk : 0 < k := by omega
+  have hpU : pUp s = mulUp (divUp (expNegUp (robbinsExpoDn k (s.dP + 1)))
+      (Nat.sqrt (628 * k * 2 ^ 256 / 100))) (((s.Nsig + s.dP) * Fx + (s.dP + 1) - 1) / (s.dP + 1)) := by
+    simp only [pUp, e1, e2]
+  rw [hpU]
+  set d := s.dP + 1 with hd
+  set S := Nat.sqrt (628 * k * 2 ^ 256 / 100) with hSdef
+  have hK : (0 : ℝ) < k := Nat.cast_pos.2 hk
+  have hD : (0 : ℝ) < d := by positivity
+  have hΛ : ((s.Nsig + s.dP : ℕ) : ℝ) = k + d := by
+    rw [hd, hN]
+    push_cast
+    ring
+  -- the geometric tail and Stirling
+  have htail : ∑ j ∈ Finset.range s.Nsig, poisWt ((s.Nsig + s.dP : ℕ) : ℝ≥0) j ≤
+      Real.exp (-(k * ((d / k) ^ 2 / 2 - (d / k) ^ 3 / 3))) / √(2 * Real.pi * k) * ((k + d) / d) := by
+    simp only [poisWt, NNReal.coe_natCast, hΛ]
+    rw [hN]
+    refine (sum_poisson_le k (by linarith)).trans ?_
+    rw [show (k : ℝ) + d - k = d by ring]
+    exact mul_le_mul_of_nonneg_right (poisson_pmf_le hk hD.le) (by positivity)
+  -- the Robbins exponent, rounded down
+  have hR : fxR (robbinsExpoDn k d) ≤ k * ((d / k) ^ 2 / 2 - (d / k) ^ 3 / 3) := by
+    have h3 : 2 * d ^ 3 ≤ 3 * d ^ 2 * k := by
+      calc 2 * d ^ 3 = 2 * d * d ^ 2 := by ring
+        _ ≤ 3 * k * d ^ 2 := Nat.mul_le_mul_right _ h23
+        _ = 3 * d ^ 2 * k := by ring
+    unfold robbinsExpoDn
+    refine (fxR_div_le _ _).trans (le_of_eq ?_)
+    rw [fxR_natMul, fxR_Fx, Nat.cast_sub h3]
+    push_cast
+    field_simp
+    ring
+  have hE : Real.exp (-(k * ((d / k) ^ 2 / 2 - (d / k) ^ 3 / 3))) ≤ fxR (expNegUp (robbinsExpoDn k d)) :=
+    (Real.exp_le_exp.2 (neg_le_neg hR)).trans (le_fxR_expNegUp _)
+  -- `√(6.28 k)`, rounded down
+  have hS0 : 0 < S := Nat.sqrt_pos.2 (Nat.div_pos
+    ((by norm_num : 100 ≤ 628 * 1 * 2 ^ 256).trans (by gcongr; exact hk)) (by norm_num))
+  have hSle : fxR S ≤ √(2 * Real.pi * k) := by
+    have hsq : ((S : ℕ) : ℝ) ^ 2 ≤ 628 * k * 2 ^ 256 / 100 := by
+      have h := Nat.cast_le (α := ℝ) |>.2 (Nat.sqrt_le' (628 * k * 2 ^ 256 / 100))
+      push_cast at h
+      exact h.trans (by exact_mod_cast Nat.cast_div_le)
+    rw [Real.le_sqrt (fxR_nonneg _) (by positivity)]
+    unfold fxR
+    rw [div_pow, ← pow_mul, div_le_iff₀ (by positivity), show 128 * 2 = 256 by norm_num]
+    have hpi : (628 : ℝ) / 100 * (k * 2 ^ 256) ≤ 2 * Real.pi * (k * 2 ^ 256) :=
+      mul_le_mul_of_nonneg_right (by linarith [Real.pi_gt_d2]) (by positivity)
+    linarith
+  have hdiv : Real.exp (-(k * ((d / k) ^ 2 / 2 - (d / k) ^ 3 / 3))) / √(2 * Real.pi * k) ≤
+      fxR (divUp (expNegUp (robbinsExpoDn k d)) S) :=
+    (div_le_div₀ (fxR_nonneg _) hE (div_pos (Nat.cast_pos.2 hS0) (by positivity)) hSle).trans
+      (le_fxR_divUp _ hS0)
+  -- `Λ/d`, rounded up
+  have hceil : (k + d) / d ≤ fxR (((s.Nsig + s.dP) * Fx + d - 1) / d) := by
+    have h := le_fxR_ceilDiv ((s.Nsig + s.dP) * Fx) (k := d) (by omega)
+    rwa [fxR_natMul, fxR_Fx, mul_one, hΛ] at h
+  refine htail.trans ((mul_le_mul hdiv hceil (by positivity) (fxR_nonneg _)).trans (le_fxR_mulUp _ _))
+
+/-- The domination walk is sound: if `dominate` accepts with the head cell `(t, Q)` already holding mass `acc ≤ Q`,
+then the atoms' `Σ q φ(a)` is at most `(Q − acc)φ(t) + Σ_{rest} Q′φ(t′)`. -/
+theorem dominate_sound {G : ℕ} (hG : G ≤ 128) {φ : ℝ → ℝ} (hφ : ∀ c, 0 ≤ c → 0 ≤ φ c)
+    (hmono : ∀ c c', 0 ≤ c → c ≤ c' → φ c ≤ φ c') :
+    ∀ (f : ℕ) (atoms : List (ℕ × ℕ)) (t Q : ℕ) (cs : List (ℕ × ℕ)) (acc : ℕ),
+      dominate G f atoms ((t, Q) :: cs) acc = true → acc ≤ Q →
+      (atoms.map fun a => fxR a.2 * φ (fxR a.1)).sum ≤
+        (fxR Q - fxR acc) * φ (t / 2 ^ G) + (cs.map fun c => fxR c.2 * φ (c.1 / 2 ^ G)).sum
+  | 0, _, _, _, _, _, h, _ => by simp [dominate] at h
+  | f + 1, [], t, Q, cs, acc, _, hacc => by
+    have hcs : 0 ≤ (cs.map fun c => fxR c.2 * φ (c.1 / 2 ^ G)).sum :=
+      List.sum_nonneg fun x hx => by
+        obtain ⟨c, -, rfl⟩ := List.mem_map.1 hx
+        exact mul_nonneg (fxR_nonneg _) (hφ _ (by positivity))
+    simp only [List.map_nil, List.sum_nil]
+    exact add_nonneg (mul_nonneg (sub_nonneg.2 (fxR_le_fxR hacc)) (hφ _ (by positivity))) hcs
+  | f + 1, (a, q) :: as, t, Q, cs, acc, h, hacc => by
+    simp only [dominate] at h
+    split_ifs at h with hat
+    · rw [Bool.and_eq_true, decide_eq_true_eq] at h
+      have ih := dominate_sound hG hφ hmono f as t Q cs (acc + q) h.2 h.1
+      rw [fxR_add] at ih
+      have hφa : φ (fxR a) ≤ φ (t / 2 ^ G) :=
+        hmono _ _ (fxR_nonneg a) ((fxR_le_fxR hat).trans (fxR_mul_pow hG t).le)
+      simp only [List.map_cons, List.sum_cons]
+      nlinarith [mul_le_mul_of_nonneg_left hφa (fxR_nonneg q)]
+    · cases cs with
+      | nil => cases f <;> simp [dominate] at h
+      | cons c cs' =>
+        obtain ⟨t', Q'⟩ := c
+        have ih := dominate_sound hG hφ hmono f ((a, q) :: as) t' Q' cs' 0 h (Nat.zero_le _)
+        rw [fxR_zero, sub_zero] at ih
+        simp only [List.map_cons, List.sum_cons] at ih ⊢
+        nlinarith [mul_nonneg (sub_nonneg.2 (fxR_le_fxR hacc)) (hφ ((t : ℝ) / 2 ^ G) (by positivity))]
 
 /-- **Cells** (PHASE2-v2 §3.4): if the atoms are dominated by the cells, then for every nonnegative nondecreasing
 `φ`, `Σ_i q_i φ(a_i) ≤ Σ_k Q_k φ(top_k)`. -/
 theorem cellsDominate_sound (G : ℕ) (atoms cells : List (ℕ × ℕ)) (h : cellsDominate G atoms cells = true)
     (hG : G ≤ 128) (φ : ℝ → ℝ) (hφ : ∀ c, 0 ≤ c → 0 ≤ φ c) (hmono : ∀ c c', 0 ≤ c → c ≤ c' → φ c ≤ φ c') :
     (atoms.map fun a => fxR a.2 * φ (fxR a.1)).sum ≤ (cells.map fun c => fxR c.2 * φ (c.1 / 2 ^ G)).sum := by
-  sorry
+  cases cells with
+  | nil => simp [cellsDominate] at h
+  | cons c cs =>
+    obtain ⟨t, Q⟩ := c
+    simp only [cellsDominate, Bool.and_eq_true] at h
+    have := dominate_sound hG hφ hmono _ atoms t Q cs 0 h.2 (Nat.zero_le _)
+    rw [fxR_zero, sub_zero] at this
+    simpa only [List.map_cons, List.sum_cons] using this
+
+/-- `T(v) = (1 − τ)(2v − 2^-109 v)` is rounded down by `targetDn`. -/
+theorem fxR_targetDn_le {tau : ℕ} (htau : tau < Fx) (v : ℕ) :
+    fxR (targetDn tau v) ≤ (1 - fxR tau) * (2 * fxR v * (1 - (1 / 2) ^ 110)) := by
+  have h1 : fxR (Fx - tau) = 1 - fxR tau := by rw [fxR_sub htau.le, fxR_Fx]
+  have h2 : fxR (2 * Fx - 2 ^ (128 - 109)) = 2 * (1 - (1 / 2) ^ 110) := by
+    rw [fxR_sub (by unfold Fx; norm_num), fxR_natMul, fxR_Fx]
+    unfold fxR
+    norm_num
+  unfold targetDn
+  refine (fxR_mulDn_le _ _).trans ?_
+  rw [h1]
+  refine mul_le_mul_of_nonneg_left ((fxR_mulDn_le _ _).trans (le_of_eq ?_)) (by linarith [fxR_le_one htau.le])
+  rw [h2]
+  ring
+
+/-- Each cell on `[u₀, u₁]`: `Σ_k Q_k φ_ε(top_k, u) ≤ Σ_k Q_k phiUp(top_k, u₀) + (u − u₀) Σ_k Q_k dphiUp(top_k)`, with
+the products rounded up. -/
+theorem cells_bound {G : ℕ} (hG : G ≤ 128) {u0 u1 : ℕ} (h01 : u0 ≤ u1) (hu1 : u1 ≤ Fx) {u : ℝ}
+    (hu0 : fxR u0 ≤ u) (hu : u ≤ fxR u1) :
+    ∀ cells : List (ℕ × ℕ), (cells.map fun c => fxR c.2 * phiEps (c.1 / 2 ^ G) u).sum ≤
+      fxR (cells.map fun c => mulUp c.2 (phiUp (c.1 * 2 ^ (128 - G)) u0)).sum +
+        (u - fxR u0) * fxR (cells.map fun c => mulUp c.2 (dphiUp (c.1 * 2 ^ (128 - G)) u0 u1)).sum
+  | [] => by simp [fxR_zero]
+  | (t, Q) :: cs => by
+    have ih := cells_bound hG h01 hu1 hu0 hu cs
+    simp only [List.map_cons, List.sum_cons, fxR_add]
+    rw [← fxR_mul_pow hG t]
+    have h1 := dphiUp_ge (t * 2 ^ (128 - G)) u0 u1 h01 hu1 u hu0 hu
+    have h2 := phiUp_ge (t * 2 ^ (128 - G)) u0 (h01.trans hu1)
+    have h3 := le_fxR_mulUp Q (phiUp (t * 2 ^ (128 - G)) u0)
+    have h4 := le_fxR_mulUp Q (dphiUp (t * 2 ^ (128 - G)) u0 u1)
+    have hdu : 0 ≤ u - fxR u0 := sub_nonneg.2 hu0
+    nlinarith [mul_le_mul_of_nonneg_left (h1.trans (add_le_add h2 le_rfl)) (fxR_nonneg Q),
+      mul_le_mul_of_nonneg_left h4 hdu]
+
+/-- **One interval** (PHASE2-v3 §2.8): if `intervalOk` accepts `[u₀, u₁]` (`u₀ < u₁ ≤ 1`), then
+`F(u) − τφ₀(u) ≤ (1 − τ)·2u(1 − 2^-110)` on `[u₀, u₁]`. With `A₀ ≥ F(u₀) − τφ₀_lo(u₀)`, `F(u) ≤ F(u₀) + (u − u₀)D̄`
+and `φ₀(u) ≥ φ₀_lo(u₀)`, the left side is at most the affine `A₀ + (u − u₀)D̄`, which the two checks place below
+the affine target at both ends. -/
+theorem intervalOk_sound {G : ℕ} {cells : List (ℕ × ℕ)} {tau T1 u0 u1 : ℕ} (hG : G ≤ 128) (htau : tau < Fx)
+    (h : intervalOk G cells tau T1 u0 u1 = true) (h01 : u0 < u1) (hu1 : u1 ≤ Fx) (u : ℝ)
+    (hu0 : fxR u0 ≤ u) (hu : u ≤ fxR u1) :
+    (cells.map fun c => fxR c.2 * phiEps (c.1 / 2 ^ G) u).sum + u * fxR T1 - fxR tau * phiNu 0 u ≤
+      (1 - fxR tau) * (2 * u * (1 - (1 / 2) ^ 110)) := by
+  simp only [intervalOk, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨hA0, hA1⟩, -⟩ := h
+  have hU0 := fxR_nonneg u0
+  have hU1 := fxR_le_one hu1
+  have hτ0 := fxR_nonneg tau
+  -- `F(u) ≤ F̄(u₀) + (u − u₀)D̄`
+  have hF : (cells.map fun c => fxR c.2 * phiEps (c.1 / 2 ^ G) u).sum + u * fxR T1 ≤
+      fxR (FUp G cells T1 u0) + (u - fxR u0) * fxR (DUp G cells T1 u0 u1) := by
+    have hc := cells_bound hG h01.le hu1 hu0 hu cells
+    have hm := le_fxR_mulUp u0 T1
+    unfold FUp DUp
+    rw [fxR_add, fxR_add]
+    nlinarith
+  -- the floor: `φ₀(u) ≥ φ₀⁽⁰⁾(u) ≥ φ₀⁽⁰⁾(u₀) ≥ φ₀_lo(u₀)`
+  have hfloor : fxR (mulDn tau (phi0Lo u0)) ≤ fxR tau * phiNu 0 u :=
+    (fxR_mulDn_le _ _).trans (mul_le_mul_of_nonneg_left ((phi0Lo_le u0 (h01.le.trans hu1)).trans
+      ((PhiPlusAt_zero_mono_u _ _ hU0 hu0 (hu.trans hU1)).trans
+        (phi0_floor_le u (hU0.trans hu0) (hu.trans hU1)))) hτ0)
+  have hA := sub_le_fxR_sub (FUp G cells T1 u0) (mulDn tau (phi0Lo u0))
+  -- the two checks, in `ℝ`
+  have hT0 := (fxR_le_fxR hA0).trans (fxR_targetDn_le htau u0)
+  have hT1 := (fxR_le_fxR hA1).trans (fxR_targetDn_le htau u1)
+  rw [fxR_add] at hT1
+  have hmu := le_fxR_mulUp (u1 - u0) (DUp G cells T1 u0 u1)
+  rw [fxR_sub h01.le] at hmu
+  have hD0 := fxR_nonneg (DUp G cells T1 u0 u1)
+  -- interpolate between the ends
+  have hpos : 0 < fxR u1 - fxR u0 := sub_pos.2 (fxR_lt_fxR.2 h01)
+  have key : fxR (FUp G cells T1 u0 - mulDn tau (phi0Lo u0)) + (u - fxR u0) * fxR (DUp G cells T1 u0 u1) ≤
+      (1 - fxR tau) * (2 * u * (1 - (1 / 2) ^ 110)) := by
+    have hT1' : fxR (FUp G cells T1 u0 - mulDn tau (phi0Lo u0)) + (fxR u1 - fxR u0) * fxR (DUp G cells T1 u0 u1) ≤
+        (1 - fxR tau) * (2 * fxR u1 * (1 - (1 / 2) ^ 110)) := by linarith
+    refine le_of_mul_le_mul_left ?_ hpos
+    nlinarith [mul_le_mul_of_nonneg_left hT0 (sub_nonneg.2 hu), mul_le_mul_of_nonneg_left hT1' (sub_nonneg.2 hu0)]
+  linarith
+
+/-- The walk over consecutive endpoints covers `[e₀, e_last]` (at scale `2^40`). -/
+theorem walk_sound {G : ℕ} {cells : List (ℕ × ℕ)} {tau T1 : ℕ} (hG : G ≤ 128) (htau : tau < Fx) :
+    ∀ (l : List ℕ) (e0 e1 el : ℕ), intervalsWalk G cells tau T1 (e0 :: e1 :: l) = true →
+      (∀ e ∈ e0 :: e1 :: l, e ≤ 2 ^ 40) → (e0 :: e1 :: l).getLast? = some el →
+      ∀ u : ℝ, fxR (e0 * 2 ^ 88) ≤ u → u ≤ fxR (el * 2 ^ 88) →
+        (cells.map fun c => fxR c.2 * phiEps (c.1 / 2 ^ G) u).sum + u * fxR T1 - fxR tau * phiNu 0 u ≤
+          (1 - fxR tau) * (2 * u * (1 - (1 / 2) ^ 110))
+  | l, e0, e1, el, hw, hb, hl, u, h0, h1 => by
+    simp only [intervalsWalk, Bool.and_eq_true, decide_eq_true_eq] at hw
+    obtain ⟨⟨he01, hiv⟩, hw⟩ := hw
+    have hFx : e1 * 2 ^ 88 ≤ Fx :=
+      calc e1 * 2 ^ 88 ≤ 2 ^ 40 * 2 ^ 88 := Nat.mul_le_mul_right _ (hb e1 (by simp))
+        _ = Fx := by unfold Fx; norm_num
+    rcases le_total u (fxR (e1 * 2 ^ 88)) with hu | hu
+    · exact intervalOk_sound hG htau hiv (Nat.mul_lt_mul_of_pos_right he01 (by positivity)) hFx u h0 hu
+    · cases l with
+      | nil =>
+        simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq] at hl
+        subst hl
+        have hu' : u = fxR (e1 * 2 ^ 88) := le_antisymm h1 hu
+        subst hu'
+        exact intervalOk_sound hG htau hiv (Nat.mul_lt_mul_of_pos_right he01 (by positivity)) hFx _ h0 le_rfl
+      | cons e2 l =>
+        exact walk_sound hG htau l e1 e2 el hw (fun e he => hb e (List.mem_cons_of_mem _ he))
+          (by simpa only [List.getLast?_cons_cons] using hl) u hu h1
 
 /-- **(Check)** (PHASE2-v2 §3.5, PHASE2-v3 §2.8): passing intervals give `F(u) − τ φ₀(u) ≤ T(u)` on `[812ν, ½]`, with
 `F(u) = Σ_k Q_k φ_ε(top_k, u) + u T₁`, the floor `φ₀(u) = φ_ν(0, u)` and `T(u) = (1 − τ)·2u(1 − 2^-110)`. On each
@@ -347,7 +607,35 @@ theorem intervalsOk_sound (G : ℕ) (cells : List (ℕ × ℕ)) (tau T1 : ℕ) (
     (htau : tau < Fx) (h : intervalsOk G cells tau T1 ivs = true) (u : ℝ) (hu : 812 * nu ≤ u) (hu1 : u ≤ 1 / 2) :
     (cells.map fun c => fxR c.2 * phiEps (c.1 / 2 ^ G) u).sum + u * fxR T1 - fxR tau * phiNu 0 u ≤
       (1 - fxR tau) * (2 * u * (1 - (1 / 2) ^ 110)) := by
-  sorry
+  rcases ivs with _ | ⟨e0, _ | ⟨e1, l⟩⟩
+  · simp [intervalsOk] at h
+  · -- one endpoint: `e₀·2^144 ≤ 812·2^40` and `2^39 ≤ e₀` are incompatible
+    simp only [intervalsOk, List.head?_cons, List.getLast?_singleton, Bool.and_eq_true, decide_eq_true_eq] at h
+    have : 812 * 2 ^ 40 < e0 * 2 ^ 144 :=
+      calc 812 * 2 ^ 40 < 2 ^ 39 * 2 ^ 144 := by norm_num
+        _ ≤ e0 * 2 ^ 144 := Nat.mul_le_mul_right _ h.1.1.1.2
+    exact absurd h.1.1.1.1 (not_le.2 this)
+  cases hel : (e0 :: e1 :: l).getLast? with
+  | none => simp at hel
+  | some el =>
+    simp only [intervalsOk, List.head?_cons, hel, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+    obtain ⟨⟨⟨⟨h0, h1⟩, hb⟩, -⟩, hw⟩ := h
+    refine walk_sound hG htau l e0 e1 el hw hb hel u ?_ ?_
+    · -- `e₀/2^40 ≤ 812/2^144 = 812ν ≤ u`
+      refine le_trans ?_ hu
+      have : ((e0 * 2 ^ 144 : ℕ) : ℝ) ≤ ((812 * 2 ^ 40 : ℕ) : ℝ) := Nat.cast_le.2 h0
+      rw [nu_eq]
+      unfold fxR
+      push_cast at this ⊢
+      rw [div_le_iff₀ (by positivity)]
+      linarith
+    · -- `u ≤ ½ ≤ e_last/2^40`
+      refine hu1.trans ?_
+      have : ((2 ^ 39 : ℕ) : ℝ) ≤ (el : ℝ) := Nat.cast_le.2 h1
+      unfold fxR
+      push_cast at this ⊢
+      rw [le_div_iff₀ (by positivity)]
+      linarith
 
 /-! ## (OBL) from the checker (PHASE1B-v2 §8.3, "(Lemma)") -/
 

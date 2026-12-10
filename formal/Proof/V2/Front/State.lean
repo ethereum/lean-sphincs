@@ -316,9 +316,49 @@ theorem HState.le_complete (σ : HState) (W : Multiset Addition) : σ.Le (σ.com
   tickets := le_rfl
   bad := id
 
+/-! ## Availability along the order -/
+
+namespace HState
+
+/-- `opened` grows with the disclosures. -/
+theorem openedIn_mono {vs vs' : Multiset Disclosure} (h : vs ≤ vs') (I : Inst) (c : FTree) :
+    openedIn vs I c ⊆ openedIn vs' I c :=
+  fun _ ⟨d, hd, h1, h2⟩ => ⟨d, Multiset.mem_of_le h hd, h1, h2⟩
+
+/-- `lab` grows with the disclosures and the held labels. -/
+theorem labIn_mono {σ σ' : HState} (hl : σ.labH ⊆ σ'.labH) {vs vs' : Multiset Disclosure} (h : vs ≤ vs')
+    {I : Inst} {c : FTree} {t : FLeaf} (ht : σ.labIn vs I c t) : σ'.labIn vs' I c t := by
+  rcases ht with ht | ht | ht
+  · exact Or.inl (openedIn_mono h I c ht)
+  · exact Or.inr (Or.inl (openedIn_mono h I c ht))
+  · exact Or.inr (Or.inr (hl ht))
+
+/-- `avail` grows with the disclosures and the flags. -/
+theorem availIn_mono {σ σ' : HState} (hs : σ.skH ⊆ σ'.skH) (hp : σ.pre ⊆ σ'.pre) (hl : σ.labH ⊆ σ'.labH)
+    {vs vs' : Multiset Disclosure} (h : vs ≤ vs') (I : Inst) (c : FTree) :
+    σ.availIn vs I c ⊆ σ'.availIn vs' I c := by
+  rintro t (ht | ⟨hsp, hlab⟩)
+  · exact Or.inl (openedIn_mono h I c ht)
+  · exact Or.inr ⟨hsp.imp (fun h => hs h) (fun h => hp h), labIn_mono hl h hlab⟩
+
+/-- The shielded disclosures of a pending element grow along `⪯` (the shield erases the same disclosure on both
+sides). -/
+theorem viewsFor_mono {τ τ' : HState} (h : τ.Le τ') (e : PendingElt) : τ.viewsFor e ≤ τ'.viewsFor e :=
+  Multiset.erase_le_erase _ h.views
+
 /-- **Bad is upward closed** (PHASE1B-v2 Lemma F-mono, step 1: the shield removes the same disclosure on both
 sides). -/
-theorem HState.isBad_mono {τ τ' : HState} (h : τ.Le τ') (hb : τ.IsBad) : τ'.IsBad := by
-  sorry
+theorem isBad_mono {τ τ' : HState} (h : τ.Le τ') (hb : τ.IsBad) : τ'.IsBad := by
+  rcases hb with hb | ⟨e, he, hcov⟩ | ⟨t, ht, ho⟩ | ⟨ℓ, i, hd, hm⟩
+  · exact Or.inl (h.bad hb)
+  · exact Or.inr (Or.inl ⟨e, Multiset.mem_of_le h.pending he,
+      fun c => availIn_mono h.skH h.pre h.labH (viewsFor_mono h e) _ c (hcov c)⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨t, h.pre ht, openedIn_mono h.views _ _ ho⟩))
+  · refine Or.inr (Or.inr (Or.inr ⟨ℓ, i, ?_, h.mark ℓ hm⟩))
+    rcases h.depth ℓ with h0 | h0
+    · rw [h0] at hd; cases hd
+    · rw [← h0, hd]
+
+end HState
 
 end leanSphincs.V2

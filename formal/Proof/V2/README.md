@@ -175,7 +175,7 @@ the old core is deleted (phase 6), the reused definitions must move into `Proof/
    - the reduction `Adv ≤ ofReal(q/2^256 + ε_ctr) + badProb` for a strategy within `q + verifierHashCalls`
      paid steps and `N` signatures.
 
-   `ε_ctr` is the closed form `2^29(1 − 2^-10.7476)^(2^32) ≈ 2^-3,605,017.4`, not the exact failure probability.
+   `ε_ctr` is the closed form `2^29(1 − 2^-10.7476)^(2^32) ≈ 2^-3,605,016.5`, not the exact failure probability.
    The exact per-counter success rate is `2^-10.7475045…`, so the exponent `10.7476` (not the paper's rounded
    `10.7475`, which gives a value below the true `P(bad₀) ≈ 2^-3,605,256.1`) makes `ε_ctr` an upper bound.
    `epsCtr_le` (`≤ 2^-3,605,000`) still holds. `frontEnd` assumes only `H = 28`, `k = 16`, `a = 10`:

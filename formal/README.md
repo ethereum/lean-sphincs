@@ -15,10 +15,10 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 
 ### Security and correctness
 
-- `unforgeabilityStandardUsers` and `unforgeabilityAutomatedUsers` (`Statements/Security.lean`): proof of strong unforgeability (SUF-CMA) in the random
-  permutation model, at 143 bits, for one user. The definition (`Model/SufCma.lean`) covers up to `maxUsers` users,
-  each with its own key; the theorems are its case `maxUsers = 1`. See below for how the multi-user setting is
-  modeled and for nuances on the bit-security notion.
+- `unforgeabilityStandardUsers` and `unforgeabilityAutomatedUsers` (`Statements/Security.lean`): proof of strong
+  unforgeability (SUF-CMA) in the random permutation model, at 143 bits, for one user. The definition
+  (`Model/SufCma.lean`) covers up to `maxUsers` users, each with its own key; the theorems are its case
+  `maxUsers = 1`. See below for how the multi-user setting is modeled and for nuances on the bit-security notion.
 - `correctness` (`Statements/Correctness.lean`): for a seed and a message, the signer returns a valid signature, except
   with negligible probability.
 
@@ -42,17 +42,21 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 `Model/SufCma.lean` defines strong unforgeability (SUF-CMA) with several users, without corruption. With
 `numUsers` users, the game samples a seed for each user and generates that user's key pair from it. The adversary
 gets every public key. It can call the random permutation (`π` and `π⁻¹`, one permutation shared by all users) and
-a signing oracle that takes a user and a message and signs the message with that user's secret key. At the end it
-outputs a user, a message and a signature. It wins if the signature verifies under that user's public key and the
-signing oracle never returned this signature for this user and message. The work of a run is counted as for one user
-(see `QueryKind`), summed over all users.
+a signing oracle that takes a user and a message and answers with a signature of the message under that user's
+secret key, or with nothing if the signer gives up. At the end it outputs a user, a message and a signature. It wins
+if the signature verifies under that user's public key and the signing oracle never returned this signature for this
+user and message. The game counts the work of a run by kind (`QueryKind`): the signing requests (`sign`), the
+adversary's own calls of `π` and `π⁻¹` (`direct`), the calls of `π` of key generation (`keygen`), of the signer
+(`signer`) and of the verification of the forgery (`verifier`); `sign`, `keygen` and `signer` are summed over all
+users.
 
-The signing limit `maxSignings` applies only to the user of the forgery: the adversary makes at most
-`maxSignings` signing requests for the user it forges for, and any number for the other users.
-
-`StronglyUnforgeable scheme maxUsers maxSignings mode k` says that for every number of users from 1 to `maxUsers`,
-every adversary wins with probability at most `q / 2^k`, where `q` is its work in counting mode `mode`. The headline
-theorems are the case `maxUsers = 1`.
+`StronglyUnforgeable scheme maxUsers maxSignings mode k` says: for every number of users from 1 to `maxUsers`, every
+adversary and every `q ≥ 1`, the probability that the adversary wins with work at most `q` in the counting mode
+`mode` and with at most `maxSignings` signing requests for the user it forges for is at most `q / 2^k`. Both bounds
+are part of the event, so the definition covers every adversary, also one that exceeds them on runs that it loses.
+The signing limit applies only to the user of the forgery: signing requests for the other users are not limited,
+and in a mode that counts neither `sign` nor `signer` they are not charged either. The headline theorems are the
+case `maxUsers = 1`.
 
 ### One profile for all users
 
@@ -65,23 +69,29 @@ Security for a mix of profiles follows from security for each profile alone by a
 adversary `A` against users of both profiles. For each profile, a reduction plays the game for that profile alone.
 It forwards the public keys and signing requests of that profile's users. It simulates the users of the other
 profile honestly: it generates their keys and answers their signing requests itself, with the shared random
-permutation. When `A` forges for a user of the reduction's profile, the reduction outputs the same forgery and wins.
+permutation. When `A` forges for a user of the reduction's profile, the reduction outputs the same forgery and wins
+with the same signing requests for that user; otherwise it outputs any forgery. Each profile keeps its own signing
+limit (340,000 for `standard`, 32,610,000 for `automated`), and each reduction is held to the limit of its profile.
 So the advantage of `A` is at most the sum of the two reductions' advantages. If the profiles give `k₁` and `k₂`
 bits of security and each reduction does at most `q` work, the sum is at most
 `q / 2^k₁ + q / 2^k₂ ≤ q / 2^(min(k₁, k₂) − 1)`. That is at least `min(k₁, k₂) − 1` bits.
 
 This holds if the costs of the simulation, the key generation and signing for the other profile's users, are
 included in the query budget, that is, if the counting mode of the mixed game counts them. Otherwise, a reduction
-does more work than `A`, and these costs incur an additional security loss.
+does more work than `A`, and these costs incur an additional security loss. For signing, this loss is bounded
+only if the mode counts the signing requests or the signer's calls: otherwise `A` can make any number of signing
+requests for the users of the other profile at no cost, and each of them costs the reduction the signer's calls.
 
 So it suffices to prove multi-user security for each profile separately, and a generic composition lemma, without
-complicating the underlying security proofs. The composition lemma is not formalized yet.
+complicating the underlying security proofs. This is a sketch: the composition lemma is not formalized yet.
 
 ## Defining bits of security
 
 Bit security of hash-based signatures depends on which calls count as the adversary's work. For this, see Kudinov,
 Wagner and Wambsgans, [*The Exact Bit Security of Hash-Based Signatures*](https://eprint.iacr.org/2026/2626). Our
-definition is their *Definition 5*.
+definition follows their *Definition 5*, with the bounds on the work and on the signing requests as part of the
+event: it bounds, for every adversary, the probability of winning within the bounds. For an adversary that stays
+within the bounds on every run, this is the probability that it wins.
 
 Our SUF-CMA proof uses their counting mode `{q_H, q_Ver}`: `q` counts the adversary's calls to the random permutation
 oracle (`π` and `π⁻¹`), and also the 829 calls to `π` that are needed to verify the forgery (see `QueryKind`). In their

@@ -170,32 +170,14 @@ theorem runWithRandomPermutation_map {α β : Type} (f : α → β)
 theorem stronglyUnforgeable_one {maxSignings : ℕ} {mode : Finset QueryKind} {securityBits : ℕ}
     (h : SingleUser.StronglyUnforgeable scheme maxSignings mode securityBits) :
     StronglyUnforgeable scheme 1 maxSignings mode securityBits := by
-  intro numUsers hlow hhigh q hq adversary hN hQ
+  intro numUsers hlow hhigh q hq adversary
   obtain rfl : numUsers = 1 := le_antisymm hhigh hlow
-  have hpr : ∀ p : Bool × QueryCounts → Prop,
-      Pr{let r ← runWithRandomPermutation
-          (SingleUser.forgeryGame scheme (oneKeyAdversary adversary))}[p r] =
-        Pr{let r ← runWithRandomPermutation (forgeryGame scheme adversary)}[
-          p (r.won, r.counts)] := fun p ↦ by
-    rw [← forgeryGame_one, runWithRandomPermutation_map, prEvent_map]
-  have hlimit : SingleUser.WithinSigningLimit scheme maxSignings (oneKeyAdversary adversary) := by
-    unfold SingleUser.WithinSigningLimit
-    rw [hpr]
-    rw [WithinSigningLimit, prEvent_eq_one_iff] at hN
-    refine (prEvent_eq_one_iff _ _).mpr fun r hr ↦ ?_
-    show r.counts .sign ≤ maxSignings
-    rw [sign_eq_signings_of_mem_support scheme adversary r
-      (support_simulateQ_run'_subset _ _ _ hr)]
-    have := hN r hr
-    rwa [Fin.fin_one_eq_zero r.target] at this
-  have hbound : SingleUser.HasQueryBound scheme mode (oneKeyAdversary adversary) q := by
-    unfold SingleUser.HasQueryBound
-    rw [hpr]
-    exact hQ
-  have := h q hq (oneKeyAdversary adversary) hlimit hbound
-  unfold SingleUser.advantage at this
-  rw [hpr] at this
-  exact this
+  refine le_trans (le_of_eq ?_) (h q hq (oneKeyAdversary adversary))
+  rw [SingleUser.advantage, ← forgeryGame_one, runWithRandomPermutation_map, prEvent_map, advantage]
+  refine prEvent_congr_of_support _ _ _ fun r hr ↦ ?_
+  have hsign := sign_eq_signings_of_mem_support scheme adversary r
+    (support_simulateQ_run'_subset _ _ _ hr)
+  rw [Fin.fin_one_eq_zero r.target, ← hsign]
 
 end leanSphincs.Transfer
 

@@ -10,17 +10,17 @@ public import Proof.Spec.Eager
 /-!
 # From bounds on every path to counting modes
 
-The one-key game (`Proof/Transfer/SingleUser.lean`) counts the work of a run inside its game and asks
-of an adversary that its counts are within the bounds with probability one. The proofs establish security for
-adversaries whose queries are within the bounds on every path, in the game without counts
-(`StronglyUnforgeableOnPaths`, `Proof/Transfer/OnPaths.lean`). `Proof/Transfer/VerifierMode.lean` derives
-the first from the second, in the mode that counts the adversary's own calls and the final verification.
+The one-key game (`Proof/Transfer/SingleUser.lean`) counts the work of a run inside its game, and
+its notion bounds the probability that the adversary wins with counts within the bounds. The proofs
+establish security for adversaries whose queries are within the bounds on every path, in the game
+without counts (`StronglyUnforgeableOnPaths`, `Proof/Transfer/OnPaths.lean`).
+`Proof/Transfer/VerifierMode.lean` derives the first from the second, in the mode that counts the
+adversary's own calls and the final verification.
 
 The adversary is cut to the bounds: a query beyond a bound is not asked (`truncate`). The cut
 adversary is within the bounds on every path. Under every fixed permutation, a run of the counted
 game that the adversary wins with counts within the bounds is a run of the game without counts that
-the cut adversary wins (`prEvent_countedGame_le_truncate`), and the runs with counts beyond the bounds
-have probability zero by the hypothesis.
+the cut adversary wins (`prEvent_countedGame_le_truncate`).
 -/
 
 open OracleComp OracleSpec ENNReal

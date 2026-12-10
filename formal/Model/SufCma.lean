@@ -5,15 +5,16 @@ public import Model.Costs
 /-!
 # Strong unforgeability (SUF-CMA)
 
-The SUF-CMA game of a signature scheme in the random permutation model, with `numUsers` keys
-generated independently; security bounds the adversary for every number of users up to `maxUsers`.
-The adversary asks for signatures under the key of any user and wins with a new signature under the
-key of any user. The game returns whether the adversary wins, a count for each kind of work of the
-run (`QueryKind`), summed over the users, the user of the forgery and the number of signing requests
-for each user. Only the user of the forgery is held to the signing limit: the adversary may ask any
-number of signatures under the keys of the other users. A counting mode is a set of kinds: the work
-of a run in that mode is the sum of its counts of these kinds. Security in a mode bounds the
-probability that an adversary wins by its work in that mode.
+The SUF-CMA game of a signature scheme in the random permutation model, with `numUsers` users, each
+with a key generated from its own seed, the seeds sampled independently; security bounds the
+adversary for every number of users from 1 to `maxUsers`. The adversary asks for signatures under the
+key of any user and wins with a new signature under the key of any user. The game returns whether the
+adversary wins, a count for each kind of work of the run (`QueryKind`), the user of the forgery and
+the number of signing requests for each user. A counting mode is a set of kinds: the work of a run in
+that mode is the sum of its counts of these kinds. Security in a mode bounds, for every adversary,
+the probability that it wins with work at most `q` in that mode and with at most `maxSignings`
+signing requests for the user of its forgery. Requests for the other users are not limited, and in a
+mode without `sign` and `signer` they are not charged either.
 -/
 
 @[expose] public section
@@ -61,7 +62,7 @@ abbrev Adversary (numUsers : ℕ) (PublicKey Message Signature : Type) :=
 structure GameResult (numUsers : ℕ) where
   /-- Whether the adversary wins. -/
   won : Bool
-  /-- The work of the run, for each kind, summed over the users. -/
+  /-- The work of the run, for each kind; `sign`, `keygen` and `signer` are summed over the users. -/
   counts : QueryCounts
   /-- The user of the adversary's forgery. -/
   target : Fin numUsers
@@ -132,43 +133,29 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
     -- the signing requests for each user: its entries in the transcript
     signings := fun user ↦ log.countP fun entry ↦ entry.1.1 = user }
 
-/-- The probability that the adversary wins the game, over the seeds, the adversary's coins and the
-random permutation. -/
+/-- The probability that the adversary wins the game with work at most `q` in the counting mode
+`mode` (the sum of the counts of the kinds in `mode`) and with at most `maxSignings` signing requests
+for the user of its forgery, over the seeds, the adversary's coins and the random permutation. -/
 noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
+    (maxSignings : ℕ) (mode : Finset QueryKind) (q : ℕ)
     (adversary : Adversary numUsers PublicKey Message Signature) : ℝ≥0∞ :=
-  Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[result.won = true]
-
-/-- The work of the game with this adversary in the counting mode `mode` (the sum of the counts of
-the kinds in `mode`) is at most `q`, with probability one. -/
-def HasQueryBound [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
-    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
-    (mode : Finset QueryKind) (adversary : Adversary numUsers PublicKey Message Signature)
-    (q : ℕ) : Prop :=
   Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[
-    (∑ kind ∈ mode, result.counts kind) ≤ q] = 1
-
-/-- The adversary makes at most `maxSignings` signing requests for the user of its forgery, with
-probability one. Requests for the other users are not limited. -/
-def WithinSigningLimit [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
-    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature) (maxSignings : ℕ)
-    (adversary : Adversary numUsers PublicKey Message Signature) : Prop :=
-  Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[
-    result.signings result.target ≤ maxSignings] = 1
+    result.won = true ∧ (∑ kind ∈ mode, result.counts kind) ≤ q ∧
+      result.signings result.target ≤ maxSignings]
 
 /-- `securityBits` bits of SUF-CMA security for up to `maxUsers` users and up to `maxSignings`
 signatures for the user of the forgery, in the counting mode `mode`: for every number of users from
-1 to `maxUsers`, every adversary that makes at most `maxSignings` signing requests for the user of
-its forgery and whose work in `mode` is at most `q ≥ 1` wins with probability at most
-`q · 2^-securityBits`. Work of a kind outside `mode` is not charged to `q`. -/
+1 to `maxUsers`, every adversary and every `q ≥ 1`, the probability that the adversary wins with work
+at most `q` in `mode` and with at most `maxSignings` signing requests for the user of its forgery is
+at most `q · 2^-securityBits`. Work of a kind outside `mode` is not charged to `q`. With
+`maxUsers = 0` there is no number of users to bound, and every scheme satisfies the definition. -/
 def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxUsers maxSignings : ℕ) (mode : Finset QueryKind) (securityBits : ℕ) : Prop :=
   ∀ numUsers : ℕ, 1 ≤ numUsers → numUsers ≤ maxUsers →
   ∀ q : ℕ, 1 ≤ q → ∀ adversary : Adversary numUsers PublicKey Message Signature,
-    WithinSigningLimit scheme maxSignings adversary →
-    HasQueryBound scheme mode adversary q →
-      advantage scheme adversary ≤ (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ securityBits
+    advantage scheme maxSignings mode q adversary ≤ (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ securityBits
 
 end leanSphincs.Model
 

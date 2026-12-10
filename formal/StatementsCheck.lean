@@ -525,49 +525,19 @@ info: def leanSphincs.Model.advantage : {Seed PublicKey SecretKey Message Signat
     [DecidableEq Signature] →
       {numUsers : ℕ} →
         leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
-          leanSphincs.Model.Adversary numUsers PublicKey Message Signature → ENNReal :=
+          ℕ →
+            Finset leanSphincs.Model.QueryKind →
+              ℕ → leanSphincs.Model.Adversary numUsers PublicKey Message Signature → ENNReal :=
 fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] {numUsers} scheme
-    adversary =>
+    maxSignings mode q adversary =>
   Pr{let result ←
-        leanSphincs.Model.runWithRandomPermutation (leanSphincs.Model.forgeryGame scheme adversary)}[result.won = true]
+        leanSphincs.Model.runWithRandomPermutation
+            (leanSphincs.Model.forgeryGame scheme
+              adversary)}[result.won = true ∧
+      ∑ kind ∈ mode, result.counts kind ≤ q ∧ result.signings result.target ≤ maxSignings]
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.advantage
-
-/--
-info: def leanSphincs.Model.HasQueryBound : {Seed PublicKey SecretKey Message Signature : Type} →
-  [DecidableEq Message] →
-    [DecidableEq Signature] →
-      {numUsers : ℕ} →
-        leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
-          Finset leanSphincs.Model.QueryKind →
-            leanSphincs.Model.Adversary numUsers PublicKey Message Signature → ℕ → Prop :=
-fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] {numUsers} scheme mode
-    adversary q =>
-  Pr{let result ←
-          leanSphincs.Model.runWithRandomPermutation
-              (leanSphincs.Model.forgeryGame scheme adversary)}[∑ kind ∈ mode, result.counts kind ≤ q] =
-    1
--/
-#guard_msgs (whitespace := lax) in
-#print leanSphincs.Model.HasQueryBound
-
-/--
-info: def leanSphincs.Model.WithinSigningLimit : {Seed PublicKey SecretKey Message Signature : Type} →
-  [DecidableEq Message] →
-    [DecidableEq Signature] →
-      {numUsers : ℕ} →
-        leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
-          ℕ → leanSphincs.Model.Adversary numUsers PublicKey Message Signature → Prop :=
-fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] {numUsers} scheme
-    maxSignings adversary =>
-  Pr{let result ←
-          leanSphincs.Model.runWithRandomPermutation
-              (leanSphincs.Model.forgeryGame scheme adversary)}[result.signings result.target ≤ maxSignings] =
-    1
--/
-#guard_msgs (whitespace := lax) in
-#print leanSphincs.Model.WithinSigningLimit
 
 /--
 info: def leanSphincs.Model.StronglyUnforgeable : {Seed PublicKey SecretKey Message Signature : Type} →
@@ -583,9 +553,7 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
         ∀ (q : ℕ),
           1 ≤ q →
             ∀ (adversary : leanSphincs.Model.Adversary numUsers PublicKey Message Signature),
-              leanSphincs.Model.WithinSigningLimit scheme maxSignings adversary →
-                leanSphincs.Model.HasQueryBound scheme mode adversary q →
-                  leanSphincs.Model.advantage scheme adversary ≤ ↑q * 2⁻¹ ^ securityBits
+              leanSphincs.Model.advantage scheme maxSignings mode q adversary ≤ ↑q * 2⁻¹ ^ securityBits
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.StronglyUnforgeable

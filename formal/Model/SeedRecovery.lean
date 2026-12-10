@@ -13,14 +13,18 @@ Re-derivation calls of `π` are recorded under `QueryKind.verifier`.
 
 ## Motivation
 
-SUF-CMA (`Model/SufCma.lean`) guarantees unforgeability only up to a fixed signing limit
-(`WithinSigningLimit`); beyond that limit, FORS/WOTS+C reuse eventually allows forging individual
-signatures. Seed-recovery resistance captures a stronger, complementary property: even without a
-fixed signing cap — and even if individual forgeries occur — an adversary still cannot recover a
-seed that generates the same public key `pk` (which would enable full key takeover, arbitrary
-signing without further oracle access, or impersonating the key owner in seed-based recovery or
-key-migration protocols). Requiring only `pk' = pk` rather than `seed' = seed` makes the notion
-strictly stronger, as any colliding seed counts as a win.
+This notion shows that in a future in which we are not happy with 144 bits of security anymore,
+a proof-of-seed using a sufficiently secure non-interactive argument of knowledge would 
+yield a higher security level. Concretely, the future proof-of-seed would prove an NP relation with
+`pk` as the statement and any valid `seed` that rederives `pk` as the witness. By knowledge 
+soundness, showing such a proof of seed reduces to breaking the game specified here.
+
+We state the game without explicitly formalizing proof-of-seed or arguments of knowledge, because
+this formalization is about our signature scheme being prepared for the future and not about any choice
+of proof-of-seed implementation. 
+
+Compared to SUF-CMA (`Model/SufCma.lean`), which guarantees unforgeability only up to a fixed signing limit
+(`WithinSigningLimit`), seed-recovery resistance also holds even without a fixed signing cap.
 -/
 
 @[expose] public section

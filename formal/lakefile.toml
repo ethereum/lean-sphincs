@@ -31,3 +31,15 @@ leanOptions = { warningAsError = true, autoImplicit = false, relaxedAutoImplicit
 name = "Tests"
 globs = ["Tests.+"]
 leanOptions = { warningAsError = true, autoImplicit = false, relaxedAutoImplicit = false, pp.unicode.fun = true }
+
+# The EVM verifier `evm/src/LeanSphincs.sol`: its Yul, read from the file, and the proof that it computes `Spec.verify`.
+[[lean_lib]]
+name = "Evm"
+globs = ["Evm.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+# Nethermind's EVMYulLean on Lean 4.36 (NethermindEth/EVMYulLean#86)
+[[require]]
+name = "evmyul"
+git = "https://github.com/NethermindEth/EVMYulLean.git"
+rev = "dadf55d6476c788d28af73fee4cb6e16d1785d39"

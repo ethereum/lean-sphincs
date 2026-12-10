@@ -27,6 +27,11 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 - `signingCostStandardUsers` and `signingCostAutomatedUsers` (`Statements/Costs.lean`): worst-case cost of
   signing a message that an adversary chooses, except with negligible probability.
 
+### The EVM verifier
+
+- `evm_verify` (`Evm/`): the Yul of `evm/src/LeanSphincs.sol`, read from the file and run by EVMYulLean, returns
+  `true` exactly when `Spec.verify` does. See [`Evm/README.md`](Evm/README.md).
+
 ### Modeling
 
 - `randomPermutationModelEquiv` and `randomPermutationModelEquiv_prEvent` (`Statements/RandomPermutationModel.lean`):

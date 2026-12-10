@@ -48,11 +48,17 @@ most conservative mode, `{q_H}`, our bound becomes `(q + 829) / 2^143`.
 ```sh
 lake exe cache get    # Mathlib's prebuilt files
 lake build            # every proof
+lake comparator       # sandboxed statement, axiom, and kernel check against Challenge.lean (needs bwrap)
 ```
 
 The build also runs `AxiomsCheck.lean` (the theorems, and every module `leanSphincs.lean` imports, use only
 `propext`, `Classical.choice` and `Quot.sound`), `StatementsCheck.lean` (the statements and the definitions they
 are stated with are the ones written there) and the known answers of `Tests/`.
+
+`Challenge.lean` (configured by `comparator.json`) states all headline theorems using only `Model/` and
+`Scheme/Spec.lean`, with no `Proof/` imports. Running `lake comparator` (or `lake comparator --paranoid` to also run
+the bundled external kernels) independently verifies in a `bwrap` sandbox that `leanSphincs` proves those exact
+statements using only `[propext, Quot.sound, Classical.choice]`.
 
 `python3 scripts/certificates.py regen` regenerates every certificate file in `Proof/Certificates/H28/`
 (`B28` at 32,610,000 signatures, `B20` at 340,000 signatures including its tail heavy cover) and

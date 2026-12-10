@@ -92,6 +92,7 @@ public import Quantum.DigestEntryCount
 public import Quantum.HardwiredGame
 public import Quantum.FixedKeysGame
 public import Quantum.FixedKeysEquivalence
+public import Quantum.FixedTableRuntime
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -709,4 +710,12 @@ with the deferred read-mass bound of §3.6.
   `branch_run₂_liftedCall`, the adversary's simulated permutation call as the call of the
   decomposed permutation; `spongePerm_eq_of_consistent`, `keys_eq_of_consistent`,
   `evalWithAnswerFn_signComputation_eq`, the agreement of the honest values at consistent keys.
+* `Quantum/FixedTableRuntime.lean` (S7): `fixedTableRuntime`, the runtime whose sponge and read
+  ports read a table over the databases and whose program ports only record the programmed cell;
+  `purifiedTableRuntime`, the same with the databases replaced by a uniform key register read
+  through `overwriteKeys`; `fixedTableRuntime_step_tabulate` and `fixedKeysRuntime_step_rowB`,
+  the two intertwinings (tabulating the keys, reading the key register at a triple);
+  `evalDistMap_fixedTableRuntime_eq_average_consistent`, every program against the fixed-table
+  runtime has the law of the uniform mixture of the fixed-keys runtimes of the keys consistent
+  with the table.
 -/

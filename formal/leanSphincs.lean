@@ -523,6 +523,8 @@ public import Quantum.HonestSources
 public import Quantum.DigestEntryRounds
 public import Quantum.DigestEntryCount
 public import Quantum.HardwiredGame
+public import Quantum.FixedKeysGame
+public import Quantum.FixedKeysEquivalence
 
 /-!
 # leanSphincs

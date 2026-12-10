@@ -90,6 +90,8 @@ public import Quantum.HonestSources
 public import Quantum.DigestEntryRounds
 public import Quantum.DigestEntryCount
 public import Quantum.HardwiredGame
+public import Quantum.FixedKeysGame
+public import Quantum.FixedKeysEquivalence
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -690,4 +692,21 @@ with the deferred read-mass bound of §3.6.
   `isChargeBound_hardwiredGame_quantum` (six sponge calls per permutation call) and
   `isChargeBound_hardwiredGame_classical` (the signer's reads, the batches' program calls and
   the verifier's reads).
+* `Quantum/FixedKeysGame.lean` (S7): the fixed-keys runtime of the hardwired signature
+  (`fixedKeysRuntime`: the key gates of fixed keys beside a classical register of the programmed
+  cells and the memory, read ports returning the keys' values, program ports recording the
+  cells) and the classical runs against it: `classicalStep`, `partialBasis`, `column`,
+  `branch_run₂_classicalCall`; `DetFrom` (a program that runs with certainty from a register
+  state), `detValue_stepReads`, `detValue_readEval` (a computation through the read ports
+  evaluates at the keys' Keccak-256, `keccakAt`), `detFrom_programCalls`, `detFrom_signReads`,
+  `detFrom_verifyReads`.
+* `Quantum/FixedKeysEquivalence.lean` (S7): `evalDistMap_hardwiredGame_eq_game`, the hardwired
+  game against the fixed-keys runtime at keys consistent with the honest cells
+  (`ConsistentKeys` with `honestLog`) is the game of `Quantum/Game.lean` against the decomposed
+  permutation of those keys; `intertwines_hardwiredChallenged`, the invariant over the
+  challenged adversary (the two runs intertwine through the column at the classical state,
+  with the batches of the transcript recorded, `afterBatches`); `liftedCall`,
+  `branch_run₂_liftedCall`, the adversary's simulated permutation call as the call of the
+  decomposed permutation; `spongePerm_eq_of_consistent`, `keys_eq_of_consistent`,
+  `evalWithAnswerFn_signComputation_eq`, the agreement of the honest values at consistent keys.
 -/

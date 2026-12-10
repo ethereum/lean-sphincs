@@ -43,6 +43,7 @@ public import Quantum.HiddenView
 public import Quantum.AdaptiveView
 public import Quantum.LazyAgreement
 public import Quantum.CallsWithin
+public import Quantum.GameSupport
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -326,6 +327,15 @@ with the deferred read-mass bound of §3.6.
   `queryWeight_eq_of_callsWithin`, two weights agreeing on `Inv` at the charged ports give the
   same weight; the steps of the programmed runtime on the hardwired cells
   (`querySupportedOn_programmedRuntime_step_inl`, `_inr`).
+* `Quantum/GameSupport.lean` (S3): the hardwired game within the public cells. `publicCells θ D`,
+  the hardwired cells of the pool inputs public at the disclosed positions `D`;
+  `programmed_batchPorts`, the disclosure batch of a request programs the public cells of the
+  transcript into those of the extended transcript; `publicCells_nil`, at the start only the root
+  is disclosed and nothing is public (`known_rootPosition`), so the public cells are the empty
+  cells. `callsWithin_hardwiredGame`: from the public cells of the empty transcript, every sponge
+  or read call of the game (`spongeOrRead`, the charged ports) is made at a public state
+  (`publicStates`) and the game ends at one; the fixed-register API of `CallsWithin`
+  (`callsWithin_bind₂`, `callsWithin_query₂`, `callsWithin_of_callsOnly`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

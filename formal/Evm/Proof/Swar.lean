@@ -184,7 +184,7 @@ theorem sumWord_eq (D : Word) : sumWord D = if digitSum D = 340 then 1 else 0 :=
       BitVec.ofNat 256 M4)) >>> 8) &&& BitVec.ofNat 256 M8)) * BitVec.ofNat 256 ONES) >>> 128 &&&
       0xffff#256).toNat = digitSum D := by
     rw [sumWord_toNat D x hx hb1 hb2, hd2, h3, hsum]
-  unfold sumWord
+  unfold sumWord sumD
   by_cases h : digitSum D = 340
   · rw [ite_eq_left h, ite_eq_left]; apply BitVec.eq_of_toNat_eq; rw [hval, h]; rfl
   · rw [ite_eq_right h, ite_eq_right]; intro h'; apply h; rw [← hval, h']; rfl

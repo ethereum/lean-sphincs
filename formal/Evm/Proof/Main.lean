@@ -10,10 +10,6 @@ The length check, the digest, the 16 FORS trees, the three layers, the compariso
 
 namespace leanSphincs.Evm
 
-/-- `if iszero(e) { mstore(0, 0) return(0, 32) }` -/
-def rejectUnless (e : Expr) : Stmt :=
-  .cond (.op .iszero [e]) [.expr (.op .mstore [.lit 0, .lit 0]), .expr (.op .ret [.lit 0, .lit 32])]
-
 /-- The two words of `0x00 ‖ 40 ‖ context` after `root`. -/
 def FRAME1 : ℕ := 0x286c65616e535048494e43533a6e31383a68352e352e31383a6b3136613130
 def FRAME2 : ℕ := 0x4e43533a6e31383a68352e352e31383a6b313661313077313676333654333430
@@ -25,10 +21,9 @@ def forsStmt (i : ℕ) : Stmt :=
      .var 12, .op .add [.var 6, .lit (18 + 198 * i)]]])
 
 /-- A layer: the one-time key of the leaf `leaf` signs `h`, then the climb to its tree's root. -/
-def layerStmts (w ok offW offP f : ℕ) : List Stmt :=
-  [.decl [w, ok] (some (.call 2 [.var 13, .op .add [.var 6, .lit offW],
+def layerStmts (w offW offP f : ℕ) : List Stmt :=
+  [.decl [w] (some (.call 2 [.var 13, .op .add [.var 6, .lit offW],
      .op .or [.var 11, .op .shl [.lit 64, .var 9]]])),
-   rejectUnless (.var ok),
    .assign [13] (.call f [.var w, .var 9, .op .add [.var 6, .lit offP], .op .or [.var 11, .lit (2 * 2 ^ 96)]])]
 
 /-- To the next layer: the leaf and tree from `tree`, the layer address. -/
@@ -61,9 +56,9 @@ def headStmts : List Stmt :=
 def mainBody : List Stmt :=
   headStmts ++ (List.range 16).map forsStmt ++
   [.decl [13] (some (.op .keccak256 [.lit 96, .lit 328]))] ++
-  layerStmts 14 15 3186 3838 3 ++ nextLayer 31 5 1 ++
-  layerStmts 16 17 3928 4580 3 ++ nextLayer 0x3ffff 18 2 ++
-  layerStmts 18 19 4670 5322 4 ++
+  layerStmts 14 3186 3838 3 ++ nextLayer 31 5 1 ++
+  layerStmts 15 3928 4580 3 ++ nextLayer 0x3ffff 18 2 ++
+  layerStmts 16 4670 5322 4 ++
   [.expr (.op .mstore [.lit 0, .op .and [.op .eq [.op .and [.var 13, .lit MASK18], .var 1],
      .op .iszero [.op .or [.op .shl [.lit 144, .var 0], .op .shl [.lit 32, .var 3]]]]]),
    .expr (.op .ret [.lit 0, .lit 32])]
@@ -76,17 +71,6 @@ theorem main_body : contract.body = mainBody := rfl
 /-- The variables of the body at the start. -/
 def initState (P root m0 m1 off len : Word) : State :=
   ⟨fun _ ↦ 0, fun j ↦ [P, root, m0, m1, off, len].getD j 0⟩
-
-theorem reject_run (P : Program) (c : Ctx) (fuel : ℕ) (s : State) (e : Expr) (v : Word)
-    (he : evalExpr P c fuel s e = some (.ok ([v], s))) (rest : List Stmt) :
-    execStmts P c fuel s (rejectUnless e :: rest) =
-      if v = 0 then some (.error (Word.bytes 0)) else execStmts P c fuel s rest := by
-  simp only [rejectUnless, execStmts, execStmt, evalExpr, evalArgs, he, builtin]
-  by_cases hv : v = 0
-  · simp [hv, State.read_write]
-  · simp only [List.cons_append, List.nil_append, List.getD_cons_zero, List.headD_cons, hv,
-      decide_false, Bool.false_eq_true, ite_false]
-    rfl
 
 /-- The digest input: `R ‖ P ‖ root ‖ FRAME ‖ m`. -/
 def digestInput (c : Ctx) (P root m0 m1 : Word) (off : ℕ) : Bytes :=
@@ -175,33 +159,43 @@ theorem sumWord_ne (D : Word) : sumWord D = 0 ↔ digitSum D ≠ 340 := by
   rw [sumWord_eq]; split_ifs with h <;> simp [h]
 
 theorem layer_run (c : Ctx) (h32 : ∀ d, (c.keccak d).length = 32) (fuel : ℕ) (s : State)
-    (w ok offW offP f n : ℕ) (hf : contract.fns[f]? = some ⟨4, [4], pathBody n⟩) (hn : 1 ≤ n)
-    (hw : w ≠ ok) (hw13 : 13 < w) (hok13 : 13 < ok) (h60 : s.read 0x60 8 = s.read 0 8) (rest : List Stmt) :
+    (w offW offP f n : ℕ) (hf : contract.fns[f]? = some ⟨4, [4], pathBody n⟩) (hn : 1 ≤ n)
+    (hw13 : 13 < w) (h60 : s.read 0x60 8 = s.read 0 8) (rest : List Stmt) :
     let pwW := s.env 6 + BitVec.ofNat 256 offW
     let bw := s.env 11 ||| s.env 9 <<< 64
     let D := wotsDigits c (s.read 0 8) (s.env 13) pwW bw
-    ∃ s', (digitSum D ≠ 340 →
-        execStmts contract c (fuel + 2) s (layerStmts w ok offW offP f ++ rest) = some (.error (Word.bytes 0))) ∧
-      (digitSum D = 340 →
-        execStmts contract c (fuel + 2) s (layerStmts w ok offW offP f ++ rest) =
-          execStmts contract c (fuel + 2) s' rest) ∧
+    (digitSum D ≠ 340 →
+        execStmts contract c (fuel + 2) s (layerStmts w offW offP f ++ rest) = some (.error (Word.bytes 0))) ∧
+    (digitSum D = 340 → ∃ s',
+        execStmts contract c (fuel + 2) s (layerStmts w offW offP f ++ rest) =
+          execStmts contract c (fuel + 2) s' rest ∧
       (s'.env 13).bytes.take 18 = (List.range n).foldl
         (climbStep c (s.read 0 8) (s.env 9) (s.env 11 ||| BitVec.ofNat 256 (2 * 2 ^ 96))
           (s.env 6 + BitVec.ofNat 256 offP) 0)
         ((c.keccak (s.read 0 8 ++ (bw ||| BitVec.ofNat 256 (1 * 2 ^ 96)).bytes ++
           (List.range 36).flatMap (endVal c (s.read 0 8 ++ bw.bytes.take 27) pwW D))).take 18) ∧
-      (∀ y, y ≠ w → y ≠ ok → y ≠ 13 → s'.env y = s.env y) ∧
-      (∀ j, j < 8 ∨ (0x5a ≤ j ∧ j < 0x68) ∨ 0x31e ≤ j → s'.mem j = s.mem j) := by
+      (∀ y, y ≠ w → y ≠ 13 → s'.env y = s.env y) ∧
+      (∀ j, j < 8 ∨ (0x5a ≤ j ∧ j < 0x68) ∨ 0x31e ≤ j → s'.mem j = s.mem j)) := by
   intro pwW bw D
-  obtain ⟨h, okv, s1, hc1, hh, hok, hm1⟩ := wots_call c h32 fuel s (s.env 13) pwW bw
+  obtain ⟨hrej, hacc⟩ := wots_call c h32 fuel s (s.env 13) pwW bw
+  refine ⟨fun hD ↦ ?_, fun hD ↦ ?_⟩
+  · have hstep : execStmt contract c (fuel + 2) s (.decl [w] (some (.call 2 [.var 13,
+        .op .add [.var 6, .lit offW], .op .or [.var 11, .op .shl [.lit 64, .var 9]]]))) =
+        some (.error (Word.bytes 0)) := by
+      simp only [execStmt, evalExpr, evalArgs, builtin, List.getD_cons_zero, List.getD_cons_succ,
+        List.cons_append, List.nil_append, List.append_nil]
+      rw [show (64#256).toNat = 64 from rfl]
+      exact (hrej ((sumWord_ne D).2 hD)) ▸ rfl
+    rw [layerStmts, List.cons_append, execStmts, hstep]
+  obtain ⟨h, s1, hc1, hh, hm1⟩ := hacc (fun h0 ↦ (sumWord_ne D).1 h0 hD)
   have he1 := callFn_env hc1
-  let s2 := (s1.set w h).set ok okv
-  have e2 : ∀ y, y ≠ w → y ≠ ok → s2.env y = s.env y := by
-    intro y hy1 hy2; simp [s2, State.set, hy1, hy2, he1]
+  let s2 := s1.set w h
+  have e2 : ∀ y, y ≠ w → s2.env y = s.env y := by
+    intro y hy; simp [s2, State.set, hy, he1]
   obtain ⟨w', s3, hc3, hv3, hm3⟩ := path_call c h32 (fuel + 1) f n hf hn s2 h (s2.env 9)
     (s2.env 6 + BitVec.ofNat 256 offP) (s2.env 11 ||| BitVec.ofNat 256 (2 * 2 ^ 96))
   have he3 := callFn_env hc3
-  have hstep1 : execStmt contract c (fuel + 2) s (.decl [w, ok] (some (.call 2 [.var 13,
+  have hstep1 : execStmt contract c (fuel + 2) s (.decl [w] (some (.call 2 [.var 13,
       .op .add [.var 6, .lit offW], .op .or [.var 11, .op .shl [.lit 64, .var 9]]]))) =
       some (.ok (.normal, s2)) := by
     simp only [execStmt, evalExpr, evalArgs, builtin, List.getD_cons_zero, List.getD_cons_succ,
@@ -213,28 +207,18 @@ theorem layer_run (c : Ctx) (h32 : ∀ d, (c.keccak d).length = 32) (fuel : ℕ)
       some (.ok (.normal, s3.set 13 w')) := by
     simp only [execStmt, evalExpr, evalArgs, builtin, List.getD_cons_zero, List.getD_cons_succ,
       List.cons_append, List.nil_append, List.append_nil]
-    have hw2 : s2.env w = h := by simp [s2, State.set, hw]
+    have hw2 : s2.env w = h := by simp [s2, State.set]
     rw [hw2]
     exact hc3 ▸ rfl
-  have hok2 : s2.env ok = okv := by simp [s2, State.set]
-  have hrun : execStmts contract c (fuel + 2) s (layerStmts w ok offW offP f ++ rest) =
-      if okv = 0 then some (.error (Word.bytes 0))
-      else execStmts contract c (fuel + 2) (s3.set 13 w') rest := by
-    rw [layerStmts, List.cons_append, execStmts, hstep1]
+  refine ⟨s3.set 13 w', ?_, ?_, fun y h1 h3 ↦ ?_, fun j hj ↦ ?_⟩
+  · rw [layerStmts, List.cons_append, execStmts, hstep1]
     simp only [List.cons_append, List.nil_append]
-    rw [reject_run _ _ _ _ _ okv (by simp [evalExpr, hok2])]
-    split_ifs
-    · rfl
-    · rw [execStmts, hstep2]
-  have hz : okv = 0 ↔ digitSum D ≠ 340 := by rw [hok]; exact sumWord_ne D
-  refine ⟨s3.set 13 w', fun hD ↦ ?_, fun hD ↦ ?_, ?_, fun y h1 h2 h3 ↦ ?_, fun j hj ↦ ?_⟩
-  · rw [hrun, ite_eq_left (hz.2 hD)]
-  · rw [hrun, ite_eq_right (fun h0 ↦ hz.1 h0 hD)]
+    rw [execStmts, hstep2]
   · have h8 : s2.read 0 8 = s.read 0 8 :=
       State.read_congr fun j _ hj ↦ by simp only [s2, State.set]; exact hm1 j (.inl (by omega))
     simp only [State.set, ite_eq_left]
-    rw [hv3, h8, e2 9 (by omega) (by omega), e2 11 (by omega) (by omega), e2 6 (by omega) (by omega), hh, h60]
-  · simp [State.set, h3, he3, e2 y h1 h2]
+    rw [hv3, h8, e2 9 (by omega), e2 11 (by omega), e2 6 (by omega), hh, h60]
+  · simp [State.set, h3, he3, e2 y h1]
   · simp only [State.set]
     rw [hm3 j (by omega)]
     simp only [s2, State.set]
@@ -318,29 +302,30 @@ def Fixed (s r : State) : Prop :=
   (∀ y, y ∈ [0, 1, 3, 6, 10] → s.env y = r.env y) ∧ s.read 0 8 = r.read 0 8 ∧ s.read 0x60 8 = r.read 0 8
 
 theorem layer_next (c : Ctx) (h32 : ∀ d, (c.keccak d).length = 32) (fuel : ℕ) (r s : State)
-    (w ok offW offP f n mask k L : ℕ) (hf : contract.fns[f]? = some ⟨4, [4], pathBody n⟩) (hn : 1 ≤ n)
-    (hw : w ≠ ok) (hw13 : 13 < w) (hok13 : 13 < ok) (hk : k < 256) (hs : Fixed s r) (rest : List Stmt) :
+    (w offW offP f n mask k L : ℕ) (hf : contract.fns[f]? = some ⟨4, [4], pathBody n⟩) (hn : 1 ≤ n)
+    (hw13 : 13 < w) (hk : k < 256) (hs : Fixed s r) (rest : List Stmt) :
     let m := (s.env 13).bytes.take 18
     (¬ layerOk c (r.read 0 8) (r.env 6) m (s.env 9) (s.env 11) offW →
-      execStmts contract c (fuel + 2) s (layerStmts w ok offW offP f ++ (nextLayer mask k L ++ rest)) =
+      execStmts contract c (fuel + 2) s (layerStmts w offW offP f ++ (nextLayer mask k L ++ rest)) =
         some (.error (Word.bytes 0))) ∧
     (layerOk c (r.read 0 8) (r.env 6) m (s.env 9) (s.env 11) offW →
-      ∃ s', execStmts contract c (fuel + 2) s (layerStmts w ok offW offP f ++ (nextLayer mask k L ++ rest)) =
+      ∃ s', execStmts contract c (fuel + 2) s (layerStmts w offW offP f ++ (nextLayer mask k L ++ rest)) =
           execStmts contract c (fuel + 2) s' rest ∧ Fixed s' r ∧
         (s'.env 13).bytes.take 18 = layerVal c (r.read 0 8) (r.env 6) m (s.env 9) (s.env 11) offW offP n ∧
         s'.env 9 = s.env 8 &&& BitVec.ofNat 256 mask ∧ s'.env 8 = s.env 8 >>> k ∧
         s'.env 11 = (r.env 10 ||| BitVec.ofNat 256 (L * 2 ^ 168)) ||| (s.env 8 >>> k) <<< 104) := by
   intro m
   obtain ⟨hfe, h0, h60⟩ := hs
-  obtain ⟨s2, rej, acc, val, env, mem⟩ := layer_run c h32 fuel s w ok offW offP f n hf hn hw hw13 hok13
+  obtain ⟨rej, acc⟩ := layer_run c h32 fuel s w offW offP f n hf hn hw13
     (h60.trans h0.symm) (nextLayer mask k L ++ rest)
   have hD : wotsDigits c (s.read 0 8) (s.env 13) (s.env 6 + BitVec.ofNat 256 offW) (s.env 11 ||| s.env 9 <<< 64) =
       digitsOf c (r.read 0 8) m (r.env 6 + BitVec.ofNat 256 offW) (s.env 11 ||| s.env 9 <<< 64) := by
     rw [wotsDigits_eq, h0, hfe 6 (by simp)]
-  rw [hD] at rej acc val
+  rw [hD] at rej acc
   refine ⟨fun hn' ↦ rej hn', fun hy ↦ ?_⟩
-  have e2 : ∀ y, y < 13 → s2.env y = s.env y := fun y hy ↦ env y (by omega) (by omega) (by omega)
-  refine ⟨_, (acc hy).trans (nextLayer_run _ _ _ _ _ _ _ hk rest), ⟨fun y hy ↦ ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  obtain ⟨s2, run, val, env, mem⟩ := acc hy
+  have e2 : ∀ y, y < 13 → s2.env y = s.env y := fun y hy ↦ env y (by omega) (by omega)
+  refine ⟨_, run.trans (nextLayer_run _ _ _ _ _ _ _ hk rest), ⟨fun y hy ↦ ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
     rw [← hfe y (by simp [hy])]
     rcases hy with rfl | rfl | rfl | rfl | rfl <;> simp [State.set, e2]
@@ -376,22 +361,22 @@ theorem final_run (P : Program) (c : Ctx) (fuel : ℕ) (s : State) :
     List.take_of_length_le (by simp)]
 
 theorem layers_run (c : Ctx) (h32 : ∀ d, (c.keccak d).length = 32) (r s : State) (hs : Fixed s r) :
-    execStmts contract c 8 s (layerStmts 14 15 3186 3838 3 ++ (nextLayer 31 5 1 ++
-      (layerStmts 16 17 3928 4580 3 ++ (nextLayer 262143 18 2 ++ (layerStmts 18 19 4670 5322 4 ++
+    execStmts contract c 8 s (layerStmts 14 3186 3838 3 ++ (nextLayer 31 5 1 ++
+      (layerStmts 15 3928 4580 3 ++ (nextLayer 262143 18 2 ++ (layerStmts 16 4670 5322 4 ++
         finalStmts))))) =
       some (.error (Word.bytes (open Classical in
         if layers c (r.read 0 8) (r.env 6) (r.env 1) (r.env 0) (r.env 3) ((s.env 13).bytes.take 18)
           (s.env 9) (s.env 11) (s.env 8) (r.env 10) then 1 else 0))) := by
   show execStmts contract c (6 + 2) s _ = _
-  obtain ⟨rej1, acc1⟩ := layer_next c h32 6 r s 14 15 3186 3838 3 5 31 5 1 path5_fn (by omega) (by omega)
-    (by omega) (by omega) (by omega) hs _
+  obtain ⟨rej1, acc1⟩ := layer_next c h32 6 r s 14 3186 3838 3 5 31 5 1 path5_fn (by omega) (by omega)
+    (by omega) hs _
   by_cases k1 : layerOk c (r.read 0 8) (r.env 6) ((s.env 13).bytes.take 18) (s.env 9) (s.env 11) 3186
   swap
   · rw [rej1 k1, ite_eq_right (fun h ↦ k1 h.1)]
   obtain ⟨sB, eB, fixB, valB, e9B, e8B, e11B⟩ := acc1 k1
   rw [eB]
-  obtain ⟨rej2, acc2⟩ := layer_next c h32 6 r sB 16 17 3928 4580 3 5 262143 18 2 path5_fn (by omega)
-    (by omega) (by omega) (by omega) (by omega) fixB _
+  obtain ⟨rej2, acc2⟩ := layer_next c h32 6 r sB 15 3928 4580 3 5 262143 18 2 path5_fn (by omega)
+    (by omega) (by omega) fixB _
   rw [valB, e9B, e11B] at rej2 acc2
   by_cases k2 : layerOk c (r.read 0 8) (r.env 6)
       (layerVal c (r.read 0 8) (r.env 6) ((s.env 13).bytes.take 18) (s.env 9) (s.env 11) 3186 3838 5)
@@ -402,19 +387,20 @@ theorem layers_run (c : Ctx) (h32 : ∀ d, (c.keccak d).length = 32) (r s : Stat
   obtain ⟨sC, eC, fixC, valC, e9C, e8C, e11C⟩ := acc2 k2
   rw [eC]
   obtain ⟨hfe, h0, h60⟩ := fixC
-  obtain ⟨sD, rej3, acc3, val3, env3, mem3⟩ := layer_run c h32 6 sC 18 19 4670 5322 4 18 path18_fn (by omega)
-    (by omega) (by omega) (by omega) (h60.trans h0.symm) finalStmts
+  obtain ⟨rej3, acc3⟩ := layer_run c h32 6 sC 16 4670 5322 4 18 path18_fn (by omega)
+    (by omega) (h60.trans h0.symm) finalStmts
   rw [wotsDigits_eq, h0, hfe 6 (by simp), e9C, e11C, e8B] at rej3 acc3
-  rw [h0, hfe 6 (by simp), e9C, e11C, e8B, wotsDigits_eq, valC] at val3
   by_cases k3 : layerOk c (r.read 0 8) (r.env 6) (List.take 18 (sC.env 13).bytes)
       ((s.env 8 >>> 5) &&& BitVec.ofNat 256 262143)
       ((r.env 10 ||| BitVec.ofNat 256 (2 * 2 ^ 168)) ||| (s.env 8 >>> 5 >>> 18) <<< 104) 4670
   swap
   · rw [rej3 k3, ite_eq_right (fun h ↦ k3 (by rw [valC]; exact h.2.2.1))]
-  rw [acc3 k3, final_run]
+  obtain ⟨sD, run3, val3, env3, mem3⟩ := acc3 k3
+  try rw [valC] at val3
+  rw [run3, final_run]
   have q : ∀ y, y ∈ [0, 1, 3] → sD.env y = r.env y := fun y hy ↦ by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    rw [env3 y (by omega) (by omega) (by omega), hfe y (by simp; omega)]
+    rw [env3 y (by omega) (by omega), hfe y (by simp; omega)]
   rw [q 0 (by simp), q 1 (by simp), q 3 (by simp), val3]
   rw [valC] at k3
   simp only [layers, k1, k2, k3, true_and]

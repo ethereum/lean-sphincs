@@ -11,9 +11,9 @@ public import Proof.Spec.Eager
 The statement's game (`Model/SufCma.lean`) with `numUsers = 1` is the one-key game of the proofs
 (`Proof/Transfer/SingleUser.lean`) with the adversary that drops the user from its signing requests
 and from its forgery (`oneKeyAdversary`): the two games return the same winning bit and the same
-counts (`forgeryGame_one`), and in the first the signing requests of the one user are the count
-`sign` (`sign_eq_signings_of_mem_support`). So one-key security is security for one user
-(`stronglyUnforgeable_one`).
+counts (`forgeryGame_one`), and in the first the signing requests of the one user, who is the user
+of the forgery, are the count `sign` (`sign_eq_signings_of_mem_support`). So one-key security is
+security for one user (`stronglyUnforgeable_one`).
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -186,7 +186,8 @@ theorem stronglyUnforgeable_one {maxSignings : ℕ} {mode : Finset QueryKind} {s
     show r.counts .sign ≤ maxSignings
     rw [sign_eq_signings_of_mem_support scheme adversary r
       (support_simulateQ_run'_subset _ _ _ hr)]
-    exact hN r hr 0
+    have := hN r hr
+    rwa [Fin.fin_one_eq_zero r.target] at this
   have hbound : SingleUser.HasQueryBound scheme mode (oneKeyAdversary adversary) q := by
     unfold SingleUser.HasQueryBound
     rw [hpr]

@@ -6,12 +6,14 @@ public import Model.Costs
 # Strong unforgeability (SUF-CMA)
 
 The SUF-CMA game of a signature scheme in the random permutation model, with `numUsers` keys
-generated independently; security bounds the adversary for every number of users up to `maxUsers`. The adversary asks for signatures under the key of any user and wins with
-a new signature under the key of any user. The game returns whether the adversary wins, a count for
-each kind of work of the run (`QueryKind`), summed over the users, and the number of signing
-requests for each user. A counting mode is a set of kinds: the work of a run in that mode is the sum
-of its counts of these kinds. Security in a mode bounds the probability that an adversary wins by its
-work in that mode.
+generated independently; security bounds the adversary for every number of users up to `maxUsers`.
+The adversary asks for signatures under the key of any user and wins with a new signature under the
+key of any user. The game returns whether the adversary wins, a count for each kind of work of the
+run (`QueryKind`), summed over the users, the user of the forgery and the number of signing requests
+for each user. Only the user of the forgery is held to the signing limit: the adversary may ask any
+number of signatures under the keys of the other users. A counting mode is a set of kinds: the work
+of a run in that mode is the sum of its counts of these kinds. Security in a mode bounds the
+probability that an adversary wins by its work in that mode.
 -/
 
 @[expose] public section
@@ -61,6 +63,8 @@ structure GameResult (numUsers : ℕ) where
   won : Bool
   /-- The work of the run, for each kind, summed over the users. -/
   counts : QueryCounts
+  /-- The user of the adversary's forgery. -/
+  target : Fin numUsers
   /-- The number of signing requests for each user. -/
   signings : Fin numUsers → ℕ
 
@@ -123,6 +127,8 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
     -- the counts of the adversary's phase, of key generation for all users and of the verification
     counts := counts + QueryCounts.single .keygen (∑ user, (keys user).2) +
       QueryCounts.single .verifier verifierCalls
+    -- the user of the forgery
+    target := user
     -- the signing requests for each user: its entries in the transcript
     signings := fun user ↦ log.countP fun entry ↦ entry.1.1 = user }
 
@@ -142,19 +148,19 @@ def HasQueryBound [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
   Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[
     (∑ kind ∈ mode, result.counts kind) ≤ q] = 1
 
-/-- The adversary makes at most `maxSignings` signing requests for each user, with probability
-one. -/
+/-- The adversary makes at most `maxSignings` signing requests for the user of its forgery, with
+probability one. Requests for the other users are not limited. -/
 def WithinSigningLimit [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature) (maxSignings : ℕ)
     (adversary : Adversary numUsers PublicKey Message Signature) : Prop :=
   Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[
-    ∀ user, result.signings user ≤ maxSignings] = 1
+    result.signings result.target ≤ maxSignings] = 1
 
 /-- `securityBits` bits of SUF-CMA security for up to `maxUsers` users and up to `maxSignings`
-signatures per user, in the counting mode `mode`: for every number of users from 1 to `maxUsers`,
-every adversary that makes at most `maxSignings` signing requests for each user and whose work in
-`mode` is at most `q ≥ 1` wins with probability at most `q · 2^-securityBits`. Work of a kind outside
-`mode` is not charged to `q`. -/
+signatures for the user of the forgery, in the counting mode `mode`: for every number of users from
+1 to `maxUsers`, every adversary that makes at most `maxSignings` signing requests for the user of
+its forgery and whose work in `mode` is at most `q ≥ 1` wins with probability at most
+`q · 2^-securityBits`. Work of a kind outside `mode` is not charged to `q`. -/
 def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxUsers maxSignings : ℕ) (mode : Finset QueryKind) (securityBits : ℕ) : Prop :=

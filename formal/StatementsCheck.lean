@@ -439,10 +439,11 @@ number of parameters: 1
 fields:
   leanSphincs.Model.GameResult.won : Bool
   leanSphincs.Model.GameResult.counts : leanSphincs.Model.QueryCounts
+  leanSphincs.Model.GameResult.target : Fin numUsers
   leanSphincs.Model.GameResult.signings : Fin numUsers → ℕ
 constructor:
   leanSphincs.Model.GameResult.mk {numUsers : ℕ} (won : Bool) (counts : leanSphincs.Model.QueryCounts)
-    (signings : Fin numUsers → ℕ) : leanSphincs.Model.GameResult numUsers
+    (target : Fin numUsers) (signings : Fin numUsers → ℕ) : leanSphincs.Model.GameResult numUsers
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.GameResult
@@ -513,7 +514,7 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
                 counts +
                     leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.keygen (∑ user, (keys user).2) +
                   leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.verifier verifierCalls,
-              signings := fun user => List.countP (fun entry => decide (entry.fst.1 = user)) log }
+              target := user, signings := fun user => List.countP (fun entry => decide (entry.fst.1 = user)) log }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.forgeryGame
@@ -562,8 +563,7 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
     maxSignings adversary =>
   Pr{let result ←
           leanSphincs.Model.runWithRandomPermutation
-              (leanSphincs.Model.forgeryGame scheme
-                adversary)}[∀ (user : Fin numUsers), result.signings user ≤ maxSignings] =
+              (leanSphincs.Model.forgeryGame scheme adversary)}[result.signings result.target ≤ maxSignings] =
     1
 -/
 #guard_msgs (whitespace := lax) in

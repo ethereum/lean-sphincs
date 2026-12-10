@@ -42,10 +42,13 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 `Model/SufCma.lean` defines strong unforgeability (SUF-CMA) with several users, without corruption. With
 `numUsers` users, the game samples a seed for each user and generates that user's key pair from it. The adversary
 gets every public key. It can call the random permutation (`π` and `π⁻¹`, one permutation shared by all users) and
-a signing oracle that takes a user and a message and signs the message with that user's secret key, at most
-`maxSignings` times per user. At the end it outputs a user, a message and a signature. It wins if the signature
-verifies under that user's public key and the signing oracle never returned this signature for this user and message.
-The work of a run is counted as for one user (see `QueryKind`), summed over all users.
+a signing oracle that takes a user and a message and signs the message with that user's secret key. At the end it
+outputs a user, a message and a signature. It wins if the signature verifies under that user's public key and the
+signing oracle never returned this signature for this user and message. The work of a run is counted as for one user
+(see `QueryKind`), summed over all users.
+
+The signing limit `maxSignings` applies only to the user of the forgery: the adversary makes at most
+`maxSignings` signing requests for the user it forges for, and any number for the other users.
 
 `StronglyUnforgeable scheme maxUsers maxSignings mode k` says that for every number of users from 1 to `maxUsers`,
 every adversary wins with probability at most `q / 2^k`, where `q` is its work in counting mode `mode`. The headline

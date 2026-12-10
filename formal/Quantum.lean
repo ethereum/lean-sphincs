@@ -89,6 +89,7 @@ public import Quantum.HitPairs
 public import Quantum.HonestSources
 public import Quantum.DigestEntryRounds
 public import Quantum.DigestEntryCount
+public import Quantum.HardwiredGame
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -672,4 +673,18 @@ with the deferred read-mass bound of §3.6.
   are at most a `n' (n' + 1) / 2^511 + n' · honestRounds / 2^367 + n'² / 2^286` fraction,
   `n' = entrySteps`; `fraction_notDigestGood_numeric`, the assembly of
   `Quantum/DigestGoodFraction.lean` with every term counted.
+* `Quantum/HardwiredGame.lean` (S7): the SUF-CMA game against the hardwired challenger, built
+  directly over the adversary of `Quantum/Game.lean`. `logRequests`, the adversary's program
+  with every signing request carrying the transcript before it; `keyLens`,
+  `hardwiredPermutationCall`, a permutation call of the adversary simulated by the key tables at
+  the table's inner permutation on the sponge ports; `programCall`, `programCalls`, the program
+  calls of a list of cells; `roundPorts`, `inputPorts`, `batchInputs`, `batchPorts`, the
+  disclosure batch of a signing request, the pool inputs (`honestPool`) newly public
+  (`PublicInput`, off `Public` and `disclosures`); `hardwiredSigningAnswer`,
+  `hardwiredChallenge`, `hardwiredChallenged`, the challenger as a command substitution, the
+  signatures computed classically from the table after the batch's program calls;
+  `hardwiredGame`, with the verifier through the read ports (`verifyReads`) and the winning
+  condition of the statement (`winning`); the budgets `isChargeBound_hardwiredGame_quantum`
+  (six sponge calls per permutation call) and `isChargeBound_hardwiredGame_classical` (the
+  batches' program calls and the verifier's reads).
 -/

@@ -522,6 +522,7 @@ public import Quantum.HitPairs
 public import Quantum.HonestSources
 public import Quantum.DigestEntryRounds
 public import Quantum.DigestEntryCount
+public import Quantum.HardwiredGame
 
 /-!
 # leanSphincs

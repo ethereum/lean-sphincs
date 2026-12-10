@@ -516,6 +516,7 @@ public import Quantum.CapacityExchange
 public import Quantum.LazyDigests
 public import Quantum.DigestLazyEvents
 public import Quantum.DigestHitFraction
+public import Quantum.DigestHiddenFraction
 
 /-!
 # leanSphincs

@@ -83,6 +83,7 @@ public import Quantum.CapacityExchange
 public import Quantum.LazyDigests
 public import Quantum.DigestLazyEvents
 public import Quantum.DigestHitFraction
+public import Quantum.DigestHiddenFraction
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -614,4 +615,15 @@ with the deferred read-mass bound of §3.6.
   (`digestPositionBadWith_of_digestHit`), so such tables are at most a
   `(L² + L (roundBound + |m|)) · 320 / 2^capacityBits + 2^-448` fraction
   (`fraction_digestHit_le`).
+* `Quantum/DigestHiddenFraction.lean` (S6): the fraction of tables with a digest position at a
+  hidden position, counted over the seed as §7.5 prescribes. On a table good for the
+  randomizer exchange and not bad for the honest calls, the honest attempt inputs are
+  functions of the seed-stage public part (`publicAttemptInput`,
+  `honestAttemptInput_eq_public`), and an attempt input reads a hidden position for at most
+  the seeds outside the good set plus `2 · chainSteps` under the seed-fiber condition on the
+  explicit chains (`card_filter_attempt_hidden_le`, by `card_filter_hidden_le_public`); so the
+  tables with such a position (`DigestHidden`, in the coordinates `hiddenCoordinates`) are at
+  most `L` times the fraction outside the good set of the seed stage, plus
+  `L · 2 · chainSteps / 2^256`, plus the `2^-182` of the public parts failing the condition
+  (`fraction_digestHidden_le`).
 -/

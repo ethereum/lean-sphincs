@@ -364,9 +364,9 @@ theorem seedRecoveryResistant (p : Profile) :
     have hstep3 := Rpm.plainSeedRecoveryGame_rpm_le hD hH hW
       ((encoding p).seedAdversary fun pk ↦ truncate (adversary pk) b₁ b₂) b₁ b₂
       (fun pk ↦ isWeightBound_map _ (isWeightBound_simulateQ _ _ _
-        (translate_adversaryPermutationCost _ _) (truncate_permutationCost _ _ _)))
+        (translate_ownCalls _ _) (truncate_permutationCost _ _ _)))
       (fun pk ↦ isWeightBound_map _ (isWeightBound_simulateQ _ _ _
-        (translate_signingRequestCost _ _) (truncate_signingCost _ _ _)))
+        (translate_signingRequests _ _) (truncate_signingCost _ _ _)))
     exact (hstep1.trans hstep2).trans (hstep3.trans (seedRecovery_arith hbig hQ))
   · rw [hzero hKq]
     exact bot_le

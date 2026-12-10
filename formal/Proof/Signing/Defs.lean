@@ -4,7 +4,7 @@ public import Proof.Rpm.Bridge
 public import Proof.Rpm.Cost
 public import Proof.Scheme.Counter
 public import Proof.Scheme.Encoding
-public import Model.SigningCost
+public import Model.Costs
 
 @[expose] public section
 
@@ -133,19 +133,5 @@ def codeWords : ℕ := 12971737023669964696945882972726250491320
 
 /-- The share of hash outputs whose digits do not sum to 340. -/
 noncomputable def encodeFail : ℝ≥0∞ := 1 - (codeWords : ℝ≥0∞) / 2 ^ 144
-
-/-- The signer's cost outside its searches. -/
-def signFixedCost : ℕ :=
-  randomizerCost + digestCalls * digestCallCost + forsTrees * treeOpenCost +
-    ∑ lay : Layer, (keyMessageCost lay + otsKeyCost + layerPathCost lay)
-
-/-- Key generation from a uniform seed, then one signature with its permutation cost, with the two
-random oracles. -/
-noncomputable def romSigning (message : Message) : ProbComp (Option Signature × ℕ) := do
-  let seed ← sampleMasterSeed
-  let out ← roRun (do
-    let keys ← (Seeded.keygenFromSeed seed : OracleComp TwoHash (PublicKey × Seeded.SecretKey))
-    withQueryCost weight (Seeded.sign keys.2 message : OracleComp TwoHash (Option Signature))) ∅
-  return out.1
 
 end leanSphincs.Signing

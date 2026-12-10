@@ -2,8 +2,8 @@ module
 
 public import Proof.Unified.CoreWeightStep
 public import Proof.Unified.TermP
-public import Proof.Own.ContactBound
 public import Proof.CoverPotential.FairCoin
+public import Proof.SmallBudget.Contact.Bound
 
 @[expose] public section
 
@@ -235,18 +235,6 @@ theorem nearAtAny_imp_nearAny {f : FIn} {P : List PV} {d : Multiset View} (h : N
     NearAny P d :=
   let ⟨pv, hpv, hn⟩ := h; ⟨pv, hpv, nearAt_imp_nearAll hn⟩
 
-theorem nearAt_monoD {f : FIn} {v : View} {d₁ d₂ : Multiset View} (hle : d₁ ≤ d₂) (h : NearAt f v d₁) :
-    NearAt f v d₂ :=
-  ⟨h.1, h.2.1, nearSub_mono hle h.2.2⟩
-
-theorem nearAtAny_monoP {f : FIn} {P₁ P₂ : List PV} (hsub : ∀ x ∈ P₁, x ∈ P₂) {d : Multiset View}
-    (h : NearAtAny f P₁ d) : NearAtAny f P₂ d :=
-  let ⟨pv, hpv, hn⟩ := h; ⟨pv, hsub pv hpv, hn⟩
-
-theorem nearAtAny_monoD {f : FIn} {P : List PV} {d₁ d₂ : Multiset View} (hle : d₁ ≤ d₂)
-    (h : NearAtAny f P d₁) : NearAtAny f P d₂ :=
-  let ⟨pv, hpv, hn⟩ := h; ⟨pv, hpv, nearAt_monoD hle hn⟩
-
 theorem nearAt_of_same_marks {f : FIn} {v : View} {d₁ d₂ : Multiset View}
     (hmarks : H0Avg.marksAt (localIdx f.index) d₂ = H0Avg.marksAt (localIdx f.index) d₁)
     (h : NearAt f v d₂) : NearAt f v d₁ := by
@@ -257,11 +245,6 @@ theorem nearAt_of_same_marks {f : FIn} {v : View} {d₁ d₂ : Multiset View}
     · have h2 := ((nearSub_iff v.1 v.2 f.κ d₂).1 h.2.2 κ'').resolve_left hκ''
       rw [h.1, hmarks, ← h.1] at h2
       exact Or.inr h2
-
-theorem nearAtAny_of_same_marks {f : FIn} {P : List PV} {d₁ d₂ : Multiset View}
-    (hmarks : H0Avg.marksAt (localIdx f.index) d₂ = H0Avg.marksAt (localIdx f.index) d₁)
-    (h : NearAtAny f P d₂) : NearAtAny f P d₁ :=
-  let ⟨pv, hpv, hn⟩ := h; ⟨pv, hpv, nearAt_of_same_marks hmarks hn⟩
 
 theorem priceNear_mono {d₁ d₂ : Multiset View} (hle : d₁ ≤ d₂) : priceNear d₁ ≤ priceNear d₂ :=
   (priceW_props witnessNearU_props).1 d₁ d₂ hle
@@ -731,10 +714,6 @@ def LiveCachedInv (parameter : PublicParameter) (data : PublicData) (Qtot : ℕ)
     (Ms : List Message) (L : QueryLog SigningSpec) (s : State) (y : ℕ) : Prop :=
   ((live L Ms).map fun m => cachedCount parameter data m s).sum + y ≤ Qtot
 
-theorem liveCachedInv_start (parameter : PublicParameter) (data : PublicData) (Qtot : ℕ)
-    (s : State) : LiveCachedInv parameter data Qtot [] [] s Qtot := by
-  simp [LiveCachedInv, live]
-
 theorem liveCachedInv_ordinary (parameter : PublicParameter) (data : PublicData) (Qtot : ℕ)
     {Ms : List Message} {L : QueryLog SigningSpec} {s s' : State} {y : ℕ}
     (h : LiveCachedInv parameter data Qtot Ms L s (y + 1))
@@ -877,12 +856,12 @@ theorem offMass_le_counts (parameter : PublicParameter) (data : PublicData) (s :
           congr 1
           rw [Finset.sum_boole]
   have hcache_eq : (Finset.univ.filter fun r => st r ≠ .fresh).card = cachedCount parameter data m s := by
-    congr 1; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
+    refine congrArg Finset.card ?_; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
     cases s.cache (blk parameter data m ρ) with
     | none => simp
     | some w => simp only [Option.elim, ne_eq, reduceCtorEq, not_false_eq_true, iff_true]; split_ifs <;> simp
   have hhit_eq : (Finset.univ.filter fun x => st x = .hit).card = landedCount parameter data m s := by
-    congr 1; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
+    refine congrArg Finset.card ?_; ext ρ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hst, stOf]
     cases h : s.cache (blk parameter data m ρ) with
     | none => simp
     | some u => simp only [Option.elim, Option.some.injEq, exists_eq_left']; split_ifs with hl <;> simp [hl]
@@ -1041,31 +1020,6 @@ noncomputable def finalA4Unarmed (K : Ctx) (root : Digest) (F_arm : Set FIn)
   o.elim 0 fun outcome =>
     Pr{let T ← completion s.known}[SigningTranscript.Valid outcome.2.1 ∧ A4Unarmed K root T s F_arm outcome R]
 
-/-- Pointwise split: `A4ev` splits into either `∃ f ∈ F_arm, K.FCT T s f` (killed by `coreWeight`) or `A4Unarmed`. -/
-theorem a4ev_split_armed (K : Ctx) (root : Digest) (T : Coordinate → Digest) (s : State) (F_arm : Set FIn)
-    (outcome : HiddenBridge.Outcome) (R : List Coordinate) (h : A4ev K root T s outcome R) :
-    (∃ f : FIn, f ∈ F_arm ∧ K.FCT T s f) ∨ A4Unarmed K root T s F_arm outcome R := by
-  rcases h with ⟨index, κ, leaf, hmem, v, hfct, hrec⟩ |
-      ⟨hvalid, digest, hdig, hland, huns, κ, ⟨v, hfct, hrec⟩, _hsib, hcov⟩ |
-      ⟨f, g, hrel, hf, hrf, hg, hrg⟩
-  · set f : FIn := ⟨index, κ, leaf, v⟩
-    by_cases hfa : f ∈ F_arm
-    · exact Or.inl ⟨f, hfa, hfct⟩
-    · exact Or.inr (Or.inl ⟨f, hfa, hrec, hfct, hmem⟩)
-  · set f : FIn := ⟨digestIndex digest, κ, digestLeaves digest κ, v⟩
-    by_cases hfa : f ∈ F_arm
-    · exact Or.inl ⟨f, hfa, hfct⟩
-    · refine Or.inr (Or.inr (Or.inl ⟨f, hfa, hrec, hfct, hvalid, digest, hdig, hland, huns, ?_, ?_, hcov⟩))
-      · change (Lifetime.localDigestView digest).1 = localIdx (digestIndex digest)
-        rw [localDigestView_fst]
-      · change (Lifetime.localDigestView digest).2 κ = digestLeaves digest κ
-        rw [localDigestView_snd]
-  · by_cases hfa : f ∈ F_arm
-    · exact Or.inl ⟨f, hfa, hf⟩
-    · by_cases hga : g ∈ F_arm
-      · exact Or.inl ⟨g, hga, hg⟩
-      · exact Or.inr (Or.inr (Or.inr ⟨f, g, hfa, hga, hrel, hf, hrf, hg, hrg⟩))
-
 /-! ### Unarmed contact potential `psiU` -/
 
 /-- Settled condition for `f` in `psiU`: either `f.inC ∈ R` or some unsigned pair in `P` is already near-covered at `f`. -/
@@ -1131,17 +1085,6 @@ noncomputable def psiU (K : Ctx) (data : PublicData) (wbar : ℝ≥0∞)
     (Ms : List Message) (L : QueryLog SigningSpec) (d : Multiset View) (R : List Coordinate) (y : ℕ) : ℝ≥0∞ :=
   if signatureLimit < L.length then 0
   else wsumU K F_arm (fun f => gU P L d R (coefU K data wbar Fail s F_arm Ms L d y f) f) s
-
-theorem psiU_start (K : Ctx) (data : PublicData) (wbar : ℝ≥0∞)
-    (Fail : Finset (Fin (2 ^ subtreeHeight))) (known : Knowledge Coordinate) (y : ℕ) :
-    psiU K data wbar Fail (DebtState.start K.initial known) ∅ [] [] [] 0 [] y = 0 := by
-  unfold psiU wsumU Ctx.wsum
-  split_ifs
-  · rfl
-  · refine Finset.sum_eq_zero fun f _ => ?_
-    have hn : ¬Ctx.Recd (DebtState.start K.initial known) f := by
-      simp [Ctx.Recd, DebtState.start]
-    rw [ite_eq_right hn]
 
 /-! ### Completion bound: `finalA4Unarmed ≤ psiU` -/
 
@@ -2205,7 +2148,7 @@ theorem sign_contactU (K : Ctx) (data : PublicData) (Fail : Finset (Fin (2 ^ sub
   have hsum1 : PO + PN = 1 := by
     rw [hPOdef, hPNdef, ← tsum_add, ← hmass]
     refine tsum_congr fun o1 => ?_
-    split_ifs <;> simp
+    split_ifs <;> simp only [OracleComp.tsum_prEvent_eq_one, mul_one, mul_zero, add_zero, zero_add]
   -- Pointwise bound on each o1 ∈ support run:
   have hpt : ∀ o1 ∈ support run,
       (match o1.1.1 with
@@ -2426,7 +2369,7 @@ theorem psiU_sign (K : Ctx) (data : PublicData) (wbar : ℝ≥0∞)
           refine Finset.sum_congr rfl fun g _ => ?_
           split_ifs
           · rfl
-          · simp
+          · simp only [mul_zero, tsum_zero]
       _ ≤ plwU K F_arm s f := by
           unfold plwU
           refine Finset.sum_le_sum fun g _ => ?_

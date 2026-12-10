@@ -5,8 +5,16 @@ public import Model.Costs
 public import Model.RandomPermutationModel
 public import Model.SeedRecovery
 public import Model.SignatureScheme
-public import Model.SigningCost
 public import Model.SufCma
+public import Proof.Adaptive.Doob
+public import Proof.Adaptive.Final
+public import Proof.Adaptive.Fresh
+public import Proof.Adaptive.FreshLemmas
+public import Proof.Adaptive.Interface
+public import Proof.Adaptive.Members
+public import Proof.Adaptive.Numbers
+public import Proof.Adaptive.Rom
+public import Proof.Adaptive.Transfer
 public import Proof.Base.Domination
 public import Proof.Base.Poisson
 public import Proof.Base.Prelude
@@ -69,7 +77,8 @@ public import Proof.Certificates.H28.B20.UIvs6
 public import Proof.Certificates.H28.B20.UIvs7
 public import Proof.Certificates.H28.B20.UIvs8
 public import Proof.Certificates.H28.B20.UIvs9
-public import Proof.Certificates.H28.B20.UNear
+public import Proof.Certificates.H28.B20.UNear0
+public import Proof.Certificates.H28.B20.UNear1
 public import Proof.Certificates.H28.B20.UP1_0
 public import Proof.Certificates.H28.B20.UP1_1
 public import Proof.Certificates.H28.B20.UP1_2
@@ -120,7 +129,11 @@ public import Proof.Certificates.H28.B28.UIvs6
 public import Proof.Certificates.H28.B28.UIvs7
 public import Proof.Certificates.H28.B28.UIvs8
 public import Proof.Certificates.H28.B28.UIvs9
-public import Proof.Certificates.H28.B28.UNear
+public import Proof.Certificates.H28.B28.UNear0
+public import Proof.Certificates.H28.B28.UNear1
+public import Proof.Certificates.H28.B28.UNear2
+public import Proof.Certificates.H28.B28.UNear3
+public import Proof.Certificates.H28.B28.UNear4
 public import Proof.Certificates.H28.B28.UP1_0
 public import Proof.Checkers.Basic
 public import Proof.Checkers.Covers
@@ -149,6 +162,7 @@ public import Proof.Correctness.Cells
 public import Proof.Correctness.Numbers
 public import Proof.Correctness.Potential
 public import Proof.Correctness.Signer
+public import Proof.Correctness.Spec
 public import Proof.Correctness.Transfer
 public import Proof.CoverBound.ClassLaw
 public import Proof.CoverBound.FirstMoment
@@ -162,8 +176,6 @@ public import Proof.CoverBound.MarkAverage
 public import Proof.CoverBound.MomentBounds
 public import Proof.CoverBound.MomentTable
 public import Proof.CoverBound.Moments
-public import Proof.CoverBound.NearMoment
-public import Proof.CoverBound.NearOption
 public import Proof.CoverBound.PerIndex
 public import Proof.CoverBound.SecondMoment
 public import Proof.CoverPotential.Basic
@@ -231,21 +243,15 @@ public import Proof.Own.Adversary
 public import Proof.Own.Bound
 public import Proof.Own.Closing
 public import Proof.Own.ClosingLarge
-public import Proof.Own.ClosingSmall
-public import Proof.Own.Contact
-public import Proof.Own.ContactBound
 public import Proof.Own.Covers
 public import Proof.Own.Heavy
 public import Proof.Own.HeavyTerm
-public import Proof.Own.Linear
 public import Proof.Own.OneCoin
-public import Proof.Own.OneCoinGame
 public import Proof.Own.PairGuess
 public import Proof.Own.Pay
 public import Proof.Own.PayInv
 public import Proof.Own.RouteHeavy
 public import Proof.Own.RouteLarge
-public import Proof.Own.RouteSmall
 public import Proof.Own.Saturation
 public import Proof.Own.SignCount
 public import Proof.Own.SignFlat
@@ -286,7 +292,6 @@ public import Proof.ScanSigner.Group
 public import Proof.ScanSigner.LazySigner
 public import Proof.ScanSigner.LoopWalk
 public import Proof.ScanSigner.Scan
-public import Proof.ScanSigner.ScanReveals
 public import Proof.ScanSigner.SignatureLaw
 public import Proof.Scheme.Basic
 public import Proof.Scheme.Bytes
@@ -326,19 +331,16 @@ public import Proof.SeedGame.Wald
 public import Proof.Signing.Classes
 public import Proof.Signing.Costed
 public import Proof.Signing.Defs
-public import Proof.Signing.Main
 public import Proof.Signing.Numbers
 public import Proof.Signing.Potential
-public import Proof.Signing.SearchCount
 public import Proof.Signing.SearchRule
 public import Proof.Signing.Searches
 public import Proof.Signing.Sign
+public import Proof.Signing.Spec
 public import Proof.Signing.Transfer
 public import Proof.SmallBudget.Closing
-public import Proof.SmallBudget.ClosingLD
 public import Proof.SmallBudget.Contact.Bound
 public import Proof.SmallBudget.Contact.NearWitness
-public import Proof.SmallBudget.Contact.PaidPotential
 public import Proof.SmallBudget.Contact.Pairs
 public import Proof.SmallBudget.Contact.Potential
 public import Proof.SmallBudget.Contact.RevealRate
@@ -348,7 +350,6 @@ public import Proof.SmallBudget.Contact.Weights
 public import Proof.SmallBudget.Linear.ForsSteps
 public import Proof.SmallBudget.Linear.FreshAnswer
 public import Proof.SmallBudget.Linear.Invariant
-public import Proof.SmallBudget.Linear.Level
 public import Proof.SmallBudget.Linear.Payments
 public import Proof.SmallBudget.Linear.Payoff
 public import Proof.SmallBudget.Linear.Potential
@@ -357,10 +358,7 @@ public import Proof.SmallBudget.Linear.Run
 public import Proof.SmallBudget.Linear.Start
 public import Proof.SmallBudget.Linear.Step
 public import Proof.SmallBudget.PairGuess
-public import Proof.SmallBudget.SampleBoundL
 public import Proof.SmallBudget.SampleEvents
-public import Proof.SmallBudget.SegmentCheck
-public import Proof.SmallBudget.Slack
 public import Proof.Spec.BridgeKeygen
 public import Proof.Spec.BridgeSign
 public import Proof.Spec.BridgeVerify
@@ -436,12 +434,11 @@ public import Statements.Costs
 public import Statements.RandomPermutationModel
 public import Statements.Security
 public import Statements.SeedRecovery
-public import Statements.SigningCost
 
 /-!
-# leanSphincs
+# leanSPHINCS
 
 `Model/`: the setting (the random permutation model, signature schemes over it, correctness, the SUF-CMA
-game and strong unforgeability). `Scheme/`: leanSphincs and its hashes over the permutation.
+game and strong unforgeability). `Scheme/`: leanSPHINCS and its hashes over the permutation.
 `Statements/`: the headline theorems. `Proof/`: the proofs.
 -/

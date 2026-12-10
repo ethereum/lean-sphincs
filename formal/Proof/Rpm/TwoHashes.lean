@@ -113,7 +113,7 @@ example : TwoHash = SchemeHashSpec := rfl
 def keccakOnly : QueryImpl HashSpec (OracleComp TwoHash) :=
   fun x ↦ liftM (TwoHash.query (.inl x))
 
-/-- leanSphincs with the two hashes: the uniform seed, key generation, the deterministic signer, the
+/-- leanSPHINCS with the two hashes: the uniform seed, key generation, the deterministic signer, the
 verifier, and the winning condition: at most `signatureLimit` requests, and a forgery that the signer
 did not return. -/
 noncomputable def scheme : SchemeWithTwoHashes HashOutput ShakeOutput ShakeRead MasterSeed PublicKey
@@ -185,13 +185,6 @@ theorem rpmScheme_verify (publicKey : PublicKey) (message : Message) (signature 
   (@SchemeHom.map_verify _ _ _ _ _ _ (noShake _) _ (noShake _) keccakPermutationHom
     publicKey message signature).symm
 
-theorem rpmScheme_generateKeys_eq :
-    rpmScheme.generateKeys = schemeOverPermutation.generateKeys :=
-  funext rpmScheme_generateKeys
-
-theorem rpmScheme_sign_eq : rpmScheme.sign = schemeOverPermutation.sign :=
-  funext fun secretKey ↦ funext fun message ↦ rpmScheme_sign secretKey message
-
 /-- A message with a signature, as the forgery of `scheme`. -/
 def signedMessage (forgery : Message × Signature) : SignedMessage := ⟨forgery.1, forgery.2⟩
 
@@ -214,7 +207,7 @@ signing requests on every path, is the game of `scheme` with its two hashes comp
 theorem plainForgeryGame_rpmScheme
     (adversary : PublicKey →
       OracleComp (RandomPermutationOracles + SigningSpec) (Message × Signature))
-    (hn : ∀ pk, QueryCostAtMost (adversary pk) signingRequestCost signatureLimit) :
+    (hn : ∀ pk, QueryCostAtMost (adversary pk) signingRequests signatureLimit) :
     plainForgeryGame rpmScheme adversary =
       forgeryGameWithWin schemeOverPermutation fun pk ↦ signedMessage <$> adversary pk := by
   rw [plainForgeryGame_eq_withWin rpmScheme signatureLimit adversary hn, rpmScheme_withWin,

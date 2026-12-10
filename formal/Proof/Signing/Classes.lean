@@ -21,17 +21,6 @@ theorem AllIn.bind {A : Set HashInput} {oa : OracleComp TwoHash α} {f : α → 
     (h₁ : AllIn A oa) (h₂ : ∀ a, AllIn A (f a)) : AllIn A (oa >>= f) :=
   isQueryBound_bind (fun _ _ ↦ ()) (fun _ _ _ _ h ↦ ⟨h, h⟩) (fun _ _ _ _ _ ↦ ⟨rfl, rfl⟩) h₁ h₂
 
-theorem AllIn.mono {A A' : Set HashInput} {oa : OracleComp TwoHash α} (h : AllIn A oa)
-    (hA : A ⊆ A') : AllIn A' oa :=
-  IsQueryBound.proj id (fun t _ ht ↦ by
-    cases t with
-    | inl x => exact hA ht
-    | inr _ => trivial) (fun _ _ _ ↦ rfl) h
-
-theorem AllIn.map {A : Set HashInput} {oa : OracleComp TwoHash α} (f : α → β) (h : AllIn A oa) :
-    AllIn A (f <$> oa) :=
-  (isQueryBound_map_iff _ _ _ _ _).2 h
-
 /-- A Keccak-256 call on an input of `A`. -/
 theorem AllIn.oracleHash {A : Set HashInput} {x : HashInput} (hx : x ∈ A) :
     AllIn A (Concrete.oracleHash x : OracleComp TwoHash HashOutput) := by
@@ -60,19 +49,6 @@ theorem AllIn.sequenceFin {A : Set HashInput} {n : ℕ} (computation : Fin n →
   | succ n ih =>
       rw [Concrete.sequenceFin]
       exact (h 0).bind fun _ ↦ (ih _ fun i ↦ h i.succ).bind fun _ ↦ AllIn.pure _ _
-
-theorem AllIn.sequenceDep {A : Set HashInput} : ∀ {n : ℕ} {α : Fin n → Type}
-    (computation : (i : Fin n) → OracleComp TwoHash (Option (α i))),
-    (∀ i, AllIn A (computation i)) → AllIn A (Concrete.sequenceDep computation)
-  | 0, _, _, _ => AllIn.pure _ _
-  | _ + 1, α, computation, h => by
-      unfold Concrete.sequenceDep
-      refine (h 0).bind fun head ↦ ?_
-      rcases head with _ | head
-      · exact AllIn.pure _ _
-      · refine (AllIn.sequenceDep (α := fun i ↦ α i.succ) (fun i ↦ computation i.succ)
-          fun i ↦ h i.succ).bind fun tail ↦ ?_
-        rcases tail with _ | tail <;> exact AllIn.pure _ _
 
 /-! ### The signer's steps -/
 
@@ -194,18 +170,6 @@ theorem AllIn.keygenFromSeed (seed : MasterSeed) :
   exact (AllIn.deriveSecrets _ .keys keyTag .keys seed).bind fun _ ↦
     (AllIn.surrogates _ _ _).bind fun _ ↦ (AllIn.treeNodes _ _ _ _ _ _).bind fun _ ↦
       (AllIn.spineNode _ _ _ _ _ _).bind fun _ ↦ AllIn.pure _ _
-
-theorem AllIn.deriveRandomizer (prf : HashOutput) (P : PublicParameter) (m : Message) :
-    AllIn randomizerClass (leanSphincs.deriveRandomizer prf P m : OracleComp TwoHash Randomness) := by
-  unfold leanSphincs.deriveRandomizer
-  exact (AllIn.oracleHash (A := randomizerClass) ⟨prf, P, m, rfl⟩).bind fun _ ↦ AllIn.pure _ _
-
-theorem AllIn.messageDigest (P : PublicParameter) (root : Digest) (m : Message) (R : Randomness) :
-    AllIn digestClass (Concrete.messageDigest P root m R : OracleComp TwoHash MessageDigest) := by
-  unfold Concrete.messageDigest
-  refine (AllIn.sequenceFin _ fun call ↦ ?_).bind fun _ ↦ AllIn.pure _ _
-  unfold Concrete.messageDigestCall
-  exact AllIn.oracleHash (A := digestClass) ⟨P, root, m, R, rfl⟩
 
 theorem AllIn.forsLeafHash (P : PublicParameter) (index : Index) (κ : FTree)
     (leaf : FLeaf) (secret : Digest) :
@@ -356,14 +320,6 @@ theorem digestClass_subset_searchClass : digestClass ⊆ searchClass :=
 theorem encodingClass_subset_searchClass (lay : Layer) : encodingClass lay ⊆ searchClass :=
   fun _ hx ↦ Or.inr (Set.mem_iUnion.2 ⟨lay, hx⟩)
 
-theorem not_mem_baseClass_of_mem_digestClass {x : HashInput} (hx : x ∈ digestClass) :
-    x ∉ baseClass := by
-  rintro (ht | hr)
-  · exact not_mem_digestClass_of_mem_tweakClass ht hx
-  · have := length_of_mem_randomizerClass hr
-    have := length_of_mem_digestClass hx
-    omega
-
 theorem not_mem_stageClass_of_mem_encodingClass {lay : Layer} {i : ℕ} (hi : i ≤ lay.val)
     {x : HashInput} (hx : x ∈ encodingClass lay) : x ∉ stageClass i := by
   rintro (((ht | hr) | hd) | he)
@@ -384,9 +340,6 @@ theorem not_mem_stageClass_of_mem_encodingClass {lay : Layer} {i : ℕ} (hi : i 
 
 theorem baseClass_subset_stageClass (i : ℕ) : baseClass ⊆ stageClass i :=
   fun _ hx ↦ Or.inl (Or.inl hx)
-
-theorem digestClass_subset_stageClass (i : ℕ) : digestClass ⊆ stageClass i :=
-  fun _ hx ↦ Or.inl (Or.inr hx)
 
 theorem stageClass_mono {i j : ℕ} (h : i ≤ j) : stageClass i ⊆ stageClass j :=
   Set.union_subset_union_right _ (Set.iUnion₂_subset fun lay hlay ↦

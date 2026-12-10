@@ -67,7 +67,7 @@ theorem phase_map {α β : Type} (sign : Req → OracleComp RandomPermutationOra
 the signing phase that agree on the transcripts of at most `n` requests are one computation. -/
 theorem phase_bind_congr {α β : Type} (sign : Req → OracleComp RandomPermutationOracles Resp)
     (oa : OracleComp (RandomPermutationOracles + (Req →ₒ Resp)) α) :
-    ∀ n : ℕ, QueryCostAtMost oa signingRequestCost n →
+    ∀ n : ℕ, QueryCostAtMost oa signingRequests n →
       ∀ f g : α × QueryLog (Req →ₒ Resp) → OracleComp RandomPermutationOracles β,
         (∀ a (L : QueryLog (Req →ₒ Resp)), L.length ≤ n → f (a, L) = g (a, L)) →
           phase sign oa >>= f = phase sign oa >>= g := by
@@ -141,7 +141,7 @@ path, is the game with the winning condition of `withWin`: the transcript has at
 requests, so the limit in the condition holds on every path. -/
 theorem plainForgeryGame_eq_withWin (scheme : SignatureScheme Seed PK SK M Sig) (limit : ℕ)
     (adversary : PK → OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) (M × Sig))
-    (hn : ∀ pk, QueryCostAtMost (adversary pk) signingRequestCost limit) :
+    (hn : ∀ pk, QueryCostAtMost (adversary pk) signingRequests limit) :
     plainForgeryGame scheme adversary = forgeryGameWithWin (scheme.withWin limit) adversary := by
   unfold plainForgeryGame forgeryGameWithWin
   refine bind_congr fun seed ↦ bind_congr fun keys ↦ ?_
@@ -150,16 +150,6 @@ theorem plainForgeryGame_eq_withWin (scheme : SignatureScheme Seed PK SK M Sig) 
   obtain ⟨message, signature⟩ := forgery
   refine bind_congr fun verified ↦ ?_
   simp [SignatureScheme.withWin, hL, Bool.and_comm]
-
-/-- Security of the scheme with the winning condition of `withWin` is security in the game without
-counts, with bounds on every path. -/
-theorem stronglyUnforgeable_of_withWin (scheme : SignatureScheme Seed PK SK M Sig)
-    {limit slack securityBits : ℕ}
-    (h : StronglyUnforgeableWithWin (scheme.withWin limit) limit slack securityBits) :
-    StronglyUnforgeableOnPaths scheme limit slack securityBits := by
-  intro q adversary hq hn
-  rw [plainForgeryGame_eq_withWin scheme limit adversary hn]
-  exact h q adversary hq hn
 
 end leanSphincs.Transfer
 

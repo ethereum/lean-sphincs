@@ -56,20 +56,6 @@ theorem AgreeUntil.map {α β : Type} {c₁ c₂ : OracleComp spec α} (f : α �
   rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
   exact h.bind fun a => .ret (f a)
 
-theorem AgreeUntil.of_start {α : Type} {c₁ c₂ : OracleComp spec α}
-    (h : ∃ t, marked t ∧ ∃ k₁ k₂, c₁ = liftM (spec.query t) >>= k₁ ∧ c₂ = liftM (spec.query t) >>= k₂) :
-    AgreeUntil marked c₁ c₂ := by
-  obtain ⟨t, ht, k₁, k₂, rfl, rfl⟩ := h
-  exact .stop t ht k₁ k₂
-
-
-theorem AgreeUntil.mono {marked₂ : ι → Prop} (hm : ∀ t, marked t → marked₂ t) {α : Type}
-    {c₁ c₂ : OracleComp spec α} (h : AgreeUntil marked c₁ c₂) : AgreeUntil marked₂ c₁ c₂ := by
-  induction h with
-  | ret a => exact .ret a
-  | stop t ht k₁ k₂ => exact .stop t (hm t ht) k₁ k₂
-  | step t k₁ k₂ _ ih => exact .step t k₁ k₂ ih
-
 variable {ι' : Type} {spec' : OracleSpec.{0, 0} ι'} {marked' : ι' → Prop}
 
 theorem AgreeUntil.simulate {h₁ h₂ : QueryImpl spec (OracleComp spec')}

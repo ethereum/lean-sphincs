@@ -84,11 +84,6 @@ theorem digestInputs_mem (sk : Seeded.SecretKey) (m : Message) (R : Randomness) 
     digestInputs sk m R t ∈ digestClass :=
   ⟨_, _, _, _, rfl⟩
 
-theorem digestInputs_length (sk : Seeded.SecretKey) (m : Message) (R : Randomness) (t : ℕ) :
-    (digestInputs sk m R t).length < 136 := by
-  rw [digestInputs, Security.messageDigestInput_length', hashBytes_eq]
-  norm_num
-
 theorem digestInputs_inj (sk : Seeded.SecretKey) (m : Message) (R : Randomness) {s t : ℕ}
     (hs : s < 2 ^ 32) (ht : t < 2 ^ 32) (h : digestInputs sk m R s = digestInputs sk m R t) :
     s = t := by
@@ -227,17 +222,5 @@ theorem costAtMost_keyMessage (P : PublicParameter) (seed : MasterSeed) (lay : L
   · next hbelow =>
     exact (CostAtMost.forsKey _ _ _).bind (fun _ ↦ CostAtMost.pure _ 0)
       (by simp [keyMessageCost, hbelow])
-
-theorem keyMessage_length (P : PublicParameter) (seed : MasterSeed) (lay : Layer) (tree : TreeIndex)
-    (leaf : LeafIndex) (c : Cache) :
-    ∀ o ∈ support (roRun (Seeded.keyMessage P seed lay tree leaf : OracleComp TwoHash HashInput) c),
-      o.1.length = hashBytes := by
-  intro o ho
-  unfold Seeded.keyMessage at ho
-  split at ho <;>
-  · simp only [roRun, simulateQ_bind, simulateQ_pure, StateT.run_bind, StateT.run_pure,
-      support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at ho
-    obtain ⟨_, _, rfl⟩ := ho
-    exact bytesLE_length _ _
 
 end leanSphincs.Signing

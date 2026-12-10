@@ -5,7 +5,7 @@ public import Proof.Spec.SeedRecovery
 @[expose] public section
 
 /-!
-# leanSphincs: seed-recovery resistance under chosen-message attacks
+# leanSPHINCS: seed-recovery resistance under chosen-message attacks
 
 The model (`Model/RandomPermutationModel.lean`, `Model/SeedRecovery.lean`): key generation runs
 from a uniform 32-byte seed; the adversary receives `pk` and may query coins, `π`, `π⁻¹`, and the

@@ -24,7 +24,7 @@ variable [Params]
 
 /-! ## The seed-recovery scheme with two hashes -/
 
-/-- leanSphincs in the seed-recovery game with the two hash oracles: the verifier re-derives the
+/-- leanSPHINCS in the seed-recovery game with the two hash oracles: the verifier re-derives the
 public key from the candidate seed and compares it with `pk`; any signing transcript wins. -/
 noncomputable def seedRecoveryScheme :
     SchemeWithTwoHashes HashOutput ShakeOutput ShakeRead MasterSeed PublicKey Seeded.SecretKey
@@ -163,8 +163,8 @@ theorem plainSeedRecoveryGame_rpm_le (hD : digestBits = 144) (hH : maxLayerHeigh
     (hW : chainLength = 16)
     (main : PublicKey → OracleComp (RandomPermutationOracles + SigningSpec) MasterSeed)
     (b₁ b₂ : ℕ)
-    (h1 : ∀ pk, QueryCostAtMost (main pk) adversaryPermutationCost b₁)
-    (h2 : ∀ pk, QueryCostAtMost (main pk) signingRequestCost b₂) :
+    (h1 : ∀ pk, QueryCostAtMost (main pk) ownCalls b₁)
+    (h2 : ∀ pk, QueryCostAtMost (main pk) signingRequests b₂) :
     Pr{let b ← runWithRandomPermutation (plainSeedRecoveryGame rpmScheme main)}[b = true] ≤
       ((2 * 2 ^ 32 + 35 : ℕ) : ℝ≥0∞) *
           (Cost.keygenCost + (b₁ + Cost.signCost * b₂) + Cost.keygenCost : ℕ) / 2 ^ 288 +

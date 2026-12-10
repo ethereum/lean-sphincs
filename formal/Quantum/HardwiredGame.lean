@@ -39,8 +39,9 @@ substitution like `SufCma.challenge`:
   calls** of the request's disclosure batch (`programCalls`): the cells of the rounds of every
   honest input that the transcript so far did not make public and the transcript with this
   answer does (`batchInputs`, read off `Public` and the positions the answers' landings
-  disclose, `disclosedAt`, `disclosedLog`, the schedule of §3.4). Nothing is programmed at key
-  generation.
+  disclose, `disclosedAt`, `disclosedLog`, the schedule of §3.4; the encoding calls of a key at
+  every counter it tried are public once its message is, `EncodingInput`,
+  `keyMessagePosition`). Nothing is programmed at key generation.
 * **The game** (`hardwiredGame θ A`): the honest keys from the table, the adversary against the
   hardwired challenger with its transcript kept, the verification of the forgery through the
   read ports (`verifyReads`, `Quantum/VerifierReads.lean`), and the winning condition of the
@@ -302,10 +303,30 @@ def disclosedLog (L : HonestTable) (log : SigningLog Message SigningAnswer) :
     Set ValuePosition :=
   {rootPosition} ∪ ⋃ entry ∈ log, disclosedOf L entry.2
 
+/-- **The position of the value a one-time key signs**: the root of the tree below, the FORS key
+of its instance at the bottom layer (`SeededHashes.keyMessage`). -/
+def keyMessagePosition (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) : ValuePosition :=
+  if hbelow : lay.val + 1 < numLayers then
+    treePosition ⟨lay.val + 1, hbelow⟩ (Concrete.childTree lay tree leaf)
+      (layerHeight ⟨lay.val + 1, hbelow⟩) 0
+  else .forsKey (Concrete.childTree lay tree leaf)
+
+/-- **The encoding inputs public at `D`**: the WOTS+C encoding calls of a key at any counter
+whose message is computable from `D`. The counter search's calls at the counters it tried are
+honest calls (in `honestPool`); once the message is public, every one of them is computable, and
+the hiding hybrid must program them all (a cell computable from the transcript that stays an
+ordinary random cell would carry the adversary's whole mass). -/
+def EncodingInput (L : HonestTable) (D : Set ValuePosition) (input : HashInput) : Prop :=
+  ∃ (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (counter : Counter),
+    input = tweakableHashInput L.parameter (.encoding lay tree leaf)
+      (L.keyMessage lay tree leaf ++ bytesBE 4 counter) ∧
+      Known D (keyMessagePosition lay tree leaf)
+
 /-- **The public inputs at the disclosed positions `D`**: the honest inputs of the public slots
-(`Public`, `Quantum/HonestDisclosure.lean`). -/
+(`Public`, `Quantum/HonestDisclosure.lean`) and the encoding inputs of the keys whose message is
+computable (`EncodingInput`). -/
 def PublicInput (L : HonestTable) (D : Set ValuePosition) (input : HashInput) : Prop :=
-  ∃ s ∈ Public D, L.honestInput s = some input
+  (∃ s ∈ Public D, L.honestInput s = some input) ∨ EncodingInput L D input
 
 /-- **The disclosure batch** from the positions `D` to the positions `D'`: the pool inputs public
 at `D'` that were not public at `D`. -/

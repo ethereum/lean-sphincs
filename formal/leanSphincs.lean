@@ -76,7 +76,8 @@ public import Proof.Certificates.H28.B20.UIvs6
 public import Proof.Certificates.H28.B20.UIvs7
 public import Proof.Certificates.H28.B20.UIvs8
 public import Proof.Certificates.H28.B20.UIvs9
-public import Proof.Certificates.H28.B20.UNear
+public import Proof.Certificates.H28.B20.UNear0
+public import Proof.Certificates.H28.B20.UNear1
 public import Proof.Certificates.H28.B20.UP1_0
 public import Proof.Certificates.H28.B20.UP1_1
 public import Proof.Certificates.H28.B20.UP1_2
@@ -127,7 +128,11 @@ public import Proof.Certificates.H28.B28.UIvs6
 public import Proof.Certificates.H28.B28.UIvs7
 public import Proof.Certificates.H28.B28.UIvs8
 public import Proof.Certificates.H28.B28.UIvs9
-public import Proof.Certificates.H28.B28.UNear
+public import Proof.Certificates.H28.B28.UNear0
+public import Proof.Certificates.H28.B28.UNear1
+public import Proof.Certificates.H28.B28.UNear2
+public import Proof.Certificates.H28.B28.UNear3
+public import Proof.Certificates.H28.B28.UNear4
 public import Proof.Certificates.H28.B28.UP1_0
 public import Proof.Checkers.Basic
 public import Proof.Checkers.Covers
@@ -415,9 +420,9 @@ public import Statements.RandomPermutationModel
 public import Statements.Security
 
 /-!
-# leanSphincs
+# leanSPHINCS
 
 `Model/`: the setting (the random permutation model, signature schemes over it, correctness, the SUF-CMA
-game and strong unforgeability). `Scheme/`: leanSphincs and its hashes over the permutation.
+game and strong unforgeability). `Scheme/`: leanSPHINCS and its hashes over the permutation.
 `Statements/`: the headline theorems. `Proof/`: the proofs.
 -/

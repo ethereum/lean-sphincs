@@ -387,12 +387,14 @@ public import Proof.Transfer.Lanes
 public import Proof.Transfer.Lemmas
 public import Proof.Transfer.Linear
 public import Proof.Transfer.OnPaths
+public import Proof.Transfer.OneUser
 public import Proof.Transfer.PiOnly
 public import Proof.Transfer.Prob
 public import Proof.Transfer.QueryCost
 public import Proof.Transfer.Rerun
 public import Proof.Transfer.RomComm
 public import Proof.Transfer.Signature
+public import Proof.Transfer.SingleUser
 public import Proof.Transfer.Sponge
 public import Proof.Transfer.StatementGame
 public import Proof.Transfer.Transfer

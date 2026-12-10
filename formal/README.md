@@ -5,7 +5,7 @@ To review the formally verified proofs, read the following three folders:
 | Folder | Content |
 |---|---|
 | [`Statements/`](Statements) | The high-level theorems (see below) of LeanSPHINCS. |
-| [`Model/`](Model) | The random permutation model, what a signature scheme is, correctness, strong unforgeability, the costs of the honest parties. |
+| [`Model/`](Model) | The random permutation model, what a signature scheme is, correctness, strong unforgeability with several users, the costs of the honest parties. |
 | [`Scheme/`](Scheme) | The specification of leanSPHINCS, and the specs of Keccak-f, Keccak-256 and SHAKE256 (`Keccak.lean`, `Shake.lean`). |
 
 Reviewing `Statements/` and `Model/` shows that there is a scheme with the properties of the theorems. Reviewing
@@ -16,7 +16,8 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 ### Security and correctness
 
 - `unforgeabilityStandardUsers` and `unforgeabilityAutomatedUsers` (`Statements/Security.lean`): proof of strong unforgeability (SUF-CMA) in the random
-  permutation model, at 143 bits. See below for nuances on the bit-security notion.
+  permutation model, at 143 bits, for one user. The definition (`Model/SufCma.lean`) covers up to `maxUsers` users,
+  each with its own key; the theorems are its case `maxUsers = 1`. See below for nuances on the bit-security notion.
 - `correctness` (`Statements/Correctness.lean`): for a seed and a message, the signer returns a valid signature, except
   with negligible probability.
 

@@ -1,6 +1,6 @@
 module
 
-public import Model.SufCma
+public import Proof.Transfer.SingleUser
 public import Proof.Transfer.StatementGame
 public import Proof.Signing.Costed
 public import Proof.Spec.Eager
@@ -10,8 +10,8 @@ public import Proof.Spec.Eager
 /-!
 # From bounds on every path to counting modes
 
-The statement (`Model/SufCma.lean`) counts the work of a run inside its game and asks of an adversary
-that its counts are within the bounds with probability one. The proofs establish security for
+The one-key game (`Proof/Transfer/SingleUser.lean`) counts the work of a run inside its game and asks
+of an adversary that its counts are within the bounds with probability one. The proofs establish security for
 adversaries whose queries are within the bounds on every path, in the game without counts
 (`StronglyUnforgeableOnPaths`, `Proof/Transfer/OnPaths.lean`). `Proof/Transfer/VerifierMode.lean` derives
 the first from the second, in the mode that counts the adversary's own calls and the final verification.
@@ -99,29 +99,29 @@ theorem truncate_signingCost {α : Type}
 variable (scheme : SignatureScheme Seed PK SK M Sig) (sk : SK)
 
 theorem countedRun_pure {α : Type} (a : α) (s : QueryLog (M →ₒ Option Sig) × QueryCounts) :
-    (simulateQ (countedOracles scheme sk) (pure a)).run s = pure (a, s) := by
+    (simulateQ (SingleUser.countedOracles scheme sk) (pure a)).run s = pure (a, s) := by
   simp
 
 theorem countedRun_query_bind_inl {α : Type} (t : RandomPermutationOracles.Domain)
     (k : RandomPermutationOracles.Range t →
       OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) α)
     (L : QueryLog (M →ₒ Option Sig)) (C : QueryCounts) :
-    (simulateQ (countedOracles scheme sk)
+    (simulateQ (SingleUser.countedOracles scheme sk)
       (liftM ((RandomPermutationOracles + (M →ₒ Option Sig)).query (.inl t)) >>= k)).run (L, C) =
       liftM (RandomPermutationOracles.query t) >>= fun u ↦
-        (simulateQ (countedOracles scheme sk) (k u)).run
+        (simulateQ (SingleUser.countedOracles scheme sk) (k u)).run
           (L, C + QueryCounts.single .direct (permutationCallCost t)) := by
-  simp [countedOracles]
+  simp [SingleUser.countedOracles]
 
 theorem countedRun_query_bind_inr {α : Type} (m : M)
     (k : Option Sig → OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) α)
     (L : QueryLog (M →ₒ Option Sig)) (C : QueryCounts) :
-    (simulateQ (countedOracles scheme sk)
+    (simulateQ (SingleUser.countedOracles scheme sk)
       (liftM ((RandomPermutationOracles + (M →ₒ Option Sig)).query (.inr m)) >>= k)).run (L, C) =
       withQueryCost permutationCallCost (scheme.sign sk m) >>= fun r ↦
-        (simulateQ (countedOracles scheme sk) (k r.1)).run
+        (simulateQ (SingleUser.countedOracles scheme sk) (k r.1)).run
           (L ++ [⟨m, r.1⟩], C + QueryCounts.single .sign 1 + QueryCounts.single .signer r.2) := by
-  simp [countedOracles]
+  simp [SingleUser.countedOracles]
 
 /-! ## The counts -/
 
@@ -176,7 +176,7 @@ theorem prEvent_countedRun_eq_zero {α γ : Type} (B₁ B₂ : ℕ)
     (oa : OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) α)
     (L : QueryLog (M →ₒ Option Sig)) (C : QueryCounts) (hC : ¬(C .direct ≤ B₁ ∧ C .sign ≤ B₂)) :
     Pr{let y ← simulateQ (permutationImpl σ)
-        ((simulateQ (countedOracles scheme sk) oa).run (L, C) >>= F)}[P y] = 0 := by
+        ((simulateQ (SingleUser.countedOracles scheme sk) oa).run (L, C) >>= F)}[P y] = 0 := by
   induction oa using OracleComp.inductionOn generalizing L C with
   | pure a =>
     rw [countedRun_pure, pure_bind]
@@ -208,7 +208,7 @@ theorem prEvent_countedRun_le_truncate {α γ β : Type} (B₁ B₂ : ℕ)
     (oa : OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) α)
     (L : QueryLog (M →ₒ Option Sig)) (C : QueryCounts) :
     Pr{let y ← simulateQ (permutationImpl σ)
-        ((simulateQ (countedOracles scheme sk) oa).run (L, C) >>= F)}[P y] ≤
+        ((simulateQ (SingleUser.countedOracles scheme sk) oa).run (L, C) >>= F)}[P y] ≤
       Pr{let y ← simulateQ (permutationImpl σ)
           (phase (scheme.sign sk) (truncate oa (B₁ - C .direct) (B₂ - C .sign)) >>= fun z ↦
             G (z.1, L ++ z.2))}[Q y] := by
@@ -288,10 +288,10 @@ def plainTail (pk : PK) (z : (M × Sig) × QueryLog (M →ₒ Option Sig)) :
 
 theorem forgeryGame_eq (adversary : PK →
     OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) (M × Sig)) :
-    forgeryGame scheme adversary =
+    SingleUser.forgeryGame scheme adversary =
       liftM scheme.sampleSeed >>= fun seed ↦
         withQueryCost permutationCallCost (scheme.generateKeys seed) >>= fun r ↦
-          (simulateQ (countedOracles scheme r.1.2) (adversary r.1.1)).run ([], 0) >>=
+          (simulateQ (SingleUser.countedOracles scheme r.1.2) (adversary r.1.1)).run ([], 0) >>=
             countedTail scheme r.1.1 r.2 := rfl
 
 theorem plainForgeryGame_eq (adversary : PK →
@@ -305,7 +305,7 @@ theorem plainForgeryGame_eq (adversary : PK →
 of the adversary, against the game without counts won by the adversary cut to `q` and `N`. -/
 theorem prEvent_countedGame_le_truncate (adversary : PK →
     OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) (M × Sig)) (q N : ℕ) :
-    Pr{let r ← simulateQ (permutationImpl σ) (forgeryGame scheme adversary)}[
+    Pr{let r ← simulateQ (permutationImpl σ) (SingleUser.forgeryGame scheme adversary)}[
         r.1 = true ∧ r.2 .direct ≤ q ∧ r.2 .sign ≤ N] ≤
       Pr{let b ← simulateQ (permutationImpl σ)
           (plainForgeryGame scheme fun pk ↦ truncate (adversary pk) q N)}[b = true] := by

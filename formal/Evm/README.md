@@ -83,12 +83,31 @@ repository's Lean and Mathlib (`v4.36.0`); the pin can move to `main` once that 
 `RunTest.lean` runs the parsed contract with Keccak-256 on the test vector of `Tests/Spec.lean`: it accepts the
 signature and rejects a changed signature or message.
 
-## Building
+## How to check it
 
 ```sh
 cd formal
+lake exe cache get   # Mathlib's prebuilt files
 lake build Evm
 ```
 
-About a minute and a half on top of the repository's existing build (Mathlib from the cache). `lake build Evm`
-prints the axioms of `evm_verify` and `contract_verify`.
+A successful build means:
+
+- **The proof is complete:** Lean has checked every theorem, and the build fails on any gap or `sorry`.
+- **It is about the committed contract:** `Contract.lean` reads `evm/src/LeanSphincs.sol` at build time, and Lake
+  rebuilds it whenever that file changes.
+- **The test vector passes:** `RunTest.lean` runs the parsed contract with real Keccak-256 on the vector from
+  `Tests/Spec.lean`. Its `#guard`s fail the build unless the contract accepts the valid signature and rejects a
+  changed signature or message.
+
+The build ends by printing the axioms the two theorems use. These must be exactly:
+
+```
+'leanSphincs.Evm.contract_verify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'leanSphincs.EY.evm_verify' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+To read the exact statements, look at `evm_verify` in `EY/Final.lean` and `contract_verify` in `Proof/Correct.lean`.
+
+The first `lake build Evm` also downloads and builds EVMYulLean. After that, it takes about 1.5 minutes on top of the
+repository's existing build.

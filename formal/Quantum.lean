@@ -41,6 +41,7 @@ public import Quantum.HonestDisclosure
 public import Quantum.HiddenHybrid
 public import Quantum.HiddenView
 public import Quantum.AdaptiveView
+public import Quantum.LazyAgreement
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -310,6 +311,14 @@ with the deferred read-mass bound of §3.6.
   the traces; `avg_le_of_sum_le`; `hiddenSet`, `hiddenMass_eq_diagonalMass`,
   `sum_queryWeight_hiddenMass_adaptive_le`, the instance for the hidden masses of the programmed
   runtime.
+* `Quantum/LazyAgreement.lean` (S3): the lazy-sampling property from the shape of the
+  programs: `AgreeUntil leaving x x'`, two programs making the same operations and calls until
+  two calls of leaving ports; `CallsOnly Allowed x`, programs calling only allowed ports;
+  `queryWeight_eq_zero_of_supportedOn`, `queryWeight_eq_of_agreeUntil`, the weights of agreeing
+  programs are equal when the leaving calls land in a set the allowed ports keep and the weight
+  vanishes on; `lazilySampledOn_of_agreeUntil`; for the programmed runtime, `ProgramsTable`
+  (the ports hardwiring a table's values), `programmedKraus_apply_ne_zero_underTable` (the
+  hardwired cells grow under the table), `LeavesLabel`, `lazilySampledOn_programmedRuntime`.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

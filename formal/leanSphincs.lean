@@ -474,6 +474,7 @@ public import Quantum.HonestDisclosure
 public import Quantum.HiddenHybrid
 public import Quantum.HiddenView
 public import Quantum.AdaptiveView
+public import Quantum.LazyAgreement
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

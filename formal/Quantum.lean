@@ -93,6 +93,7 @@ public import Quantum.HardwiredGame
 public import Quantum.FixedKeysGame
 public import Quantum.FixedKeysEquivalence
 public import Quantum.FixedTableRuntime
+public import Quantum.TableSupport
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -718,4 +719,14 @@ with the deferred read-mass bound of §3.6.
   `evalDistMap_fixedTableRuntime_eq_average_consistent`, every program against the fixed-table
   runtime has the law of the uniform mixture of the fixed-keys runtimes of the keys consistent
   with the table.
+* `Quantum/TableSupport.lean` (S7): `TableSupport`, the states of the hardwired register with
+  empty database content at the table cells and recorded cells under the table; `tableCharge`,
+  the charge that prices a program call outside the table (or with another value) at one;
+  `forallQueries_tableRuntime`, the invariant that the table runtime keeps the table support
+  along the programs of budget zero; `tableKraus_mul_supportProjector`, the port-wise
+  agreement of the table runtime and the fixed-table runtime after the projector on the table
+  support; `evalDistMap_tableRuntime_eq_fixedTable` and
+  `evalDistMap_tableRuntime_eq_average_consistent`, the law of such a program against the table
+  runtime equals the law against the fixed-table runtime, hence the uniform mixture of the
+  fixed-keys runtimes of the keys consistent with the table.
 -/

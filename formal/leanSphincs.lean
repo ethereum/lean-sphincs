@@ -526,6 +526,7 @@ public import Quantum.HardwiredGame
 public import Quantum.FixedKeysGame
 public import Quantum.FixedKeysEquivalence
 public import Quantum.FixedTableRuntime
+public import Quantum.TableSupport
 
 /-!
 # leanSphincs

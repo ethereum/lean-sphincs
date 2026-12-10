@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "leanSphincs",
+  "theorem_names": [
+    "leanSphincs.unforgeabilityStandardUsers",
+    "leanSphincs.unforgeabilityAutomatedUsers",
+    "leanSphincs.correctness",
+    "leanSphincs.fixedCostsStandardUsers",
+    "leanSphincs.fixedCostsAutomatedUsers",
+    "leanSphincs.signingCostStandardUsers",
+    "leanSphincs.signingCostAutomatedUsers",
+    "leanSphincs.randomPermutationModelEquiv",
+    "leanSphincs.randomPermutationModelEquiv_prEvent"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

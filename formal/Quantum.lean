@@ -79,6 +79,7 @@ public import Quantum.DigestLanding
 public import Quantum.WalkLanding
 public import Quantum.DigestExchange
 public import Quantum.CoverageJensen
+public import Quantum.CapacityExchange
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -561,4 +562,15 @@ with the deferred read-mass bound of §3.6.
   (`avg_sq_add_rpow_inv_two_le`), and at a rational price whose mean is at most `bound`, the
   mean of `(a + √(c · ofReal price))²` is at most `(a + √(c · ofReal bound))²`
   (`avg_sq_add_rpow_inv_two_ofReal_le`).
+* `Quantum/CapacityExchange.lean` (S5): the digest positions of the signed messages' attempts
+  are fresh: the position of a digest cell is `positionOf` at `capacityKeyIn` of the cell, and
+  the cells do not depend on `capacityKeyIn`, so the swap of `capacityKeyIn` at the cells with
+  fresh capacity slots is a bijection for every root and injective list of messages
+  (`capacityReparam`; distinct labels have distinct cells by the slot parser,
+  `labelCell_injective`), under which the honest positions are `positionOf` at the exchanged
+  slots (`honestDigestPosition_eq_image`); under the fiber condition the positions collide, or
+  meet any set of `t` capacities computed from the exchanged state, for at most a
+  `(L² + L t) · 320 / 2^capacityBits + 2^-448` fraction (`fraction_digestPositionBad_le`,
+  `fraction_le_of_digestPositionBad`), and a digest cell holds `SK.prf` for at most `L / 2^256`
+  (`fraction_digestPrfHit_le`), `L` the number of attempts.
 -/

@@ -402,12 +402,12 @@ theorem honestDigestShift_eq (label : AttemptLabel) :
 
 end transfer
 
-/-- **A table is good for the digest exchange** of the messages at a root, relative to the
-messages of `m` (those of the randomizer exchange): the seed stage is good, the randomizer
-positions of `m` are distinct and no hidden position, the messages are in `m`, the table's root
-is the root, and the digest positions of the messages' attempts are pairwise distinct, no hidden
-position, no randomizer position of `m`, and their cells hold not `SK.prf`. -/
-structure GoodDigestTable (m : Finset Message) (root : Digest)
+/-- **A table is good for the randomizer exchange** of the messages of `m` at a root: the seed
+stage is good, the randomizer positions of `m` are distinct and no hidden position, the messages
+are in `m`, and the table's root is the root. These are the conditions of
+`Quantum/RandomizerExchange.lean` under which the randomized state of the table reads off its
+honest `R_0`, with the root the digest cells are formed at. -/
+structure GoodRandomizerTable (m : Finset Message) (root : Digest)
     (messages : Fin signatureLimit → Message) (θ : PrfTable) : Prop where
   seedStage : GoodSeedStage θ.1
   randomizer_injective :
@@ -415,6 +415,14 @@ structure GoodDigestTable (m : Finset Message) (root : Digest)
   randomizer_notHidden : ∀ message ∈ m, NotHidden θ.1 (randomizerPosition θ message)
   mem : ∀ j, messages j ∈ m
   root_eq : (decomposedTable θ.1.1).root = root
+
+/-- **A table is good for the digest exchange** of the messages at a root, relative to the
+messages of `m` (those of the randomizer exchange): good for the randomizer exchange, and the
+digest positions of the messages' attempts are pairwise distinct, no hidden position, no
+randomizer position of `m`, and their cells hold not `SK.prf`. -/
+structure GoodDigestTable (m : Finset Message) (root : Digest)
+    (messages : Fin signatureLimit → Message) (θ : PrfTable) : Prop
+    extends GoodRandomizerTable m root messages θ where
   digest_injective : Function.Injective (honestDigestPosition θ messages)
   digest_notHidden : ∀ label, NotHidden θ.1 (honestDigestPosition θ messages label)
   digest_ne_randomizer : ∀ label, ∀ message ∈ m,
@@ -432,7 +440,7 @@ theorem randomizedState_parameter :
   rw [show PrfState.parameter (randomizedState θ rslots m).1 = PrfState.parameter (prfReparam θ)
     from rfl, PrfState.parameter_prfReparam]
 
-variable (hθ : GoodDigestTable m root messages θ)
+variable (hθ : GoodRandomizerTable m root messages θ)
 include hθ
 
 /-- **`R_0` at the randomized state is the honest one** for a message of `m`. -/
@@ -451,31 +459,44 @@ theorem randomizedState_digestCell (label : AttemptLabel) :
   rw [DigestState.digestCell, honestDigestCell, HonestTable.digestCell, randomizedState_parameter,
     randomizedState_walkStart θ rslots m root messages hθ (hθ.mem label.1), hθ.root_eq]
 
-/-- **The position of a labelled attempt at the randomized state is the honest one.** -/
-theorem randomizedState_position (label : AttemptLabel) :
+/-- **The position of a labelled attempt at the randomized state is the honest one**, when
+its cell holds not `SK.prf`. -/
+theorem randomizedState_position (label : AttemptLabel)
+    (hcell : honestDigestCell θ messages label ∉ prfKeyCells (tablePrf θ)) :
     labelPosition (randomizedState θ rslots m) root messages label =
       honestDigestPosition θ messages label := by
   rw [labelPosition, DigestState.position, honestDigestPosition, roundCapacity_eq_positionOf,
     randomizedState_digestCell θ rslots m root messages hθ label]
   change positionOf (prfReparam θ).1.2.1 (prfReparam θ).1.1.capacityKeyOut _
     ((prfReparam θ).1.1.capacityKeyIn _) = _
-  rw [prfReparam_inner, prfReparam_capacityKeyOut,
-    prfReparam_capacityKeyIn_of_notMem θ (hθ.digest_notMem_prfKeyCells label)]
+  rw [prfReparam_inner, prfReparam_capacityKeyOut, prfReparam_capacityKeyIn_of_notMem θ hcell]
 
-/-- **The inner rate of a labelled attempt at the randomized state is the honest one.** -/
-theorem randomizedState_shift (label : AttemptLabel) :
+/-- **The inner rate of a labelled attempt at the randomized state is the honest one**, when
+its cell holds not `SK.prf`. -/
+theorem randomizedState_shift (label : AttemptLabel)
+    (hcell : honestDigestCell θ messages label ∉ prfKeyCells (tablePrf θ)) :
     labelShift (randomizedState θ rslots m) root messages label =
       honestDigestShift θ messages label := by
   rw [labelShift, DigestState.shift, honestDigestShift, roundRate_zero,
     randomizedState_digestCell θ rslots m root messages hθ label]
   change ((prfReparam θ).1.2.1 (_, (prfReparam θ).1.1.capacityKeyIn _)).1 = _
-  rw [prfReparam_inner, prfReparam_capacityKeyIn_of_notMem θ (hθ.digest_notMem_prfKeyCells label)]
+  rw [prfReparam_inner, prfReparam_capacityKeyIn_of_notMem θ hcell]
+
+end transfer
+
+section transfer
+
+variable (θ : PrfTable) (rslots : RandomizerSlots) (m : Finset Message) (dslots : DigestSlots)
+  (root : Digest) (messages : Fin signatureLimit → Message)
+  (hθ : GoodDigestTable m root messages θ)
+include hθ
 
 theorem labelPosition_randomizedState_injective :
     Function.Injective (labelPosition (randomizedState θ rslots m) root messages) := by
   rw [show labelPosition (randomizedState θ rslots m) root messages =
     honestDigestPosition θ messages from
-    funext (randomizedState_position θ rslots m root messages hθ)]
+    funext fun label ↦ randomizedState_position θ rslots m root messages
+      hθ.toGoodRandomizerTable label (hθ.digest_notMem_prfKeyCells label)]
   exact hθ.digest_injective
 
 /-- `rateKey` is unchanged off the honest digest positions of the messages' attempts. -/
@@ -486,7 +507,8 @@ theorem exchangedDigestState_rateKey_of_notMem {capacity : CapacityBits}
   rw [exchangedDigestState_eq, DigestState.rateKey_withRateKey,
     digestExchange_fst_of_notMem _ _ _
       (labelPosition_randomizedState_injective θ rslots m root messages hθ) _ fun label ↦ by
-        rw [randomizedState_position θ rslots m root messages hθ]
+        rw [randomizedState_position θ rslots m root messages hθ.toGoodRandomizerTable label
+          (hθ.digest_notMem_prfKeyCells label)]
         exact hcapacity label]
   rfl
 
@@ -498,8 +520,10 @@ theorem exchangedDigestSlots_eq_honest (label : AttemptLabel) :
         θ.1.1.1.rateKey (honestDigestPosition θ messages label) := by
   rw [exchangedDigestSlots_eq,
     digestExchange_snd _ _ _ (labelPosition_randomizedState_injective θ rslots m root messages hθ),
-    randomizedState_shift θ rslots m root messages hθ,
-    randomizedState_position θ rslots m root messages hθ]
+    randomizedState_shift θ rslots m root messages hθ.toGoodRandomizerTable label
+      (hθ.digest_notMem_prfKeyCells label),
+    randomizedState_position θ rslots m root messages hθ.toGoodRandomizerTable label
+      (hθ.digest_notMem_prfKeyCells label)]
   congr 1
   change (exchangedState θ rslots m).1.1.rateKey _ = _
   rw [exchangedState_rateKey_of_notMem θ rslots m hθ.randomizer_injective

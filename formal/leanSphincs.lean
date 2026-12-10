@@ -512,6 +512,7 @@ public import Quantum.DigestLanding
 public import Quantum.WalkLanding
 public import Quantum.DigestExchange
 public import Quantum.CoverageJensen
+public import Quantum.CapacityExchange
 
 /-!
 # leanSphincs

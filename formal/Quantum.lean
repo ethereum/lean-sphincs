@@ -84,6 +84,7 @@ public import Quantum.LazyDigests
 public import Quantum.DigestLazyEvents
 public import Quantum.DigestHitFraction
 public import Quantum.DigestHiddenFraction
+public import Quantum.DigestGoodFraction
 
 /-!
 # Quantum security of leanSphincs in the QRPM
@@ -626,4 +627,12 @@ with the deferred read-mass bound of §3.6.
   most `L` times the fraction outside the good set of the seed stage, plus
   `L · 2 · chainSteps / 2^256`, plus the `2^-182` of the public parts failing the condition
   (`fraction_digestHidden_le`).
+* `Quantum/DigestGoodFraction.lean` (S6): the assembly. On a table of the good set of slice S3
+  at the signed messages, the lazy challenger with digest slots computes the honest signatures
+  unless a digest cell holds `SK.prf` (`DigestPrf`), a digest position is a hidden position
+  (`DigestHidden`), an honest round enters a digest-shaped cell (`DigestEntry`), or the digest
+  positions collide, meet a randomizer position or are read by an honest round (`DigestBad`,
+  the hit with the collisions, `fraction_digestBad_le`); `notDigestGood_imp`,
+  `fraction_notDigestGood_le`: the fraction of such tables is at most the sum of the four
+  fractions, the digest-entry fraction a hypothesis.
 -/

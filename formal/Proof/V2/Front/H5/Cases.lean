@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Front.H5.Tickets
+public import Proof.V2.Front.H5.Tree
 
 @[expose] public section
 
@@ -83,30 +83,126 @@ Theorem 5.1, step 6). -/
 def SufCase (s : World) (F : SignedMessage) : Prop :=
   ∃ R0 σl, (⟨.sign F.message, (R0, some σl)⟩ : Entry) ∈ s.hist ∧ σl.randomness = F.signature.randomness
 
+/-- The canonical chain top of a key is the truncated label of its last chain step. -/
+theorem topValue_eq (ω : Sample) (ht : TableOk ω) (ℓ : Key) (i : ChainIndex) :
+    topValue ω ℓ i = truncateHash (labels ω (.chain ℓ.1 ℓ.2.1 ℓ.2.2 i Position.lastChainStep)) := by
+  have h2 := two_le_chainLength
+  have e : (⟨chainLength - 1, Nat.sub_lt (Nat.two_pow_pos winternitzBits) Nat.one_pos⟩ : Fin chainLength) =
+      ⟨chainLength - 2 + 1, by omega⟩ := Fin.ext (by simp only; omega)
+  rw [topValue, e, table_chain ω ht]
+  rfl
+
 /-! ## The cases -/
 
 /-- **§1.1, unlanded index** (P1A Theorem 5.1, step 1; `exists_boundary_level`, `target_boundary`): a won run
 on a good path has a landed index. -/
 theorem case_unlanded (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) : Landed (vIndex ω F) := by
-  sorry
+  by_contra hI
+  have hpos := Params.numLayers_pos
+  obtain ⟨hroot, hlayers⟩ := verified_layers (impl ω) ω.virt.pk F.message F.signature W.verified
+  obtain ⟨⟨value, hvalue⟩, hrunLeaf, hrunFold⟩ := hlayers (numLayers - 1) (by omega)
+  have hvl : vLeaf ω F (numLayers - 1) = some value := hvalue
+  change layerFold (impl ω) ω.virt.parameter (vIndex ω F) F.signature (layerUp (numLayers - 1))
+    ((vLeaf ω F (numLayers - 1)).getD 0) = ω.data.root at hroot
+  change ContainsRun (impl ω) (queriedInputs (impl ω) (verifyRun ω F))
+    (treeFold ω.virt.parameter (layerUp (numLayers - 1)) (treeIndexAt (vIndex ω F) (layerUp (numLayers - 1)))
+      (leafIndexAt (vIndex ω F) (layerUp (numLayers - 1))) (signaturePath F.signature (layerUp (numLayers - 1)))
+      (layerHeight (layerUp (numLayers - 1))) ((vLeaf ω F (numLayers - 1)).getD 0)) at hrunFold
+  rw [hvl, Option.getD_some] at hroot hrunFold
+  unfold vLeaf layerLeaf at hvl
+  obtain ⟨w, -, hqm, hval⟩ := otsLeaf_value _ _ _ _ _ _ _ _ _ hvl
+  have hleaf := hrunLeaf _ hqm
+  rw [layerFold] at hroot
+  generalize vMessage ω F (numLayers - 1) = msg at hleaf hval
+  generalize hlay : layerUp (numLayers - 1) = lay at hroot hrunFold hleaf hval
+  rw [layerUp_top] at hlay
+  subst hlay
+  rw [treeIndexAt_top] at hroot hrunFold hleaf hval
+  rw [← merkleFold_treeFold] at hroot hrunFold
+  have hL : ¬ Kept topLayer (leafIndexAt (vIndex ω F) topLayer) := by
+    intro hk
+    apply hI
+    unfold Kept at hk
+    rwa [Completeness.leafIndexAt_top, Completeness.keptHeight_top, Nat.div_div_eq_div_mul, ← pow_add,
+      Nat.add_sub_cancel' Completeness.heightBelow_le_subtree] at hk
+  have hLlt : (leafIndexAt (vIndex ω F) topLayer).val < 2 ^ layerHeight topLayer := by
+    rw [Completeness.layerHeight_top]; exact (leafIndexAt (vIndex ω F) topLayer).isLt
+  exact unlanded_false ht hω W hg _ hL hLlt _ value hroot
+    (fun level hlt => hrunFold _ (merkleInput_queried _ _ _ _ _ _ _ _ hlt)) _ (leafPayload_length _) hleaf hval
 
 /-- **§1.1, a tree fold** (P1A Theorem 5.1, step 1; `target_of_noncanonical`): a fold of layer `k` reaching the
 canonical root of its tree starts from the canonical WOTS+C public key. -/
-theorem case_tree (ω : Sample) (ht : TableOk ω) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec)
-    (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ) (hk : k < numLayers)
+theorem case_tree (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
+    (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ)
+    (hk : k < numLayers)
     (hroot : vFold ω F k = ω.data.treeRoot (layerUp k) (treeIndexAt (vIndex ω F) (layerUp k))) :
     vLeaf ω F k = some (leafLabel ω (vKey ω F k)) := by
-  sorry
+  obtain ⟨-, hlayers⟩ := verified_layers (impl ω) ω.virt.pk F.message F.signature W.verified
+  obtain ⟨⟨value, hvalue⟩, -, hrunFold⟩ := hlayers k hk
+  have hvl : vLeaf ω F k = some value := hvalue
+  set lay := layerUp k
+  set tree := treeIndexAt (vIndex ω F) lay
+  set L := leafIndexAt (vIndex ω F) lay
+  have hka : PrunedGraph.KeyActive lay tree L := ⟨vIndex ω F, hl, rfl, rfl⟩
+  have hfold : vFold ω F k = merkleValue (impl ω) ω.parameter (nodeDom lay tree) L.val
+      (signaturePath F.signature lay) value (layerHeight lay) := by
+    change layerFold (impl ω) ω.virt.parameter (vIndex ω F) F.signature lay ((vLeaf ω F k).getD 0) = _
+    rw [hvl, Option.getD_some, layerFold, merkleValue, merkleFold_treeFold]
+    rfl
+  rcases merkleFold_same_index (impl ω) ω.parameter (nodeDom lay tree) L.val (signaturePath F.signature lay)
+      (canonPath ω lay tree L) value (truncateHash (labels ω (.leaf lay tree L))) (layerHeight lay)
+      (hfold.symm.trans (hroot.trans (canonFold_root ω ht hka).symm)) with ⟨hval, -⟩ | ⟨level, hlt, hm⟩
+  · rw [hvl, hval]
+    rfl
+  refine (merkleMatch_false ht hω W hg hka _ _ _ level hlt ?_ hm).elim
+  refine hrunFold _ ?_
+  change _ ∈ queriedInputs (impl ω) (treeFold ω.virt.parameter lay tree L (signaturePath F.signature lay)
+    (layerHeight lay) ((vLeaf ω F k).getD 0))
+  rw [hvl, Option.getD_some, ← merkleFold_treeFold]
+  exact merkleInput_queried _ _ _ _ _ _ _ _ hlt
 
 /-- **§1.1, a WOTS+C public key** (P1A Theorem 5.1, step 1): a canonical public key is recovered from a decoded
 word and canonical chain ends. -/
-theorem case_wotsLeaf (ω : Sample) (ht : TableOk ω) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec)
-    (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ) (hk : k < numLayers)
-    (hleaf : vLeaf ω F k = some (leafLabel ω (vKey ω F k))) :
+theorem case_wotsLeaf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
+    (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ)
+    (hk : k < numLayers) (hleaf : vLeaf ω F k = some (leafLabel ω (vKey ω F k))) :
     ∃ w, fword ω (vKey ω F k) (vMessage ω F k) (vPart F k).counter = some w ∧
       ∀ i, chainEnd ω (vKey ω F k) i (w i) ((vPart F k).chainValues i) = topValue ω (vKey ω F k) i := by
-  sorry
+  obtain ⟨hc0, -, hc, -⟩ := Params.code
+  obtain ⟨-, hlayers⟩ := verified_layers (impl ω) ω.virt.pk F.message F.signature W.verified
+  obtain ⟨-, hrunLeaf, -⟩ := hlayers k hk
+  have hl' := hleaf
+  unfold vLeaf layerLeaf at hl'
+  obtain ⟨w, henc, hqm, hval⟩ := otsLeaf_value _ _ _ _ _ _ _ _ _ hl'
+  set ℓ := vKey ω F k with hℓ
+  set E : ChainIndex → Digest := fun i => chainEnd ω ℓ i (w i) ((vPart F k).chainValues i) with hE
+  have hmem : tweakableHashInput ω.parameter (.leaf ℓ.1 ℓ.2.1 ℓ.2.2) (leafPayload E) ∈
+      queriedInputs (impl ω) (verifyRun ω F) := hrunLeaf _ hqm
+  have hval' : truncateHash (ω.answerFn (tweakableHashInput ω.parameter (.leaf ℓ.1 ℓ.2.1 ℓ.2.2)
+      (leafPayload E))) = truncateHash (labels ω (.leaf ℓ.1 ℓ.2.1 ℓ.2.2)) := hval.symm
+  refine ⟨w, ?_, fun i => ?_⟩
+  · have hd : TargetSum.decodeOutput (ω.answerFn (tweakableHashInput ω.virt.parameter (.encoding ℓ.1 ℓ.2.1 ℓ.2.2)
+        (vMessage ω F k ++ bytesBE 4 (vPart F k).counter))) = some w :=
+      Wots.decode_of_encode (impl ω) _ _ _ _ _ _ _ henc
+    unfold fword
+    simpa [Completeness.encodeInput] using hd
+  have hka : PrunedGraph.KeyActive ℓ.1 ℓ.2.1 ℓ.2.2 := ⟨vIndex ω F, hl, rfl, rfl⟩
+  change E i = _
+  have hlen : (leafPayload E).length ≠ 2 * hashBytes + 56 := by
+    rw [leafPayload_length, hc0, hc]; omega
+  by_cases hy : tweakableHashInput ω.parameter (.leaf ℓ.1 ℓ.2.1 ℓ.2.2) (leafPayload E) =
+      canonInput ω (.leaf ℓ.1 ℓ.2.1 ℓ.2.2)
+  · rw [canonInput_leaf] at hy
+    rw [topValue_eq ω ht]
+    exact congrFun (Wots.leafPayload_injective (tweakableInput_injective hy).2.2) i
+  · exfalso
+    have htarget := target_of_noncanonical ω (.leaf ℓ.1 ℓ.2.1 ℓ.2.2) hka (leafPayload E) hlen hy
+    have hcase := hashCase_layer ω.virt (.leaf ℓ.1 ℓ.2.1 ℓ.2.2) (Or.inl ⟨_, _, _, rfl⟩)
+      (Position.domain_inRange (.leaf ℓ.1 ℓ.2.1 ℓ.2.2)) (leafPayload E) (by rw [leafPayload_length]) hlen
+    refine structural_miss W hg hω (W.trace _ hmem) hcase ?_
+    rw [hval']
+    exact htarget
 
 /-- **§1.2, chains** (P1A Theorem 5.1, step 2; L3.3, L3.4; the ticket rule and the held-cell hit): canonical
 chain ends from the forged word `w` give `(x − w)^+ ≤ D_ℓ`, and the forged value of a chain with `w_i ≥ x_i` is
@@ -169,8 +265,8 @@ theorem layer_down (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s 
     (k : ℕ) (hk : k < numLayers)
     (hroot : vFold ω F k = ω.data.treeRoot (layerUp k) (treeIndexAt (vIndex ω F) (layerUp k))) :
     vMessage ω F k = keyMessages ω.data (vKey ω F k) := by
-  have hleaf := case_tree ω ht s F log W hg hl k hk hroot
-  obtain ⟨w, hw, hend⟩ := case_wotsLeaf ω ht s F log W hg hl k hk hleaf
+  have hleaf := case_tree ω ht hω s F log W hg hl k hk hroot
+  obtain ⟨w, hw, hend⟩ := case_wotsLeaf ω ht hω s F log W hg hl k hk hleaf
   obtain ⟨x, hx⟩ : ∃ x, ω.virt.word (vKey ω F k) = some x := by
     cases hp : ω.virt.prepared (vKey ω F k) with
     | none => exact absurd ⟨vIndex ω F, layerUp k, hp⟩ hω

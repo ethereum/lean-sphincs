@@ -42,11 +42,11 @@ variable [Params]
 
 /-! ## The ideal answers -/
 
-/-- **The occurrence of an input's coins**: the counter of an encoding input (type `7`, the
-counter in the bytes `86` to `89` of the input), `0` for any other input. -/
+/-- **The occurrence of an input's coins**: the counter of an encoding input (type `7`, the four
+bytes after `P ‖ ADRS ‖ M`, `2 n + 22 = 58` bytes into the input), `0` for any other input. -/
 def occurrenceOf (input : HashInput) : Fin maxVisits :=
   if (slotFields input).type = 7 then
-    ⟨(ofBytesBE 4 ((input.drop 86).take 4)).toNat % maxVisits,
+    ⟨(ofBytesBE 4 ((input.drop (2 * hashBytes + 22)).take 4)).toNat % maxVisits,
       Nat.mod_lt _ (by unfold maxVisits; omega)⟩
   else ⟨0, by unfold maxVisits; omega⟩
 

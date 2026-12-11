@@ -71,6 +71,7 @@ public import Quantum.GameKeyFree
 public import Quantum.HonestLogCells
 public import Quantum.SqueezeAveraging
 public import Quantum.SqueezeHybrid
+public import Quantum.PurifiedDomainLazy
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -592,6 +593,11 @@ with the deferred read-mass bound of §3.6.
   programmed runtime over the separated coins, and the sector weights of the purified programmed
   runtime (`sectorWeight`, `rpow_inv_two_sum_tableLaw_coinTable_le`); the sums over the
   decomposed tables as sums over the coins (`card_coins_nsmul_sum_eq_sum_coinTable`).
+* `Quantum/PurifiedDomainLazy.lean` (S3): the lazy-sampling property of the purified hardwired
+  runtime for a label monotone in the domain of the hardwired cells alone, with no table of the
+  hidden values and no restriction on the program calls
+  (`purifiedHardwiredKraus_apply_ne_zero_domainWithin`,
+  `lazilySampledOn_purifiedHardwiredRuntime_domain`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -9,6 +9,7 @@ public import Proof.V2.Front.Interface
 public import Proof.Reduction.SeedElimination
 public import Proof.V2.Front.RowHitOnly
 public import Proof.V2.Front.RowEncoding
+public import Proof.V2.Front.H23.Within
 
 @[expose] public section
 
@@ -168,8 +169,8 @@ theorem badProb_eq_eager (σ : game.Strategy) :
 theorem toStrat_within (adversary : Game.Adversary) (q : ℕ) (hown : Game.HasOwnQueryBound adversary q)
     (gs : Absorb.STab) :
     (toStrat (Internalize.internalize (Memo.memoAdv (Absorb.absorb gs adversary)))).Within
-      (q + Security.verifierHashCalls) signatureLimit := by
-  sorry
+      (q + Security.verifierHashCalls) signatureLimit :=
+  H23.toStrat_within_chain adversary q hown gs
 
 /-! ## The kernel rows -/
 

@@ -12,13 +12,15 @@ Encode a call with the Solidity ABI, for example with `abi.encodeCall`:
 
 Given sufficient gas, a decoded call returns `true` when the signature verifies and the key and message padding is zero.
 It returns `false` for an incorrect signature length, nonzero padding in `P`, `root` or `m1`, or a signature that does
-not verify. Missing arguments cause a revert before verification. A caller that uses a low-level call must check that
-the call succeeded and returned exactly 32 bytes encoding the Boolean `true` before treating the signature as accepted.
+not verify. Calldata that the ABI decoder rejects reverts before verification. A caller that uses a low-level call must
+check that the call succeeded and returned exactly 32 bytes encoding the Boolean `true` before treating the signature as
+accepted.
 
-In the ABI tests, a trailing word and changes to the last byte of the dynamic signature padding leave verification
-unchanged. These are different encodings of the same decoded arguments. To identify a call by those arguments, use the
-decoded tuple or its canonical encoding, not the raw calldata.
+The decoder accepts more than one encoding of the same arguments. `check()` in `test/LeanSphincs.t.sol` makes each
+valid call with the signature at offset `0xc0`, with a padding byte set and with a byte after the padding, and requires
+`true` from each. To identify a call by its arguments, use the decoded tuple or its canonical encoding, not the raw
+calldata.
 
-`evm/test/LeanSphincsAbi.t.sol` uses the generated `python_key0_0` vector for canonical acceptance and the two encoding
-tests. It uses separate calls for the wrong signature length and missing arguments. The tests prescribe no behavior for
-other noncanonical encodings.
+`test/LeanSphincsAbi.t.sol` checks that calldata the decoder rejects reverts: the selector alone, a call one byte short,
+and a signature offset or length that points past the end of the calldata. Each case is a call with an empty signature,
+which returns `false`, changed in one place.

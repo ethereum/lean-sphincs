@@ -275,17 +275,62 @@ def keccakInputOf : SchemeHashSpec.Domain → Option HashInput
   | .inl input => some input
   | .inr _ => none
 
+/-- Two implementations agreeing on the queries of a computation make the same queries. -/
+theorem queries_eq_of_forall_mem_queries {ι : Type} {spec : OracleSpec ι} {α : Type}
+    (impl impl' : QueryImpl spec Id) (computation : OracleComp spec α)
+    (h : ∀ t ∈ queries impl computation, impl' t = impl t) :
+    queries impl' computation = queries impl computation := by
+  induction computation using OracleComp.inductionOn with
+  | pure value => rfl
+  | query_bind t next ih =>
+    rw [queries_query_bind] at h
+    rw [queries_query_bind, queries_query_bind, h t (List.mem_cons_self ..)]
+    exact congrArg _ (ih _ fun t' ht' ↦ h t' (List.mem_cons_of_mem _ ht'))
+
+/-- An honest table is its two hashes with its seed. -/
+instance : Coe HonestTable SeededHashes := ⟨HonestTable.toSeededHashes⟩
+
 /-- **The pool of the honest inputs**: the Keccak-256 inputs of the honest calls (key generation
-and the signer's message-independent calls, `Quantum/SignerCalls.lean`) at the table. -/
-noncomputable def honestPool (L : HonestTable) : List HashInput :=
+and the signer's message-independent calls, `Quantum/SignerCalls.lean`) at the two hashes. -/
+noncomputable def honestPool (L : SeededHashes) : List HashInput :=
   (queries L.hashes (honestCallsOf L.seed)).filterMap keccakInputOf
+
+/-- The answer `0` to a query. -/
+def zeroAnswer : (t : SchemeHashSpec.Domain) → Id (SchemeHashSpec.Range t)
+  | .inl _ => pure (0 : HashOutput)
+  | .inr _ => pure (0 : ShakeOutput)
+
+/-- **The honest answers alone**: the two hashes at the honest queries, `0` elsewhere. The
+disclosure schedule is read off this, so that it is a function of the honest answers alone,
+whatever the answers are asked at (the schedule is evaluated at every answer the signer's
+reads may return). -/
+noncomputable def honestSeeded (L : SeededHashes) : SeededHashes where
+  hashes t := if t ∈ queries L.hashes (honestCallsOf L.seed) then L.hashes t else zeroAnswer t
+  seed := L.seed
+
+theorem honestSeeded_seed (L : SeededHashes) : (honestSeeded L).seed = L.seed := rfl
+
+theorem honestSeeded_hashes_of_mem (L : SeededHashes) {t : SchemeHashSpec.Domain}
+    (h : t ∈ queries L.hashes (honestCallsOf L.seed)) : (honestSeeded L).hashes t = L.hashes t :=
+  ite_eq_left h
+
+/-- The honest answers alone make the honest queries. -/
+theorem queries_honestCallsOf_honestSeeded (L : SeededHashes) :
+    queries (honestSeeded L).hashes (honestCallsOf L.seed) =
+      queries L.hashes (honestCallsOf L.seed) :=
+  queries_eq_of_forall_mem_queries _ _ _ fun _ ht ↦ honestSeeded_hashes_of_mem L ht
+
+theorem honestPool_honestSeeded (L : SeededHashes) :
+    honestPool (honestSeeded L) = honestPool L := by
+  unfold honestPool
+  rw [honestSeeded_seed, queries_honestCallsOf_honestSeeded]
 
 /-- **The positions a landed signature discloses**, from the landing's index and the digest's
 leaves: the FORS opening's positions and each layer's opened chain positions and path, with the
 layer's digits from the table's selection; nothing when a layer has no selection, where no
 signature is returned. `SeededHashes.disclosedBy` is this at the honest landing
 (`disclosedBy_eq_disclosedAt`). -/
-def disclosedAt (L : HonestTable) (index : Index) (leaves : FTree → FLeaf) :
+def disclosedAt (L : SeededHashes) (index : Index) (leaves : FTree → FLeaf) :
     Set ValuePosition :=
   if hlayers : ∀ lay, (L.layerSelect index lay).isSome then
     forsDisclosed index leaves ∪
@@ -293,7 +338,7 @@ def disclosedAt (L : HonestTable) (index : Index) (leaves : FTree → FLeaf) :
         ((L.layerSelect index lay).get (hlayers lay)).2
   else ∅
 
-theorem disclosedBy_eq_disclosedAt (L : HonestTable) (message : Message) :
+theorem disclosedBy_eq_disclosedAt (L : SeededHashes) (message : Message) :
     L.disclosedBy message =
       match L.landing message with
       | none => ∅
@@ -303,13 +348,13 @@ theorem disclosedBy_eq_disclosedAt (L : HonestTable) (message : Message) :
   rcases L.landing message with _ | ⟨randomness, index⟩ <;> rfl
 
 /-- The positions an answer discloses: its landing's, when it carries a signature and a digest. -/
-def disclosedOf (L : HonestTable) : SigningAnswer → Set ValuePosition
+def disclosedOf (L : SeededHashes) : SigningAnswer → Set ValuePosition
   | (some _, some digest) => disclosedAt L (digestIndex digest) (digestLeaves digest)
   | _ => ∅
 
 /-- **The positions disclosed after a transcript**: the root, which the public key gives, and
 each answer's. -/
-def disclosedLog (L : HonestTable) (log : SigningLog Message SigningAnswer) :
+def disclosedLog (L : SeededHashes) (log : SigningLog Message SigningAnswer) :
     Set ValuePosition :=
   {rootPosition} ∪ ⋃ entry ∈ log, disclosedOf L entry.2
 
@@ -326,7 +371,7 @@ whose message is computable from `D`. The counter search's calls at the counters
 honest calls (in `honestPool`); once the message is public, every one of them is computable, and
 the hiding hybrid must program them all (a cell computable from the transcript that stays an
 ordinary random cell would carry the adversary's whole mass). -/
-def EncodingInput (L : HonestTable) (D : Set ValuePosition) (input : HashInput) : Prop :=
+def EncodingInput (L : SeededHashes) (D : Set ValuePosition) (input : HashInput) : Prop :=
   ∃ (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (counter : Counter),
     input = tweakableHashInput L.parameter (.encoding lay tree leaf)
       (L.keyMessage lay tree leaf ++ bytesBE 4 counter) ∧
@@ -335,21 +380,35 @@ def EncodingInput (L : HonestTable) (D : Set ValuePosition) (input : HashInput) 
 /-- **The public inputs at the disclosed positions `D`**: the honest inputs of the public slots
 (`Public`, `Quantum/HonestDisclosure.lean`) and the encoding inputs of the keys whose message is
 computable (`EncodingInput`). -/
-def PublicInput (L : HonestTable) (D : Set ValuePosition) (input : HashInput) : Prop :=
+def PublicInput (L : SeededHashes) (D : Set ValuePosition) (input : HashInput) : Prop :=
   (∃ s ∈ Public D, L.honestInput s = some input) ∨ EncodingInput L D input
 
 /-- **The disclosure batch** from the positions `D` to the positions `D'`: the pool inputs public
 at `D'` that were not public at `D`. -/
-noncomputable def batchInputs (L : HonestTable) (D D' : Set ValuePosition) : List HashInput :=
+noncomputable def batchInputs (L : SeededHashes) (D D' : Set ValuePosition) : List HashInput :=
   open scoped Classical in
   (honestPool L).filter fun input ↦ PublicInput L D' input ∧ ¬ PublicInput L D input
 
-/-- The program ports of the batch of a request answered `answer` after the transcript `log`. -/
-noncomputable def batchPorts (θ : DecomposedTable) (log : SigningLog Message SigningAnswer)
-    (message : Message) (answer : SigningAnswer) : List (ProgramPort RateBits CapacityBits) :=
-  (batchInputs (decomposedTable θ) (disclosedLog (decomposedTable θ) log)
-    (disclosedLog (decomposedTable θ) (log ++ [⟨message, answer⟩]))).flatMap
-    (inputPorts θ.1 θ.2.1)
+/-- **The program ports of a batch** at the two hashes `L` with the ports of an input given by
+`ports`: the batch of a request answered `answer` after the transcript `log`. -/
+noncomputable def batchPortsOf (L : SeededHashes)
+    (ports : HashInput → List (ProgramPort RateBits CapacityBits))
+    (log : SigningLog Message SigningAnswer) (message : Message) (answer : SigningAnswer) :
+    List (ProgramPort RateBits CapacityBits) :=
+  (batchInputs L (disclosedLog L log) (disclosedLog L (log ++ [⟨message, answer⟩]))).flatMap ports
+
+/-- **The table the disclosure schedule is read off**: the honest answers of the decomposed
+table alone. -/
+noncomputable def disclosureTable (θ : DecomposedTable) : SeededHashes :=
+  honestSeeded (decomposedTable θ)
+
+/-- The program ports of the batch of a request answered `answer` after the transcript `log`:
+the batch at the disclosure table with the ports of the inputs under the decomposed
+permutation. -/
+noncomputable def batchPorts (θ : DecomposedTable) :
+    SigningLog Message SigningAnswer → Message → SigningAnswer →
+      List (ProgramPort RateBits CapacityBits) :=
+  batchPortsOf (disclosureTable θ) (inputPorts θ.1 θ.2.1)
 
 /-! ## The signer through the read ports -/
 
@@ -398,7 +457,7 @@ theorem reseed_keygenHashInput (seed : MasterSeed) (parameter : PublicParameter)
   rfl
 
 /-- A pool input is an honest query. -/
-theorem mem_queries_honestCallsOf_of_mem_honestPool (L : HonestTable) {input : HashInput}
+theorem mem_queries_honestCallsOf_of_mem_honestPool (L : SeededHashes) {input : HashInput}
     (h : input ∈ honestPool L) : .inl input ∈ queries L.hashes (honestCallsOf L.seed) := by
   obtain ⟨t, ht, hinput⟩ := List.mem_filterMap.1 h
   cases t with
@@ -487,12 +546,12 @@ def shakeCallOf : SchemeHashSpec.Domain → Option (HashInput × ShakeRead)
   | .inr call => some call
 
 /-- **The honest values**: the pool's inputs with the table's values. -/
-noncomputable def honestValues (L : HonestTable) : List (HashInput × HashOutput) :=
+noncomputable def honestValues (L : SeededHashes) : List (HashInput × HashOutput) :=
   (honestPool L).map fun input ↦ (input, L.keccakValue input)
 
 /-- **The honest SHAKE256 calls** of the table, keyed by the input without its seed and the
 read, with the table's values. -/
-noncomputable def honestShakes (L : HonestTable) :
+noncomputable def honestShakes (L : SeededHashes) :
     List ((HashInput × ShakeRead) × ShakeOutput) :=
   ((queries L.hashes (honestCallsOf L.seed)).filterMap shakeCallOf).map fun call ↦
     ((unseed call.1, call.2), L.shakeValue call.1 call.2)
@@ -527,7 +586,7 @@ noncomputable def tableData (θ : DecomposedTable) : HardwiredData where
 @[simp] theorem tableData_batch (θ : DecomposedTable) : (tableData θ).batch = batchPorts θ := rfl
 
 /-- The honest values answer a pool input by the table's value. -/
-theorem poolKeccak_honestValues (L : HonestTable) {input : HashInput} (h : input ∈ honestPool L) :
+theorem poolKeccak_honestValues (L : SeededHashes) {input : HashInput} (h : input ∈ honestPool L) :
     poolKeccak (honestValues L) input = pure (L.keccakValue input) := by
   unfold poolKeccak
   rcases hfind : (honestValues L).find? (fun entry ↦ entry.1 = input) with _ | entry
@@ -543,7 +602,7 @@ theorem poolKeccak_honestValues (L : HonestTable) {input : HashInput} (h : input
     rw [hkey]
 
 /-- The honest values leave an input outside the pool as a query. -/
-theorem poolKeccak_honestValues_of_not_mem (L : HonestTable) {input : HashInput}
+theorem poolKeccak_honestValues_of_not_mem (L : SeededHashes) {input : HashInput}
     (h : input ∉ honestPool L) :
     poolKeccak (honestValues L) input = liftM (HashSpec.query input) := by
   have hnone : (honestValues L).find? (fun entry ↦ entry.1 = input) = none := by

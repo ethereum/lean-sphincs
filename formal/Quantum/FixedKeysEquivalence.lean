@@ -67,18 +67,6 @@ theorem ClassicalOn.branch_eq_pure {spec : QuantumOracleSpec.{0, 0}} {R : Quantu
     rw [SubInstrument.branch_pure_self, ite_eq_left rfl]
   · rw [SubInstrument.branch_pure_of_ne h, ite_eq_right h]
 
-/-- **Two implementations that agree on the queries made make the same queries.** -/
-theorem queries_eq_of_forall_mem_queries {ι : Type} {spec : OracleSpec ι} {α : Type}
-    (impl impl' : QueryImpl spec Id) (computation : OracleComp spec α)
-    (h : ∀ t ∈ queries impl computation, impl' t = impl t) :
-    queries impl' computation = queries impl computation := by
-  induction computation using OracleComp.inductionOn with
-  | pure value => rfl
-  | query_bind t next ih =>
-    rw [queries_query_bind] at h
-    rw [queries_query_bind, queries_query_bind, h t (List.mem_cons_self ..)]
-    exact congrArg _ (ih _ fun t' ht' ↦ h t' (List.mem_cons_of_mem _ ht'))
-
 namespace SufCma
 
 open leanSphincs.Model

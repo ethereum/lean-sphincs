@@ -245,11 +245,11 @@ theorem filter_consistentWith_tableAt {triple : KeyTriple RateBits CapacityBits}
 
 /-- The rounds of a batch input are honest rounds. -/
 theorem mem_honestRoundSet_of_mem_batchInputs (L : HonestTable) {D D' : Set ValuePosition}
-    {input : HashInput} (hin : input ∈ batchInputs L D D') {round : SpongeState}
+    {input : HashInput} (hin : input ∈ batchInputs (honestSeeded L) D D') {round : SpongeState}
     (hround : round ∈ absorbRounds L.view (blocks padFirst input)) :
     round ∈ honestRoundSet L := by
-  have hpool : input ∈ honestPool L := List.mem_of_mem_filter hin
-  rw [honestPool, List.mem_filterMap] at hpool
+  have hpool : input ∈ honestPool (honestSeeded L) := List.mem_of_mem_filter hin
+  rw [honestPool_honestSeeded, honestPool, List.mem_filterMap] at hpool
   obtain ⟨t, ht, hinput⟩ := hpool
   refine ⟨t, ht, ?_⟩
   cases t with
@@ -266,7 +266,7 @@ theorem tableCharge_honestLog_batchPorts (log : SigningLog Message SigningAnswer
     ∀ port ∈ batchPorts θ log message answer,
       tableCharge (honestLog θ) (Memory := Unit) (.inr port) = 0 := by
   intro port hport
-  rw [batchPorts, List.mem_flatMap] at hport
+  rw [batchPorts, batchPortsOf, List.mem_flatMap] at hport
   obtain ⟨input, hin, hport⟩ := hport
   rw [inputPorts, List.mem_flatMap] at hport
   obtain ⟨round, hround, hport⟩ := hport

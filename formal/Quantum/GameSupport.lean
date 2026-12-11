@@ -432,7 +432,7 @@ theorem hardwiredOfInputs_empty :
 end cells
 
 /-- Public inputs stay public as more positions are disclosed. -/
-theorem publicInput_mono (L : HonestTable) {D D' : Set ValuePosition} (h : D ⊆ D')
+theorem publicInput_mono (L : SeededHashes) {D D' : Set ValuePosition} (h : D ⊆ D')
     {input : HashInput} (hin : PublicInput L D input) : PublicInput L D' input := by
   rcases hin with ⟨s, hs, hinput⟩ | ⟨lay, tree, leaf, counter, heq, hknown⟩
   · exact Or.inl ⟨s, public_mono h hs, hinput⟩
@@ -443,10 +443,10 @@ public at `D`, the cells the hybrid has programmed once `D` is disclosed. -/
 noncomputable def publicCells (θ : DecomposedTable) (D : Set ValuePosition) :
     HardwiredCells RateBits CapacityBits :=
   hardwiredOfInputs θ.1 θ.2.1
-    {input | input ∈ honestPool (decomposedTable θ) ∧ PublicInput (decomposedTable θ) D input}
+    {input | input ∈ honestPool (disclosureTable θ) ∧ PublicInput (disclosureTable θ) D input}
 
 /-- The pool inputs public at `D'` are those public at `D` and the batch from `D` to `D'`. -/
-theorem mem_batchInputs_cover (L : HonestTable) {D D' : Set ValuePosition} (h : D ⊆ D')
+theorem mem_batchInputs_cover (L : SeededHashes) {D D' : Set ValuePosition} (h : D ⊆ D')
     (input : HashInput) :
     input ∈ {input | input ∈ honestPool L ∧ PublicInput L D' input} ↔
       input ∈ {input | input ∈ honestPool L ∧ PublicInput L D input} ∨
@@ -464,12 +464,13 @@ theorem mem_batchInputs_cover (L : HonestTable) {D D' : Set ValuePosition} (h : 
 /-- **The batch from `D` to `D'` programs the public cells at `D` into those at `D'`.** -/
 theorem programmed_publicCells (θ : DecomposedTable) {D D' : Set ValuePosition} (h : D ⊆ D') :
     programmed (publicCells θ D)
-      ((batchInputs (decomposedTable θ) D D').flatMap (inputPorts θ.1 θ.2.1)) =
+      ((batchInputs (disclosureTable θ) D D').flatMap (inputPorts θ.1 θ.2.1)) =
       publicCells θ D' :=
-  programmed_hardwiredOfInputs θ.1 θ.2.1 (mem_batchInputs_cover (decomposedTable θ) h)
+  programmed_hardwiredOfInputs θ.1 θ.2.1 (mem_batchInputs_cover (disclosureTable θ) h)
 
 /-- The transcript extended discloses more. -/
-theorem disclosedLog_subset_append (L : HonestTable) (log log' : SigningLog Message SigningAnswer) :
+theorem disclosedLog_subset_append (L : SeededHashes)
+    (log log' : SigningLog Message SigningAnswer) :
     disclosedLog L log ⊆ disclosedLog L (log ++ log') := by
   rintro p (hp | hp)
   · exact Or.inl hp
@@ -480,14 +481,14 @@ theorem disclosedLog_subset_append (L : HonestTable) (log log' : SigningLog Mess
 of the transcript extended by the request.** -/
 theorem programmed_batchPorts (θ : DecomposedTable) (log : SigningLog Message SigningAnswer)
     (message : Message) (answer : SigningAnswer) :
-    programmed (publicCells θ (disclosedLog (decomposedTable θ) log))
+    programmed (publicCells θ (disclosedLog (disclosureTable θ) log))
       (batchPorts θ log message answer) =
-      publicCells θ (disclosedLog (decomposedTable θ) (log ++ [⟨message, answer⟩])) :=
+      publicCells θ (disclosedLog (disclosureTable θ) (log ++ [⟨message, answer⟩])) :=
   programmed_publicCells θ (disclosedLog_subset_append _ log _)
 
 /-! ## At the start only the root is disclosed -/
 
-theorem disclosedLog_nil (L : HonestTable) : disclosedLog L [] = {rootPosition} := by
+theorem disclosedLog_nil (L : SeededHashes) : disclosedLog L [] = {rootPosition} := by
   simp [disclosedLog]
 
 /-- A tree position below the top level is not the root. -/
@@ -541,7 +542,7 @@ theorem known_rootPosition {p : ValuePosition} (h : Known {rootPosition} p) : p 
       (hp.mono fun _ hq ↦ Set.mem_singleton_iff.1 hq)).elim) h)
 
 /-- **No input is public from the root alone.** -/
-theorem not_publicInput_rootPosition (L : HonestTable) (input : HashInput) :
+theorem not_publicInput_rootPosition (L : SeededHashes) (input : HashInput) :
     ¬ PublicInput L {rootPosition} input := by
   rintro (⟨s, ⟨hs, hp⟩, -⟩ | ⟨lay, tree, leaf, counter, -, hknown⟩)
   · exact not_payloadIn_rootPosition s hs (hp.mono fun _ hq ↦ known_rootPosition hq)
@@ -553,13 +554,13 @@ theorem not_publicInput_rootPosition (L : HonestTable) (input : HashInput) :
 
 /-- **At the empty transcript the public cells are the empty cells** the hybrid starts from. -/
 theorem publicCells_nil (θ : DecomposedTable) :
-    publicCells θ (disclosedLog (decomposedTable θ) []) =
+    publicCells θ (disclosedLog (disclosureTable θ) []) =
       emptyHardwiredCells RateBits CapacityBits := by
   rw [disclosedLog_nil]
-  have h : {input | input ∈ honestPool (decomposedTable θ) ∧
-      PublicInput (decomposedTable θ) {rootPosition} input} = ∅ :=
+  have h : {input | input ∈ honestPool (disclosureTable θ) ∧
+      PublicInput (disclosureTable θ) {rootPosition} input} = ∅ :=
     Set.eq_empty_of_forall_notMem fun input hin ↦
-      not_publicInput_rootPosition (decomposedTable θ) input hin.2
+      not_publicInput_rootPosition (disclosureTable θ) input hin.2
   rw [publicCells, h, hardwiredOfInputs_empty]
 
 /-! ## The hardwired game within the public cells -/
@@ -651,12 +652,12 @@ variable (θ : DecomposedTable)
 some transcript. -/
 def publicStates : Set (HardwiredRegister RateBits CapacityBits Unit) :=
   {s | ∃ log : SigningLog Message SigningAnswer,
-    s.2.1 = publicCells θ (disclosedLog (decomposedTable θ) log)}
+    s.2.1 = publicCells θ (disclosedLog (disclosureTable θ) log)}
 
 /-- The register states whose hardwired cells are the public cells of the transcript `log`. -/
 def publicAt (log : SigningLog Message SigningAnswer) :
     Set (HardwiredRegister RateBits CapacityBits Unit) :=
-  {s | s.2.1 = publicCells θ (disclosedLog (decomposedTable θ) log)}
+  {s | s.2.1 = publicCells θ (disclosedLog (disclosureTable θ) log)}
 
 theorem publicAt_subset_publicStates (log : SigningLog Message SigningAnswer) :
     publicAt θ log ⊆ publicStates θ :=

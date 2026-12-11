@@ -782,9 +782,12 @@ with the deferred read-mass bound of §3.6.
   Keccak-256 calls at the inputs of the pool by the pool's value, `poolKeccak`, the others read,
   the SHAKE256 calls by the list's value at the input without its seed, `listShake`, `unseed`,
   `reseed`); `programCall`, `programCalls`, the program calls of a list of cells; `roundPorts`,
-  `inputPorts`, `disclosedAt`, `disclosedLog`, `batchInputs`, `batchPorts`, the disclosure batch
-  of an answer at a table, the pool inputs (`honestPool`) newly public (`PublicInput`, off
-  `Public` and the positions the answers' landings disclose); `hardwiredSigningAnswer`,
+  `inputPorts`, `disclosedAt`, `disclosedLog`, `batchInputs`, `batchPortsOf`, the disclosure
+  batch of an answer at two hashes, the pool inputs (`honestPool`) newly public (`PublicInput`,
+  off `Public` and the positions the answers' landings disclose); `honestSeeded`, the honest
+  answers alone, `disclosureTable`, the table's honest answers alone, which `batchPorts` reads
+  the schedule off, so that the schedule is a function of the honest answers alone;
+  `hardwiredSigningAnswer`,
   `hardwiredChallenge`, `hardwiredChallenged`, the challenger as a command substitution;
   `hardwiredGame`, with the verifier through the read ports (`verifyReads`) and the winning
   condition of the statement (`winning`); the budgets

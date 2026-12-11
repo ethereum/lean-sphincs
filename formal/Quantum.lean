@@ -78,6 +78,7 @@ public import Quantum.SlotUniqueness
 public import Quantum.CellSources
 public import Quantum.IdealPublic
 public import Quantum.SectorBound
+public import Quantum.AdmissibleHybrid
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -648,6 +649,14 @@ with the deferred read-mass bound of §3.6.
   runtime, with the sources of `Quantum/CellSources.lean` (`candidates`,
   `exists_source_of_mem_sourcedSet`), bounds the latter summed over the coins by `sourceRate K`
   per coin (`sum_sourcedWeight_le`, `sum_sectorWeight_le`).
+* `Quantum/AdmissibleHybrid.lean` (S3): the hybrid summed over the coins at the admissible
+  coins: the squeeze averaging on any predicate implying separation and blind to the
+  `capacityKeyIn` coins of the squeeze slots (`sum_squeezeTable_eq_sum_sectorOn_of`,
+  `admissible_setKeyIn_iff`), the hybrid with the laws at the coins not clean and admissible,
+  the ideal laws and the sector weights at the admissible coins
+  (`rpow_inv_two_sum_tableLaw_coinTable_le_admissible`), and with the sector weights replaced by
+  `N · sourceRate K · |Coins|` plus the head weights
+  (`rpow_inv_two_sum_tableLaw_coinTable_le_sources`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

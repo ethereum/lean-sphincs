@@ -158,6 +158,29 @@ theorem History.lookup_of_not_mem (history : History Index Cell Val) {cell : Σ 
     (h : cell ∉ History.cells history) : History.lookup history cell = none :=
   foldl_lookupStep_of_not_mem history _ h
 
+/-- The fold defining the lookup has no value at a cell exactly when its start has none and the
+history did not visit it. -/
+theorem foldl_lookupStep_eq_none_iff :
+    ∀ (history : History Index Cell Val) (start : (cell : Σ k, Cell k) → Option (Val cell.1))
+      (cell : Σ k, Cell k),
+      history.foldl lookupStep start cell = none ↔
+        start cell = none ∧ cell ∉ History.cells history
+  | [], _, _ => by simp [History.cells_nil]
+  | record :: history, start, cell => by
+    rw [List.foldl_cons, foldl_lookupStep_eq_none_iff history, History.cells_cons, List.mem_cons,
+      not_or, lookupStep]
+    by_cases hcell : cell = record.1.cell
+    · subst hcell
+      simp
+    · rw [Function.update_of_ne hcell]
+      simp [hcell]
+
+/-- A cell has no value exactly when the history did not visit it. -/
+theorem History.lookup_eq_none_iff (history : History Index Cell Val) (cell : Σ k, Cell k) :
+    History.lookup history cell = none ↔ cell ∉ History.cells history := by
+  rw [History.lookup, foldl_lookupStep_eq_none_iff]
+  exact and_iff_right rfl
+
 /-- A cell the history visited has the value of its record, when the cells are distinct. -/
 theorem foldl_lookupStep_of_mem :
     ∀ (history : History Index Cell Val) (start : (cell : Σ k, Cell k) → Option (Val cell.1)),

@@ -70,6 +70,7 @@ public import Quantum.SqueezeCells
 public import Quantum.GameKeyFree
 public import Quantum.HonestLogCells
 public import Quantum.SqueezeAveraging
+public import Quantum.SqueezeHybrid
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -580,6 +581,17 @@ with the deferred read-mass bound of §3.6.
   table are its laws at the empty table (`sum_evalDistMap_squeezeTable_eq`), and its query
   weights of sets blind to the squeeze keys are the weights of the sector sets of the squeeze
   cells (`sectorOn`, `sum_queryWeight_squeezeTable_eq`).
+* `Quantum/SqueezeHybrid.lean` (S3): the free-key route assembled at the coins: query weights
+  agreeing on positive semidefinite inputs agree (`queryWeight_congr_posSemidef`); the table
+  runtime at the empty table is the programmed runtime (`tableKraus_emptyHardwiredCells`,
+  `evalDistMap_tableRuntime_emptyHardwiredCells`); at clean coins the hybrid from the honest log
+  of the coins' table to the squeeze table, its laws and hidden masses carried to the purified
+  squeeze-table runtime (`idealLaw`, `squeezeHiddenWeight`, `rpow_inv_two_tableLaw_coinTable_le`);
+  summed over the coins at fixed keys, inner permutation and seed, the squeeze keys averaged: the
+  laws at the coins that are not clean, the laws of the game of the ideal data against the
+  programmed runtime over the separated coins, and the sector weights of the purified programmed
+  runtime (`sectorWeight`, `rpow_inv_two_sum_tableLaw_coinTable_le`); the sums over the
+  decomposed tables as sums over the coins (`card_coins_nsmul_sum_eq_sum_coinTable`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

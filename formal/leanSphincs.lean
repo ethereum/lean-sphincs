@@ -503,6 +503,7 @@ public import Quantum.SqueezeCells
 public import Quantum.GameKeyFree
 public import Quantum.HonestLogCells
 public import Quantum.SqueezeAveraging
+public import Quantum.SqueezeHybrid
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

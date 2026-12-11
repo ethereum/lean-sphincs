@@ -487,6 +487,7 @@ public import Quantum.CoinTable
 public import Quantum.CoinValues
 public import Quantum.CoinLabel
 public import Quantum.CoinSchedule
+public import Quantum.CoinConsumers
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

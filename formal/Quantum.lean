@@ -54,6 +54,7 @@ public import Quantum.CoinTable
 public import Quantum.CoinValues
 public import Quantum.CoinLabel
 public import Quantum.CoinSchedule
+public import Quantum.CoinConsumers
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -448,6 +449,13 @@ with the deferred read-mass bound of §3.6.
   of a key at a disclosed message position agree (`agreeOn_trialCoins_of_covered`) and the
   positions a transcript discloses are the same under the two coins
   (`disclosedLog_coinSeeded_eq_of_covered`).
+* `Quantum/CoinConsumers.lean` (S3): the consumers of the disclosed positions. The positions
+  computable along a signature (`known_chain_end`, `known_path_node`, `known_spine_node`,
+  `known_fors_path`); every position a landing discloses is a payload position of a slot public
+  at the landing, with its coins among the slot's payload coins (`exists_public_consumer`); so
+  once the public inputs at the positions the answer discloses are covered the ideal data's
+  answer is the same under the two coins (`agreeOn_positionCoins_of_covered`,
+  `answerSignature_coinSeeded_eq_of_covered`, `signAnswerOf_coinData_eq_of_covered`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

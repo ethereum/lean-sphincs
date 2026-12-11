@@ -80,6 +80,7 @@ public import Quantum.IdealPublic
 public import Quantum.SectorBound
 public import Quantum.AdmissibleHybrid
 public import Quantum.TableSources
+public import Quantum.SeedQueries
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -664,6 +665,15 @@ with the deferred read-mass bound of §3.6.
   laws of the ideal game at the admissible pairs, plus
   `2 √(N (|DecomposedTable| · N · sourceRate K · |Coins| + head weights))`
   (`rpow_inv_two_card_nsmul_sum_gameLaw_le`).
+* `Quantum/SeedQueries.lean` (S3, towards the head cells): the honest calls at two seeds make
+  the same queries up to the seed they carry: stripping the seeds (`unseedDomain`, `unseedImpl`,
+  `unseedRun`) gives the same program at any two seeds for every honest computation
+  (`unseedRun_honestCallsOf_seed`), the queries of the unseeded computation are the unseeded
+  queries (`queries_unseedRun`, `UnseedAgree`), the ideal answers answer a derivation alike at
+  any seed (`coinHashes_keygenHashInput_seed`), so the honest query lists at two seeds are equal
+  once unseeded (`map_unseedDomain_queries_honestCallsOf`), and so are the honest pools
+  (`honestPool_coinSeeded_seed`) and the honest SHAKE256 calls with their values
+  (`honestShakes_coinSeeded_seed`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

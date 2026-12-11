@@ -63,6 +63,7 @@ public import Quantum.HybridTables
 public import Quantum.RowsWeight
 public import Quantum.PurifiedHardwired
 public import Quantum.RowsRestricted
+public import Quantum.KeyAveraging
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -523,6 +524,14 @@ with the deferred read-mass bound of §3.6.
   ports only (`CallsOnly`), with the intertwining asked at the allowed ports and the weights
   compared on positive semidefinite inputs (`simulation_of_callsOnly`,
   `evalDistMap_eq_sum_of_rows_of_callsOnly`, `queryWeight_eq_sum_of_rows_of_callsOnly`).
+* `Quantum/KeyAveraging.lean` (S3): the averaging of a free key: a `capacityKeyIn` cell
+  hardwired to a value summed uniformly is a random cell. In the purified hardwired runtime the
+  projectors on the values of that key (`keyProj`) and their swaps (`keySwap`) intertwine the
+  runtimes at the set and the free tables, started at the uniform keys restricted at the cell
+  (`restrictedInit`), on programs free of the key (`KeyFree`, `CallsOnly`); summed over the
+  value, the laws and the query weights (for weights `BlindTo` the key) at the set tables are
+  `|Capacity|` times those at the free table (`sum_evalDistMap_tableRuntime_setCell`,
+  `sum_queryWeight_tableRuntime_setCell`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

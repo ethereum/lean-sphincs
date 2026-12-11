@@ -72,6 +72,7 @@ public import Quantum.HonestLogCells
 public import Quantum.SqueezeAveraging
 public import Quantum.SqueezeHybrid
 public import Quantum.PurifiedDomainLazy
+public import Quantum.IdealProvenance
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -598,6 +599,10 @@ with the deferred read-mass bound of §3.6.
   hidden values and no restriction on the program calls
   (`purifiedHardwiredKraus_apply_ne_zero_domainWithin`,
   `lazilySampledOn_purifiedHardwiredRuntime_domain`).
+* `Quantum/IdealProvenance.lean` (S3): the records of the ideal absorption of a query are, round
+  by round, the three records of the round at its slot, the state before it and its block
+  (`keyInRecord`, `keyOutRecord`, `rateKeyRecord`, `mem_idealRound_iff`, `mem_idealAbsorb_iff`,
+  `mem_idealRecords_iff`): every cell of the ideal history names its source coin.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

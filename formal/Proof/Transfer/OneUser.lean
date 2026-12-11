@@ -11,9 +11,10 @@ public import Proof.Spec.Eager
 The statement's game (`Model/SufCma.lean`) with `numUsers = 1` is the one-key game of the proofs
 (`Proof/Transfer/SingleUser.lean`) with the adversary that drops the user from its signing requests
 and from its forgery (`oneKeyAdversary`): the two games return the same winning bit and the same
-counts (`forgeryGame_one`), and in the first the signing requests of the one user, who is the user
-of the forgery, are the count `sign` (`sign_eq_signings_of_mem_support`). So one-key security is
-security for one user (`stronglyUnforgeable_one`).
+counts (`forgeryGame_one`), and in the first the count `sign` is at most the count `signTarget`, as
+the one user is the user of the forgery (`sign_le_signTarget_of_mem_support`). So one-key security
+up to `maxSignings` signatures is security for one user under the bound `maxSignings` on
+`signTarget` (`stronglyUnforgeable_one`).
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -141,24 +142,29 @@ theorem forgeryGame_one (adversary : Adversary 1 PK M Sig) :
   simp only [bind_map_left, map_pure]
   refine bind_congr fun z ↦ bind_congr fun v ↦ ?_
   congr 3
+  swap
+  · rw [List.length_map, List.countP_eq_length.mpr fun e _ ↦ by
+      simp [Subsingleton.elim e.1.1 z.1.1]]
   rw [decide_eq_decide]
   refine not_congr ⟨fun ⟨e, he, h1, h2⟩ ↦
     ⟨oneKeyEntry e, List.mem_map_of_mem he, congrArg Prod.snd h1, h2⟩, fun ⟨e', he', h1, h2⟩ ↦ ?_⟩
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp he'
   exact ⟨e, he, Prod.ext (Subsingleton.elim _ _) h1, h2⟩
 
-/-- With one user, the signing requests of the user are the count `sign`. -/
-theorem sign_eq_signings_of_mem_support (adversary : Adversary 1 PK M Sig)
-    (result : GameResult 1) (h : result ∈ support (forgeryGame scheme adversary)) :
-    result.counts .sign = result.signings 0 := by
+/-- With one user, the count `sign` is at most the count `signTarget`. -/
+theorem sign_le_signTarget_of_mem_support (adversary : Adversary 1 PK M Sig)
+    (result : GameResult) (h : result ∈ support (forgeryGame scheme adversary)) :
+    result.counts .sign ≤ result.counts .signTarget := by
   simp only [forgeryGame, Fin.mOfFn_succ, Fin.mOfFn_zero, bind_assoc, pure_bind,
     mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at h
   obtain ⟨_, _, _, _, z, hz, _, _, hresult⟩ := h
   subst hresult
   have hlen := sign_eq_length_of_mem_support scheme _ _ [] 0 rfl z hz
+  have hcount : z.2.1.countP (fun entry ↦ entry.1.1 = z.1.1) = z.2.1.length :=
+    List.countP_eq_length.mpr fun e _ ↦ by simp [Subsingleton.elim e.1.1 z.1.1]
   simp only [QueryCounts.single, Pi.add_apply, ne_eq, reduceCtorEq, not_false_eq_true,
-    Pi.single_eq_of_ne, add_zero, hlen]
-  exact (List.countP_eq_length.mpr fun e _ ↦ by simp [Subsingleton.elim e.1.1 0]).symm
+    Pi.single_eq_of_ne, Pi.single_eq_same, add_zero, hlen, hcount]
+  omega
 
 /-- A computation of the model run after a map. -/
 theorem runWithRandomPermutation_map {α β : Type} (f : α → β)
@@ -166,18 +172,22 @@ theorem runWithRandomPermutation_map {α β : Type} (f : α → β)
     runWithRandomPermutation (f <$> game) = f <$> runWithRandomPermutation game := by
   simp [runWithRandomPermutation]
 
-/-- Security in the one-key game is security for one user. -/
+/-- Security in the one-key game up to `maxSignings` signatures is security for one user under the
+bound `maxSignings` on the signing requests for the user of the forgery. -/
 theorem stronglyUnforgeable_one {maxSignings : ℕ} {mode : Finset QueryKind} {securityBits : ℕ}
     (h : SingleUser.StronglyUnforgeable scheme maxSignings mode securityBits) :
-    StronglyUnforgeable scheme 1 maxSignings mode securityBits := by
+    StronglyUnforgeable scheme 1 [({.signTarget}, maxSignings)] mode securityBits := by
   intro numUsers hlow hhigh q hq adversary
   obtain rfl : numUsers = 1 := le_antisymm hhigh hlow
-  refine le_trans (le_of_eq ?_) (h q hq (oneKeyAdversary adversary))
+  refine le_trans ?_ (h q hq (oneKeyAdversary adversary))
   rw [SingleUser.advantage, ← forgeryGame_one, runWithRandomPermutation_map, prEvent_map, advantage]
-  refine prEvent_congr_of_support _ _ _ fun r hr ↦ ?_
-  have hsign := sign_eq_signings_of_mem_support scheme adversary r
+  refine prEvent_mono_of_support _ _ _ fun r hr hwin ↦ ?_
+  have hsign := sign_le_signTarget_of_mem_support scheme adversary r
     (support_simulateQ_run'_subset _ _ _ hr)
-  rw [Fin.fin_one_eq_zero r.target, ← hsign]
+  obtain ⟨hw, hwork, hbounds⟩ := hwin
+  have htarget := hbounds _ List.mem_cons_self
+  simp only [QueryCounts.work, Finset.sum_singleton] at htarget
+  exact ⟨hw, hwork, hsign.trans htarget⟩
 
 end leanSphincs.Transfer
 

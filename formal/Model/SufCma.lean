@@ -9,12 +9,10 @@ The SUF-CMA game of a signature scheme in the random permutation model, with `nu
 with a key generated from its own seed, the seeds sampled independently; security bounds the
 adversary for every number of users from 1 to `maxUsers`. The adversary asks for signatures under the
 key of any user and wins with a new signature under the key of any user. The game returns whether the
-adversary wins, a count for each kind of work of the run (`QueryKind`), the user of the forgery and
-the number of signing requests for each user. A counting mode is a set of kinds: the work of a run in
-that mode is the sum of its counts of these kinds. Security in a mode bounds, for every adversary,
-the probability that it wins with work at most `q` in that mode and with at most `maxSignings`
-signing requests for the user of its forgery. Requests for the other users are not limited, and in a
-mode without `sign` and `signer` they are not charged either.
+adversary wins and a count for each kind of work of the run (`QueryKind`). A counting mode is a set
+of kinds: the work of a run in that mode is the sum of its counts of these kinds. Security in a mode,
+under a list of bounds, bounds for every adversary the probability that it wins with work at most `q`
+in that mode and with work at most `b` in `m` for each pair `(m, b)` of the list.
 -/
 
 @[expose] public section
@@ -28,6 +26,8 @@ namespace leanSphincs.Model
 inductive QueryKind where
   /-- `q_S`: the adversary's signing requests, for all users. -/
   | sign
+  /-- The adversary's signing requests for the user of its forgery. -/
+  | signTarget
   /-- `q_H`: the adversary's own calls of `π` and `π⁻¹`. -/
   | direct
   /-- `q_Gen`: the calls of `π` of key generation, for all users. -/
@@ -44,6 +44,10 @@ abbrev QueryCounts := QueryKind → ℕ
 /-- The count `n` for `kind`, and zero for the other kinds. -/
 def QueryCounts.single (kind : QueryKind) (n : ℕ) : QueryCounts := Pi.single kind n
 
+/-- The work of a run in the counting mode `mode`: the sum of its counts of the kinds in `mode`. -/
+def QueryCounts.work (counts : QueryCounts) (mode : Finset QueryKind) : ℕ :=
+  ∑ kind ∈ mode, counts kind
+
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
 /-- The signing oracle of the game: a user and a message, answered by a signature under the key of
@@ -59,15 +63,12 @@ abbrev Adversary (numUsers : ℕ) (PublicKey Message Signature : Type) :=
       (Fin numUsers × Message × Signature)
 
 /-- What a run of the game returns. -/
-structure GameResult (numUsers : ℕ) where
+structure GameResult where
   /-- Whether the adversary wins. -/
   won : Bool
-  /-- The work of the run, for each kind; `sign`, `keygen` and `signer` are summed over the users. -/
+  /-- The work of the run, for each kind; `sign`, `keygen` and `signer` are summed over the users,
+  and `signTarget` counts the signing requests for the user of the forgery only. -/
   counts : QueryCounts
-  /-- The user of the adversary's forgery. -/
-  target : Fin numUsers
-  /-- The number of signing requests for each user. -/
-  signings : Fin numUsers → ℕ
 
 /-- The adversary's oracles in the game, with the transcript of the signing oracle and the counts as
 state. A coin or a call of `π` or `π⁻¹` is passed on, a call counted as `direct`. A signing request
@@ -104,7 +105,7 @@ and the signing oracle never answered that message for that user with that signa
 noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : Adversary numUsers PublicKey Message Signature) :
-    OracleComp RandomPermutationOracles (GameResult numUsers) := do
+    OracleComp RandomPermutationOracles GameResult := do
   -- for each user in turn, sample a seed and generate the keys, counting key generation's calls
   -- of `π`
   let keys ← Fin.mOfFn numUsers fun _ ↦ do
@@ -125,37 +126,36 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
     -- for its user with its signature
     won := verified &&
       decide (¬∃ entry ∈ log, entry.1 = (user, message) ∧ entry.2 = some signature)
-    -- the counts of the adversary's phase, of key generation for all users and of the verification
+    -- the counts of the adversary's phase, of key generation for all users, of the signing
+    -- requests for the user of the forgery (its entries in the transcript) and of the verification
     counts := counts + QueryCounts.single .keygen (∑ user, (keys user).2) +
-      QueryCounts.single .verifier verifierCalls
-    -- the user of the forgery
-    target := user
-    -- the signing requests for each user: its entries in the transcript
-    signings := fun user ↦ log.countP fun entry ↦ entry.1.1 = user }
+      QueryCounts.single .signTarget (log.countP fun entry ↦ entry.1.1 = user) +
+      QueryCounts.single .verifier verifierCalls }
 
 /-- The probability that the adversary wins the game with work at most `q` in the counting mode
-`mode` (the sum of the counts of the kinds in `mode`) and with at most `maxSignings` signing requests
-for the user of its forgery, over the seeds, the adversary's coins and the random permutation. -/
+`mode` and with work at most `b` in the counting mode `m` for each pair `(m, b)` in `bounds`, over
+the seeds, the adversary's coins and the random permutation. -/
 noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
-    (maxSignings : ℕ) (mode : Finset QueryKind) (q : ℕ)
+    (bounds : List (Finset QueryKind × ℕ)) (mode : Finset QueryKind) (q : ℕ)
     (adversary : Adversary numUsers PublicKey Message Signature) : ℝ≥0∞ :=
   Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[
-    result.won = true ∧ (∑ kind ∈ mode, result.counts kind) ≤ q ∧
-      result.signings result.target ≤ maxSignings]
+    result.won = true ∧ result.counts.work mode ≤ q ∧
+      ∀ bound ∈ bounds, result.counts.work bound.1 ≤ bound.2]
 
-/-- `securityBits` bits of SUF-CMA security for up to `maxUsers` users and up to `maxSignings`
-signatures for the user of the forgery, in the counting mode `mode`: for every number of users from
-1 to `maxUsers`, every adversary and every `q ≥ 1`, the probability that the adversary wins with work
-at most `q` in `mode` and with at most `maxSignings` signing requests for the user of its forgery is
-at most `q · 2^-securityBits`. Work of a kind outside `mode` is not charged to `q`. With
-`maxUsers = 0` there is no number of users to bound, and every scheme satisfies the definition. -/
+/-- `securityBits` bits of SUF-CMA security for up to `maxUsers` users, under the bounds `bounds`, in
+the counting mode `mode`: for every number of users from 1 to `maxUsers`, every adversary and every
+`q ≥ 1`, the probability that the adversary wins with work at most `q` in `mode` and with work at
+most `b` in `m` for each pair `(m, b)` in `bounds` is at most `q · 2^-securityBits`. Work of a kind
+outside `mode` is not charged to `q`. With `maxUsers = 0` there is no number of users to bound, and
+every scheme satisfies the definition. -/
 def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
-    (maxUsers maxSignings : ℕ) (mode : Finset QueryKind) (securityBits : ℕ) : Prop :=
+    (maxUsers : ℕ) (bounds : List (Finset QueryKind × ℕ)) (mode : Finset QueryKind)
+    (securityBits : ℕ) : Prop :=
   ∀ numUsers : ℕ, 1 ≤ numUsers → numUsers ≤ maxUsers →
   ∀ q : ℕ, 1 ≤ q → ∀ adversary : Adversary numUsers PublicKey Message Signature,
-    advantage scheme maxSignings mode q adversary ≤ (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ securityBits
+    advantage scheme bounds mode q adversary ≤ (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ securityBits
 
 end leanSphincs.Model
 

@@ -400,6 +400,7 @@ public import Proof.Transfer.StatementGame
 public import Proof.Transfer.Transfer
 public import Proof.Transfer.TwoHashes
 public import Proof.Transfer.TwoOracles
+public import Proof.Transfer.Users
 public import Proof.Transfer.VerifierMode
 public import Proof.Transfer.WithWin
 public import Proof.Unified.Bellman

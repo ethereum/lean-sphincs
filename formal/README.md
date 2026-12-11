@@ -19,6 +19,9 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
   unforgeability (SUF-CMA) in the random permutation model, at 143 bits, for one user. The definition
   (`Model/SufCma.lean`) covers up to `maxUsers` users, each with its own key; the theorems are its case
   `maxUsers = 1`. See below for how the multi-user setting is modeled and for nuances on the bit-security notion.
+- `multiUserUnforgeabilityStandardUsers` and `multiUserUnforgeabilityAutomatedUsers` (`Statements/Security.lean`):
+  for every `k`, strong unforgeability for up to `2^k` users at `143 − k` bits, in a counting mode that also charges
+  key generation and the signer (see below).
 - `correctness` (`Statements/Correctness.lean`): for a seed and a message, the signer returns a valid signature, except
   with negligible probability.
 
@@ -46,17 +49,33 @@ a signing oracle that takes a user and a message and answers with a signature of
 secret key, or with nothing if the signer gives up. At the end it outputs a user, a message and a signature. It wins
 if the signature verifies under that user's public key and the signing oracle never returned this signature for this
 user and message. The game counts the work of a run by kind (`QueryKind`): the signing requests (`sign`), the
-adversary's own calls of `π` and `π⁻¹` (`direct`), the calls of `π` of key generation (`keygen`), of the signer
-(`signer`) and of the verification of the forgery (`verifier`); `sign`, `keygen` and `signer` are summed over all
-users.
+signing requests for the user of the forgery (`signTarget`), the adversary's own calls of `π` and `π⁻¹`
+(`direct`), the calls of `π` of key generation (`keygen`), of the signer (`signer`) and of the verification of the
+forgery (`verifier`); `sign`, `keygen` and `signer` are summed over all users.
 
-`StronglyUnforgeable scheme maxUsers maxSignings mode k` says: for every number of users from 1 to `maxUsers`, every
+A counting mode is a set of kinds; the work of a run in a mode is the sum of its counts of these kinds.
+`StronglyUnforgeable scheme maxUsers bounds mode k` says: for every number of users from 1 to `maxUsers`, every
 adversary and every `q ≥ 1`, the probability that the adversary wins with work at most `q` in the counting mode
-`mode` and with at most `maxSignings` signing requests for the user it forges for is at most `q / 2^k`. Both bounds
-are part of the event, so the definition covers every adversary, also one that exceeds them on runs that it loses.
-The signing limit applies only to the user of the forgery: signing requests for the other users are not limited,
-and in a mode that counts neither `sign` nor `signer` they are not charged either. The headline theorems are the
-case `maxUsers = 1`.
+`mode` and with work at most `b` in the counting mode `m` for each pair `(m, b)` in the list `bounds` is at most
+`q / 2^k`. All these bounds are part of the event, so the definition covers every adversary, also one that exceeds
+them on runs that it loses. The mode `mode` is the one charged to `q`; the pairs in `bounds` are fixed limits. All
+security theorems have `bounds = [({signTarget}, limit)]`, with the signing limit of the profile (340,000 for
+`standard`, 32,610,000 for `automated`): the signing limit applies only to the user of the forgery. Signing requests
+for the other users are not limited, and in a mode that counts neither `sign` nor `signer` they are not charged
+either. The first two security theorems are the case `maxUsers = 1`.
+
+### The multi-user theorems
+
+`multiUserUnforgeabilityStandardUsers k` and `multiUserUnforgeabilityAutomatedUsers k` give `143 − k` bits for up
+to `2^k` users, in the counting mode `{direct, keygen, signer, verifier}`: `q` counts the adversary's calls of `π`
+and `π⁻¹`, and the calls of `π` of key generation (of all users), of the signer (for all users) and of the
+verification of the forgery.
+
+The loss of `k` bits is not tight. A tight bound needs a direct proof for many users, as in the random-oracle
+analysis of [`b-wagn/sphincs-multi-user-fv`](https://github.com/b-wagn/sphincs-multi-user-fv); such a tight bound
+for this repository is work in progress. That analysis limits the signing requests of every user, and its mode
+`{adversary, verifier}` charges neither key generation nor the signer; in our game the signing requests for other
+users are not limited and, in `{direct, verifier}`, not charged.
 
 ### One profile for all users
 

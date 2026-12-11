@@ -141,12 +141,14 @@ theorem counts_sign_sign (C : QueryCounts) (n : ℕ) :
     (C + QueryCounts.single .sign 1 + QueryCounts.single .signer n) .sign = C .sign + 1 := by
   simp [QueryCounts.single]
 
-theorem counts_end_direct (C : QueryCounts) (a b : ℕ) :
-    (C + QueryCounts.single .keygen a + QueryCounts.single .verifier b) .direct = C .direct := by
+theorem counts_end_direct (C : QueryCounts) (a t b : ℕ) :
+    (C + QueryCounts.single .keygen a + QueryCounts.single .signTarget t +
+      QueryCounts.single .verifier b) .direct = C .direct := by
   simp [QueryCounts.single]
 
-theorem counts_end_sign (C : QueryCounts) (a b : ℕ) :
-    (C + QueryCounts.single .keygen a + QueryCounts.single .verifier b) .sign = C .sign := by
+theorem counts_end_sign (C : QueryCounts) (a t b : ℕ) :
+    (C + QueryCounts.single .keygen a + QueryCounts.single .signTarget t +
+      QueryCounts.single .verifier b) .sign = C .sign := by
   simp [QueryCounts.single]
 
 /-! ## Under a fixed permutation -/
@@ -278,7 +280,8 @@ noncomputable def countedTail (pk : PK) (keygenCalls : ℕ)
     OracleComp RandomPermutationOracles (Bool × QueryCounts) :=
   withQueryCost permutationCallCost (scheme.verify pk z.1.1 z.1.2) >>= fun v ↦
     pure (v.1 && decide (¬∃ entry ∈ z.2.1, entry.1 = z.1.1 ∧ entry.2 = some z.1.2),
-      z.2.2 + QueryCounts.single .keygen keygenCalls + QueryCounts.single .verifier v.2)
+      z.2.2 + QueryCounts.single .keygen keygenCalls + QueryCounts.single .signTarget z.2.1.length +
+        QueryCounts.single .verifier v.2)
 
 /-- The game without counts after the adversary's phase. -/
 def plainTail (pk : PK) (z : (M × Sig) × QueryLog (M →ₒ Option Sig)) :

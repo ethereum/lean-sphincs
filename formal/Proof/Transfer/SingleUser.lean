@@ -48,7 +48,8 @@ noncomputable def countedOracles
 
 /-- The game: key generation, then the adversary with `countedOracles`, which returns a message and
 a signature, then their verification. It returns whether the adversary wins (the verifier accepts
-and the signing oracle never answered that message with that signature) and the counts of the run. -/
+and the signing oracle never answered that message with that signature) and the counts of the run;
+the one key is the key of the forgery, so `signTarget` counts all signing requests. -/
 noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : PublicKey →
@@ -69,9 +70,10 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature]
     withQueryCost permutationCallCost (scheme.verify publicKey message signature)
   -- the adversary wins if the forgery verifies and the signing oracle never answered its message
   -- with its signature; the counts of the run are those of the adversary's phase, of key
-  -- generation and of the verification
+  -- generation, of the signing requests (the entries of the transcript) and of the verification
   return (verified && decide (¬∃ entry ∈ log, entry.1 = message ∧ entry.2 = some signature),
-    counts + QueryCounts.single .keygen keygenCalls + QueryCounts.single .verifier verifierCalls)
+    counts + QueryCounts.single .keygen keygenCalls + QueryCounts.single .signTarget log.length +
+      QueryCounts.single .verifier verifierCalls)
 
 /-- The probability that the adversary wins the game with at most `maxSignings` signing requests and
 work at most `q` in the counting mode `mode` (the sum of the counts of the kinds in `mode`), over the

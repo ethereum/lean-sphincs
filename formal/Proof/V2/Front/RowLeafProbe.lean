@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Front.TableSwap
+public import Proof.V2.Front.RowChainLaw
 
 @[expose] public section
 
@@ -931,7 +931,7 @@ theorem weight_swapFors0 (v : Virt) (I : Index) (κ : FTree) (lf : FLeaf) (inst 
 /-! ## The class of a paid hash query -/
 
 /-- A step of a paid hash class is a live, unasked hash query at a key without counter failure. -/
-theorem classify_eq_hashClass {s : World} {a : Act} {c : HashClass} (hc : classify s a = c.toStep)
+theorem classify_eq_hashClass_toStep {s : World} {a : Act} {c : HashClass} (hc : classify s a = c.toStep)
     (hnt : ¬ c.toStep.Trivial) :
     mass s ≠ 0 ∧ ∃ (y : HashInput) (v : Virt), a = .hash y ∧ s.Live (.hash y) ∧ virtOf s.hist = some v ∧
       ¬ v.Bad₀ ∧ ¬ s.Asked y ∧ (classifyHash v s y).toStep = c.toStep := by
@@ -970,15 +970,6 @@ theorem classify_eq_hashClass {s : World} {a : Act} {c : HashClass} (hc : classi
   | draw n => exact (htriv .noop (Or.inl rfl) rfl).elim
   | halt b => exact (htriv .noop (Or.inl rfl) rfl).elim
 
-/-- An input that parses as a hidden row is short. -/
-theorem isShort_of_parse {P : PublicParameter} {act : Address → Prop} {y : HashInput} {q : Address × Digest}
-    (h : HiddenGraph.parse P act y = some q) : Short.IsShort y := by
-  obtain ⟨rfl, -⟩ := (parse_some_iff P act y q).1 h
-  obtain ⟨-, -, hc, -⟩ := Params.code
-  have hl : (bytesLE hashBytes q.2).length = hashBytes := bytesLE_length hashBytes q.2
-  simp only [Short.IsShort, Short.bound, HiddenGraph.input, tweakableHashInput_length', hl, hc]
-  omega
-
 /-- The site of a row input of a kept FORS leaf. -/
 theorem hashCase_of_parse_fleaf {v : Virt} {y : HashInput} {I : Index} {κ : FTree} {lf : FLeaf} {d : Digest}
     {inst : Inst} (hp : parse v.parameter candidateActive y = some (.fleaf I κ lf, d)) (hi : instOpt I = some inst) :
@@ -1016,13 +1007,6 @@ theorem classifyHash_leafProbe {v : Virt} {s : World} {y : HashInput} {t : LeafA
   · rw [classifyHash, hcase] at h; cases h
   · rw [classifyHash, hcase] at h; cases h
 
-/-! ## Posterior events -/
-
-theorem exists_weight_ne_zero {s : World} (h0 : mass s ≠ 0) : ∃ ω, weight s ω ≠ 0 := by
-  by_contra h
-  push Not at h
-  exact h0 (tsum_eq_zero_iff.2 h)
-
 /-! ## The leaf row -/
 
 /-- **FORS leaf row** (P1A L3.2, L3.6; Theorem 4.1 leaf row). A probe of the row of a kept leaf that is neither
@@ -1033,7 +1017,7 @@ theorem kernelRow_leafProbe_of (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.gho
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .leafProbe t) :
     KernelRow s.ghost (.leafProbe t) ((s.step a).map World.ghost) := by
   obtain ⟨h0, y, v, rfl, hL, hv, hbad0, hask, hcls'⟩ :=
-    classify_eq_hashClass (c := .leafProbe t) hc (by simp [HashClass.toStep, StepClass.Trivial])
+    classify_eq_hashClass_toStep (c := .leafProbe t) hc (by simp [HashClass.toStep, StepClass.Trivial])
   have hcls : classifyHash v s y = .leafProbe t := by
     cases hk : classifyHash v s y <;> rw [hk] at hcls' <;> cases hcls'
     rfl

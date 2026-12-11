@@ -1108,7 +1108,7 @@ theorem kernelRow_pairProbe_of (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.gho
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .pairProbe t) :
     KernelRow s.ghost (.pairProbe t) ((s.step a).map World.ghost) := by
   obtain ⟨h0, y, v, rfl, hL, hv, hbad0, hask, hcls'⟩ :=
-    classify_eq_hashClass (c := .pairProbe t) hc (by simp [HashClass.toStep, StepClass.Trivial])
+    classify_eq_hashClass_toStep (c := .pairProbe t) hc (by simp [HashClass.toStep, StepClass.Trivial])
   have hcls : classifyHash v s y = .pairProbe t := by
     cases hk : classifyHash v s y <;> rw [hk] at hcls' <;> cases hcls'
     rfl

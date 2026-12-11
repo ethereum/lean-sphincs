@@ -1036,7 +1036,7 @@ theorem ghostHash_chain_congr {v : Virt} {s : World} {z : HashInput} {key : Key}
 /-! ## The signer under a swap of a chain cell -/
 
 /-- The honest counter search on the sample's oracle is the prepared one. -/
-theorem firstEncoding_eq_firstSome (ω : Sample) (key : Key) : ∀ (n c : ℕ),
+theorem firstEncoding_eq_firstSome_sample (ω : Sample) (key : Key) : ∀ (n c : ℕ),
     Prefix.firstEncoding ω.answerFn ω.parameter key.1 key.2.1 key.2.2 (keyMessages ω.data key) n c =
       (firstSome (fun c => TargetSum.decodeOutput (ω.answerFn (Completeness.encodeInput ω.parameter key.1
         key.2.1 key.2.2 (keyMessages ω.data key) c))) n c).map fun r => (BitVec.ofNat counterBits r.1, r.2)
@@ -1050,7 +1050,7 @@ theorem firstEncoding_eq_firstSome (ω : Sample) (key : Key) : ∀ (n c : ℕ),
       rw [he]
       cases TargetSum.decodeOutput (ω.answerFn (Completeness.encodeInput ω.parameter key.1
             key.2.1 key.2.2 (keyMessages ω.data key) c)) with
-      | none => exact firstEncoding_eq_firstSome ω key n (c + 1)
+      | none => exact firstEncoding_eq_firstSome_sample ω key n (c + 1)
       | some w => rfl
 
 /-- **The honest signature reads no chain value below the codeword** (P1A L3.2: the signer reveals `c_{x_i}`). -/
@@ -1066,7 +1066,7 @@ theorem assembledReads_ne_chainCell (ω : Sample) (m : Message) (R : Randomness)
     have hf := allSome_some hfound key.1
     rw [h2, h3] at hf
     have hp : ω.prepared key = some (found key.1) := by
-      have := firstEncoding_eq_firstSome ω key encodingAttemptLimit 0
+      have := firstEncoding_eq_firstSome_sample ω key encodingAttemptLimit 0
       exact (this.symm.trans hf : _)
     have hw : ω.virt.word key = some (found key.1).2 := by
       change (ω.prepared key).map Prod.snd = _

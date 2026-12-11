@@ -5,11 +5,11 @@ public import Model.Costs
 /-!
 # Strong unforgeability with bounds on every path, a proof device
 
-The statement (`Model/SufCma.lean`) counts the work of a run inside its game and bounds the counts
-with probability one. The proofs bound the adversary's queries on every path of its computation
-instead, and their game returns the winning bit alone (`plainForgeryGame`,
-`StronglyUnforgeableOnPaths`). `Proof/Transfer/CountingModes.lean` derives the statement's notion from
-this one.
+The one-key game (`Proof/Transfer/SingleUser.lean`) counts the work of a run inside its game and
+bounds the probability of a win within the bounds. The proofs bound the adversary's queries on every
+path of its computation instead, and their game returns the winning bit alone (`plainForgeryGame`,
+`StronglyUnforgeableOnPaths`). `Proof/Transfer/CountingModes.lean` and
+`Proof/Transfer/VerifierMode.lean` derive the one-key notion from this one.
 -/
 
 @[expose] public section

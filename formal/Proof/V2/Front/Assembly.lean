@@ -63,12 +63,13 @@ theorem seedFree_le_eagerWin (adversary : Adversary) (q : ℕ) (hnr : adversary.
   H23.seedFree_le_eagerWin_of_noRepeat adversary q hnr
 
 /-- **H5: a win passes a bad hazard state** (P1A Theorem 5.1 with Errata 2 and 5; PHASE1B-v2 §7). At a sample
-whose counter searches all succeed, every run of the adversary's strategy that halts with a win reaches a state
-whose ghost is bad (the verifier's queries are steps of the run). -/
-theorem eagerWin_le_eagerBad (adversary : Adversary) (ω : Sample) (hω : ¬ ω.virt.Bad₀) :
+of `prior` whose counter searches all succeed, every run of the adversary's strategy that halts with a win reaches
+a state whose ghost is bad (the verifier's queries are steps of the run). -/
+theorem eagerWin_le_eagerBad (adversary : Adversary) (ω : Sample) (hsupp : ω ∈ prior.support)
+    (hω : ¬ ω.virt.Bad₀) :
     eagerReach Won ω (toStrat adversary) World.init ≤
       eagerReach (fun s => s.ghost.IsBad) ω (toStrat adversary) World.init :=
-  H5.eagerWin_le_eagerBad_h5 adversary ω hω
+  H5.eagerWin_le_eagerBad_h5 adversary ω hsupp hω
 
 /-! ## H4: the tower identity -/
 
@@ -289,10 +290,10 @@ theorem seedFree_le (hH : totalHeight = 28) (adversary : Adversary) (q : ℕ) (h
   calc expect prior (fun ω => eagerReach Won ω (toStrat adversary) World.init)
       ≤ expect prior (fun ω => (if ω.virt.Bad₀ then 1 else 0) +
           eagerReach (fun s => s.ghost.IsBad) ω (toStrat adversary) World.init) := by
-        refine expect_mono _ fun ω => ?_
+        refine expect_mono_support _ fun ω hsupp => ?_
         split_ifs with h
         · exact (eagerReach_le_one _ _ _ _).trans le_self_add
-        · rw [zero_add]; exact eagerWin_le_eagerBad adversary ω h
+        · rw [zero_add]; exact eagerWin_le_eagerBad adversary ω hsupp h
     _ = _ := by rw [expect_add]
     _ ≤ _ := add_le_add (prior_bad₀_le hH) le_rfl
 

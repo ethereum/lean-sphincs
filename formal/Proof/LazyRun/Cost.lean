@@ -52,14 +52,6 @@ def tick {D R ι : Type} (amount : Nat) : OracleComp (SourceCostSpec D R ι) Uni
 def reveal {D R ι : Type} (coordinate : ι) : OracleComp (SourceCostSpec D R ι) Digest :=
   liftM ((SourceCostSpec D R ι).query (.inl (.inr (.inr coordinate))))
 
-def eraseQuery {D R ι : Type} :
-    QueryImpl (SourceCostSpec D R ι) (OracleComp (HiddenRows.SourceSpec D R ι))
-  | .inl input => liftM ((HiddenRows.SourceSpec D R ι).query input)
-  | .inr _ => pure ()
-
-def erase {D R ι α : Type} (computation : OracleComp (SourceCostSpec D R ι) α) :
-    OracleComp (HiddenRows.SourceSpec D R ι) α := simulateQ eraseQuery computation
-
 def trace {D R ι α : Type} (computation : OracleComp (SourceCostSpec D R ι) α) :
     OracleComp (SourceCostSpec D R ι) (α × List (Entry D)) :=
   OracleComp.construct (fun value => pure (value, []))

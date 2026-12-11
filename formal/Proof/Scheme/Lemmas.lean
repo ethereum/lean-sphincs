@@ -63,9 +63,6 @@ def finishSign [ShakeTable] (sk : SecretKey) (message : Message) (randomness : R
 
 end Seeded
 
-theorem two_pow_digestBits_real : (2 : ℝ) ^ digestBits = 2 * 2 ^ (digestBits - 1) := by
-  exact_mod_cast two_pow_digestBits
-
 /-! ### The randomizer walk -/
 
 /-- The randomizer `j` steps after `y` is not `y`, for `0 < j < 2^digestBits`. -/
@@ -118,8 +115,6 @@ theorem messageDigestBits_le : messageDigestBits ≤ hashOutputBits * digestCall
   have h := Nat.div_add_mod (digestBytes + 31) 32
   have h2 := Nat.mod_lt (digestBytes + 31) (by decide : 0 < 32)
   omega
-
-theorem forsHeight_pos : 0 < forsHeight := lt_of_lt_of_le (by decide) Params.forsHeight_ge
 
 theorem numLayers_le : numLayers ≤ 6 := by
   have h1 := Params.lower_le

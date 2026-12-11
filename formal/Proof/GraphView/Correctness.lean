@@ -392,32 +392,6 @@ theorem spine_value (hboundary : BoundaryCorrect parameter seed labels) (steps :
       simp only [orderedPayload, hb, Bool.false_eq_true, ↓reduceIte]
       rw [hi, hs, hidx, Nat.zero_div]
 
-include hconsistent in
-theorem chain_input (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
-    (hactive : KeyActive lay tree leaf) (chain : ChainIndex) (step : ChainStep) :
-    canonicalGraphInput parameter (otsSecrets f parameter seed) (ftsSecrets f parameter seed)
-      (.chain lay tree leaf chain step) labels =
-    tweakableHashInput parameter (.chain lay tree leaf chain step)
-      (bytesLE hashBytes (Chain.honestChain f parameter lay tree leaf chain
-        (otsSecrets f parameter seed lay tree leaf chain) step.val)) := by
-  obtain ⟨step, hstep⟩ := step
-  cases step with
-  | zero =>
-      have hz : Chain.honestChain f parameter lay tree leaf chain
-          (otsSecrets f parameter seed lay tree leaf chain) 0 =
-          otsSecrets f parameter seed lay tree leaf chain := by
-        unfold Chain.honestChain
-        rw [chainWalk]
-        rfl
-      rw [hz]
-      simp [canonicalGraphInput, canonicalGraphSlots, Position.domain]
-  | succ step =>
-      simp only [canonicalGraphInput, canonicalGraphSlots, Position.children, Position.domain]
-      simp only [show step + 1 ≠ 0 by omega, show 0 < step + 1 by omega,
-        ↓reduceIte, ↓reduceDIte, Nat.add_sub_cancel, List.map_cons, List.map_nil,
-        List.flatMap_cons, List.flatMap_nil, List.append_nil]
-      rw [chain_value f parameter seed labels hconsistent lay tree leaf hactive chain ⟨step, by omega⟩]
-
 omit [ShakeTable] in
 omit [ShakeTable] f parameter seed labels hconsistent in
 theorem quotient_range (height level index : Nat) (hlevel : level ≤ height)
@@ -478,50 +452,6 @@ theorem kept_of_key (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
   ((keyActive_iff lay tree leaf).1 hactive).2.1
 
 include hconsistent in
-theorem tree_path_value (hboundary : BoundaryCorrect parameter seed labels)
-    (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (hactive : KeyActive lay tree leaf)
-    (level : Nat) (hlevel : level ≤ layerHeight lay) :
-    truncateHash (labels (treePosition lay tree level (hlevel.trans (layerHeight_le lay))
-      ⟨leaf.val / 2 ^ level, (Nat.div_le_self _ _).trans_lt leaf.isLt⟩)) =
-    merkleValue f parameter (fun height index => .node lay tree height index) leaf.val
-      (canonicalTreePath f parameter lay tree seed leaf)
-      (node f parameter lay tree seed 0 leaf.val) level := by
-  have hkept := kept_of_key lay tree leaf hactive
-  have hrange := leaf_lt_of_key lay tree leaf hactive
-  by_cases hlower : level ≤ keptHeight lay
-  · rw [tree_value_below f parameter seed labels hconsistent lay tree
-      (treeActive_of_key lay tree leaf hactive) level _ hlower _
-      (quotient_range (layerHeight lay) level leaf.val hlevel hrange)
-      (pathNode_kept lay leaf hkept level hlower)]
-    symm
-    rw [merkleValue, merkleFold_treeFold]
-    exact eval_treeFold_path f parameter lay tree seed leaf _ level
-      (fun k hk => canonicalPath_below f parameter seed lay tree leaf k (by omega))
-  · have htop := top_of_above_kept lay level hlevel hlower
-    subst htop
-    have htree := treeActive_top tree (treeActive_of_key _ tree leaf hactive)
-    subst htree
-    have hb : keptHeight topLayer ≤ level := by omega
-    have hsum : keptHeight topLayer + (level - keptHeight topLayer) = level := Nat.add_sub_of_le hb
-    have hindex : leaf.val / 2 ^ level = spineIndex level := by
-      rw [← hsum, kept_div topLayer leaf hkept]
-      simp only [spineIndex, Nat.add_sub_cancel_left]
-    have hposition : (⟨leaf.val / 2 ^ level, (Nat.div_le_self _ _).trans_lt leaf.isLt⟩ : LeafIndex) =
-        ⟨spineIndex level, spineIndex_lt level⟩ := Fin.ext hindex
-    rw [hposition]
-    have hspine := spine_value f parameter seed labels hconsistent hboundary
-      (level - keptHeight topLayer) (by rw [hsum]; exact hlevel.trans (layerHeight_le _))
-    simp only [hsum] at hspine
-    rw [hspine]
-    symm
-    rw [merkleValue, merkleFold_treeFold]
-    simpa only [hsum] using eval_treeFold_spine f parameter topLayer rootTree seed leaf hkept _
-      (Completeness.surrogateValue parameter seed)
-      (fun k hk => canonicalPath_below f parameter seed topLayer rootTree leaf k hk)
-      (level - keptHeight topLayer) (fun k hk => canonicalTreePath_surrogate f parameter topLayer rootTree
-        seed leaf (keptHeight topLayer + k) (by omega) (by omega))
-
-include hconsistent in
 theorem tree_path_sibling (hboundary : BoundaryCorrect parameter seed labels)
     (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (hactive : KeyActive lay tree leaf)
     (level : Nat) (hlevel : level < layerHeight lay) :
@@ -555,57 +485,6 @@ theorem tree_path_sibling (hboundary : BoundaryCorrect parameter seed labels)
     rw [hposition, canonicalTreePath_surrogate f parameter topLayer rootTree seed leaf level hb hlevel]
     exact boundary_tree_value parameter seed labels hboundary
       ⟨level, hlevel.trans_le (layerHeight_le _)⟩ hb
-
-include hconsistent in
-theorem tree_path_input (hboundary : BoundaryCorrect parameter seed labels)
-    (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (hactive : KeyActive lay tree leaf)
-    (level : Nat) (hlevel : level < layerHeight lay) :
-    canonicalGraphInput parameter (otsSecrets f parameter seed) (ftsSecrets f parameter seed)
-      (treePosition lay tree (level + 1) (hlevel.trans_le (layerHeight_le lay))
-        ⟨leaf.val / 2 ^ (level + 1), (Nat.div_le_self _ _).trans_lt leaf.isLt⟩) labels =
-    merkleInput f parameter (fun height index => .node lay tree height index) leaf.val
-      (canonicalTreePath f parameter lay tree seed leaf)
-      (node f parameter lay tree seed 0 leaf.val) level := by
-  have hparent : (⟨leaf.val / 2 ^ (level + 1), (Nat.div_le_self _ _).trans_lt leaf.isLt⟩ : LeafIndex) =
-      ⟨(leaf.val / 2 ^ level) / 2,
-        (Nat.div_le_self _ _).trans_lt ((Nat.div_le_self _ _).trans_lt leaf.isLt)⟩ := by
-    apply Fin.ext
-    change leaf.val / 2 ^ (level + 1) = (leaf.val / 2 ^ level) / 2
-    rw [Nat.pow_succ, Nat.div_div_eq_div_mul]
-  rw [hparent, tree_input_ordered f parameter seed labels lay tree level _
-    ⟨leaf.val / 2 ^ level, (Nat.div_le_self _ _).trans_lt leaf.isLt⟩,
-    tree_path_value f parameter seed labels hconsistent hboundary lay tree leaf hactive level
-      (Nat.le_of_lt hlevel),
-    tree_path_sibling f parameter seed labels hconsistent hboundary lay tree leaf hactive level hlevel]
-  simp only [merkleInput]
-  have hbit : (leaf.val / 2 ^ level).testBit 0 = leaf.val.testBit level := by
-    simpa only [Nat.zero_add] using (Nat.testBit_add leaf.val 0 level).symm
-  rw [hbit, Nat.div_div_eq_div_mul, ← Nat.pow_succ]
-
-omit [ShakeTable] f seed labels hconsistent in
-theorem tree_path_active (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
-    (hactive : KeyActive lay tree leaf) (level : Nat) (hlevel : level ≤ layerHeight lay) :
-    active (treePosition lay tree level (hlevel.trans (layerHeight_le lay))
-      ⟨leaf.val / 2 ^ level, (Nat.div_le_self _ _).trans_lt leaf.isLt⟩) := by
-  have hkept := kept_of_key lay tree leaf hactive
-  have hrange := leaf_lt_of_key lay tree leaf hactive
-  by_cases hlower : level ≤ keptHeight lay
-  · exact treePosition_active_below lay tree (treeActive_of_key lay tree leaf hactive)
-      level _ hlower _ (quotient_range (layerHeight lay) level leaf.val hlevel hrange)
-      (pathNode_kept lay leaf hkept level hlower)
-  · have htop := top_of_above_kept lay level hlevel hlower
-    subst htop
-    have htree := treeActive_top tree (treeActive_of_key _ tree leaf hactive)
-    subst htree
-    have hb : keptHeight topLayer ≤ level := by omega
-    have hsum : keptHeight topLayer + (level - keptHeight topLayer) = level := Nat.add_sub_of_le hb
-    have hindex : leaf.val / 2 ^ level = spineIndex level := by
-      rw [← hsum, kept_div topLayer leaf hkept]
-      simp only [spineIndex, Nat.add_sub_cancel_left]
-    have hposition : (⟨leaf.val / 2 ^ level, (Nat.div_le_self _ _).trans_lt leaf.isLt⟩ : LeafIndex) =
-        ⟨spineIndex level, spineIndex_lt level⟩ := Fin.ext hindex
-    rw [hposition]
-    exact spinePosition_active level hb _
 
 include hconsistent in
 theorem tree_root_value (hboundary : BoundaryCorrect parameter seed labels)
@@ -793,18 +672,6 @@ theorem fors_input_ordered (level : Nat) (hlevel : level + 1 ≤ forsHeight) (cu
         rw [Nat.xor_one_of_odd (Nat.odd_iff.mpr hm)]
         omega
       simp only [orderedPayload, ↓reduceIte, hcurrent, hsibling]
-include hconsistent in
-theorem fors_path_value (leaf : FLeaf) (level : Nat) (hlevel : level ≤ forsHeight) :
-    truncateHash (labels (forsPosition index κ level hlevel
-      ⟨leaf.val / 2 ^ level, (Nat.div_le_self _ _).trans_lt leaf.isLt⟩)) =
-    merkleValue f parameter (Fors.forsDomain index κ) leaf.val
-      (Fors.extendPath (Fors.canonicalPath f parameter index κ seed leaf))
-      (Completeness.forsLeafValue f parameter index κ seed leaf) level := by
-  rw [fnode_value f parameter seed labels hconsistent index κ level hlevel _
-    (quotient_range forsHeight level leaf.val hlevel leaf.isLt)]
-  symm
-  rw [merkleValue, Fors.merkleFold_forsFold _ _ _ _ _ _ hlevel, ← Completeness.forsNodeValue_zero]
-  exact Completeness.eval_forsFold_path f parameter index κ seed leaf _ level hlevel (fun _ _ _ => rfl)
 
 include hconsistent in
 theorem fors_path_sibling (leaf : FLeaf) (level : Nat) (hlevel : level < forsHeight) :
@@ -817,36 +684,6 @@ theorem fors_path_sibling (leaf : FLeaf) (level : Nat) (hlevel : level < forsHei
   exact fnode_value f parameter seed labels hconsistent index κ level (Nat.le_of_lt hlevel) _
     (Nat.xor_lt_two_pow (quotient_range forsHeight level leaf.val (Nat.le_of_lt hlevel) leaf.isLt)
       (Nat.one_lt_two_pow (by omega)))
-
-include hconsistent in
-theorem fors_path_input (leaf : FLeaf) (level : Nat) (hlevel : level < forsHeight) :
-    canonicalGraphInput parameter (otsSecrets f parameter seed) (ftsSecrets f parameter seed)
-      (forsPosition index κ (level + 1) hlevel
-        ⟨leaf.val / 2 ^ (level + 1), (Nat.div_le_self _ _).trans_lt leaf.isLt⟩) labels =
-    merkleInput f parameter (Fors.forsDomain index κ) leaf.val
-      (Fors.extendPath (Fors.canonicalPath f parameter index κ seed leaf))
-      (Completeness.forsLeafValue f parameter index κ seed leaf) level := by
-  have hparent : (⟨leaf.val / 2 ^ (level + 1), (Nat.div_le_self _ _).trans_lt leaf.isLt⟩ : FLeaf) =
-      ⟨(leaf.val / 2 ^ level) / 2,
-        (Nat.div_le_self _ _).trans_lt ((Nat.div_le_self _ _).trans_lt leaf.isLt)⟩ := by
-    apply Fin.ext
-    change leaf.val / 2 ^ (level + 1) = (leaf.val / 2 ^ level) / 2
-    rw [Nat.pow_succ, Nat.div_div_eq_div_mul]
-  rw [hparent, fors_input_ordered f parameter seed labels index κ level hlevel
-    ⟨leaf.val / 2 ^ level, (Nat.div_le_self _ _).trans_lt leaf.isLt⟩
-    (quotient_range forsHeight level leaf.val (Nat.le_of_lt hlevel) leaf.isLt),
-    fors_path_value f parameter seed labels hconsistent index κ leaf level (Nat.le_of_lt hlevel),
-    fors_path_sibling f parameter seed labels hconsistent index κ leaf level hlevel]
-  simp only [merkleInput]
-  have hbit : (leaf.val / 2 ^ level).testBit 0 = leaf.val.testBit level := by
-    simpa only [Nat.zero_add] using (Nat.testBit_add leaf.val 0 level).symm
-  rw [hbit]
-  congr 1
-  rw [Fors.forsDomain, dite_eq_left ⟨by omega, by omega⟩]
-  congr 1
-  apply Fin.ext
-  change leaf.val / 2 ^ level / 2 = leaf.val / 2 ^ (level + 1) % 2 ^ forsHeight
-  rw [Nat.mod_eq_of_lt ((Nat.div_le_self _ _).trans_lt leaf.isLt), Nat.pow_succ, Nat.div_div_eq_div_mul]
 
 end ForsTrees
 

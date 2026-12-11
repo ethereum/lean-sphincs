@@ -228,13 +228,6 @@ theorem parse_pairInput (parameter : PublicParameter) (active : Address → Prop
       have hposition := Position.fields_injective (tweakableInput_injective heq).1
       cases hq : query.1 <;> simp [pairPosition, hq, Address.position] at hposition
 
-theorem pairRow_parse {parameter : PublicParameter} {label : Index → FTree → PairIndex → HashOutput}
-    (active : Address → Prop) {bytes : HashInput} (h : pairRow parameter label bytes ≠ none) :
-    parse parameter active bytes = none := by
-  obtain ⟨p, hp⟩ := Option.ne_none_iff_exists'.mp h
-  obtain ⟨index, κ, nd, a, b, rfl, -⟩ := pairRow_some hp
-  exact parse_pairInput parameter active index κ nd a b
-
 /-! ### The row model -/
 
 /-- The row model of the scheme: a raw query has at most one input coordinate, or it is the input of a FORS node

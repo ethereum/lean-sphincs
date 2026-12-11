@@ -33,10 +33,6 @@ theorem targetSum_eq : targetSum = 340 := Params.code.2.2.2
 theorem digestBits_eq : digestBits = 144 := by
   rw [digestBits, hashBytes_eq]
 
-theorem digestBits_pos : 0 < digestBits := by
-  rw [digestBits_eq]
-  decide
-
 theorem digestBits_le_output : digestBits ≤ hashOutputBits := by
   rw [digestBits_eq]
   decide
@@ -48,11 +44,6 @@ theorem output_le_two_digestBits : hashOutputBits ≤ 2 * digestBits := by
 theorem digestAttemptLimit_lt : digestAttemptLimit < 2 ^ digestBits := by
   rw [digestBits_eq]
   exact Nat.pow_lt_pow_right (by decide) (by decide)
-
-theorem digestAttemptLimit_le : digestAttemptLimit ≤ 2 ^ digestBits := digestAttemptLimit_lt.le
-
-theorem two_pow_digestBits : 2 ^ digestBits = 2 * 2 ^ (digestBits - 1) := by
-  rw [← pow_succ', Nat.sub_add_cancel digestBits_pos]
 
 theorem chainLength_eq : chainLength = 16 := by
   rw [chainLength, winternitzBits_eq]

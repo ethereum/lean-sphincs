@@ -178,38 +178,6 @@ theorem canonicalOpening_unique (f : QueryImpl HashSpec Id) (pk : PublicKey) (se
 
 attribute [local irreducible] Seeded.signLayer Seeded.forsOpen sequenceFin
 
-theorem finishSign_randomness (f : QueryImpl HashSpec Id) (sk : Seeded.SecretKey)
-    (message : Message) (randomness : Randomness) (signature : Signature)
-    (hsign : evalWithAnswerFn f (Seeded.finishSign sk message randomness) = some signature) :
-    signature.randomness = randomness := by
-  rw [Seeded.finishSign, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
-    evalWithAnswerFn_bind] at hsign
-  split at hsign
-  next =>
-    simp only [evalWithAnswerFn_pure, Option.some.injEq] at hsign
-    subst signature
-    rfl
-  next => simp at hsign
-
-theorem canonical_of_finishSign (f : QueryImpl HashSpec Id) (sk : Seeded.SecretKey)
-    (hkept : Completeness.KeptCorrect f sk) (message : Message) (randomness : Randomness) (signature : Signature)
-    (hland : Landed (digestIndex (Completeness.digestValue f sk message randomness)))
-    (hsign : evalWithAnswerFn f (Seeded.finishSign sk message randomness) = some signature) :
-    ∃ word : Layer → Encoding,
-      (∀ lay, ReferenceCertificate f sk.parameter sk.seed
-        (index f ⟨sk.root, sk.parameter⟩ message signature) lay (signature.layers lay).counter (word lay)) ∧
-      CanonicalOpening f ⟨sk.root, sk.parameter⟩ sk.seed message signature
-        (fun lay => (signature.layers lay).counter) word := by
-  obtain ⟨hland, hfors, hlayers⟩ := Completeness.finishSign_spec f sk message randomness hland hsign
-  choose word href hvalues hpath using fun lay => reference_of_signLayer f sk hkept _ hland lay _ (hlayers lay)
-  refine ⟨word, href, hland, fun lay => ⟨rfl, hvalues lay, hpath lay⟩, ?_⟩
-  intro κ
-  have hκ := congrFun hfors κ
-  simp only [Seeded.forsOpen, Completeness.eval_sequenceFin, Completeness.eval_treeOpen] at hκ
-  refine ⟨?_, ?_⟩
-  · rw [hκ]; rfl
-  · rw [hκ]; rfl
-
 /-- The FORS exception, with a distinct-input match in the verifier's trace. -/
 def ForsException (f : QueryImpl HashSpec Id) (pk : PublicKey) (seed : MasterSeed)
     (message : Message) (signature : Signature) : Prop :=

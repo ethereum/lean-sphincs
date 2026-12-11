@@ -1,7 +1,7 @@
 module
 
 public import Proof.ScanSigner.LoopWalk
-public import Proof.Base.VirtualMono
+public import Proof.Base.Domination
 
 @[expose] public section
 
@@ -13,7 +13,7 @@ open ENNReal
 
 namespace leanSphincs.LoopWalk
 
-open leanSphincs.Base.Domination leanSphincs.Security.Domination
+open leanSphincs.Base.Domination
 
 variable {α V : Type} [Fintype α] [DecidableEq α] (σ : Equiv.Perm α) (p : ℝ≥0∞) (A : ℕ) (U : Finset V)
 
@@ -52,12 +52,6 @@ theorem grp_congr (st : α → St) (ext : α → Multiset V) {F G : Multiset V �
   le_antisymm (grp_le_of_le st ext (fun e => (h e).le) d) (grp_le_of_le st ext (fun e => (h e).ge) d)
 
 omit [DecidableEq α] in
-theorem grp_congr_ext (st : α → St) {ext ext' : α → Multiset V} (h : ∀ x, st x = .hit → ext x = ext' x)
-    (F : Multiset V → ℝ≥0∞) (d : Multiset V) : grp σ p A U st ext F d = grp σ p A U st ext' F d := by
-  unfold grp
-  rw [gv_congr_item st _ _ fun x hx => by rw [h x hx]]
-
-omit [DecidableEq α] in
 theorem grp_shift (st : α → St) (ext : α → Multiset V) (F : Multiset V → ℝ≥0∞) (m d : Multiset V) :
     grp σ p A U st ext (fun e => F (e + m)) d = grp σ p A U st ext F (d + m) := by
   unfold grp
@@ -84,42 +78,11 @@ theorem grp_const [Nonempty α] (hU : U.Nonempty) (st : α → St) (ext : α →
     ENNReal.inv_mul_cancel (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _), one_mul]
 
 omit [DecidableEq α] in
-theorem le_grp [Nonempty α] (hU : U.Nonempty) (st : α → St) (ext : α → Multiset V) {F : Multiset V → ℝ≥0∞}
-    (hF : Monotone' F) (d : Multiset V) : F d ≤ grp σ p A U st ext F d := by
-  calc F d = (Fintype.card α : ℝ≥0∞)⁻¹ * gv σ p st (fun _ => F d) (F d) (F d) A := by
-        rw [gv_const hp, ← mul_assoc,
-          ENNReal.inv_mul_cancel (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _), one_mul]
-    _ ≤ _ := by
-        unfold grp
-        refine mul_le_mul' le_rfl (gv_mono st (fun x => hF _ _ (Multiset.le_add_right _ _)) le_rfl ?_ A)
-        calc F d = freshAvg U (fun _ => F d) := (freshAvg_const U hU _).symm
-          _ ≤ _ := freshAvg_mono U fun v _ => hF _ _ (Multiset.le_add_right _ _)
-
-omit [DecidableEq α] in
 theorem grp_fresh [Nonempty α] (st : α → St) (hst : ∀ r, st r = .fresh) (ext : α → Multiset V)
     (F : Multiset V → ℝ≥0∞) (d : Multiset V) : grp σ p A U st ext F d = F d := by
   unfold grp
   rw [gv_fresh hp st hst, ← mul_assoc,
     ENNReal.inv_mul_cancel (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _), one_mul]
-
-omit [DecidableEq α] in
-theorem grp_ne_top [Nonempty α] (hU : U.Nonempty) (st : α → St) (ext : α → Multiset V) {F : Multiset V → ℝ≥0∞}
-    (hF : ∀ e, F e ≠ ⊤) (d : Multiset V) : grp σ p A U st ext F d ≠ ⊤ := by
-  set B := (∑ x, F (d + ext x)) + F d + freshAvg U (fun v => F (d + {v})) with hB
-  have hBt : B ≠ ⊤ := ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨ENNReal.sum_ne_top.2 fun x _ => hF _, hF d⟩,
-    freshAvg_ne_top hU fun _ => hF _⟩
-  refine ne_top_of_le_ne_top hBt ?_
-  unfold grp
-  calc (Fintype.card α : ℝ≥0∞)⁻¹ * gv σ p st (fun x => F (d + ext x)) (F d) (freshAvg U fun v => F (d + {v})) A
-      ≤ (Fintype.card α : ℝ≥0∞)⁻¹ * gv σ p st (fun _ => B) B B A := by
-        refine mul_le_mul' le_rfl (gv_mono st (fun x => ?_) ?_ ?_ A)
-        · exact le_trans (Finset.single_le_sum (f := fun x => F (d + ext x)) (fun _ _ => bot_le)
-            (Finset.mem_univ x)) (le_trans le_self_add le_self_add)
-        · exact le_trans le_add_self le_self_add
-        · exact le_add_self
-    _ = B := by
-        rw [gv_const hp, ← mul_assoc,
-          ENNReal.inv_mul_cancel (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _), one_mul]
 
 end Card
 
@@ -140,38 +103,6 @@ theorem grp_freshAvg {W : Type} [DecidableEq W] (T : Finset W) (st : α → St) 
   simp only [freshAvg]
   rw [gv_const_mul, gv_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun t _ => ?_
-  ring
-
-theorem grp_stop_le (hp : p ≤ 1) (hU : U.Nonempty) (st : α → St) (ext : α → Multiset V) {F : Multiset V → ℝ≥0∞}
-    (hF : Monotone' F) (d : Multiset V) (y : α) (hy : st y = .fresh) :
-    grp σ p A U (Function.update st y .hit) (Function.update ext y 0) F d ≤ grp σ p A U st ext F d := by
-  unfold grp
-  refine mul_le_mul' le_rfl ?_
-  have hitem : (fun x => F (d + Function.update ext y 0 x)) = Function.update (fun x => F (d + ext x)) y (F d) := by
-    funext x
-    by_cases hx : x = y
-    · subst hx; simp
-    · simp [Function.update_of_ne hx]
-  rw [hitem]
-  refine gv_stop_le hp st (fun x => hF _ _ (Multiset.le_add_right _ _)) ?_ y hy A
-  calc F d = freshAvg U (fun _ => F d) := (freshAvg_const U hU _).symm
-    _ ≤ _ := freshAvg_mono U fun v _ => hF _ _ (Multiset.le_add_right _ _)
-
-theorem grp_ext_mono (st : α → St) {ext ext' : α → Multiset V} (h : ∀ x, ext x ≤ ext' x) {F : Multiset V → ℝ≥0∞}
-    (hF : Monotone' F) (d : Multiset V) : grp σ p A U st ext F d ≤ grp σ p A U st ext' F d := by
-  unfold grp
-  exact mul_le_mul' le_rfl (gv_mono st (fun x => hF _ _ (add_le_add le_rfl (h x))) le_rfl le_rfl A)
-
-theorem idMass_ge [Nonempty α] (hp : p ≤ 1) (st : α → St) (hA : ∀ x j, 0 < j → j < A → (σ ^ j) x ≠ x) :
-    p ≤ p * idMass σ p A st + p * ((Finset.univ.filter fun r => st r ≠ .fresh).card * (Fintype.card α : ℝ≥0∞)⁻¹) +
-      (Finset.univ.filter fun x => st x = .hit).card * (1 - p) * (Fintype.card α : ℝ≥0∞)⁻¹ := by
-  have h := mass_le hp st A hA
-  have hc : (Fintype.card α : ℝ≥0∞) * (Fintype.card α : ℝ≥0∞)⁻¹ = 1 :=
-    ENNReal.mul_inv_cancel (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _)
-  have h2 := mul_le_mul_left h (Fintype.card α : ℝ≥0∞)⁻¹
-  rw [mul_assoc, hc, mul_one] at h2
-  refine le_trans h2 (le_of_eq ?_)
-  unfold idMass
   ring
 
 /-- A weighted family of translations applied to a base function. -/
@@ -222,129 +153,5 @@ theorem grp_comm {β : Type} [Fintype β] [DecidableEq β] (τ : Equiv.Perm β) 
   obtain ⟨M, hM⟩ := grp_eq_mixAp (σ := σ) (p := p) (A := A) (U := U) st ext
   rw [hM, ← grp_mixAp]
   exact (grp_congr st' ext' (fun e => hM F e) d).symm
-
-/-- One digest query at the fresh position `y`: with probability `p` it becomes a hit with a
-uniform view, otherwise a miss. In the mean the group is at most the group of the old state on the
-base function with one more future coin `w`, provided `(2 − p)/card ≤ p · w · idMass`. -/
-theorem probe_step [Nonempty α] (hp : p ≤ 1) (hU : U.Nonempty) (st : α → St) (ext : α → Multiset V)
-    {F : Multiset V → ℝ≥0∞} (hF : Monotone' F) (hfin : ∀ e, F e ≠ ⊤) (d : Multiset V) (y : α)
-    (hy : st y = .fresh) (hA : ∀ j, 0 < j → j < A → (σ ^ j) y ≠ y) (w : ℝ≥0∞) (hw : w ≤ 1)
-    (newExt : V → Multiset V) (hnew : ∀ v, newExt v ≤ {v})
-    (hrate : (Fintype.card α : ℝ≥0∞)⁻¹ * ((1 - p) + 1) ≤ p * w * idMass σ p A st) :
-    p * freshAvg U (fun v => grp σ p A U (Function.update st y .hit) (Function.update ext y (newExt v)) F d) +
-        (1 - p) * grp σ p A U (Function.update st y .miss) ext F d ≤
-      grp σ p A U st ext (fun e => (1 - p) * F e + p * freshAvg U fun v => w * F (e + {v}) + (1 - w) * F e) d := by
-  set base := F d with hbase
-  set favg := freshAvg U (fun v => F (d + {v})) with hfavg
-  have hbf : base ≤ favg := by
-    calc base = freshAvg U (fun _ => F d) := (freshAvg_const U hU _).symm
-      _ ≤ _ := freshAvg_mono U fun v _ => hF _ _ (Multiset.le_add_right _ _)
-  set δ := favg - base with hδ
-  have hfb : favg = base + δ := (add_tsub_cancel_of_le hbf).symm
-  have hbt : base ≠ ⊤ := hfin d
-  have hft : favg ≠ ⊤ := freshAvg_ne_top hU fun _ => hfin _
-  have hδt : δ ≠ ⊤ := ne_top_of_le_ne_top hft tsub_le_self
-  set c := (Fintype.card α : ℝ≥0∞)⁻¹ with hc
-  set item : α → ℝ≥0∞ := fun x => F (d + ext x) with hitem
-  have hhit : freshAvg U (fun v => grp σ p A U (Function.update st y .hit) (Function.update ext y (newExt v)) F d) ≤
-      c * gv σ p (Function.update st y .hit) (Function.update item y (base + δ)) base (base + δ) A := by
-    unfold grp
-    rw [freshAvg_mul]
-    refine mul_le_mul' le_rfl ?_
-    have hpay : ∀ v x, F (d + Function.update ext y (newExt v) x) ≤
-        Function.update item y (F (d + {v})) x := by
-      intro v x
-      by_cases hx : x = y
-      · subst hx
-        rw [Function.update_self, Function.update_self]
-        exact hF _ _ (add_le_add le_rfl (hnew v))
-      · rw [Function.update_of_ne hx, Function.update_of_ne hx]
-    calc freshAvg U (fun v => gv σ p (Function.update st y .hit)
-            (fun x => F (d + Function.update ext y (newExt v) x)) (F d) (freshAvg U fun v' => F (d + {v'})) A)
-        ≤ freshAvg U (fun v => gv σ p (Function.update st y .hit)
-            (Function.update item y (F (d + {v}))) base favg A) :=
-          freshAvg_mono U fun v _ => gv_mono _ (hpay v) le_rfl le_rfl A
-      _ = gv σ p (Function.update st y .hit) (fun x => freshAvg U fun v => Function.update item y (F (d + {v})) x)
-            (freshAvg U fun _ => base) (freshAvg U fun _ => favg) A := by
-          classical
-          simp only [freshAvg]
-          rw [gv_const_mul, gv_sum]
-      _ = _ := by
-          rw [freshAvg_const U hU, freshAvg_const U hU, ← hfb]
-          congr 1
-          funext x
-          by_cases hx : x = y
-          · subst hx
-            simp only [Function.update_self]
-            rfl
-          · simp only [Function.update_of_ne hx]
-            exact freshAvg_const U hU _
-  have hmiss : grp σ p A U (Function.update st y .miss) ext F d =
-      c * gv σ p (Function.update st y .miss) item base (base + δ) A := by
-    unfold grp
-    rw [← hfb]
-  have hcre := creation_le hp st item base δ hbt hδt y hy A hA
-  have hK : ∀ e, freshAvg U (fun v => w * F (e + {v}) + (1 - w) * F e) =
-      w * freshAvg U (fun v => F (e + {v})) + (1 - w) * F e := by
-    intro e
-    rw [freshAvg_add, freshAvg_mul, freshAvg_const U hU]
-  have hrhs : grp σ p A U st ext F d + p * w * (idMass σ p A st * δ) ≤
-      grp σ p A U st ext (fun e => (1 - p) * F e + p * freshAvg U fun v => w * F (e + {v}) + (1 - w) * F e) d := by
-    have hstep : grp σ p A U st ext F d + idMass σ p A st * δ ≤
-        grp σ p A U st ext (fun e => freshAvg U fun v => F (e + {v})) d := by
-      unfold grp idMass
-      rw [mul_assoc, ← mul_add]
-      refine mul_le_mul' le_rfl ?_
-      calc gv σ p st (fun x => F (d + ext x)) (F d) (freshAvg U fun v => F (d + {v})) A +
-            gv σ p st (fun _ => 0) 1 0 A * δ
-          = gv σ p st (fun x => F (d + ext x) + δ * 0) (F d + δ * 1) (freshAvg U (fun v => F (d + {v})) + δ * 0) A := by
-            rw [gv_add, gv_const_mul, mul_comm]
-        _ ≤ _ := by
-            refine gv_mono st (fun x => ?_) ?_ ?_ A
-            · rw [mul_zero, add_zero]
-              calc F (d + ext x) = freshAvg U (fun _ => F (d + ext x)) := (freshAvg_const U hU _).symm
-                _ ≤ _ := freshAvg_mono U fun v _ => hF _ _ (Multiset.le_add_right _ _)
-            · rw [mul_one]
-              exact le_of_eq hfb.symm
-            · rw [mul_zero, add_zero]
-              refine freshAvg_mono U fun v _ => ?_
-              calc F (d + {v}) = freshAvg U (fun _ => F (d + {v})) := (freshAvg_const U hU _).symm
-                _ ≤ _ := freshAvg_mono U fun v' _ => hF _ _ (Multiset.le_add_right _ _)
-    have hp1 : p ≠ ⊤ := ne_top_of_le_ne_top one_ne_top hp
-    have hw1 : w ≠ ⊤ := ne_top_of_le_ne_top one_ne_top hw
-    have hlin : grp σ p A U st ext (fun e => (1 - p) * F e + p * freshAvg U fun v => w * F (e + {v}) + (1 - w) * F e) d =
-        (1 - p) * grp σ p A U st ext F d + p * (w * grp σ p A U st ext (fun e => freshAvg U fun v => F (e + {v})) d +
-          (1 - w) * grp σ p A U st ext F d) := by
-      rw [grp_add st ext (fun e => (1 - p) * F e), grp_const_mul, grp_const_mul]
-      congr 2
-      rw [grp_congr st ext hK, grp_add st ext (fun e => w * freshAvg U fun v => F (e + {v})), grp_const_mul,
-        grp_const_mul]
-    rw [hlin]
-    set X := grp σ p A U st ext F d
-    set Y := grp σ p A U st ext (fun e => freshAvg U fun v => F (e + {v})) d
-    calc X + p * w * (idMass σ p A st * δ)
-        = (1 - p) * X + p * (w * (X + idMass σ p A st * δ) + (1 - w) * X) := by
-          have h1 : X = (1 - p) * X + p * X := by rw [← add_mul, tsub_add_cancel_of_le hp, one_mul]
-          have h2 : X = w * X + (1 - w) * X := by rw [← add_mul, add_tsub_cancel_of_le hw, one_mul]
-          calc X + p * w * (idMass σ p A st * δ) = (1 - p) * X + p * X + p * w * (idMass σ p A st * δ) := by
-                rw [← h1]
-            _ = (1 - p) * X + p * (w * X + (1 - w) * X) + p * w * (idMass σ p A st * δ) := by rw [← h2]
-            _ = _ := by ring
-      _ ≤ _ := by gcongr
-  calc p * freshAvg U (fun v => grp σ p A U (Function.update st y .hit) (Function.update ext y (newExt v)) F d) +
-        (1 - p) * grp σ p A U (Function.update st y .miss) ext F d
-      ≤ p * (c * gv σ p (Function.update st y .hit) (Function.update item y (base + δ)) base (base + δ) A) +
-        (1 - p) * (c * gv σ p (Function.update st y .miss) item base (base + δ) A) := by
-        rw [hmiss]; gcongr
-    _ = c * (p * gv σ p (Function.update st y .hit) (Function.update item y (base + δ)) base (base + δ) A +
-          (1 - p) * gv σ p (Function.update st y .miss) item base (base + δ) A) := by ring
-    _ ≤ c * (gv σ p st item base (base + δ) A + (1 - p) * δ + δ) := mul_le_mul' le_rfl hcre
-    _ = grp σ p A U st ext F d + c * ((1 - p) + 1) * δ := by
-        unfold grp
-        rw [← hfb]
-        ring
-    _ ≤ grp σ p A U st ext F d + p * w * idMass σ p A st * δ := by gcongr
-    _ = grp σ p A U st ext F d + p * w * (idMass σ p A st * δ) := by rw [mul_assoc (p * w)]
-    _ ≤ _ := hrhs
 
 end leanSphincs.LoopWalk

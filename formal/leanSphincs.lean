@@ -493,6 +493,7 @@ public import Quantum.GameAgreement
 public import Quantum.PublicWeight
 public import Quantum.IndexUniqueness
 public import Quantum.HybridTables
+public import Quantum.RowsWeight
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

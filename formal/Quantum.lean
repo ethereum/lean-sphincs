@@ -60,6 +60,7 @@ public import Quantum.GameAgreement
 public import Quantum.PublicWeight
 public import Quantum.IndexUniqueness
 public import Quantum.HybridTables
+public import Quantum.RowsWeight
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -501,6 +502,11 @@ with the deferred read-mass bound of §3.6.
   (`tableKrausWeight_le_hiddenMass`), and `√P_table ≤ √P_table' + ∑ⱼ √(4 μ j)` with the hidden
   masses measured in the run against the runtime at `table'`
   (`rpow_inv_two_evalDistMap_tableRuntime_le_tableRuntime`).
+* `Quantum/RowsWeight.lean` (S3): query weights across a decomposition into rows. The weight of
+  the `j`-th call of a program against a runtime is the weighted sum of its weights against the
+  runtimes of a decomposition by operators resolving the identity and intertwining the steps,
+  for weights that are the sums of the weights of the rows (`queryWeight_eq_sum_of_rows`); the
+  weights scale with the state (`queryWeight_smul`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

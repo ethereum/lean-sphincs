@@ -3,16 +3,18 @@
 
     python3 scripts/check.py            (needs pycryptodome, as evm/gen.py does)
     python3 scripts/check.py --write    writes the generated files instead of comparing them
-    python3 scripts/check.py --built    records the Lean sources as built: run it after `lake build` succeeds
+    python3 scripts/check.py --built    records the digest of the Lean sources in formal/BUILT, without building them
 
 - the generated files are what their generators give now: the EVM verifier and its tests (evm/gen.py) and
   formal/StatementsCheck.lean (below, from the cost model);
-- evm/gas.json measures that verifier with those tests (their hashes);
-- the Lean sources are the ones built last (formal/BUILT).
+- evm/gas.json records the hashes of that verifier and of those tests (not that its gas values are current);
+- formal/BUILT records the digest of the Lean sources here.
 
-The proofs are checked by `lake build`, not here: it also runs formal/AxiomsCheck.lean (the theorems use no
-`sorry` and no axiom beyond Lean's three). formal/StatementsCheck.lean states the security level, the
-limits, the parameters, the size and the costs to Lean, which fails to build if a theorem or a definition differs.
+This script runs neither Lean nor Forge. formal/BUILT does not show that a build ran, and does not bind the toolchain,
+the dependencies or the build outputs. The proofs are checked by the commands of formal/README.md, not here: the build
+also runs formal/AxiomsCheck.lean (the theorems use no `sorry` and no axiom beyond Lean's three).
+formal/StatementsCheck.lean states the security level, the limits, the parameters, the size and the costs to Lean,
+which fails to build if a theorem or a definition differs.
 """
 
 import glob
@@ -39,7 +41,7 @@ def read(*path):
     return open(os.path.join(ROOT, *path)).read()
 
 
-# ---------------------------------------------------------------- formal/BUILT: the Lean sources of the last build
+# ---------------------------------------------------------------- formal/BUILT: the digest of the Lean sources, recorded by --built
 
 FORMAL = os.path.join(ROOT, "formal")
 sources = sorted(p for p in glob.glob(os.path.join(FORMAL, "**", "*.lean"), recursive=True) if "/.lake/" not in p)
@@ -48,7 +50,7 @@ if "--built" in sys.argv:
     open(os.path.join(FORMAL, "BUILT"), "w").write(built)
     sys.exit(0)
 check(os.path.exists(os.path.join(FORMAL, "BUILT")) and read("formal", "BUILT") == built,
-      "formal/ changed since the build that formal/BUILT records: build it, then `scripts/check.py --built`")
+      "formal/ differs from the digest in formal/BUILT: check the proofs (formal/README.md), then `scripts/check.py --built`")
 
 # ---------------------------------------------------------------- the generated files
 
@@ -91,13 +93,13 @@ for path, text in generated.items():
         where = "from line %d" % lines[0] if lines else "the lengths differ"
         check(False, f"{path} is stale ({where}): `scripts/check.py --write`")
 
-# the gas is measured on the verifier and the tests that are here
+# gas.json records the hashes of the verifier and the tests here, not that its gas values are current
 gas = json.loads(read("evm", "gas.json"))
 check(gas["verifier_sha256"] == gen.file_sha256("src", "LeanSphincs.sol")
       and gas["test_sha256"] == gen.file_sha256("test", "LeanSphincs.t.sol"),
-      "evm/gas.json was measured on another verifier or other tests: `evm/gen.py --measure`")
+      "evm/gas.json records other hashes of the verifier or its tests: `evm/gen.py --measure`")
 
 if errors:
     print("\n".join("DIFFERS: " + e for e in errors))
     sys.exit(1)
-print("ok: the generated files are current, evm/gas.json measures this verifier, formal/ is the tree built last")
+print("ok: the generated files are current, and evm/gas.json and formal/BUILT record the files here")

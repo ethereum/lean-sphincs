@@ -62,6 +62,7 @@ public import Quantum.IndexUniqueness
 public import Quantum.HybridTables
 public import Quantum.RowsWeight
 public import Quantum.PurifiedHardwired
+public import Quantum.RowsRestricted
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -518,6 +519,10 @@ with the deferred read-mass bound of §3.6.
   query weights of a program against the table runtime are those against the purified runtime
   (`evalDistMap_tableRuntime_eq_purifiedHardwired`,
   `queryWeight_tableRuntime_eq_purifiedHardwired`).
+* `Quantum/RowsRestricted.lean` (S3): the decompositions into rows for programs calling allowed
+  ports only (`CallsOnly`), with the intertwining asked at the allowed ports and the weights
+  compared on positive semidefinite inputs (`simulation_of_callsOnly`,
+  `evalDistMap_eq_sum_of_rows_of_callsOnly`, `queryWeight_eq_sum_of_rows_of_callsOnly`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

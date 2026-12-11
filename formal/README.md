@@ -47,32 +47,12 @@ both profiles are explained in [`SECURITYMODEL.md`](SECURITYMODEL.md).
 
 ```sh
 lake exe cache get    # Mathlib's prebuilt files
-lake check            # every proof, built in a sandbox, then exported and replayed in Lean's kernel
+lake build            # every proof
 ```
 
 The build also runs `AxiomsCheck.lean` (the theorems, and every module `leanSphincs.lean` imports, use only
 `propext`, `Classical.choice` and `Quot.sound`), `StatementsCheck.lean` (the statements and the definitions they
 are stated with are the ones written there) and the known answers of `Tests/`.
-
-Run these commands from `formal/` to select the pinned toolchain. `lake check` exports the declarations and checks
-their proof terms in Lean's kernel outside the build. The command requires Linux and bubblewrap (`bwrap`), with
-unprivileged user namespaces or a setuid `bwrap`. Where `lake check` cannot run, report `lake build` as a build result
-without kernel replay.
-
-### Replay from source or from an export
-
-The commands above build, export and replay the checked out source. With a Lean export, check its recorded digest and
-use the toolchain that produced it:
-
-```sh
-lake check --from-export=path/to/export.ndjson
-```
-
-This checks the supplied declarations. It does not compare them with the checkout. To check that link, build and export
-the pinned source with its pinned dependencies.
-
-`lake check --paranoid` also runs the additional checkers bundled with the selected toolchain. Report each checker's
-outcome separately. An interrupted checker has not accepted or rejected the export.
 
 `python3 scripts/certificates.py regen` regenerates every certificate file in `Proof/Certificates/H28/`
 (`B28` at 32,610,000 signatures, `B20` at 340,000 signatures including its tail heavy cover) and

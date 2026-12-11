@@ -52,6 +52,7 @@ public import Quantum.CoinConsistency
 public import Quantum.IdealCoins
 public import Quantum.CoinTable
 public import Quantum.CoinValues
+public import Quantum.CoinLabel
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -417,6 +418,22 @@ with the deferred read-mass bound of §3.6.
   `occurrenceOf_encoding`, `outputCoin`, `derivationCoins`, `answerCoins_tweakableHashInput`,
   `answerCoins_keygenHashInput`) and the values as functions of the coins at them
   (`hash_coinSeeded`, `encoding_coinSeeded`, `secrets_eq_of_agreeOn`).
+* `Quantum/CoinLabel.lean` (S3): the labels of the coins. `positionCoins`, the coins the value
+  at a position is read off (`valueAt_coinSeeded_eq_of_agreeOn`,
+  `keyMessage_coinSeeded_eq_of_agreeOn`);
+  `base`, the key derivation and the root (`publicKey_coinSeeded_eq_of_agreeOn`); `slotLabel`, a
+  slot's own coins (`ownCoins`, every kind at every round at its fields and occurrence) and its
+  payload's coins (`payloadCoins`), off which its input and its ideal ports are read
+  (`slotInput_coinSeeded_eq_of_agreeOn`, `trialInput_coinSeeded_eq_of_agreeOn`,
+  `idealPorts_eq_of_agreeOn`); `coinLabel`, the label of the hardwired cells, the base and the
+  labels of the programmed `capacityKeyIn` cells (`cellLabel`), monotone in the domain order
+  (`coinLabel_mono`), growing by the cell's label at a `capacityKeyIn` program port only
+  (`coinLabel_setCell_capacityKeyIn`, `coinLabel_setCell_of_ne`), so that a program port leaves
+  the label exactly when it is a `capacityKeyIn` port at a cell whose label is not disclosed
+  (`leavesLabel_coinLabel_iff`); `headBlock`, the first block of an input, programmed by its first
+  ideal port (`idealPorts_eq_cons`), with the input's fields and occurrence
+  (`cellFields_headBlock`, `cellOccurrence_headBlock`), so that a slot's label is in the label of
+  the cell its first port programs (`slotLabel_subset_cellLabel_headBlock`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

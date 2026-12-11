@@ -45,6 +45,7 @@ public import Quantum.LazyAgreement
 public import Quantum.CallsWithin
 public import Quantum.GameSupport
 public import Quantum.DomainLabel
+public import Quantum.SignerSeed
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -346,6 +347,12 @@ with the deferred read-mass bound of §3.6.
   runtime for a label monotone in the domain order and containing `base` everywhere, from any
   initial state, with no table of the hidden values and no restriction on the program calls
   (`leavesLabel_of_setCell_empty`: a cell leaving the label over the empty cells leaves it).
+* `Quantum/SignerSeed.lean` (S3): the signer's one-oracle computation at two seeds.
+  `tableRun L x`, the computation with its SHAKE256 calls answered by the table, with its
+  equations; `SeedAgree L parameter seed seed'`, the table's SHAKE256 answers agree at the
+  derivations of the two seeds; `signAndDigest_seed`: the hardwired game's signer is the same
+  one-oracle computation at the secret key with either seed, the seed entering the signer only
+  as the last bytes of its derivations' inputs (one lemma per function of the signer).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

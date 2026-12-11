@@ -478,6 +478,7 @@ public import Quantum.LazyAgreement
 public import Quantum.CallsWithin
 public import Quantum.GameSupport
 public import Quantum.DomainLabel
+public import Quantum.SignerSeed
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

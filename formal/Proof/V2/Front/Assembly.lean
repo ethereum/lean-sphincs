@@ -2,6 +2,7 @@ module
 
 public import Proof.V2.Front.World
 public import Proof.V2.Front.Bad0
+public import Proof.V2.Front.Swap
 public import Proof.V2.Front.Interface
 public import Proof.Reduction.SeedElimination
 

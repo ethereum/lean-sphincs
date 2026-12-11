@@ -6,7 +6,7 @@ public import Proof.V2.Front.Rows
 @[expose] public section
 
 /-!
-# Generic step lemmas (PHASE1B-v2 §4)
+# Generic step lemmas
 
 Fix a non-bad completed state `τ` with `n + 1` steps left and a law `μ` of the next completed state, *as seen at
 `τ`*: bad with probability `π_w`, the stay state `τ'` (`τ` with `p ↦ p'`), or a non-bad target `τ_j` with
@@ -14,8 +14,14 @@ probability `π_j`. The row to prove is
 
   `(Row)  Σ_j π_j Ψ₀(τ_j, n) + (1 − π_w − π_tr) Ψ₀(τ', n) ≥ Ψ₀(τ, n+1)`,
 
-that is `Ψ₀(τ, n+1) ≤ E_μ[Ψ₀(·, n)]` (`Row`; bad outcomes have `Ψ₀ = 0`). Lemmas L-AC, L-I, L-II, L-K, L-T and
-L-Δc give it from rate hypotheses.
+that is `Ψ₀(τ, n+1) ≤ E_μ[Ψ₀(·, n)]` (`Row`; bad outcomes have `Ψ₀ = 0`). The lemmas here give it from bounds on
+the rates `π_w`, `π_tr` and on the targets:
+- without the class-U bonus, the step ratios of a probe, a digest and any other step (`ratio_probe`,
+  `ratio_digest`, `ratio_other`), and the probe row `row_II_zero`;
+- in class U with the bonus, a non-probe step (`row_I`) and a probe (`row_II`): the bonus `M` grows by `κνE_n`
+  per step, which pays for hazards beyond `γ⋆`;
+- the targets: a first contact on a chain moves to class C (`LK`); tickets are created and used by deep chain
+  probes (`LT_create`, `LT_deep`, `LT_use`); one flag raises the cover by at most `5ν` (`LDc`).
 -/
 
 open ENNReal
@@ -27,7 +33,7 @@ variable [Params]
 open Security.HiddenDebt (spaceReal)
 open Classical
 
-/-- **(Row)** at `τ` for the law `μ` (PHASE1B-v2 §4). -/
+/-- **(Row)** at `τ` for the law `μ`: `Ψ₀(τ, n+1) ≤ E_μ[Ψ₀(·, n)]`. -/
 def Row (μ : PMF HState) (τ : HState) (n : ℕ) : Prop :=
   psi0 τ (n + 1) ≤ expect μ fun s => psi0 s n
 
@@ -35,8 +41,8 @@ def Row (μ : PMF HState) (τ : HState) (n : ℕ) : Prop :=
 noncomputable def badMass (μ : PMF HState) : ℝ≥0∞ := μ.toOuterMeasure {s | s.IsBad}
 
 /-- `π_tr`: the mass of the targets, the non-bad outcomes `s` with `Ψ₀(s, n) < Ψ₀(τ', n)`. The other non-bad
-outcomes count as stays: PHASE1B-v2 §4's stay state is `τ'` "possibly with one more excluded value", and any
-outcome with `Ψ₀ ≥ Ψ₀(τ')` contributes at least a stay's value to (Row). -/
+outcomes count as stays: a stay is `τ'` possibly with one more excluded value, and any outcome with
+`Ψ₀ ≥ Ψ₀(τ')` contributes at least a stay's value to (Row). -/
 noncomputable def targetMass (μ : PMF HState) (τ' : HState) (n : ℕ) : ℝ≥0∞ :=
   μ.toOuterMeasure {s | ¬ s.IsBad ∧ psi0 s n < psi0 τ' n}
 
@@ -76,12 +82,6 @@ theorem classFactor_succ_le_of_not_bonus {τ : HState} (hM : ¬ BonusOn τ) (n :
     · rw [pow_succ]
       exact mul_le_of_le_one_right (pow_nonneg theta_nonneg n) theta_le_one
     · exact le_rfl
-
-/-- `f_p ≤ 1` while `p < S`. -/
-theorem fPE_le_one {p : ℕ} (hp : (p : ℝ) < spaceReal) : fPE p ≤ 1 :=
-  mul_le_one' (ENNReal.ofReal_le_one.2 (by
-    have : 0 ≤ 1 / (spaceReal - p) := div_nonneg zero_le_one (by linarith)
-    linarith)) tsub_le_self
 
 /-- `1 − γ_p = f_p` in `ℝ≥0∞`, while `p + 1 ≤ S`. -/
 theorem one_sub_gammaPE (p : ℕ) (hp : (p : ℝ) + 1 ≤ spaceReal) : 1 - gammaPE p = fPE p := by
@@ -155,52 +155,9 @@ theorem ofReal_split (x y a b : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : 0 ≤ a
 theorem ofReal_toReal_mass {m : ℝ≥0∞} (h : m ≤ 1) : ENNReal.ofReal m.toReal = m :=
   ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top h)
 
-/-! ## L-AC (PHASE1B-v2 §4.1) -/
+/-! ## Step ratios without the class-U bonus -/
 
-/-- **Lemma L-AC** (classes A and C, and U with `m = 0`). With a step ratio `r` such that `Ψ₀(τ, n+1) ≤ r Ψ₀(τ', n)`
-(probe: `r = f_p` by A1; digest: `1 − C` by A2; other: `1 − γ⋆`, or `1 − 36ν` in class C, by A5), (Row) holds when
-`π_w + Σ_j π_j (1 − t_j)⁺ ≤ 1 − r`, `t_j = Ψ₀(τ_j, n)/Ψ₀(τ', n)`. -/
-theorem row_AC (μ : PMF HState) (τ τ' : HState) (n : ℕ) (r : ℝ≥0∞) (hr : r ≤ 1)
-    (hratio : psi0 τ (n + 1) ≤ r * psi0 τ' n)
-    (hAC : badMass μ + ∑' s, (if s.IsBad ∨ s = τ' then 0 else μ s * (1 - psi0 s n / psi0 τ' n)) ≤ 1 - r) :
-    Row μ τ n := by
-  set P := psi0 τ' n with hP
-  have hPt : P ≠ ⊤ := psi0_ne_top τ' n
-  have hpt : ∀ s, μ s * P ≤ μ s * psi0 s n + P * ((if s.IsBad then μ s else 0) +
-      if s.IsBad ∨ s = τ' then 0 else μ s * (1 - psi0 s n / P)) := by
-    intro s
-    by_cases hb : s.IsBad
-    · simp only [hb, ite_true, true_or, add_zero]
-      rw [mul_comm]
-      exact le_add_self
-    by_cases he : s = τ'
-    · subst he
-      exact le_self_add
-    simp only [hb, he, ite_false, or_self, zero_add]
-    rw [mul_left_comm, ← mul_add]
-    refine mul_le_mul_right ?_ _
-    rcases le_or_gt P (psi0 s n) with hle | hlt
-    · exact le_add_right hle
-    have hP0 : P ≠ 0 := (lt_of_le_of_lt zero_le hlt).ne'
-    rw [ENNReal.mul_sub fun _ _ => hPt, mul_one, ENNReal.mul_div_cancel hP0 hPt,
-      add_tsub_cancel_of_le hlt.le]
-  have hsum : P ≤ (expect μ fun s => psi0 s n) + P * (1 - r) := by
-    calc P = ∑' s, μ s * P := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
-      _ ≤ ∑' s, (μ s * psi0 s n + P * ((if s.IsBad then μ s else 0) +
-            if s.IsBad ∨ s = τ' then 0 else μ s * (1 - psi0 s n / P))) := tsum_le_tsum hpt
-      _ = (expect μ fun s => psi0 s n) + P * (badMass μ +
-            ∑' s, if s.IsBad ∨ s = τ' then 0 else μ s * (1 - psi0 s n / P)) := by
-          rw [tsum_add, ENNReal.tsum_mul_left, tsum_add]
-          simp only [badMass, PMF.toOuterMeasure_apply, Set.indicator_apply, Set.mem_ofPred_eq]
-          rfl
-      _ ≤ (expect μ fun s => psi0 s n) + P * (1 - r) := add_le_add_right (mul_le_mul_right hAC P) _
-  have hsplit : r * P + (1 - r) * P = P := by rw [← add_mul, add_tsub_cancel_of_le hr, one_mul]
-  have hfin : (1 - r) * P ≠ ⊤ := ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self) hPt
-  refine hratio.trans ((ENNReal.add_le_add_iff_right hfin).1 ?_)
-  rw [hsplit, mul_comm (1 - r)]
-  exact hsum
-
-/-- The L-AC step ratio of a probe (A1 and `θ ≤ 1`): `Ψ₀(τ, n+1) ≤ f_p Ψ₀(τ⁺, n)` when `M_τ = 1`. -/
+/-- The step ratio of a probe (`armedA_probe` and `θ ≤ 1`): `Ψ₀(τ, n+1) ≤ f_p Ψ₀(τ⁺, n)` when `M_τ = 1`. -/
 theorem ratio_probe (τ : HState) (n : ℕ) (hM : ¬ BonusOn τ) (hτ : ¬ τ.IsBad)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     psi0 τ (n + 1) ≤ fPE τ.probes * psi0 τ.withProbe n := by
@@ -208,7 +165,7 @@ theorem ratio_probe (τ : HState) (n : ℕ) (hM : ¬ BonusOn τ) (hτ : ¬ τ.Is
   exact mul_le_mul' (armedA_probe _ _ _ hb) (ENNReal.ofReal_le_ofReal
     (mul_le_mul_of_nonneg_right (classFactor_succ_le_of_not_bonus hM n) (pow_nonneg zeta_nonneg _)))
 
-/-- The L-AC step ratio of a fresh digest (A2): `Ψ₀(τ, n+1) ≤ (1 − C) Ψ₀(τ, n)` when `M_τ = 1`. -/
+/-- The step ratio of a fresh digest (`armedA_digest`): `Ψ₀(τ, n+1) ≤ (1 − C) Ψ₀(τ, n)` when `M_τ = 1`. -/
 theorem ratio_digest (τ : HState) (n : ℕ) (hM : ¬ BonusOn τ) (hτ : ¬ τ.IsBad)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     psi0 τ (n + 1) ≤ (1 - ENNReal.ofReal τ.coverC) * psi0 τ n := by
@@ -217,7 +174,7 @@ theorem ratio_digest (τ : HState) (n : ℕ) (hM : ¬ BonusOn τ) (hτ : ¬ τ.I
   exact mul_le_mul' (armedA_digest _ _ _ hb) (ENNReal.ofReal_le_ofReal
     (mul_le_mul_of_nonneg_right (classFactor_succ_le_of_not_bonus hM n) (pow_nonneg zeta_nonneg _)))
 
-/-- The L-AC step ratio of any other step (A5; `(1 − γ⋆)θ = 1 − 36ν` in class C). -/
+/-- The step ratio of any other step (`armedA_step`; `(1 − γ⋆)θ = 1 − 36ν` in class C). -/
 theorem ratio_other (τ : HState) (n : ℕ) (hM : ¬ BonusOn τ) (hτ : ¬ τ.IsBad)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     psi0 τ (n + 1) ≤ ENNReal.ofReal (if τ.InC then 1 - 36 * nu else 1 - gammaStar) * psi0 τ n := by
@@ -241,7 +198,7 @@ theorem ratio_other (τ : HState) (n : ℕ) (hM : ¬ BonusOn τ) (hτ : ¬ τ.Is
     exact mul_le_mul' hA (ENNReal.ofReal_le_ofReal
       (mul_le_mul_of_nonneg_right (classFactor_succ_le_of_not_bonus hM n) hz))
 
-/-! ## L-I and L-II (PHASE1B-v2 §4.2, §4.3) -/
+/-! ## Rows with the class-U bonus -/
 
 /-- The closing of a row in real numbers: if `Ψ₀(τ, n+1) ≤ A·L`, the stays are worth `A·x` and the targets at
 least `A·y`, then (Row) follows from `L ≤ x(1 − π_w − π_tr) + y π_tr` for the real masses. -/
@@ -279,7 +236,7 @@ theorem bonus_facts {τ : HState} (hU : BonusOn τ) (n : ℕ) :
   exact ⟨hE0, hE1, one_le_Mfac _ _ τ.cHat_mul_nu_le_one n, hk,
     (kappa_le_half_sub _).trans (by linarith [nu_pos]), Mfac_succ _ _ hU.2 n⟩
 
-/-- **Lemma L-I** (class U, non-probe step, `m > 0`). If `π_w ≤ wν`, `π_w + π_tr ≤ (w + α)ν`, every target has
+/-- **A non-probe row with the bonus** (class U, `m > 0`). If `π_w ≤ wν`, `π_w + π_tr ≤ (w + α)ν`, every target has
 `Ψ₀(τ_j, n) ≥ A_C(p, n) ζ^T`, and (I-1) `γ⋆ − wν ≥ (1 − γ⋆)κν`, (I-0) `(γ⋆ − wν)(1 + m) ≥ mαν`, then (Row). -/
 theorem row_I (μ : PMF HState) (τ : HState) (n : ℕ) (w α : ℝ) (hw0 : 0 ≤ w) (hU : BonusOn τ)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal)
@@ -337,8 +294,8 @@ theorem row_I (μ : PMF HState) (τ : HState) (n : ℕ) (w α : ℝ) (hw0 : 0 �
       have : gammaStar ≤ gammaStar * M := le_mul_of_one_le_right (by nlinarith [nu_le_small]) hM1
       nlinarith
 
-/-- The instances of (II-b) (PHASE1B-v2 §4.3, `κ ≤ ½`): a single contact `a_p`, a single hit `ν`, and a hit plus
-pair² `ν + 2a_p²` are all `≤ γ_p − (1 − γ_p)κν`, for `p + 1 ≤ S/2`. -/
+/-- The instances of the hazard bound (II-b) of `row_II` (`κ ≤ ½`): a single contact `a_p`, a single hit `ν`, and
+a hit plus pair² `ν + 2a_p²` are all `≤ γ_p − (1 − γ_p)κν`, for `p + 1 ≤ S/2`. -/
 theorem IIb_instances (p : ℕ) (c : ℝ) (hp : (p : ℝ) + 1 ≤ spaceReal / 2) :
     aP p ≤ gammaP p - (1 - gammaP p) * kappa c * nu ∧
     nu ≤ gammaP p - (1 - gammaP p) * kappa c * nu ∧
@@ -364,8 +321,8 @@ theorem IIb_instances (p : ℕ) (c : ℝ) (hp : (p : ℝ) + 1 ≤ spaceReal / 2)
       _ ≤ (1 - aP p) * (1 / 2) * nu := by nlinarith
   refine ⟨?_, ?_, ?_⟩ <;> rw [hγ] at hK ⊢ <;> nlinarith
 
-/-- **Lemma L-II** (class U, probe, `p' = p + 1`). If (II-a) `π_w + π_tr ≤ γ_p`, (II-b) `π_w ≤ γ_p − (1 − γ_p)κν`,
-(II-c) every target has `Ψ₀(τ_j, n) ≥ E_n A_C(p+1, n) ζ^T`, then (Row). -/
+/-- **A probe row with the bonus** (class U, `p' = p + 1`). If (II-a) `π_w + π_tr ≤ γ_p`,
+(II-b) `π_w ≤ γ_p − (1 − γ_p)κν`, (II-c) every target has `Ψ₀(τ_j, n) ≥ E_n A_C(p+1, n) ζ^T`, then (Row). -/
 theorem row_II (μ : PMF HState) (τ : HState) (n : ℕ) (hU : BonusOn τ)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal)
     (hout : Outcomes μ τ.withProbe n fun s =>
@@ -425,8 +382,8 @@ theorem row_II (μ : PMF HState) (τ : HState) (n : ℕ) (hU : BonusOn τ)
     have h2 := mul_nonneg hE0 (sub_nonneg.2 hIIb')
     nlinarith
 
-/-- **Lemma L-II** with `m = 0` (class U, or the A-class probe bound): (II-a) alone suffices (with `π_tr` the mass
-of outcomes below `Ψ₀(τ⁺, n)`, no condition on targets is needed). -/
+/-- **A probe row without the bonus** (`m = 0`, or classes A and C): `π_w + π_tr ≤ γ_p` alone suffices (with `π_tr` the
+mass of outcomes below `Ψ₀(τ⁺, n)`, no condition on targets is needed). -/
 theorem row_II_zero (μ : PMF HState) (τ : HState) (n : ℕ) (hτ : ¬ τ.IsBad) (hM : ¬ BonusOn τ)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal)
     (hIIa : badMass μ + targetMass μ τ.withProbe n ≤ gammaPE τ.probes) :
@@ -441,7 +398,7 @@ theorem row_II_zero (μ : PMF HState) (τ : HState) (n : ℕ) (hτ : ¬ τ.IsBad
         rw [tsub_tsub]; exact mul_le_mul_right (tsub_le_tsub_left hIIa 1) _
     _ ≤ _ := hsplit
 
-/-! ## L-K, L-T, L-Δc (PHASE1B-v2 §4.4–§4.6) -/
+/-! ## Targets: contacts, tickets and flags -/
 
 theorem fP_nonneg {p : ℕ} (ha1 : aP p ≤ 1) : 0 ≤ fP p :=
   mul_nonneg one_sub_nu_pos.le (by linarith)
@@ -458,10 +415,9 @@ theorem probe_facts (τ : HState) (n : ℕ) (hb : (τ.probes + n + 1 : ℝ) < sp
   rw [div_le_one hSp]
   linarith
 
-
-/-- **Lemma L-K** (U → C): a target that only sets `D_ℓ := e_i` has `Ψ₀(τ_j, n) ≥ E_n A_C(p+1, n) ζ^T`, since
-`θ^n ≥ (1 − 35ν)^n ≥ E_n` (`ρ ≥ 35`) and the dropped tickets only raise `ζ^{−ΔT}` (REVIEW-DELTA nit: the factor
-is `≥ 1`). -/
+/-- **A contact target** (class U to class C): a target that only sets `D_ℓ := e_i` has
+`Ψ₀(τ_j, n) ≥ E_n A_C(p+1, n) ζ^T`, since `θ^n ≥ (1 − 35ν)^n ≥ E_n` (`ρ ≥ 35`) and dropping the key's tickets
+multiplies by `ζ^{−ΔT} ≥ 1`. -/
 theorem LK (τ : HState) (ℓ : Key) (i : ChainIndex) (n : ℕ) (hU : BonusOn τ) (_hD : τ.depth ℓ = none)
     (hbad : ¬ (τ.withProbe.setDepth ℓ i).IsBad) :
     ENNReal.ofReal (Efac τ.cR τ.cHat n) * baseValue τ (τ.probes + 1) n ≤ psi0 (τ.withProbe.setDepth ℓ i) n := by
@@ -482,7 +438,7 @@ theorem LK (τ : HState) (ℓ : Key) (i : ChainIndex) (n : ℕ) (hU : BonusOn τ
   exact ENNReal.ofReal_le_ofReal (mul_le_mul hEθ (pow_le_pow_of_le_one zeta_nonneg zeta_le_one hT)
     (pow_nonneg zeta_nonneg _) (pow_nonneg theta_nonneg _))
 
-/-- **Lemma L-T, create** (every class): `(1 − a_p) Ψ₀(τ⁺ + ticket, n) ≥ Ψ₀(τ, n+1)`. -/
+/-- **Creating a ticket** (every class): `(1 − a_p) Ψ₀(τ⁺ + ticket, n) ≥ Ψ₀(τ, n+1)`. -/
 theorem LT_create (τ : HState) (ℓ : Key) (i : ChainIndex) (n : ℕ) (hτ : ¬ τ.IsBad) (_hD : τ.depth ℓ = none)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     psi0 τ (n + 1) ≤ (1 - aPE τ.probes) * psi0 (τ.withProbe.addTicket ℓ i) n := by
@@ -521,7 +477,7 @@ theorem LT_create (τ : HState) (ℓ : Key) (i : ChainIndex) (n : ℕ) (hτ : ¬
           ENNReal.ofReal (classFactor τ n * zeta ^ (τ.ticketCount + 1))) := by
         rw [ENNReal.ofReal_mul (by linarith), aPE, ENNReal.ofReal_sub _ ha0, ENNReal.ofReal_one]; ring
 
-/-- **Lemma L-T, create without a ticket** (a deep probe at `j < x − 2`): `(1 − a_p) Ψ₀(τ⁺, n) ≥ Ψ₀(τ, n+1)`. -/
+/-- **A deep probe without a ticket** (at `j < x − 2`): `(1 − a_p) Ψ₀(τ⁺, n) ≥ Ψ₀(τ, n+1)`. -/
 theorem LT_deep (τ : HState) (n : ℕ) (hτ : ¬ τ.IsBad) (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     psi0 τ (n + 1) ≤ (1 - aPE τ.probes) * psi0 τ.withProbe n := by
   obtain ⟨hp1, ha0, ha1, hf⟩ := probe_facts τ n hb
@@ -557,7 +513,7 @@ theorem LT_deep (τ : HState) (n : ℕ) (hτ : ¬ τ.IsBad) (hb : (τ.probes + n
           ENNReal.ofReal (classFactor τ n * zeta ^ τ.ticketCount)) := by
         rw [ENNReal.ofReal_mul (by linarith), aPE, ENNReal.ofReal_sub _ ha0, ENNReal.ofReal_one]; ring
 
-/-- **Lemma L-T, use** (every class): `f_p Ψ₀(τ⁺ − ticket, n) ≥ Ψ₀(τ, n+1)`. -/
+/-- **Using a ticket** (every class): `f_p Ψ₀(τ⁺ − ticket, n) ≥ Ψ₀(τ, n+1)`. -/
 theorem LT_use (τ : HState) (ℓ : Key) (i : ChainIndex) (n : ℕ) (hτ : ¬ τ.IsBad) (ht : (ℓ, i) ∈ τ.tickets)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     psi0 τ (n + 1) ≤ fPE τ.probes * psi0 (τ.withProbe.useTicket ℓ i) n := by
@@ -582,9 +538,10 @@ theorem LT_use (τ : HState) (ℓ : Key) (i : ChainIndex) (n : ℕ) (hτ : ¬ τ
         mul_le_mul_of_nonneg_right hζ (mul_nonneg hF0 hz)
     _ = _ := one_mul _
 
-/-- **Lemma L-Δc, claim** (PHASE1B-v2 §4.6): in a U-class probe row with `m > 0`, a non-bad single-flag target
+/-- **A flag target**: in a U-class probe row with `m > 0`, a non-bad single-flag target
 has `Ψ₀(τ_j, n) ≥ E_n A_C(p+1, n) ζ^T` (`ΔC ≤ 5ν` and `5ν/(1 − 2ν) ≤ 35ν ≤ ρν`). The bound `ΔC ≤ 5ν` uses the key's
-shape (`H = 28`, `k = 16`, `a = 10`: the untouched-instance term `3·2^-H·2^-ak` of L-Δc is then negligible). -/
+shape (`H = 28`, `k = 16`, `a = 10`: the untouched-instance term `3·2^-H·2^-ak` of `coverC_flag_le` is then
+negligible). -/
 theorem LDc (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) (τ : HState) (t : LeafAt) (n : ℕ)
     (hU : BonusOn τ)
     (_hb : (τ.probes + n + 1 : ℝ) < spaceReal) :

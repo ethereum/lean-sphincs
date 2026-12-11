@@ -5,16 +5,21 @@ public import Proof.V2.Core.Steps
 @[expose] public section
 
 /-!
-# H_push: the hazard laws seen from a completed state (PHASE1B-v2 §5; SELECTION §4.5)
+# The hazard laws seen from a completed state
 
 Fix a non-bad state `σ`, a local step (neither a sign step nor a fresh digest) with real kernel `μ` at `σ`
-(`KernelRow`, P1A Theorem 4.1 as a kernel decomposition), and a completion `W` (uniform views, tagged
-selections, phantoms; SELECTION §9: `W` may contain `T`'s `ph` outcomes). The *pushed law* at `τ = σ ⊕ W` is the
-law of `σ' ⊕ W`, `σ' ∼ μ`. H_push: it satisfies (Row) at `τ`. Its proof is the row-by-row table of
-PHASE1B-v2 §5.3, from the structural facts (P1)–(P5) (`KernelRow.local_frozen` is (P1); Lemma S is
-`Proof/V2/Front/Sibling.lean`) and the §4 lemmas.
+(`KernelRow`), and a completion `W` (uniform views, tagged selections, phantoms). The *pushed law* at
+`τ = σ ⊕ W` is the law of `σ' ⊕ W`, `σ' ∼ μ`. `hpush` proves that it satisfies (Row) at `τ`, case by case over
+the step classes, with the generic step lemmas of `Proof/V2/Core/Steps.lean`. The rates of `μ` are computed at
+`σ` and do not depend on `W`; what `W` can change is which outcomes are bad or targets at `τ`:
+- a local step changes only `p`, exclusion sets, flags, WOTS data and `bad`, and a completion only appends
+  disclosures and pending elements, so `σ' ⊕ W` is `τ` with the step's change applied
+  (`KernelRow.local_frozen`);
+- in class U no pending element is near, so by the sibling condition (`sibling_single_flag`) no single flag makes a
+  pending element Covered.
 
-The base digest row (BD) of §5.4 is stated here too.
+The base digest row `base_digest_row` (a fresh digest at a completed state, `λ E_v[g(Z + e_v, n)] +
+(1 − λ) g(Z, n) ≤ g(Z, n+1)`) is stated here too.
 -/
 
 open ENNReal
@@ -25,11 +30,12 @@ variable [Params]
 
 open Security.HiddenDebt (spaceReal)
 
-/-! ## Updates and badness (PHASE1B-v2 §5.2)
+/-! ## Updates and badness
 
 A local step changes only `p`, flags, WOTS data and `bad`, and a completion only appends disclosures and pending
-elements, so `σ' ⊕ W` is `σ ⊕ W` with the step's change applied, definitionally ((P1)). Below, the change applied at
-`τ = σ ⊕ W` is classified: (P3) and (P5) with Lemma S. -/
+elements, so `σ' ⊕ W` is `σ ⊕ W` with the step's change applied, definitionally. Below, the change applied at
+`τ = σ ⊕ W` is classified: it is bad at `τ` only if it makes a pending element Covered, reveals an opened leaf, or
+makes a key Compatible or doubly deficient. -/
 
 namespace HState
 
@@ -37,8 +43,8 @@ variable {σ : HState}
 
 theorem isBad_of_bad (h : σ.bad = true) : σ.IsBad := Or.inl h
 
-/-- In class U a held secret makes nothing bad: no pending element is near, so Lemma S applies to each, and a held
-secret reveals nothing ((P5)). -/
+/-- In class U a held secret makes nothing bad: no pending element is near, so the sibling condition applies to
+each, and a held secret reveals nothing. -/
 theorem not_isBad_addSkH_of_inU (hU : σ.InU) (t : LeafAt) : ¬ (σ.withProbe.addSkH t).IsBad := by
   rintro (h | ⟨e, he, h⟩ | h | h)
   · exact hU.1 (Or.inl h)
@@ -47,7 +53,7 @@ theorem not_isBad_addSkH_of_inU (hU : σ.InU) (t : LeafAt) : ¬ (σ.withProbe.ad
   · exact hU.1 (Or.inr (Or.inr (Or.inl h)))
   · exact hU.1 (Or.inr (Or.inr (Or.inr h)))
 
-/-- In class U a held label makes nothing bad ((P5) with Lemma S). -/
+/-- In class U a held label makes nothing bad (the sibling condition). -/
 theorem not_isBad_addLabH_of_inU (hU : σ.InU) (t : LeafAt) : ¬ (σ.withProbe.addLabH t).IsBad := by
   rintro (h | ⟨e, he, h⟩ | h | h)
   · exact hU.1 (Or.inl h)
@@ -102,7 +108,7 @@ end HState
 /-! ## Armed successors
 
 A successor that arms the state (class A) and keeps its cover, probes, tickets and contact class keeps `θ^n` in
-class C and drops the class-U bonus (PHASE1B-v2 §5.3 row 7, §5.4: `t̃ = 1`). -/
+class C and drops the class-U bonus, so it is worth `A_C(p, n) ζ^T` times `θ^n` in class C. -/
 
 open Classical in
 theorem psi0_armed {τ s : HState} (hs : ¬ s.IsBad) (hA : s.InA) (hC : s.InC ↔ τ.InC)
@@ -210,7 +216,7 @@ theorem expect_le_apply_add {α : Type} {μ : PMF α} {S : Set α} (hS : Support
     exact hb.trans (by simp)
   · simp [h, h', hg s (hS hs) h h']
 
-/-! ## Rates (PHASE1B-v2 §5.3) -/
+/-! ## Rates -/
 
 /-- `1 − x = (1 − x)` across `ENNReal.ofReal`. -/
 theorem one_sub_ofReal {x : ℝ} (hx : 0 ≤ x) : 1 - ENNReal.ofReal x = ENNReal.ofReal (1 - x) := by
@@ -238,7 +244,7 @@ theorem twoHazard_le {p : ℕ} (hp : (p : ℝ) + 1 ≤ spaceReal) {x : ℝ≥0�
 theorem nuE_le_gammaPE {p : ℕ} (hp : (p : ℝ) + 1 ≤ spaceReal) : nuE ≤ gammaPE p := by
   simpa using twoHazard_le hp (zero_le : (0 : ℝ≥0∞) ≤ aPE p)
 
-/-- (II-b) "single hit" (PHASE1B-v2 §4.3): `ν ≤ γ_p − (1 − γ_p)κν`. -/
+/-- The hazard bound of a single hit: `ν ≤ γ_p − (1 − γ_p)κν`. -/
 theorem nuE_le_IIb {p : ℕ} (c : ℝ) (hp : (p : ℝ) + 1 ≤ spaceReal / 2) :
     nuE ≤ ENNReal.ofReal (gammaP p - (1 - gammaP p) * kappa c * nu) :=
   ENNReal.ofReal_le_ofReal (IIb_instances p c hp).2.1
@@ -249,7 +255,8 @@ theorem pairSq_eq (p : ℕ) (ha0 : 0 ≤ aP p) : nuE + 2 * aPE p ^ 2 = ENNReal.o
     ENNReal.ofReal_ofNat]
   rfl
 
-/-- The sum of the unit-neighbour counts of a codeword is at most `1260` (P1A L3.5). -/
+/-- The sum of the unit-neighbour counts of a codeword is at most `1260`
+(`Security.EncodingCode.neighborBound`). -/
 theorem sum_unitCount_le (x : Encoding) : ∑ i, unitCount x i ≤ 1260 := by
   calc ∑ i, unitCount x i ≤ ∑ _i : ChainIndex, Security.EncodingCode.unitNeighborBound :=
         Finset.sum_le_sum fun i _ => Security.EncodingCode.unitNeighbors_card_le x i
@@ -263,7 +270,7 @@ theorem sum_unitCount_le (x : Encoding) : ∑ i, unitCount x i ≤ 1260 := by
 /-! ## Generic rows -/
 
 /-- (Row) from a single stay: every outcome is bad or worth at least `Ψ₀(τ', n)`, the bad mass is at most `r`, and
-`Ψ₀(τ, n+1) ≤ (1 − r) Ψ₀(τ', n)` (L-AC with `t = 1`, L-T). -/
+`Ψ₀(τ, n+1) ≤ (1 − r) Ψ₀(τ', n)` (used without the bonus and for the ticket rows). -/
 theorem row_stay (ν : PMF HState) (τ τ' : HState) (n : ℕ) (r : ℝ≥0∞)
     (hout : ∀ s ∈ ν.support, s.IsBad ∨ psi0 τ' n ≤ psi0 s n) (hbad : badMass ν ≤ r)
     (hratio : psi0 τ (n + 1) ≤ (1 - r) * psi0 τ' n) : Row ν τ n := by
@@ -280,7 +287,7 @@ theorem row_stay (ν : PMF HState) (τ τ' : HState) (n : ℕ) (r : ℝ≥0∞)
   rw [mul_comm]
   exact hsplit
 
-/-- The probe rows: L-II in class U with `m > 0`, L-AC probe otherwise. -/
+/-- The probe rows: `row_II` in class U with `m > 0`, `row_II_zero` otherwise. -/
 theorem row_probe (ν : PMF HState) (τ : HState) (n : ℕ) (hτ : ¬ τ.IsBad)
     (hb : (τ.probes + n + 1 : ℝ) < spaceReal)
     (hIIa : badMass ν + targetMass ν τ.withProbe n ≤ gammaPE τ.probes)
@@ -319,7 +326,7 @@ theorem row_twoPt (σ : HState) (W : Multiset Addition) (μ : PMF HState) (n : �
 
 /-- The three-point probe rows (chain frontier, leaf with a known label, pair with one hidden label): a contact `X`
 with probability at most `a_p`, a bad hit with probability at most `(1 − μ X)ν`, otherwise the stay `σ⁺`. In class U
-with `m > 0` the contact must be a non-bad target (L-K or L-Δc). -/
+with `m > 0` the contact must be a non-bad target (`LK` or `LDc`). -/
 theorem row_threePt (σ : HState) (W : Multiset Addition) (μ : PMF HState) (n : ℕ) (X : HState)
     (hτ : ¬ (σ.complete W).IsBad) (hb : (σ.probes + n + 1 : ℝ) < spaceReal)
     (hp1 : (σ.probes : ℝ) + 1 ≤ spaceReal / 2)
@@ -357,7 +364,7 @@ theorem row_threePt (σ : HState) (W : Multiset Addition) (μ : PMF HState) (n :
       · exact badInd_of_not_isBad hτ
     · exact hrate.trans ((mul_le_mul_left tsub_le_self _).trans (one_mul _).le)
 
-/-- L-Δc at `σ ⊕ W` for the flags of `σ⁺`. -/
+/-- `LDc` at `σ ⊕ W` for the flags of `σ⁺`. -/
 theorem LDc_complete (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) (σ : HState)
     (W : Multiset Addition) (t : LeafAt) (n : ℕ) (hU : BonusOn (σ.complete W))
     (hb : (σ.probes + n + 1 : ℝ) < spaceReal) :
@@ -369,8 +376,9 @@ theorem LDc_complete (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHei
   · exact LDc hH hk ha _ t n hU hb _ (Set.mem_insert_of_mem _ (Set.mem_insert _ _)) hX
   · exact LDc hH hk ha _ t n hU hb _ (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ rfl)) hX
 
-/-- The leaf row with a hidden label (row 9c): a contact `skH t` with probability at most `a_p`, an oracle hit
-`pre t` with probability at most `(1 − μ skH)ν` (bad at `σ ⊕ W` only when revealed), otherwise the stay `σ⁺`. -/
+/-- The leaf row with a hidden label (neither the leaf nor its sibling opened or held): a contact `skH t` with
+probability at most `a_p`, an oracle hit `pre t` with probability at most `(1 − μ skH)ν` (bad at `σ ⊕ W` only when
+revealed), otherwise the stay `σ⁺`. -/
 theorem row_leafHidden (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) (σ : HState)
     (W : Multiset Addition) (μ : PMF HState) (n : ℕ) (t : LeafAt)
     (hτ : ¬ (σ.complete W).IsBad) (hb : (σ.probes + n + 1 : ℝ) < spaceReal)
@@ -417,9 +425,12 @@ theorem not_isBad_addLabH_complete {σ : HState} {W : Multiset Addition} (hU : (
   HState.not_isBad_addLabH_of_inU hU t
 
 open Classical in
-/-- **H_push** (PHASE1B-v2 §5.1, proved row by row in §5.3): for a local step at a non-bad `σ` and any completion
-`W`, the pushed law satisfies (Row) at `σ ⊕ W`. The budget hypothesis is `p + n + 1 ≤ S/2` (§1.1). The key's shape
-(`H = 28`, `k = 16`, `a = 10`) enters through L-Δc (`LDc`: one flag raises `C` by at most `5ν`). -/
+/-- **The pushed hazard laws**: for a local step at a non-bad `σ` and any completion `W`, the pushed law satisfies
+(Row) at `σ ⊕ W`. The proof goes through the step classes: free steps by `psi0_succ_le`; probes with one bad
+outcome by `row_twoPt`; probes with a contact target by `row_threePt` (the target is class C by `LK`, or a flag
+by `LDc`); ticket rows by `LT_use`, `LT_create`, `LT_deep`; encodings by `row_I` or the step ratios. The budget
+hypothesis is `p + n + 1 ≤ S/2`. The key's shape (`H = 28`, `k = 16`, `a = 10`) enters through `LDc` (one flag
+raises `C` by at most `5ν`). -/
 theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) (σ : HState) (s : StepClass) (μ : PMF HState) (hσ : ¬ σ.IsBad) (hs : s.IsLocal)
     (hK : KernelRow σ s μ) (W : Multiset Addition) (n : ℕ)
     (hb : (σ.probes + n + 1 : ℝ) ≤ spaceReal / 2) :
@@ -445,13 +456,13 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
       obtain ⟨hsup, hrate⟩ := hK
       exact row_twoPt σ W μ n nuE hτ hS hsup hrate (nuE_le_gammaPE hpS) fun _ => nuE_le_IIb _ hp1
   | chainFrontier ℓ i =>
-      -- row 3: the contact sets `D_ℓ := e_i`, a class-C target in class U (L-K)
+      -- the contact sets `D_ℓ := e_i`, a class-C target in class U (`LK`)
       obtain ⟨hD, hsup, hX, hrate⟩ := hK
       exact row_threePt σ W μ n _ hτ hS hp1 hsup hX hrate fun hU =>
         ⟨HState.not_isBad_setDepth_of_inU hU.1 hD i,
           LK _ ℓ i n hU hD (HState.not_isBad_setDepth_of_inU hU.1 hD i)⟩
   | chainTicket ℓ i =>
-      -- row 4: L-T use
+      -- a frontier probe with a ticket uses it (`LT_use`)
       obtain ⟨-, ht, hsup, hrate⟩ := hK
       refine row_stay _ _ ((σ.complete W).withProbe.useTicket ℓ i) n (gammaPE σ.probes) (fun s hs => ?_) ?_ ?_
       · rw [PMF.support_map] at hs
@@ -467,7 +478,7 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
       · rw [one_sub_gammaPE _ hpS]
         exact LT_use _ ℓ i n hτ ht hS
   | chainDeep ℓ i b =>
-      -- row 5: L-T create at `x − 2`, the plain probe ratio `1 − a_p` otherwise
+      -- a deep probe: a ticket is created at `x − 2` (`LT_create`), the plain probe ratio `1 − a_p` otherwise
       obtain ⟨hD, hsup, hrate⟩ := hK
       have hbad : ∀ τ' : HState, SupportedOn μ {σ.withProbe.setBad, τ'} → ¬ (τ'.complete W).IsBad →
           badMass (μ.map fun σ' => σ'.complete W) ≤ aPE σ.probes := fun τ' hsup' hτ' => by
@@ -490,12 +501,12 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
       · simp only [↓reduceIte] at hsup
         exact row_stay _ _ _ n _ (hout _ hsup) (hbad _ hsup hτ) (LT_create _ ℓ i n hτ hD hS)
   | chainContact ℓ =>
-      -- row 6: class C, L-AC probe
+      -- a key with `D_ℓ = e_i`: class C, a probe without the bonus
       obtain ⟨hD, hsup, hrate⟩ := hK
       have hC : (σ.complete W).InC := ⟨hτ, ℓ, (σ.depth ℓ).get hD, (Option.some_get hD).symm⟩
       exact row_twoPt σ W μ n (gammaPE σ.probes) hτ hS hsup hrate le_rfl fun hU => absurd hC hU.1.2.2
   | encoding ℓ x =>
-      -- rows 7 and 8
+      -- an encoding at a key with `D_ℓ = 0` (bad or a new marker) or `D_ℓ = e_i` (bad with probability `≤ 36ν`)
       obtain ⟨-, hK⟩ := hK
       have hν := nu_pos
       have hν1 := nu_le_small
@@ -535,7 +546,7 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
             · exact badInd_of_not_isBad hτ
             · exact badInd_of_not_isBad (hnb j)
           by_cases hM : BonusOn (σ.complete W)
-          · -- row 7 in class U with `m > 0`: L-I with `w = 1`, `w + α = 1261`
+          · -- `D_ℓ = 0` in class U with `m > 0`: `row_I` with `w = 1`, `w + α = 1261`
             have hk0 := (mPar_pos_iff _ _).1 hM.2
             refine row_I _ _ n 1 1260 zero_le_one hM hS (fun s hs => ?_) (by rwa [one_mul]) ?_ ?_ ?_
             · rw [PMF.support_map] at hs
@@ -593,7 +604,7 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
                   mPar (σ.complete W).cR (σ.complete W).cHat * nu := by nlinarith
               unfold gammaStar
               nlinarith [mul_nonneg hν.le hbr]
-          · -- row 7 otherwise: L-AC other, every non-bad outcome a stay (`t = 1`)
+          · -- `D_ℓ = 0` otherwise: the step ratio `ratio_other`, every non-bad outcome a stay
             refine row_stay _ _ (σ.complete W) n
               (ENNReal.ofReal (if (σ.complete W).InC then 36 * nu else gammaStar)) (fun s hs => ?_)
               (hbad.trans ?_) ?_
@@ -616,7 +627,7 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
               · simp only [hC, ↓reduceIte] at h ⊢
                 rwa [one_sub_ofReal (by unfold gammaStar; nlinarith)]
   | leafProbe t =>
-      -- rows 9a, 9b, 9c
+      -- leaf probes: at an opened leaf, at a leaf with a known label, at a hidden leaf
       simp only [KernelRow] at hK
       split_ifs at hK
       · obtain ⟨hsup, hrate⟩ := hK
@@ -628,7 +639,7 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
       · obtain ⟨hsup, hX, hrate⟩ := hK
         exact row_leafHidden hH hk ha σ W μ n t hτ hS hp1 hsup hX hrate
   | pairProbe t =>
-      -- rows 10i, 10ii, 10iii
+      -- pair probes: both labels known or held, one hidden label, both hidden
       simp only [KernelRow] at hK
       split_ifs at hK
       · obtain ⟨hsup, hrate⟩ := hK
@@ -654,16 +665,11 @@ theorem hpush (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 1
         · rw [pairSq_eq _ ha0]
           exact ENNReal.ofReal_le_ofReal (IIb_instances σ.probes _ hp1).2.2
 
-/-! ## The base digest row (PHASE1B-v2 §5.4) -/
+/-! ## The base digest row -/
 
 namespace HState
 
 variable (Z : HState) (m : Message) (R : Randomness) (v : View)
-
-/-- A landed digest leaves the disclosures and flags alone, so every shielded availability is unchanged. -/
-theorem landDigest_covered_iff (e : PendingElt) : (Z.landDigest m R v).Covered e ↔ Z.Covered e := Iff.rfl
-
-theorem landDigest_near_iff (e : PendingElt) : (Z.landDigest m R v).Near e ↔ Z.Near e := Iff.rfl
 
 /-- `Z + e_v` is bad exactly when `Z` is bad or the new element `e_v` is Covered. -/
 theorem isBad_landDigest_iff :
@@ -758,7 +764,7 @@ theorem classFactor_landDigest_of_not_near (h : ¬ (Z.landDigest m R v).IsBad) (
     · simp [hc, hC.2 hc]
     · simp [hc, mt hC.1 hc]
 
-/-- Without the class-U bonus every non-bad `Z + e_v` has the `Ψ₀` of `Z` (PHASE1B-v2 §5.4: `t ≥ 1`). -/
+/-- Without the class-U bonus every non-bad `Z + e_v` has the `Ψ₀` of `Z`. -/
 theorem psi0_landDigest_of_not_bonus (hM : ¬ BonusOn Z) (h : ¬ (Z.landDigest m R v).IsBad) (n : ℕ) :
     psi0 (Z.landDigest m R v) n = psi0 Z n := by
   have hZ : ¬ Z.IsBad := fun hb => h ((Z.isBad_landDigest_iff m R v).2 (Or.inl hb))
@@ -838,9 +844,11 @@ theorem expect_baseDigestLaw_le {Z : HState} {m : Message} {R : Randomness} {f :
   exact mul_le_mul_right (expect_unif_view_le P hf) _
 
 open Classical in
-/-- **(BD)**, the base digest row (PHASE1B-v2 §5.4): at every completed state `Z` (phantoms allowed),
+/-- **The base digest row**: at every completed state `Z` (phantoms allowed),
 `λ E_v[g(Z + e_v, n)] + (1 − λ) g(Z, n) ≤ g(Z, n+1)` for a fresh digest `(m, R)`; `Z + e_v` is bad when `e_v` is
-Covered at `Z`. Cases: L-I digest instance in class U with `m > 0`, L-AC digest otherwise (Lemma 1.2(a) at `Z`). -/
+Covered at `Z`. The bad mass is at most `C(Z)` and the bad-or-target mass at most `Ĉ(Z)`
+(`landing_covered_le`, `landing_coveredNear_le`); then `row_I` in class U with `m > 0`, and the digest step ratio
+(`ratio_digest`) otherwise. -/
 theorem base_digest_row (Z : HState) (m : Message) (R : Randomness) (n : ℕ)
     (hb : (Z.probes + n + 1 : ℝ) ≤ spaceReal / 2) :
     landE * expect (unif View) (fun v => gfun (Z.landDigest m R v) n) + (1 - landE) * gfun Z n ≤
@@ -867,7 +875,7 @@ theorem base_digest_row (Z : HState) (m : Message) (R : Randomness) (n : ℕ)
           simp [show Z.CoveredView v from h.coveredView]
       · simp [hv]
     by_cases hM : BonusOn Z
-    · -- class U with `m > 0`: L-I with `w = c`, `w + α = ĉ`
+    · -- class U with `m > 0`: `row_I` with `w = c`, `w + α = ĉ`
       have hout : Outcomes μ Z n fun s => baseValue Z Z.probes n ≤ psi0 s n := fun s hs => by
         rcases mem_support_baseDigestLaw hs with rfl | ⟨v, rfl⟩
         · exact Or.inr (Or.inl le_rfl)
@@ -923,14 +931,14 @@ theorem base_digest_row (Z : HState) (m : Message) (R : Randomness) (n : ℕ)
         have h3 : 0 ≤ mPar Z.cR Z.cHat * nu * (2 - nu - Z.cR) := mul_nonneg (mul_nonneg hm0 hν.le) (by linarith)
         unfold gammaStar
         nlinarith
-    · -- L-AC digest: `π_w ≤ C`, every non-bad outcome is a stay
+    · -- without the bonus, the digest step ratio: `π_w ≤ C`, every non-bad outcome is a stay
       refine row_stay μ Z Z n (ENNReal.ofReal Z.coverC) (fun s hs => ?_) hbad (ratio_digest Z n hM hZ hS)
       rcases mem_support_baseDigestLaw hs with rfl | ⟨v, rfl⟩
       · exact Or.inr le_rfl
       by_cases hv : (Z.landDigest m R v).IsBad
       · exact Or.inl hv
       · exact Or.inr (psi0_landDigest_of_not_bonus hM hv n).ge
-  -- from (Row) for the base law to (BD)
+  -- from (Row) for the base law to the base digest row
   rw [Row, expect_baseDigestLaw] at hrow
   have hE1 : expect (unif View) (fun v => psi0 (Z.landDigest m R v) n) ≤ 1 := expect_le_const _ hψ1
   unfold gfun

@@ -5,20 +5,23 @@ public import Proof.V2.Core.Obl
 @[expose] public section
 
 /-!
-# The initial completion (PHASE1B-v2 §8.1, steps 1–4)
+# The initial completion
+
+The risk-to-go at the initial state, bounded by the numeric obligation plus small terms.
 
 At `HState.init` there is no cache, so `T = ∅`, and the completion is `N` uniform views and `Y ∼ Bin(x, p_Y)`
 phantoms. Its states are flag-free, with no depth, marker or ticket, so a completion is of class U unless some
-phantom copy is Covered or near (`initComplete_inU`). In class U, `g(τ, x) ≤ Φ⁺(c, ĉ, xν)` (`gfun_init_le_PhiPlus`,
-step 4: `B(0, x) ≥ P(u)`, `(1 − C)^x ≥ D(c, u)` and `M_x ≥ 1 + h`).
+phantom copy is Covered or near (`initComplete_inU`). In class U, `g(τ, x) ≤ Φ⁺(c, ĉ, xν)` (the envelope
+`gfun_init_le_PhiPlus`: `B(0, x) ≥ P(u)`, `(1 − C)^x ≥ D(c, u)` and `M_x ≥ 1 + h`).
 
-For the phantom term (step 3) a phantom copy is Covered or near only if its view is cover-or-near (`CoverNearV`)
+For the phantom term a phantom copy is Covered or near only if its view is cover-or-near (`CoverNearV`)
 at the views of the other disclosures, which `card_coverNearV_le` counts by `(k + 1) Σ_I r_I^k` (`r_I` the views at
 instance `I`). The phantoms are exchangeable (`phantomsAvg_coverNear`), so the expected number of such copies among
 `y + 1` phantoms is `y + 1` times the probability for one phantom against `N + y` uniform views, and that is a
 binomial moment of the load of one instance (`viewsAvg_instCount`).
 
-`risk_init_le` assembles steps 1–4 for any payment coin `p_Y`: the risk at the initial state is at most
+`risk_init_le` assembles these for any payment coin `p_Y`. With `Y` truncated at `64` (the views of `Y ≤ 64`
+phantoms are dominated by `64` more uniform views), the risk at the initial state is at most
 `P(Y ≥ 65) + E_{Λ^{N+64}}[Φ⁺] + K·E[Y]`, with `K` a bound on the per-phantom term.
 -/
 
@@ -209,7 +212,6 @@ theorem phantomsAvg_eq_viewsAvg' {F : Multiset Addition → ℝ≥0∞} (hF : Ke
     phantomsAvg y F = viewsAvg y F :=
   funext (phantomsAvg_eq_viewsAvg hF y)
 
-
 /-! ## Cover-or-near against a multiset of views (flag-free states) -/
 
 /-- The leaves of tree `c` opened at instance `I` by the views `O`. -/
@@ -357,7 +359,7 @@ theorem coverNearV_of_init {W : Multiset Addition} {u : View} (hu : Addition.pha
       rw [init_availIn] at this
       simpa [slotF, Ne.symm hcc] using (hO c _).1 this
 
-/-! ## The phantom term (PHASE1B-v2 §8.1 step 3) -/
+/-! ## The phantom term -/
 
 /-- The term of an addition at the disclosed views `O`: `1` for a phantom whose view is cover-or-near at the other
 views `O − u`. -/
@@ -703,7 +705,7 @@ theorem sum_pow_div_factorial_le (M k R : ℕ) {μ : ℝ} (hμ : 0 ≤ μ) (hR :
 
 end Binomial
 
-/-! ## Class U and the envelope (steps 1 and 4) -/
+/-! ## Class U and the envelope -/
 
 /-- Without a Covered or near phantom copy, the initial completion is of class U (it has no flag, depth, marker or
 ticket). -/
@@ -763,7 +765,7 @@ theorem exp_neg_add_sq_le {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ 1 / 2) : Real.ex
     _ = 1 - t := by
         rw [mul_comm (1 - t), ← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
 
-/-- **Step 4 (envelope)**: in class U, with `u = xν ≤ ½` and `C ≤ ½`, `g(τ, x) ≤ Φ⁺(c, ĉ, u)`: `B(0, x) ≥ P(u)`,
+/-- **The envelope**: in class U, with `u = xν ≤ ½` and `C ≤ ½`, `g(τ, x) ≤ Φ⁺(c, ĉ, u)`: `B(0, x) ≥ P(u)`,
 `(1 − C)^x ≥ D(c, u)` and `M_x ≥ 1 + h`. -/
 theorem gfun_init_le_PhiPlus {W : Multiset Addition} (hU : (HState.init.complete W).InU) {x : ℕ}
     (hu : (x : ℝ) * nu ≤ 1 / 2) (hC : (HState.init.complete W).coverC ≤ 1 / 2) :
@@ -841,7 +843,7 @@ theorem gfun_init_le_PhiPlus {W : Multiset Addition} (hU : (HState.init.complete
   rw [ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one]
   exact tsub_le_tsub_left hpsi_ge 1
 
-/-! ## Steps 1–4 assembled -/
+/-! ## The initial risk assembled -/
 
 /-- `Φ⁺(c, ĉ, u)` at the initial completion: the integrand of `oblExp`. -/
 noncomputable def phiObs (u : ℝ) (W : Multiset Addition) : ℝ≥0∞ :=
@@ -853,7 +855,8 @@ theorem phiObs_keyInvariant (u : ℝ) : KeyInvariant (phiObs u) := fun W W' h =>
   obtain ⟨h1, h2⟩ := init_cover_congr h
   simp only [phiObs, h1, h2]
 
-/-- `Φ⁺` at the initial completion is nondecreasing in the completion ((F1), Lemma 1.2(b)). -/
+/-- `Φ⁺` at the initial completion is nondecreasing in the completion: `Φ⁺` is nondecreasing in `c` and `ĉ`
+(`PhiPlusAt_mono`), which are nondecreasing in the state (`coverC_mono`, `coverHat_mono`). -/
 theorem phiObs_monotone {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) : Monotone' (phiObs u) := fun W W' h => by
   have hle := HState.init.complete_le_complete h
   have hc := coverC_le_coverHat (HState.init.complete W)
@@ -895,7 +898,7 @@ theorem phantomCoef_le (M : ℕ) :
         rw [viewsAvg_instCount I (fun r => (r : ℝ≥0∞) ^ forsTrees)]
         simp
 
-/-- **Steps 1–4 for one value of `Y`** (`y ≤ 64`): `E[g] ≤ E_{Λ^{N+64}}[Φ⁺] + y K`, where `K` bounds the
+/-- **The initial risk for one value of `Y`** (`y ≤ 64`): `E[g] ≤ E_{Λ^{N+64}}[Φ⁺] + y K`, where `K` bounds the
 per-phantom term at `N + y − 1 ≤ N + 63` views. -/
 theorem viewsAvg_phantomsAvg_init_le (x N y : ℕ) (hy : y ≤ 64) (hu : (x : ℝ) * nu ≤ 1 / 2)
     (hN : ((N + 64 : ℕ) : ℝ) / 2 ^ totalHeight ≤ 1 / 2) (K : ℝ≥0∞)
@@ -952,7 +955,7 @@ theorem viewsAvg_phantomsAvg_init_le (x N y : ℕ) (hy : y ≤ 64) (hu : (x : �
 theorem tExp_init (F : Multiset Addition → ℝ≥0∞) : tExp HState.init F = F := by
   simp [tExp, liveMsgs, HState.init]
 
-/-- **Steps 1–4 of Theorem C** (PHASE1B-v2 §8.1, any payment coin `p_Y`): at the initial state,
+/-- **The initial risk** (any payment coin `p_Y`): at the initial state,
 `R(init, x, N) ≤ P(Y ≥ 65) + E_{Λ^{N+64}}[Φ⁺(c, ĉ, xν)] + K·E[Y]`, `Y ∼ Bin(x, p_Y)`, for `xν ≤ ½`,
 `(N + 64) 2^-H ≤ ½`, and `K` a bound on the per-phantom term at up to `N + 63` views. -/
 theorem risk_init_le (pY : ℝ≥0∞) (hp : pY ≤ 1) (x N : ℕ) (hu : (x : ℝ) * nu ≤ 1 / 2)
@@ -973,7 +976,7 @@ theorem risk_init_le (pY : ℝ≥0∞) (hp : pY ≤ 1) (x N : ℕ) (hu : (x : �
   refine (binomAvg_mono x pY hE).trans (le_of_eq ?_)
   rw [binomAvg_add, binomAvg_add, binomAvg_const x hp, binomAvg_mul_const, binomAvg_id x hp, mul_comm K]
 
-/-! ## The numeric terms (PHASE1B-v2 §8.1 steps 2–3; SELECTION §5) -/
+/-! ## The numeric terms -/
 
 /-- The per-phantom term on a key with `k = 16`, `a = 10`, from a bound `B` on `Σ_{r<R} μ^r r^16/r! + 2μ^R R^16/R!`
 (`μ ≥ M 2^-b` the mean load, `R` past the mode): it is at most `17 · 2^-160 · B`. -/
@@ -1042,7 +1045,7 @@ theorem natCast_mul_le_ofReal (n : ℕ) {pY : ℝ≥0∞} {p : ℝ} (hpY : pY �
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
   gcongr
 
-/-- `p_std(x) ≤ 11ν` on the standard key (SELECTION §2.2: `(2 − λ)/((1 − λ) · 0.18277) ≤ 11`, from `N0min_ge`). -/
+/-- `p_std(x) ≤ 11ν` on the standard key: `(2 − λ)/((1 − λ) · 0.18277) ≤ 11`, from `N0min_ge`. -/
 theorem pStd_le_eleven (hH : totalHeight = 28) (hb : subtreeHeight = 20) (x : ℕ) (hx : 812 ≤ x)
     (hx' : x < 2 ^ 143) : pStd x ≤ ENNReal.ofReal (11 * nu) := by
   have hl : (landNN : ℝ) = 1 / 256 := by

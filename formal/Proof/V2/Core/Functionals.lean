@@ -7,14 +7,23 @@ public import Proof.V2.Lib.Bracket
 @[expose] public section
 
 /-!
-# The padded cover functionals `C`, `Ĉ` (PHASE1B-v2 §1.4, Lemma 1.2)
+# The padded cover functionals `C`, `Ĉ`
 
 For each kept instance `I` touched by a disclosure or a flag and each tree `c`, with global availability (all
 disclosures): `a_c = max(1, |avail I c|)`, `g_c = max(a_c, |avail I c ∪ opc I c|)`. Then
-- `C = 2^-H Σ_I ∏_c (a_c / 2^a)`, the probability that a fresh digest lands on a Covered view (bounded);
+- `C = 2^-H Σ_I ∏_c (a_c / 2^a)` bounds the probability that a fresh digest lands on a Covered view;
 - `Ĉ = 2^-H Σ_I F_I / 2^(a k)`, `F_I = Σ_c (∏_{c'≠c} a_{c'}) g_c − (k − 1) ∏_c a_c`, the same for Covered or near;
-with `H = totalHeight`, `a = forsHeight`, `k = forsTrees` (on both keys `λ 2^-b = 2^-28`, REVIEW-DELTA nit).
-`c = C/ν`, `ĉ = Ĉ/ν`.
+with `H = totalHeight`, `a = forsHeight`, `k = forsTrees` (on both keys the landing probability `λ` and the kept
+instances `2^b` give `λ 2^-b = 2^-H`). `c = C/ν`, `ĉ = Ĉ/ν`.
+
+The three properties used by the potential:
+- a fresh digest lands on a Covered view with probability at most `C`, and on a Covered or near view with
+  probability at most `Ĉ` (`landing_covered_le`, `landing_coveredNear_le`);
+- `C` and `Ĉ` are nondecreasing in the state order `⪯` (`coverC_mono`, `coverHat_mono`);
+- `0 ≤ C ≤ Ĉ ≤ λ` (`coverC_le_coverHat`), and `ĉ ≤ 17c` at flag-free states (`coverHat_le_flagFree`).
+
+One flag (`coverC_flag_le`) changes availability in one tree only, so it raises `C` to at most `3C` plus the
+weight of one instance.
 -/
 
 open ENNReal
@@ -43,11 +52,11 @@ noncomputable def coverNearCount (I : Inst) : ℝ :=
   (∑ c, (∏ c' ∈ Finset.univ.erase c, (σ.padA I c' : ℝ)) * σ.padG I c) -
     ((forsTrees : ℝ) - 1) * ∏ c, (σ.padA I c : ℝ)
 
-/-- `C(σ)`, the padded cover (PHASE1B-v2 §1.4). -/
+/-- `C(σ)`, the padded cover. -/
 noncomputable def coverC : ℝ :=
   ((2 : ℝ) ^ totalHeight)⁻¹ * ∑ I ∈ σ.touched, ∏ c, (σ.padA I c : ℝ) / 2 ^ forsHeight
 
-/-- `Ĉ(σ)`, the padded cover-or-near (PHASE1B-v2 §1.4). -/
+/-- `Ĉ(σ)`, the padded cover-or-near. -/
 noncomputable def coverHat : ℝ :=
   ((2 : ℝ) ^ totalHeight)⁻¹ * ∑ I ∈ σ.touched, σ.coverNearCount I / ((2 : ℝ) ^ forsHeight) ^ forsTrees
 
@@ -144,7 +153,7 @@ theorem padG_le_two_mul (σ : HState) (hf : σ.FlagFree) (I : Inst) (c : FTree) 
 
 end HState
 
-/-! ## Lemma 1.2 (PHASE1B-v2 §1.4) -/
+/-! ## Landing probabilities, monotonicity and bounds -/
 
 /-- The landing probability in `ℝ`. -/
 noncomputable def landR : ℝ := ((2 : ℝ) ^ (totalHeight - subtreeHeight))⁻¹
@@ -164,7 +173,6 @@ theorem HState.availIn_eq_empty_of_not_mem_touched {σ : HState} {I : Inst} (hI 
 theorem HState.padA_of_not_mem_touched {σ : HState} {I : Inst} (hI : I ∉ σ.touched) (c : FTree) : σ.padA I c = 1 := by
   rw [HState.padA, HState.availIn_eq_empty_of_not_mem_touched hI c, Set.ncard_empty]
   rfl
-
 
 open Classical in
 /-- The views split by instance. -/
@@ -250,7 +258,7 @@ theorem HState.opcIn_eq_empty_of_not_mem_touched {σ : HState} {I : Inst} (hI : 
 
 theorem forsTree_nonempty : Nonempty FTree := ⟨⟨0, Params.forsTrees_pos⟩⟩
 
-/-- **Lemma 1.2(a)**: a fresh digest lands on a Covered view with probability at most `C`. -/
+/-- A fresh digest lands on a Covered view with probability at most `C`. -/
 theorem landing_covered_le (σ : HState) :
     landR * ({v : View | σ.CoveredView v}.ncard / Fintype.card View : ℝ) ≤ σ.coverC := by
   have hcount : ({v : View | σ.CoveredView v}.ncard : ℝ) ≤ ∑ I ∈ σ.touched, ∏ c, (σ.padA I c : ℝ) := by
@@ -274,7 +282,7 @@ theorem landing_covered_le (σ : HState) :
   have h0 : (0 : ℝ) ≤ ((2 : ℝ) ^ totalHeight)⁻¹ * (((2 : ℝ) ^ forsHeight) ^ forsTrees)⁻¹ := by positivity
   nlinarith
 
-/-- **Lemma 1.2(a)**: a fresh digest lands on a Covered or near view with probability at most `Ĉ`. -/
+/-- A fresh digest lands on a Covered or near view with probability at most `Ĉ`. -/
 theorem landing_coveredNear_le (σ : HState) :
     landR * ({v : View | σ.CoveredView v ∨ σ.NearView v}.ncard / Fintype.card View : ℝ) ≤ σ.coverHat := by
   have hnat : ∀ m : ℕ, (m : ℝ) = 0 ∨ 1 ≤ (m : ℝ) := fun m => by
@@ -316,7 +324,7 @@ theorem landing_coveredNear_le (σ : HState) :
   have h0 : (0 : ℝ) ≤ ((2 : ℝ) ^ totalHeight)⁻¹ * (((2 : ℝ) ^ forsHeight) ^ forsTrees)⁻¹ := by positivity
   nlinarith
 
-/-- **Lemma 1.2(b)**: `C` and `Ĉ` are nondecreasing in `⪯` (disclosures and flags). -/
+/-- `C` is nondecreasing in `⪯` (disclosures and flags). -/
 theorem coverC_mono {τ τ' : HState} (h : τ.Le τ') : τ.coverC ≤ τ'.coverC := by
   have hf : ∀ (σ : HState) I, 0 ≤ ∏ c, (σ.padA I c : ℝ) / 2 ^ forsHeight := fun σ I => by positivity
   unfold HState.coverC
@@ -328,7 +336,7 @@ theorem coverC_mono {τ τ' : HState} (h : τ.Le τ') : τ.coverC ≤ τ'.coverC
     _ ≤ ∑ I ∈ τ'.touched, ∏ c, (τ'.padA I c : ℝ) / 2 ^ forsHeight :=
         Finset.sum_le_sum_of_subset_of_nonneg (HState.touched_mono h) fun I _ _ => hf τ' I
 
-/-- **Lemma 1.2(b)**. -/
+/-- `Ĉ` is nondecreasing in `⪯` (disclosures and flags). -/
 theorem coverHat_mono {τ τ' : HState} (h : τ.Le τ') : τ.coverHat ≤ τ'.coverHat := by
   have hF : ∀ (σ : HState) I, 0 ≤ σ.coverNearCount I := fun σ I => by
     rw [HState.coverNearCount_eq]
@@ -347,7 +355,7 @@ theorem coverHat_mono {τ τ' : HState} (h : τ.Le τ') : τ.coverHat ≤ τ'.co
         Finset.sum_le_sum_of_subset_of_nonneg (HState.touched_mono h) fun I _ _ =>
           div_nonneg (hF τ' I) (by positivity)
 
-/-- **Lemma 1.2(c)**: `0 ≤ C ≤ Ĉ ≤ λ`. -/
+/-- `0 ≤ C ≤ Ĉ ≤ λ`. -/
 theorem coverC_le_coverHat (σ : HState) : 0 ≤ σ.coverC ∧ σ.coverC ≤ σ.coverHat ∧ σ.coverHat ≤ landR := by
   have hpow : ∀ I, ∏ c, (σ.padA I c : ℝ) / 2 ^ forsHeight =
       (∏ c, (σ.padA I c : ℝ)) / ((2 : ℝ) ^ forsHeight) ^ forsTrees := fun I => by
@@ -377,7 +385,7 @@ theorem coverC_le_coverHat (σ : HState) : 0 ≤ σ.coverC ∧ σ.coverC ≤ σ.
       _ = ((2 : ℝ) ^ (totalHeight - subtreeHeight))⁻¹ := by
           rw [hH, mul_inv, mul_assoc, inv_mul_cancel₀ (by positivity), mul_one]
 
-/-- **Lemma 1.2(c)**, flag-free states: `ĉ ≤ 17c` (`ĉ = c + Σ_I Σ_c ∏_{c'≠c} d_{c'} t_c`, `t_c ≤ d_c`). -/
+/-- At flag-free states `ĉ ≤ 17c` (`ĉ = c + Σ_I Σ_c ∏_{c'≠c} d_{c'} t_c`, `t_c ≤ d_c`). -/
 theorem coverHat_le_flagFree (σ : HState) (h : σ.FlagFree) :
     σ.coverHat ≤ ((forsTrees : ℝ) + 1) * σ.coverC := by
   suffices hI : ∀ I, σ.coverNearCount I / ((2 : ℝ) ^ forsHeight) ^ forsTrees ≤
@@ -404,7 +412,7 @@ theorem coverHat_le_flagFree (σ : HState) (h : σ.FlagFree) :
   rw [nearBracket]
   linarith
 
-/-! ## One flag (PHASE1B-v2 §4.6) -/
+/-! ## One flag -/
 
 namespace HState
 
@@ -474,7 +482,7 @@ theorem OneFlag.coverTerm_le_three (h : OneFlag σ σ' t) : σ'.coverTerm t.1 �
   rw [← mul_div_assoc]
   exact div_le_div_of_nonneg_right (by exact_mod_cast h.padA_le_three) (by positivity)
 
-/-- **L-Δc**, generic form: one flag raises `C` to at most `3C`, plus `3·2^-H·2^-(ak)` for a new instance. -/
+/-- One flag raises `C` to at most `3C`, plus `3·2^-H·2^-(ak)` for a new instance. -/
 theorem OneFlag.coverC_le (h : OneFlag σ σ' t) :
     σ'.coverC ≤ 3 * σ.coverC + 3 * ((2 : ℝ) ^ totalHeight)⁻¹ * (((2 : ℝ) ^ forsHeight) ^ forsTrees)⁻¹ := by
   have hC : ∀ τ : HState, τ.coverC = ((2 : ℝ) ^ totalHeight)⁻¹ * ∑ I ∈ τ.touched, τ.coverTerm I := fun _ => rfl
@@ -508,7 +516,7 @@ theorem OneFlag.coverC_le (h : OneFlag σ σ' t) :
 
 end HState
 
-/-- **L-Δc** (PHASE1B-v2 §4.6): one flag multiplies one instance's term by at most 3, so
+/-- **One flag**: a flag multiplies one instance's term by at most 3, so
 `ΔC ≤ 2C + 3·2^-H·2^-(ak)` (the second term for an untouched instance). -/
 theorem coverC_flag_le (σ : HState) (t : LeafAt) :
     (σ.addSkH t).coverC ≤ 3 * σ.coverC + 3 * ((2 : ℝ) ^ totalHeight)⁻¹ * (((2 : ℝ) ^ forsHeight) ^ forsTrees)⁻¹ ∧

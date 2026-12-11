@@ -7,10 +7,9 @@ public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 /-!
 # Expectations under a probability mass function
 
-`expect μ f` is the expectation `∑' a, μ a * f a` of a function with values in `ℝ≥0∞`. The second proof
-(`Proof/V2/`) states its step kernels as `PMF`s (PHASE1A-errata, Erratum 8: the kernel decomposition) and
-compares potentials through these expectations. `unif α` is the uniform law on a finite type (a uniform
-kept view, a uniform randomizer).
+`expect μ f` is the expectation `∑' a, μ a * f a` of a function with values in `ℝ≥0∞`. The security proof
+states its one-step kernels as `PMF`s and compares potentials through these expectations. `unif α` is the uniform
+law on a finite type (a uniform kept view, a uniform randomizer), and `bern p` the Bernoulli law.
 -/
 
 open ENNReal

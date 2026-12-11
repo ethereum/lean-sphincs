@@ -5,7 +5,7 @@ public import Proof.V2.Lib.Expect
 @[expose] public section
 
 /-!
-# The budget-indexed Bellman bound (BLUEPRINT §6.2, L1; hop H6 of §5.1)
+# The budget-indexed Bellman bound
 
 An adaptive game with a step kernel (`Mdp`): at each state the adversary picks an action, which costs
 `cost` paid steps and `signs` signatures and moves the state by the kernel `step`. A strategy is a decision
@@ -13,10 +13,11 @@ tree over the states it observes (`Strategy`). An adversary that sees only its o
 so a bound over all strategies is a bound for it. `Strategy.badProb` is the probability that the run reaches
 a bad state.
 
-`badProb_le` is L1: a potential `V s n k` that is at least one on bad states and satisfies the one-step
+`badProb_le`: a potential `V s n k` that is at least one on bad states and satisfies the one-step
 inequality `E[V(s', n, k)] ≤ V(s, n + cost, k + signs)` at every non-bad state bounds the probability of
-reaching a bad state within `n` paid steps and `k` signatures. The second proof takes `V` to be its risk-to-go
-(`Proof/V2/Core/Risk.lean`) through the front end's projection (`FrontEnd.badProb_le`, `Proof/V2/Core/Closing.lean`).
+reaching a bad state within `n` paid steps and `k` signatures. The security proof takes `V` to be the risk-to-go
+`risk` (`Proof/V2/Core/Risk.lean`) through the front end's projection (`FrontEnd.badProb_le`,
+`Proof/V2/Core/Closing.lean`).
 -/
 
 open ENNReal
@@ -55,8 +56,8 @@ noncomputable def Strategy.badProb : M.Strategy → M.St → ℝ≥0∞
   | .stop, s => if M.bad s then 1 else 0
   | .move a next, s => if M.bad s then 1 else expect (M.step s a) fun s' => (next s').badProb s'
 
-/-- **L1** (BLUEPRINT §6.2; H6 of §5.1). A supersolution of the one-step inequality bounds the probability of
-reaching a bad state. -/
+/-- **The Bellman bound.** A supersolution of the one-step inequality bounds the probability of reaching a bad
+state, by induction on the strategy. -/
 theorem badProb_le (V : M.St → ℕ → ℕ → ℝ≥0∞) (hbad : ∀ s n k, M.bad s → 1 ≤ V s n k)
     (hstep : ∀ s a n k, ¬ M.bad s →
       expect (M.step s a) (fun s' => V s' n k) ≤ V s (n + M.cost a) (k + M.signs a)) :

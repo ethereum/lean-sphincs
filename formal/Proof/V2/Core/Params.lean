@@ -5,7 +5,7 @@ public import Proof.LazyRun.Saturation
 @[expose] public section
 
 /-!
-# Constants of the potential (PHASE1B-v2 §1.1, §1.3)
+# Constants of the potential
 
 All in `ℝ`. `S = 2^144` (`spaceReal`, the hash-value space) and `ν = 1/S`. For `p` probes so far:
 `a_p = 1/(S − p)`, `f_p = (1 − ν)(1 − a_p)`, `γ_p = 1 − f_p`; `γ⋆ = 2ν − ν²`; `r_{p,i} = (1 − ν)(1 − 1/(S − p − i))`.
@@ -13,10 +13,14 @@ All in `ℝ`. `S = 2^144` (`spaceReal`, the hash-value space) and `ν = 1/S`. Fo
 The parameters of the class-U bonus `M` depend on the padded cover `c = C/ν` and cover-or-near `ĉ = Ĉ/ν`
 (`Proof/V2/Core/Functionals.lean`): `κ = min(2 − c, ½) − ν`; `m = min(1/1261, (2 − c − ν)/ĉ, κ/35)` if `κ > 0`,
 else `0`; `ρ = κ/m`; `E_n = (1 − ρν)^n`; `M_n = 1 + m(1 − E_n)`. The contact-class factor is
-`θ = (1 − 36ν)/(1 − ν)²` and the ticket factor `ζ = 1 − ν/2` (a constant, PHASE1B-v2 §0, review item 1B#1).
+`θ = (1 − 36ν)/(1 − ν)²` and the ticket factor `ζ = 1 − ν/2`. `ζ` is a constant: it depends on no state
+variable, so the potential stays monotone in the state.
 
-The constants 1261 (`neighborBound + 1`, P1A L3.5(d)), 36 (`numChains`), 35 (`numChains − 1`) are the WOTS+C
-counts of the code fixed by `Params.code`.
+The constants come from the WOTS+C code fixed by `Params.code`. A fresh encoding answer is within one unit deficit
+of at most 1261 valid digit vectors (`Security.EncodingCode.neighborBound + 1`, the exact match included), so an
+encoding query is bad or arms a key with probability at most `1261ν`. At a key that already has a unit deficit, an
+encoding query is bad with probability at most `36ν`; this is the `36` in `θ`. `35 = 36 − 1` enters through
+`θ ≥ 1 − 35ν`: the branch `κ/35` of `m` makes `ρ ≥ 35`, so `θ^n ≥ E_n`.
 -/
 
 namespace leanSphincs.V2
@@ -28,7 +32,8 @@ open Security.HiddenDebt (spaceReal)
 /-- `ν = 1/S = 2^-144`. -/
 noncomputable def nu : ℝ := 1 / spaceReal
 
-/-- `a_p = 1/(S − p)`: the contact hazard at a hidden cell after `p` probes (P1A L3.2(a)). -/
+/-- `a_p = 1/(S − p)`: the contact hazard at a hidden cell after `p` probes, each of which may have excluded one
+value. -/
 noncomputable def aP (p : ℕ) : ℝ := 1 / (spaceReal - p)
 
 /-- `f_p = (1 − ν)(1 − a_p)`: the survival of a two-hazard probe. -/
@@ -40,13 +45,10 @@ noncomputable def gammaP (p : ℕ) : ℝ := 1 - fP p
 /-- `γ⋆ = 2ν − ν² = 1 − (1 − ν)²`, a lower bound for every `γ_p`. -/
 noncomputable def gammaStar : ℝ := 2 * nu - nu ^ 2
 
-/-- `r_{p,i} = (1 − ν)(1 − 1/(S − p − i))`, the step ratios of the armed budget `B`. -/
-noncomputable def rP (p i : ℕ) : ℝ := (1 - nu) * (1 - 1 / (spaceReal - p - i))
-
 /-- `θ = (1 − 36ν)/(1 − ν)²`, the per-step factor of the contact class C. -/
 noncomputable def theta : ℝ := (1 - 36 * nu) / (1 - nu) ^ 2
 
-/-- `ζ = 1 − ν/2`, the per-ticket factor (PHASE1B-v2 §1.3). -/
+/-- `ζ = 1 − ν/2`, the per-ticket factor. -/
 noncomputable def zeta : ℝ := 1 - nu / 2
 
 /-- `κ = min(2 − c, ½) − ν`. -/
@@ -56,7 +58,7 @@ noncomputable def kappa (c : ℝ) : ℝ := min (2 - c) (1 / 2) - nu
 (`+∞` on paper); `1` stands for it, which the `1/1261` branch dominates. -/
 noncomputable def mBranch (c chat : ℝ) : ℝ := if 0 < chat then (2 - c - nu) / chat else 1
 
-/-- `m = min(1/1261, (2 − c − ν)/ĉ, κ/35)` if `κ > 0`, else `0` (PHASE1B-v2 §1.3). -/
+/-- `m = min(1/1261, (2 − c − ν)/ĉ, κ/35)` if `κ > 0`, else `0`. -/
 noncomputable def mPar (c chat : ℝ) : ℝ :=
   if kappa c ≤ 0 then 0 else min (1 / 1261) (min (mBranch c chat) (kappa c / 35))
 
@@ -69,7 +71,7 @@ noncomputable def Efac (c chat : ℝ) (n : ℕ) : ℝ := (1 - rho c chat * nu) ^
 /-- `M_n = 1 + m(1 − E_n)`, the class-U bonus. -/
 noncomputable def Mfac (c chat : ℝ) (n : ℕ) : ℝ := 1 + mPar c chat * (1 - Efac c chat n)
 
-/-! ## Facts (PHASE1B-v2 §1.3) -/
+/-! ## Facts about the constants -/
 
 theorem nu_pos : 0 < nu := by
   unfold nu
@@ -92,7 +94,7 @@ theorem nu_le_half : nu ≤ 1 / 2 := by
   rw [div_le_div_iff₀ Security.HiddenDebt.spaceReal_pos (by norm_num)]
   linarith [two_le_spaceReal]
 
-/-- `(1 − γ⋆)θ = 1 − 36ν` (PHASE1B-v2 §1.3). -/
+/-- `(1 − γ⋆)θ = 1 − 36ν`. -/
 theorem one_sub_gammaStar_mul_theta : (1 - gammaStar) * theta = 1 - 36 * nu := by
   have hnu := nu_le_half
   have hne : (1 - nu) ^ 2 ≠ 0 := pow_ne_zero _ (by linarith)
@@ -112,7 +114,7 @@ theorem nu_le_small : nu ≤ 1 / 2048 := by
 theorem one_sub_nu_pos : 0 < 1 - nu := by
   linarith [nu_le_half]
 
-/-- `θ ≥ 1 − 35ν` (PHASE1B-v2 §1.3: `θ ≥ (1 − 36ν)(1 + 2ν − ν²) ≥ 1 − 34ν − 73ν²`). -/
+/-- `θ ≥ 1 − 35ν`, from `θ ≥ (1 − 36ν)(1 + 2ν − ν²) ≥ 1 − 34ν − 73ν²`. -/
 theorem theta_ge : 1 - 35 * nu ≤ theta := by
   have h0 := nu_pos
   have h1 := nu_le_small
@@ -165,7 +167,7 @@ theorem mPar_of_kappa_nonpos {c : ℝ} (chat : ℝ) (hk : kappa c ≤ 0) : mPar 
 theorem Mfac_of_kappa_nonpos {c : ℝ} (chat : ℝ) (hk : kappa c ≤ 0) (n : ℕ) : Mfac c chat n = 1 := by
   simp [Mfac, mPar_of_kappa_nonpos chat hk]
 
-/-- `m ≥ κν` when `κ > 0` and `ĉν ≤ 1`, hence `ρν ≤ 1` (PHASE1B-v2 §1.3; uses Lemma 1.2(c), `ĉν ≤ 1`). -/
+/-- `m ≥ κν` when `κ > 0` and `ĉν ≤ 1`, hence `ρν ≤ 1`. -/
 theorem kappa_nu_le_mPar (c chat : ℝ) (hchat : chat * nu ≤ 1) (hk : 0 < kappa c) :
     kappa c * nu ≤ mPar c chat := by
   have h0 := nu_pos
@@ -219,13 +221,13 @@ theorem Efac_mem {c : ℝ} (chat : ℝ) (hchat : chat * nu ≤ 1) (hk : 0 < kapp
   obtain ⟨h0, h1⟩ := rho_nu_mem chat hchat hk
   exact ⟨pow_nonneg (by linarith) n, pow_le_one₀ (by linarith) (by linarith)⟩
 
-/-- `ρ ≥ 35` when `m > 0` (PHASE1B-v2 §1.3: `m ≤ κ/35`). -/
+/-- `ρ ≥ 35` when `m > 0`, as `m ≤ κ/35`. -/
 theorem rho_ge (c chat : ℝ) (hm : 0 < mPar c chat) : 35 ≤ rho c chat := by
   have hk := (mPar_pos_iff c chat).1 hm
   rw [rho, le_div_iff₀ hm]
   linarith [mPar_le_kappa chat hk]
 
-/-- `M_{n+1} = M_n + κνE_n` when `κ > 0` (PHASE1B-v2 §1.3, from `mρ = κ`). -/
+/-- `M_{n+1} = M_n + κνE_n` when `κ > 0`, from `mρ = κ`. -/
 theorem Mfac_succ (c chat : ℝ) (hm : 0 < mPar c chat) (n : ℕ) :
     Mfac c chat (n + 1) = Mfac c chat n + kappa c * nu * Efac c chat n := by
   have hρ : mPar c chat * rho c chat = kappa c := mul_div_cancel₀ _ hm.ne'
@@ -266,7 +268,7 @@ theorem Mfac_le (c chat : ℝ) (hchat : chat * nu ≤ 1) (n : ℕ) : Mfac c chat
       nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
     linarith
 
-/-- `M_{n+1} ≤ (1 + ν/2) M_n` (PHASE1B-v2 (M4): `M_{n+1}/M_n = 1 + κνE_n/M_n ≤ 1 + ν/2`). -/
+/-- `M_{n+1} ≤ (1 + ν/2) M_n`: `M_{n+1}/M_n = 1 + κνE_n/M_n ≤ 1 + ν/2`. -/
 theorem Mfac_succ_le (c chat : ℝ) (hchat : chat * nu ≤ 1) (n : ℕ) :
     Mfac c chat (n + 1) ≤ (1 + nu / 2) * Mfac c chat n := by
   have h0 := nu_pos
@@ -285,7 +287,7 @@ theorem Mfac_succ_le (c chat : ℝ) (hchat : chat * nu ≤ 1) (n : ℕ) :
         _ ≤ nu / 2 * Mfac c chat n := by nlinarith
     linarith
 
-/-- `m` is nonincreasing in `c` and `ĉ` while `κ > 0` (PHASE1B-v2 Lemma M-c: each branch is). -/
+/-- `m` is nonincreasing in `c` and `ĉ` while `κ > 0`: each branch is. -/
 theorem mPar_anti {c c' chat chat' : ℝ} (hc : c ≤ c') (hchat : chat ≤ chat') (hk' : 0 < kappa c') :
     mPar c' chat' ≤ mPar c chat := by
   have hk : 0 < kappa c := hk'.trans_le (kappa_anti hc)

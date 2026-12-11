@@ -8,17 +8,25 @@ public import Proof.CoverPotential.FairCoin
 @[expose] public section
 
 /-!
-# Selection: the group law of `T_m`, the identity mass, the cap (SELECTION §2–§4; PHASE1B-v2 §6.2)
+# Selection: the group law of `T_m`, the identity mass, the cap
 
-For an unsigned message `m` with a nonempty cache, the selection draw `T_m` is the scan walk from a uniform start
-(SELECTION §2.1): it ends at the first cached hit `x` (outcome `sel x`: the view `v(x)` tagged `sel (m, x)`), at an
-uncached position whose `λ`-coin succeeds (outcome `none` for an uncached start, a phantom `ph` for a cached start),
-or after `2^32` attempts (`none`). Its expectation operator is the existing `LoopWalk.grp`, with `ph` as the
-average over phantoms (`phantomSet`); `N₀ = P(T_m = none)` is the existing `LoopWalk.idMass`. `tExp` composes the
-groups of all live messages (independent draws).
+For an unsigned message `m` with a nonempty cache, the selection draw `T_m` is the scan walk from a uniform start:
+it ends at the first cached hit `x` (outcome `sel x`: the view `v(x)` tagged `sel (m, x)`), at an uncached position
+whose `λ`-coin succeeds (outcome `none` for an uncached start, a phantom `ph` for a cached start), or after `2^32`
+attempts (`none`). From a given start it is the signer's scan, so `P(T_m = sel x)` is the real selection
+probability; the `ph` outcomes hold the selection mass that cached starts may still release. Its expectation
+operator is `LoopWalk.grp`, with `ph` as the average over phantoms (`phantomSet`); `N₀ = P(T_m = none)` is
+`LoopWalk.idMass`. `tExp` composes the groups of all live messages (independent draws).
 
-Lemma N0 (identity mass), Lemma GR (group row), Lemmas EX, Y, MT (PHASE1B-v2 §6.2) and the cap supermartingale
-`Λ(L, n) = (65/64)^(L − Lmax) (1 + λ/64)^n` (the existing `H0.lam`, with `Lmax = H0.LmaxOf x`) are stated here.
+Stated here:
+- **the identity mass** (`idMass_ge_N0min`, `N0min_ge`): `N₀ ≥ ν(f − hφ(f/h))` for `f` fresh positions and `h`
+  hits, with `φ(g) = (1 − λ)(1 − (1 − λ)^g)/λ`. A fresh start ends in `none` unless its walk reaches a hit; the
+  fresh starts feeding one hit pass it with probabilities at most `(1 − λ)^j`, `j = 1, 2, …`, and Jensen for the
+  concave `φ` sums over the hits. Under the cap this is at least `0.18277` on the standard key;
+- **the group row** (`gv_probe_le`, `group_row`): a fresh digest at `y` costs the groups at most `(2 − λ)νδ₀`, with
+  `δ₀` the marginal harm of one phantom, by coupling the walks from each start until they reach `y`;
+- **the cap supermartingale** `Λ(L, n) = (65/64)^(L − Lmax) (1 + λ/64)^n` (`Security.ForsPotential.lam`, with
+  `Lmax = Security.H0.LmaxOf x`), which pays for the landed-pair counter reaching the cap.
 -/
 
 open ENNReal
@@ -29,7 +37,7 @@ variable [Params]
 
 open LoopWalk Base.Domination
 
-/-! ## The group law of `T_m` (SELECTION §2.1) -/
+/-! ## The group law of `T_m` -/
 
 /-- The status map `st_m` of a message. -/
 def stOf (σ : HState) (m : Message) (R : Randomness) : LoopWalk.St :=
@@ -50,7 +58,7 @@ noncomputable def phantomSet : Finset Addition := Finset.univ.image Addition.pha
 /-- The messages whose `T_m` is drawn: unsigned, with a nonempty cache. -/
 def liveMsgs (σ : HState) : Finset Message := σ.cachedMsgs.filter (· ∉ σ.signed)
 
-/-- `G_st(F)(d) = E_{T_m}[F(d + T_m)]` (SELECTION §2.1): the existing `LoopWalk.grp`. -/
+/-- `G_st(F)(d) = E_{T_m}[F(d + T_m)]`, by `LoopWalk.grp`. -/
 noncomputable def tGroup (σ : HState) (m : Message) (F : Multiset Addition → ℝ≥0∞) (d : Multiset Addition) :
     ℝ≥0∞ :=
   grp succRand landE digestAttemptLimit phantomSet (stOf σ m) (extOf σ m) F d
@@ -59,11 +67,11 @@ noncomputable def tGroup (σ : HState) (m : Message) (F : Multiset Addition → 
 noncomputable def tExp (σ : HState) (F : Multiset Addition → ℝ≥0∞) : Multiset Addition → ℝ≥0∞ :=
   (liveMsgs σ).toList.foldr (fun m G => tGroup σ m G) F
 
-/-- `N₀(σ, m) = P(T_m = none)`, the identity mass (the existing `LoopWalk.idMass`). -/
+/-- `N₀(σ, m) = P(T_m = none)`, the identity mass (`LoopWalk.idMass`). -/
 noncomputable def idMassOf (σ : HState) (m : Message) : ℝ≥0∞ :=
   idMass succRand landE digestAttemptLimit (stOf σ m)
 
-/-! ## Lemma N0 (SELECTION §3) -/
+/-! ## The identity mass -/
 
 /-- `φ(g) = (1 − λ)(1 − (1 − λ)^g)/λ`. -/
 noncomputable def phiSel (g : ℝ) : ℝ :=
@@ -430,21 +438,11 @@ theorem ofReal_le_idMassOf (σ : HState) (m : Message) {X : ℝ}
         rw [nuE_eq_inv_card]
         rfl
 
-/-- **Lemma N0** (SELECTION §3): `N₀ ≥ ν (f − h φ(f/h))` for `h ≥ 1` hits and `f` fresh positions. -/
-theorem idMass_ge_N0 (σ : HState) (m : Message) (h1 : 1 ≤ hitCount σ m) :
-    ENNReal.ofReal (nu * (freshCount σ m - hitCount σ m * phiSel (freshCount σ m / hitCount σ m))) ≤
-      idMassOf σ m := by
-  refine ofReal_le_idMassOf σ m ?_
-  have hphi := sum_phiSel_le (hitSet σ m) (Finset.card_pos.1 (Nat.lt_of_lt_of_le Nat.zero_lt_one h1))
-    (fedCount σ m) (f := freshCount σ m) (by exact_mod_cast sum_fedCount_le σ m)
-  have hc : ((hitSet σ m).card : ℝ) = hitCount σ m := rfl
-  rw [hc] at hphi
-  linarith
-
-/-- The cap `Lmax(x)`: the existing `LmaxOf` at `x` (SELECTION §2.3 uses `⌈(65/64)λx⌉ + 2^15 ≤ LmaxOf x`). -/
+/-- The cap `Lmax(x)`: `Security.H0.LmaxOf` at `x`, which is at least `⌈(65/64)λx⌉ + 2^15`. -/
 def capOf (x : ℕ) : ℕ := Security.H0.LmaxOf x
 
-/-- `N₀min(u) = ν[(S − x) − h̄ φ((S − x)/h̄)]`, `h̄ = Lmax(x) − 1` (SELECTION §3). -/
+/-- `N₀min(u) = ν[(S − x) − h̄ φ((S − x)/h̄)]`, `h̄ = Lmax(x) − 1`: the identity-mass bound at the most hits and
+fewest fresh positions the cap and the budget allow. -/
 noncomputable def N0min (x : ℕ) : ℝ :=
   nu * ((Security.HiddenDebt.spaceReal - x) - ((capOf x : ℝ) - 1) *
     phiSel ((Security.HiddenDebt.spaceReal - x) / ((capOf x : ℝ) - 1)))
@@ -521,7 +519,7 @@ theorem phiSel_sub_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : phiSel b - ph
 
 end PhiShape
 
-/-- **Lemma N0, per state** (SELECTION §3, monotonicity): under the cap (`h ≤ L < Lmax`, so `h ≤ Lmax − 1`), with
+/-- **The identity mass, per state**: under the cap (`h ≤ L < Lmax`, so `h ≤ Lmax − 1`), with
 `x ≤ S` and at least `S − x` uncached positions, `N₀(σ, m) ≥ N₀min(u)`. -/
 theorem idMass_ge_N0min (σ : HState) (m : Message) (x : ℕ) (hcap : σ.landedLive < capOf x)
     (hh : hitCount σ m ≤ σ.landedLive) (hxS : (x : ℝ) ≤ Security.HiddenDebt.spaceReal)
@@ -573,7 +571,7 @@ theorem sub_mul_phiSel_mono {f0 f h n : ℝ} (hf0 : 0 ≤ f0) (hf : f0 ≤ f) (h
   rw [mul_sub, mul_sub, e1, e2] at hlip
   linarith [phiSel_persp f hh hn]
 
-/-- **N₀min ≥ 0.18277** on `[812ν, ½)` for the standard key (`λ = 2^-8`; SELECTION §3): monotonicity in `u`
+/-- **N₀min ≥ 0.18277** on `[812ν, ½)` for the standard key (`λ = 2^-8`): monotonicity in `u`
 (`sub_mul_phiSel_mono`) and one evaluation at `u = ½`, where `(1 − λ)^(2^143/h̄) ≥ (255/256)^(4033/16)` is checked
 through its 16th power. The bound holds on all of `[0, ½)`; the lower end is the range of the closing. -/
 theorem N0min_ge (hH : totalHeight = 28) (hb : subtreeHeight = 20) (x : ℕ) (_hx : 812 ≤ x) (hx' : x < 2 ^ 143) :
@@ -647,16 +645,17 @@ theorem N0min_ge (hH : totalHeight = 28) (hb : subtreeHeight = 20) (x : ℕ) (_h
   unfold N0min
   exact hval.trans (mul_le_mul_of_nonneg_left hmono nu_pos.le)
 
-/-! ## The payment coin (SELECTION §2.2) -/
+/-! ## The payment coin -/
 
 /-- `p_Y` on automated: `2ν`. -/
 noncomputable def pAuto : ℝ≥0∞ := 2 * nuE
 
-/-- `p_std(x) = (2 − λ)ν / ((1 − λ) N₀min(u))` (SELECTION §2.2). -/
+/-- `p_std(x) = (2 − λ)ν / ((1 − λ) N₀min(u))`: the coin whose phantom, on `T_m = none`, pays the cost
+`(2 − λ)νδ₀` of the group row. It is constant over the run, as `x` is fixed. -/
 noncomputable def pStd (x : ℕ) : ℝ≥0∞ :=
   ENNReal.ofReal ((2 - (landNN : ℝ)) * nu / ((1 - (landNN : ℝ)) * N0min x))
 
-/-! ## Lemma GR (SELECTION §4.2) -/
+/-! ## The group row -/
 
 /-! ### The walk coupling
 
@@ -801,7 +800,7 @@ theorem expect_freshAvg {α W : Type} (μ : PMF α) (U : Finset W) (g : α → W
   simp only [freshAvg, expect_const_mul, expect_finset_sum]
 
 omit [Params] in
-/-- **The group row on walk values** (SELECTION §4.2): a fresh `y` is probed, landing with probability `p` and a
+/-- **The group row on walk values**: a fresh `y` is probed, landing with probability `p` and a
 drawn view `w` (its outcome `tag w`), on base functions `F¹_w ≥ F⁰`, with the exact item
 `E_w F¹_w(tag w) ≤ F⁰(ph)`; the coupled group values lose at most `(2 − p)(F⁰(ph) − F⁰(∅))`. -/
 theorem gv_probe_le {α V W : Type} [Fintype α] [DecidableEq α] {σ : Equiv.Perm α} {p : ℝ≥0∞} (hp : p ≤ 1)
@@ -930,9 +929,9 @@ theorem extOf_missDigest (σ : HState) (m : Message) (y : Randomness) (hy : σ.c
   · simp only [extOf]
     rw [HState.missDigest_cache_of_ne _ (show (m, R) ≠ (m, y) by simp [h])]
 
-/-- **Lemma GR** (SELECTION §4.2). For a fresh `y` of an unsigned `m`, base functions `F¹_v` (landed with view `v`)
+/-- **The group row**. For a fresh `y` of an unsigned `m`, base functions `F¹_v` (landed with view `v`)
 and `F⁰` (not landed) with `F¹_v ≥ F⁰`, and the exact item
-`E_v F¹_v(sel y) ≤ F⁰(ph)` (label invariance, fact (i)):
+`E_v F¹_v(sel y) ≤ F⁰(ph)` (label invariance, `expect_tagged_le_phantom`):
 `λ E_v G_{st[y→hit,v]}(F¹_v) + (1 − λ) G_{st[y→miss]}(F⁰) ≤ G_st(H) + (2 − λ)ν δ₀`, with
 `H = λ E_v F¹_v + (1 − λ) F⁰` and `δ₀ = F⁰(ph) − F⁰(∅)`. -/
 theorem group_row (σ : HState) (m : Message) (y : Randomness) (hy : σ.cache m y = .fresh)
@@ -956,96 +955,9 @@ theorem group_row (σ : HState) (m : Message) (y : Randomness) (hy : σ.cache m 
   · ring
   · ring
 
-/-! ## Lemmas EX, Y, MT (PHASE1B-v2 §6.2) -/
+/-! ## The cap supermartingale -/
 
-/-- **Lemma EX** (exchangeability): `E_v g(X + e_v ⊕ v_tag) ≤ E_{u,v} g(X + e_v ⊕ ph(u))`, for a new pending
-element `e_v` with label `(m, R)` at a completed state whose pending phantoms have their own disclosures. The label
-is new: `X` has no pending copy of `(m, R)` (at a completion of a well-formed state with `(m, R)` uncached this is
-`HState.WF.pending_hit`). -/
-theorem exchange (X : HState) (m : Message) (R : Randomness) (n : ℕ) (hX : X.PhantomsDisclosed)
-    (hmR : ∀ e ∈ X.pending, e.id ≠ .real m R) :
-    expect (unif View) (fun v => gfun ((X.landDigest m R v).complete {Addition.tagged ⟨.real m R, v⟩}) n) ≤
-      expect (unif View) (fun v => expect (unif View) fun u =>
-        gfun ((X.landDigest m R v).complete {Addition.phantom u}) n) := by
-  -- adding the pending element `e_v` moves up in `⪯` ((M2))
-  have hle : ∀ u v, (X.complete {Addition.phantom u}).Le ((X.landDigest m R v).complete {Addition.phantom u}) :=
-    fun u v =>
-      { probes := rfl, views := le_rfl, pending := add_le_add_left (Multiset.le_cons_self _ _) _,
-        skH := subset_rfl, pre := subset_rfl, labH := subset_rfl, depth := fun _ => Or.inr rfl,
-        mark := fun _ => subset_rfl, tickets := le_rfl, bad := id }
-  calc expect (unif View) (fun v => gfun ((X.landDigest m R v).complete {Addition.tagged ⟨.real m R, v⟩}) n)
-      ≤ expect (unif View) (fun v => gfun (X.complete {Addition.phantom v}) n) :=
-        expect_mono _ fun v => tsub_le_tsub_left (psi0_phantom_le_tagged X m R v n hX hmR) 1
-    _ = expect (unif View) (fun _ => expect (unif View) fun u => gfun (X.complete {Addition.phantom u}) n) :=
-        (expect_const _ _).symm
-    _ ≤ _ := expect_mono _ fun v => expect_mono _ fun u => gfun_mono (hle u v) n
-
-/-- With `p = 1` and no rejected position a scan stops at its start: a hit gives its item, a fresh position lands. -/
-theorem walk_one_succ {α : Type} (τ : Equiv.Perm α) {st : α → St} (hst : ∀ r, st r ≠ .miss) (item : α → ℝ≥0∞)
-    (fr ex : ℝ≥0∞) (A : ℕ) (r : α) : walk τ 1 st item fr ex (A + 1) r = if st r = .hit then item r else fr := by
-  cases h : st r with
-  | hit => rw [walk_succ_hit _ _ _ _ h]; simp
-  | miss => exact absurd h (hst r)
-  | fresh => rw [walk_succ_fresh _ _ _ _ h]; simp
-
-/-- The group law of `T_m` at `λ = 1` with no misses: each hit is selected with probability `ν`, and each fresh
-position leaves `T_m` empty. -/
-theorem tGroup_of_landE_one (hland : landE = 1) (σ : HState) (m : Message) (hmiss : ∀ R', σ.cache m R' ≠ .miss)
-    (F : Multiset Addition → ℝ≥0∞) :
-    tGroup σ m F 0 = (Fintype.card Randomness : ℝ≥0∞)⁻¹ *
-      ∑ r, if stOf σ m r = .hit then F (extOf σ m r) else F 0 := by
-  have hst : ∀ r, stOf σ m r ≠ .miss := fun r h => by
-    cases hc : σ.cache m r with
-    | fresh => simp [stOf, hc] at h
-    | miss => exact hmiss r hc
-    | hit v => simp [stOf, hc] at h
-  obtain ⟨A, hA⟩ : ∃ A, digestAttemptLimit = A + 1 := ⟨2 ^ 32 - 1, by unfold digestAttemptLimit; norm_num⟩
-  unfold tGroup grp gv
-  rw [hland, hA]
-  congr 1
-  refine Finset.sum_congr rfl fun r _ => ?_
-  rw [walk_one_succ _ hst]
-  by_cases h : stOf σ m r = .hit
-  · simp [h]
-  · have hf : stOf σ m r = .fresh := by
-      cases h' : stOf σ m r
-      · rfl
-      · exact absurd h' (hst r)
-      · exact absurd h' h
-    simp [hf]
-
-/-- **Lemma MT** (mass transfer; automated form, `λ = 1`): with no misses in `m`'s cache, `T_m` selects each hit
-with probability `ν` and is `none` otherwise; a landed fresh digest at `R ∉ Q_m` moves mass `ν` from `none` to the
-new pair and leaves the old pairs' masses unchanged. Stated additively (no truncated subtraction):
-`G'(F) + ν F(∅) = G(F) + ν F(sel (m, R))`. -/
-theorem mass_transfer_auto (σ : HState) (m : Message) (R : Randomness) (hR : σ.cache m R = .fresh)
-    (hland : landE = 1) (hmiss : ∀ R', σ.cache m R' ≠ .miss) (v : View) (F : Multiset Addition → ℝ≥0∞) :
-    tGroup (σ.landDigest m R v) m F 0 + nuE * F 0 =
-      tGroup σ m F 0 + nuE * F {Addition.tagged ⟨.real m R, v⟩} := by
-  have hmiss' : ∀ R', (σ.landDigest m R v).cache m R' ≠ .miss := fun R' => by
-    by_cases h : R' = R
-    · subst h
-      rw [HState.landDigest_cache_self]
-      simp
-    · rw [HState.landDigest_cache_of_ne _ v (by simp [h])]
-      exact hmiss R'
-  have hagree : ∀ r, r ≠ R → stOf (σ.landDigest m R v) m r = stOf σ m r ∧
-      extOf (σ.landDigest m R v) m r = extOf σ m r := fun r hr => by
-    have hne : (m, r) ≠ (m, R) := by simp [hr]
-    unfold stOf extOf
-    rw [HState.landDigest_cache_of_ne _ v hne]
-    exact ⟨rfl, rfl⟩
-  rw [tGroup_of_landE_one hland _ _ hmiss', tGroup_of_landE_one hland _ _ hmiss, nuE_eq_inv_card, ← mul_add,
-    ← mul_add, ← Finset.add_sum_erase _ _ (Finset.mem_univ R), ← Finset.add_sum_erase _ _ (Finset.mem_univ R),
-    Finset.sum_congr rfl fun r hr => by rw [(hagree r (Finset.ne_of_mem_erase hr)).1,
-      (hagree r (Finset.ne_of_mem_erase hr)).2]]
-  simp only [stOf, extOf, HState.landDigest_cache_self, hR]
-  simp only [ite_true, reduceCtorEq, ite_false]
-  ring
-
-/-! ## The cap supermartingale (SELECTION §2.3, §4.3) -/
-
-/-- `Λ(L, n) = (65/64)^L (1 + λ/64)^n (64/65)^Lmax`: the existing `ForsPotential.lam`. -/
+/-- `Λ(L, n) = (65/64)^L (1 + λ/64)^n (64/65)^Lmax`, by `Security.ForsPotential.lam`. -/
 noncomputable def capLam (x L n : ℕ) : ℝ≥0∞ := Security.ForsPotential.lam (capOf x) L n
 
 /-- `λ` is the landing probability of the cover potential. -/
@@ -1056,7 +968,7 @@ theorem landE_eq_landing : landE = Security.ForsPrice.landing := by
   rfl
 
 /-- The exact one-step identity on a fresh digest for an unsigned message:
-`λ Λ(L+1, n) + (1 − λ) Λ(L, n) = Λ(L, n+1)` (SELECTION §4.3, "Cap part"; the existing `lam_newPair`). -/
+`λ Λ(L+1, n) + (1 − λ) Λ(L, n) = Λ(L, n+1)` (compare `Security.ForsPotential.lam_newPair`). -/
 theorem capLam_step (x L n : ℕ) :
     landE * capLam x (L + 1) n + (1 - landE) * capLam x L n = capLam x L (n + 1) := by
   rw [landE_eq_landing]
@@ -1074,16 +986,16 @@ theorem capLam_step (x L n : ℕ) :
         ring
     _ = _ := by rw [hstep, pow_succ]; ring
 
-/-- `Λ ≥ 1` once `L ≥ Lmax` (the existing `one_le_lam`). -/
+/-- `Λ ≥ 1` once `L ≥ Lmax` (`Security.ForsPotential.one_le_lam`). -/
 theorem one_le_capLam (x L n : ℕ) (h : capOf x ≤ L) : 1 ≤ capLam x L n :=
   Security.ForsPotential.one_le_lam h n
 
-/-- `Λ` is nondecreasing in `L` and `n` (the existing `lam_mono`). -/
+/-- `Λ` is nondecreasing in `L` and `n` (`Security.ForsPotential.lam_mono`). -/
 theorem capLam_mono {x L L' n n' : ℕ} (hL : L ≤ L') (hn : n ≤ n') : capLam x L n ≤ capLam x L' n' :=
   Security.ForsPotential.lam_mono hL hn
 
-/-- The start value: `Λ(0, x) ≤ 2^-512` (SELECTION §5 step 4 has `(64/65)^(2^15) = 2^-732.9`; the existing
-`lam_start_le_pow` stops at `2^-512`, which the closing arithmetic allows). -/
+/-- The start value: `Λ(0, x) ≤ 2^-512` (`Security.H0.lam_start_le_pow`). The true value is at most
+`(64/65)^(2^15) ≈ 2^-732.9`; `2^-512` suffices for the closing arithmetic. -/
 theorem capLam_start (x : ℕ) : capLam x 0 x ≤ ((2 : ℝ≥0∞)⁻¹) ^ 512 :=
   Security.H0.lam_start_le_pow x 512 le_rfl
 

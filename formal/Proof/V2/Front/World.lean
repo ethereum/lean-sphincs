@@ -119,7 +119,26 @@ def IsTicket (v : Virt) (key : Concrete.OtsKey) (i : ChainIndex) (x : Encoding) 
     HiddenGraph.parse v.parameter candidateActive y = some (.chain key.1 key.2.1 key.2.2 i j, d') ∧
     j.val + 2 = (x i).val ∧ truncateHash ans = d
 
+/-- An action takes effect: key generation, or any action after it. Before key generation every other action is a
+no-op of the game (its answer would inform the posterior without being priced). -/
+def Live (a : Act) : Prop := a = .keygen ∨ (virtOf s.hist).isSome
+
 end World
+
+/-- The answer of the first signing query on `m` in a history. -/
+def prevSign (m : Message) : List Entry → Option (Randomness × Option Signature)
+  | [] => none
+  | ⟨.sign m', r⟩ :: rest => if m' = m then some r else prevSign m rest
+  | _ :: rest => prevSign m rest
+
+/-- The answer law of an action at a state and a sample: a repeated signing query returns the logged answer (so it
+discloses nothing new); every other action is answered by the sample (`Sample.ans`). -/
+noncomputable def World.ansAt (s : World) (ω : Sample) : (a : Act) → PMF a.Ans
+  | .sign m =>
+      match prevSign m s.hist with
+      | some r => PMF.pure r
+      | none => ω.signAns m
+  | a => ω.ans a
 
 /-! ## Sites of a hash query -/
 
@@ -251,7 +270,7 @@ noncomputable def classifyCore (s : World) : Act → StepClass
   | .sign m =>
       match virtOf s.hist with
       | none => .signRepeat
-      | some v => if v.Bad₀ ∨ m ∈ s.ghost.signed then .signRepeat else .sign m
+      | some v => if v.Bad₀ ∨ m ∈ s.ghost.signed ∨ (prevSign m s.hist).isSome then .signRepeat else .sign m
   | _ => .noop
 
 /-- Classes whose row leaves the hazard state unchanged. -/
@@ -274,7 +293,9 @@ noncomputable def encodingNext (σ : HState) (key : Key) (x w : Encoding) : HSta
   else σ
 
 /-- The hazard state after a hash query on a site (P1A Theorem 4.1's successors). `ans` is the answer; contacts
-compare the input with the sample's hidden cell, hits compare the answer with the site's target. -/
+compare the input with the sample's hidden cell, hits compare the answer with the site's target. At a key with a
+reached chain `i` (`D_ℓ = e_i`), the held value `c_{x_i − 1}` is a target too: an answer at address `x_i − 2` equal
+to it is a hit (P1A Theorem 5.1, step 2, "known or held"). -/
 noncomputable def ghostHash (v : Virt) (s : World) (y : HashInput) (ω : Sample) (ans : HashOutput) : HState :=
   let σ := s.ghost
   let σp := σ.withProbe
@@ -284,7 +305,10 @@ noncomputable def ghostHash (v : Virt) (s : World) (y : HashInput) (ω : Sample)
       let contact := d = ω.table (.chain key.1 key.2.1 key.2.2 i ⟨j.val, by have := j.isLt; omega⟩)
       let hit := truncateHash ans = ω.table (.chain key.1 key.2.1 key.2.2 i ⟨j.val + 1, by have := j.isLt; omega⟩)
       match classifyHash v s y with
-      | .chainContact _ => if contact ∨ (j.val + 1 = (x i).val ∧ hit) then σp.setBad else σp
+      | .chainContact _ =>
+          if contact ∨ ((j.val + 1 = (x i).val ∨ (σ.depth key = some i ∧ j.val + 2 = (x i).val)) ∧ hit) then
+            σp.setBad
+          else σp
       | .chainTicket _ _ => if contact ∨ hit then σp.setBad else σp.useTicket key i
       | .chainFrontier _ _ => if contact then σp.setDepth key i else if hit then σp.setBad else σp
       | .chainDeep _ _ b => if contact then σp.setBad else if b then σp.addTicket key i else σp
@@ -355,13 +379,20 @@ noncomputable def World.extend (s : World) (a : Act) (ω : Sample) (ans : a.Ans)
 
 /-! ## The posterior -/
 
-/-- The state that a history reaches at a sample. -/
-noncomputable def replay (ω : Sample) (hist : List Entry) : World :=
-  hist.foldl (fun s e => s.extend e.1 ω e.2) World.init
+/-- The run of a history at a sample from a state: the state it reaches and its likelihood, the product of its
+answers' masses under `World.ansAt`. An entry whose action does not take effect (`World.Live`) has likelihood `0`:
+the game never records it. -/
+noncomputable def runFrom (ω : Sample) : World → List Entry → World × ℝ≥0∞
+  | s, [] => (s, 1)
+  | s, e :: rest =>
+      let r := runFrom ω (s.extend e.1 ω e.2) rest
+      (r.1, (if s.Live e.1 then s.ansAt ω e.1 e.2 else 0) * r.2)
 
-/-- The likelihood of a history at a sample: the product of its answers' masses. -/
-noncomputable def lik (ω : Sample) (hist : List Entry) : ℝ≥0∞ :=
-  (hist.map fun e => ω.ans e.1 e.2).prod
+/-- The state that a history reaches at a sample. -/
+noncomputable def replay (ω : Sample) (hist : List Entry) : World := (runFrom ω World.init hist).1
+
+/-- The likelihood of a history at a sample. -/
+noncomputable def lik (ω : Sample) (hist : List Entry) : ℝ≥0∞ := (runFrom ω World.init hist).2
 
 /-- The unnormalized posterior of a state: prior times likelihood, on the samples that reach its ghost. -/
 noncomputable def weight (s : World) (ω : Sample) : ℝ≥0∞ :=
@@ -371,11 +402,16 @@ noncomputable def weight (s : World) (ω : Sample) : ℝ≥0∞ :=
 strategy that takes the history's actions). -/
 noncomputable def mass (s : World) : ℝ≥0∞ := ∑' ω, weight s ω
 
-theorem lik_le_one (ω : Sample) (hist : List Entry) : lik ω hist ≤ 1 := by
-  unfold lik
-  refine (List.prod_le_pow_length _ 1 fun x hx => ?_).trans_eq (one_pow _)
-  obtain ⟨e, -, rfl⟩ := List.mem_map.1 hx
-  exact PMF.coe_le_one _ _
+theorem runFrom_snd_le_one (ω : Sample) : ∀ (s : World) (hist : List Entry), (runFrom ω s hist).2 ≤ 1
+  | _, [] => le_rfl
+  | s, e :: rest => by
+      simp only [runFrom]
+      refine mul_le_one' ?_ (runFrom_snd_le_one ω _ rest)
+      split_ifs
+      · exact PMF.coe_le_one _ _
+      · exact zero_le
+
+theorem lik_le_one (ω : Sample) (hist : List Entry) : lik ω hist ≤ 1 := runFrom_snd_le_one ω _ _
 
 theorem weight_le_prior (s : World) (ω : Sample) : weight s ω ≤ prior ω := by
   unfold weight
@@ -388,16 +424,91 @@ theorem mass_le_one (s : World) : mass s ≤ 1 :=
 
 theorem mass_ne_top (s : World) : mass s ≠ ⊤ := ne_top_of_le_ne_top one_ne_top (mass_le_one s)
 
+/-! ## One step of the posterior -/
+
+theorem runFrom_hist (ω : Sample) : ∀ (s : World) (l : List Entry), (runFrom ω s l).1.hist = s.hist ++ l
+  | s, [] => by simp [runFrom]
+  | s, e :: l => by
+      simp only [runFrom]
+      rw [runFrom_hist ω _ l]
+      simp [World.extend]
+
+/-- The run of a history with one more entry. -/
+theorem runFrom_append_single (ω : Sample) : ∀ (s : World) (l : List Entry) (e : Entry),
+    runFrom ω s (l ++ [e]) = ((runFrom ω s l).1.extend e.1 ω e.2,
+      (runFrom ω s l).2 * (if (runFrom ω s l).1.Live e.1 then (runFrom ω s l).1.ansAt ω e.1 e.2 else 0))
+  | s, [], e => by
+      simp only [List.nil_append, runFrom, mul_one, one_mul, Prod.mk.injEq, true_and]
+      congr 1
+  | s, e' :: l, e => by
+      simp only [List.cons_append, runFrom]
+      rw [runFrom_append_single ω _ l e]
+      simp only [Prod.mk.injEq, true_and, mul_assoc]
+      congr
+
+/-- The state after one step, with the ghost `g`. -/
+def World.next (s : World) (a : Act) (ans : a.Ans) (g : HState) : World :=
+  ⟨s.hist ++ [⟨a, ans⟩], s.trail ++ [s.ghost], g⟩
+
+theorem World.extend_eq_next (s : World) (a : Act) (ω : Sample) (ans : a.Ans) :
+    s.extend a ω ans = s.next a ans (ghostNext s a ω ans) := rfl
+
+theorem World.extend_eq_next_iff {s s0 : World} (hh : s0.hist = s.hist) (a : Act) (ω : Sample) (ans : a.Ans)
+    (g : HState) : s0.extend a ω ans = s.next a ans g ↔ s0 = s ∧ ghostNext s a ω ans = g := by
+  constructor
+  · intro h
+    obtain ⟨h0, h1, h2⟩ := World.mk.inj h
+    obtain ⟨ht, hg⟩ := List.append_inj' h1 rfl
+    have hgs : s0.ghost = s.ghost := by simpa using hg
+    have hs : s0 = s := by cases s0; cases s; simp_all
+    subst hs
+    exact ⟨rfl, h2⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- **The posterior after one step**: the weight of a successor state is the weight of the state times the answer's
+mass, on the samples whose bookkeeping gives the successor's ghost. -/
+theorem weight_next (s : World) (a : Act) (ans : a.Ans) (g : HState) (ω : Sample) :
+    weight (s.next a ans g) ω =
+      if ghostNext s a ω ans = g then weight s ω * (if s.Live a then s.ansAt ω a ans else 0) else 0 := by
+  have hh : (replay ω s.hist).hist = s.hist := by
+    simpa [replay, World.init] using runFrom_hist ω World.init s.hist
+  have key : replay ω (s.next a ans g).hist = (replay ω s.hist).extend a ω ans := by
+    simp only [World.next, replay]
+    rw [runFrom_append_single]
+  have keyl : lik ω (s.next a ans g).hist = lik ω s.hist *
+      (if (replay ω s.hist).Live a then (replay ω s.hist).ansAt ω a ans else 0) := by
+    simp only [World.next, lik, replay]
+    rw [runFrom_append_single]
+    dsimp only
+    congr
+  unfold weight
+  by_cases h0 : replay ω s.hist = s
+  · have hc : replay ω (s.next a ans g).hist = s.next a ans g ↔ ghostNext s a ω ans = g := by
+      rw [key, World.extend_eq_next_iff hh]
+      simp [h0]
+    rw [keyl, h0]
+    by_cases hg : ghostNext s a ω ans = g
+    · rw [ite_eq_left (hc.2 hg), ite_eq_left hg, ite_eq_left (rfl : s = s), mul_assoc]
+    · rw [ite_eq_right (mt hc.1 hg), ite_eq_right hg]
+  · have hc : ¬ replay ω (s.next a ans g).hist = s.next a ans g := by
+      rw [key, World.extend_eq_next_iff hh]
+      exact fun h => h0 h.1
+    rw [ite_eq_right hc, ite_eq_right h0, zero_mul]
+    split_ifs <;> rfl
+
 /-- The posterior of the sample at a state of positive mass. -/
 noncomputable def World.post (s : World) (h : mass s ≠ 0) : PMF Sample :=
   PMF.normalize (weight s) h (mass_ne_top s)
 
 /-! ## The game -/
 
-/-- The kernel: the posterior predictive of the next answer and the bookkeeping's next ghost; a state of mass zero
-does not move. -/
+/-- The kernel: the posterior predictive of the next answer and the bookkeeping's next ghost. A state of mass zero
+does not move, nor does an action that does not take effect (`World.Live`). -/
 noncomputable def World.step (s : World) (a : Act) : PMF World :=
-  if h : mass s = 0 then PMF.pure s else (s.post h).bind fun ω => (ω.ans a).map (s.extend a ω)
+  if h : mass s = 0 then PMF.pure s
+  else if s.Live a then (s.post h).bind fun ω => (s.ansAt ω a).map (s.extend a ω)
+  else PMF.pure s
 
 /-- **The front end's game.** Paid steps are hash queries, signatures are signing queries, bad states are those
 with a bad ghost. -/
@@ -415,9 +526,9 @@ def byCost : Act → StepClass
   | .sign _ => .signRepeat
   | _ => .noop
 
-/-- The class of a step: `classifyCore` at states of positive mass. -/
+/-- The class of a step: `classifyCore` at states of positive mass, for actions that take effect. -/
 noncomputable def classify (s : World) (a : Act) : StepClass :=
-  if mass s = 0 then byCost a else classifyCore s a
+  if mass s = 0 ∨ ¬ s.Live a then byCost a else classifyCore s a
 
 /-! ## Costs and signatures of the classes -/
 
@@ -478,20 +589,21 @@ theorem byCost_trivial (a : Act) : (byCost a).Trivial := by
 theorem step_map_ghost_of_trivial (s : World) (a : Act) (h : (classify s a).Trivial) :
     (s.step a).map World.ghost = PMF.pure s.ghost := by
   unfold World.step
-  split_ifs with h0
+  split_ifs with h0 hL
   · exact PMF.pure_map _ _
   · have hc : (classifyCore s a).Trivial := by
       unfold classify at h
-      rwa [ite_eq_right h0] at h
+      rwa [ite_eq_right (by tauto)] at h
     rw [PMF.map_bind]
-    have hext : ∀ ω : Sample, ((ω.ans a).map (s.extend a ω)).map World.ghost = PMF.pure s.ghost := by
+    have hext : ∀ ω : Sample, ((s.ansAt ω a).map (s.extend a ω)).map World.ghost = PMF.pure s.ghost := by
       intro ω
       rw [PMF.map_comp]
       have hg : (World.ghost ∘ s.extend a ω) = fun _ => s.ghost := by
         funext ans
         simp only [Function.comp, World.extend, ghostNext, ite_eq_left hc]
       rw [hg]
-      exact PMF.map_const (ω.ans a) s.ghost
+      exact PMF.map_const (s.ansAt ω a) s.ghost
     simp only [hext, PMF.bind_const]
+  · exact PMF.pure_map _ _
 
 end leanSphincs.V2

@@ -47,9 +47,10 @@ theorem capOf_pos (x : ℕ) : 0 < capOf x := by
 open Classical in
 /-- **L1 for the front end**: a supersolution at budget `x` bounds the probability that a strategy within `x`
 paid steps and `k` signatures reaches a bad state, by its value at the initial hazard state. The potential of
-`Mdp.badProb_le` is `R(proj s, n, k)` inside the invariant (`Inv`) and `1` outside it. -/
-theorem FrontEnd.badProb_le (F : FrontEnd) {x : ℕ} (S : Supersolution x) (σ : F.M.Strategy) {k : ℕ}
-    (hW : σ.Within x k) : σ.badProb F.init ≤ S.R HState.init x k := by
+`Mdp.badProb_le` is `R(proj s, n, k)` inside the invariant (`Inv`) and `1` outside it; inside it the probes are at
+most `x < 2^143`, as `FrontEnd.kernel_row` requires. -/
+theorem FrontEnd.badProb_le (F : FrontEnd) {x : ℕ} (hx : x < 2 ^ 143) (S : Supersolution x) (σ : F.M.Strategy)
+    {k : ℕ} (hW : σ.Within x k) : σ.badProb F.init ≤ S.R HState.init x k := by
   let V : F.M.St → ℕ → ℕ → ℝ≥0∞ := fun s n k => if Inv x (F.proj s) n then S.R (F.proj s) n k else 1
   have hV1 : ∀ s n k, V s n k ≤ 1 := fun s n k => by
     simp only [V]
@@ -71,7 +72,7 @@ theorem FrontEnd.badProb_le (F : FrontEnd) {x : ℕ} (S : Supersolution x) (σ :
       by_cases hpb : (F.proj s).IsBad
       · rw [S.of_bad _ _ _ hpb]
         exact expect_le_const _ fun s' => hV1 s' n k
-      · have hK := F.kernel_row s a hpb
+      · have hK := F.kernel_row s a hpb (lt_of_le_of_lt (le_trans (Nat.le_add_right _ _) hI.1) hx)
         have hI' : Inv x (F.proj s) (n + (F.classify s a).cost) := by rw [F.cost_eq]; exact hI
         have hInv := hK.inv_step hI'
         have h1 : expect (F.M.step s a) (fun s' => V s' n k) =
@@ -283,7 +284,7 @@ theorem theoremC_auto (F : FrontEnd) (hV : Security.verifierHashCalls = 812) (hl
         = (x * nu) * (2 * (1 / 2 : ℝ) ^ 302 + (1 / 2) ^ 131) := by ring
       _ ≤ (x * nu) * (1 / 2) ^ 120 := mul_le_mul_of_nonneg_left h hu0
   calc σ.badProb F.init ≤ risk pAuto HState.init x signatureLimit :=
-        F.badProb_le (supersolutionAuto hH hk ha hland (budget_of_lt hx)) σ hW
+        F.badProb_le hx (supersolutionAuto hH hk ha hland (budget_of_lt hx)) σ hW
     _ ≤ oblExp signatureLimit (x * nu) +
           ENNReal.ofReal (2 * (x * nu) * (1 / 2) ^ 302 + (x * nu) * (1 / 2) ^ 131) :=
         closing_auto hN hb hH hk ha x h812 hx
@@ -324,7 +325,7 @@ theorem theoremC_std (F : FrontEnd) (hV : Security.verifierHashCalls = 812)
     rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)]
     simp
   calc σ.badProb F.init ≤ riskStd x HState.init x signatureLimit :=
-        F.badProb_le (supersolutionStd hH hk ha hb (budget_of_lt hx) h812 hx) σ hW
+        F.badProb_le hx (supersolutionStd hH hk ha hb (budget_of_lt hx) h812 hx) σ hW
     _ ≤ risk (pStd x) HState.init x signatureLimit + capLam x 0 x := hstd
     _ ≤ (oblExp signatureLimit (x * nu) +
           ENNReal.ofReal (2 * (x * nu) * (1 / 2) ^ 140 + (x * nu) * (1 / 2) ^ 128)) +

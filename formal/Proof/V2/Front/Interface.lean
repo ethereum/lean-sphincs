@@ -101,7 +101,8 @@ theorem epsCtr_nonneg : 0 ≤ epsCtr := by
   paid steps and signatures. A step whose named successors coincide must be routed to the class whose row matches
   its actual law: e.g. a leaf probe at a leaf whose secret is already held (`t ∈ skH`, so the contact successor
   `σ⁺.addSkH t` is `σ⁺` itself) is a `hitOnly` step, not a `leafProbe` whose contact mass would be misattributed.
-- `kernel_row`: at a non-bad hazard state the projected kernel is a kernel row of its class (P1A Theorem 4.1).
+- `kernel_row`: at a non-bad hazard state with fewer than `2^143` probes the projected kernel is a kernel row of its
+  class (P1A Theorem 4.1). Core uses it only inside the invariant at a budget `x < 2^143`, which bounds the probes.
 - `reduction`: an adversary with at most `q` own hash calls (and `q + 2^70` in all) is a strategy within
   `x = q + 812` paid steps and `N` signatures, and forges with probability at most
   `2(q + 2^70)·2^-256 + ε_ctr + P(bad)` (hops H1–H6, BLUEPRINT §5.1, with H1 over all `q + 2^70` hash calls;
@@ -115,7 +116,8 @@ structure FrontEnd where
   classify : M.St → M.Act → StepClass
   cost_eq : ∀ s a, (classify s a).cost = M.cost a
   signs_eq : ∀ s a, (classify s a).signs = M.signs a
-  kernel_row : ∀ s a, ¬ (proj s).IsBad → KernelRow (proj s) (classify s a) ((M.step s a).map proj)
+  kernel_row : ∀ s a, ¬ (proj s).IsBad → (proj s).probes < 2 ^ 143 →
+    KernelRow (proj s) (classify s a) ((M.step s a).map proj)
   reduction : ∀ (q : ℕ) (adversary : Game.Adversary), Game.HasOwnQueryBound adversary q →
     Game.HasHashQueryBound adversary (q + 2 ^ 70) →
     ∃ σ : M.Strategy, σ.Within (q + Security.verifierHashCalls) signatureLimit ∧

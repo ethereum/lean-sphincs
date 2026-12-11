@@ -69,6 +69,7 @@ public import Quantum.SectorAveraging
 public import Quantum.SqueezeCells
 public import Quantum.GameKeyFree
 public import Quantum.HonestLogCells
+public import Quantum.SqueezeAveraging
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -570,6 +571,15 @@ with the deferred read-mass bound of §3.6.
   distinct squeeze cells, off the Keccak-256 pool's cells and slots; `separated_of_clean`), a
   condition surviving a change of the `capacityKeyIn` coin of a squeeze slot
   (`separated_setKeyIn`).
+* `Quantum/SqueezeAveraging.lean` (S3): the averaging of the squeeze keys over the coins: slot by
+  slot, the `capacityKeyIn` coin of a squeeze slot is summed out
+  (`card_nsmul_sum_coins_eq_sum_sum_setKeyIn`), reindexed to the squeeze key, and the averaging
+  of one cell applies (`sum_squeezeTableOn_eq`, generic in the quantity); fibered over the
+  squeeze-slot sets (`sum_squeezeTable_eq_sum_sectorOn`): summed over the separated coins, the
+  laws of the hardwired game of the ideal data at the purified hardwired runtime of the squeeze
+  table are its laws at the empty table (`sum_evalDistMap_squeezeTable_eq`), and its query
+  weights of sets blind to the squeeze keys are the weights of the sector sets of the squeeze
+  cells (`sectorOn`, `sum_queryWeight_squeezeTable_eq`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

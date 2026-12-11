@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Front.H5.Tree
+public import Proof.V2.Front.H5.Encoding
 
 @[expose] public section
 
@@ -220,15 +220,131 @@ theorem case_chains (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s
 
 /-- **§1.3, encoding** (P1A Theorem 5.1, step 3; L3.5′; `encodingNext`): a forged word within the depth of the
 key comes from the key's honest message and prepared counter. -/
-theorem case_encoding (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
-    (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
-    (k : ℕ) (hk : k < numLayers) (w : Encoding)
-    (hw : fword ω (vKey ω F k) (vMessage ω F k) (vPart F k).counter = some w)
+theorem case_encoding (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
+    (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (k : ℕ) (hk : k < numLayers)
+    (w : Encoding) (hw : fword ω (vKey ω F k) (vMessage ω F k) (vPart F k).counter = some w)
     (x : Encoding) (hx : ω.virt.word (vKey ω F k) = some x)
     (hdef : ∀ i, (x i).val ≤ (w i).val + (if s.ghost.depth (vKey ω F k) = some i then 1 else 0)) :
     w = x ∧ vMessage ω F k = keyMessages ω.data (vKey ω F k) ∧
       ω.virt.prepared (vKey ω F k) = some ((vPart F k).counter, x) := by
-  sorry
+  obtain ⟨hc0, -, hc, -⟩ := Params.code
+  obtain ⟨-, hlayers⟩ := verified_layers (impl ω) ω.virt.pk F.message F.signature W.verified
+  obtain ⟨-, hrunLeaf, -⟩ := hlayers k hk
+  set ℓ := vKey ω F k with hℓ
+  set payload := vMessage ω F k ++ bytesBE 4 (vPart F k).counter with hpay
+  set y := tweakableHashInput ω.virt.parameter (.encoding ℓ.1 ℓ.2.1 ℓ.2.2) payload with hy
+  have hmem : y ∈ queriedInputs (impl ω) (verifyRun ω F) := by
+    refine hrunLeaf y ?_
+    rw [otsLeaf]
+    apply queriedInputs_mono_bind_left
+    rw [queriedInputs_encode]
+    exact List.mem_singleton.2 rfl
+  have hmsglen : (vMessage ω F k).length = hashBytes := by
+    unfold vMessage verificationMessage walkMessage
+    cases k <;> simp only [rootPayload] <;> exact bytesLE_length hashBytes _
+  have hplen : payload.length = hashBytes + 4 := by
+    rw [hpay, List.length_append, hmsglen, bytesBE_length 4 (vPart F k).counter]
+  have hshort : Short.IsShort y := by
+    simp only [hy, Short.IsShort, Short.bound, tweakableHashInput_length', hplen, hc0, hc]
+    omega
+  have hlen : payload.length ≠ 2 * hashBytes + 56 := by rw [hplen, hc0]; omega
+  obtain ⟨c, hpc⟩ : ∃ c, ω.virt.prepared ℓ = some (c, x) := by
+    cases hp : ω.virt.prepared ℓ with
+    | none => simp [Virt.word, hp] at hx
+    | some r =>
+        simp only [Virt.word, hp, Option.map_some, Option.some.injEq] at hx
+        subst hx
+        exact ⟨r.1, rfl⟩
+  have hcase := hashCase_encoding ω.virt ℓ.1 ℓ.2.1 ℓ.2.2 payload hshort hlen c x hpc
+  have hans : TargetSum.decodeOutput (ω.answerFn y) = some w := by
+    unfold fword at hw
+    simpa [Completeness.encodeInput] using hw
+  by_cases hH : HonestEnc ω.virt ℓ c payload
+  · obtain ⟨n, hn, hpe⟩ := hH
+    obtain ⟨hm, hb⟩ := List.append_inj' hpe ((bytesBE_length 4 _).trans (bytesBE_length 4 _).symm)
+    have hctr : (vPart F k).counter = BitVec.ofNat counterBits n := bytesBE_injective hb
+    have hyn : y = Completeness.encodeInput ω.parameter ℓ.1 ℓ.2.1 ℓ.2.2 (keyMessages ω.data ℓ) n := by
+      rw [hy, hpe]; rfl
+    have hpc' : ω.prepared ℓ = some (c, x) := hpc
+    cases hfs : firstSome (fun c => TargetSum.decodeOutput (ω.answerFn (Completeness.encodeInput ω.parameter
+        ℓ.1 ℓ.2.1 ℓ.2.2 (keyMessages ω.data ℓ) c))) encodingAttemptLimit 0 with
+    | none => simp [Sample.prepared, hfs] at hpc'
+    | some rb =>
+        simp only [Sample.prepared, hfs, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hpc'
+        obtain ⟨hcr, hxr⟩ := hpc'
+        obtain ⟨hg, -, hlt, hbefore⟩ := firstSome_spec _ _ _ _ _ hfs
+        have hlim : rb.1 < 2 ^ counterBits := by simpa [encodingAttemptLimit, counterBits] using hlt
+        have hcn : c.toNat = rb.1 := by rw [← hcr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlim]
+        have hgn : TargetSum.decodeOutput (ω.answerFn (Completeness.encodeInput ω.parameter ℓ.1 ℓ.2.1 ℓ.2.2
+            (keyMessages ω.data ℓ) n)) = some w := hyn ▸ hans
+        have hnr : n = rb.1 := by
+          rcases Nat.lt_or_ge n rb.1 with h | h
+          · rw [hbefore n (Nat.zero_le _) h] at hgn; cases hgn
+          · omega
+        subst hnr
+        have hwx : w = x := by rw [← hxr]; exact Option.some.inj (hgn.symm.trans hg)
+        refine ⟨hwx, hm, ?_⟩
+        rw [hpc, hctr, ← hcr]
+  · exfalso
+    simp only [hH, ↓reduceIte] at hcase
+    obtain ⟨t, ht, hv, -, hgood⟩ := ask_good W hg hω (W.trace y hmem)
+    have hcl : classifyHash ω.virt t y = .encoding ℓ x := by
+      unfold classifyHash; rw [hcase]
+    have hg1 : ghostHash ω.virt t y ω (ω.answerFn y) = encodingNext t.ghost ℓ x w := by
+      unfold ghostHash; rw [hcase]; dsimp only; rw [hans]
+    simp only [hcl, reduceCtorEq, ↓reduceIte, hg1] at hgood
+    have hafter := ht.after
+    rw [ghostNext_hash hv hω y] at hafter
+    simp only [ht.notAsked, hcl, false_or, reduceCtorEq, ↓reduceIte, hg1] at hafter
+    have hmono : GMono (encodingNext t.ghost ℓ x w) s.ghost := by
+      have h := gmono_replay ω s.hist
+      rw [W.replay] at h
+      exact h _ hafter
+    have hframe := (encodingNext_frame t.ghost ℓ x w).2
+    by_cases hall : ∀ j, (x j).val ≤ (w j).val
+    · apply hgood
+      left
+      simp [encodingNext, hall, HState.setBad]
+    cases hds : s.ghost.depth ℓ with
+    | none =>
+        apply hall
+        intro j
+        simpa [hds] using hdef j
+    | some i =>
+        have hle : ∀ j, j ≠ i → (x j).val ≤ (w j).val := fun j hj => by
+          simpa [hds, Ne.symm hj] using hdef j
+        have hi : (x i).val = (w i).val + 1 := by
+          have h1 : (x i).val ≤ (w i).val + 1 := by simpa [hds] using hdef i
+          by_contra hne
+          exact hall fun j => if hj : j = i then by subst hj; omega else hle j hj
+        have hud : unitDeficit x w i := fun j => by
+          by_cases hj : j = i
+          · subst hj; simp; omega
+          · simp only [hj, ↓reduceIte]; have := hle j hj; omega
+        have huniq : ∀ i', unitDeficit x w i' → i' = i := fun i' h' => by
+          have h2 := h' i
+          by_contra hne
+          simp only [Ne.symm hne, ↓reduceIte] at h2
+          omega
+        have hex : ∃ i', unitDeficit x w i' := ⟨i, hud⟩
+        have hchoose : hex.choose = i := huniq _ hex.choose_spec
+        cases hdt : t.ghost.depth ℓ with
+        | some i' =>
+            have hii : i' = i := by
+              have := hmono.1 ℓ i' (by rw [hframe]; exact hdt)
+              rw [hds] at this
+              exact (Option.some.inj this).symm
+            subst hii
+            apply hgood
+            left
+            simp only [encodingNext, hall, ↓reduceIte, hex, ↓reduceDIte, hdt, hchoose]
+            rfl
+        | none =>
+            apply hg.2
+            refine Or.inr (Or.inr (Or.inr ⟨ℓ, i, hds, hmono.2 ℓ ?_⟩))
+            simp only [encodingNext, hall, ↓reduceIte, hex, ↓reduceDIte, hdt, hchoose, HState.addMark,
+              Function.update_self]
+            exact Finset.mem_insert_self _ _
 
 /-- **§1.4, FORS** (P1A Theorem 5.1, step 5, Erratum 5; `ghostHash`'s leaf and pair branches): when the verifier
 signs the canonical FORS key at the bottom, every leaf of the forged view is available in the final ghost. -/
@@ -272,7 +388,7 @@ theorem layer_down (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s 
     | none => exact absurd ⟨vIndex ω F, layerUp k, hp⟩ hω
     | some r => exact ⟨r.2, by simp [Virt.word, hp]⟩
   have hc := case_chains ω ht hω s F log W hg hl k hk w hw hend x hx
-  exact (case_encoding ω ht hω s F log W hg hl k hk w hw x hx fun i => (hc i).1).2.1
+  exact (case_encoding ω hω s F log W hg k hk w hw x hx fun i => (hc i).1).2.1
 
 /-- **Down the layers** (P1A Theorem 5.1, step 4; `verified_layers`, `keyMessages_succ`, `treeRoot_top`): every
 layer of the forgery signs its key's honest message. -/

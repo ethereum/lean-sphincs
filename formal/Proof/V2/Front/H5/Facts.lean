@@ -8,7 +8,7 @@ public import Proof.V2.Front.H5.Witness
 # H5, the facts imported from V1 (REVIEW-H5 §4; P1A Theorem 5.1)
 
 The ghost analysis of a won run (`Cases.lean`) reads the sample through V1's definitions. These are the facts it
-needs about them, one lemma each (REVIEW-H5 §4, items 1–5), and the ticket invariant (REVIEW-H5 §1.2 (b)).
+needs about them, one lemma each (REVIEW-H5 §4, items 1–5), and a fact about ticket values (REVIEW-H5 §1.2 (b)).
 
 - **Signer = scan** (item 1, the load-bearing one; P1A Theorem 5.1, step 6): the signer's answer from a start
   `R0` is the honest signature (`GraphView.assembled`) at the scan's first landing, and `none` only when the scan
@@ -16,17 +16,18 @@ needs about them, one lemma each (REVIEW-H5 §4, items 1–5), and the ticket in
   (`assembled_isSome`).
 - **The logged signature is the honest one** (item 2): `signAt_eq_scan` again: the answer is
   `assembled … m R_sel`.
-- **Structural targets are the canonical labels** (item 3; P1A Theorem 5.1, step 1): the canonical labels
-  `Sample.labels` of the sample are the oracle's (`answer_canonical`), the public data is read from them
-  (`data_eq_publicData`), and a non-canonical input at an active structural position has the position's label
-  among its targets (`target_of_noncanonical`).
+- **Structural targets are the canonical labels** (item 3; P1A Theorem 5.1, step 1): on a sample of `prior`
+  (`Sample.table_eq_of_mem_support`, `TableOk`) the canonical labels `labels` of the sample are the oracle's
+  (`answer_canonical`); the public data is read from them (`data_eq_publicData`), and a non-canonical input at an
+  active position has the position's label among its targets (`target_of_noncanonical`). Off the support the
+  oracle's chain tops (the coordinate table) and the labels' (the fixed table) can differ.
 - **Boundary existence** (item 4; P1A Theorem 5.1, step 1, unlanded index): the top leaf of an unlanded index
   crosses the kept subtree's boundary at some level from `keptHeight topLayer` up (`exists_boundary_level`), where
   every input at the boundary node has the surrogate among its targets (`target_boundary`).
 - **Key messages** (item 5; P1A Theorem 5.1, step 4): the message a key signs is the root payload of the tree
   below it, or of the FORS key at the bottom (`keyMessages_succ`, `keyMessages_zero`).
-- **Tickets** (REVIEW-H5 §1.2 (b); P1A L3.4): while `D_ℓ = 0`, an unused ticket value has a ticket
-  (`ticket_available`); every ticket value is the answer of a short, hence classified, query (`parse_isShort`).
+- **Tickets** (REVIEW-H5 §1.2 (b); P1A L3.4): every ticket value is the answer of a short, hence classified,
+  query (`parse_isShort`); the invariant itself is `Tickets.lean`'s `ticket_available`.
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -38,6 +39,18 @@ variable [Params]
 open Security Security.HiddenGraph Security.HiddenBridge Concrete
 
 attribute [local instance] Classical.propDecidable
+
+/-! ## Samples of the prior -/
+
+/-- A sample of `prior` has its coordinate table extending the known coordinates of its fixed table
+(`HiddenGraph.knownOf`): the chain tops and the pruned-away keys' cells are the fixed table's (P1A §1.1). Off the
+support this fails, and with it the agreement of the oracle's chain tops with the canonical labels. -/
+theorem Sample.table_eq_of_mem_support {ω : Sample} (h : ω ∈ prior.support) :
+    tableExtending (knownOf ω.fixed) ω.table = ω.table := by
+  simp only [prior, PMF.mem_support_bind_iff, PMF.support_map, Set.mem_image] at h
+  obtain ⟨_, -, fixed, -, _, -, _, -, _, -, fresh, -, rfl⟩ := h
+  funext c
+  cases hk : (knownOf fixed).toFn c <;> simp [tableExtending, hk]
 
 namespace H5
 
@@ -60,31 +73,47 @@ noncomputable def targetsAt (ω : Sample) (y : HashInput) : Finset Digest :=
   TargetAssignment.targets ω.virt.parameter
     (compTable ω.keyOutput ω.fixed ω.highs ω.remaining ω.table ω.prepared) y
 
-/-- A structural position: neither a chain step nor a FORS leaf (those are hidden rows, P1A L3.1). -/
-def Structural : Position → Prop
-  | .chain .. => False
-  | .fleaf .. => False
-  | _ => True
-
 /-! ## Item 3: canonical labels -/
 
 /-- The public data is the one read from the canonical labels (`HiddenBridge.publicData_T`). -/
 theorem data_eq_publicData (ω : Sample) : ω.data = GraphView.publicData (labels ω) :=
   (publicData_T ω.keyOutput ω.fixed ω.highs ω.remaining ω.table).symm
 
-/-- The oracle answers a canonical input of an active position with the position's label (V1
-`HiddenBridge.sampleFn_answer`; REVIEW-H5 §4 item 3). -/
-theorem answer_canonical (ω : Sample) (p : Position) (hp : PrunedGraph.active p) :
-    truncateHash (ω.answerFn (canonInput ω p)) = truncateHash (labels ω p) := by
-  sorry
+/-- The coordinate table of the sample extends the fixed table's known coordinates, as on the support of `prior`
+(`Sample.table_eq_of_mem_support`). -/
+def TableOk (ω : Sample) : Prop := tableExtending (knownOf ω.fixed) ω.table = ω.table
 
-/-- A non-canonical input at an active structural position has the position's label among its targets
+/-- On a table extending the known coordinates, the sample's oracle is V1's prepared-sample oracle on the mixed
+material (`HiddenBridge.sampleFn_answer`). -/
+theorem answerFn_eq_sampleFn (ω : Sample) (ht : TableOk ω) (y : HashInput) :
+    ω.answerFn y = Assembly.sampleFn (materialT ω.keyOutput ω.fixed ω.highs ω.remaining ω.table)
+      (answersT ω.fixed ω.highs ω.remaining ω.table) ω.outside y :=
+  (sampleFn_answer ω.keyOutput ω.fixed ω.highs ω.remaining ω.table ht ω.outside y).symm
+
+/-- The oracle answers a canonical input of an active position with the position's label (V1
+`HiddenBridge.sampleFn_answer`, `Assembly.preparedCache_label`; REVIEW-H5 §4 item 3). -/
+theorem answer_canonical (ω : Sample) (ht : TableOk ω) (p : Position) (hp : PrunedGraph.active p) :
+    truncateHash (ω.answerFn (canonInput ω p)) = truncateHash (labels ω p) := by
+  rw [answerFn_eq_sampleFn ω ht]
+  exact congrArg truncateHash (Assembly.extend_cached (Assembly.preparedCache_label _ _ p hp))
+
+/-- The structural table's entry at an active position: the canonical input and the position's label. -/
+theorem compTable_active (ω : Sample) (p : Position) (hp : PrunedGraph.active p) :
+    compTable ω.keyOutput ω.fixed ω.highs ω.remaining ω.table ω.prepared (hashDomainFields p.domain) =
+      some ⟨some (canonInput ω p), truncateHash (labels ω p)⟩ := by
+  simp only [compTable, (Graph.positionAt_some_iff _ p).2 rfl]
+  exact Graph.referenceTable_active _ _ _ _ _ _ p hp
+
+/-- A non-canonical input at an active position has the position's label among its targets
 (`TargetAssignment.targets`, `referenceTable`; REVIEW-H5 §1.1 and §4 item 3). -/
-theorem target_of_noncanonical (ω : Sample) (p : Position) (hp : PrunedGraph.active p) (hs : Structural p)
+theorem target_of_noncanonical (ω : Sample) (p : Position) (hp : PrunedGraph.active p)
     (payload : HashInput) (hlen : payload.length ≠ 2 * hashBytes + 56)
     (hne : tweakableHashInput ω.parameter p.domain payload ≠ canonInput ω p) :
     truncateHash (labels ω p) ∈ targetsAt ω (tweakableHashInput ω.parameter p.domain payload) := by
-  sorry
+  change _ ∈ TargetAssignment.targets ω.parameter _ _
+  rw [TargetAssignment.targets_at_entry _ _ _ _ hlen _ (compTable_active ω p hp)]
+  simp only [Option.some.injEq, Ne.symm hne, ↓reduceIte]
+  exact Finset.mem_singleton_self _
 
 /-! ## Item 4: the boundary -/
 
@@ -129,7 +158,28 @@ theorem target_boundary (ω : Sample) (h : ℕ) (hh : keptHeight topLayer ≤ h)
       ⟨boundaryIndex h, hb⟩)
     (payload : HashInput) (hlen : payload.length ≠ 2 * hashBytes + 56) :
     truncateHash (labels ω p) ∈ targetsAt ω (tweakableHashInput ω.parameter p.domain payload) := by
-  sorry
+  set surr := GraphCorrectness.materialSurrogates (materialT ω.keyOutput ω.fixed ω.highs ω.remaining ω.table)
+  have hmax : h < maxLayerHeight := hlt.trans_le (layerHeight_le topLayer)
+  have hv : PrunedGraph.boundary surr p = some (surr ⟨h, hmax⟩) := by
+    subst hp
+    cases h with
+    | zero =>
+        have h0 : keptHeight topLayer = 0 := by omega
+        simp [GraphCorrectness.treePosition, PrunedGraph.boundary, h0]
+    | succ h =>
+        simp [GraphCorrectness.treePosition, PrunedGraph.boundary, hmax, hh]
+  have hinact := PrunedGraph.boundary_inactive _ p _ hv
+  have hentry : compTable ω.keyOutput ω.fixed ω.highs ω.remaining ω.table ω.prepared
+      (hashDomainFields p.domain) = some ⟨none, surr ⟨h, hmax⟩⟩ := by
+    simp only [compTable, (Graph.positionAt_some_iff _ p).2 rfl]
+    exact Graph.referenceTable_boundary _ _ _ _ _ _ p hinact _ hv
+  have hlab : truncateHash (labels ω p) = surr ⟨h, hmax⟩ := by
+    have hnot : p ∉ Graph.graphOrder PrunedGraph.active := fun hm => hinact ((Graph.mem_graphOrder _ _).1 hm)
+    simp only [labels, Assembly.labelsOf, Graph.completedLabels, hnot, ↓reduceIte]
+    exact PrunedGraph.initialLabels_boundary _ p _ hv
+  change _ ∈ TargetAssignment.targets ω.parameter _ _
+  rw [TargetAssignment.targets_at_entry _ _ _ _ hlen _ hentry, hlab]
+  simp
 
 /-! ## Item 5: key messages -/
 
@@ -250,7 +300,7 @@ theorem assembled_isSome (ω : Sample) (hω : ¬ ω.virt.Bad₀) (m : Message) (
   | none => rw [hf] at hp; exact absurd rfl hp
   | some r => rfl
 
-/-! ## The ticket invariant -/
+/-! ## Ticket values -/
 
 /-- An input that parses as a hidden row is short: a ticket value is always the answer of a classified query
 (`World.IsTicket` reads `parse`, `hashCase` also asks `Short.IsShort`). -/
@@ -261,19 +311,6 @@ theorem parse_isShort {P : PublicParameter} {a : Address → Prop} {y : HashInpu
   have hl : (bytesLE hashBytes q.2).length = hashBytes := bytesLE_length hashBytes q.2
   simp only [Short.IsShort, Short.bound, HiddenGraph.input, tweakableHashInput_length', hl, hc]
   omega
-
-/-- **Tickets** (REVIEW-H5 §1.2 (b); P1A L3.4). On a path of the eager world (the state is the replay of its
-history, of nonzero likelihood), while `D_ℓ = 0`, a ticket value `d` of chain `i` that no earlier query at
-address `x_i − 1` used has a ticket: each first-asked `x_i − 2` query adds one (`chainDeep` with `atXm2`) or
-sets bad, each `chainTicket` query uses one on a distinct value, and only `setDepth` drops them. (Its proof is
-the invariant `#tickets(ℓ, i) ≥ #unused ticket values`.) -/
-theorem ticket_available (ω : Sample) {s : World} (hrep : replay ω s.hist = s) (hlik : lik ω s.hist ≠ 0)
-    (hg : PathGood s) (v : Virt) (hv : virtOf s.hist = some v) (hv0 : ¬ v.Bad₀)
-    (ℓ : Key) (i : ChainIndex) (x : Encoding) (hx : v.word ℓ = some x) (hd : s.ghost.depth ℓ = none)
-    (d : Digest) (ht : s.IsTicket v ℓ i x d)
-    (hunused : ∀ y ans j, (⟨.hash y, ans⟩ : Entry) ∈ s.hist → hashCase v y ≠ .chain ℓ i j d x) :
-    (ℓ, i) ∈ s.ghost.tickets := by
-  sorry
 
 end H5
 

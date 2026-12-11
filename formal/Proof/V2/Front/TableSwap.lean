@@ -329,8 +329,8 @@ theorem pairRow_digest_none (P P' : PublicParameter) (label : Index → FTree �
   omega
 
 /-- The sample's oracle at a message-digest input does not read the table. -/
-theorem Sample.answerFn_mapTable_digest (e : HiddenGraph.Table → HiddenGraph.Table) (ω : Sample) (P : PublicParameter)
-    (root : Digest) (m : Message) (R : Randomness) :
+theorem Sample.answerFn_mapTable_digest (e : HiddenGraph.Table → HiddenGraph.Table) (ω : Sample)
+    (P : PublicParameter) (root : Digest) (m : Message) (R : Randomness) :
     (ω.mapTable e).answerFn (messageDigestInput P root m R) = ω.answerFn (messageDigestInput P root m R) :=
   Sample.answerFn_mapTable_of_plain e ω _ (parse_digest_none _ _ _ _ _ _) (pairRow_digest_none _ _ _ _ _ _)
 
@@ -565,8 +565,8 @@ theorem replay_of_weight_ne_zero {s : World} {ω : Sample} (h : weight s ω ≠ 
 recorded step (live, of positive answer mass, with the bookkeeping's ghost) keeps holds at every state of positive
 weight. -/
 theorem weight_induction (ω : Sample) (Q : World → Prop) (h0 : Q World.init)
-    (hstep : ∀ (s : World) (a : Act) (ans : a.Ans), weight s ω ≠ 0 → Q s → s.Live a → s.ansAt ω a ans ≠ 0 →
-      Q (s.next a ans (ghostNext s a ω ans))) :
+    (hstep : ∀ (s : World) (a : Act) (ans : a.Ans), weight s ω ≠ 0 → Q s → s.Live a →
+      s.ansAt ω a ans ≠ 0 → Q (s.next a ans (ghostNext s a ω ans))) :
     ∀ s, weight s ω ≠ 0 → Q s := by
   suffices h : ∀ l, weight (replay ω l) ω ≠ 0 → Q (replay ω l) by
     intro s hw
@@ -624,7 +624,8 @@ theorem weight_swap (τ : Sample → Sample) (hinv : Function.Involutive τ) (hp
     (s : World) (hs : P s) (hb : s.ghost.bad = false) (ω : Sample) : weight s (τ ω) = weight s ω := by
   have key : ∀ ω, weight s ω ≠ 0 → weight s (τ ω) = weight s ω := by
     intro ω hw
-    refine weight_induction ω (fun s => P s → s.ghost.bad = false → weight s (τ ω) = weight s ω) ?_ ?_ s hw hs hb
+    refine weight_induction ω (fun s => P s → s.ghost.bad = false → weight s (τ ω) = weight s ω) ?_ ?_ s hw hs
+      hb
     · intro _ _
       rw [weight_init_eq_prior, weight_init_eq_prior, hprior]
     · intro s a ans hw hQ hL hA hP' hb'
@@ -687,8 +688,9 @@ variable {Ω V : Type} [Fintype V] [DecidableEq V]
 /-- **An allowed value has at most its share**: if every swap of two allowed values (`A`) keeps the weight and
 moves the cell between them, each allowed value has weight at most `total / |A|` (P1A L3.2(a)). -/
 theorem cellMass_le_div_card (w : Ω → ℝ≥0∞) (cell : Ω → V) (A : Finset V) (τ : V → V → Ω ≃ Ω)
-    (hw : ∀ u ∈ A, ∀ u' ∈ A, ∀ ω, w (τ u u' ω) = w ω) (hc : ∀ u u' ω, cell (τ u u' ω) = u' ↔ cell ω = u)
-    {d : V} (hd : d ∈ A) : cellMass w cell d ≤ (∑' ω, w ω) / A.card := by
+    (hw : ∀ u ∈ A, ∀ u' ∈ A, ∀ ω, w (τ u u' ω) = w ω)
+    (hc : ∀ u u' ω, cell (τ u u' ω) = u' ↔ cell ω = u) {d : V} (hd : d ∈ A) :
+    cellMass w cell d ≤ (∑' ω, w ω) / A.card := by
   have heq : ∀ u ∈ A, cellMass w cell u = cellMass w cell d := fun u hu =>
     tsum_ite_eq_of_swap w cell u d (τ u d) (hw u hu d hd) (hc u d)
   have hsum : (A.card : ℝ≥0∞) * cellMass w cell d ≤ ∑' ω, w ω := by
@@ -832,7 +834,8 @@ theorem tsum_outside_event_le (s : World) (y : Eager.ShortIn) (E : Sample → Pr
     (hE : ∀ u u' ω, OutsideUnread ω s.hist y.1 → (E (ω.swapOutside y u u') ↔ E ω))
     (T : Sample → Finset Digest) (hT : ∀ u u' ω, OutsideUnread ω s.hist y.1 → T (ω.swapOutside y u u') = T ω)
     (k : ℕ) (hk : ∀ ω, (T ω).card ≤ k) :
-    ∑' ω, (if E ω ∧ OutsideUnread ω s.hist y.1 ∧ truncateHash (ω.outside y) ∈ T ω then weight s ω else 0) ≤
+    ∑' ω, (if E ω ∧ OutsideUnread ω s.hist y.1 ∧ truncateHash (ω.outside y) ∈ T ω then weight s ω
+      else 0) ≤
       k * nuE * ∑' ω, (if E ω then weight s ω else 0) := by
   let w : Sample → ℝ≥0∞ := fun ω => if OutsideUnread ω s.hist y.1 ∧ E ω then weight s ω else 0
   let S : Sample → Finset HashOutput := fun ω =>
@@ -878,7 +881,8 @@ theorem tsum_outside_event_le (s : World) (y : Eager.ShortIn) (E : Sample → Pr
     · exact absurd h.2 h'
     · simp
     · simp
-  calc ∑' ω, (if E ω ∧ OutsideUnread ω s.hist y.1 ∧ truncateHash (ω.outside y) ∈ T ω then weight s ω else 0)
+  calc ∑' ω, (if E ω ∧ OutsideUnread ω s.hist y.1 ∧ truncateHash (ω.outside y) ∈ T ω then weight s ω
+        else 0)
       = ∑' ω, (if ω.outside y ∈ S ω then w ω else 0) := by
         refine tsum_congr fun ω => ?_
         simp only [S, w]
@@ -907,7 +911,8 @@ theorem post_outside_event_le (s : World) (h0 : mass s ≠ 0) (G : Sample → HS
     (hE : ∀ u u' ω, OutsideUnread ω s.hist y.1 → (E (ω.swapOutside y u u') ↔ E ω))
     (T : Sample → Finset Digest) (hT : ∀ u u' ω, OutsideUnread ω s.hist y.1 → T (ω.swapOutside y u u') = T ω)
     (k : ℕ) (hk : ∀ ω, (T ω).card ≤ k)
-    (himp : ∀ ω, weight s ω ≠ 0 → G ω = b → E ω ∧ OutsideUnread ω s.hist y.1 ∧ truncateHash (ω.outside y) ∈ T ω) :
+    (himp : ∀ ω, weight s ω ≠ 0 → G ω = b →
+      E ω ∧ OutsideUnread ω s.hist y.1 ∧ truncateHash (ω.outside y) ∈ T ω) :
     (s.post h0).map G b ≤ k * nuE * ∑' ω, (if E ω then s.post h0 ω else 0) := by
   rw [post_map_apply, post_tsum_ite, post_tsum_ite, ← mul_assoc]
   refine mul_le_mul_of_nonneg_right ((tsum_le_tsum fun ω => ?_).trans (tsum_outside_event_le s y E hE T hT k hk))
@@ -930,9 +935,11 @@ canonical input of the positions that read it (`CanonReads`); every other entry 
 def CanonReads (c : Coordinate) : Position → Prop
   | .chain lay tree leaf chain step =>
       if step.val = 0 then coordinateCell c = .inl (.inl (lay, tree, leaf, chain))
-      else ∃ child ∈ (Position.chain lay tree leaf chain step).children, (Sum.inr child : SampleCell) = coordinateCell c
+      else ∃ child ∈ (Position.chain lay tree leaf chain step).children,
+        (Sum.inr child : SampleCell) = coordinateCell c
   | .fleaf index κ lf => coordinateCell c = .inl (.inr (.inl (index, κ, lf)))
-  | .leaf lay tree leaf => ∃ child ∈ (Position.leaf lay tree leaf).children, (Sum.inr child : SampleCell) = coordinateCell c
+  | .leaf lay tree leaf =>
+      ∃ child ∈ (Position.leaf lay tree leaf).children, (Sum.inr child : SampleCell) = coordinateCell c
   | .node lay tree level idx =>
       ∃ child ∈ (Position.node lay tree level idx).children, (Sum.inr child : SampleCell) = coordinateCell c
   | .fnode index κ level nd =>
@@ -1042,7 +1049,8 @@ theorem mix_update_unknown (T : HiddenGraph.Table) {c : Coordinate} (hc : ¬ Kno
 input does not read it, a change of an unknown cell keeps the entry. -/
 theorem compTable_update_eq (T : HiddenGraph.Table) (res : Concrete.OtsKey → Option (Counter × Encoding))
     {c : Coordinate} (hc : ¬ KnownCoordinate c) (w : Digest) (fields : TweakFields)
-    (hf : ∀ p, Graph.positionAt fields = some p → (Sum.inr p : SampleCell) ≠ coordinateCell c ∧ ¬ CanonReads c p) :
+    (hf : ∀ p, Graph.positionAt fields = some p →
+      (Sum.inr p : SampleCell) ≠ coordinateCell c ∧ ¬ CanonReads c p) :
     compTable K F H R (Function.update T c w) res fields = compTable K F H R T res fields := by
   unfold compTable materialT answersT
   rw [mix_update_unknown F T hc w]
@@ -1052,7 +1060,8 @@ theorem compTable_update_eq (T : HiddenGraph.Table) (res : Concrete.OtsKey → O
     unfold Graph.referenceTable
     rw [hp]
     dsimp only
-    rw [materialSurrogates_update, labelsOf_update K H R _ c w hl, canonicalGraphInput_update K H R _ c w (truncateHash K) hr]
+    rw [materialSurrogates_update, labelsOf_update K H R _ c w hl,
+      canonicalGraphInput_update K H R _ c w (truncateHash K) hr]
   · rfl
 
 end TableChange

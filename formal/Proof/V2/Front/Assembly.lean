@@ -8,6 +8,10 @@ public import Proof.V2.Front.Swap
 public import Proof.V2.Front.Interface
 public import Proof.Reduction.SeedElimination
 public import Proof.V2.Front.RowHitOnly
+public import Proof.V2.Front.RowChainFrontier
+public import Proof.V2.Front.RowChainTicket
+public import Proof.V2.Front.RowChainDeep
+public import Proof.V2.Front.RowChainContact
 
 @[expose] public section
 
@@ -188,26 +192,26 @@ theorem kernelRow_hitOnly (s : World) (a : Act) (hb : ¬ s.ghost.IsBad)
 /-- **Chain frontier row** (P1A L3.3, L3.2(a)). -/
 theorem kernelRow_chainFrontier (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainFrontier ℓ i) :
-    KernelRow s.ghost (.chainFrontier ℓ i) ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost (.chainFrontier ℓ i) ((s.step a).map World.ghost) :=
+  kernelRow_chainFrontier_of s a ℓ i hb hp hc
 
 /-- **Chain ticket row** (P1A L3.4). -/
 theorem kernelRow_chainTicket (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainTicket ℓ i) :
-    KernelRow s.ghost (.chainTicket ℓ i) ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost (.chainTicket ℓ i) ((s.step a).map World.ghost) :=
+  kernelRow_chainTicket_of s a ℓ i hb hp hc
 
 /-- **Deep chain row** (P1A L3.3; a ticket at `x − 2`, L3.4). -/
 theorem kernelRow_chainDeep (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (b : Bool) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainDeep ℓ i b) :
-    KernelRow s.ghost (.chainDeep ℓ i b) ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost (.chainDeep ℓ i b) ((s.step a).map World.ghost) :=
+  kernelRow_chainDeep_of s a ℓ i b hb hp hc
 
 /-- **Reached-key chain row** (P1A L3.3, Erratum 4). -/
 theorem kernelRow_chainContact (s : World) (a : Act) (ℓ : Key) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainContact ℓ) :
-    KernelRow s.ghost (.chainContact ℓ) ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost (.chainContact ℓ) ((s.step a).map World.ghost) :=
+  kernelRow_chainContact_of s a ℓ hb hp hc
 
 /-- **Encoding row** (P1A L3.5, L3.5′; `Security.EncodingCode.allUnitNeighbors_card_le` for the `36ν`). -/
 theorem kernelRow_encoding (s : World) (a : Act) (ℓ : Key) (x : Encoding) (hb : ¬ s.ghost.IsBad)

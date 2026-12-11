@@ -53,6 +53,7 @@ public import Quantum.IdealCoins
 public import Quantum.CoinTable
 public import Quantum.CoinValues
 public import Quantum.CoinLabel
+public import Quantum.CoinSchedule
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -434,6 +435,19 @@ with the deferred read-mass bound of §3.6.
   ideal port (`idealPorts_eq_cons`), with the input's fields and occurrence
   (`cellFields_headBlock`, `cellOccurrence_headBlock`), so that a slot's label is in the label of
   the cell its first port programs (`slotLabel_subset_cellLabel_headBlock`).
+* `Quantum/CoinSchedule.lean` (S3): the disclosure schedule under the ideal answers.
+  `trialCoin`, `trialCoins`, `pathCoins`, the output coins of a key's encodings at the counters
+  its search tries; the counter search, the trial count, the selection of a key and the
+  positions a landing discloses agree on them (`trialsFrom_coinSeeded_eq_of_agree`,
+  `counterSelect_coinSeeded_eq_of_agree`, `layerSelect_coinSeeded_eq_of_agreeOn`,
+  `disclosedAt_coinSeeded_eq_of_agreeOn`). `answerSignature`, the signer's answer at a landing,
+  the run of the answer phase at any hashes (`run_answerPhase`), agreeing on the path's trial
+  coins and the coins of the disclosed positions (`answerSignature_coinSeeded_eq_of_agreeOn`),
+  and the ideal data's answer (`answerValue_coinData_eq`, `signAnswerOf_coinData`).
+  `InputsCovered`, the label of every public input's head block disclosed; then the trial coins
+  of a key at a disclosed message position agree (`agreeOn_trialCoins_of_covered`) and the
+  positions a transcript discloses are the same under the two coins
+  (`disclosedLog_coinSeeded_eq_of_covered`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

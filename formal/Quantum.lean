@@ -68,6 +68,7 @@ public import Quantum.PurifiedLazy
 public import Quantum.SectorAveraging
 public import Quantum.SqueezeCells
 public import Quantum.GameKeyFree
+public import Quantum.HonestLogCells
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -560,6 +561,15 @@ with the deferred read-mass bound of §3.6.
   through a charge of zero budget); so it is free of the key of every `capacityKeyIn` cell outside
   the cells of the Keccak-256 pool (`keccakKeyInCells`,
   `callsOnly_keyFree_hardwiredGame_coinData`).
+* `Quantum/HonestLogCells.lean` (S3): under clean coins the honest log of the coins' table holds
+  exactly the cells of the ideal history with the values of its records
+  (`honestLog_coinKeys_cell_eq_none_iff`, `honestLog_coinKeys_capacityKeyIn_of_mem`), so it
+  differs from the squeeze table within the hidden cells of the free-key route, the cells of the
+  ideal history other than the squeeze cells (`squeezeHidden`,
+  `differWithin_honestLog_coinTable_squeezeTable`); clean coins are separated (`Separated`:
+  distinct squeeze cells, off the Keccak-256 pool's cells and slots; `separated_of_clean`), a
+  condition surviving a change of the `capacityKeyIn` coin of a squeeze slot
+  (`separated_setKeyIn`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

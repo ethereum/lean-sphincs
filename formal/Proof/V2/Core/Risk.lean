@@ -101,13 +101,215 @@ structure Supersolution (x : ℕ) where
   step : ∀ σ s μ n k, ¬ σ.IsBad → KernelRow σ s μ → Inv x σ (n + s.cost) →
     expect μ (fun σ' => R σ' n k) ≤ R σ (n + s.cost) (k + s.signs)
 
+/-! ### Counts and well-formedness along the updates -/
+
+theorem stOf_congr {σ σ' : HState} {m : Message} {R : Randomness} (h : σ'.cache m R = σ.cache m R) :
+    stOf σ' m R = stOf σ m R := by
+  simp only [stOf, h]
+
+theorem cachedCount_congr {σ σ' : HState} (h : σ'.cache = σ.cache) (m : Message) :
+    cachedCount σ' m = cachedCount σ m := by
+  unfold cachedCount
+  congr 1
+  ext R
+  simp only [Finset.mem_filter, stOf_congr (congrFun (congrFun h m) R)]
+
+theorem hitCount_congr {σ σ' : HState} {m : Message} (h : ∀ R, σ'.cache m R = σ.cache m R) :
+    hitCount σ' m = hitCount σ m := by
+  unfold hitCount
+  congr 1
+  ext R
+  simp only [Finset.mem_filter, stOf_congr (h R)]
+
+/-- A cache that differs at most at `(m, R)` adds at most one position to any filter of the status map. -/
+theorem card_filter_stOf_le {σ σ' : HState} {m : Message} {R : Randomness}
+    (h : ∀ m' R', (m', R') ≠ (m, R) → σ'.cache m' R' = σ.cache m' R') (m' : Message) (P : LoopWalk.St → Prop)
+    [DecidablePred P] :
+    (Finset.univ.filter fun R' => P (stOf σ' m' R')).card ≤
+      (Finset.univ.filter fun R' => P (stOf σ m' R')).card + 1 := by
+  refine (Finset.card_le_card fun R' hR' => ?_).trans (Finset.card_insert_le R _)
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert] at hR' ⊢
+  by_cases hRR : R' = R
+  · exact Or.inl hRR
+  · exact Or.inr (stOf_congr (h m' R' fun he => hRR (congrArg Prod.snd he)) ▸ hR')
+
+theorem cachedCount_le_of_agree {σ σ' : HState} {m : Message} {R : Randomness}
+    (h : ∀ m' R', (m', R') ≠ (m, R) → σ'.cache m' R' = σ.cache m' R') (m' : Message) :
+    cachedCount σ' m' ≤ cachedCount σ m' + 1 :=
+  card_filter_stOf_le h m' (· ≠ .fresh)
+
+theorem hitCount_le_of_agree {σ σ' : HState} {m : Message} {R : Randomness}
+    (h : ∀ m' R', (m', R') ≠ (m, R) → σ'.cache m' R' = σ.cache m' R') (m' : Message) :
+    hitCount σ' m' ≤ hitCount σ m' + 1 :=
+  card_filter_stOf_le h m' (· = .hit)
+
+/-- A miss adds no hit. -/
+theorem hitCount_missDigest_le (σ : HState) (m : Message) (R : Randomness) (m' : Message) :
+    hitCount (σ.missDigest m R) m' ≤ hitCount σ m' := by
+  refine Finset.card_le_card fun R' hR' => ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hR' ⊢
+  by_cases he : (m', R') = (m, R)
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+    simp [stOf, HState.missDigest_cache_self] at hR'
+  · rwa [stOf_congr (σ.missDigest_cache_of_ne he)] at hR'
+
+namespace HState.WF
+
+variable {σ : HState}
+
+/-- `WF` depends only on the cache, the cached messages, the pending set and `L`, and survives more signed
+messages. -/
+theorem of_eq (h : σ.WF) {σ' : HState} (hc : σ'.cache = σ.cache) (hm : σ'.cachedMsgs = σ.cachedMsgs)
+    (hp : σ'.pending = σ.pending) (hl : σ'.landedLive = σ.landedLive) (hs : σ.signed ⊆ σ'.signed) :
+    σ'.WF where
+  cachedMsgs_iff m := by rw [hm, hc]; exact h.cachedMsgs_iff m
+  hit_pending m R v hv := by rw [hc] at hv; rw [hp]; exact h.hit_pending m R v hv
+  pending_hit e he := by rw [hp] at he; rw [hc]; exact h.pending_hit e he
+  hits_le_landed m hm' := by
+    rw [hitCount_congr fun R => congrFun (congrFun hc m) R, hl]
+    exact h.hits_le_landed m fun h' => hm' (hs h')
+
+/-- A landed fresh digest keeps the state well formed: its hit, its pending element and (for an unsigned message)
+one more unit of `L` are added together. -/
+theorem landDigest (h : σ.WF) {m : Message} {R : Randomness} (hR : σ.cache m R = .fresh) (v : View) :
+    (σ.landDigest m R v).WF where
+  cachedMsgs_iff m' := by
+    change m' ∈ insert m σ.cachedMsgs ↔ _
+    rw [Finset.mem_insert, h.cachedMsgs_iff]
+    by_cases hm : m' = m
+    · subst hm
+      refine iff_of_true (Or.inl rfl) ⟨R, ?_⟩
+      rw [σ.landDigest_cache_self]
+      exact fun h' => by cases h'
+    · simp only [hm, false_or]
+      exact exists_congr fun R' => by rw [σ.landDigest_cache_of_ne v fun he => hm (congrArg Prod.fst he)]
+  hit_pending m' R' v' hv := by
+    change _ ∈ (⟨.real m R, v⟩ : PendingElt) ::ₘ σ.pending
+    by_cases he : (m', R') = (m, R)
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+      rw [σ.landDigest_cache_self] at hv
+      cases hv
+      exact Multiset.mem_cons_self _ _
+    · rw [σ.landDigest_cache_of_ne v he] at hv
+      exact Multiset.mem_cons_of_mem (h.hit_pending _ _ _ hv)
+  pending_hit e he := by
+    rcases Multiset.mem_cons.1 he with rfl | he
+    · exact ⟨m, R, rfl, σ.landDigest_cache_self m R v⟩
+    · obtain ⟨m', R', hid, hc⟩ := h.pending_hit e he
+      refine ⟨m', R', hid, ?_⟩
+      have hne : (m', R') ≠ (m, R) := fun he' => by
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj he'
+        rw [hR] at hc
+        cases hc
+      rw [σ.landDigest_cache_of_ne v hne]
+      exact hc
+  hits_le_landed m' hm' := by
+    have hm'' : m' ∉ σ.signed := hm'
+    have h1 := h.hits_le_landed m' hm''
+    by_cases hmm : m' = m
+    · subst hmm
+      have h2 := hitCount_le_of_agree (m := m') (R := R) (fun _ _ h => σ.landDigest_cache_of_ne v h) m'
+      change hitCount _ m' ≤ if m' ∈ σ.signed then σ.landedLive else σ.landedLive + 1
+      simp only [hm'', ↓reduceIte]
+      omega
+    · rw [hitCount_congr fun R' => σ.landDigest_cache_of_ne v fun he => hmm (congrArg Prod.fst he)]
+      change _ ≤ if m ∈ σ.signed then σ.landedLive else σ.landedLive + 1
+      split_ifs <;> omega
+
+/-- A missed fresh digest keeps the state well formed. -/
+theorem missDigest (h : σ.WF) {m : Message} {R : Randomness} (hR : σ.cache m R = .fresh) :
+    (σ.missDigest m R).WF where
+  cachedMsgs_iff m' := by
+    change m' ∈ insert m σ.cachedMsgs ↔ _
+    rw [Finset.mem_insert, h.cachedMsgs_iff]
+    by_cases hm : m' = m
+    · subst hm
+      refine iff_of_true (Or.inl rfl) ⟨R, ?_⟩
+      rw [σ.missDigest_cache_self]
+      exact fun h' => by cases h'
+    · simp only [hm, false_or]
+      exact exists_congr fun R' => by rw [σ.missDigest_cache_of_ne fun he => hm (congrArg Prod.fst he)]
+  hit_pending m' R' v' hv := by
+    by_cases he : (m', R') = (m, R)
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+      rw [σ.missDigest_cache_self] at hv
+      cases hv
+    · rw [σ.missDigest_cache_of_ne he] at hv
+      exact h.hit_pending _ _ _ hv
+  pending_hit e he := by
+    obtain ⟨m', R', hid, hc⟩ := h.pending_hit e he
+    refine ⟨m', R', hid, ?_⟩
+    have hne : (m', R') ≠ (m, R) := fun he' => by
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj he'
+      rw [hR] at hc
+      cases hc
+    rw [σ.missDigest_cache_of_ne hne]
+    exact hc
+  hits_le_landed m' hm' :=
+    (hitCount_missDigest_le σ m R m').trans (h.hits_le_landed m' hm')
+
+/-- No pending element of a completion carries the label of an uncached pair: the real pending elements are cached
+hits, and a completion adds only phantom copies. This is the label hypothesis of Lemma EX (`exchange`) at the
+completed states of a fresh digest. -/
+theorem pending_complete_ne (h : σ.WF) {m : Message} {R : Randomness} (hR : σ.cache m R = .fresh)
+    (W : Multiset Addition) : ∀ e ∈ (σ.complete W).pending, e.id ≠ .real m R := by
+  intro e he hid
+  simp only [HState.complete, Multiset.mem_add, Multiset.mem_bind] at he
+  rcases he with he | ⟨a, -, ha⟩
+  · obtain ⟨m', R', hid', hc⟩ := h.pending_hit e he
+    rw [hid] at hid'
+    obtain ⟨rfl, rfl⟩ : m = m' ∧ R = R' := by simpa using hid'
+    rw [hR] at hc
+    cases hc
+  · cases a with
+    | uniform v => simp [Addition.pends] at ha
+    | tagged e' => simp [Addition.pends] at ha
+    | phantom u =>
+        simp only [Addition.pends, Multiset.mem_singleton] at ha
+        rw [ha] at hid
+        cases hid
+
+end HState.WF
+
 /-- Successors of a kernel row stay within the invariant: a step makes at most one probe and caches at most one
 digest, signatures cache nothing, and every update preserves `WF` (`landDigest` adds the hit, its pending element
 and, for an unsigned message, one to `L`; `missDigest` adds a miss; `markSigned` only drops messages from the cap
 clause). -/
 theorem KernelRow.inv_step {x : ℕ} {σ : HState} {s : StepClass} {μ : PMF HState} (h : KernelRow σ s μ)
     {n : ℕ} (hI : Inv x σ (n + s.cost)) : ∀ σ' ∈ μ.support, Inv x σ' n := by
-  sorry
+  intro σ' hσ'
+  obtain ⟨hp, hc, hwf⟩ := hI
+  have hpr := h.probes_le σ' hσ'
+  refine ⟨by omega, ?_⟩
+  by_cases hs : s.IsLocal
+  · obtain ⟨-, hca, hcm, hsg, -, hpe, hll⟩ := h.local_succ hs hσ'
+    refine ⟨fun m => ?_, hwf.of_eq hca hcm hpe hll hsg.ge⟩
+    rw [cachedCount_congr hca]
+    have := hc m
+    omega
+  cases s with
+  | digest m R =>
+      obtain ⟨hfr, rfl⟩ := h
+      have hc1 : ∀ m', cachedCount σ m' + n + 1 ≤ x := fun m' => by
+        have := hc m'
+        simp only [StepClass.cost] at this
+        omega
+      rcases mem_support_digestLaw hσ' with ⟨v, rfl⟩ | rfl
+      · refine ⟨fun m' => ?_, hwf.landDigest hfr v⟩
+        have := cachedCount_le_of_agree (m := m) (R := R) (fun _ _ h => σ.landDigest_cache_of_ne v h) m'
+        have := hc1 m'
+        omega
+      · refine ⟨fun m' => ?_, hwf.missDigest hfr⟩
+        have := cachedCount_le_of_agree (m := m) (R := R) (fun _ _ h => σ.missDigest_cache_of_ne h) m'
+        have := hc1 m'
+        omega
+  | sign m =>
+      obtain ⟨-, rfl⟩ := h
+      have hc0 : ∀ m', cachedCount σ m' + n ≤ x := fun m' => hc m'
+      rcases mem_support_signLaw hσ' with ⟨d, rfl⟩ | rfl
+      · exact ⟨hc0, hwf.of_eq rfl rfl rfl rfl (Finset.subset_insert _ _)⟩
+      · exact ⟨hc0, hwf.of_eq rfl rfl rfl rfl (Finset.subset_insert _ _)⟩
+  | _ => exact absurd trivial hs
 
 theorem HState.WF.init : HState.init.WF where
   cachedMsgs_iff m := by simp [HState.init]
@@ -129,14 +331,7 @@ section ExpectSum
 
 omit [Params]
 
-variable {α ι : Type}
-
-theorem expect_finset_sum (μ : PMF α) (s : Finset ι) (f : ι → α → ℝ≥0∞) :
-    expect μ (fun a => ∑ i ∈ s, f i a) = ∑ i ∈ s, expect μ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using expect_const μ 0
-  | insert i s hi ih => simp only [Finset.sum_insert hi, expect_add, ih]
+variable {α : Type}
 
 theorem expect_mixAp {V : Type} (μ : PMF α) (M : List (ℝ≥0∞ × Multiset V)) (F : α → Multiset V → ℝ≥0∞)
     (d : Multiset V) : expect μ (fun a => mixAp M (F a) d) = mixAp M (fun W => expect μ fun a => F a W) d := by
@@ -200,11 +395,6 @@ theorem le_freshAvg_view {F : Multiset Addition → ℝ≥0∞} (hF : Monotone' 
     (d : Multiset Addition) : F d ≤ freshAvg (Finset.univ : Finset View) fun v => F (d + {f v}) := by
   calc F d = freshAvg (Finset.univ : Finset View) fun _ => F d := (freshAvg_const _ Finset.univ_nonempty _).symm
     _ ≤ _ := freshAvg_mono _ fun v _ => hF _ _ (Multiset.le_add_right _ _)
-
-omit [Params] in
-theorem expect_freshAvg {α W : Type} (μ : PMF α) (U : Finset W) (g : α → W → ℝ≥0∞) :
-    expect μ (fun a => freshAvg U (g a)) = freshAvg U fun u => expect μ fun a => g a u := by
-  simp only [freshAvg, expect_const_mul, expect_finset_sum]
 
 theorem viewsAvg_const (k : ℕ) (c : ℝ≥0∞) : viewsAvg k (fun _ => c) = fun _ => c := by
   induction k with

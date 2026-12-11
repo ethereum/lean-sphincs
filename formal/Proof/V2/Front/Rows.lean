@@ -211,16 +211,107 @@ def KernelRow (σ : HState) : StepClass → PMF HState → Prop
   | .digest m R, μ => σ.cache m R = .fresh ∧ μ = digestLaw σ m R
   | .sign m, μ => m ∉ σ.signed ∧ μ = signLaw σ m
 
+/-! ## Successors of the rows -/
+
+/-- The successors of a fresh digest: it lands with some view, or misses. -/
+theorem mem_support_digestLaw {σ σ' : HState} {m : Message} {R : Randomness}
+    (h : σ' ∈ (digestLaw σ m R).support) : (∃ v, σ' = σ.landDigest m R v) ∨ σ' = σ.missDigest m R := by
+  unfold digestLaw at h
+  rw [PMF.mem_support_bind_iff] at h
+  obtain ⟨b, -, hb⟩ := h
+  cases b
+  · simp only [Bool.false_eq_true, ite_false, PMF.support_pure, Set.mem_singleton_iff] at hb
+    exact Or.inr hb
+  · simp only [ite_true, PMF.support_map, Set.mem_image] at hb
+    obtain ⟨v, -, rfl⟩ := hb
+    exact Or.inl ⟨v, rfl⟩
+
+/-- The successors of a signature: one more disclosure and `m` signed, or `m` signed only. -/
+theorem mem_support_signLaw {σ σ' : HState} {m : Message} (h : σ' ∈ (signLaw σ m).support) :
+    (∃ d, σ' = (σ.disclose d).markSigned m) ∨ σ' = σ.markSigned m := by
+  unfold signLaw at h
+  rw [PMF.mem_support_bind_iff] at h
+  obtain ⟨o, -, ho⟩ := h
+  cases o with
+  | sel R v =>
+      simp only [PMF.support_pure, Set.mem_singleton_iff] at ho
+      exact Or.inl ⟨_, ho⟩
+  | landed =>
+      simp only [PMF.support_map, Set.mem_image] at ho
+      obtain ⟨v, -, rfl⟩ := ho
+      exact Or.inl ⟨_, rfl⟩
+  | exhausted =>
+      simp only [PMF.support_pure, Set.mem_singleton_iff] at ho
+      exact Or.inr ho
+
+/-- The successors of a local row: at most `cost` more probes, and the cache, the cached and signed messages, the
+disclosures, the pending set and `L` unchanged. -/
+theorem KernelRow.local_succ {σ : HState} {s : StepClass} {μ : PMF HState} (h : KernelRow σ s μ)
+    (hs : s.IsLocal) {σ' : HState} (hσ' : σ' ∈ μ.support) :
+    σ'.probes ≤ σ.probes + s.cost ∧ σ'.cache = σ.cache ∧ σ'.cachedMsgs = σ.cachedMsgs ∧
+      σ'.signed = σ.signed ∧ σ'.views = σ.views ∧ σ'.pending = σ.pending ∧
+      σ'.landedLive = σ.landedLive := by
+  cases s with
+  | noop | free | signRepeat =>
+      rw [show μ = PMF.pure σ from h, PMF.support_pure, Set.mem_singleton_iff] at hσ'
+      subst hσ'
+      simp
+  | hitOnly =>
+      rcases h.1 hσ' with rfl | rfl <;> simp [HState.withProbe, HState.setBad, StepClass.cost]
+  | chainFrontier ℓ i =>
+      rcases h.2.1 hσ' with rfl | rfl | rfl <;>
+        simp [HState.withProbe, HState.setBad, HState.setDepth, StepClass.cost]
+  | chainTicket ℓ i =>
+      rcases h.2.2.1 hσ' with rfl | rfl <;>
+        simp [HState.withProbe, HState.setBad, HState.useTicket, StepClass.cost]
+  | chainDeep ℓ i b =>
+      rcases h.2.1 hσ' with rfl | h'
+      · simp [HState.withProbe, HState.setBad, StepClass.cost]
+      · cases b <;> (rw [Set.mem_singleton_iff] at h'; subst h'; simp [HState.withProbe, HState.addTicket,
+          StepClass.cost])
+  | chainContact ℓ =>
+      rcases h.2.1 hσ' with rfl | rfl <;> simp [HState.withProbe, HState.setBad, StepClass.cost]
+  | encoding ℓ x =>
+      obtain ⟨-, h⟩ := h
+      cases hd : σ.depth ℓ <;> rw [hd] at h <;> simp only at h
+      · rcases h.1 hσ' with (rfl | rfl) | ⟨i, rfl⟩ <;> simp [HState.setBad, HState.addMark, StepClass.cost]
+      · rcases h.1 hσ' with rfl | rfl <;> simp [HState.setBad, StepClass.cost]
+  | leafProbe t =>
+      simp only [KernelRow] at h
+      split_ifs at h
+      · rcases h.1 hσ' with rfl | rfl <;> simp [HState.withProbe, HState.setBad, StepClass.cost]
+      · rcases h.1 hσ' with rfl | rfl | rfl <;>
+          simp [HState.withProbe, HState.setBad, HState.addSkH, StepClass.cost]
+      · rcases h.1 hσ' with rfl | rfl | rfl <;>
+          simp [HState.withProbe, HState.addSkH, HState.addPre, StepClass.cost]
+  | pairProbe t =>
+      simp only [KernelRow] at h
+      split_ifs at h <;>
+        (have h' := h.1 hσ'
+         simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h'
+         rcases h' with rfl | rfl | rfl <;>
+           simp [HState.withProbe, HState.setBad, HState.addLabH, StepClass.cost])
+  | digest m R => exact hs.elim
+  | sign m => exact hs.elim
+
 /-- Successors of a row have at most one more probe, and none for steps that are not paid. -/
 theorem KernelRow.probes_le {σ : HState} {s : StepClass} {μ : PMF HState} (h : KernelRow σ s μ) :
     ∀ σ' ∈ μ.support, σ'.probes ≤ σ.probes + s.cost := by
-  sorry
+  intro σ' hσ'
+  cases s with
+  | digest m R =>
+      rcases mem_support_digestLaw (h.2 ▸ hσ') with ⟨v, rfl⟩ | rfl <;>
+        simp [HState.landDigest, HState.missDigest, StepClass.cost]
+  | sign m =>
+      rcases mem_support_signLaw (h.2 ▸ hσ') with ⟨d, rfl⟩ | rfl <;>
+        simp [HState.disclose, HState.markSigned, StepClass.cost]
+  | _ => exact (h.local_succ trivial hσ').1
 
 /-- (P1) of PHASE1B-v2 §5.2: a local step changes neither the cache, the cached and signed messages, the
 disclosures nor the pending set; it changes only `p`, flags, WOTS data and `bad`. -/
 theorem KernelRow.local_frozen {σ : HState} {s : StepClass} {μ : PMF HState} (h : KernelRow σ s μ)
     (hs : s.IsLocal) : ∀ σ' ∈ μ.support, σ'.cache = σ.cache ∧ σ'.cachedMsgs = σ.cachedMsgs ∧
-      σ'.signed = σ.signed ∧ σ'.views = σ.views ∧ σ'.pending = σ.pending ∧ σ'.landedLive = σ.landedLive := by
-  sorry
+      σ'.signed = σ.signed ∧ σ'.views = σ.views ∧ σ'.pending = σ.pending ∧ σ'.landedLive = σ.landedLive :=
+  fun _ hσ' => (h.local_succ hs hσ').2
 
 end leanSphincs.V2

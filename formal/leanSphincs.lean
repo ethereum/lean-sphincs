@@ -500,6 +500,7 @@ public import Quantum.KeyAveraging
 public import Quantum.PurifiedLazy
 public import Quantum.SectorAveraging
 public import Quantum.SqueezeCells
+public import Quantum.GameKeyFree
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

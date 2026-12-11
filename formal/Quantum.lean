@@ -67,6 +67,7 @@ public import Quantum.KeyAveraging
 public import Quantum.PurifiedLazy
 public import Quantum.SectorAveraging
 public import Quantum.SqueezeCells
+public import Quantum.GameKeyFree
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -554,6 +555,11 @@ with the deferred read-mass bound of §3.6.
   the squeeze records of the ideal history (`squeezeRecord_mem_idealHistory`), and the
   invariance of the ideal data under a change of a `capacityKeyIn` coin outside the rounds of the
   Keccak-256 pool (`setKeyIn`, `coinData_setKeyIn`).
+* `Quantum/GameKeyFree.lean` (S3): the hardwired game calls only the ports of a predicate holding
+  on the sponge ports, the read ports and the ports of its batches (`callsOnly_hardwiredGame`,
+  through a charge of zero budget); so it is free of the key of every `capacityKeyIn` cell outside
+  the cells of the Keccak-256 pool (`keccakKeyInCells`,
+  `callsOnly_keyFree_hardwiredGame_coinData`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

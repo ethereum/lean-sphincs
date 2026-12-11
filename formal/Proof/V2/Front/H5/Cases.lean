@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Front.H5.Encoding
+public import Proof.V2.Front.H5.Chains
 
 @[expose] public section
 
@@ -207,7 +207,7 @@ theorem case_wotsLeaf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) 
 /-- **§1.2, chains** (P1A Theorem 5.1, step 2; L3.3, L3.4; the ticket rule and the held-cell hit): canonical
 chain ends from the forged word `w` give `(x − w)^+ ≤ D_ℓ`, and the forged value of a chain with `w_i ≥ x_i` is
 the canonical one. -/
-theorem case_chains (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
+theorem case_chains (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
     (k : ℕ) (hk : k < numLayers) (w : Encoding)
     (hw : fword ω (vKey ω F k) (vMessage ω F k) (vPart F k).counter = some w)
@@ -216,7 +216,19 @@ theorem case_chains (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s
     ∀ i, (x i).val ≤ (w i).val + (if s.ghost.depth (vKey ω F k) = some i then 1 else 0) ∧
       ((x i).val ≤ (w i).val →
         (vPart F k).chainValues i = ω.table (.chain (vKey ω F k).1 (vKey ω F k).2.1 (vKey ω F k).2.2 i (w i))) := by
-  sorry
+  intro i
+  obtain ⟨-, hlayers⟩ := verified_layers (impl ω) ω.virt.pk F.message F.signature W.verified
+  obtain ⟨-, hrunLeaf, -⟩ := hlayers k hk
+  have hka : PrunedGraph.KeyActive (vKey ω F k).1 (vKey ω F k).2.1 (vKey ω F k).2.2 := ⟨vIndex ω F, hl, rfl, rfl⟩
+  have henc : evalWithAnswerFn (impl ω) (encode ω.virt.parameter (vKey ω F k).1 (vKey ω F k).2.1
+      (vKey ω F k).2.2 (vMessage ω F k) (vPart F k).counter : OracleComp HashSpec (Option Encoding)) = some w := by
+    simp only [encode, evalWithAnswerFn_bind, Completeness.eval_oracleHash, evalWithAnswerFn_pure]
+    unfold fword at hw
+    simpa [Completeness.encodeInput, impl] using hw
+  have hL := two_le_chainLength
+  exact chain_canonical W hg hω (vKey ω F k) hka x hx i (w i) ((vPart F k).chainValues i)
+    (fun y hy => W.trace y (hrunLeaf y (otsLeaf_chain_queried _ _ _ _ _ _ _ _ w henc i y hy)))
+    (by rw [ctab_of_lt _ _ _ (by omega)]; exact hend i)
 
 /-- **§1.3, encoding** (P1A Theorem 5.1, step 3; L3.5′; `encodingNext`): a forged word within the depth of the
 key comes from the key's honest message and prepared counter. -/
@@ -387,7 +399,7 @@ theorem layer_down (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s 
     cases hp : ω.virt.prepared (vKey ω F k) with
     | none => exact absurd ⟨vIndex ω F, layerUp k, hp⟩ hω
     | some r => exact ⟨r.2, by simp [Virt.word, hp]⟩
-  have hc := case_chains ω ht hω s F log W hg hl k hk w hw hend x hx
+  have hc := case_chains ω hω s F log W hg hl k hk w hw hend x hx
   exact (case_encoding ω hω s F log W hg k hk w hw x hx fun i => (hc i).1).2.1
 
 /-- **Down the layers** (P1A Theorem 5.1, step 4; `verified_layers`, `keyMessages_succ`, `treeRoot_top`): every

@@ -506,6 +506,7 @@ public import Quantum.SqueezeAveraging
 public import Quantum.SqueezeHybrid
 public import Quantum.PurifiedDomainLazy
 public import Quantum.IdealProvenance
+public import Quantum.CoinReads
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

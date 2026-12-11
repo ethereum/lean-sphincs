@@ -5,6 +5,7 @@ public import Proof.V2.Front.Bad0
 public import Proof.V2.Front.Swap
 public import Proof.V2.Front.Interface
 public import Proof.Reduction.SeedElimination
+public import Proof.V2.Front.RowHitOnly
 
 @[expose] public section
 
@@ -251,8 +252,8 @@ theorem kernelRow_trivial (s : World) (a : Act) (h : (classify s a).Trivial) :
 probability `ν`. -/
 theorem kernelRow_hitOnly (s : World) (a : Act) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .hitOnly) :
-    KernelRow s.ghost .hitOnly ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost .hitOnly ((s.step a).map World.ghost) :=
+  kernelRow_hitOnly_of s a hb hc
 
 /-- **Chain frontier row** (P1A L3.3, L3.2(a)). -/
 theorem kernelRow_chainFrontier (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (hb : ¬ s.ghost.IsBad)

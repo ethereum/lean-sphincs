@@ -65,6 +65,7 @@ public import Quantum.PurifiedHardwired
 public import Quantum.RowsRestricted
 public import Quantum.KeyAveraging
 public import Quantum.PurifiedLazy
+public import Quantum.SectorAveraging
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -537,6 +538,14 @@ with the deferred read-mass bound of §3.6.
   runtime, as that of the programmed runtime: its hardwired cells grow under the table of the
   program along every nonzero entry (`purifiedHardwiredKraus_apply_ne_zero_underTable`,
   `lazilySampledOn_purifiedHardwiredRuntime`).
+* `Quantum/SectorAveraging.lean` (S3): the averaging of a free key iterated over a finset of
+  cells, for weights that are diagonal masses of sets depending on the values set: the hidden
+  sets lifted to the purified register (`hiddenPurified`, `hiddenMass_conj_tabulateBeside`), sets
+  blind to a key (`KeyBlindAt`, `blindTo_diagonalMass`), the sector set measuring each basis state
+  with the set of the keys it carries (`sectorSet`), one cell
+  (`sum_queryWeight_purifiedHardwired_setCell_sector`), the generic induction over a finset
+  (`setCells`, `mergeKeys`, `sum_setCells_eq_of_oneCell`) and its instances
+  (`sum_evalDistMap_purifiedHardwired_setCells`, `sum_queryWeight_purifiedHardwired_setCells`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

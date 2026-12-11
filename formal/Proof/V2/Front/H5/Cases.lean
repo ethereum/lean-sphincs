@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Front.H5.Chains
+public import Proof.V2.Front.H5.Fors
 
 @[expose] public section
 
@@ -360,11 +360,23 @@ theorem case_encoding (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : S
 
 /-- **§1.4, FORS** (P1A Theorem 5.1, step 5, Erratum 5; `ghostHash`'s leaf and pair branches): when the verifier
 signs the canonical FORS key at the bottom, every leaf of the forged view is available in the final ghost. -/
-theorem case_fors (ω : Sample) (ht : TableOk ω) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec)
+theorem case_fors (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec)
     (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
     (h0 : vMessage ω F 0 = keyMessages ω.data (vKey ω F 0)) (κ : FTree) :
     digestLeaves (vDigest ω F) κ ∈ s.ghost.availIn s.ghost.views (instOf (vIndex ω F) hl) κ := by
-  sorry
+  refine fors_available hω W hg (vIndex ω F) hl (digestLeaves (vDigest ω F)) F.signature.fors ?_ ?_ κ
+  · intro y hy
+    refine W.trace y ?_
+    rw [verifyRun, verify_eq_layers]
+    apply queriedInputs_mono_bind_right
+    apply queriedInputs_mono_bind_left
+    exact hy
+  · have h := h0
+    rw [vKey, keyMessages_zero] at h
+    have h' : rootPayload (vFors ω F) = rootPayload (ω.data.forsKey (vIndex ω F)) := h
+    have hk : vFors ω F = ω.data.forsKey (vIndex ω F) := bytesLE_injective h'
+    rw [data_eq_publicData] at hk
+    exact hk
 
 /-- **§1.5, the digest** (P1A Theorem 5.1, step 6, Erratum 1; `signAt_eq_scan`, `assembled_isSome`): the
 forgery's landed digest is a pending element whose shield is absent, unless the forgery reuses a signed message

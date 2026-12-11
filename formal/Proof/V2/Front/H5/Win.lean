@@ -39,7 +39,7 @@ theorem won_not_pathGood (adversary : Adversary) (ω : Sample) (ht : TableOk ω)
     exact W.notContains ⟨⟨F.message, some σl⟩, W.signed _ _ _ hmem, rfl, by rw [hF]⟩
   · refine hg.2 (Or.inr (Or.inl ⟨e, he, fun c => ?_⟩))
     rw [hvf, hv]
-    exact case_fors ω ht s F log W hg hl (hmsg 0 Params.numLayers_pos) c
+    exact case_fors ω hω s F log W hg hl (hmsg 0 Params.numLayers_pos) c
 
 /-- **H5** (P1A Theorem 5.1 with Errata 2 and 5; PHASE1B-v2 §7): at a sample of `prior` without counter failure,
 the eager probability that the adversary's strategy halts with a win is at most that of reaching a bad ghost. -/

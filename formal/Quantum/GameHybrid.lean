@@ -123,15 +123,15 @@ variable [Params]
 calls only), the verdict observed. -/
 noncomputable def programmedLaw (θ : DecomposedTable) (A : SchemeAdversary) :
     MeasureTheory.Measure Bool :=
-  (programmedRuntime RateBits CapacityBits ()).evalDistMap .instruments (hardwiredGame θ A)
-    (SubState.basis ()) (fun p ↦ p.2.2)
+  (programmedRuntime RateBits CapacityBits ()).evalDistMap .instruments
+    (hardwiredGame (tableData θ) A) (SubState.basis ()) (fun p ↦ p.2.2)
 
 /-- **The hidden weight of a call**: the hidden mass, at the hidden cells `hidden`, of the input
 of the `j`-th call of the hardwired game against the programmed runtime. -/
 noncomputable def hiddenWeight (θ : DecomposedTable) (A : SchemeAdversary)
     (hidden : HiddenCells RateBits CapacityBits) (j : ℕ) : ℝ≥0∞ :=
   (programmedRuntime RateBits CapacityBits ()).queryWeight .instruments (hiddenMass hidden)
-    (hardwiredGame θ A)
+    (hardwiredGame (tableData θ) A)
     ((SubState.basis ()).matrix ⊗ₖ (programmedRuntime RateBits CapacityBits ()).init.matrix) j
 
 variable (θ : DecomposedTable) (A : SchemeAdversary)
@@ -143,8 +143,8 @@ theorem rpow_inv_two_tableLaw_le {hidden : HiddenCells RateBits CapacityBits}
     tableLaw θ A {true} ^ (2⁻¹ : ℝ) ≤ programmedLaw θ A {true} ^ (2⁻¹ : ℝ) +
       ∑' j, (4 * hiddenWeight θ A hidden j) ^ (2⁻¹ : ℝ) :=
   rpow_inv_two_evalDistMap_tableRuntime_le .instruments (honestLog θ) () hcover
-    (hardwiredGame θ A) (SubState.basis ()) (fun p ↦ p.2.2) (measurableSet_singleton true)
-    (μ := hiddenWeight θ A hidden) fun _ ↦ le_rfl
+    (hardwiredGame (tableData θ) A) (SubState.basis ()) (fun p ↦ p.2.2)
+    (measurableSet_singleton true) (μ := hiddenWeight θ A hidden) fun _ ↦ le_rfl
 
 /-! ## The number of calls -/
 
@@ -152,13 +152,14 @@ theorem rpow_inv_two_tableLaw_le {hidden : HiddenCells RateBits CapacityBits}
 the signer's reads and the batch's program calls per signing request, the verifier's reads. -/
 theorem isTotalQueryBound_hardwiredGame {calls num_signatures signBound batchBound : ℕ}
     (hperm : ∀ pk, CallsAtMost (A pk) calls)
-    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation θ message)) ≤ signBound)
+    (hrounds : ∀ message f,
+      3 * hashRounds (queries f (signComputation (tableData θ) message)) ≤ signBound)
     (hbatch : ∀ log message answer, (batchPorts θ log message answer).length ≤ batchBound)
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) :
-    (hardwiredGame θ A).IsTotalQueryBound
+    (hardwiredGame (tableData θ) A).IsTotalQueryBound
       (6 * calls + ((signBound + batchBound) * num_signatures + 3 * verifyRoundBound)) := by
-  have h := (isChargeBound_hardwiredGame_quantum θ A hperm).add
-    (isChargeBound_hardwiredGame_classical θ A hrounds hbatch hsign)
+  have h := (isChargeBound_hardwiredGame_quantum (tableData θ) A hperm).add
+    (isChargeBound_hardwiredGame_classical (tableData θ) A hrounds hbatch hsign)
   unfold QuantumComp.IsTotalQueryBound
   refine isChargeBound_of_le (fun B c ↦ ?_) h
   rcases c with o | ⟨port, E, ℓ⟩
@@ -169,13 +170,13 @@ theorem isTotalQueryBound_hardwiredGame {calls num_signatures signBound batchBou
 
 /-- No hidden weight at or beyond the number of calls. -/
 theorem hiddenWeight_eq_zero_of_le (hidden : HiddenCells RateBits CapacityBits) {N j : ℕ}
-    (hN : (hardwiredGame θ A).IsTotalQueryBound N) (hj : N ≤ j) :
+    (hN : (hardwiredGame (tableData θ) A).IsTotalQueryBound N) (hj : N ≤ j) :
     hiddenWeight θ A hidden j = 0 :=
   QuantumRuntime.queryWeight_eq_zero_of_isTotalQueryBound _ _ hN hj _
 
 /-- The hidden weights, summed over the calls. -/
 theorem tsum_hiddenWeight_eq_sum_range (hidden : HiddenCells RateBits CapacityBits) {N : ℕ}
-    (hN : (hardwiredGame θ A).IsTotalQueryBound N) :
+    (hN : (hardwiredGame (tableData θ) A).IsTotalQueryBound N) :
     ∑' j, (4 * hiddenWeight θ A hidden j) ^ (2⁻¹ : ℝ) =
       ∑ j ∈ range N, (4 * hiddenWeight θ A hidden j) ^ (2⁻¹ : ℝ) :=
   tsum_eq_sum fun j hj ↦ by
@@ -189,7 +190,7 @@ variable (hidden : DecomposedTable → HiddenCells RateBits CapacityBits)
 /-- **The hybrid summed over the tables**: for hidden cells covering each honest log and at most
 `N` calls, `√(∑_θ P_table θ) ≤ √(∑_θ P_programmed θ) + 2 √(N · ∑_θ ∑_{j<N} hiddenWeight θ j)`. -/
 theorem rpow_inv_two_sum_tableLaw_le (hcover : ∀ θ, (honestLog θ).CoveredBy (hidden θ)) {N : ℕ}
-    (hN : ∀ θ, (hardwiredGame θ A).IsTotalQueryBound N) :
+    (hN : ∀ θ, (hardwiredGame (tableData θ) A).IsTotalQueryBound N) :
     (∑ θ, tableLaw θ A {true}) ^ (2⁻¹ : ℝ) ≤
       (∑ θ, programmedLaw θ A {true}) ^ (2⁻¹ : ℝ) +
         2 * (N * ∑ θ, ∑ j ∈ range N, hiddenWeight θ A (hidden θ) j) ^ (2⁻¹ : ℝ) :=
@@ -201,7 +202,7 @@ theorem rpow_inv_two_sum_tableLaw_le (hcover : ∀ θ, (honestLog θ).CoveredBy 
 law against the table runtime at the honest log (the counting identity), so
 `√(∑_θ P_game θ) ≤ √(∑_θ P_programmed θ) + 2 √(N · ∑_θ ∑_{j<N} hiddenWeight θ j)`. -/
 theorem rpow_inv_two_sum_gameLaw_le (hcover : ∀ θ, (honestLog θ).CoveredBy (hidden θ)) {N : ℕ}
-    (hN : ∀ θ, (hardwiredGame θ A).IsTotalQueryBound N) :
+    (hN : ∀ θ, (hardwiredGame (tableData θ) A).IsTotalQueryBound N) :
     (∑ θ, gameLaw θ A {true}) ^ (2⁻¹ : ℝ) ≤
       (∑ θ, programmedLaw θ A {true}) ^ (2⁻¹ : ℝ) +
         2 * (N * ∑ θ, ∑ j ∈ range N, hiddenWeight θ A (hidden θ) j) ^ (2⁻¹ : ℝ) := by

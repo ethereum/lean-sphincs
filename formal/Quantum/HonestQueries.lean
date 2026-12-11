@@ -348,17 +348,17 @@ theorem length_mod_of_digest (digest : Digest) :
 theorem length_mod_nodePayload (left right : Digest) :
     (nodePayload left right).length % hashBytes = 0 ∨
       (nodePayload left right).length = hashBytes + 4 :=
-  Or.inl (by rw [HonestTable.length_nodePayload]; exact Nat.mul_mod_left _ _)
+  Or.inl (by rw [SeededHashes.length_nodePayload]; exact Nat.mul_mod_left _ _)
 
 theorem length_mod_leafPayload (endpoints : ChainIndex → Digest) :
     (leafPayload endpoints).length % hashBytes = 0 ∨
       (leafPayload endpoints).length = hashBytes + 4 :=
-  Or.inl (by rw [HonestTable.length_leafPayload]; exact Nat.mul_mod_left _ _)
+  Or.inl (by rw [SeededHashes.length_leafPayload]; exact Nat.mul_mod_left _ _)
 
 theorem length_mod_rootsPayload (roots : FTree → Digest) :
     (rootsPayload roots).length % hashBytes = 0 ∨
       (rootsPayload roots).length = hashBytes + 4 :=
-  Or.inl (by rw [HonestTable.length_rootsPayload]; exact Nat.mul_mod_left _ _)
+  Or.inl (by rw [SeededHashes.length_rootsPayload]; exact Nat.mul_mod_left _ _)
 
 theorem length_bytesBE_counter (counter : Counter) : (bytesBE 4 counter).length = 4 :=
   bytesBE_length 4 counter

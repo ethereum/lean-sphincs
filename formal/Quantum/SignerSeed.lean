@@ -9,15 +9,16 @@ public import Quantum.HardwiredGame
 
 Slice S3 of `quantum-security/qrpm-design.md` (§3.4), adaptive part. The hardwired game's
 signer is `signComputation` (`Quantum/HardwiredGame.lean`): the specification's signer at the
-unseeded secret key with its calls answered by `honestAnswers`, a split implementation
+data's secret key with its calls answered by `honestAnswers`, a split implementation
 (`splitImpl`: the Keccak-256 calls by a function to one-oracle computations, the SHAKE256 calls
 by a function without a call). The signer uses the seed in one way only: as the last bytes of the
 inputs of its SHAKE256 derivations (`deriveSecrets`, through `otsSecrets`, `surrogates` and
 `forsSecrets`). This file shows that **a split implementation whose SHAKE256 answers agree at
 the derivations of two seeds gives the same one-oracle computation for the secret key at either
-seed** (`signAndDigest_seed`), hence that the hardwired game's signer at the unseeded key is the
-signer at the table's own key (`simulateQ_honestAnswers_unseeded`): the later parts make the seed
-a hidden coordinate of the lazy sampling, and the signer's program does not depend on it.
+seed** (`signAndDigest_seed`), hence that the hardwired game's signer at the data of a table,
+whose secret key is unseeded, is the signer at the table's own key (`signComputation_tableData`):
+the later parts make the seed a hidden coordinate of the lazy sampling, and the signer's program
+does not depend on it.
 
 * `tableRun keccak shake x`: the computation `x` under the split implementation
   (`simulateQ (splitImpl keccak shake)`), with its equations (`tableRun_bind`,
@@ -28,8 +29,8 @@ a hidden coordinate of the lazy sampling, and the signer's program does not depe
   to `tableRun_sign_seed`; `signAndDigest_seed`: the signer is the same one-oracle computation
   at the secret key with either seed.
 * `exists_keygenHashInput_of_mem_honestCallsOf`: a SHAKE256 query of the honest calls is a
-  derivation at the honest seed; `seedAgree_reseededShake`, the reseeding answers agree at any
-  two seeds; `simulateQ_honestAnswers_unseeded`.
+  derivation at the honest seed; `seedAgree_listShake`, the answers off a list keyed by the
+  inputs without their seeds agree at any two seeds; `signComputation_tableData`.
 
 **Status.** A structural property of the specification's signer; no security theorem is proved
 here.
@@ -327,17 +328,64 @@ theorem exists_keygenHashInput_of_mem_honestCallsOf (L : SeededHashes)
     exact ⟨L.parameter, domain, hinput⟩
 
 omit h in
-/-- The reseeding answers agree at the derivations of any two seeds. -/
-theorem seedAgree_reseededShake (L : SeededHashes) (parameter : PublicParameter)
-    (seed seed' : MasterSeed) : SeedAgree (reseededShake L) parameter seed seed' :=
-  fun _ _ ↦ by simp only [reseededShake, reseed_keygenHashInput]
+/-- **The list of the honest SHAKE256 calls answers an honest call by the table's value**: the
+first entry at the call's key is a derivation at the honest seed of the same domain, the call
+itself. -/
+theorem listShake_honestShakes (L : HonestTable) {call : HashInput × ShakeRead}
+    (h : .inr call ∈ queries L.hashes (honestCallsOf L.seed)) :
+    listShake (honestShakes L) call.1 call.2 = L.shakeValue call.1 call.2 := by
+  unfold listShake
+  rcases hfind : (honestShakes L).find? (fun entry ↦ entry.1 = (unseed call.1, call.2))
+    with _ | entry
+  · exact absurd (List.find?_eq_none.1 hfind ((unseed call.1, call.2), L.shakeValue call.1 call.2)
+      (List.mem_map.2 ⟨call, List.mem_filterMap.2 ⟨.inr call, h, rfl⟩, rfl⟩)) (by simp)
+  · obtain ⟨call', hcall', hentry⟩ := List.mem_map.1 (List.mem_of_find?_eq_some hfind)
+    have hkey := List.find?_some hfind
+    simp only [decide_eq_true_eq] at hkey
+    rw [hfind]
+    dsimp only
+    rw [← hentry] at hkey ⊢
+    dsimp only at hkey ⊢
+    obtain ⟨hfst, hsnd⟩ := Prod.mk.inj hkey
+    have hc' : .inr call' ∈ queries L.hashes (honestCallsOf L.seed) := by
+      obtain ⟨t, ht, hct⟩ := List.mem_filterMap.1 hcall'
+      cases t with
+      | inl _ => exact absurd hct (by simp [shakeCallOf])
+      | inr c =>
+        cases Option.some.inj hct
+        exact ht
+    obtain ⟨parameter, domain, hinput⟩ :=
+      exists_keygenHashInput_of_mem_honestCallsOf L.toSeededHashes h
+    obtain ⟨parameter', domain', hinput'⟩ :=
+      exists_keygenHashInput_of_mem_honestCallsOf L.toSeededHashes hc'
+    have hreseed : reseed L.seed call.1 = call.1 := by
+      rw [hinput]
+      exact reseed_keygenHashInput _ _ _ _
+    have hreseed' : reseed L.seed call'.1 = call'.1 := by
+      rw [hinput']
+      exact reseed_keygenHashInput _ _ _ _
+    have hfirst : call'.1 = call.1 :=
+      calc call'.1 = reseed L.seed call'.1 := hreseed'.symm
+        _ = reseed L.seed call.1 := by rw [reseed, reseed, hfst]
+        _ = call.1 := hreseed
+    rw [hfirst, hsnd]
 
 omit h in
-/-- **The hardwired game's signer at the unseeded key is the signer at the table's key.** -/
-theorem simulateQ_honestAnswers_unseeded (L : HonestTable) (message : Message) :
-    simulateQ (honestAnswers L) (signAndDigest (unseeded L.secretKey) message) =
-      simulateQ (honestAnswers L) (signAndDigest L.secretKey message) :=
-  signAndDigest_seed (unseeded L.secretKey) L.secretKey.seed
-    (seedAgree_reseededShake L.toSeededHashes _ _ _) message
+/-- The answers off a list, keyed by the inputs without their seeds, agree at the derivations
+of any two seeds. -/
+theorem seedAgree_listShake (shakes : List ((HashInput × ShakeRead) × ShakeOutput))
+    (parameter : PublicParameter) (seed seed' : MasterSeed) :
+    SeedAgree (listShake shakes) parameter seed seed' :=
+  fun _ _ ↦ by simp only [listShake, unseed_keygenHashInput]
+
+omit h in
+/-- **The hardwired game's signer at the data of a table is the signer at the table's own
+key**, with the data's honest answers. -/
+theorem signComputation_tableData (θ : DecomposedTable) (message : Message) :
+    signComputation (tableData θ) message =
+      simulateQ (honestAnswers (tableData θ))
+        (signAndDigest (decomposedTable θ).secretKey message) :=
+  signAndDigest_seed (unseeded (decomposedTable θ).secretKey) (decomposedTable θ).secretKey.seed
+    (seedAgree_listShake _ _ _ _) message
 
 end leanSphincs.Quantum.SufCma

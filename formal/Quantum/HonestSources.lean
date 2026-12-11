@@ -400,7 +400,7 @@ theorem sourced_tweakableHash_node {domain : HashDomain} (hdomain : ¬ LongDomai
     L.Sourced K (Concrete.tweakableHash L.parameter domain (nodePayload left right) :
       OracleComp SchemeHashSpec Digest) :=
   sourced_tweakableHash hdomain (length_mod_nodePayload left right)
-    (by rw [HonestTable.length_nodePayload, hashBytes_eq]; decide)
+    (by rw [SeededHashes.length_nodePayload, hashBytes_eq]; decide)
 
 /-- **The WOTS+C public key hash at the honest chain ends is sourced** when the chain ends are
 known. -/

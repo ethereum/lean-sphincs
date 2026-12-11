@@ -56,7 +56,7 @@ theorem roundsLE_nodePayloadHash (domain : HashDomain) (left right : Digest) :
       OracleComp SchemeHashSpec _) 1 := by
   refine (roundsLE_tweakableHash _ _ _).mono ?_
   have hbytes := hashBytes_eq
-  rw [HonestTable.length_nodePayload]
+  rw [SeededHashes.length_nodePayload]
   omega
 
 theorem roundsLE_messageDigestCall (root : Digest) (message : Message)
@@ -105,7 +105,7 @@ theorem roundsLE_forsRecover (index : Index) (leaves : FTree → FLeaf)
   refine roundsLE_bind
     (roundsLE_sequenceFin fun κ ↦ roundsLE_treeRecover φ impl parameter index κ _ _)
     fun _ ↦ (roundsLE_tweakableHash _ _ _).mono ?_
-  rw [HonestTable.length_rootsPayload]
+  rw [SeededHashes.length_rootsPayload]
   exact le_rfl
 
 /-- A recovered chain makes at most `w - 1` rounds. -/

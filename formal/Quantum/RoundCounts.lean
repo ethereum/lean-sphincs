@@ -281,7 +281,7 @@ theorem roundsLE_leafHash (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
       leafRounds := by
   simp only [Concrete.leafHash]
   refine (roundsLE_tweakableHash _ _ _).mono ?_
-  rw [HonestTable.length_leafPayload]
+  rw [SeededHashes.length_leafPayload]
   exact le_rfl
 
 /-- A node hash is one round: its payload is two digests. -/
@@ -291,7 +291,7 @@ theorem roundsLE_nodeHash (lay : Layer) (tree : TreeIndex) (level nodeIdx : ℕ)
       (Concrete.nodePayload left right) : OracleComp SchemeHashSpec _) 1 := by
   refine (roundsLE_tweakableHash _ _ _).mono ?_
   have hbytes := hashBytes_eq
-  rw [HonestTable.length_nodePayload]
+  rw [SeededHashes.length_nodePayload]
   omega
 
 theorem two_pow_succ_mul (level c : ℕ) : 2 ^ (level + 1) * c = 2 * (2 ^ level * c) := by

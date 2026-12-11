@@ -112,7 +112,7 @@ theorem roundsLE_forsNode (index : Index) (κ : FTree) (secrets : FLeaf → Dige
         roundsLE_dite _ (fun _ ↦ ?_) fun _ ↦ roundsLE_pure _ 1).mono ?_
     · refine (roundsLE_tweakableHash _ _ _).mono ?_
       have hbytes := hashBytes_eq
-      rw [HonestTable.length_nodePayload]
+      rw [SeededHashes.length_nodePayload]
       omega
     · rw [pow_succ (2 : ℕ) (level + 1)]
       have := Nat.one_le_two_pow (n := level + 1)
@@ -132,7 +132,7 @@ theorem roundsLE_forsKey (index : Index) :
   refine roundsLE_bind
     (roundsLE_sequenceFin fun κ ↦ roundsLE_forsRoot φ impl parameter seed index κ)
     fun _ ↦ (roundsLE_tweakableHash _ _ _).mono ?_
-  rw [HonestTable.length_rootsPayload]
+  rw [SeededHashes.length_rootsPayload]
   exact le_rfl
 
 /-- An encoding call of a digest is one round. -/

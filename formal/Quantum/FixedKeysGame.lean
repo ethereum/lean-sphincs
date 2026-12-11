@@ -873,13 +873,13 @@ theorem consistentKeys_empty :
 
 /-- **The signer through the read ports at fixed keys** returns the signer's computation
 evaluated at the keys' Keccak-256. -/
-theorem detFrom_signReads (θ : DecomposedTable) (message : Message)
+theorem detFrom_signReads (Δ : HardwiredData) (message : Message)
     (b : FixedRegister RateBits CapacityBits Unit) :
-    DetFrom (fixedKeysRuntime keys ()) b (signReads (B := B) θ message)
-      (evalWithAnswerFn (keccakAt keys θ.2.1) (signComputation θ message)) b := by
+    DetFrom (fixedKeysRuntime keys ()) b (signReads (B := B) Δ message)
+      (evalWithAnswerFn (keccakAt keys Δ.inner) (signComputation Δ message)) b := by
   obtain ⟨leaf, hv, -, hd⟩ :=
-    detValue_readEval keys θ.2.1 () b (emptyHardwiredCells RateBits CapacityBits)
-      (signComputation θ message) (consistentKeys_empty keys)
+    detValue_readEval keys Δ.inner () b (emptyHardwiredCells RateBits CapacityBits)
+      (signComputation Δ message) (consistentKeys_empty keys)
   exact (hd.map _).congr hv
 
 /-- **The verifier through the read ports at fixed keys** returns the verifier evaluated at the

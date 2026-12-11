@@ -28,31 +28,34 @@ substitution like `SufCma.challenge`:
   decomposition (`simulatedCallTree`, `Quantum/SpongeSimulation.lean`) at the table's inner
   permutation, lifted to the sponge ports of the hardwired signature (`keyLens`,
   `hardwiredPermutationCall`).
+* **The honest data** (`HardwiredData`): the challenger is a program of a package of honest
+  data, the keys, the honest Keccak-256 inputs with their values (`pool`), the honest SHAKE256
+  calls with their values (`shakes`), the inner permutation and the disclosure batches
+  (`batch`). `tableData θ` reads the package off a decomposed table; the ideal game of the later
+  parts reads it off the coins of the honest cells instead, so that the two challengers are one
+  program of the package.
 * **The signing requests** are answered by the signer run through the read ports
   (`signReads`, by `readEval` of `Quantum/VerifierReads.lean`) from an empty cache: the signer's
-  computation `signComputation` is the specification's signer with its calls answered by the
-  honest table where they are honest (`honestAnswers`): a Keccak-256 call at an input of the
-  honest pool (`honestPool`, the Keccak-256 inputs of the message-independent computation
-  `honestCallsOf` of `Quantum/SignerCalls.lean`) by the table's value, without a call, any other
-  Keccak-256 call, the digest calls of the walk's attempts, left as a query that the read ports
-  answer (the design note's §3.3: the searches are classical read ports; decided 2026-12-10, the
-  walk's digest cells stay read cells), and a SHAKE256 call by the table's value at the input
-  with the table's seed in the place of the seed the input carries (`reseededShake`), the
-  signer running at the secret key with the seed `0` (`unseeded`). So the signer's program is
-  the same at every seed, a function of the honest values alone, which the lazy sampling of the
-  later parts needs with the seed a hidden coordinate; and whether a call is answered without
-  reading is decided by the input, not by the cells it visits, so that the signer's reads are the
-  same at any two tables with the same honest values. Then the **program
-  calls** of the request's disclosure batch (`programCalls`): the cells of the rounds of every
-  honest input that the transcript so far did not make public and the transcript with this
-  answer does (`batchInputs`, read off `Public` and the positions the answers' landings
+  computation `signComputation` is the specification's signer with its calls answered off the
+  package (`honestAnswers`): a Keccak-256 call at an input of the pool by the pool's value,
+  without a call (`poolKeccak`), any other Keccak-256 call, the digest calls of the walk's
+  attempts, left as a query that the read ports answer (the design note's §3.3: the searches are
+  classical read ports; decided 2026-12-10, the walk's digest cells stay read cells), and a
+  SHAKE256 call by the list's value at the input without its seed (`listShake`, `unseed`), the
+  signer running at the secret key with the seed `0` (`unseeded`). At `tableData θ` the pool is
+  the honest pool (`honestPool`, the Keccak-256 inputs of the message-independent computation
+  `honestCallsOf` of `Quantum/SignerCalls.lean`) with the table's values (`honestValues`) and the
+  list the honest SHAKE256 calls with the table's values (`honestShakes`). Then the **program
+  calls** of the request's disclosure batch (`programCalls`), at `tableData θ` the cells of the
+  rounds of every honest input that the transcript so far did not make public and the transcript
+  with this answer does (`batchInputs`, read off `Public` and the positions the answers' landings
   disclose, `disclosedAt`, `disclosedLog`, the schedule of §3.4; the encoding calls of a key at
   every counter it tried are public once its message is, `EncodingInput`,
   `keyMessagePosition`). Nothing is programmed at key generation.
-* **The game** (`hardwiredGame θ A`): the honest keys from the table, the adversary against the
+* **The game** (`hardwiredGame Δ A`): the public key of the package, the adversary against the
   hardwired challenger with its transcript kept, the verification of the forgery through the
-  read ports (`verifyReads`, `Quantum/VerifierReads.lean`), and the winning condition of the
-  classical statement's game on the transcript.
+  read ports (`verifyReads`, `Quantum/VerifierReads.lean`) at the package's inner permutation,
+  and the winning condition of the classical statement's game on the transcript.
 
 The budgets: `isChargeBound_logRequests`, the transcript changes no budget;
 `isChargeBound_programCalls`, a batch costs its length in program calls;
@@ -280,7 +283,7 @@ noncomputable def honestPool (L : HonestTable) : List HashInput :=
 /-- **The positions a landed signature discloses**, from the landing's index and the digest's
 leaves: the FORS opening's positions and each layer's opened chain positions and path, with the
 layer's digits from the table's selection; nothing when a layer has no selection, where no
-signature is returned. `HonestTable.disclosedBy` is this at the honest landing
+signature is returned. `SeededHashes.disclosedBy` is this at the honest landing
 (`disclosedBy_eq_disclosedAt`). -/
 def disclosedAt (L : HonestTable) (index : Index) (leaves : FTree → FLeaf) :
     Set ValuePosition :=
@@ -296,7 +299,7 @@ theorem disclosedBy_eq_disclosedAt (L : HonestTable) (message : Message) :
       | none => ∅
       | some (randomness, _) =>
         disclosedAt L (L.index message randomness) (L.leaves message randomness) := by
-  unfold HonestTable.disclosedBy disclosedAt
+  unfold SeededHashes.disclosedBy disclosedAt
   rcases L.landing message with _ | ⟨randomness, index⟩ <;> rfl
 
 /-- The positions an answer discloses: its landing's, when it carries a signature and a digest. -/
@@ -370,18 +373,29 @@ def splitImpl (keccak : HashInput → OracleComp HashSpec HashOutput)
   | .inl input => keccak input
   | .inr call => pure (shake call.1 call.2)
 
-/-- **An input with the seed replaced**: its last 32 bytes, where a derivation's input carries
-the seed, replaced by `seed`. -/
+/-- **An input without its seed**: its bytes but the last 32, where a derivation's input carries
+the seed. -/
+def unseed (input : HashInput) : HashInput := input.take (input.length - 32)
+
+/-- **An input with the seed replaced**: the input without its seed, then `seed`. -/
 def reseed (seed : MasterSeed) (input : HashInput) : HashInput :=
-  input.take (input.length - 32) ++ bytesLE 32 seed
+  unseed input ++ bytesLE 32 seed
+
+/-- A derivation's input without its seed is the parameter and the domain's fields. -/
+theorem unseed_keygenHashInput (parameter : PublicParameter) (domain : KeygenDomain)
+    (seed : MasterSeed) :
+    unseed (keygenHashInput parameter domain seed) =
+      bytesLE hashBytes parameter ++ fieldBytes (keygenDomainFields domain) := by
+  unfold unseed keygenHashInput
+  rw [List.length_append, length_bytesLE_seed, Nat.add_sub_cancel, List.take_left' rfl]
 
 /-- A derivation's input reseeded is the derivation's input at the seed. -/
 theorem reseed_keygenHashInput (seed : MasterSeed) (parameter : PublicParameter)
     (domain : KeygenDomain) (seed' : MasterSeed) :
     reseed seed (keygenHashInput parameter domain seed') =
       keygenHashInput parameter domain seed := by
-  unfold reseed keygenHashInput
-  rw [List.length_append, length_bytesLE_seed, Nat.add_sub_cancel, List.take_left' rfl]
+  rw [reseed, unseed_keygenHashInput]
+  rfl
 
 /-- A pool input is an honest query. -/
 theorem mem_queries_honestCallsOf_of_mem_honestPool (L : HonestTable) {input : HashInput}
@@ -393,34 +407,153 @@ theorem mem_queries_honestCallsOf_of_mem_honestPool (L : HonestTable) {input : H
     exact ht
   | inr call => exact absurd hinput (by simp [keccakInputOf])
 
-/-- **The Keccak-256 calls answered off the honest pool**: a pool input by the table's value,
-without a call; any other input is left as a query, which the read ports answer. -/
-noncomputable def poolKeccak (L : HonestTable) (input : HashInput) :
+/-! ## The honest data -/
+
+/-- **The honest data a hardwired challenger is built from.** `tableData θ` reads it off a
+decomposed table; the ideal game of the later parts reads it off the coins of the honest cells
+instead, so that the two challengers are one program of the data. -/
+structure HardwiredData where
+  /-- The public key the adversary receives. -/
+  publicKey : PublicKey
+  /-- The secret key the signer runs at: its seed `0`, the derivations answered off `shakes`. -/
+  secretKey : Seeded.SecretKey
+  /-- The honest Keccak-256 inputs with their values, in the honest order. -/
+  pool : List (HashInput × HashOutput)
+  /-- The honest SHAKE256 calls, keyed by the input without its seed and the read, with their
+  values. -/
+  shakes : List ((HashInput × ShakeRead) × ShakeOutput)
+  /-- The inner permutation of the sponge ports. -/
+  inner : Equiv.Perm SpongeState
+  /-- The program ports of the batch of a request answered `answer` after a transcript. -/
+  batch : SigningLog Message SigningAnswer → Message → SigningAnswer →
+    List (ProgramPort RateBits CapacityBits)
+
+/-- **The Keccak-256 calls answered off a pool**: an input of the pool by the value of its first
+entry, without a call; any other input is left as a query, which the read ports answer. -/
+def poolKeccak (pool : List (HashInput × HashOutput)) (input : HashInput) :
     OracleComp HashSpec HashOutput :=
-  if input ∈ honestPool L then pure (L.keccakValue input) else liftM (HashSpec.query input)
+  match pool.find? fun entry ↦ entry.1 = input with
+  | some entry => pure entry.2
+  | none => liftM (HashSpec.query input)
 
-/-- **The SHAKE256 calls answered by the table at its own seed**, whatever seed the input
-carries. -/
-def reseededShake (L : SeededHashes) (input : HashInput) (read : ShakeRead) : ShakeOutput :=
-  L.shakeValue (reseed L.seed input) read
+/-- **The SHAKE256 calls answered off a list**, keyed by the input without its seed and the
+read, whatever seed the input carries: `0` where the list has no entry. -/
+def listShake (shakes : List ((HashInput × ShakeRead) × ShakeOutput)) (input : HashInput)
+    (read : ShakeRead) : ShakeOutput :=
+  match shakes.find? fun entry ↦ entry.1 = (unseed input, read) with
+  | some entry => entry.2
+  | none => 0
 
-/-- **The honest answers**: the Keccak-256 calls off the honest pool, the SHAKE256 calls at the
-table's seed. -/
-noncomputable def honestAnswers (L : HonestTable) :
-    QueryImpl SchemeHashSpec (OracleComp HashSpec) :=
-  splitImpl (poolKeccak L) (reseededShake L.toSeededHashes)
+/-- **The honest answers** of the data: the Keccak-256 calls off the pool, the SHAKE256 calls
+off the list. -/
+def honestAnswers (Δ : HardwiredData) : QueryImpl SchemeHashSpec (OracleComp HashSpec) :=
+  splitImpl (poolKeccak Δ.pool) (listShake Δ.shakes)
+
+/-- **The signer's one-oracle computation** at the data: `signAndDigest` at the data's secret
+key with the honest answers; its remaining calls are the Keccak-256 calls outside the pool. -/
+def signComputation (Δ : HardwiredData) (message : Message) :
+    OracleComp HashSpec SigningAnswer :=
+  simulateQ (honestAnswers Δ) (signAndDigest Δ.secretKey message)
+
+/-- **The signer through the read ports** from an empty cache: `readEval` of the signer's
+one-oracle computation at the data's inner permutation, its value. -/
+noncomputable def signReads {B : QReg} (Δ : HardwiredData) (message : Message) :
+    QComp HardwiredSpec B B SigningAnswer :=
+  (readEval Δ.inner (B := B) (Memory := Unit) true (emptyHardwiredCells RateBits CapacityBits)
+    (signComputation Δ message)).map fun r ↦ r.1.1
+
+/-- **The signer makes no sponge call.** -/
+theorem isChargeBound_signReads_quantum {B : QReg} (Δ : HardwiredData) (message : Message) :
+    IFreeM.IsChargeBound (signReads (B := B) Δ message) (portCharge quantumCharge) 0 :=
+  isChargeBound_map _ _
+    (isChargeBound_readEval_zero Δ.inner quantumCharge
+      (fun _ ↦ rfl) true _ _)
+
+/-- **The signer's read calls**: three per Keccak-256 round of its run against any answer
+function, at most `signBound` when `hrounds` bounds those. -/
+theorem isChargeBound_signReads_classical {B : QReg} (Δ : HardwiredData) (message : Message)
+    {signBound : ℕ}
+    (hrounds : ∀ f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound) :
+    IFreeM.IsChargeBound (signReads (B := B) Δ message) (portCharge classicalCharge) signBound :=
+  isChargeBound_map _ _
+    (isChargeBound_readEval Δ.inner classicalCharge
+      (fun _ ↦ le_rfl) _ _ signBound fun f _ ↦ hrounds f)
+
+/-! ## The data of a decomposed table -/
+
+/-- A SHAKE256 query's call. -/
+def shakeCallOf : SchemeHashSpec.Domain → Option (HashInput × ShakeRead)
+  | .inl _ => none
+  | .inr call => some call
+
+/-- **The honest values**: the pool's inputs with the table's values. -/
+noncomputable def honestValues (L : HonestTable) : List (HashInput × HashOutput) :=
+  (honestPool L).map fun input ↦ (input, L.keccakValue input)
+
+/-- **The honest SHAKE256 calls** of the table, keyed by the input without its seed and the
+read, with the table's values. -/
+noncomputable def honestShakes (L : HonestTable) :
+    List ((HashInput × ShakeRead) × ShakeOutput) :=
+  ((queries L.hashes (honestCallsOf L.seed)).filterMap shakeCallOf).map fun call ↦
+    ((unseed call.1, call.2), L.shakeValue call.1 call.2)
 
 /-- **The secret key without its seed**: the seed `0` in its place. The signer's derivations
-carry it, and `honestAnswers` answers them at the table's seed. -/
+carry it, and `listShake` answers them without it. -/
 def unseeded (secretKey : Seeded.SecretKey) : Seeded.SecretKey := { secretKey with seed := 0 }
 
-/-- **The signer's one-oracle computation** at the table: `signAndDigest` at the unseeded secret
-key with the honest answers; its remaining calls are the Keccak-256 calls outside the honest
-pool. -/
-noncomputable def signComputation (θ : DecomposedTable) (message : Message) :
-    OracleComp HashSpec SigningAnswer :=
-  simulateQ (honestAnswers (decomposedTable θ))
-    (signAndDigest (unseeded (decomposedTable θ).secretKey) message)
+/-- **The honest data of a decomposed table**: the keys of its honest table
+(`decomposedTable`), the secret key unseeded, the honest values and SHAKE256 calls of the
+table, its inner permutation, and the batches `batchPorts`. The signer's program is then a
+function of the honest values alone, the same at every seed, which the lazy sampling of the
+later parts needs with the seed a hidden coordinate; and whether a call is answered without
+reading is decided by the input, not by the cells it visits, so that the signer's reads are the
+same at any two tables with the same honest values. -/
+noncomputable def tableData (θ : DecomposedTable) : HardwiredData where
+  publicKey := (decomposedTable θ).publicKey
+  secretKey := unseeded (decomposedTable θ).secretKey
+  pool := honestValues (decomposedTable θ)
+  shakes := honestShakes (decomposedTable θ)
+  inner := θ.2.1
+  batch := batchPorts θ
+
+@[simp] theorem tableData_publicKey (θ : DecomposedTable) :
+    (tableData θ).publicKey = (decomposedTable θ).publicKey := rfl
+
+@[simp] theorem tableData_secretKey (θ : DecomposedTable) :
+    (tableData θ).secretKey = unseeded (decomposedTable θ).secretKey := rfl
+
+@[simp] theorem tableData_inner (θ : DecomposedTable) : (tableData θ).inner = θ.2.1 := rfl
+
+@[simp] theorem tableData_batch (θ : DecomposedTable) : (tableData θ).batch = batchPorts θ := rfl
+
+/-- The honest values answer a pool input by the table's value. -/
+theorem poolKeccak_honestValues (L : HonestTable) {input : HashInput} (h : input ∈ honestPool L) :
+    poolKeccak (honestValues L) input = pure (L.keccakValue input) := by
+  unfold poolKeccak
+  rcases hfind : (honestValues L).find? (fun entry ↦ entry.1 = input) with _ | entry
+  · exact absurd (List.find?_eq_none.1 hfind (input, L.keccakValue input)
+      (List.mem_map.2 ⟨input, h, rfl⟩)) (by simp)
+  · obtain ⟨input', -, hentry⟩ := List.mem_map.1 (List.mem_of_find?_eq_some hfind)
+    have hkey := List.find?_some hfind
+    simp only [decide_eq_true_eq] at hkey
+    rw [hfind]
+    dsimp only
+    rw [← hentry] at hkey ⊢
+    dsimp only at hkey ⊢
+    rw [hkey]
+
+/-- The honest values leave an input outside the pool as a query. -/
+theorem poolKeccak_honestValues_of_not_mem (L : HonestTable) {input : HashInput}
+    (h : input ∉ honestPool L) :
+    poolKeccak (honestValues L) input = liftM (HashSpec.query input) := by
+  have hnone : (honestValues L).find? (fun entry ↦ entry.1 = input) = none := by
+    rw [List.find?_eq_none]
+    intro entry hentry heq
+    obtain ⟨input', hpool, rfl⟩ := List.mem_map.1 hentry
+    simp only [decide_eq_true_eq] at heq
+    exact h (heq ▸ hpool)
+  unfold poolKeccak
+  rw [hnone]
 
 /-- **The rounds of the honest calls** at a table: the rounds of every query of key generation
 and of the signer's message-independent calls, Keccak-256 and SHAKE256 (`roundsOf`,
@@ -435,58 +568,34 @@ from this log only the signer's message-dependent calls read. -/
 noncomputable def honestLog (θ : DecomposedTable) : ReadLog :=
   cellsOf θ.1 θ.2.1 (honestRoundSet (decomposedTable θ))
 
-/-- **The signer through the read ports** from an empty cache: `readEval` of the signer's
-one-oracle computation, its value. -/
-noncomputable def signReads {B : QReg} (θ : DecomposedTable) (message : Message) :
-    QComp HardwiredSpec B B SigningAnswer :=
-  (readEval θ.2.1 (B := B) (Memory := Unit) true (emptyHardwiredCells RateBits CapacityBits)
-    (signComputation θ message)).map fun r ↦ r.1.1
-
-/-- **The signer makes no sponge call.** -/
-theorem isChargeBound_signReads_quantum {B : QReg} (θ : DecomposedTable) (message : Message) :
-    IFreeM.IsChargeBound (signReads (B := B) θ message) (portCharge quantumCharge) 0 :=
-  isChargeBound_map _ _
-    (isChargeBound_readEval_zero θ.2.1 quantumCharge
-      (fun _ ↦ rfl) true _ _)
-
-/-- **The signer's read calls**: three per Keccak-256 round of its run against any answer
-function, at most `signBound` when `hrounds` bounds those. -/
-theorem isChargeBound_signReads_classical {B : QReg} (θ : DecomposedTable) (message : Message)
-    {signBound : ℕ}
-    (hrounds : ∀ f, 3 * hashRounds (queries f (signComputation θ message)) ≤ signBound) :
-    IFreeM.IsChargeBound (signReads (B := B) θ message) (portCharge classicalCharge) signBound :=
-  isChargeBound_map _ _
-    (isChargeBound_readEval θ.2.1 classicalCharge
-      (fun _ ↦ le_rfl) _ _ signBound fun f _ ↦ hrounds f)
-
 /-! ## The hardwired challenger -/
 
 /-- **The answer to a signing request** with the adversary's register `A ≃ Unit × E` held:
 relabel the register, run the signer through the read ports, make the program calls of the
 answer's batch, and return the answer. -/
-noncomputable def hardwiredSigningAnswer (θ : DecomposedTable) (lr : LoggedRequest) (E : QReg)
+noncomputable def hardwiredSigningAnswer (Δ : HardwiredData) (lr : LoggedRequest) (E : QReg)
     {A : QReg} (ℓ : A ≃ LoggedSpec.In (.signing lr) × E) :
     QComp HardwiredSpec A (QReg.of (LoggedSpec.Out (.signing lr) × E)) SigningAnswer :=
   (QComp.act (B := QReg.of (LoggedSpec.Out (.signing lr) × E)) (SubInstrument.relabel ℓ)).bind
-    fun _ ↦ (signReads θ lr.2).bind fun answer ↦
-      (programCalls (batchPorts θ lr.1 lr.2 answer)).bind fun _ ↦ QuantumComp₂.pure answer
+    fun _ ↦ (signReads Δ lr.2).bind fun answer ↦
+      (programCalls (Δ.batch lr.1 lr.2 answer)).bind fun _ ↦ QuantumComp₂.pure answer
 
-/-- **The hardwired challenger**: a local operation is itself, a permutation call is simulated
-by the key tables at the table's inner permutation, a signing request is answered by the signer
-through the read ports, then the program calls of its batch. -/
-noncomputable def hardwiredChallenge (θ : DecomposedTable) :
+/-- **The hardwired challenger** of the data `Δ`: a local operation is itself, a permutation
+call is simulated by the key tables at the data's inner permutation, a signing request is
+answered by the signer through the read ports, then the program calls of its batch. -/
+noncomputable def hardwiredChallenge (Δ : HardwiredData) :
     CommandSubstitution (QuantumComp.toIPFunctor LocalSig.instruments.{0} LoggedSpec)
       (QuantumComp.toIPFunctor LocalSig.instruments.{0} HardwiredSpec)
   | _, .prim o => QuantumComp.primBind o fun b ↦ QuantumComp.pure ⟨ULift.up b, rfl⟩
-  | _, .query (.permutation p) E ℓ => hardwiredPermutationCall θ.2.1 p E ℓ
+  | _, .query (.permutation p) E ℓ => hardwiredPermutationCall Δ.inner p E ℓ
   | _, .query (.signing lr) E ℓ =>
-    QuantumComp.bind (hardwiredSigningAnswer θ lr E ℓ) fun _ l ↦
+    QuantumComp.bind (hardwiredSigningAnswer Δ lr E ℓ) fun _ l ↦
       QuantumComp.pure ⟨ULift.up l.2, l.1.symm⟩
 
 /-- The adversary's program with the hardwired challenger substituted. -/
-noncomputable def hardwiredChallenged (θ : DecomposedTable) {A B : QReg} {α : Type}
+noncomputable def hardwiredChallenged (Δ : HardwiredData) {A B : QReg} {α : Type}
     (x : QComp LoggedSpec A B α) : QComp HardwiredSpec A B α :=
-  IFreeM.substitute (hardwiredChallenge θ) x
+  IFreeM.substitute (hardwiredChallenge Δ) x
 
 /-- The adversary of the statement, at leanSphincs's types. -/
 abbrev SchemeAdversary : Type 1 :=
@@ -498,15 +607,15 @@ noncomputable def winning (log : SigningLog Message (Option Signature))
     (forgery : Message × Signature) : Bool :=
   (Rpm.rpmScheme.withWin signatureLimit).winningCondition log forgery
 
-/-- **The SUF-CMA game against the hardwired challenger** at the table `θ`: the honest keys from
-the table, the adversary with the transcript kept against the hardwired challenger, the
-verification of the forgery through the read ports at the table's inner permutation, and the
-winning condition on the transcript. -/
-noncomputable def hardwiredGame (θ : DecomposedTable) (A : SchemeAdversary) :
+/-- **The SUF-CMA game against the hardwired challenger** of the data `Δ`: the data's public
+key, the adversary with the transcript kept against the hardwired challenger, the verification
+of the forgery through the read ports at the data's inner permutation, and the winning
+condition on the transcript. -/
+noncomputable def hardwiredGame (Δ : HardwiredData) (A : SchemeAdversary) :
     QComp HardwiredSpec (QReg.of Unit) (QReg.of Unit) Bool :=
-  (hardwiredChallenged θ
-    (logRequests (withSigningLog (A (decomposedTable θ).publicKey)) [])).bind fun run ↦
-    (verifyReads θ.2.1 (B := QReg.of Unit) (Memory := Unit) (decomposedTable θ).publicKey
+  (hardwiredChallenged Δ
+    (logRequests (withSigningLog (A Δ.publicKey)) [])).bind fun run ↦
+    (verifyReads Δ.inner (B := QReg.of Unit) (Memory := Unit) Δ.publicKey
       run.1.1 run.1.2).bind fun result ↦
       QuantumComp₂.pure (winning run.2 run.1 && result.1.1)
 
@@ -581,104 +690,104 @@ theorem isChargeBound_hardwiredPermutationCall_classical (π : Equiv.Perm Sponge
       (fun _ c ↦ classicalCharge_keyLens c) _)
 
 /-- **A signing answer makes no sponge call.** -/
-theorem isChargeBound_hardwiredSigningAnswer_quantum (θ : DecomposedTable) (lr : LoggedRequest)
+theorem isChargeBound_hardwiredSigningAnswer_quantum (Δ : HardwiredData) (lr : LoggedRequest)
     (E : QReg) {A : QReg} (ℓ : A ≃ LoggedSpec.In (.signing lr) × E) :
-    IFreeM.IsChargeBound (hardwiredSigningAnswer θ lr E ℓ) (portCharge quantumCharge) 0 := by
+    IFreeM.IsChargeBound (hardwiredSigningAnswer Δ lr E ℓ) (portCharge quantumCharge) 0 := by
   rw [hardwiredSigningAnswer, QComp.act_bind]
   refine (isChargeBound_portCharge_primBind_iff _ _ _ 0).2 fun _ ↦ ?_
   refine (FreeM₂.isChargeBound_bind (n₁ := 0) (n₂ := 0)
-    (isChargeBound_signReads_quantum θ lr.2) fun answer ↦ ?_).mono le_rfl
+    (isChargeBound_signReads_quantum Δ lr.2) fun answer ↦ ?_).mono le_rfl
   refine (FreeM₂.isChargeBound_bind (n₁ := 0) (n₂ := 0) ?_ fun _ ↦
     IFreeM.isChargeBound_pure _ _).mono le_rfl
   have h := isChargeBound_programCalls (B := QReg.of (LoggedSpec.Out (.signing lr) × E))
-    quantumCharge (k := 0) (fun _ ↦ le_rfl) (batchPorts θ lr.1 lr.2 answer)
+    quantumCharge (k := 0) (fun _ ↦ le_rfl) (Δ.batch lr.1 lr.2 answer)
   rw [Nat.mul_zero] at h
   exact h
 
 /-- **A signing answer makes the signer's reads and the program calls of its batch**, at most
 `signBound + batchBound` classical calls when `hrounds` and `hbatch` bound those. -/
-theorem isChargeBound_hardwiredSigningAnswer_classical (θ : DecomposedTable) (lr : LoggedRequest)
+theorem isChargeBound_hardwiredSigningAnswer_classical (Δ : HardwiredData) (lr : LoggedRequest)
     (E : QReg) {A : QReg} (ℓ : A ≃ LoggedSpec.In (.signing lr) × E) {signBound batchBound : ℕ}
-    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation θ message)) ≤ signBound)
-    (hbatch : ∀ log message answer, (batchPorts θ log message answer).length ≤ batchBound) :
-    IFreeM.IsChargeBound (hardwiredSigningAnswer θ lr E ℓ) (portCharge classicalCharge)
+    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound)
+    (hbatch : ∀ log message answer, (Δ.batch log message answer).length ≤ batchBound) :
+    IFreeM.IsChargeBound (hardwiredSigningAnswer Δ lr E ℓ) (portCharge classicalCharge)
       (signBound + batchBound) := by
   rw [hardwiredSigningAnswer, QComp.act_bind]
   refine (isChargeBound_portCharge_primBind_iff _ _ _ _).2 fun _ ↦ ?_
-  refine FreeM₂.isChargeBound_bind (isChargeBound_signReads_classical θ lr.2 (hrounds lr.2))
+  refine FreeM₂.isChargeBound_bind (isChargeBound_signReads_classical Δ lr.2 (hrounds lr.2))
     fun answer ↦ ?_
   refine (FreeM₂.isChargeBound_bind (n₂ := 0) ?_ fun _ ↦
     IFreeM.isChargeBound_pure _ _).mono le_rfl
   have h := isChargeBound_programCalls (B := QReg.of (LoggedSpec.Out (.signing lr) × E))
-    classicalCharge (k := 1) (fun _ ↦ le_rfl) (batchPorts θ lr.1 lr.2 answer)
+    classicalCharge (k := 1) (fun _ ↦ le_rfl) (Δ.batch lr.1 lr.2 answer)
   rw [Nat.mul_one] at h
   exact h.mono (hbatch lr.1 lr.2 answer)
 
 /-- **The challenged adversary's sponge calls**: six per permutation call of the adversary. -/
-theorem isChargeBound_hardwiredChallenged_quantum (θ : DecomposedTable) {A B : QReg} {α : Type}
+theorem isChargeBound_hardwiredChallenged_quantum (Δ : HardwiredData) {A B : QReg} {α : Type}
     {x : QComp LoggedSpec A B α} {queries : ℕ}
     (hperm : IFreeM.IsChargeBound x (cmdCharge (loggedCharge permutationCharge)) queries) :
-    IFreeM.IsChargeBound (hardwiredChallenged θ x) (portCharge quantumCharge) (6 * queries) := by
-  refine IFreeM.IsChargeBound.substitute_mul (hardwiredChallenge θ) 6 (fun A c ↦ ?_) hperm
+    IFreeM.IsChargeBound (hardwiredChallenged Δ x) (portCharge quantumCharge) (6 * queries) := by
+  refine IFreeM.IsChargeBound.substitute_mul (hardwiredChallenge Δ) 6 (fun A c ↦ ?_) hperm
   rcases c with o | ⟨p | lr, E, ℓ⟩
   · exact (isChargeBound_portCharge_primBind_iff _ _ _ _).2 fun _ ↦
       IFreeM.isChargeBound_pure _ _
-  · exact (isChargeBound_hardwiredPermutationCall_quantum θ.2.1 p E ℓ).mono
+  · exact (isChargeBound_hardwiredPermutationCall_quantum Δ.inner p E ℓ).mono
       (by simp [cmdCharge, loggedCharge, permutationCharge])
   · refine (IFreeM.isChargeBound_bind (n₂ := 0)
-      (isChargeBound_hardwiredSigningAnswer_quantum θ lr E ℓ) fun _ _ ↦
+      (isChargeBound_hardwiredSigningAnswer_quantum Δ lr E ℓ) fun _ _ ↦
         IFreeM.isChargeBound_pure _ _).mono ?_
     simp [cmdCharge, loggedCharge, permutationCharge]
 
 /-- **The challenged adversary's classical calls**: the signer's reads and the program calls of
 the batches, at most `signBound + batchBound` per signing request. -/
-theorem isChargeBound_hardwiredChallenged_classical (θ : DecomposedTable) {A B : QReg}
+theorem isChargeBound_hardwiredChallenged_classical (Δ : HardwiredData) {A B : QReg}
     {α : Type} {x : QComp LoggedSpec A B α} {num_signatures signBound batchBound : ℕ}
-    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation θ message)) ≤ signBound)
-    (hbatch : ∀ log message answer, (batchPorts θ log message answer).length ≤ batchBound)
+    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound)
+    (hbatch : ∀ log message answer, (Δ.batch log message answer).length ≤ batchBound)
     (hsign : IFreeM.IsChargeBound x (cmdCharge (loggedCharge signingCharge)) num_signatures) :
-    IFreeM.IsChargeBound (hardwiredChallenged θ x) (portCharge classicalCharge)
+    IFreeM.IsChargeBound (hardwiredChallenged Δ x) (portCharge classicalCharge)
       ((signBound + batchBound) * num_signatures) := by
-  refine IFreeM.IsChargeBound.substitute_mul (hardwiredChallenge θ) (signBound + batchBound)
+  refine IFreeM.IsChargeBound.substitute_mul (hardwiredChallenge Δ) (signBound + batchBound)
     (fun A c ↦ ?_) hsign
   rcases c with o | ⟨p | lr, E, ℓ⟩
   · exact (isChargeBound_portCharge_primBind_iff _ _ _ _).2 fun _ ↦
       IFreeM.isChargeBound_pure _ _
-  · exact (isChargeBound_hardwiredPermutationCall_classical θ.2.1 p E ℓ).mono (Nat.zero_le _)
+  · exact (isChargeBound_hardwiredPermutationCall_classical Δ.inner p E ℓ).mono (Nat.zero_le _)
   · refine (IFreeM.isChargeBound_bind (n₂ := 0)
-      (isChargeBound_hardwiredSigningAnswer_classical θ lr E ℓ hrounds hbatch) fun _ _ ↦
+      (isChargeBound_hardwiredSigningAnswer_classical Δ lr E ℓ hrounds hbatch) fun _ _ ↦
         IFreeM.isChargeBound_pure _ _).mono ?_
     simp [cmdCharge, loggedCharge, signingCharge]
 
 /-- **The sponge calls of the hardwired game**: six per permutation call of the adversary. -/
-theorem isChargeBound_hardwiredGame_quantum (θ : DecomposedTable) (A : SchemeAdversary)
+theorem isChargeBound_hardwiredGame_quantum (Δ : HardwiredData) (A : SchemeAdversary)
     {queries : ℕ} (hperm : ∀ pk, CallsAtMost (A pk) queries) :
-    IFreeM.IsChargeBound (hardwiredGame θ A) (portCharge quantumCharge) (6 * queries) := by
-  let _ : ShakeTable := (decomposedTable θ).shakeTable
+    IFreeM.IsChargeBound (hardwiredGame Δ A) (portCharge quantumCharge) (6 * queries) := by
+  let _ : ShakeTable := shakeTableOfView Δ.inner
   rw [hardwiredGame]
   refine (FreeM₂.isChargeBound_bind (n₂ := 0) ?_ fun run ↦ ?_).mono le_rfl
-  · exact isChargeBound_hardwiredChallenged_quantum θ (isChargeBound_logRequests permutationCharge
+  · exact isChargeBound_hardwiredChallenged_quantum Δ (isChargeBound_logRequests permutationCharge
       _ [] (isChargeBound_withSigningLog (hperm _)))
   · exact FreeM₂.isChargeBound_bind (n₂ := 0)
-      (isChargeBound_verifyReads_quantumCalls θ.2.1 _ _ _) fun _ ↦
+      (isChargeBound_verifyReads_quantumCalls Δ.inner _ _ _) fun _ ↦
         IFreeM.isChargeBound_pure _ _
 
 /-- **The classical calls of the hardwired game**: the signer's reads, the program calls of the
 batches and the verifier's reads. -/
-theorem isChargeBound_hardwiredGame_classical (θ : DecomposedTable) (A : SchemeAdversary)
+theorem isChargeBound_hardwiredGame_classical (Δ : HardwiredData) (A : SchemeAdversary)
     {num_signatures signBound batchBound : ℕ}
-    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation θ message)) ≤ signBound)
-    (hbatch : ∀ log message answer, (batchPorts θ log message answer).length ≤ batchBound)
+    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound)
+    (hbatch : ∀ log message answer, (Δ.batch log message answer).length ≤ batchBound)
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) :
-    IFreeM.IsChargeBound (hardwiredGame θ A) (portCharge classicalCharge)
+    IFreeM.IsChargeBound (hardwiredGame Δ A) (portCharge classicalCharge)
       ((signBound + batchBound) * num_signatures + 3 * verifyRoundBound) := by
-  let _ : ShakeTable := (decomposedTable θ).shakeTable
+  let _ : ShakeTable := shakeTableOfView Δ.inner
   rw [hardwiredGame]
   refine FreeM₂.isChargeBound_bind ?_ fun run ↦ ?_
-  · exact isChargeBound_hardwiredChallenged_classical θ hrounds hbatch
+  · exact isChargeBound_hardwiredChallenged_classical Δ hrounds hbatch
       (isChargeBound_logRequests signingCharge _ [] (isChargeBound_withSigningLog (hsign _)))
   · exact (FreeM₂.isChargeBound_bind (n₂ := 0)
-      (isChargeBound_verifyReads_classicalCalls θ.2.1 _ _ _) fun _ ↦
+      (isChargeBound_verifyReads_classicalCalls Δ.inner _ _ _) fun _ ↦
         IFreeM.isChargeBound_pure _ _).mono le_rfl
 
 end leanSphincs.Quantum.SufCma

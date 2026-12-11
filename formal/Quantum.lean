@@ -355,8 +355,10 @@ with the deferred read-mass bound of §3.6.
   `SeedAgree shake parameter seed seed'`, the SHAKE256 answers agree at the derivations of the
   two seeds; `signAndDigest_seed`: the signer is the same one-oracle computation at the secret
   key with either seed, the seed entering the signer only as the last bytes of its derivations'
-  inputs (one lemma per function of the signer); `simulateQ_honestAnswers_unseeded`, the
-  hardwired game's signer at the unseeded key is the signer at the table's key.
+  inputs (one lemma per function of the signer); `signComputation_tableData`, the hardwired
+  game's signer at the data of a table, whose secret key is unseeded, is the signer at the
+  table's key; `listShake_honestShakes`, the list of the honest SHAKE256 calls answers an
+  honest call by the table's value.
 * `Quantum/PathExchange.lean` (S3): the exchange of a table's values along an adaptive path
   with coins, generically. A path rule proposes from the history of visits (kind, index, cell,
   encoding, value found) the next visit at a fresh cell with an unused index and the encoding
@@ -771,18 +773,21 @@ with the deferred read-mass bound of §3.6.
   with every signing request carrying the transcript before it, the answers (`SigningAnswer`)
   carrying the digest at the signature's randomness; `keyLens`, `hardwiredPermutationCall`, a
   permutation call of the adversary simulated by the key tables at the table's inner permutation
-  on the sponge ports; `signReads`, the signer through the read ports from an empty cache;
-  `signComputation`, the signer at the unseeded secret key (`unseeded`) with the honest answers
-  (`honestAnswers`, a split implementation `splitImpl`: the Keccak-256 calls at the inputs of the
-  honest pool by the table's value, `poolKeccak`, the others read, the SHAKE256 calls by the
-  table's value at its own seed, `reseededShake`, `reseed`); `programCall`, `programCalls`, the
-  program calls of a
-  list of cells; `roundPorts`, `inputPorts`, `disclosedAt`, `disclosedLog`, `batchInputs`,
-  `batchPorts`, the disclosure batch of an answer, the pool inputs (`honestPool`) newly public
-  (`PublicInput`, off `Public` and the positions the answers' landings disclose);
-  `hardwiredSigningAnswer`, `hardwiredChallenge`, `hardwiredChallenged`, the challenger as a
-  command substitution; `hardwiredGame`, with the verifier through the read ports
-  (`verifyReads`) and the winning condition of the statement (`winning`); the budgets
+  on the sponge ports; `HardwiredData`, the package of honest data the challenger is a program
+  of (the keys, the honest Keccak-256 inputs with their values, the honest SHAKE256 calls with
+  their values, the inner permutation, the disclosure batches), `tableData θ`, the package read
+  off a decomposed table (`honestValues`, `honestShakes`, `unseeded`); `signReads`, the signer
+  through the read ports from an empty cache; `signComputation`, the signer at the package's
+  secret key with the honest answers (`honestAnswers`, a split implementation `splitImpl`: the
+  Keccak-256 calls at the inputs of the pool by the pool's value, `poolKeccak`, the others read,
+  the SHAKE256 calls by the list's value at the input without its seed, `listShake`, `unseed`,
+  `reseed`); `programCall`, `programCalls`, the program calls of a list of cells; `roundPorts`,
+  `inputPorts`, `disclosedAt`, `disclosedLog`, `batchInputs`, `batchPorts`, the disclosure batch
+  of an answer at a table, the pool inputs (`honestPool`) newly public (`PublicInput`, off
+  `Public` and the positions the answers' landings disclose); `hardwiredSigningAnswer`,
+  `hardwiredChallenge`, `hardwiredChallenged`, the challenger as a command substitution;
+  `hardwiredGame`, with the verifier through the read ports (`verifyReads`) and the winning
+  condition of the statement (`winning`); the budgets
   `isChargeBound_hardwiredGame_quantum` (six sponge calls per permutation call) and
   `isChargeBound_hardwiredGame_classical` (the signer's reads, the batches' program calls and
   the verifier's reads).

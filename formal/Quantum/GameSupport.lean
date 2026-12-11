@@ -633,10 +633,10 @@ theorem callsOnly_spongeOrRead_liftedCall (π : Equiv.Perm SpongeState) (p : Per
   callsOnly_spongeOrRead_mapLens_keyLens _
 
 /-- The signer's reads make no program call. -/
-theorem callsOnly_spongeOrRead_signReads {B : QReg} (θ : DecomposedTable) (message : Message) :
-    CallsOnly spongeOrRead (signReads (B := B) θ message) :=
+theorem callsOnly_spongeOrRead_signReads {B : QReg} (Δ : HardwiredData) (message : Message) :
+    CallsOnly spongeOrRead (signReads (B := B) Δ message) :=
   (callsOnly_iff_isChargeBound spongeOrRead _).2 (isChargeBound_map _ _
-    (isChargeBound_readEval_zero θ.2.1 _ (fun _ ↦ rfl) true _ (signComputation θ message)))
+    (isChargeBound_readEval_zero Δ.inner _ (fun _ ↦ rfl) true _ (signComputation Δ message)))
 
 /-- The verifier's reads make no program call. -/
 theorem callsOnly_spongeOrRead_verifyReads [ShakeTable] {B : QReg} (π : Equiv.Perm SpongeState)
@@ -678,13 +678,13 @@ answer. -/
 theorem callsWithin_hardwiredSigningAnswer (lr : LoggedRequest) (E : QReg) {A : QReg}
     (ℓ : A ≃ LoggedSpec.In (.signing lr) × E) :
     CallsWithin (programmedRuntime RateBits CapacityBits ()) spongeOrRead (publicStates θ)
-      (publicAt θ lr.1) (hardwiredSigningAnswer θ lr E ℓ)
+      (publicAt θ lr.1) (hardwiredSigningAnswer (tableData θ) lr E ℓ)
       (fun _ l ↦ publicAt θ (lr.1 ++ [⟨lr.2, l.2⟩])) := by
   unfold hardwiredSigningAnswer
   refine callsWithin_bind₂ (callsWithin_act _ _) fun _ ↦ ?_
   refine callsWithin_bind₂ (T := fun _ _ ↦ publicAt θ lr.1)
     (callsWithin_spongeOrRead (publicAt θ lr.1) (publicAt_cells θ lr.1)
-      (publicAt_subset_publicStates θ lr.1) (callsOnly_spongeOrRead_signReads θ lr.2))
+      (publicAt_subset_publicStates θ lr.1) (callsOnly_spongeOrRead_signReads (tableData θ) lr.2))
     fun answer ↦ ?_
   refine callsWithin_bind₂ (callsWithin_programCalls _ _) fun _ ↦ ?_
   exact callsWithin_pure₂ _ _ _ fun s hs ↦ hs.trans (programmed_batchPorts θ lr.1 lr.2 answer)
@@ -695,7 +695,8 @@ theorem callsWithin_hardwiredChallenged {α : Type} :
     ∀ {A B : QReg} (y : QComp SchemeSpec A B α) (plain : SigningLog Message (Option Signature))
       (log : SigningLog Message SigningAnswer),
       CallsWithin (programmedRuntime RateBits CapacityBits ()) spongeOrRead (publicStates θ)
-        (publicAt θ log) (hardwiredChallenged θ (logRequests₂ (withSigningLogFrom plain y) log))
+        (publicAt θ log)
+        (hardwiredChallenged (tableData θ) (logRequests₂ (withSigningLogFrom plain y) log))
         (fun _ _ ↦ publicStates θ) := by
   intro A B y
   induction y using QuantumComp₂.inductionOn with
@@ -720,7 +721,7 @@ theorem callsWithin_hardwiredChallenged {α : Type} :
       intro plain log
       rw [logRequests₂_withSigningLogFrom_signing, hardwiredChallenged_signing]
       have hsign : CallsWithin (programmedRuntime RateBits CapacityBits ()) spongeOrRead
-          (publicStates θ) (publicAt θ log) (hardwiredSigningAnswer θ (log, r) E ℓ)
+          (publicStates θ) (publicAt θ log) (hardwiredSigningAnswer (tableData θ) (log, r) E ℓ)
           (fun _ l ↦ publicAt θ (log ++ [⟨r, l.2⟩])) :=
         callsWithin_hardwiredSigningAnswer θ (log, r) E ℓ
       refine callsWithin_bind₂ hsign fun a ↦ ?_
@@ -732,9 +733,9 @@ transcript, every sponge or read call of the game is made at a public state, and
 at one. -/
 theorem callsWithin_hardwiredGame (A : SchemeAdversary) :
     CallsWithin (programmedRuntime RateBits CapacityBits ()) spongeOrRead (publicStates θ)
-      (publicAt θ []) (hardwiredGame θ A) (fun _ _ ↦ publicStates θ) := by
+      (publicAt θ []) (hardwiredGame (tableData θ) A) (fun _ _ ↦ publicStates θ) := by
   let _ : ShakeTable := (decomposedTable θ).shakeTable
-  rw [hardwiredGame]
+  rw [hardwiredGame, tableData_inner, tableData_publicKey]
   refine callsWithin_bind₂
     (callsWithin_hardwiredChallenged θ (A (decomposedTable θ).publicKey) [] []) fun run ↦ ?_
   refine callsWithin_bind₂ (T := fun _ _ ↦ publicStates θ)

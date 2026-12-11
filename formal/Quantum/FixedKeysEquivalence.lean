@@ -272,14 +272,15 @@ theorem withSigningLogFrom_signing (plain : SigningLog Message (Option Signature
 variable (θ : DecomposedTable)
 
 theorem hardwiredChallenged_pure (a : α) :
-    hardwiredChallenged θ (QuantumComp₂.pure a : QComp LoggedSpec A A α) = QuantumComp₂.pure a :=
+    hardwiredChallenged (tableData θ) (QuantumComp₂.pure a : QComp LoggedSpec A A α) =
+      QuantumComp₂.pure a :=
   rfl
 
 theorem hardwiredChallenged_primBind (o : LocalSig.instruments.Op A)
     (k : (b : LocalSig.instruments.Outcome o) →
       QComp LoggedSpec (LocalSig.instruments.next o b) B α) :
-    hardwiredChallenged θ (QuantumComp₂.primBind o k) =
-      QuantumComp₂.primBind o fun b ↦ hardwiredChallenged θ (k b) :=
+    hardwiredChallenged (tableData θ) (QuantumComp₂.primBind o k) =
+      QuantumComp₂.primBind o fun b ↦ hardwiredChallenged (tableData θ) (k b) :=
   rfl
 
 /-- Transport along a lens respects sequencing. -/
@@ -306,9 +307,9 @@ theorem hardwiredPermutationCall_eq (π : Equiv.Perm SpongeState) (p : Permutati
 theorem hardwiredChallenged_permutation (p : PermutationPort) (E : QReg)
     (ℓ : A ≃ LoggedSpec.In (AdversaryPort.permutation p) × E)
     (k : Unit → QComp LoggedSpec (QReg.of (LoggedSpec.Out (AdversaryPort.permutation p) × E)) B α) :
-    hardwiredChallenged θ (QuantumComp₂.queryBind (AdversaryPort.permutation p) E ℓ k) =
+    hardwiredChallenged (tableData θ) (QuantumComp₂.queryBind (AdversaryPort.permutation p) E ℓ k) =
       (IFreeM.mapLens keyLens (simulatedCall.{0} θ.2.1 p E ℓ)).bind fun _ leaf ↦
-        leaf.1.symm ▸ hardwiredChallenged θ (k ()) := by
+        leaf.1.symm ▸ hardwiredChallenged (tableData θ) (k ()) := by
   show QuantumComp.bind (hardwiredPermutationCall θ.2.1 p E ℓ) _ = _
   rw [hardwiredPermutationCall_eq]
   exact QuantumComp.bind_assoc _ _ _
@@ -317,8 +318,9 @@ theorem hardwiredChallenged_signing (lr : LoggedRequest) (E : QReg)
     (ℓ : A ≃ LoggedSpec.In (AdversaryPort.signing lr) × E)
     (k : SigningAnswer →
       QComp LoggedSpec (QReg.of (LoggedSpec.Out (AdversaryPort.signing lr) × E)) B α) :
-    hardwiredChallenged θ (QuantumComp₂.queryBind (AdversaryPort.signing lr) E ℓ k) =
-      (hardwiredSigningAnswer θ lr E ℓ).bind fun a ↦ hardwiredChallenged θ (k a) := by
+    hardwiredChallenged (tableData θ) (QuantumComp₂.queryBind (AdversaryPort.signing lr) E ℓ k) =
+      (hardwiredSigningAnswer (tableData θ) lr E ℓ).bind fun a ↦
+        hardwiredChallenged (tableData θ) (k a) := by
   refine (IFreeM.bind_assoc _ _ _).trans (congrArg (IFreeM.bind _) ?_)
   funext u l
   obtain ⟨rfl, a⟩ := l
@@ -421,13 +423,14 @@ variable (keys' : SpongeKeys RateBits CapacityBits)
 /-- **The hardwired signing answer at fixed keys**, from the classical state `b`: the table's
 answer at the keys, the batch's cells recorded. -/
 theorem branch_run₂_hardwiredSigningAnswer
-    (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
-      answerAt (decomposedTable (tableAt θ keys')) message)
+    (hsign : ∀ message,
+      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+        answerAt (decomposedTable (tableAt θ keys')) message)
     (log : SigningLog Message SigningAnswer) (r : Message) (E : QReg)
     (ℓ : A ≃ LoggedSpec.In (AdversaryPort.signing (log, r)) × E)
     (b : FixedRegister RateBits CapacityBits Unit) (a : SigningAnswer) :
     ((fixedKeysRuntime keys' ()).run₂ .instruments
-        (hardwiredSigningAnswer θ (log, r) E ℓ)).branch a ∘ₗ
+        (hardwiredSigningAnswer (tableData θ) (log, r) E ℓ)).branch a ∘ₗ
       (column (fixedKeysRuntime keys' ()) b).amplifyLeft A =
       if a = answerAt (decomposedTable (tableAt θ keys')) r then
         (column (fixedKeysRuntime keys' ()) (programFold
@@ -436,21 +439,22 @@ theorem branch_run₂_hardwiredSigningAnswer
           ((SubInstrument.relabel ℓ).frame Unit).branch ()
       else 0 := by
   have hdet : DetFrom (fixedKeysRuntime keys' ()) b
-      ((signReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E)) θ r).bind
-        fun answer ↦ (programCalls (batchPorts θ log r answer)).bind fun _ ↦
+      ((signReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E))
+        (tableData θ) r).bind fun answer ↦ (programCalls (batchPorts θ log r answer)).bind fun _ ↦
           QuantumComp₂.pure answer)
       (answerAt (decomposedTable (tableAt θ keys')) r)
       (programFold (batchPorts θ log r (answerAt (decomposedTable (tableAt θ keys')) r)) b) :=
-    ((detFrom_signReads keys' θ r b).congr (hsign r)).bind
+    ((detFrom_signReads keys' (tableData θ) r b).congr (hsign r)).bind
       ((detFrom_programCalls keys' _ b).bind (detFrom_pure _ _))
   have h1 : ((fixedKeysRuntime keys' ()).run₂ .instruments
-      (hardwiredSigningAnswer θ (log, r) E ℓ)).branch a =
+      (hardwiredSigningAnswer (tableData θ) (log, r) E ℓ)).branch a =
       ((fixedKeysRuntime keys' ()).run₂ .instruments
-        ((signReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E)) θ r).bind
-          fun answer ↦ (programCalls (batchPorts θ log r answer)).bind fun _ ↦
+        ((signReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E))
+          (tableData θ) r).bind fun answer ↦ (programCalls (batchPorts θ log r answer)).bind fun _ ↦
             QuantumComp₂.pure answer)).branch a ∘ₗ
         ((SubInstrument.relabel ℓ).frame (fixedKeysRuntime keys' ()).D).branch () := by
-    rw [hardwiredSigningAnswer, QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_unit]
+    rw [hardwiredSigningAnswer, tableData_batch, QuantumRuntime.run₂_act_bind,
+      DSubInstrument.branch_bind_unit]
   have h2 := DSubInstrument.Intertwines.frame_amplifyLeft (SubInstrument.relabel ℓ)
     (column (fixedKeysRuntime keys' ()) b) ()
   have h3 := hdet a
@@ -461,13 +465,14 @@ theorem branch_run₂_hardwiredSigningAnswer
 
 /-- `branch_run₂_hardwiredSigningAnswer` through the column from the game's register. -/
 theorem branch_run₂_hardwiredSigningAnswer'
-    (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
-      answerAt (decomposedTable (tableAt θ keys')) message)
+    (hsign : ∀ message,
+      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+        answerAt (decomposedTable (tableAt θ keys')) message)
     (log : SigningLog Message SigningAnswer) (r : Message) (E : QReg)
     (ℓ : A ≃ LoggedSpec.In (AdversaryPort.signing (log, r)) × E)
     (b : FixedRegister RateBits CapacityBits Unit) (a : SigningAnswer) :
     ((fixedKeysRuntime keys' ()).run₂ .instruments
-        (hardwiredSigningAnswer θ (log, r) E ℓ)).branch a ∘ₗ
+        (hardwiredSigningAnswer (tableData θ) (log, r) E ℓ)).branch a ∘ₗ
       (columnR keys' (spongePerm keys' θ.2.1) (toD keys' b)).amplifyLeft A =
       if a = answerAt (decomposedTable (tableAt θ keys')) r then
         (columnR keys' (spongePerm keys' θ.2.1) (toD keys' (programFold
@@ -483,8 +488,10 @@ programs. -/
 theorem hardwiredChallenged_permutation₂ (p : PermutationPort) (E : QReg)
     (ℓ : A ≃ LoggedSpec.In (AdversaryPort.permutation p) × E)
     (k : Unit → QComp LoggedSpec (QReg.of (LoggedSpec.Out (AdversaryPort.permutation p) × E)) B α) :
-    hardwiredChallenged θ (QuantumComp₂.queryBind (AdversaryPort.permutation p) E ℓ k) =
-      QuantumComp₂.bind (liftedCall θ.2.1 p E ℓ) fun _ ↦ hardwiredChallenged θ (k ()) := by
+    hardwiredChallenged (tableData θ)
+        (QuantumComp₂.queryBind (AdversaryPort.permutation p) E ℓ k) =
+      QuantumComp₂.bind (liftedCall θ.2.1 p E ℓ) fun _ ↦
+        hardwiredChallenged (tableData θ) (k ()) := by
   rw [hardwiredChallenged_permutation]
   congr 1
 
@@ -556,8 +563,9 @@ theorem branch_run₂_challenged_eq_zero (φ : Equiv.Perm SpongeState)
 challenger of the game**, from any transcript and any classical state: through the column at the
 state, the two runs intertwine, with the batches of the transcript recorded. -/
 theorem intertwines_hardwiredChallenged
-    (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
-      answerAt (decomposedTable (tableAt θ keys')) message) :
+    (hsign : ∀ message,
+      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+        answerAt (decomposedTable (tableAt θ keys')) message) :
     ∀ {A B : QReg} (y : QComp SchemeSpec A B α) (plain : SigningLog Message (Option Signature))
       (b : FixedRegister RateBits CapacityBits Unit),
       DSubInstrument.Intertwines
@@ -569,7 +577,7 @@ theorem intertwines_hardwiredChallenged
           (challenged (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv
             (decomposedTable (tableAt θ keys')).secretKey (withSigningLogFrom plain y)))
         ((fixedKeysRuntime keys' ()).run₂ .instruments
-          (hardwiredChallenged θ (logRequests₂ (withSigningLogFrom plain y)
+          (hardwiredChallenged (tableData θ) (logRequests₂ (withSigningLogFrom plain y)
             (enrich (decomposedTable (tableAt θ keys')) plain)))) := by
   intro A B y
   induction y using QuantumComp₂.inductionOn with
@@ -608,8 +616,8 @@ theorem intertwines_hardwiredChallenged
       rw [LinearMap.comp_apply, LinearMap.comp_apply, DSubInstrument.branch_bind_apply,
         DSubInstrument.branch_bind_apply]
       have hF : ∀ i : SigningAnswer, ((fixedKeysRuntime keys' ()).run₂ .instruments
-          (hardwiredSigningAnswer θ (enrich (decomposedTable (tableAt θ keys')) plain, r) E
-            ℓ)).branch i
+          (hardwiredSigningAnswer (tableData θ)
+            (enrich (decomposedTable (tableAt θ keys')) plain, r) E ℓ)).branch i
               ((columnR keys' (spongePerm keys' θ.2.1) (toD keys' b)).amplifyLeft A ρ) =
           if i = answerAt (decomposedTable (tableAt θ keys')) r then
             (columnR keys' (spongePerm keys' θ.2.1) (toD keys' (programFold (batchPorts θ
@@ -793,24 +801,26 @@ theorem trace_re_branch_bind {A : Type} [Fintype A] {ι κ : Type} {B : ι → T
 /-- **The hardwired game at fixed keys consistent with the honest cells is the game of
 `Quantum/Game.lean` at the keys' decomposed permutation.** -/
 theorem evalDistMap_hardwiredGame_fixedKeys
-    (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
-      answerAt (decomposedTable (tableAt θ keys')) message)
+    (hsign : ∀ message,
+      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+        answerAt (decomposedTable (tableAt θ keys')) message)
     (hpk : (decomposedTable (tableAt θ keys')).publicKey = (decomposedTable θ).publicKey)
     (A : SchemeAdversary) :
-    (fixedKeysRuntime keys' ()).evalDistMap .instruments (hardwiredGame θ A) (SubState.basis ())
-        (fun p ↦ p.2.2) =
+    (fixedKeysRuntime keys' ()).evalDistMap .instruments (hardwiredGame (tableData θ) A)
+        (SubState.basis ()) (fun p ↦ p.2.2) =
       (permutationRuntime (spongePerm keys' θ.2.1)).evalDistMap .instruments
         (game (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv θ.2.2 A)
         (SubState.basis ()) (fun p ↦ p.2.2) := by
   have htrace : ∀ v : Bool,
-      (((fixedKeysRuntime keys' ()).run₂ .instruments (hardwiredGame θ A)).branch v
+      (((fixedKeysRuntime keys' ()).run₂ .instruments (hardwiredGame (tableData θ) A)).branch v
         ((SubState.basis ()).matrix ⊗ₖ (fixedKeysRuntime keys' ()).init.matrix)).trace.re =
       (((permutationRuntime (spongePerm keys' θ.2.1)).run₂ .instruments
         (game (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv θ.2.2 A)).branch v
         ((SubState.basis ()).matrix ⊗ₖ
           (permutationRuntime (spongePerm keys' θ.2.1)).init.matrix)).trace.re := by
     intro v
-    rw [hardwiredGame, game, QuantumRuntime.run₂_bind, QuantumRuntime.run₂_bind,
+    rw [hardwiredGame, tableData_inner, tableData_publicKey, game, QuantumRuntime.run₂_bind,
+      QuantumRuntime.run₂_bind,
       trace_re_branch_bind, trace_re_branch_bind,
       tsum_eq_single ((decomposedTable (tableAt θ keys')).publicKey,
         (decomposedTable (tableAt θ keys')).secretKey) fun keys hk ↦ by
@@ -821,8 +831,9 @@ theorem evalDistMap_hardwiredGame_fixedKeys
     dsimp only
     refine tsum_congr fun run ↦ ?_
     have hch : (((fixedKeysRuntime keys' ()).run₂ .instruments
-        (hardwiredChallenged θ (logRequests (withSigningLog (A (decomposedTable θ).publicKey))
-          []))).branch run ((columnR keys' (spongePerm keys' θ.2.1) (initialD keys')).amplifyLeft
+        (hardwiredChallenged (tableData θ)
+          (logRequests (withSigningLog (A (decomposedTable θ).publicKey)) []))).branch run
+            ((columnR keys' (spongePerm keys' θ.2.1) (initialD keys')).amplifyLeft
             Unit ((SubState.basis ()).matrix ⊗ₖ
               (permutationRuntime (spongePerm keys' θ.2.1)).init.matrix))) =
         (columnR keys' (spongePerm keys' θ.2.1) (toD keys'
@@ -859,7 +870,7 @@ theorem evalDistMap_hardwiredGame_fixedKeys
     · rw [ite_eq_right h, ite_eq_right h, LinearMap.zero_apply, LinearMap.zero_apply,
         Matrix.trace_zero, Matrix.trace_zero]
   refine (QuantumRuntime.evalDist₂_map_eq_evalDistMap (R := fixedKeysRuntime keys' ())
-    .instruments id (hardwiredGame θ A) (SubState.basis ())).symm.trans ?_
+    .instruments id (hardwiredGame (tableData θ) A) (SubState.basis ())).symm.trans ?_
   refine Eq.trans ?_ (QuantumRuntime.evalDist₂_map_eq_evalDistMap
     (R := permutationRuntime (spongePerm keys' θ.2.1)) .instruments id
     (game (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv θ.2.2 A) (SubState.basis ()))
@@ -972,38 +983,36 @@ keys**: the Keccak-256 calls outside the honest pool read at the keys, the other
 table, the same at the keys. -/
 theorem evalWithAnswerFn_signComputation_eq
     (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases) (message : Message) :
-    evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
+    evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
       answerAt (decomposedTable (tableAt θ keys')) message := by
   have hsk := (keys_eq_of_consistent θ keys' hcons).2
-  rw [signComputation, simulateQ_honestAnswers_unseeded, evalWithAnswerFn_simulateQ, ← hsk]
+  rw [signComputation_tableData, evalWithAnswerFn_simulateQ, ← hsk]
   have hagree : ∀ t ∈ queries (decomposedTable (tableAt θ keys')).hashes
       (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message),
-      (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1) (honestAnswers (decomposedTable θ) t)) t =
+      (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1) (honestAnswers (tableData θ) t)) t =
         (decomposedTable (tableAt θ keys')).hashes t := by
     intro t ht
     cases t with
     | inl input =>
-      show evalWithAnswerFn (keccakAt keys' θ.2.1) (poolKeccak (decomposedTable θ) input) = _
-      unfold poolKeccak
-      split_ifs with hpool
-      · rw [evalWithAnswerFn_pure,
+      show evalWithAnswerFn (keccakAt keys' θ.2.1)
+        (poolKeccak (honestValues (decomposedTable θ)) input) = _
+      by_cases hpool : input ∈ honestPool (decomposedTable θ)
+      · rw [poolKeccak_honestValues _ hpool, evalWithAnswerFn_pure,
           hashes_eq_of_consistent θ keys' hcons
             (mem_queries_honestCallsOf_of_mem_honestPool (decomposedTable θ) hpool)]
         rfl
-      · rw [evalWithAnswerFn_liftM_query, keccakAt_eq]
+      · rw [poolKeccak_honestValues_of_not_mem _ hpool, evalWithAnswerFn_liftM_query, keccakAt_eq]
         rfl
     | inr call =>
       have hmem := queries_honestCallsOf_eq_of_consistent θ keys' hcons ▸
         mem_queries_honestCallsOf_of_signAndDigest_inr _ message call ht
-      obtain ⟨parameter, domain, hinput⟩ :=
-        exists_keygenHashInput_of_mem_honestCallsOf (decomposedTable θ).toSeededHashes hmem
       show evalWithAnswerFn (keccakAt keys' θ.2.1)
-        (pure (reseededShake (decomposedTable θ).toSeededHashes call.1 call.2)) = _
-      rw [evalWithAnswerFn_pure, reseededShake, hinput, reseed_keygenHashInput, ← hinput,
+        (pure (listShake (honestShakes (decomposedTable θ)) call.1 call.2)) = _
+      rw [evalWithAnswerFn_pure, listShake_honestShakes (decomposedTable θ) hmem,
         hashes_eq_of_consistent θ keys' hcons hmem]
       rfl
   rw [show evalWithAnswerFn (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1)
-      (honestAnswers (decomposedTable θ) t))
+      (honestAnswers (tableData θ) t))
       (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message) =
       (decomposedTable (tableAt θ keys')).run
         (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message) from
@@ -1027,8 +1036,8 @@ theorem evalWithAnswerFn_signComputation_eq
 `evalDistMap_hardwiredGame_fixedKeys` discharged by the agreement of the honest values. -/
 theorem evalDistMap_hardwiredGame_eq_game
     (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases) (A : SchemeAdversary) :
-    (fixedKeysRuntime keys' ()).evalDistMap .instruments (hardwiredGame θ A) (SubState.basis ())
-        (fun p ↦ p.2.2) =
+    (fixedKeysRuntime keys' ()).evalDistMap .instruments (hardwiredGame (tableData θ) A)
+        (SubState.basis ()) (fun p ↦ p.2.2) =
       (permutationRuntime (spongePerm keys' θ.2.1)).evalDistMap .instruments
         (game (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv θ.2.2 A)
         (SubState.basis ()) (fun p ↦ p.2.2) :=

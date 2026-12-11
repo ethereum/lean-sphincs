@@ -11,8 +11,9 @@ Slice S6 of `quantum-security/qrpm-design.md` (§3.4, §7.5), part 6. The explor
 `Quantum/SeedStageFraction.lean` counts the permutations at which the image of *one* fresh input
 lands in the target of its history. The count of the digest entries
 (`Quantum/DigestEntryCount.lean`) needs *two* fresh images in two constant targets: the first
-block of a long honest call is digest-shaped only when two of its payload digests are two fixed byte strings, and each digest is
-the image of an earlier round. This file adds the tools to the generic exploration.
+block of a long honest call is digest-shaped only when two of its payload digests are two fixed
+byte strings, and each digest is the image of an earlier round. This file adds the tools to the
+generic exploration.
 
 * **Fresh steps.** `exists_fresh_step_of_mem_inputs`: every input of an exploration was the
   fresh input of exactly one earlier step; `hitsBefore_of_mem_inputs`: it hits when its image lies

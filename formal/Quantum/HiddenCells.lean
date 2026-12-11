@@ -369,7 +369,8 @@ def randomizerCell (message : Message) : RateBits :=
 
 theorem honestCell_randomizer (message : Message) :
     L.honestCell (.randomizer message) = some [L.randomizerCell message] := by
-  rw [honestCell, honestInput, Option.map_some, cell, randomizerCell, slotPadding_randomizer,
+  rw [honestCell, SeededHashes.honestInput, Option.map_some, cell, randomizerCell,
+    slotPadding_randomizer,
     spongeTail_blocks_of_lt _ _ _ (by rw [length_randomizerHashInput, hashBytes_eq]; decide)]
 
 /-! ## The digest cells -/
@@ -381,7 +382,8 @@ def digestCell (message : Message) (randomness : Randomness) : RateBits :=
 
 theorem honestCell_digest (message : Message) (randomness : Randomness) :
     L.honestCell (.digest randomness message) = some [L.digestCell message randomness] := by
-  rw [honestCell, honestInput, Option.map_some, cell, digestCell, slotPadding_digest,
+  rw [honestCell, SeededHashes.honestInput, Option.map_some, cell, digestCell,
+    slotPadding_digest,
     spongeTail_blocks_of_lt _ _ _ (by rw [length_messageDigestInput, hashBytes_eq]; decide)]
 
 end HonestTable

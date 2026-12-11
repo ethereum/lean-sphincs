@@ -312,7 +312,7 @@ theorem portCharge_tableCharge_le (table : ReadLog) (A : QReg)
 
 /-- **The signer's reads cost nothing under the honest log's charge.** -/
 theorem isChargeBound_signReads_table {B : QReg} (message : Message) :
-    IFreeM.IsChargeBound (signReads (B := B) θ message)
+    IFreeM.IsChargeBound (signReads (B := B) (tableData θ) message)
       (portCharge (tableCharge (honestLog θ) (Memory := Unit))) 0 :=
   isChargeBound_map _ _
     (isChargeBound_readEval_zero θ.2.1 (tableCharge (honestLog θ)) (fun _ ↦ rfl) true _ _)
@@ -321,7 +321,7 @@ theorem isChargeBound_signReads_table {B : QReg} (message : Message) :
 batch programs cells of the honest log with their values. -/
 theorem isChargeBound_hardwiredSigningAnswer_table (lr : LoggedRequest) (E : QReg) {A : QReg}
     (ℓ : A ≃ LoggedSpec.In (.signing lr) × E) :
-    IFreeM.IsChargeBound (hardwiredSigningAnswer θ lr E ℓ)
+    IFreeM.IsChargeBound (hardwiredSigningAnswer (tableData θ) lr E ℓ)
       (portCharge (tableCharge (honestLog θ) (Memory := Unit))) 0 := by
   rw [hardwiredSigningAnswer, QComp.act_bind]
   refine (isChargeBound_portCharge_primBind_iff _ _ _ _).2 fun _ ↦ ?_
@@ -334,9 +334,9 @@ theorem isChargeBound_hardwiredSigningAnswer_table (lr : LoggedRequest) (E : QRe
 /-- **The challenged adversary costs nothing under the honest log's charge.** -/
 theorem isChargeBound_hardwiredChallenged_table {A B : QReg} {α : Type}
     (x : QComp LoggedSpec A B α) :
-    IFreeM.IsChargeBound (hardwiredChallenged θ x)
+    IFreeM.IsChargeBound (hardwiredChallenged (tableData θ) x)
       (portCharge (tableCharge (honestLog θ) (Memory := Unit))) 0 := by
-  refine IFreeM.IsChargeBound.substitute (hardwiredChallenge θ) (c := fun _ _ ↦ 0)
+  refine IFreeM.IsChargeBound.substitute (hardwiredChallenge (tableData θ)) (c := fun _ _ ↦ 0)
     (fun A c ↦ ?_) (isChargeBound_of_charge_eq_zero (fun _ _ ↦ rfl) x)
   rcases c with o | ⟨p | lr, E, ℓ⟩
   · exact (isChargeBound_portCharge_primBind_iff _ _ _ _).2 fun _ ↦
@@ -350,7 +350,7 @@ theorem isChargeBound_hardwiredChallenged_table {A B : QReg} {α : Type}
 /-- **The hardwired game costs nothing under the honest log's charge**: it only programs cells
 of the honest log with their values. -/
 theorem isChargeBound_hardwiredGame_table (A : SchemeAdversary) :
-    IFreeM.IsChargeBound (hardwiredGame θ A)
+    IFreeM.IsChargeBound (hardwiredGame (tableData θ) A)
       (portCharge (tableCharge (honestLog θ) (Memory := Unit))) 0 := by
   let _ : ShakeTable := (decomposedTable θ).shakeTable
   rw [hardwiredGame]
@@ -376,7 +376,7 @@ honest log, the verdict observed. -/
 noncomputable def tableLaw (θ : DecomposedTable) (A : SchemeAdversary) :
     MeasureTheory.Measure Bool :=
   (tableRuntime RateBits CapacityBits (honestLog θ) ()).evalDistMap .instruments
-    (hardwiredGame θ A) (SubState.basis ()) (fun p ↦ p.2.2)
+    (hardwiredGame (tableData θ) A) (SubState.basis ()) (fun p ↦ p.2.2)
 
 /-- **The fibre of a decomposed table**: the key triples consistent with its honest log. The
 definition is irreducible: unfolding membership in it would enumerate the key triples. -/

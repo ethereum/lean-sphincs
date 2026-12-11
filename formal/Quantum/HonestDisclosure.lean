@@ -23,7 +23,7 @@ vocabulary for leanSphincs.
   `forsHeight` the root), a FORS key (`forsKey`). `chainPosition`, `treePosition`,
   `surrogatePosition`, `forsPosition` build positions from natural indices, reduced into range;
   `rootPosition` is the position of `PK.root`.
-* `HonestTable.valueAt L`: the value at a position (`valueAt_rootPosition`: the root).
+* `SeededHashes.valueAt L`: the value at a position (`valueAt_rootPosition`: the root).
 * `InTable s`: the structural slots of the table, the hash calls key generation makes for the
   kept part of the hypertree (the trees on the paths of the kept indices, `treeBits`, the kept
   leaves, the kept nodes and the spine) and for the landed FORS instances. `slotOutput s` is the
@@ -31,7 +31,7 @@ vocabulary for leanSphincs.
   reads satisfy `K`; `slotPayloadFrom f s` and `slotInput parameter f s` build its payload and
   input from values `f` at the positions (`slotPayloadFrom_congr`: only the payload positions
   matter).
-* `HonestTable.honestInput L s`: the honest input of a slot: a structural slot's input from the
+* `SeededHashes.honestInput L s`: the honest input of a slot: a structural slot's input from the
   table's values; a seed derivation's `P ‖ ADRS ‖ S` (`keyTag` for the key derivation); the
   randomizer hash of a message; the digest call of a randomness and a message (every attempt of
   the walk, landing or not). An encoding slot has one input per counter and gets none.
@@ -45,11 +45,11 @@ vocabulary for leanSphincs.
   `known_subset`, `known_mono`). `Public D`: the structural slots whose payload is computable:
   the slots the hybrid programs. The seed derivations, the randomizer hashes and the encoding
   cells are never in `Public D` (§3.4: their inputs name the seed, `SK.prf`, or a counter).
-* `HonestTable.layerSelect L index lay`: the counter and the digits the counter search of the
+* `SeededHashes.layerSelect L index lay`: the counter and the digits the counter search of the
   key of layer `lay` on the path of `index` selects (`layerSignature_eq`). `forsDisclosed`,
   `layerDisclosed`: the positions a FORS opening and a layer's signature disclose (the secrets at
   the selected leaves and their paths; the opened chain positions and the path, the surrogates
-  included). `HonestTable.disclosedBy L message`: the positions the signature of a message
+  included). `SeededHashes.disclosedBy L message`: the positions the signature of a message
   discloses; `disclosures L messages`: the root and the disclosures of a list of messages.
   `signature_eq_some`: a returned signature is the table's values at the selected positions
   (the signer's stored path at the top layer is the tree's path, `layerPath_of_landed`, since
@@ -118,9 +118,9 @@ def forsPosition (index : Index) (κ : FTree) (height node : ℕ) : ValuePositio
 /-- The position of `PK.root`: the top of the top layer's tree. -/
 def rootPosition : ValuePosition := treePosition topLayer rootTree maxLayerHeight 0
 
-namespace HonestTable
+namespace SeededHashes
 
-variable (L : HonestTable)
+variable (L : SeededHashes)
 
 /-- **The value at a position.** A tree position above `keptHeight lay` holds the spine node at
 index `0` and nothing (`0`) elsewhere. -/
@@ -178,7 +178,7 @@ theorem valueAt_rootPosition : L.valueAt rootPosition = L.root := by
     rw [L.valueAt_treePosition_kept topLayer rootTree heq.ge (Nat.two_pow_pos _),
       Nat.sub_eq_zero_of_le hge, spineValue, heq]
 
-end HonestTable
+end SeededHashes
 
 /-! ## The structural slots -/
 
@@ -326,9 +326,9 @@ def slotPadding : Slot → UInt8
   | .keygen _ => shakePadFirst
   | _ => padFirst
 
-namespace HonestTable
+namespace SeededHashes
 
-variable (L : HonestTable)
+variable (L : SeededHashes)
 
 /-- The honest payload of a structural slot: from the table's values. -/
 def payload (s : Slot) : HashInput := slotPayloadFrom L.valueAt s
@@ -344,10 +344,6 @@ def honestInput : Slot → Option HashInput
   | .keygen domain => some (keygenHashInput L.parameter domain L.seed)
   | .randomizer message => some (randomizerHashInput L.prf L.parameter message)
   | .digest randomness message => some (messageDigestInput L.parameter L.root message randomness)
-
-/-- **The cells of a slot's honest call**: the sponge tail of its padded input. -/
-def honestCell (s : Slot) : Option (List RateBits) :=
-  (L.honestInput s).map fun input ↦ L.cell (slotPadding s) input
 
 /-- **The target of a slot**: the first `n` bytes of Keccak-256 of its honest input (meaningful
 for the Keccak-256 slots: every slot but the secrets and the key derivation). -/
@@ -587,6 +583,16 @@ theorem publicKey_parameter : L.publicKey.parameter = L.parameter := rfl
 
 theorem publicKey_root : L.publicKey.root = L.root := rfl
 
+end SeededHashes
+
+namespace HonestTable
+
+variable (L : HonestTable)
+
+/-- **The cells of a slot's honest call**: the sponge tail of its padded input. -/
+def honestCell (s : Slot) : Option (List RateBits) :=
+  (L.honestInput s).map fun input ↦ L.cell (slotPadding s) input
+
 /-- **The slot parser reads a slot off its honest cells**, at the table's public key. -/
 theorem slotOf_honestCell {s : Slot} {tail : List RateBits} (h : L.honestCell s = some tail) :
     slotOf L.publicKey tail = some s := by
@@ -596,7 +602,8 @@ theorem slotOf_honestCell {s : Slot} {tail : List RateBits} (h : L.honestCell s 
       by_contra hnot
       simp only [honestCell, honestInput, hnot, ite_false, Option.map_none] at h
       exact Option.some_ne_none tail h.symm
-    rw [honestCell, honestInput_of_inTable L hs, Option.map_some, Option.some.injEq] at h
+    rw [honestCell, honestInput_of_inTable L.toSeededHashes hs, Option.map_some,
+      Option.some.injEq] at h
     subst h
     simp only [slotPadding, slotInput, cell]
     rw [← publicKey_parameter]
@@ -784,9 +791,9 @@ def layerDisclosed (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (digits :
           treePosition lay tree z.val (Nat.xor (leaf.val / 2 ^ z.val) 1)
         else surrogatePosition z.val}
 
-namespace HonestTable
+namespace SeededHashes
 
-variable (L : HonestTable)
+variable (L : SeededHashes)
 
 /-- The counter search, returning the digits rather than the chain values
 (`counterSearch_eq_counterSelect`). -/
@@ -1096,6 +1103,6 @@ theorem signature_values_disclosed {message : Message} {sig : Signature}
     rw [hlayer]
     exact L.treePath_eq_valueAt lay _ _ z
 
-end HonestTable
+end SeededHashes
 
 end leanSphincs.Quantum

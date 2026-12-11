@@ -5,12 +5,13 @@ public import Proof.V2.Front.TableSwap
 @[expose] public section
 
 /-!
-# The posterior law of a hidden chain cell (P1A L3.2(a), L3.3, L3.4)
+# The posterior law of a hidden chain cell
 
-The four chain rows of P1A Theorem 4.1 price a hash query at step `j` of chain `i` of a key on the input value `d`.
-Its contact test compares `d` with the hidden cell `c_j` (`chainCell`), its hit test compares the truncated answer
-with `c_{j+1}` (`chainCellSucc`). This file proves the contact law: under the posterior of a non-bad state, the
-probability that `c_j = d` for an unasked input is at most `a_p` (`post_chainContact_le`).
+The four chain rows (`chainFrontier`, `chainTicket`, `chainDeep`, `chainContact`) price a hash query at step `j` of
+chain `i` of a key on the input value `d`. Its contact test compares `d` with the hidden cell `c_j` (`chainCell`), its
+hit test compares the truncated answer with `c_{j+1}` (`chainCellSucc`). This file proves the contact law: under the
+posterior of a non-bad state, the probability that `c_j = d` for an unasked input is at most `a_p`
+(`post_chainContact_le`).
 
 The argument is the hidden-cell swap of `TableSwap.lean`. The history excludes values of `c_j` only through
 - the contact tests of the queries at `c_j`'s own address (their input values), and
@@ -19,8 +20,8 @@ The argument is the hidden-cell swap of `TableSwap.lean`. The history excludes v
 exclusions are exchangeable (`weight_swapTable_chain`). The following hold along every history of positive weight
 whose ghost is not bad (`chainFacts_of_weight`):
 - no contact happens below the frontier (`ChainFacts.noContact`);
-- a reached chain's frontier value is the input of a logged query (`ChainFacts.pinned`, so the held-cell hit of
-  P1A Theorem 5.1 never separates two allowed values);
+- a reached chain's frontier value is the input of a logged query (`ChainFacts.pinned`, so the hit on a held
+  frontier value never separates two allowed values);
 - the structural targets were missed (`ChainFacts.passed`).
 -/
 
@@ -102,8 +103,6 @@ variable (key : Key) (i : ChainIndex) (j : ChainStep) (u u' : Digest) (ω : Samp
 @[simp] theorem Sample.swapTable_fixed (c : Coordinate) : (ω.swapTable c u u').fixed = ω.fixed := rfl
 @[simp] theorem Sample.swapTable_highs (c : Coordinate) : (ω.swapTable c u u').highs = ω.highs := rfl
 @[simp] theorem Sample.swapTable_remaining (c : Coordinate) : (ω.swapTable c u u').remaining = ω.remaining := rfl
-@[simp] theorem Sample.swapTable_outside (c : Coordinate) : (ω.swapTable c u u').outside = ω.outside := rfl
-@[simp] theorem Sample.swapTable_parameter (c : Coordinate) : (ω.swapTable c u u').parameter = ω.parameter := rfl
 
 @[simp] theorem Sample.swapTable_prepared (c : Coordinate) : (ω.swapTable c u u').prepared = ω.prepared :=
   Sample.prepared_mapTable _ ω
@@ -327,7 +326,7 @@ theorem ghostHash_structural (hcase : hashCase v y = .structural) (ω : Sample) 
       else s.ghost.withProbe := by
   rw [ghostHash, hcase]
 
-/-- **A contact below the frontier is bad** (P1A L3.3). -/
+/-- **A contact below the frontier is bad.** -/
 theorem ghostHash_bad_of_contact (hcase : hashCase v y = .chain key i j d x) (hlt : j.val + 1 < (x i).val)
     (ω : Sample) (ans : HashOutput) (hct : d = ω.table (chainCell key i j)) :
     (ghostHash v s y ω ans).bad = true := by
@@ -366,8 +365,8 @@ theorem ghostSign_depth (s : World) (m : Message) (ω : Sample) (R0 : Randomness
   dsimp only
   (repeat' split) <;> simp [HState.disclose, HState.markSigned]
 
-/-- **Only a frontier contact moves a depth** (P1A L3.3): a hash query keeps every depth, or is a contact at the
-frontier `x_i − 1` of a chain and sets the key's depth to it. -/
+/-- **Only a frontier contact moves a depth**: a hash query keeps every depth, or is a contact at the frontier `x_i − 1`
+of a chain and sets the key's depth to it. -/
 theorem ghostHash_depth (v : Virt) (s : World) (y : HashInput) (ω : Sample) (ans : HashOutput) :
     (ghostHash v s y ω ans).depth = s.ghost.depth ∨
       ∃ key i j d x, hashCase v y = .chain key i j d x ∧ j.val + 1 = (x i).val ∧
@@ -422,9 +421,9 @@ theorem HashClass.toStep_trivial_iff (c : HashClass) : c.toStep.Trivial ↔ c = 
 
 /-! ## The exclusions of a hidden chain cell -/
 
-/-- The value that a logged entry excludes for the hidden cell `c_j` of chain `i` of `key` (P1A L3.2(a)): the input
-value of a query at the cell's own address (its contact test), or the truncated answer of a structural query at the
-fields of the chain address below (its target test). -/
+/-- The value that a logged entry excludes for the hidden cell `c_j` of chain `i` of `key`: the input value of a query
+at the cell's own address (its contact test), or the truncated answer of a structural query at the fields of the chain
+address below (its target test). -/
 noncomputable def chainExcl (v : Virt) (key : Key) (i : ChainIndex) (j : ChainStep) : Entry → Option Digest
   | ⟨.hash z, ans⟩ =>
       match hashCase v z with
@@ -568,12 +567,12 @@ theorem virtOf_of_live_hash {s : World} {z : HashInput} (hL : s.Live (.hash z)) 
   · cases h
   · exact Option.isSome_iff_exists.1 h
 
-/-- The facts of a history at a sample of positive weight whose ghost is not bad (P1A L3.2–L3.4). -/
+/-- The facts of a history at a sample of positive weight whose ghost is not bad. -/
 structure ChainFacts (ω : Sample) (s : World) : Prop where
-  /-- No query below a chain's frontier hit its hidden input (such a contact is bad, P1A L3.3). -/
+  /-- No query below a chain's frontier hit its hidden input (such a contact is bad). -/
   noContact : ∀ (z : HashInput) (ans : HashOutput), (⟨.hash z, ans⟩ : Entry) ∈ s.hist → ∀ key i j d x,
     hashCase ω.virt z = .chain key i j d x → j.val + 1 < (x i).val → d ≠ ω.table (chainCell key i j)
-  /-- A reached chain's frontier value is the input of a logged query (P1A L3.3). -/
+  /-- A reached chain's frontier value is the input of a logged query. -/
   pinned : ∀ key i, s.ghost.depth key = some i →
     ∃ (z : HashInput) (ans : HashOutput) (j : ChainStep) (d : Digest) (x : Encoding),
       (⟨.hash z, ans⟩ : Entry) ∈ s.hist ∧ hashCase ω.virt z = .chain key i j d x ∧ j.val + 1 = (x i).val ∧
@@ -582,7 +581,7 @@ structure ChainFacts (ω : Sample) (s : World) : Prop where
   passed : ∀ (z : HashInput) (ans : HashOutput), (⟨.hash z, ans⟩ : Entry) ∈ s.hist →
     hashCase ω.virt z = .structural → truncateHash ans ∉ TargetAssignment.targets ω.virt.parameter
       (compTable ω.keyOutput ω.fixed ω.highs ω.remaining ω.table ω.prepared) z
-  /-- Every exclusion is a probe (P1A L3.2(a): `e ≤ p`). -/
+  /-- Every exclusion is a probe: the excluded values number at most `p`. -/
   count : ∀ key i j, (chainExclSet ω.virt key i j s.hist).card ≤ s.ghost.probes
 
 /-- **The facts of a history** hold at every state of positive weight whose ghost is not bad. -/
@@ -1053,7 +1052,7 @@ theorem firstEncoding_eq_firstSome_sample (ω : Sample) (key : Key) : ∀ (n c :
       | none => exact firstEncoding_eq_firstSome_sample ω key n (c + 1)
       | some w => rfl
 
-/-- **The honest signature reads no chain value below the codeword** (P1A L3.2: the signer reveals `c_{x_i}`). -/
+/-- **The honest signature reads no chain value below the codeword**: it reveals `c_{x_i}` and the values above. -/
 theorem assembledReads_ne_chainCell (ω : Sample) (m : Message) (R : Randomness) {key : Key} {i : ChainIndex}
     {j : ChainStep} {x : Encoding} (hx : ω.virt.word key = some x) (hlt : j.val < (x i).val) {c : Coordinate}
     (hc : AssembledReads ω.answerFn ω.parameter ω.data m R c) : c ≠ chainCell key i j := by
@@ -1099,7 +1098,7 @@ theorem virtOf_next {s' : World} {a : Act} {ans : a.Ans} {w v : Virt} (hw : virt
     · exact Option.some.inj h'
 
 /-- **Two values outside the exclusions of a hidden chain cell are exchangeable** under the posterior weight of a
-non-bad state (P1A L3.2(a)). -/
+non-bad state. -/
 theorem weight_swapTable_chain (s : World) (hb : s.ghost.bad = false) (v : Virt) (hv : virtOf s.hist = some v)
     (hv0 : ¬ v.Bad₀) (key : Key) (i : ChainIndex) (j : ChainStep) (x : Encoding) (hx : v.word key = some x)
     (hlt : j.val < (x i).val) (hact : PrunedGraph.KeyActive key.1 key.2.1 key.2.2) (u u' : Digest)
@@ -1240,8 +1239,8 @@ theorem post_le_of_table_eq' (s : World) (h0 : mass s ≠ 0) (E : Sample → Pro
     ∑' ω, (if E ω then s.post h0 ω else 0) ≤ (A.card : ℝ≥0∞)⁻¹ := by
   convert post_le_of_table_eq s h0 E c A hA hd himp 
 
-/-- **The contact law of a chain query** (P1A L3.2(a)): under the posterior of a non-bad state, an unasked query at
-step `j < x_i` of a chain meets the hidden value `c_j` with probability at most `a_p`. -/
+/-- **The contact law of a chain query**: under the posterior of a non-bad state, an unasked query at step `j < x_i` of
+a chain meets the hidden value `c_j` with probability at most `a_p`. -/
 theorem post_chainContact_le (s : World) (h0 : mass s ≠ 0) (hb : s.ghost.bad = false) (v : Virt)
     (hv : virtOf s.hist = some v) (hv0 : ¬ v.Bad₀) (y : HashInput) (hask : ¬ s.Asked y) {key : Key}
     {i : ChainIndex} {j : ChainStep} {d : Digest} {x : Encoding} (hcase : hashCase v y = .chain key i j d x)
@@ -1277,8 +1276,8 @@ theorem post_chainContact_le (s : World) (h0 : mass s ≠ 0) (hb : s.ghost.bad =
 
 /-! ## The hit law and the arithmetic of the rows -/
 
-/-- **A hit given no contact** (P1A L3.2(b)): an unasked chain query that misses the hidden input is answered by an
-unread outside cell, which meets the value `c_{j+1}` with probability `ν`. -/
+/-- **A hit given no contact**: an unasked chain query that misses the hidden input is answered by an unread outside
+cell, which meets the value `c_{j+1}` with probability `ν`. -/
 theorem post_chainHit_le (s : World) (h0 : mass s ≠ 0) (v : Virt) (hv : virtOf s.hist = some v) (y : HashInput)
     (hask : ¬ s.Asked y) {key : Key} {i : ChainIndex} {j : ChainStep} {d : Digest} {x : Encoding}
     (hcase : hashCase v y = .chain key i j d x) :
@@ -1340,7 +1339,7 @@ theorem map_le_of_imp (μ : PMF Sample) (G : Sample → HState) (b : HState) (E 
   · rw [ite_eq_right hg]
     exact zero_le
 
-/-- `c + ν (1 − c) ≤ γ_p` for `c ≤ a_p`: a contact or else a hit (P1A Theorem 4.1, the two-hazard rows). -/
+/-- `c + ν (1 − c) ≤ γ_p` for `c ≤ a_p`: a contact or else a hit, the rows with two hazards. -/
 theorem add_nu_mul_le_gammaPE {c : ℝ≥0∞} {p : ℕ} (hc : c ≤ aPE p) (hp : p < 2 ^ 144) :
     c + nuE * (1 - c) ≤ gammaPE p := by
   have hnu0 : 0 ≤ nu := nu_pos.le
@@ -1373,14 +1372,14 @@ variable (s : World) (h0 : mass s ≠ 0) (hb : s.ghost.bad = false) (v : Virt) (
   (hp : s.ghost.probes < 2 ^ 144)
 
 include hb hv hv0 hask hcase hlt hp in
-/-- **A successor reached only by a contact** has probability at most `a_p` (P1A L3.2(a)). -/
+/-- **A successor reached only by a contact** has probability at most `a_p`. -/
 theorem post_map_le_aPE_of_contact (G : Sample → HState) (b : HState)
     (hG : ∀ ω, G ω = b → d = ω.table (chainCell key i j)) : (s.post h0).map G b ≤ aPE s.ghost.probes :=
   (map_le_of_imp _ G b _ hG).trans (post_chainContact_le s h0 hb v hv hv0 y hask hcase hlt hp)
 
 include hv hask hcase in
-/-- **A successor reached only by a hit without a contact** has probability at most `ν` times the probability of
-no contact (P1A L3.2(b)). -/
+/-- **A successor reached only by a hit without a contact** has probability at most `ν` times the probability of no
+contact. -/
 theorem post_map_le_nu_of_hit (G : Sample → HState) (b : HState)
     (hG : ∀ ω, G ω = b → ¬ d = ω.table (chainCell key i j) ∧
       truncateHash (ω.answerFn y) = ω.table (chainCellSucc key i j)) :
@@ -1389,8 +1388,8 @@ theorem post_map_le_nu_of_hit (G : Sample → HState) (b : HState)
   rw [tsum_post_not s h0 (fun ω => d = ω.table (chainCell key i j)), mul_comm]
 
 include hb hv hv0 hask hcase hlt hp in
-/-- **A successor reached only by a contact or a hit** has probability at most `γ_p = a_p + ν (1 − a_p)`
-(P1A Theorem 4.1, the two-hazard rows). -/
+/-- **A successor reached only by a contact or a hit** has probability at most `γ_p = a_p + ν (1 − a_p)` (the rows with
+two hazards). -/
 theorem post_map_le_gammaPE (G : Sample → HState) (b : HState)
     (hG : ∀ ω, G ω = b → d = ω.table (chainCell key i j) ∨
       truncateHash (ω.answerFn y) = ω.table (chainCellSucc key i j)) :

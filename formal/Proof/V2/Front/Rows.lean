@@ -8,16 +8,17 @@ public import Proof.Classification.Encoding
 @[expose] public section
 
 /-!
-# The step classes and the kernel decomposition (P1A Theorem 4.1 as a kernel decomposition, Erratum 8)
+# The step classes and the kernel decomposition
 
-Every step of the run (an adversary query, or one of the verifier's 812 queries, or a signature) falls into one
-`StepClass` (P1A §4, Erratum 4's step-query classification). `KernelRow σ s μ` states that `μ`, the law of the
-successor hazard state, is a disjoint union of hazard events with the rates of the P1A §4 table (with Errata
-1–4) and the stated successors: the bad successor `σ⁺.setBad`, specific `⊑`-larger targets, and the stay state
-`σ⁺` (`σ` with one more probe for probes, `σ` otherwise). Exact rates are not replaced by bounds here: the
-consumer does that at completed states (Erratum 8; PHASE1B-v2 §4–§5).
+Every step of the run (an adversary query, one of the verifier's 812 queries, or a signature) falls into one
+`StepClass`. The signer's own queries are not steps: a repeat is a repeat of an earlier step query.
+`KernelRow σ s μ` states that `μ`, the law of the successor hazard state, is a disjoint union of hazard events with
+bounded rates and named successors: the bad successor `σ⁺.setBad`, specific larger targets (a flag, a depth, a
+marker, a ticket), and the stay state `σ⁺` (`σ` with one more probe for probes, `σ` otherwise). Exact rates are not
+replaced by bounds here, and no monotonicity of a potential is assumed: the consumer replaces rates by bounds at
+completed states, where monotonicity holds.
 
-The fresh-digest and sign rows are exact laws (`digestLaw`, P1A §3.7; `signLaw`, P1A §3.7 with Errata 1–2).
+The fresh-digest and sign rows are exact laws (`digestLaw`, `signLaw`).
 -/
 
 open ENNReal NNReal
@@ -37,7 +38,7 @@ noncomputable def aPE (p : ℕ) : ℝ≥0∞ := ENNReal.ofReal (aP p)
 /-- `γ_p` in `ℝ≥0∞`. -/
 noncomputable def gammaPE (p : ℕ) : ℝ≥0∞ := ENNReal.ofReal (gammaP p)
 
-/-- `λ = 2^(subtreeHeight − totalHeight)`, the landing probability of a fresh digest (P1A §3.7). -/
+/-- `λ = 2^(subtreeHeight − totalHeight)`, the landing probability of a fresh digest. -/
 noncomputable def landNN : ℝ≥0 := ((2 : ℝ≥0) ^ (totalHeight - subtreeHeight))⁻¹
 
 theorem landNN_le_one : landNN ≤ 1 := by
@@ -50,20 +51,21 @@ noncomputable def landE : ℝ≥0∞ := (landNN : ℝ≥0∞)
 theorem landE_le_one : landE ≤ 1 := by
   unfold landE; exact_mod_cast landNN_le_one
 
-/-- The `N_x(e_i)` of P1A L3.5: the valid words `w` with `(x − w)^+ = e_i`, the existing `unitNeighbors`. -/
+/-- `N_x(e_i)`: the number of valid words `w` with `(x − w)^+ = e_i` (`Security.EncodingCode.unitNeighbors`). -/
 noncomputable def unitCount (x : Encoding) (i : ChainIndex) : ℕ :=
   (Security.EncodingCode.unitNeighbors x i).card
 
 /-- The randomizer after `R` in the scan order. -/
 def succRand : Equiv.Perm Randomness := Equiv.addRight 1
 
-/-! ## Step classes (P1A §4 table; Erratum 4) -/
+/-! ## Step classes -/
 
 /-- The class of one step. -/
 inductive StepClass
   /-- A query to the private uniform sampler: no cost, no change. -/
   | noop
-  /-- Repeat, canonical-known, no site, PRF/SHAKE after H1, or a free digest (Erratum 4). -/
+  /-- A repeat of an earlier step query, a canonical query whose components are all known, a query with no site
+  (PRF and SHAKE inputs after seed elimination), or a digest that the signer's scan decided. -/
   | free
   /-- A hit-only probe (non-canonical input at a known target, leaf at an opened `t`, height ≥ 2, roots,
   hypertree, spine, surrogates). -/
@@ -74,7 +76,7 @@ inductive StepClass
   | chainTicket (ℓ : Key) (i : ChainIndex)
   /-- Chain address `j ≤ x − 2`, `D_ℓ = 0`; `atXm2` when `j = x − 2` (a ticket on failure). -/
   | chainDeep (ℓ : Key) (i : ChainIndex) (atXm2 : Bool)
-  /-- Any chain query that is not free at a key with `D_ℓ = e_i` (Erratum 4). -/
+  /-- Any chain query that is not free at a key with `D_ℓ = e_i`. -/
   | chainContact (ℓ : Key)
   /-- A fresh encoding query at key `ℓ`, whose signed codeword is `x`. -/
   | encoding (ℓ : Key) (x : Encoding)
@@ -102,14 +104,14 @@ def StepClass.signs : StepClass → ℕ
   | .signRepeat => 1
   | _ => 0
 
-/-- Steps that change neither the cache, the signed set, the disclosures nor the pending set (H_push's steps,
-PHASE1B-v2 §5.1). -/
+/-- Steps that change neither the cache, the signed set, the disclosures nor the pending set, so that their law
+commutes with appending a completion. -/
 def StepClass.IsLocal : StepClass → Prop
   | .digest _ _ => False
   | .sign _ => False
   | _ => True
 
-/-! ## Exact laws of the fresh digest and of a signature (P1A §3.7) -/
+/-! ## Exact laws of the fresh digest and of a signature -/
 
 /-- A fresh digest `(m, R)`: it lands with probability `λ` with a uniform kept view, independent of the state. -/
 noncomputable def digestLaw (σ : HState) (m : Message) (R : Randomness) : PMF HState :=
@@ -126,7 +128,7 @@ inductive ScanEnd
   | exhausted
 
 /-- The signer's scan `R = R0 + i` for at most `A` attempts: a cached hit stops, a cached miss goes on, an uncached
-randomizer lands with probability `λ` (P1A §3.7; SELECTION §2.1). -/
+randomizer lands with probability `λ`. -/
 noncomputable def scanLaw (st : Randomness → CacheStatus) : ℕ → Randomness → PMF ScanEnd
   | 0, _ => PMF.pure .exhausted
   | A + 1, r =>
@@ -137,8 +139,8 @@ noncomputable def scanLaw (st : Randomness → CacheStatus) : ℕ → Randomness
           if b then PMF.pure .landed else scanLaw st A (succRand r)
 
 /-- A signature on a fresh message `m`: the scan from a uniform start `R0`, then the disclosure of the selected
-cached view tagged `sel (m, R')` (the pair stays pending), a fresh uniform view, or nothing (Erratum 1;
-Erratum 2: on `¬bad₀` the counter searches succeed). -/
+cached view tagged `sel (m, R')` (the pair stays pending), a fresh uniform view, or nothing on no landing (the
+counter searches succeed on `¬bad₀`, so a landing always gives a signature). -/
 noncomputable def signLaw (σ : HState) (m : Message) : PMF HState :=
   ((unif Randomness).bind (scanLaw (σ.cache m) digestAttemptLimit)).bind fun o =>
     match o with
@@ -146,15 +148,15 @@ noncomputable def signLaw (σ : HState) (m : Message) : PMF HState :=
     | .landed => (unif View).map fun v => (σ.disclose ⟨v, .uniform⟩).markSigned m
     | .exhausted => PMF.pure (σ.markSigned m)
 
-/-! ## The kernel decomposition (P1A Theorem 4.1 with Errata 1–4, 8) -/
+/-! ## The kernel decomposition -/
 
 /-- A law supported on the listed states. -/
 def SupportedOn {α : Type} (μ : PMF α) (S : Set α) : Prop := μ.support ⊆ S
 
 open Classical HState in
-/-- **P1A Theorem 4.1 (kernel decomposition, Erratum 8).** `μ` is the law of the next hazard state after a step of
-class `s` at the non-bad state `σ`. Notation: `σ⁺ = σ.withProbe`, `a_p = 1/(S − p)`; "known" labels are `lab`
-(opened, sibling opened, or held), at the global disclosures. -/
+/-- **The kernel row of a step class.** `μ` is the law of the next hazard state after a step of class `s` at the non-bad
+state `σ`. Notation: `σ⁺ = σ.withProbe`, `a_p = 1/(S − p)`; "known" labels are `lab` (opened, sibling opened, or held),
+at the global disclosures. -/
 def KernelRow (σ : HState) : StepClass → PMF HState → Prop
   | .noop, μ => μ = PMF.pure σ
   | .free, μ => μ = PMF.pure σ
@@ -307,8 +309,8 @@ theorem KernelRow.probes_le {σ : HState} {s : StepClass} {μ : PMF HState} (h :
         simp [HState.disclose, HState.markSigned, StepClass.cost]
   | _ => exact (h.local_succ trivial hσ').1
 
-/-- (P1) of PHASE1B-v2 §5.2: a local step changes neither the cache, the cached and signed messages, the
-disclosures nor the pending set; it changes only `p`, flags, WOTS data and `bad`. -/
+/-- A local step changes neither the cache, the cached and signed messages, the disclosures nor the pending set; it
+changes only `p`, flags, WOTS data and `bad`. -/
 theorem KernelRow.local_frozen {σ : HState} {s : StepClass} {μ : PMF HState} (h : KernelRow σ s μ)
     (hs : s.IsLocal) : ∀ σ' ∈ μ.support, σ'.cache = σ.cache ∧ σ'.cachedMsgs = σ.cachedMsgs ∧
       σ'.signed = σ.signed ∧ σ'.views = σ.views ∧ σ'.pending = σ.pending ∧ σ'.landedLive = σ.landedLive :=

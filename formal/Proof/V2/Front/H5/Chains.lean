@@ -5,20 +5,20 @@ public import Proof.V2.Front.H5.Encoding
 @[expose] public section
 
 /-!
-# H5, the chains of a forged WOTS+C signature (P1A Theorem 5.1, step 2; REVIEW-H5 §1.2)
+# The chains of a forged WOTS+C signature
 
 The verifier walks chain `i` of a key from the forged digit `w_i` to the top, and its last value is the canonical
 top. On a good path:
 
-- **(b), above the codeword** (`chain_canonical`): every step at an address `j ≥ x_i` is a `hitOnly` site, whose
+- **Above the codeword** (`chain_canonical`): every step at an address `j ≥ x_i` is a `hitOnly` site, whose
   answer hits the next coordinate; a hit without contact is bad, so walking down from the top the verifier's values
   are the sample's coordinates. In particular a chain with `w_i ≥ x_i` starts at the coordinate at `w_i`.
-- **(a), the deficit** (`chain_canonical`): if `w_i < x_i`, the frontier step at address `x_i − 1` hits the
-  coordinate at `x_i`. At its first query it is a contact (`chainContact`, `chainTicket` and a non-contact frontier
-  hit are bad), so it sets `D_ℓ = e_i` (`chain_frontier`), and depths only grow (`GMono`). A further step at
-  `x_i − 2` hits the frontier's input: asked after the frontier step it is a held-cell hit (`chain_xm2`), asked
-  before it its answer is a ticket value (`ticket_available_front`) and the frontier step is a `chainTicket` hit.
-  So `x_i ≤ w_i + 1` and `D_ℓ = e_i`.
+- **The deficit** (`chain_canonical`): if `w_i < x_i`, the frontier step at address `x_i − 1` hits the coordinate at
+  `x_i`. At its first query it is a contact (`chainContact`, `chainTicket` and a non-contact frontier hit are bad), so
+  it sets `D_ℓ = e_i` (`chain_frontier`), and depths only grow (`GMono`). A further step at `x_i − 2` hits the
+  frontier's input: asked after the frontier step it is a hit on the held frontier value (`chain_xm2`), asked before it
+  its answer is a ticket value (`ticket_available_front`) and the frontier step is a `chainTicket` hit. So `x_i ≤ w_i +
+  1` and `D_ℓ = e_i`.
 
 The path facts: a first query's state lies on the path (`FirstAsk.pathGood`), two first queries are ordered
 (`firstAsk_order`), and the ghost after an earlier step is `GMono`-below the ghost of a later state
@@ -144,7 +144,7 @@ theorem ctab_of_lt (ω : Sample) (key : Key) (i : ChainIndex) {p : ℕ} (h : p <
     ctab ω key i p = ω.table (.chain key.1 key.2.1 key.2.2 i ⟨p, h⟩) := by
   simp only [ctab, h, ↓reduceDIte]
 
-/-- The class of a chain site (`classifyHash`, PLAN-FRONTEND §2.4, rules 3–6). -/
+/-- The class of a chain site (`classifyHash`). -/
 theorem classifyHash_chain {v : Virt} {s : World} {y : HashInput} {key : Key} {i : ChainIndex} {j : ChainStep}
     {d : Digest} {x : Encoding} (h : hashCase v y = .chain key i j d x) :
     classifyHash v s y =
@@ -158,7 +158,7 @@ theorem classifyHash_chain {v : Virt} {s : World} {y : HashInput} {key : Key} {i
   dsimp only
   split_ifs <;> rfl
 
-/-- **A step at or above the codeword** (`hitOnly`; P1A Theorem 5.1, step 2): a good answer hitting the next
+/-- **A step at or above the codeword** (`hitOnly`): a good answer hitting the next
 coordinate comes from the coordinate itself. -/
 theorem chain_hitOnly {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans : HashOutput} {key : Key}
     {i : ChainIndex} {j : ChainStep} {d : Digest} {x : Encoding} (h : hashCase v y = .chain key i j d x)
@@ -178,7 +178,7 @@ theorem chain_hitOnly {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans 
   · by_contra hd
     exact hc ⟨hd, hhit⟩
 
-/-- **The frontier step** (P1A L3.3; Theorem 5.1, step 2): a good step at address `x_i − 1` whose answer hits the
+/-- **The frontier step**: a good step at address `x_i − 1` whose answer hits the
 coordinate at `x_i` is a contact at a key with `D_ℓ = 0` and without a ticket, and it sets `D_ℓ = e_i`. -/
 theorem chain_frontier {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans : HashOutput} {key : Key}
     {i : ChainIndex} {j : ChainStep} {d : Digest} {x : Encoding} (h : hashCase v y = .chain key i j d x)
@@ -214,7 +214,7 @@ theorem chain_frontier {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans
       · simp only [hc, hhit, ↓reduceIte] at hb
         exact absurd (Or.inl rfl) hb
 
-/-- **The held-cell hit** (P1A Theorem 5.1, step 2, "known or held"): at a key with `D_ℓ = e_i`, a step at address
+/-- **The hit on a held frontier value**: at a key with `D_ℓ = e_i`, a step at address
 `x_i − 2` hitting the coordinate at `x_i − 1` is bad. -/
 theorem chain_xm2 {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans : HashOutput} {key : Key}
     {i : ChainIndex} {j : ChainStep} {d : Digest} {x : Encoding} (h : hashCase v y = .chain key i j d x)
@@ -235,7 +235,7 @@ theorem chain_xm2 {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans : Ha
   · exact hb (Or.inl rfl)
   · exact hc (Or.inr ⟨Or.inr ⟨hdi, hj⟩, hhit⟩)
 
-/-- **Tickets at the frontier** (P1A L3.4; `TicketInv`): while `D_ℓ = 0`, a ticket value of chain `i` that is not
+/-- **Tickets at the frontier** (`TicketInv`): while `D_ℓ = 0`, a ticket value of chain `i` that is not
 the input of an earlier frontier step (address `x_i − 1`) of the chain has a ticket. -/
 theorem ticket_available_front (ω : Sample) {s : World} (hrep : replay ω s.hist = s) (hlik : lik ω s.hist ≠ 0)
     (hg : PathGood s) (v : Virt) (hv : virtOf s.hist = some v) (hv0 : ¬ v.Bad₀)
@@ -275,7 +275,7 @@ theorem otsLeaf_chain_queried (f : QueryImpl HashSpec Id) (P : PublicParameter) 
   apply queriedInputs_mono_bind_left
   exact queriedInputs_sequenceFin_component f _ i hy
 
-/-- **A chain of the forgery** (P1A Theorem 5.1, step 2; L3.3, L3.4; the ticket rule and the held-cell hit). On a
+/-- **A chain of the forgery** (contacts, hits, the ticket rule and the hit on a held frontier value). On a
 good path, a chain of an active key walked by the verifier from the digit `a` and the value `c` to the canonical top
 has `x_i ≤ a + 1`, with `D_ℓ = e_i` if `x_i = a + 1`, and starts at the sample's coordinate if `x_i ≤ a`. -/
 theorem chain_canonical {ω : Sample} {s : World} {F : SignedMessage} {log : QueryLog SigningSpec}

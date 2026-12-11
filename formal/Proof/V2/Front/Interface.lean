@@ -8,19 +8,21 @@ public import Proof.Own.Verify
 @[expose] public section
 
 /-!
-# The front end's interface to the core (BLUEPRINT §5.1–§5.2; PHASE1B-v2 §8.1; P1A Theorems 4.1, 5.1)
+# The front end's interface to the core
 
 The front end turns the SUF-CMA game of `Proof/Rom/Game.lean` into an adaptive game on hazard states: an `Mdp`
-whose states project to `HState`s, whose steps are classified into the P1A step classes, and whose kernel at a
-non-bad state satisfies the kernel row of its class (P1A Theorem 4.1 as a kernel decomposition, Erratum 8). The
-reduction (hops H1–H6 of BLUEPRINT §5.1, classification P1A Theorem 5.1 as amended by PHASE1B-v2 §7) bounds the
-forging probability of an adversary with at most `q` own hash calls by
+whose states project to `HState`s and whose steps are classified into `StepClass`es. At a non-bad state, the
+kernel of a step, projected to hazard states, is the `KernelRow` of its class: a disjoint union of hazard events
+with bounded rates and named successors. The reduction bounds the forging probability of an adversary with at most
+`q` own hash calls by
 
   `Adv ≤ 2(q + 2^70)·2^-256 + P(bad₀) + P(the run reaches a bad hazard state within x = q + 812 paid steps)`,
 
-with `P(bad₀) ≤ ε_ctr`, `bad₀` = some WOTS+C key's honest counter search fails (PHASE1B-v2 §8.1, P1A #2). The first
-term is the seed elimination (hop H1) over all `q + 2^70` hash calls of the game, the honest parties' included
-(`Det.forgeAdvantage_le_seedFree`, `Proof/Reduction/SeedElimination.lean`): naming the hidden seed or `SK.prf`.
+with `P(bad₀) ≤ ε_ctr`, where `bad₀` is the event that some WOTS+C key's honest counter search fails. The first
+term is the seed elimination over all `q + 2^70` hash calls of the game, the honest parties' included
+(`Det.forgeAdvantage_le_seedFree`, `Proof/Reduction/SeedElimination.lean`): the probability of naming the hidden
+seed or `SK.prf`. The last term rests on the classification of a win: an accepted forgery that is not in the
+signing log makes the run pass a bad hazard state.
 
 `FrontEnd` packages this. Its existence (`frontEnd`) is proved in `Proof/V2/Front/Assembly.lean` from the game of
 `Proof/V2/Front/World.lean` and the front end's leaves.
@@ -32,14 +34,14 @@ namespace leanSphincs.V2
 
 variable [Params]
 
-/-- The counter-failure bound `ε_ctr = 2^29 (1 − 2^-10.7476)^(2^32)` (PHASE1B-v2 §8.1: `2^29` honest WOTS+C keys,
+/-- The counter-failure bound `ε_ctr = 2^29 (1 − 2^-10.7476)^(2^32)` (at most `2^29` honest WOTS+C keys,
 each counter search tries `2^32` counters). The exact per-counter success probability is `2^-10.7475045…`; the
 exponent `10.7476` rounds it in the safe direction, so `ε_ctr` is an upper bound on `P(bad₀)` (≈ `2^-3,605,256.1`).
 `ε_ctr ≈ 2^-3,605,016.5`. -/
 noncomputable def epsCtr : ℝ := 2 ^ 29 * (1 - (2 : ℝ) ^ (-(107476 / 10000 : ℝ))) ^ (2 ^ 32 : ℕ)
 
 omit [Params] in
-/-- **`ε_ctr ≤ 2^-3,605,000`** (PHASE1B-v2 §8.1 [num]: `ε_ctr ≈ 2^-3,605,016.5`). -/
+/-- **`ε_ctr ≤ 2^-3,605,000`** (numerically, `ε_ctr ≈ 2^-3,605,016.5`). -/
 theorem epsCtr_le : epsCtr ≤ (1 / 2 : ℝ) ^ 3605000 := by
   unfold epsCtr
   set y : ℝ := (2 : ℝ) ^ (-(107476 / 10000 : ℝ)) with hy
@@ -93,20 +95,20 @@ theorem epsCtr_nonneg : 0 ≤ epsCtr := by
   have h2 : 0 ≤ 1 - (2 : ℝ) ^ (-(107476 / 10000 : ℝ)) := by linarith
   positivity
 
-/-- **The front end** (BLUEPRINT §5; P1A Theorems 4.1 and 5.1 with Errata 1–8; PHASE1B-v2 §7, §8.1).
+/-- **The front end**: what the core's closing argument consumes.
 - `M`, `proj`, `init`: the adaptive game on the front end's states and their hazard states; `init` projects to
   the empty hazard state.
-- `bad_proj`: the game's bad states are bad hazard states (PHASE1B-v2 §7: `bad₂ ⊇` the classified failures).
-- `classify`, `cost_eq`, `signs_eq`: each action at each state is a step of one P1A class, with that class's
+- `bad_proj`: the game's bad states are bad hazard states.
+- `classify`, `cost_eq`, `signs_eq`: each action at each state is a step of one `StepClass`, with that class's
   paid steps and signatures. A step whose named successors coincide must be routed to the class whose row matches
   its actual law: e.g. a leaf probe at a leaf whose secret is already held (`t ∈ skH`, so the contact successor
   `σ⁺.addSkH t` is `σ⁺` itself) is a `hitOnly` step, not a `leafProbe` whose contact mass would be misattributed.
 - `kernel_row`: at a non-bad hazard state with fewer than `2^143` probes the projected kernel is a kernel row of its
-  class (P1A Theorem 4.1). Core uses it only inside the invariant at a budget `x < 2^143`, which bounds the probes.
+  class. The core uses it only inside the invariant at a budget `x < 2^143`, which bounds the probes.
 - `reduction`: an adversary with at most `q` own hash calls (and `q + 2^70` in all) is a strategy within
   `x = q + 812` paid steps and `N` signatures, and forges with probability at most
-  `2(q + 2^70)·2^-256 + ε_ctr + P(bad)` (hops H1–H6, BLUEPRINT §5.1, with H1 over all `q + 2^70` hash calls;
-  classification, P1A Theorem 5.1). -/
+  `2(q + 2^70)·2^-256 + ε_ctr + P(bad)`: seed elimination over all `q + 2^70` hash calls, the counter failure,
+  and the classification of a win as a run that passes a bad hazard state. -/
 structure FrontEnd where
   M : Mdp
   proj : M.St → HState

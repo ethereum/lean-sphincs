@@ -5,7 +5,7 @@ public import Proof.V2.Front.H5.Chains
 @[expose] public section
 
 /-!
-# H5, the FORS opening of a forgery (P1A Theorem 5.1, step 5, Erratum 5; REVIEW-H5 §1.4)
+# The FORS opening of a forgery
 
 When the bottom layer signs the canonical FORS key of the forgery's instance, every leaf of the forged view is
 available at the end of a good path:
@@ -197,7 +197,7 @@ theorem hashCase_forsStruct (v : Virt) (dom : HashDomain)
 
 /-! ## The ghost at FORS sites -/
 
-/-- **A pair hit** (P1A Theorem 5.1, step 5; `ghostHash`'s pair branch): a good pair step whose answer is the pair's
+/-- **A pair hit** (`ghostHash`'s pair branch): a good pair step whose answer is the pair's
 label read canonical leaf values, and both leaves below the pair are labelled afterwards. -/
 theorem fors_pair_step {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans : HashOutput} {I : Index}
     {nd : PairIndex} {t : LeafAt} {a b : Digest} (h : hashCase v y = .pair I nd t a b)
@@ -221,7 +221,7 @@ theorem fors_pair_step {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans
     | exact ⟨hfm.labIn hkt, Or.inr (Or.inr (Finset.mem_insert_self _ _))⟩
     | exact ⟨Or.inr (Or.inr (Finset.mem_insert_self _ _)), hfm.labIn hku⟩
 
-/-- **A leaf hit** (P1A Theorem 5.1, step 5; `ghostHash`'s leaf branch): after a good leaf step whose answer is the
+/-- **A leaf hit** (`ghostHash`'s leaf branch): after a good leaf step whose answer is the
 leaf's label, the leaf is opened, held, or preimaged. -/
 theorem fors_leaf_step {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans : HashOutput} {I : Index}
     {t : LeafAt} {d : Digest} (h : hashCase v y = .leaf I t d) (hb : ¬ (ghostHash v s y ω ans).IsBad)
@@ -255,7 +255,7 @@ theorem fors_leaf_step {v : Virt} {s : World} {y : HashInput} {ω : Sample} {ans
 
 /-! ## Canonical FORS labels -/
 
-/-- A FORS position at `level` above the leaves of a tree (V1 `GraphCorrectness.forsPosition`). -/
+/-- A FORS position at `level` above the leaves of a tree (as `GraphCorrectness.forsPosition`). -/
 abbrev forsPos (I : Index) (κ : FTree) (level : ℕ) (hlevel : level ≤ forsHeight) (x : FLeaf) : Position :=
   GraphCorrectness.forsPosition I κ level hlevel x
 
@@ -267,7 +267,7 @@ theorem forsPos_congr {I : Index} {κ : FTree} {level : ℕ} {h h' : level ≤ f
 theorem canonInput_froots (ω : Sample) (I : Index) :
     canonInput ω (.froots I) = tweakableHashInput ω.parameter (.forsRoots I)
       (rootsPayload fun κ => truncateHash (labels ω (Position.froot I κ))) :=
-  -- V1's `froots_input`, at an arbitrary oracle, seed and SHAKE table: the roots' slots read only the labels.
+  -- At an arbitrary oracle, seed and SHAKE table: the roots' slots read only the labels.
   @GraphCorrectness.froots_input _ ⟨fun _ => 0⟩ (fun _ => 0) ω.parameter 0 (labels ω) I
 
 /-- The canonical input of a FORS node, ordered by the bit of a child. -/
@@ -311,7 +311,7 @@ theorem forsPos_one (I : Index) (κ : FTree) (h : 1 ≤ forsHeight) (t : FLeaf) 
 
 /-! ## The FORS opening -/
 
-/-- **The FORS opening** (P1A Theorem 5.1, step 5, Erratum 5). On a good path, an opening of a kept instance whose
+/-- **The FORS opening.** On a good path, an opening of a kept instance whose
 recovery reaches the canonical FORS key, with all its queries in the history, has every leaf available in the
 final ghost. -/
 theorem fors_available {ω : Sample} (hω : ¬ ω.virt.Bad₀) {s : World} {F : SignedMessage}

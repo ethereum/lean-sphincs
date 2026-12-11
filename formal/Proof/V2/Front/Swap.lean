@@ -15,8 +15,7 @@ has the same posterior mass, and the values outside the admissible set have none
 - `tsum_ite_eq_of_swap`: a weight-preserving bijection that maps `{cell = u}` onto `{cell = u'}` gives the two
   events the same weight;
 - `cellMass_eq_div_card`: if all admissible values have the same weight and the others none, each admissible
-  value has weight `total / |A|`;
-- `cellMass_sum_le`: the weight of `{cell ∈ T}` is at most `|T| · total / |A|`.
+  value has weight `total / |A|`.
 
 The model-specific part (the bijections of `Sample` and the invariance of `prior`, the likelihood and the replay
 under them) builds on these.
@@ -60,18 +59,5 @@ theorem cellMass_eq_div_card [Fintype V] (w : Ω → ℝ≥0∞) (cell : Ω → 
       nsmul_eq_mul]
   have hc : (A.card : ℝ≥0∞) ≠ 0 := by exact_mod_cast hA.card_pos.ne'
   rw [hsum, mul_comm, ENNReal.mul_div_cancel_right hc (ENNReal.natCast_ne_top _)]
-
-/-- **The weight of a target set** of admissible-exchangeable values: at most `|T| · total / |A|`. -/
-theorem cellMass_sum_le [Fintype V] (w : Ω → ℝ≥0∞) (cell : Ω → V) (A : Finset V) (hA : A.Nonempty)
-    (heq : ∀ u ∈ A, ∀ u' ∈ A, cellMass w cell u = cellMass w cell u')
-    (hout : ∀ u ∉ A, cellMass w cell u = 0) (T : Finset V) :
-    ∑ u ∈ T, cellMass w cell u ≤ T.card * ((∑' ω, w ω) / A.card) := by
-  calc ∑ u ∈ T, cellMass w cell u ≤ ∑ _u ∈ T, (∑' ω, w ω) / A.card := by
-        refine Finset.sum_le_sum fun v _ => ?_
-        by_cases hv : v ∈ A
-        · exact (cellMass_eq_div_card w cell A hA heq hout hv).le
-        · rw [hout v hv]
-          exact zero_le
-    _ = T.card * ((∑' ω, w ω) / A.card) := by rw [Finset.sum_const, nsmul_eq_mul]
 
 end leanSphincs.V2

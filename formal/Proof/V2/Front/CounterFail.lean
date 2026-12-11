@@ -7,7 +7,7 @@ public import Proof.Scheme.Search
 @[expose] public section
 
 /-!
-# The counter-failure rate (PHASE1B-v2 §8.1; PLAN-FRONTEND §F1, items G3 and G4)
+# The counter-failure rate
 
 The parts of `ε_ctr = 2^29 (1 − 2^-10.7476)^(2^32)` that do not involve the game:
 
@@ -60,7 +60,7 @@ theorem codeCount_targetSum : codeCount targetSum = 1297173702366996469694588297
   rw [codeCount_target, Nat.geomSum_eq (by decide), chainLength_eq, numChains_eq, targetSum_eq]
   decide +kernel
 
-/-- **The per-trial success rate** (PHASE1B-v2 §8.1): `2^-10.7476 ≤ codeCount 340 / 2^144`. -/
+/-- **The per-trial success rate**: `2^-10.7476 ≤ codeCount 340 / 2^144`. -/
 theorem ctrRate_le_codeCount : ctrRate ≤ (codeCount targetSum : ℝ) / 2 ^ 144 := by
   rw [← pow_le_pow_iff_left₀ ctrRate_nonneg (by positivity) (by norm_num : (2500 : ℕ) ≠ 0), ctrRate_pow,
     div_pow, div_pow, one_pow, codeCount_targetSum, div_le_div_iff₀ (by positivity) (by positivity), one_mul]

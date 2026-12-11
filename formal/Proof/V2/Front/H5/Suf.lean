@@ -5,7 +5,7 @@ public import Proof.V2.Front.H5.Digest
 @[expose] public section
 
 /-!
-# H5, the SUF case of a forgery (P1A Theorem 5.1, step 6; REVIEW-H5 §1.5)
+# The strong unforgeability case of a forgery
 
 A forgery on a signed message `m` with the randomizer `R` that its signature selected is the logged signature
 when all its verifier inputs are canonical on a good path:
@@ -262,7 +262,7 @@ theorem signInv_replay (ω : Sample) (hω : ¬ ω.virt.Bad₀) (l : List Entry) 
       · exact (ih h1).extend hω hL ((PMF.mem_support_iff _ _).2 h2)
       · exact absurd rfl h2
 
-/-! ## The FORS opening (P1A Theorem 5.1, step 5) -/
+/-! ## The FORS opening -/
 
 /-- **A leaf hit's secret** (`ghostHash`'s leaf branch): a good leaf step whose answer is the leaf's label read the
 canonical secret, or held a preimage afterwards. -/
@@ -290,7 +290,7 @@ theorem fors_leaf_secret {v : Virt} {s : World} {y : HashInput} {ω : Sample} {a
     · simp only [hl, ↓reduceIte]
       exact Or.inr (Finset.mem_insert_self _ _)
 
-/-- **The FORS opening** (P1A Theorem 5.1, step 5; as `fors_available`). On a good path, an opening of a kept
+/-- **The FORS opening** (as `fors_available`). On a good path, an opening of a kept
 instance whose recovery reaches the canonical FORS key, with all its queries in the history, has the canonical
 path, and the canonical secret unless the final ghost holds a preimage of the leaf. -/
 theorem fors_opening {ω : Sample} (hω : ¬ ω.virt.Bad₀) {s : World} {F : SignedMessage}

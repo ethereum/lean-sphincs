@@ -10,24 +10,24 @@ public import Proof.Scheme.Counter
 @[expose] public section
 
 /-!
-# The eager world of the front end (BLUEPRINT §5.1, hops H1–H3; PLAN-FRONTEND §1.1)
+# The eager world of the front end
 
-After seed elimination (H1, `Det.forgeAdvantage_le_seedFree`), the seed-free game is an average over one `Sample`
+After seed elimination (`Det.forgeAdvantage_le_seedFree`), the seed-free game is an average over one `Sample`
 of the run of the hidden-row program (`HiddenBridge.evalDist_seedFree_completion`): a key output, the structural
 coordinate table `fixed`, the high parts of the programmed answers, the remaining structural outputs, the table of
-outside answers, and the coordinate table completed uniformly off the known coordinates (H2). `prior` is that
+outside answers, and the coordinate table completed uniformly off the known coordinates. `prior` is that
 law, as a `PMF`.
 
 Given a sample, every query of the game has a fixed answer law:
 - `answerFn`: the programmed oracle `HiddenGraph.answer` of the sample (canonical chain and FORS leaf rows from the
   coordinate table, pair rows from the pair labels, everything else from the structural cache or the outside table);
 - `signAns`: the graph-reveal signer `GraphView.signCostSourceLoop` from a uniform start `R0`, run on that oracle
-  with its reveals read from the coordinate table (H3: the signer is a disclosure signer).
+  with its reveals read from the coordinate table (the signer only discloses values of the sample).
 
-`Virt` is the part of the sample that key generation fixes for the bookkeeping (P1A §1.1, virtual disclosure):
-the sample's structural parts and every key's prepared counter search (`prepared`). The hidden cells (chain
+`Virt` is the part of the sample that key generation fixes for the bookkeeping, which treats it as known from the
+start: the sample's structural parts and every key's prepared counter search (`prepared`). The hidden cells (chain
 values, FORS secrets and labels) and the outside answers at inputs not yet queried are not in it. `Bad₀` is the
-counter failure of PHASE1A-errata Erratum 2: some key on the path of an index has no valid counter.
+counter failure: some key on the path of an index has no valid counter among its `2^32`.
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -54,7 +54,7 @@ structure Sample where
   table : HiddenGraph.Table
 
 /-- The law of a sample: independent uniform parts, the coordinate table uniform off the known coordinates of
-`fixed` (H2). -/
+`fixed`. -/
 noncomputable def prior : PMF Sample :=
   (unif HashOutput).bind fun keyOutput => (unif HiddenGraph.Table).bind fun fixed =>
     (unif CoordinateHighs).bind fun highs => (unif RemainingOutputs).bind fun remaining =>
@@ -110,7 +110,7 @@ noncomputable def Sample.prepared (ω : Sample) (key : Concrete.OtsKey) : Option
 
 /-! ## The bookkeeping's part of a sample -/
 
-/-- What key generation fixes for the bookkeeping (P1A §1.1): the structural parts of the sample and the prepared
+/-- What key generation fixes for the bookkeeping: the structural parts of the sample and the prepared
 counter searches. -/
 structure Virt where
   keyOutput : HashOutput
@@ -140,7 +140,7 @@ noncomputable def pk : PublicKey := ⟨v.data.root, v.parameter⟩
 /-- The signed codeword of a key, when its counter search succeeded. -/
 def word (key : Concrete.OtsKey) : Option Encoding := (v.prepared key).map Prod.snd
 
-/-- **bad₀** (PHASE1A-errata Erratum 2): the counter search of some key on the path of an index fails. -/
+/-- **bad₀**: the counter search of some key on the path of an index fails. -/
 def Bad₀ : Prop := ∃ (i : Index) (lay : Layer), v.prepared (Concrete.keyAt i lay) = none
 
 end Virt

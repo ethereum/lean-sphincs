@@ -23,22 +23,23 @@ public import Proof.V2.Front.RowPairProbe
 @[expose] public section
 
 /-!
-# The front end, assembled (BLUEPRINT §5.1, hops H1–H6; P1A Theorems 4.1 and 5.1; PLAN-FRONTEND §1)
+# The front end, assembled
 
-`frontEnd` is proved from the game `game` of `World.lean` and the following leaves.
+`frontEnd` is proved from the game `game` of `World.lean` and the following steps.
 
-- The kernel rows (P1A Theorem 4.1 as a kernel decomposition, Erratum 8), one leaf per class with a hazard
-  (`kernelRow_hitOnly` … `kernelRow_sign`); the classes without one are proved (`kernelRow_trivial`).
-- **H1** is `Det.forgeAdvantage_le_seedFree` at `q + 2^70` hash calls (proved, reused).
-- **H2–H3 and the program-to-strategy step** (`seedFree_le_eagerWin`): the seed-free game's win probability is at
+- **Seed elimination** is `Det.forgeAdvantage_le_seedFree` at `q + 2^70` hash calls.
+- **The seed-free game as an eager run** (`seedFree_le_eagerWin`): the seed-free game's win probability is at
   most the eager world's probability that the strategy of the adversary (`toStrat`) halts with a win.
-- **bad₀** (`prior_bad₀_le`, `Bad0.lean`): the counter failure has probability at most `ε_ctr` (PHASE1A-errata
-  Erratum 2), from the per-key leaf `prior_prepared_none_le`.
-- **H5** (`eagerWin_le_eagerBad`): at a sample without counter failure, a winning run passes a bad hazard state
-  (P1A Theorem 5.1 with Errata 2 and 5; PHASE1B-v2 §7).
-- **H4** (`badProb_eq_eager`): the bad probability of a strategy in `game` is the eager world's (the tower property
-  of the posterior).
-- **H6** (`toStrat_within`): the adversary's strategy makes at most `q + 812` paid steps and `N` signatures.
+- **The counter failure** (`prior_bad₀_le`, `Bad0.lean`) has probability at most `ε_ctr`, from the per-key bound
+  `prior_prepared_none_le`.
+- **A win passes a bad state** (`eagerWin_le_eagerBad`): at a sample without counter failure, a winning run passes
+  a bad hazard state.
+- **The game is the eager world** (`badProb_eq_eager`): the bad probability of a strategy in `game` is the eager
+  world's, by the tower property of the posterior.
+- **The budget** (`toStrat_within`): the adversary's strategy makes at most `q + 812` paid steps and `N`
+  signatures.
+- **The kernel rows**, one per class with a hazard (`kernelRow_hitOnly` … `kernelRow_sign`); the classes without
+  one leave the hazard state unchanged (`kernelRow_trivial`).
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -53,7 +54,7 @@ attribute [local instance] Classical.propDecidable
 
 /-! ## The leaves of the reduction -/
 
-/-- **H2–H3 and the program-to-strategy step** (BLUEPRINT §5.1; `HiddenBridge.evalDist_seedFree_completion`,
+/-- **The seed-free game as the eager world's run** (`HiddenBridge.evalDist_seedFree_completion`,
 `HiddenBridge.hiddenRun_eq`). The seed-free game averages the capped hidden-row run over `prior`; at each sample
 that run is the run of `toStrat` in the eager world (the oracle `Sample.answerFn`, the signer `Sample.signAns`),
 except that the budget cap and the cut after `N` signatures only lose wins. The adversary never repeats a signing
@@ -64,16 +65,18 @@ theorem seedFree_le_eagerWin (adversary : Adversary) (q : ℕ) (hnr : adversary.
       expect prior fun ω => eagerReach Won ω (toStrat adversary) World.init :=
   H23.seedFree_le_eagerWin_of_noRepeat adversary q hnr
 
-/-- **H5: a win passes a bad hazard state** (P1A Theorem 5.1 with Errata 2 and 5; PHASE1B-v2 §7). At a sample
-of `prior` whose counter searches all succeed, every run of the adversary's strategy that halts with a win reaches
-a state whose ghost is bad (the verifier's queries are steps of the run). -/
+/-- **A win passes a bad hazard state.** At a sample of `prior` whose counter searches all succeed, every run of
+the adversary's strategy that halts with a win reaches a state whose ghost is bad (the verifier's queries are steps
+of the run). The proof follows the verifier down from the public root: every forged component is canonical, or the
+query that produced it set a bad event, or its flags make the forgery's pending element Covered; a forgery on a
+signed pair whose inputs are all canonical is the logged signature, which the win excludes. -/
 theorem eagerWin_le_eagerBad (adversary : Adversary) (ω : Sample) (hsupp : ω ∈ prior.support)
     (hω : ¬ ω.virt.Bad₀) :
     eagerReach Won ω (toStrat adversary) World.init ≤
       eagerReach (fun s => s.ghost.IsBad) ω (toStrat adversary) World.init :=
   H5.eagerWin_le_eagerBad_h5 adversary ω hsupp hω
 
-/-! ## H4: the tower identity -/
+/-! ## The game is the eager world: the tower identity -/
 
 /-- Regrouping a sum over samples and answers by the answer and the bookkeeping's next ghost. -/
 theorem tsum_regroup {β : Type} (w : Sample → ℝ≥0∞) (p : Sample → β → ℝ≥0∞) (gN : Sample → β → HState)
@@ -164,7 +167,7 @@ theorem mass_mul_badProb (σ : game.Strategy) : ∀ s : World,
         rw [hstep, expect_pure]
         exact ih s s
 
-/-- **H4: the game is the eager world** (PLAN-FRONTEND G16–G18). The kernel of `game` is the posterior predictive
+/-- **The game is the eager world.** The kernel of `game` is the posterior predictive
 of the eager world given the state (the state determines its path), so the bad probability of any strategy is the
 eager world's, averaged over `prior`. -/
 theorem badProb_eq_eager (σ : game.Strategy) :
@@ -175,9 +178,9 @@ theorem badProb_eq_eager (σ : game.Strategy) :
   unfold expect
   simp only [weight_init]
 
-/-- **H6: the strategy is within budget** (PLAN-FRONTEND G20; `Own.ownBound_draw/hash/sign`,
-`Security.verify_hashBound`). Absorbing SHAKE256, memoizing the signer and internalizing long inputs leave at most
-`q` own hash queries; the verifier makes `verifierHashCalls`; the cut keeps at most `N` signatures. -/
+/-- **The strategy is within budget** (`Own.ownBound_draw/hash/sign`, `Security.verify_hashBound`). Absorbing
+SHAKE256, memoizing the signer and internalizing long inputs leave at most `q` own hash queries; the verifier makes
+`verifierHashCalls`; the cut keeps at most `N` signatures. -/
 theorem toStrat_within (adversary : Game.Adversary) (q : ℕ) (hown : Game.HasOwnQueryBound adversary q)
     (gs : Absorb.STab) :
     (toStrat (Internalize.internalize (Memo.memoAdv (Absorb.absorb gs adversary)))).Within
@@ -192,68 +195,74 @@ theorem kernelRow_trivial (s : World) (a : Act) (h : (classify s a).Trivial) :
   rw [step_map_ghost_of_trivial s a h]
   rcases h with h | h | h <;> rw [h] <;> rfl
 
-/-- **Hit-only row** (P1A L3.1, L3.2(b); Thm 4.1 hit row): a fresh answer equals a fixed target with
-probability `ν`. -/
-theorem kernelRow_hitOnly (s : World) (a : Act) (hb : ¬ s.ghost.IsBad)
-    (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .hitOnly) :
+/-- **Hit-only row**: an input has at most one target, and a fresh answer equals it with probability `ν`. -/
+theorem kernelRow_hitOnly (s : World) (a : Act) (hb : ¬ s.ghost.IsBad) (hc : classify s a = .hitOnly) :
     KernelRow s.ghost .hitOnly ((s.step a).map World.ghost) :=
   kernelRow_hitOnly_of s a hb hc
 
-/-- **Chain frontier row** (P1A L3.3, L3.2(a)). -/
+/-- **Chain frontier row**: a contact at the hidden frontier value `c_{x−1}` (at most `a_p`) reaches the chain;
+otherwise a hit (at most `ν`) is bad. -/
 theorem kernelRow_chainFrontier (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainFrontier ℓ i) :
     KernelRow s.ghost (.chainFrontier ℓ i) ((s.step a).map World.ghost) :=
   kernelRow_chainFrontier_of s a ℓ i hb hp hc
 
-/-- **Chain ticket row** (P1A L3.4). -/
+/-- **Chain ticket row**: a frontier query on a ticket value is bad with probability at most `γ_p` (a contact or
+a hit gives a chain value two below the codeword); otherwise the ticket is used. -/
 theorem kernelRow_chainTicket (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainTicket ℓ i) :
     KernelRow s.ghost (.chainTicket ℓ i) ((s.step a).map World.ghost) :=
   kernelRow_chainTicket_of s a ℓ i hb hp hc
 
-/-- **Deep chain row** (P1A L3.3; a ticket at `x − 2`, L3.4). -/
+/-- **Deep chain row**: a contact at a hidden value at least two below the codeword is bad (at most `a_p`);
+otherwise a query at `x − 2` leaves a ticket. -/
 theorem kernelRow_chainDeep (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (b : Bool) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainDeep ℓ i b) :
     KernelRow s.ghost (.chainDeep ℓ i b) ((s.step a).map World.ghost) :=
   kernelRow_chainDeep_of s a ℓ i b hb hp hc
 
-/-- **Reached-key chain row** (P1A L3.3, Erratum 4). -/
+/-- **Reached-key chain row**: at a key with a reached chain, a chain query that is not free is bad with
+probability at most `γ_p`. -/
 theorem kernelRow_chainContact (s : World) (a : Act) (ℓ : Key) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainContact ℓ) :
     KernelRow s.ghost (.chainContact ℓ) ((s.step a).map World.ghost) :=
   kernelRow_chainContact_of s a ℓ hb hp hc
 
-/-- **Encoding row** (P1A L3.5, L3.5′; `Security.EncodingCode.allUnitNeighbors_card_le` for the `36ν`). -/
+/-- **Encoding row**: a fresh encoding answer decodes to the codeword with probability `ν` and to a unit
+neighbour on chain `i` with probability `unitCount x i · ν` (`Security.EncodingCode.allUnitNeighbors_card_le`
+gives the `36ν` at a reached key). -/
 theorem kernelRow_encoding (s : World) (a : Act) (ℓ : Key) (x : Encoding) (hb : ¬ s.ghost.IsBad)
-    (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .encoding ℓ x) :
+    (hc : classify s a = .encoding ℓ x) :
     KernelRow s.ghost (.encoding ℓ x) ((s.step a).map World.ghost) :=
   kernelRow_encoding_of s a ℓ x hb hc
 
-/-- **FORS leaf row** (P1A L3.6, Erratum 6). -/
+/-- **FORS leaf row**: a contact at the hidden secret (at most `a_p`) holds it; a hit at the leaf's label is bad
+if the label is known and holds a preimage otherwise. -/
 theorem kernelRow_leafProbe (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .leafProbe t) :
     KernelRow s.ghost (.leafProbe t) ((s.step a).map World.ghost) :=
   kernelRow_leafProbe_of s a t hb hp hc
 
-/-- **FORS pair row** (P1A L3.6 with Erratum 3: the joint exclusion law, `pair² ≤ 2a_p²`). -/
+/-- **FORS pair row**: with one label hidden, a contact (at most `a_p`) holds it; with both hidden, a joint match
+has probability at most `2a_p²` under the pair's joint exclusion law; a hit at the node is bad. -/
 theorem kernelRow_pairProbe (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .pairProbe t) :
     KernelRow s.ghost (.pairProbe t) ((s.step a).map World.ghost) :=
   kernelRow_pairProbe_of s a t hb hp hc
 
-/-- **Fresh digest row** (P1A §3.7; `Scheme.evalDist_fullDigestView_uniform`): exactly `digestLaw`. -/
+/-- **Fresh digest row** (`Scheme.evalDist_fullDigestView_uniform`): exactly `digestLaw`. -/
 theorem kernelRow_digest (s : World) (a : Act) (m : Message) (R : Randomness) (_hb : ¬ s.ghost.IsBad)
     (_hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .digest m R) :
     KernelRow s.ghost (.digest m R) ((s.step a).map World.ghost) :=
   kernelRow_digest_of s a m R hc
 
-/-- **Sign row** (P1A §3.7 with Errata 1 and 2): exactly `signLaw`. -/
+/-- **Sign row**: exactly `signLaw`. -/
 theorem kernelRow_sign (s : World) (a : Act) (m : Message) (_hb : ¬ s.ghost.IsBad)
     (_hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .sign m) :
     KernelRow s.ghost (.sign m) ((s.step a).map World.ghost) :=
   kernelRow_sign_of s a m hc
 
-/-- **P1A Theorem 4.1** for the game: at a non-bad hazard state, each step's projected kernel is its class's
+/-- **The kernel rows of the game**: at a non-bad hazard state, each step's projected kernel is its class's
 row. -/
 theorem kernelRow_game (s : World) (a : Act) (hb : ¬ s.ghost.IsBad) (hp : s.ghost.probes < 2 ^ 143) :
     KernelRow s.ghost (classify s a) ((s.step a).map World.ghost) := by
@@ -261,12 +270,12 @@ theorem kernelRow_game (s : World) (a : Act) (hb : ¬ s.ghost.IsBad) (hp : s.gho
   | noop => rw [← hc]; exact kernelRow_trivial s a (Or.inl hc)
   | free => rw [← hc]; exact kernelRow_trivial s a (Or.inr (Or.inl hc))
   | signRepeat => rw [← hc]; exact kernelRow_trivial s a (Or.inr (Or.inr hc))
-  | hitOnly => exact kernelRow_hitOnly s a hb hp hc
+  | hitOnly => exact kernelRow_hitOnly s a hb hc
   | chainFrontier ℓ i => exact kernelRow_chainFrontier s a ℓ i hb hp hc
   | chainTicket ℓ i => exact kernelRow_chainTicket s a ℓ i hb hp hc
   | chainDeep ℓ i b => exact kernelRow_chainDeep s a ℓ i b hb hp hc
   | chainContact ℓ => exact kernelRow_chainContact s a ℓ hb hp hc
-  | encoding ℓ x => exact kernelRow_encoding s a ℓ x hb hp hc
+  | encoding ℓ x => exact kernelRow_encoding s a ℓ x hb hc
   | leafProbe t => exact kernelRow_leafProbe s a t hb hp hc
   | pairProbe t => exact kernelRow_pairProbe s a t hb hp hc
   | digest m R => exact kernelRow_digest s a m R hb hp hc
@@ -283,7 +292,8 @@ theorem seedTerm_eq (q : ℕ) :
   rw [show ((q : ℝ) + 2 ^ 70) = ((q + 2 ^ 70 : ℕ) : ℝ) by push_cast; ring, ENNReal.ofReal_natCast]
 
 /-- The win probability of the seed-free game at one SHAKE256 table is at most `ε_ctr` plus the bad probability of
-the adversary's strategy in `game` (bad₀, H2–H5). -/
+the adversary's strategy in `game`: the counter failure, the eager run, a win passing a bad state, and the tower
+identity. -/
 theorem seedFree_le (hH : totalHeight = 28) (adversary : Adversary) (q : ℕ) (hnr : adversary.NoRepeat) :
     Pr{let x ← Reduce.seedFreeExperiment adversary q}[Reduce.Win x] ≤
       ENNReal.ofReal epsCtr + (toStrat adversary).badProb World.init := by
@@ -299,7 +309,7 @@ theorem seedFree_le (hH : totalHeight = 28) (adversary : Adversary) (q : ℕ) (h
     _ = _ := by rw [expect_add]
     _ ≤ _ := add_le_add (prior_bad₀_le hH) le_rfl
 
-/-- **The reduction** (hops H1–H6): the field `FrontEnd.reduction` for `game`. -/
+/-- **The reduction**: the field `FrontEnd.reduction` for `game`. -/
 theorem game_reduction (hH : totalHeight = 28) (q : ℕ) (adversary : Game.Adversary)
     (hown : Game.HasOwnQueryBound adversary q) (hbound : Game.HasHashQueryBound adversary (q + 2 ^ 70)) :
     ∃ σ : game.Strategy, σ.Within (q + Security.verifierHashCalls) signatureLimit ∧
@@ -316,8 +326,7 @@ theorem game_reduction (hH : totalHeight = 28) (q : ℕ) (adversary : Game.Adver
   rw [seedTerm_eq, ENNReal.ofReal_add (by positivity) epsCtr_nonneg]
   ring
 
-/-- **The front end** (BLUEPRINT §5; P1A Theorems 4.1 and 5.1 as amended by Errata 1–8 and PHASE1B-v2 §7), built
-from the game `game`. -/
+/-- **The front end**, built from the game `game`. -/
 noncomputable def frontEndOf (hH : totalHeight = 28) : FrontEnd where
   M := game
   proj := World.ghost
@@ -330,8 +339,7 @@ noncomputable def frontEndOf (hH : totalHeight = 28) : FrontEnd where
   kernel_row := kernelRow_game
   reduction := game_reduction hH
 
-/-- **The front end exists** (BLUEPRINT §5, hops H1–H6; P1A Theorems 4.1 and 5.1 as amended by Errata 1–8 and
-PHASE1B-v2 §7) for the two keys' shape: a 28-bit index and FORS of 16 trees of height 10. -/
+/-- **The front end exists** for a 28-bit index and FORS of 16 trees of height 10. -/
 theorem frontEnd (hH : totalHeight = 28) (_hk : forsTrees = 16) (_ha : forsHeight = 10) : Nonempty FrontEnd :=
   ⟨frontEndOf hH⟩
 

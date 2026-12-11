@@ -6,18 +6,18 @@ public import Proof.Classification.Verifier
 @[expose] public section
 
 /-!
-# H5, the forgery of a won run (P1A Theorem 5.1, step 0: the run-to-forgery bridge)
+# The forgery of a won run
 
-A path of `toStrat adversary` that halts with a win carries a forgery `F` and the adversary's signing log `log`:
-the halt action's outcome is `Valid log ∧ ¬ Contains log F` and the verifier's verdict, and the verifier's hash
+A path of `toStrat adversary` that halts with a win carries a forgery `F` and the adversary's signing log `log`: the
+halt action's outcome is `Valid log ∧ ¬ Contains log F` together with the verifier's verdict, and the verifier's hash
 queries are steps of the run (`hashStrat`). `WinWitness` records what the ghost analysis uses:
 
 - the state is the replay of its history at the sample, with nonzero likelihood (every answer is in the support
   of its law, so a hash answer is the sample's oracle `Sample.answerFn`);
 - key generation answered the sample's bookkeeping part `ω.virt` (so the public key is `ω.virt.pk`);
-- `Valid log`, `¬ Contains log F`, and the verifier accepts `F` on the sample's oracle;
+- `¬ Contains log F`, and the verifier accepts `F` on the sample's oracle;
 - every input of the verifier's run is a hash step of the history;
-- the signing log and the history's signing steps agree.
+- every signing step's answer is logged.
 
 `won_witness` (`Bridge.lean`) is the bridge from `Reached` to `WinWitness`.
 -/
@@ -56,7 +56,7 @@ noncomputable def vMessage (ω : Sample) (F : SignedMessage) (k : ℕ) : HashInp
 
 /-! ## The witness -/
 
-/-- **The facts of a won run** (P1A Theorem 5.1, step 0). -/
+/-- **The facts of a won run.** -/
 structure WinWitness (ω : Sample) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec) : Prop where
   /-- The state is the replay of its history at the sample. -/
   replay : replay ω s.hist = s
@@ -64,16 +64,12 @@ structure WinWitness (ω : Sample) (s : World) (F : SignedMessage) (log : QueryL
   lik : lik ω s.hist ≠ 0
   /-- Key generation answered `ω.virt`. -/
   virt : virtOf s.hist = some ω.virt
-  /-- At most `N` signing queries. -/
-  valid : SigningTranscript.Valid log
   /-- The forgery is not a logged answer. -/
   notContains : ¬ SigningTranscript.Contains log F
   /-- The verifier accepts the forgery on the sample's oracle. -/
   verified : evalWithAnswerFn (impl ω) (verifyRun ω F) = true
   /-- Every input of the verifier's run is a hash step of the history (with the oracle's answer). -/
   trace : ∀ y ∈ queriedInputs (impl ω) (verifyRun ω F), (⟨.hash y, ω.answerFn y⟩ : Entry) ∈ s.hist
-  /-- Every logged answer is the answer of a signing step. -/
-  logged : ∀ e ∈ log, ∃ R0, (⟨.sign e.1, (R0, e.2)⟩ : Entry) ∈ s.hist
   /-- Every signing step's answer is logged. -/
   signed : ∀ (m : Message) (R0 : Randomness) (sig : Option Signature),
     (⟨.sign m, (R0, sig)⟩ : Entry) ∈ s.hist → (⟨m, sig⟩ : (_ : Message) × Option Signature) ∈ log

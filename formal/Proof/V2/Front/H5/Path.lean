@@ -5,11 +5,11 @@ public import Proof.V2.Front.Strategy
 @[expose] public section
 
 /-!
-# H5, the pathwise reduction (P1A Theorem 5.1, step 0)
+# The pathwise reduction
 
-`eagerReach E ω σ s` is an expectation over the answer laws of the eager world at the sample `ω`; on both sides of
-H5 the laws are the same. So H5 follows from a statement about single paths: every path of the run that reaches a
-won state passes a state whose ghost is bad.
+`eagerReach E ω σ s` is an expectation over the answer laws of the eager world at the sample `ω`; on both sides of the
+bound `eagerWin_le_eagerBad_h5` the laws are the same. So that bound follows from a statement about single paths: every
+path of the run that reaches a won state passes a state whose ghost is bad.
 
 - `Reached ω σ0 s0 σ s`: the run of `σ0` from `s0` at `ω` reaches the continuation `σ` at the state `s`, every
   answer lying in the support of its law (moves that do not take effect leave the state unchanged, as in
@@ -33,8 +33,7 @@ namespace H5
 /-! ## Reached states -/
 
 /-- The run of the strategy `σ0` from `s0` at the sample `ω` reaches the continuation `σ` at the state `s`: every
-live move extends the state by an answer in the support of its law (P1A Theorem 5.1, step 0: the paths of
-`eagerReach`). -/
+live move extends the state by an answer in the support of its law (the paths of `eagerReach`). -/
 inductive Reached (ω : Sample) (σ0 : game.Strategy) (s0 : World) : game.Strategy → World → Prop
   | start : Reached ω σ0 s0 σ0 s0
   | live {a : Act} {next : World → game.Strategy} {s : World} :
@@ -107,8 +106,8 @@ theorem eagerReach_le_of_path_aux (E : World → Prop) (ω : Sample) (σ0 : game
       · simp only [hL, ite_false]
         exact ih _ _ (Reached.dead hr hL) ht
 
-/-- **The pathwise reduction** (P1A Theorem 5.1, step 0): if every reached state in `E` ends a path with a bad
-ghost, the eager probability of reaching `E` is at most that of reaching a bad ghost. -/
+/-- **The pathwise reduction**: if every reached state in `E` ends a path with a bad ghost, the eager probability of
+reaching `E` is at most that of reaching a bad ghost. -/
 theorem eagerReach_le_of_path (E : World → Prop) (ω : Sample) (σ0 : game.Strategy) (s0 : World)
     (h0 : ∀ g ∈ s0.trail, ¬ g.IsBad) (hpath : ∀ σ s, Reached ω σ0 s0 σ s → E s → ¬ PathGood s) :
     eagerReach E ω σ0 s0 ≤ eagerReach (fun s => s.ghost.IsBad) ω σ0 s0 :=

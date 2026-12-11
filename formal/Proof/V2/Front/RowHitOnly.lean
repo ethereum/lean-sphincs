@@ -288,7 +288,8 @@ theorem ghostNext_hash (s : World) (y : HashInput) (v : Virt) (hv : virtOf s.his
   rw [ite_eq_right hnt]
   simp only [hv]
 
-/-- **Hit-only row** (P1A L3.1, L3.2(b); Thm 4.1 hit row). -/
+/-- **Hit-only row**: the input has at most one target, and the answer, an unread outside cell, equals it with
+posterior probability at most `ν`. -/
 theorem kernelRow_hitOnly_of (s : World) (a : Act) (hb : ¬ s.ghost.IsBad) (hc : classify s a = .hitOnly) :
     KernelRow s.ghost .hitOnly ((s.step a).map World.ghost) := by
   obtain ⟨h0, y, v, rfl, hL, hv, hask, hcls⟩ := classify_eq_hitOnly hc

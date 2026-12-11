@@ -8,7 +8,7 @@ public import Proof.Signing.Searches
 @[expose] public section
 
 /-!
-# The counter failure bad₀ (PHASE1A-errata Erratum 2; PHASE1B-v2 §8.1; PLAN-FRONTEND §F1, G3–G4)
+# The counter failure bad₀
 
 `prior_bad₀_le`: under `prior`, some key on the path of an index has no valid counter among its `2^32` with
 probability at most `ε_ctr = 2^29 (1 − 2^-10.7476)^(2^32)`. It is the union bound over the at most `2^29` keys on
@@ -180,7 +180,7 @@ noncomputable def failInd (key : Concrete.OtsKey) (keyOutput : HashOutput) (fixe
       key.2.2 (keyMessages (GraphView.publicData (Assembly.labelsOf (splitMaterial keyOutput highs remaining fixed)
         (splitAnswers highs remaining fixed))) key) c)) = none then 1 else 0
 
-/-- **The per-key counter failure** (PLAN-FRONTEND G4; the eager form of `ForsPotential.prep_fail_le`): under
+/-- **The per-key counter failure** (the eager form of `ForsPotential.prep_fail_le`): under
 `prior`, all `2^32` counters of one key are rejected with probability `failMass ^ 2^32`. The key's encoding
 inputs depend on the sample's structural parts only and are answered by distinct cells of the outside table. -/
 theorem prior_prepared_none_le (key : Concrete.OtsKey) :
@@ -208,7 +208,8 @@ private theorem expect_sum_eq_sum_expect {α ι : Type} (μ : PMF α) (s : Finse
   | empty => simpa using expect_const μ 0
   | cons i s hi ih => simp only [Finset.sum_cons]; rw [expect_add, ih]
 
-/-- **bad₀ is rare** (PHASE1A-errata Erratum 2; PHASE1B-v2 §8.1; PLAN-FRONTEND G3, G4). -/
+/-- **bad₀ is rare**: under `prior`, the counter search of some key on the path of an index fails with
+probability at most `ε_ctr`. -/
 theorem prior_bad₀_le (hH : totalHeight = 28) :
     expect prior (fun ω => if ω.virt.Bad₀ then 1 else 0) ≤ ENNReal.ofReal epsCtr := by
   set K := Finset.univ.image fun p : Index × Layer => Concrete.keyAt p.1 p.2

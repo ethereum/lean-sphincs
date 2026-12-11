@@ -5,17 +5,17 @@ public import Proof.V2.Front.RowHitOnly
 @[expose] public section
 
 /-!
-# Swapping hidden table cells (the posterior "cell swap" library, hidden-table part; P1A L3.2)
+# Swapping hidden table cells (the posterior "cell swap" library, hidden-table part)
 
 The eager world's sample draws its coordinate table `ω.table` as `tableExtending (knownOf fixed) fresh`: the known
 coordinates (chain tops, keys off the pruned graph) come from `fixed`, every other coordinate (chain values below the
 top, FORS secrets and leaf values) is uniform and independent of the rest of the sample. A hidden cell `X` is such
 an unknown coordinate. This file shows that under the posterior of the front-end game, `X` is uniform on the values
-that no recorded test of the history excludes (P1A L3.2(a): `P(X ∈ T | state) ≤ |T| / (S − e)`).
+that no recorded test of the history excludes: `P(X ∈ T | state) ≤ |T| / (S − e)` with `e` excluded values.
 
 The argument is a symmetry. A *table map* `Sample.mapTable e` changes only the table; the swap of two values `u`,
-`u'` of one cell (`Sample.swapTable`) and the swap of two value pairs of two cells (`Sample.swapTable₂`, for the
-joint exclusions of a FORS pair, PHASE1A-errata Erratum 3) are involutive table maps that act on unknown
+`u'` of one cell (`Sample.swapTable`) and the swap of two value pairs of two cells (`Sample.swapTable₂`, for a
+FORS label pair, whose failed joint guesses exclude value pairs) are involutive table maps that act on unknown
 coordinates only.
 
 - `prior_mapTable`: such maps keep the prior (`HiddenMap`).
@@ -33,7 +33,7 @@ coordinates only.
   an allowed value of the cell has posterior probability at most `1/|A|` (`inv_card_le_aPE`: `≤ a_p` when the
   excluded values number at most `p`).
 - `tsum_outside_event_le`, `post_outside_event_le`: the outside-cell law of `OutsideSwap.lean` relative to an event
-  that the outside swaps leave alone (a hit given no contact, P1A L3.2(b)).
+  that the outside swaps leave alone (a fresh answer equals a target with probability `ν`, also given no contact).
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -62,8 +62,6 @@ variable (e : HiddenGraph.Table → HiddenGraph.Table) (ω : Sample)
 @[simp] theorem Sample.mapTable_fixed : (ω.mapTable e).fixed = ω.fixed := rfl
 @[simp] theorem Sample.mapTable_highs : (ω.mapTable e).highs = ω.highs := rfl
 @[simp] theorem Sample.mapTable_remaining : (ω.mapTable e).remaining = ω.remaining := rfl
-@[simp] theorem Sample.mapTable_outside : (ω.mapTable e).outside = ω.outside := rfl
-@[simp] theorem Sample.mapTable_table : (ω.mapTable e).table = e ω.table := rfl
 @[simp] theorem Sample.mapTable_parameter : (ω.mapTable e).parameter = ω.parameter := rfl
 @[simp] theorem Sample.mapTable_data : (ω.mapTable e).data = ω.data := rfl
 
@@ -78,7 +76,7 @@ theorem Sample.mapTable_involutive {e : HiddenGraph.Table → HiddenGraph.Table}
 def HiddenMap (e : HiddenGraph.Table → HiddenGraph.Table) : Prop :=
   ∀ fixed fresh, e (tableExtending (knownOf fixed) fresh) = tableExtending (knownOf fixed) (e fresh)
 
-/-- **The prior is invariant** under a bijective table map on the unknown coordinates (H2: they are uniform and
+/-- **The prior is invariant** under a bijective table map on the unknown coordinates (they are uniform and
 independent of the rest of the sample). -/
 theorem prior_map_mapTable (e : HiddenGraph.Table ≃ HiddenGraph.Table) (he : HiddenMap e) :
     prior.map (Sample.mapTable e) = prior := by
@@ -187,7 +185,7 @@ theorem Sample.swapTable_eq_iff_of_ne {d : Digest} (h1 : d ≠ u) (h2 : d ≠ u'
 
 end SwapFields
 
-/-! ## The joint swap of two cells (Erratum 3) -/
+/-! ## The joint swap of two cells -/
 
 /-- The table with the value pairs `p` and `p'` of the cells `(cL, cR)` swapped. -/
 noncomputable def tableSwapT₂ (cL cR : Coordinate) (p p' : Digest × Digest) (T : HiddenGraph.Table) :
@@ -686,7 +684,7 @@ section Generic
 variable {Ω V : Type} [Fintype V] [DecidableEq V]
 
 /-- **An allowed value has at most its share**: if every swap of two allowed values (`A`) keeps the weight and
-moves the cell between them, each allowed value has weight at most `total / |A|` (P1A L3.2(a)). -/
+moves the cell between them, each allowed value has weight at most `total / |A|`. -/
 theorem cellMass_le_div_card (w : Ω → ℝ≥0∞) (cell : Ω → V) (A : Finset V) (τ : V → V → Ω ≃ Ω)
     (hw : ∀ u ∈ A, ∀ u' ∈ A, ∀ ω, w (τ u u' ω) = w ω)
     (hc : ∀ u u' ω, cell (τ u u' ω) = u' ↔ cell ω = u) {d : V} (hd : d ∈ A) :
@@ -704,7 +702,7 @@ theorem cellMass_le_div_card (w : Ω → ℝ≥0∞) (cell : Ω → V) (A : Fins
 
 end Generic
 
-/-- **The posterior law of a hidden cell** (P1A L3.2(a)): if the swaps of any two values of the allowed set `A`
+/-- **The posterior law of a hidden cell**: if the swaps of any two values of the allowed set `A`
 keep the posterior weight of `s`, an allowed value `d` of the cell `c` has weight at most `mass s / |A|`. -/
 theorem tsum_table_eq_le (s : World) (c : Coordinate) (A : Finset Digest)
     (hA : ∀ u ∈ A, ∀ u' ∈ A, ∀ ω, weight s (ω.swapTable c u u') = weight s ω) {d : Digest} (hd : d ∈ A) :
@@ -751,9 +749,9 @@ theorem Sample.swapTable₂_pair_eq_iff {cL cR : Coordinate} (hne : cL ≠ cR) (
   change (tableSwapT₂ cL cR p p' ω.table cL, tableSwapT₂ cL cR p p' ω.table cR) = p' ↔ _
   rw [tableSwapT₂_pair hne, Equiv.swap_apply_eq_iff, Equiv.swap_apply_right]
 
-/-- **The posterior law of a hidden cell pair** (P1A L3.2(a) for the joint exclusions of a FORS pair,
-PHASE1A-errata Erratum 3): if the joint swaps of any two pairs of the allowed set `A` keep the posterior weight of
-`s`, an allowed pair `d` has weight at most `mass s / |A|`. -/
+/-- **The posterior law of a hidden cell pair** (the joint exclusions of a FORS label pair): if the joint swaps
+of any two pairs of the allowed set `A` keep the posterior weight of `s`, an allowed pair `d` has weight at most
+`mass s / |A|`. -/
 theorem tsum_table₂_eq_le (s : World) {cL cR : Coordinate} (hne : cL ≠ cR) (A : Finset (Digest × Digest))
     (hA : ∀ p ∈ A, ∀ p' ∈ A, ∀ ω, weight s (ω.swapTable₂ cL cR p p') = weight s ω) {d : Digest × Digest}
     (hd : d ∈ A) : ∑' ω, (if (ω.table cL, ω.table cR) = d then weight s ω else 0) ≤ mass s / A.card :=
@@ -827,8 +825,8 @@ theorem inv_card_compl_le_aPE (E : Finset Digest) (p : ℕ) (hp : p < 2 ^ 144) (
 
 /-! ## The outside-cell law relative to an event -/
 
-/-- **An unread outside cell is uniform given an event the outside swaps leave alone** (P1A L3.2(b), a hit given
-no contact): the posterior weight of the samples of the event whose cell at `y` truncates into a target set of at
+/-- **An unread outside cell is uniform given an event the outside swaps leave alone** (a hit given no
+contact): the posterior weight of the samples of the event whose cell at `y` truncates into a target set of at
 most `k` digests is at most `k ν` times the weight of the event. -/
 theorem tsum_outside_event_le (s : World) (y : Eager.ShortIn) (E : Sample → Prop)
     (hE : ∀ u u' ω, OutsideUnread ω s.hist y.1 → (E (ω.swapOutside y u u') ↔ E ω))

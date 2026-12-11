@@ -5,30 +5,30 @@ public import Proof.V2.Front.H5.Suf
 @[expose] public section
 
 /-!
-# H5, the case analysis of a won run (P1A Theorem 5.1 with Errata 2 and 5; REVIEW-H5 §1)
+# The case analysis of a won run
 
 Fix a sample `ω` without counter failure and a won state `s` with its forgery `F` and log (`WinWitness`), and
 assume that no ghost on the path to `s` is bad (`PathGood s`). Following the verifier down from the root:
 
-- **§1.1, unlanded index** (`case_unlanded`, P1A Theorem 5.1, step 1): the forgery's index is landed: otherwise
-  the top tree's fold crosses a boundary node whose surrogate is a target of every input.
-- **§1.1, tree folds** (`case_tree`, step 1): at each layer, a fold reaching the canonical root starts from the
-  canonical WOTS+C public key, since the highest non-canonical input reaching a label is a structural hit.
-- **§1.1, WOTS+C public keys** (`case_wotsLeaf`, step 1): a canonical public key is reached from canonical
-  chain ends.
-- **§1.2, chains** (`case_chains`, step 2): canonical chain ends from the forged word `w` give
-  `(x − w)^+ ≤ D_ℓ`, and a forged value at `w_i ≥ x_i` is canonical (contacts, hits, tickets, the held-cell hit).
-- **§1.3, encoding** (`case_encoding`, step 3): `(x − w)^+ ≤ D_ℓ` forces the honest message and counter (`δ = 0`
-  is bad, a unit deficit at `D_ℓ = e_i` is bad or `Compatible`).
-- **§1.4, FORS** (`case_fors`, step 5): with a canonical FORS key, every leaf of the forged view is available at
-  the end (flags, held labels, openings).
-- **§1.5, the digest** (`case_digest`, step 6): the forgery's digest is a pending element without its shield,
-  or the forgery reuses a signed message with its selected randomizer (the signer is the scan).
-- **§1.5, SUF** (`case_suf`, step 6): in the latter case every verifier input is canonical, so the forgery is
-  the logged signature.
+- **The unlanded index** (`case_unlanded`): the forgery's index is landed: otherwise the top tree's fold crosses a
+  boundary node whose surrogate is a target of every input.
+- **Tree folds** (`case_tree`): at each layer, a fold reaching the canonical root starts from the canonical WOTS+C
+  public key, since the highest non-canonical input reaching a label is a structural hit.
+- **WOTS+C public keys** (`case_wotsLeaf`): a canonical public key is reached from canonical chain ends.
+- **Chains** (`case_chains`): canonical chain ends from the forged word `w` give `(x − w)^+ ≤ D_ℓ`, and a forged value
+  at `w_i ≥ x_i` is canonical (contacts, hits, tickets, the hit on a held frontier value).
+- **The encoding** (`case_encoding`): `(x − w)^+ ≤ D_ℓ` forces the honest message and counter (`δ = 0` is bad, a unit
+  deficit at `D_ℓ = e_i` is bad or `Compatible`).
+- **FORS** (`case_fors`): with a canonical FORS key, every leaf of the forged view is available at the end (flags, held
+  labels, openings).
+- **The digest** (`case_digest`): the forgery's digest is a pending element without its shield, or the forgery reuses a
+  signed message with its selected randomizer (the signer is the scan).
+- **Strong unforgeability** (`case_suf`): in the latter case every verifier input is canonical, so the forgery is the
+  logged signature.
 
-The free classes (REVIEW-H5 §1.6) are used inside these cases. `layer_down` and `layers_canonical` (P1A
-Theorem 5.1, step 4) assemble §1.1–§1.3 down the layers.
+The free classes (repeats, long inputs, a wrong parameter or root, unlanded leaves and pairs, honest encoding trials,
+scanned digests) are used inside these cases: none of them carries a forged component. `layer_down` and
+`layers_canonical` assemble the tree, public-key, chain and encoding cases down the layers.
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -78,8 +78,7 @@ noncomputable def chainEnd (ω : Sample) (ℓ : Key) (i : ChainIndex) (w : Digit
 def topValue (ω : Sample) (ℓ : Key) (i : ChainIndex) : Digest :=
   ω.table (.chain ℓ.1 ℓ.2.1 ℓ.2.2 i ⟨chainLength - 1, Nat.sub_lt (Nat.two_pow_pos winternitzBits) Nat.one_pos⟩)
 
-/-- The forgery reuses a signed message with the randomizer its signature selected (the SUF case, P1A
-Theorem 5.1, step 6). -/
+/-- The forgery reuses a signed message with the randomizer its signature selected (the strong unforgeability case). -/
 def SufCase (s : World) (F : SignedMessage) : Prop :=
   ∃ R0 σl, (⟨.sign F.message, (R0, some σl)⟩ : Entry) ∈ s.hist ∧ σl.randomness = F.signature.randomness
 
@@ -94,8 +93,7 @@ theorem topValue_eq (ω : Sample) (ht : TableOk ω) (ℓ : Key) (i : ChainIndex)
 
 /-! ## The cases -/
 
-/-- **§1.1, unlanded index** (P1A Theorem 5.1, step 1; `exists_boundary_level`, `target_boundary`): a won run
-on a good path has a landed index. -/
+/-- **The unlanded index** (`unlanded_false`, `target_boundary`): a won run on a good path has a landed index. -/
 theorem case_unlanded (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) : Landed (vIndex ω F) := by
   by_contra hI
@@ -131,8 +129,8 @@ theorem case_unlanded (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) 
   exact unlanded_false ht hω W hg _ hL hLlt _ value hroot
     (fun level hlt => hrunFold _ (merkleInput_queried _ _ _ _ _ _ _ _ hlt)) _ (leafPayload_length _) hleaf hval
 
-/-- **§1.1, a tree fold** (P1A Theorem 5.1, step 1; `target_of_noncanonical`): a fold of layer `k` reaching the
-canonical root of its tree starts from the canonical WOTS+C public key. -/
+/-- **A tree fold** (`target_of_noncanonical`): a fold of layer `k` reaching the canonical root of its tree starts from
+the canonical WOTS+C public key. -/
 theorem case_tree (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ)
     (hk : k < numLayers)
@@ -162,8 +160,7 @@ theorem case_tree (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s :
   rw [hvl, Option.getD_some, ← merkleFold_treeFold]
   exact merkleInput_queried _ _ _ _ _ _ _ _ hlt
 
-/-- **§1.1, a WOTS+C public key** (P1A Theorem 5.1, step 1): a canonical public key is recovered from a decoded
-word and canonical chain ends. -/
+/-- **A WOTS+C public key**: a canonical public key is recovered from a decoded word and canonical chain ends. -/
 theorem case_wotsLeaf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ)
     (hk : k < numLayers) (hleaf : vLeaf ω F k = some (leafLabel ω (vKey ω F k))) :
@@ -204,9 +201,8 @@ theorem case_wotsLeaf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) 
     rw [hval']
     exact htarget
 
-/-- **§1.2, chains** (P1A Theorem 5.1, step 2; L3.3, L3.4; the ticket rule and the held-cell hit): canonical
-chain ends from the forged word `w` give `(x − w)^+ ≤ D_ℓ`, and the forged value of a chain with `w_i ≥ x_i` is
-the canonical one. -/
+/-- **Chains** (contacts, hits, the ticket rule and the hit on a held frontier value): canonical chain ends from the
+forged word `w` give `(x − w)^+ ≤ D_ℓ`, and the forged value of a chain with `w_i ≥ x_i` is the canonical one. -/
 theorem case_chains (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
     (k : ℕ) (hk : k < numLayers) (w : Encoding)
@@ -230,8 +226,8 @@ theorem case_chains (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : Sig
     (fun y hy => W.trace y (hrunLeaf y (otsLeaf_chain_queried _ _ _ _ _ _ _ _ w henc i y hy)))
     (by rw [ctab_of_lt _ _ _ (by omega)]; exact hend i)
 
-/-- **§1.3, encoding** (P1A Theorem 5.1, step 3; L3.5′; `encodingNext`): a forged word within the depth of the
-key comes from the key's honest message and prepared counter. -/
+/-- **The encoding** (`encodingNext`): a forged word within the depth of the key comes from the key's honest message and
+prepared counter. -/
 theorem case_encoding (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (k : ℕ) (hk : k < numLayers)
     (w : Encoding) (hw : fword ω (vKey ω F k) (vMessage ω F k) (vPart F k).counter = some w)
@@ -358,8 +354,8 @@ theorem case_encoding (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : S
               Function.update_self]
             exact Finset.mem_insert_self _ _
 
-/-- **§1.4, FORS** (P1A Theorem 5.1, step 5, Erratum 5; `ghostHash`'s leaf and pair branches): when the verifier
-signs the canonical FORS key at the bottom, every leaf of the forged view is available in the final ghost. -/
+/-- **FORS** (`ghostHash`'s leaf and pair branches; a preimage held before its leaf is opened is `Revealed`): when the
+verifier signs the canonical FORS key at the bottom, every leaf of the forged view is available in the final ghost. -/
 theorem case_fors (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec)
     (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
     (h0 : vMessage ω F 0 = keyMessages ω.data (vKey ω F 0)) (κ : FTree) :
@@ -378,16 +374,15 @@ theorem case_fors (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : Signe
     rw [data_eq_publicData] at hk
     exact hk
 
-/-- **§1.5, the digest** (P1A Theorem 5.1, step 6, Erratum 1; `signAt_eq_scan`, `assembled_isSome`): the
-forgery's landed digest is a pending element whose shield is absent, unless the forgery reuses a signed message
-with its selected randomizer. -/
+/-- **The digest** (`signAt_eq_scan`, `assembled_isSome`): the forgery's landed digest is a pending element whose shield
+is absent, unless the forgery reuses a signed message with its selected randomizer. -/
 theorem case_digest (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) :
     SufCase s F ∨ ∃ e ∈ s.ghost.pending, e.view = (instOf (vIndex ω F) hl, digestLeaves (vDigest ω F)) ∧
       s.ghost.viewsFor e = s.ghost.views :=
   digest_pending ω hω s F log W hg hl
 
-/-! ## The SUF case (P1A Theorem 5.1, step 6) -/
+/-! ## The strong unforgeability case -/
 
 theorem treeOpening_eq_mk {o : TreeOpening} {sec : Digest} {path : Fin forsHeight → Digest} (h1 : o.secret = sec)
     (h2 : o.path = path) : o = ⟨sec, path⟩ := by
@@ -405,8 +400,8 @@ theorem signature_eq_mk {σ : Signature} {fo : FTree → TreeOpening} {la : (lay
   subst h1 h2
   rfl
 
-/-- **The folds reach the canonical roots** (P1A Theorem 5.1, step 4; `keyMessages_succ`, `treeRoot_top`): when
-every layer signs its key's honest message, the fold of every layer is its tree's canonical root. -/
+/-- **The folds reach the canonical roots** (`keyMessages_succ`, `treeRoot_top`): when every layer signs its key's
+honest message, the fold of every layer is its tree's canonical root. -/
 theorem fold_root (ω : Sample) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec)
     (W : WinWitness ω s F log) (hmsg : ∀ k < numLayers, vMessage ω F k = keyMessages ω.data (vKey ω F k)) (k : ℕ)
     (hk : k < numLayers) :
@@ -421,8 +416,8 @@ theorem fold_root (ω : Sample) (s : World) (F : SignedMessage) (log : QueryLog 
     rw [h2, vKey, keyMessages_succ ω (vIndex ω F) k (by omega)] at h1
     exact bytesLE_injective h1
 
-/-- **The path of a layer** (§1.1; as `case_tree`): a fold of layer `k` reaching the canonical root of its tree
-reads the canonical path. -/
+/-- **The path of a layer** (as `case_tree`): a fold of layer `k` reaching the canonical root of its tree reads the
+canonical path. -/
 theorem tree_path (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ)
     (hk : k < numLayers)
@@ -452,9 +447,9 @@ theorem tree_path (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s :
   rw [hvl, Option.getD_some, ← merkleFold_treeFold]
   exact merkleInput_queried _ _ _ _ _ _ _ _ hlt
 
-/-- **An honest layer** (§1.1–§1.3; `case_tree`, `case_wotsLeaf`, `case_chains`, `case_encoding`): a layer whose
-fold reaches the canonical root is the honest layer signature: the prepared counter, the chain values at the
-codeword, and the canonical path. -/
+/-- **An honest layer** (`case_tree`, `case_wotsLeaf`, `case_chains`, `case_encoding`): a layer whose fold reaches the
+canonical root is the honest layer signature: the prepared counter, the chain values at the codeword, and the canonical
+path. -/
 theorem layer_honest (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
     (k : ℕ) (hk : k < numLayers)
@@ -493,8 +488,8 @@ theorem layer_honest (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (
     simp only [signaturePath, level.isLt, ↓reduceDIte, canonPath] at h
     exact h
 
-/-- **§1.5, SUF** (P1A Theorem 5.1, step 6; `signAt_eq_scan`): a forgery on a signed message with its selected
-randomizer, all of whose verifier inputs are canonical on a good path, is the logged signature. -/
+/-- **Strong unforgeability** (`signAt_eq_scan`): a forgery on a signed message with its selected randomizer, all of
+whose verifier inputs are canonical on a good path, is the logged signature. -/
 theorem case_suf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
     (hmsg : ∀ k < numLayers, vMessage ω F k = keyMessages ω.data (vKey ω F k))
@@ -553,10 +548,9 @@ theorem case_suf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : 
       omega
     exact layer_honest ω ht hω s F log W hg hl k hk (fold_root ω s F log W hmsg k hk) hfound'
 
-/-! ## Down the layers (P1A Theorem 5.1, step 4) -/
+/-! ## Down the layers -/
 
-/-- **One layer** (§1.1–§1.3): a fold of layer `k` reaching the canonical root of its tree signs the key's
-honest message. -/
+/-- **One layer**: a fold of layer `k` reaching the canonical root of its tree signs the key's honest message. -/
 theorem layer_down (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
     (k : ℕ) (hk : k < numLayers)
@@ -571,8 +565,8 @@ theorem layer_down (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s 
   have hc := case_chains ω hω s F log W hg hl k hk w hw hend x hx
   exact (case_encoding ω hω s F log W hg k hk w hw x hx fun i => (hc i).1).2.1
 
-/-- **Down the layers** (P1A Theorem 5.1, step 4; `verified_layers`, `keyMessages_succ`, `treeRoot_top`): every
-layer of the forgery signs its key's honest message. -/
+/-- **Down the layers** (`verified_layers`, `keyMessages_succ`, `treeRoot_top`): every layer of the forgery signs its
+key's honest message. -/
 theorem layers_canonical (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) :
     ∀ k < numLayers, vMessage ω F k = keyMessages ω.data (vKey ω F k) := by

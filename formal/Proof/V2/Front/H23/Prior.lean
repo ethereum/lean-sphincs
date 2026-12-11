@@ -5,7 +5,7 @@ public import Proof.V2.Front.H23.Sim
 @[expose] public section
 
 /-!
-# The seed-free game averages its hidden-row run over the prior (BLUEPRINT §5.1, hops H2–H3)
+# The seed-free game averages its hidden-row run over the prior
 
 `seedFree_eq_expect`: the seed-free game's win probability is the average over `prior` of the capped hidden-row
 run's (`HiddenBridge.evalDist_seedFree_completion`, an equality in distribution; the completion of the known
@@ -43,8 +43,8 @@ theorem tsum_completion (known : HiddenReveal.Knowledge Coordinate) (inst : Fint
   rw [Function.comp_apply, OracleComp.tsum_prEvent_pure_mul]
   exact congrArg (· * F (tableExtending known fresh)) (prEvent_uniformSample_unif_of _ _ _ _)
 
-/-- **H2** (`HiddenBridge.evalDist_seedFree_completion`): the seed-free game's win probability is the average over
-`prior` of the hidden-row run's at the sample. -/
+/-- **The seed-free game as an average over the prior** (`HiddenBridge.evalDist_seedFree_completion`): the seed-free
+game's win probability is the average over `prior` of the hidden-row run's at the sample. -/
 theorem seedFree_eq_expect (adversary : Adversary) (q : ℕ) :
     Pr{let x ← Reduce.seedFreeExperiment adversary q}[Reduce.Win x] =
       expect prior fun ω =>
@@ -60,7 +60,8 @@ theorem seedFree_eq_expect (adversary : Adversary) (q : ℕ) :
   refine tsum_congr fun outside => congrArg₂ (· * ·) (prEvent_uniformSample_unif_of _ _ _ _) ?_
   exact tsum_completion _ _ _
 
-/-- **H2–H3 and the program-to-strategy step** for an adversary that never repeats a signing query. -/
+/-- **The seed-free game is bounded by the eager world's run of the adversary's strategy**, for an adversary that
+never repeats a signing query. -/
 theorem seedFree_le_eagerWin_of_noRepeat (adversary : Adversary) (q : ℕ) (hnr : adversary.NoRepeat) :
     Pr{let x ← Reduce.seedFreeExperiment adversary q}[Reduce.Win x] ≤
       expect prior fun ω => eagerReach Won ω (toStrat adversary) World.init := by

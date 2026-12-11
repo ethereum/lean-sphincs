@@ -6,11 +6,11 @@ public import Proof.Scheme.DigestView
 @[expose] public section
 
 /-!
-# The fresh digest row (P1A §3.7)
+# The fresh digest row
 
 A hash query at a fresh message digest `(m, R)` reads the outside cell `digestShort` of the sample: at every
 message-digest input the sample's answer is its outside table (`Sample.answerFn_digestInput`). Under the posterior
-of the front end's game that cell is unread (P1A L3.2(b)): no earlier query asked it (the step is unasked), no earlier
+of the front end's game that cell is unread: no earlier query asked it (the step is unasked), no earlier
 signature's scan digested there (`(m, R)` is not in a signed scan, `DigestPathInv`), and no honest encoding reads a
 digest input. So the cell is uniform under the posterior (`post_map_outside`), its kept view lands with probability
 `λ` and is then uniform (`unif_map_viewOf`), and the ghost's successor has exactly the law `digestLaw`
@@ -89,7 +89,7 @@ attribute [local instance] Classical.propDecidable
 
 set_option maxRecDepth 10000
 
-/-! ## The kept view of a uniform digest output (P1A §3.7) -/
+/-! ## The kept view of a uniform digest output -/
 
 /-- The digest of a uniform digest output is uniform. -/
 theorem unif_map_digestOfOutput : (unif HashOutput).map digestOfOutput = unif MessageDigest := by
@@ -111,9 +111,6 @@ theorem unif_map_fullDigestView :
 
 /-- A full view, kept when its index lands. -/
 noncomputable def keepView (x : Index × (FTree → FLeaf)) : Option View := (instOpt x.1).map fun I => (I, x.2)
-
-theorem viewOf_eq_keepView (h : HashOutput) :
-    viewOf h = keepView (Concrete.fullDigestView (digestOfOutput h)) := rfl
 
 /-- A kept instance as an index. -/
 def Inst.toIndex (I : Inst) : Index :=
@@ -167,8 +164,8 @@ theorem unif_map_keepView : (unif (Index × (FTree → FLeaf))).map keepView =
   rw [ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top _)) (Or.inr hL),
     ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top _)) (Or.inr hL), card_index_inv, mul_assoc]
 
-/-- **The kept view of a uniform digest output** (P1A §3.7; `Scheme.evalDist_fullDigestView_uniform`): it lands
-with probability `λ`, and then its view is uniform. -/
+/-- **The kept view of a uniform digest output** (`Scheme.evalDist_fullDigestView_uniform`): it lands with probability
+`λ`, and then its view is uniform. -/
 theorem unif_map_viewOf : (unif HashOutput).map viewOf =
     (bern landE landE_le_one).bind fun b => if b then (unif View).map some else PMF.pure none := by
   have h : viewOf = keepView ∘ Concrete.fullDigestView ∘ digestOfOutput := rfl
@@ -386,7 +383,7 @@ noncomputable def statusOf (h : HashOutput) : CacheStatus :=
 noncomputable def Sample.digestAt (ω : Sample) (m : Message) (R : Randomness) : HashOutput :=
   ω.answerFn (messageDigestInput ω.parameter ω.data.root m R)
 
-/-- The digest facts of a path of the eager world (P1A §3.7): a signed message is in the ghost's signed set, a
+/-- The digest facts of a path of the eager world: a signed message is in the ghost's signed set, a
 cached digest has the sample's status, and an asked digest input of an unsigned message is cached. -/
 structure DigestPathInv (ω : Sample) (S : World) : Prop where
   signed : ∀ m r, (⟨.sign m, r⟩ : Entry) ∈ S.hist → m ∈ S.ghost.signed
@@ -616,7 +613,7 @@ theorem DigestPathInv.of_weight {s : World} {ω : Sample} (hw : weight s ω ≠ 
     rwa [hr] at h
   · exact absurd rfl hw
 
-/-! ## An unread outside cell under the posterior (P1A L3.2(b)) -/
+/-! ## An unread outside cell under the posterior -/
 
 /-- **An outside cell under a weight its swaps keep is uniform**: the weighted sum of a function of the cell is the
 total weight times the function's uniform expectation. -/
@@ -671,7 +668,7 @@ theorem post_map_eq_of_tsum {α : Type} (s : World) (h0 : mass s ≠ 0) (G : Sam
         · rw [ite_eq_right (Ne.symm hg), ite_eq_right hg, zero_mul]
     _ = μ b := by rw [h, mul_comm, ← mul_assoc, ENNReal.inv_mul_cancel h0 (mass_ne_top s), one_mul]
 
-/-- **The posterior law of an unread outside cell is uniform** (P1A L3.2(b)). -/
+/-- **The posterior law of an unread outside cell is uniform**. -/
 theorem post_map_outside (s : World) (h0 : mass s ≠ 0) (y : Eager.ShortIn)
     (hU : ∀ ω, weight s ω ≠ 0 → OutsideUnread ω s.hist y.1) :
     (s.post h0).map (fun ω => ω.outside y) = unif HashOutput := by
@@ -693,7 +690,7 @@ noncomputable def digestNext (σ : HState) (m : Message) (R : Randomness) : Opti
   | some w => σ.landDigest m R w
   | none => σ.missDigest m R
 
-/-- **The law of a fresh digest's successor at a uniform output** (P1A §3.7): `digestLaw`. -/
+/-- **The law of a fresh digest's successor at a uniform output**: `digestLaw`. -/
 theorem unif_map_digestNext (σ : HState) (m : Message) (R : Randomness) :
     (unif HashOutput).map (digestNext σ m R ∘ viewOf) = digestLaw σ m R := by
   rw [← PMF.map_comp, unif_map_viewOf, PMF.map_bind]
@@ -761,7 +758,7 @@ theorem classifyHash_eq_digest {v : Virt} {s : World} {y : HashInput} {m : Messa
   · cases h
   · cases h
 
-/-- **Fresh digest row** (P1A §3.7): at a fresh digest `(m, R)` the projected kernel is exactly `digestLaw`. -/
+/-- **Fresh digest row**: at a fresh digest `(m, R)` the projected kernel is exactly `digestLaw`. -/
 theorem kernelRow_digest_of (s : World) (a : Act) (m : Message) (R : Randomness)
     (hc : classify s a = .digest m R) : KernelRow s.ghost (.digest m R) ((s.step a).map World.ghost) := by
   obtain ⟨h0, y, v, rfl, hL, hv, hbad, hask, hcls⟩ := classify_eq_digest hc

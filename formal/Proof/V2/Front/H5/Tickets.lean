@@ -6,13 +6,14 @@ public import Proof.V2.Front.H5.Bridge
 @[expose] public section
 
 /-!
-# H5, the ticket invariant (P1A L3.4; REVIEW-H5 §1.2 (b))
+# The ticket invariant
 
 While `D_ℓ = 0` on a good path, chain `i` of key `ℓ` holds at least as many tickets as it has *open* ticket
 values: truncated answers of queries at address `x_i − 2` (`World.IsTicket`) whose value has not been the input
 of a frontier step at address `x_i − 1` (`FrontUsed`). Each first-asked `x_i − 2` query adds a ticket
 (`chainDeep` with `atXm2`) or is bad, each `chainTicket` step spends one on an open value, and only `setDepth`
-drops tickets (`TicketInv.extend`). `ticket_available` reads the invariant at a reached state.
+drops tickets (`TicketInv.extend`). `ticket_available_front` (`Chains.lean`) reads the invariant at a reached
+state.
 
 The step analysis rests on frame lemmas: off the chains a hash step changes no ticket and no depth
 (`ghostHash_frame`), a step on another chain keeps the count of `(ℓ, i)` (`ghostHash_other`), and the successors
@@ -326,7 +327,7 @@ theorem openTickets_own {t : World} {v : Virt} {ℓ : Key} {i : ChainIndex} {x :
 /-- Every hash entry of the history is answered by the sample's oracle. -/
 def HashDet (ω : Sample) (s : World) : Prop := ∀ y a, (⟨.hash y, a⟩ : Entry) ∈ s.hist → a = ω.answerFn y
 
-/-- The ticket invariant (P1A L3.4): on a good path, while `D_ℓ = 0`, chain `i` of `ℓ` holds at least as many
+/-- The ticket invariant: on a good path, while `D_ℓ = 0`, chain `i` of `ℓ` holds at least as many
 tickets as it has open ticket values. -/
 def TicketInv (ω : Sample) (s : World) : Prop :=
   HashDet ω s ∧ (virtOf s.hist = none → s.hist = []) ∧
@@ -497,31 +498,6 @@ theorem ticketInv_replay (ω : Sample) (l : List Entry) (hl : lik ω l ≠ 0) : 
       split_ifs at h2 with hL
       · exact (ih h1).extend hL ((PMF.mem_support_iff _ _).2 h2)
       · exact absurd rfl h2
-
-/-- **Tickets** (REVIEW-H5 §1.2 (b); P1A L3.4). On a path of the eager world (the state is the replay of its
-history, of nonzero likelihood), while `D_ℓ = 0`, a ticket value `d` of chain `i` that no earlier query of the
-chain used has a ticket (`TicketInv`). -/
-theorem ticket_available (ω : Sample) {s : World} (hrep : replay ω s.hist = s) (hlik : lik ω s.hist ≠ 0)
-    (hg : PathGood s) (v : Virt) (hv : virtOf s.hist = some v) (hv0 : ¬ v.Bad₀)
-    (ℓ : Key) (i : ChainIndex) (x : Encoding) (hx : v.word ℓ = some x) (hd : s.ghost.depth ℓ = none)
-    (d : Digest) (ht : s.IsTicket v ℓ i x d)
-    (hunused : ∀ y ans j, (⟨.hash y, ans⟩ : Entry) ∈ s.hist → hashCase v y ≠ .chain ℓ i j d x) :
-    (ℓ, i) ∈ s.ghost.tickets := by
-  have hI := ticketInv_replay ω s.hist hlik
-  rw [hrep] at hI
-  have hgb : ∀ g ∈ s.trail, g.bad = false := fun g hm => by
-    cases hb : g.bad
-    · rfl
-    · exact absurd (Or.inl hb) (hg.1 g hm)
-  have hsb : s.ghost.bad = false := by
-    cases hb : s.ghost.bad
-    · rfl
-    · exact absurd (Or.inl hb) hg.2
-  have hcard := hI.2.2 v hv hv0 hgb hsb ℓ i x hx hd
-  have hmem : d ∈ openTickets s v ℓ i x := by
-    simp only [openTickets, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨ht, fun ⟨y, a, hm, j, hp, _⟩ => hunused y a j hm (hashCase_of_parse hp hx)⟩
-  exact Multiset.count_pos.1 (lt_of_lt_of_le (Finset.card_pos.2 ⟨d, hmem⟩) hcard)
 
 end H5
 

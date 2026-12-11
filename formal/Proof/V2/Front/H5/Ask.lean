@@ -5,11 +5,11 @@ public import Proof.V2.Front.H5.Tickets
 @[expose] public section
 
 /-!
-# H5, first queries and structural hits (P1A Theorem 5.1, steps 1–2; REVIEW-H5 §1.1)
+# First queries and structural hits
 
-Every hash input of a reached history was asked a first time at some state `t` on the path, and on a good path
-the ghost after that step is not bad (`FirstAsk`, `firstAsk_of_mem`, `ask_good`). The cases read the verifier's
-inputs through this lemma:
+This file supports the classification of a win (a won run passes a bad hazard state). Every hash input of a reached
+history was asked a first time at some state `t` on the path, and on a good path the ghost after that step is not bad
+(`FirstAsk`, `firstAsk_of_mem`, `ask_good`). The cases read the verifier's inputs through this lemma:
 
 - `hashCase_tweakable`: a tweakable input at a domain of no hidden row, no pair row and no encoding trial is
   structural (`hashCase`'s last branch).
@@ -31,8 +31,8 @@ namespace H5
 
 /-! ## First queries -/
 
-/-- The state `t` before the first query of `y` on the path to `s` (P1A Theorem 5.1, step 0: a repeated query
-changes nothing, so a verifier input is classified at its first query). -/
+/-- The state `t` before the first query of `y` on the path to `s` (a repeated query changes nothing, so a verifier
+input is classified at its first query). -/
 structure FirstAsk (ω : Sample) (s : World) (y : HashInput) (t : World) : Prop where
   /-- The path to `s` passes `t`, then queries `y`. -/
   pre : ∃ l, s.hist = t.hist ++ ⟨.hash y, ω.answerFn y⟩ :: l
@@ -98,8 +98,8 @@ theorem firstAsk_of_mem (ω : Sample) (l : List Entry) (hl : lik ω l ≠ 0) (y 
           · exact List.mem_append_right _ (List.mem_singleton_self _)
           · exact List.mem_append_right _ (List.mem_singleton_self _)
 
-/-- **A first query on a good path** (P1A Theorem 5.1, step 0): an input of the history was first asked at a
-state `t` after key generation, and the ghost after the query is not bad. -/
+/-- **A first query on a good path**: an input of the history was first asked at a state `t` after key generation, and
+the ghost after the query is not bad. -/
 theorem ask_good {ω : Sample} {s : World} {F : SignedMessage} {log : QueryLog SigningSpec}
     (W : WinWitness ω s F log) (hg : PathGood s) (hω : ¬ ω.virt.Bad₀) {y : HashInput} {a : HashOutput}
     (hy : (⟨.hash y, a⟩ : Entry) ∈ s.hist) :
@@ -169,8 +169,8 @@ theorem hashCase_tweakable (v : Virt) (dom : HashDomain) (payload : HashInput)
   dsimp only
   exact ite_eq_right_iff.2 fun h => absurd h hf
 
-/-- The answer to a structural input of the history misses its targets on a good path (`ghostHash`'s structural
-branch; P1A Theorem 5.1, steps 1 and 6). -/
+/-- The answer to a structural input of the history misses its targets on a good path (`ghostHash`'s structural branch).
+-/
 theorem structural_miss {ω : Sample} {s : World} {F : SignedMessage} {log : QueryLog SigningSpec}
     (W : WinWitness ω s F log) (hg : PathGood s) (hω : ¬ ω.virt.Bad₀) {y : HashInput} {a : HashOutput}
     (hy : (⟨.hash y, a⟩ : Entry) ∈ s.hist) (hc : hashCase ω.virt y = .structural) :
@@ -187,12 +187,6 @@ theorem structural_miss {ω : Sample} {s : World} {F : SignedMessage} {log : Que
   simp only [targetsAt] at hmem
   simp only [hmem, ↓reduceIte]
   rfl
-
-/-- A verifier input is a hash step of the history. -/
-theorem trace_mem {ω : Sample} {s : World} {F : SignedMessage} {log : QueryLog SigningSpec}
-    (W : WinWitness ω s F log) {y : HashInput} (hy : y ∈ queriedInputs (impl ω) (verifyRun ω F)) :
-    (⟨.hash y, ω.answerFn y⟩ : Entry) ∈ s.hist :=
-  W.trace y hy
 
 end H5
 

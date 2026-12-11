@@ -13,7 +13,7 @@ first one whose answer decodes. The sample answers it from the outside table (`S
 nothing the posterior conditions on reads that cell: the prepared counter searches and the signer's encodings stop
 at their first success (`SearchFree`), the history's hash queries are elsewhere and the signer's scans digest
 elsewhere (`OutsideUnseen`). So the answer is uniform under the posterior (`post_map_le_of_unseen`), and the row's
-rates are the counts of the decoding digests of the bad and marking words (P1A L3.5, L3.5′):
+rates are the counts of the decoding digests of the bad and marking words:
 
 - `δ = (x − w)^+ = 0` forces `w = x` (two codewords are an antichain): one digest, `ν`;
 - a unit `δ = e_i` makes `w` a unit neighbour of `x` at `i` (`unitDeficit` is `UnitNeighborAt` on codewords):
@@ -99,9 +99,6 @@ def SearchFree (ω : Sample) (y : HashInput) : Prop :=
 /-- **The outside cell at `y` is unseen** by the history and by the sample's counter searches. -/
 def OutsideUnseen (ω : Sample) (hist : List Entry) (y : HashInput) : Prop :=
   SearchFree ω y ∧ ∀ e ∈ hist, EntryAvoids ω y e
-
-theorem searchFree_of_encFree {ω : Sample} {y : HashInput} (h : EncFree ω y) : SearchFree ω y :=
-  fun key n _ _ => h key n
 
 /-! ## The swap of an unseen cell -/
 
@@ -641,18 +638,8 @@ theorem ghostHash_of_encoding {v : Virt} {s : World} {y : HashInput} {ℓ : Key}
   rw [ghostHash, h]
   rfl
 
-/-- A chain with a unit deficit is the only one. -/
-theorem unitDeficit_unique {x w : Encoding} {i i' : ChainIndex} (h : unitDeficit x w i) (h' : unitDeficit x w i') :
-    i = i' := by
-  have a := h i
-  have b := h' i
-  rw [ite_eq_left rfl] at a
-  by_contra hne
-  rw [ite_eq_right hne] at b
-  omega
-
-/-- **`unitDeficit` on codewords is `UnitNeighborAt`** (P1A L3.5's `N_x(e_i)`): a decoded word with deficit `e_i` is a
-unit neighbour of `x` at `i`. -/
+/-- **`unitDeficit` on codewords is `UnitNeighborAt`**: a decoded word with deficit `e_i` is a unit neighbour of
+`x` at `i`, one of the `N_x(e_i)` words that `unitCount` counts. -/
 theorem mem_unitNeighbors_of_unitDeficit {x w : Encoding} {i : ChainIndex} (hx : TargetSum.Valid x)
     (hw : TargetSum.Valid w) (h : unitDeficit x w i) : w ∈ EncodingCode.unitNeighbors x i := by
   rw [EncodingCode.mem_unitNeighbors]
@@ -663,15 +650,6 @@ theorem mem_unitNeighbors_of_unitDeficit {x w : Encoding} {i : ChainIndex} (hx :
   · have a := h j
     rw [ite_eq_right hj] at a
     omega
-
-theorem unitDeficit_of_mem_unitNeighbors {x w : Encoding} {i : ChainIndex}
-    (h : w ∈ EncodingCode.unitNeighbors x i) : unitDeficit x w i := by
-  rw [EncodingCode.mem_unitNeighbors] at h
-  obtain ⟨-, -, hi, hj⟩ := h
-  intro j
-  split_ifs with hji
-  · subst hji; omega
-  · have := hj j hji; omega
 
 /-- The successors of an encoding query: no change, bad on a word above the codeword, or the unit-deficit move. -/
 theorem encodingStep_cases (σ : HState) (ℓ : Key) (x : Encoding) (ans : HashOutput) :
@@ -751,9 +729,9 @@ theorem outsideUnseen_of_encoding (s : World) (y : HashInput) (v : Virt) (hv : v
 
 /-! ## The encoding row -/
 
-/-- **Encoding row** (P1A L3.5, L3.5′): at a non-bad state, an encoding query of key `ℓ` (codeword `x`) goes bad
-with probability at most `ν` and marks the unit deficit `e_i` with probability at most `|N_x(e_i)| ν` at `D_ℓ = 0`,
-and goes bad with probability at most `(1 + |N_x(e_i)|) ν ≤ 36 ν` at `D_ℓ = e_i`. -/
+/-- **Encoding row**: at a non-bad state, an encoding query of key `ℓ` (codeword `x`) goes bad with probability at most
+`ν` and marks the unit deficit `e_i` with probability at most `|N_x(e_i)| ν` at `D_ℓ = 0`, and goes bad with probability
+at most `(1 + |N_x(e_i)|) ν ≤ 36 ν` at `D_ℓ = e_i`. -/
 theorem kernelRow_encoding_of (s : World) (a : Act) (ℓ : Key) (x : Encoding) (hb : ¬ s.ghost.IsBad)
     (hc : classify s a = .encoding ℓ x) :
     KernelRow s.ghost (.encoding ℓ x) ((s.step a).map World.ghost) := by

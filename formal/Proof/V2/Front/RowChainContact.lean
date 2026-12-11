@@ -5,7 +5,7 @@ public import Proof.V2.Front.RowChainLaw
 @[expose] public section
 
 /-!
-# The reached-key chain row (P1A L3.3, Erratum 4)
+# The reached-key chain row
 
 A reached-key query is an unasked hash query at step `j < x_i` of chain `i` of a key whose depth is set. It is bad
 on a contact with the hidden value `c_j`, or, at the frontier `j = x_i − 1` or at the held cell's address below
@@ -26,8 +26,7 @@ open Security Security.HiddenGraph Security.HiddenBridge
 
 attribute [local instance] Classical.propDecidable
 
-/-- **The reached-key chain row** (P1A L3.3, Erratum 4): a reached-key query goes bad with probability at most
-`γ_p`. -/
+/-- **The reached-key chain row**: a reached-key query goes bad with probability at most `γ_p`. -/
 theorem kernelRow_chainContact_of (s : World) (a : Act) (ℓ : Key) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainContact ℓ) :
     KernelRow s.ghost (.chainContact ℓ) ((s.step a).map World.ghost) := by

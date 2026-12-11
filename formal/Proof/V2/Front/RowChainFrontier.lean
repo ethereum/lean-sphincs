@@ -5,7 +5,7 @@ public import Proof.V2.Front.RowChainLaw
 @[expose] public section
 
 /-!
-# The chain frontier row (P1A L3.3, L3.2(a))
+# The chain frontier row
 
 A frontier query is an unasked hash query at step `j = x_i − 1` of chain `i` of a key whose depth is unset and that
 holds no ticket for the chain. Its contact with the hidden value `c_j` reaches the chain (`setDepth`); without a
@@ -24,8 +24,8 @@ open Security Security.HiddenGraph Security.HiddenBridge
 
 attribute [local instance] Classical.propDecidable
 
-/-- **The chain frontier row** (P1A L3.3, L3.2(a)): a frontier query reaches the chain with probability at most
-`a_p` and goes bad with probability at most `ν` times the probability of not reaching it. -/
+/-- **The chain frontier row**: a frontier query reaches the chain with probability at most `a_p` and goes bad with
+probability at most `ν` times the probability of not reaching it. -/
 theorem kernelRow_chainFrontier_of (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainFrontier ℓ i) :
     KernelRow s.ghost (.chainFrontier ℓ i) ((s.step a).map World.ghost) := by

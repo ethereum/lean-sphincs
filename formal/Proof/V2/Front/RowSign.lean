@@ -5,7 +5,7 @@ public import Proof.V2.Front.RowDigest
 @[expose] public section
 
 /-!
-# The sign row (P1A §3.7 with Errata 1 and 2)
+# The sign row
 
 A signing query on a fresh message `m` draws a uniform start `R0` and runs the signer's scan from it. Under the
 posterior of the front end's game the scan sees, at each randomizer `R` it visits:
@@ -120,9 +120,6 @@ noncomputable def scanGhost (σ : HState) (m : Message) (out : Randomness → Ha
 theorem ghostSign_eq_scanGhost (s : World) (m : Message) (ω : Sample) (R0 : Randomness) :
     ghostSign s m ω R0 = scanGhost s.ghost m (ω.digestAt m) digestAttemptLimit R0 := rfl
 
-theorem scanGhost_zero (σ : HState) (m : Message) (out : Randomness → HashOutput) (R0 : Randomness) :
-    scanGhost σ m out 0 R0 = σ.markSigned m := rfl
-
 theorem scanGhost_succ (σ : HState) (m : Message) (out : Randomness → HashOutput) (A : ℕ) (R0 : Randomness) :
     scanGhost σ m out (A + 1) R0 =
       if LandsOut (out R0) then stopGhost σ m R0 (out R0) else scanGhost σ m out A (succRand R0) := by
@@ -196,7 +193,7 @@ theorem tsum_passWeight (w : Sample → ℝ≥0∞) (y : Eager.ShortIn)
   rw [landsOut_iff]
   split_ifs <;> simp
 
-/-! ## The scan under a weight (P1A §3.7) -/
+/-! ## The scan under a weight -/
 
 /-- The digest outputs of `m` read from a sample's outside table, under the parameter `P` and the root `root`. -/
 noncomputable def digestOuts (P : PublicParameter) (root : Digest) (m : Message) (ω : Sample) (R : Randomness) :
@@ -210,7 +207,7 @@ theorem tsum_ite_const_eq (w : Sample → ℝ≥0∞) (c g : HState) :
   · simp only [hc, ite_true, mul_one]
   · simp only [hc, ite_false, tsum_zero, Ne.symm hc, mul_zero]
 
-/-- **The scan's law under a weight** (P1A §3.7). Let the weight `w` keep the swaps of the outside cell of every
+/-- **The scan's law under a weight**. Let the weight `w` keep the swaps of the outside cell of every
 uncached randomizer the scan may visit, and give every cached randomizer its cached status. Then the scan's ghost
 has, under `w`, the law `scanLaw` of the cache followed by the disclosure `signK`. -/
 theorem tsum_scanGhost (σ : HState) (m : Message) (P : PublicParameter) (root : Digest) :
@@ -387,7 +384,7 @@ theorem classify_eq_sign {s : World} {a : Act} {m : Message} (hc : classify s a 
   | draw n => cases hc
   | halt b => cases hc
 
-/-- **The posterior law of a signature's ghost from a start** (P1A §3.7): the scan law of the cache, then the
+/-- **The posterior law of a signature's ghost from a start**: the scan law of the cache, then the
 disclosure. -/
 theorem post_map_ghostSign (s : World) (h0 : mass s ≠ 0) (m : Message) (v : Virt) (hv : virtOf s.hist = some v)
     (hbad : ¬ v.Bad₀) (hm : m ∉ s.ghost.signed) (R0 : Randomness) :
@@ -444,8 +441,7 @@ theorem post_map_ghostSign (s : World) (h0 : mass s ≠ 0) (m : Message) (v : Vi
   rw [hdig ω hw] at h
   exact h
 
-/-- **Sign row** (P1A §3.7 with Errata 1 and 2): at a signing query on a fresh message the projected kernel is
-exactly `signLaw`. -/
+/-- **Sign row**: at a signing query on a fresh message the projected kernel is exactly `signLaw`. -/
 theorem kernelRow_sign_of (s : World) (a : Act) (m : Message) (hc : classify s a = .sign m) :
     KernelRow s.ghost (.sign m) ((s.step a).map World.ghost) := by
   obtain ⟨h0, rfl, hL, hcore, v, hv, hbad, hm, hprev⟩ := classify_eq_sign hc

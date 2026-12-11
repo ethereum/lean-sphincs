@@ -5,7 +5,7 @@ public import Proof.V2.Front.RowChainLaw
 @[expose] public section
 
 /-!
-# The chain ticket row (P1A L3.4)
+# The chain ticket row
 
 A ticket query is an unasked hash query at step `j = x_i − 1` of chain `i` of a key whose depth is unset and that
 holds a ticket for the chain (the query's input is the answer of an earlier query at step `x_i − 2`). It uses the
@@ -24,7 +24,7 @@ open Security Security.HiddenGraph Security.HiddenBridge
 
 attribute [local instance] Classical.propDecidable
 
-/-- **The chain ticket row** (P1A L3.4): a ticket query goes bad with probability at most `γ_p`. -/
+/-- **The chain ticket row**: a ticket query goes bad with probability at most `γ_p`. -/
 theorem kernelRow_chainTicket_of (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainTicket ℓ i) :
     KernelRow s.ghost (.chainTicket ℓ i) ((s.step a).map World.ghost) := by

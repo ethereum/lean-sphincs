@@ -7,7 +7,7 @@ public import Proof.Classification.Accepted
 @[expose] public section
 
 /-!
-# H5, the canonical folds of a layer tree (P1A Theorem 5.1, step 1; REVIEW-H5 §1.1)
+# The canonical folds of a layer tree
 
 The canonical fold of an active key: starting from the key's canonical WOTS+C public key and folding along the
 public authentication path (`GraphView.publicData`), every level reaches the label of the node above the key
@@ -49,7 +49,7 @@ theorem canonInput_node (ω : Sample) (lay : Layer) (tree : TreeIndex) (level : 
       tweakableHashInput ω.parameter (.node lay tree (level + 1) index.val)
         (nodePayload (truncateHash (labels ω (treePos lay tree level (by omega) ⟨2 * index.val, by omega⟩)))
           (truncateHash (labels ω (treePos lay tree level (by omega) ⟨2 * index.val + 1, hindex⟩)))) := by
-  -- V1's `tree_input`, at an arbitrary oracle, seed and SHAKE table: a node's slots read only the labels.
+  -- At an arbitrary oracle, seed and SHAKE table: a node's slots read only the labels.
   exact @GraphCorrectness.tree_input _ ⟨fun _ => 0⟩ (fun _ => 0) ω.parameter 0 (labels ω) lay tree level hlevel
     index hindex
 
@@ -171,7 +171,7 @@ theorem table_chain (ω : Sample) (ht : TableOk ω) (lay : Layer) (tree : TreeIn
   rw [← h]
   simp [Reduce.graphCoordinates, HiddenGraph.coordinates, labels]
 
-/-- A fold queries its node input at every level below its height (V1 `merkleInput_mem`, which carries a SHAKE
+/-- A fold queries its node input at every level below its height (`merkleInput_mem`, which carries a SHAKE
 table it does not use). -/
 theorem merkleInput_queried (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (domain : ℕ → ℕ → HashDomain) (index : ℕ) (path : ℕ → Digest) (value : Digest)
@@ -252,7 +252,7 @@ theorem canonFold_input (ω : Sample) {lay : Layer} {tree : TreeIndex} {L : Leaf
     rfl
   rw [hpath, hbit, ← hdiv]
 
-/-- **The canonical fold of an active key** (P1A Theorem 5.1, step 1): from the key's canonical public key along
+/-- **The canonical fold of an active key**: from the key's canonical public key along
 the public path, the fold reaches the label of the node above the key at each level. -/
 theorem canonFold_value (ω : Sample) (ht : TableOk ω) {lay : Layer} {tree : TreeIndex} {L : LeafIndex}
     (hka : PrunedGraph.KeyActive lay tree L) :
@@ -281,7 +281,7 @@ theorem canonFold_root (ω : Sample) (ht : TableOk ω) {lay : Layer} {tree : Tre
 
 /-! ## Matches against the canonical fold -/
 
-/-- **A match against the canonical fold is a structural hit** (P1A Theorem 5.1, step 1; `target_of_noncanonical`):
+/-- **A match against the canonical fold is a structural hit** (`target_of_noncanonical`):
 a queried node input at the canonical fold's address, different from its canonical input, whose answer is the
 node's label, is a structural target, which a good path never answers. -/
 theorem merkleMatch_false {ω : Sample} (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) {s : World} {F : SignedMessage}
@@ -346,7 +346,7 @@ theorem boundary_false {ω : Sample} (hω : ¬ ω.virt.Bad₀) {s : World} {F : 
     | succ h => exact Or.inr ⟨_, _, _, _, rfl⟩
   exact structural_miss W hg hω (W.trace _ hmem) hcase (hans ▸ htarget)
 
-/-- **§1.1, unlanded index** (P1A Theorem 5.1, step 1): a fold of the top tree from an unkept leaf reaching the
+/-- **The unlanded index**: a fold of the top tree from an unkept leaf reaching the
 public root crosses a boundary node with a hit on its surrogate, or matches the canonical fold; on a good path
 neither happens. -/
 theorem unlanded_false {ω : Sample} (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) {s : World} {F : SignedMessage}

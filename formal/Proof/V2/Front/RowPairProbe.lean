@@ -10,14 +10,14 @@ public import Proof.V2.Front.RowLeafProbe
 A FORS pair probe (`classifyHash v s y = .pairProbe t`) queries the input of the node of height 1 above the leaves
 `t = L` and `sib t = R` of a kept tree, on two values `(a, b)`. It is canonical when `(a, b)` are the two leaves'
 label cells `(X_L, X_R)`; off canon its answer is an unread outside cell, which hits the node's label with
-probability `ν` (P1A L3.2(b), L3.7; Theorem 4.1 pair row).
+probability `ν`.
 
 - Both labels known: the probe is bad on an off-canon hit only.
-- One label known: canon makes the hidden label held (`labH`). The hidden cell is uniform on the values that no
-  recorded query excludes (P1A L3.2(a)), at most `p` of them, so canon has probability at most `a_p`.
-- Neither label known: canon is bad. The pair of cells is uniform on the pairs that no recorded query excludes
-  (PHASE1A-errata Erratum 3): a recorded probe of one leaf excludes a row of `S` pairs, a recorded pair query one
-  pair, so at least `S (S − p) ≥ (S − p)²` pairs remain and canon has probability at most `2 a_p²`.
+- One label known: canon makes the hidden label held (`labH`). The hidden cell is uniform on the values that no recorded
+  query excludes, at most `p` of them, so canon has probability at most `a_p`.
+- Neither label known: canon is bad. The pair of cells is uniform on the pairs that no recorded query excludes (the
+  joint exclusion law): a recorded probe of one leaf excludes a row of `S` pairs, a recorded pair query one pair, so at
+  least `S (S − p) ≥ (S − p)²` pairs remain and canon has probability at most `2 a_p²`.
 
 The swap of two value pairs of the two label cells (`Sample.swapTable₂`) keeps the posterior weight when no
 recorded query tells them apart (`weight_swapPair`): the label cell of a leaf is read by the oracle at the leaf's
@@ -637,10 +637,9 @@ theorem step_swapPair_sign (v : Virt) (I : Index) (inst : Inst) (κ : FTree) (nd
         ω.mapTable (tableSwapT₂ (.fors I κ (pairLeft nd) 1) (.fors I κ (pairRight nd) 1) p p') from rfl]
       exact Sample.signAns_mapTable _ ω m R0 sig key
 
-/-- **The swap of two clear value pairs of a pair's label cells keeps the posterior weight** (P1A L3.2(a),
-PHASE1A-errata Erratum 3): the oracle reads the cells only at a contact of the leaves' rows and at the node's pair
-input, the hazard successors at the hits of the leaves' probes and at canon, and the signer at a digest that opens a
-sibling. -/
+/-- **The swap of two clear value pairs of a pair's label cells keeps the posterior weight**: the oracle reads the cells
+only at a contact of the leaves' rows and at the node's pair input, the hazard successors at the hits of the leaves'
+probes and at canon, and the signer at a digest that opens a sibling. -/
 theorem weight_swapPair (v : Virt) (I : Index) (inst : Inst) (κ : FTree) (nd : PairIndex) (hbad0 : ¬ v.Bad₀)
     (hinst : instOpt I = some inst) (p p' : Digest × Digest) (s : World)
     (hs : PairClear v I inst κ nd p p' s) (hb : s.ghost.bad = false) (ω : Sample) :
@@ -754,7 +753,7 @@ def PairInv (ω : Sample) (I : Index) (inst : Inst) (κ : FTree) (nd : PairIndex
         (ω.table (.fors I κ (pairRight nd) 1)) →
       s.ghost.labIn s.ghost.views inst κ (pairLeft nd) ∧ s.ghost.labIn s.ghost.views inst κ (pairRight nd))
 
-/-- **A hit or canon at a hidden label holds it or is bad**, at every state of positive weight (P1A L3.6, L3.7). -/
+/-- **A hit or canon at a hidden label holds it or is bad**, at every state of positive weight. -/
 theorem pairInv_of_weight {s : World} {ω : Sample} (hw : weight s ω ≠ 0) {I : Index} {inst : Inst}
     (hinst : instOpt I = some inst) (κ : FTree) (nd : PairIndex) : PairInv ω I inst κ nd s := by
   refine weight_induction ω (PairInv ω I inst κ nd) ?_ ?_ s hw
@@ -1099,11 +1098,10 @@ theorem pair_offCanon (s : World) {v : Virt} (hv : virtOf s.hist = some v) {y : 
     unfold outsideAt
     rw [dite_eq_left hs]
 
-/-- **FORS pair row** (P1A L3.2, L3.7, PHASE1A-errata Erratum 3; Theorem 4.1 pair row). Off canon the answer is an
-unread outside cell, which hits the node's label with probability `ν`. With one label hidden, canon fixes the
-hidden cell to a value no recorded query excludes, with probability at most `a_p` (`weight_swapPair`); with both
-hidden, it fixes the pair of cells to one of at least `S (S − p)` allowed pairs, with probability at most
-`2 a_p²`. -/
+/-- **FORS pair row.** Off canon the answer is an unread outside cell, which hits the node's label with probability `ν`.
+With one label hidden, canon fixes the hidden cell to a value no recorded query excludes, with probability at most `a_p`
+(`weight_swapPair`); with both hidden, it fixes the pair of cells to one of at least `S (S − p)` allowed pairs, with
+probability at most `2 a_p²`. -/
 theorem kernelRow_pairProbe_of (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .pairProbe t) :
     KernelRow s.ghost (.pairProbe t) ((s.step a).map World.ghost) := by

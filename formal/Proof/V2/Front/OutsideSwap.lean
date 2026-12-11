@@ -141,7 +141,6 @@ variable (y : Eager.ShortIn) (u u' : HashOutput) (ω : Sample)
 @[simp] theorem Sample.swapOutside_fixed : (ω.swapOutside y u u').fixed = ω.fixed := rfl
 @[simp] theorem Sample.swapOutside_highs : (ω.swapOutside y u u').highs = ω.highs := rfl
 @[simp] theorem Sample.swapOutside_remaining : (ω.swapOutside y u u').remaining = ω.remaining := rfl
-@[simp] theorem Sample.swapOutside_table : (ω.swapOutside y u u').table = ω.table := rfl
 @[simp] theorem Sample.swapOutside_parameter : (ω.swapOutside y u u').parameter = ω.parameter := rfl
 @[simp] theorem Sample.swapOutside_data : (ω.swapOutside y u u').data = ω.data := rfl
 

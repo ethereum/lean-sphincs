@@ -5,23 +5,26 @@ public import Proof.Scheme.Lemmas
 @[expose] public section
 
 /-!
-# The hazard state (PHASE1A §2, as amended by PHASE1A-errata; PHASE1B-v2 §1.4; SELECTION §2.3)
+# The hazard state
 
-`HState` is the bookkeeping the core prices. It is PHASE1A §2.1 with:
-- Erratum 1: `views` is a multiset of *disclosures* (a kept view with a tag, `uniform` or `sel e`), and `pending`
-  a multiset of *pending elements* `e = (id, view)` that is never shrunk. A pending element is shielded from the
-  disclosure tagged with it (`viewsFor`).
-- the cache of each message's digests (P1A `sel`, the status map of SELECTION §2.1), the set of signed messages,
-  and SELECTION §2.3's cap counter `landedLive` (`L`).
+`HState` is the bookkeeping that the core prices: the number `p` of hazard-bearing probes, the bad flag, and
+- `views`, a multiset of *disclosures* (a kept view with a tag, `uniform` or `sel e`), and `pending`, a multiset of
+  *pending elements* `e = (id, view)` that never shrinks. A signature that selects a cached landed pair discloses its
+  view tagged with it, and the pair stays pending, shielded from that one disclosure (`viewsFor`);
+- the cache of each message's digests (`CacheStatus`), the set of signed messages, and the counter `landedLive` of
+  fresh digests that landed for a message unsigned at the time.
 
-WOTS+C data: `depth ℓ` is `D_ℓ ∈ {0} ∪ {e_i}` (`none` or `some i`); a depth of two or more on a key is recorded
-through the `bad` flag (P1A §2.3: it is bad at the step it happens). `mark`, `tickets`: P1A §2.1, L3.4.
-FORS flags `skH`, `pre`, `labH`: held secret, held non-canonical preimage, held label (P1A §2.1).
+WOTS+C data: `depth ℓ` is `D_ℓ ∈ {0} ∪ {e_i}` (`none` or `some i`), the reached chain of key `ℓ`; a depth of two or
+more on a key, or a second reached chain, sets the `bad` flag at the step it happens. `mark ℓ` holds the chains `i`
+of the stored unit markers (encoding answers whose deficit against the codeword is `e_i`), and `tickets` the unused
+answers of queries at address `x_i − 2`. FORS flags `skH`, `pre`, `labH`: held secret, held non-canonical preimage
+of a hidden label, held label.
 
-`availIn`, `opcIn`, `Covered`, `Near` are PHASE1B-v2 §1.4's per-element availability, one-probe completability,
-cover and near-armed; the classes `IsBad`, `InA`, `InC`, `InU` are §1.4's classes of a completed state.
+`availIn`, `opcIn`, `Covered`, `Near` are the per-element availability, one-probe completability, cover and
+near-armed status; `IsBad`, `InA`, `InC`, `InU` are the classes of a completed state.
 
-`Addition` and `complete` are the completions of PHASE1B-v2 §1.5 (uniform views, tagged selections, phantoms).
+`Addition` and `complete` are the completions that the core averages over: future uniform views, tagged
+selections, and phantoms.
 -/
 
 namespace leanSphincs.V2
@@ -31,10 +34,10 @@ variable [Params]
 /-! ## Indices -/
 
 /-- A kept FORS instance: the top layer keeps `2^b` of its `2^18` leaves, so there are `2^(10+b) = 2^subtreeHeight`
-kept instances (P1A §0; REVIEW-DELTA nit on `b`: P1A's `b = 10/18`, `λ = 2^(b−18)`). -/
+kept instances, and a fresh digest lands in one of them with probability `λ = 2^(b − 18)`. -/
 abbrev Inst := Fin (2 ^ subtreeHeight)
 
-/-- A kept view: an instance and one leaf per FORS tree (P1A §2.1). -/
+/-- A kept view: an instance and one leaf per FORS tree. -/
 abbrev View := Inst × (FTree → FLeaf)
 
 /-- A FORS leaf of a kept instance: instance, tree, leaf. -/
@@ -51,32 +54,33 @@ def sib (t : FLeaf) : FLeaf := ⟨t.val ^^^ 1, Nat.xor_lt_two_pow t.isLt one_lt_
 
 /-! ## Pending elements, disclosures, cache -/
 
-/-- The label of a pending element: a landed digest `(m, R)`, or a phantom (PHASE1B-v2 §1.5). -/
+/-- The label of a pending element: a landed digest `(m, R)`, or a phantom (a pending copy that a completion
+adds). -/
 inductive PendingId
   | real (m : Message) (R : Randomness)
   | phantom
   deriving DecidableEq
 
-/-- A pending element `e = (id, view)` (Erratum 1). -/
+/-- A pending element `e = (id, view)`. -/
 structure PendingElt where
   id : PendingId
   view : View
   deriving DecidableEq
 
-/-- The tag of a disclosure: a uniform signature, or the selection of a pending element (Erratum 1). -/
+/-- The tag of a disclosure: a uniform signature, or the selection of a pending element. -/
 inductive Tag
   | uniform
   | sel (e : PendingElt)
   deriving DecidableEq
 
-/-- A disclosed kept view with its tag (Erratum 1). -/
+/-- A disclosed kept view with its tag. -/
 structure Disclosure where
   view : View
   tag : Tag
   deriving DecidableEq
 
 /-- The status of a randomizer for one message: digest not queried, queried and not landed, or landed with its
-view (SELECTION §2.1). -/
+view. -/
 inductive CacheStatus
   | fresh
   | miss
@@ -84,14 +88,14 @@ inductive CacheStatus
 
 /-! ## The state -/
 
-/-- The hazard state (P1A §2.1 with Errata 1, 4; PHASE1B-v2 §1.4; SELECTION §2.3). -/
+/-- The hazard state. -/
 structure HState where
   /-- `p`: hazard-bearing probes so far. -/
   probes : ℕ
   /-- Disclosures (tagged kept views). -/
   views : Multiset Disclosure
   /-- Pending elements: every landed fresh digest of the adversary or the verifier that was not Covered at
-  insertion (Erratum 1 as amended by REVIEW-DELTA finding 1); never shrunk. -/
+  insertion, whatever the signing status of its message; never shrunk. -/
   pending : Multiset PendingElt
   /-- The digest cache of each message. -/
   cache : Message → Randomness → CacheStatus
@@ -103,7 +107,7 @@ structure HState where
   depth : Key → Option ChainIndex
   /-- Stored unit markers `δ = e_i`. -/
   mark : Key → Finset ChainIndex
-  /-- Tickets (P1A L3.4): unused answers of address `x_i − 2` queries, while `D_ℓ = 0`. -/
+  /-- Tickets: unused answers of address `x_i − 2` queries, while `D_ℓ = 0`. -/
   tickets : Multiset (Key × ChainIndex)
   /-- Held FORS secrets (contacts). -/
   skH : Finset LeafAt
@@ -111,16 +115,16 @@ structure HState where
   pre : Finset LeafAt
   /-- Held FORS leaf labels. -/
   labH : Finset LeafAt
-  /-- `L`: fresh digest queries that landed for a message unsigned at the time (SELECTION §2.3). -/
+  /-- `L`: fresh digest queries that landed for a message unsigned at the time. -/
   landedLive : ℕ
-  /-- The bad flag, set at the first bad step (P1A §2.3). -/
+  /-- The bad flag, set at the first bad step. -/
   bad : Bool
 
 namespace HState
 
 variable (σ : HState)
 
-/-- The initial state: nothing disclosed, cached, held or bad (PHASE1B-v2 §8.1 step 1). -/
+/-- The initial state: nothing disclosed, cached, held or bad. -/
 def init : HState where
   probes := 0
   views := 0
@@ -137,7 +141,7 @@ def init : HState where
   landedLive := 0
   bad := false
 
-/-! ## Availability (PHASE1B-v2 §1.4) -/
+/-! ## Availability -/
 
 /-- `opened I c`: the leaves of tree `c` of instance `I` opened by the given disclosures. -/
 def openedIn (vs : Multiset Disclosure) (I : Inst) (c : FTree) : Set FLeaf :=
@@ -147,7 +151,8 @@ def openedIn (vs : Multiset Disclosure) (I : Inst) (c : FTree) : Set FLeaf :=
 def labIn (vs : Multiset Disclosure) (I : Inst) (c : FTree) (t : FLeaf) : Prop :=
   t ∈ openedIn vs I c ∨ sib t ∈ openedIn vs I c ∨ (I, c, t) ∈ σ.labH
 
-/-- `avail I c := opened I c ∪ {t | (skH t ∨ pre t) ∧ lab (t⊕1)}` (the sibling condition, P1A §2.2). -/
+/-- `avail I c := opened I c ∪ {t | (skH t ∨ pre t) ∧ lab (t⊕1)}`: the sibling condition, a held secret or
+preimage is usable once its sibling's label is known. -/
 def availIn (vs : Multiset Disclosure) (I : Inst) (c : FTree) : Set FLeaf :=
   openedIn vs I c ∪ {t | ((I, c, t) ∈ σ.skH ∨ (I, c, t) ∈ σ.pre) ∧ σ.labIn vs I c (sib t)}
 
@@ -155,7 +160,7 @@ def availIn (vs : Multiset Disclosure) (I : Inst) (c : FTree) : Set FLeaf :=
 def opcIn (vs : Multiset Disclosure) (I : Inst) (c : FTree) : Set FLeaf :=
   {t | t ∉ σ.availIn vs I c ∧ (σ.labIn vs I c (sib t) ∨ (I, c, t) ∈ σ.skH ∨ (I, c, t) ∈ σ.pre)}
 
-/-- `views_e`: the disclosures minus the (at most one) disclosure tagged `sel e` (the shield, Erratum 1). -/
+/-- `views_e`: the disclosures minus the (at most one) disclosure tagged `sel e` (the shield). -/
 def viewsFor (e : PendingElt) : Multiset Disclosure :=
   σ.views.erase ⟨e.view, .sel e⟩
 
@@ -168,15 +173,16 @@ def Near (e : PendingElt) : Prop :=
   ∃ c, e.view.2 c ∈ σ.opcIn (σ.viewsFor e) e.view.1 c ∧
     ∀ c', c' ≠ c → e.view.2 c' ∈ σ.availIn (σ.viewsFor e) e.view.1 c'
 
-/-- `revealed`: a held preimage at an opened leaf, any disclosure counted (P1A §2.3, Erratum 1). -/
+/-- `revealed`: a held preimage at an opened leaf, any disclosure counted (substituting the preimage into the
+honest opening gives a forgery). -/
 def Revealed : Prop :=
   ∃ t ∈ σ.pre, t.2.2 ∈ openedIn σ.views t.1 t.2.1
 
-/-- `Compatible`: `D_ℓ = e_i` with a stored marker `i` (P1A §2.2). -/
+/-- `Compatible`: `D_ℓ = e_i` with a stored marker `i`. -/
 def Compatible : Prop :=
   ∃ ℓ i, σ.depth ℓ = some i ∧ i ∈ σ.mark ℓ
 
-/-! ## Classes (PHASE1B-v2 §1.4) -/
+/-! ## Classes -/
 
 /-- **bad**: the flag, a Covered pending element, revealed, or Compatible. -/
 def IsBad : Prop :=
@@ -197,16 +203,16 @@ def InU : Prop :=
 /-- `T`: the total number of tickets. -/
 def ticketCount : ℕ := σ.tickets.card
 
-/-- No held flag (the states of the closing, PHASE1B-v2 §8.1). -/
+/-- No held flag (the states the closing starts from). -/
 def FlagFree : Prop := σ.skH = ∅ ∧ σ.pre = ∅ ∧ σ.labH = ∅
 
-/-- Every pending phantom copy has its own disclosure: a phantom `u` (a `Y` extra or a `T` outcome `ph`) adds the
-pending element `⟨phantom, u⟩` together with the disclosure of `u` tagged with it (PHASE1B-v2 §1.5). Completions of
-real states (which have no phantoms) satisfy it. -/
+/-- Every pending phantom copy has its own disclosure: a phantom `u` adds the pending element `⟨phantom, u⟩`
+together with the disclosure of `u` tagged with it. Completions of real states (which have no phantoms) satisfy
+it. -/
 def PhantomsDisclosed : Prop :=
   ∀ u : View, σ.pending.count ⟨.phantom, u⟩ ≤ σ.views.count ⟨u, .sel ⟨.phantom, u⟩⟩
 
-/-! ## Updates (P1A Theorem 4.1's successors) -/
+/-! ## Updates: the successors of the kernel rows -/
 
 /-- `σ⁺`: one more hazard-bearing probe. -/
 def withProbe : HState := { σ with probes := σ.probes + 1 }
@@ -214,18 +220,18 @@ def withProbe : HState := { σ with probes := σ.probes + 1 }
 /-- The bad successor. -/
 def setBad : HState := { σ with bad := true }
 
-/-- `D_ℓ := e_i`; the tickets of `ℓ` are dropped (P1A L3.3). -/
+/-- `D_ℓ := e_i`; the tickets of `ℓ` are dropped. -/
 def setDepth (ℓ : Key) (i : ChainIndex) : HState :=
   { σ with depth := Function.update σ.depth ℓ (some i), tickets := σ.tickets.filter (·.1 ≠ ℓ) }
 
-/-- A new unit marker `(ℓ, i)` (P1A L3.5'). -/
+/-- One more unit marker `(ℓ, i)`. -/
 def addMark (ℓ : Key) (i : ChainIndex) : HState :=
   { σ with mark := Function.update σ.mark ℓ (insert i (σ.mark ℓ)) }
 
-/-- A new ticket on chain `i` of key `ℓ` (P1A L3.4). -/
+/-- One more ticket on chain `i` of key `ℓ`. -/
 def addTicket (ℓ : Key) (i : ChainIndex) : HState := { σ with tickets := (ℓ, i) ::ₘ σ.tickets }
 
-/-- A ticket used at the frontier (P1A L3.3). -/
+/-- A ticket used at the frontier. -/
 def useTicket (ℓ : Key) (i : ChainIndex) : HState := { σ with tickets := σ.tickets.erase (ℓ, i) }
 
 /-- `skH t` (a contact at the secret; it makes the label held too). -/
@@ -237,8 +243,8 @@ def addPre (t : LeafAt) : HState := { σ with pre := insert t σ.pre, labH := in
 /-- `labH t` (a pair contact). -/
 def addLabH (t : LeafAt) : HState := { σ with labH := insert t σ.labH }
 
-/-- A fresh digest `(m, R)` lands with view `v`: a new pending element, `R` becomes a hit, and the cap counter
-grows if `m` is unsigned (P1A §3.7, Erratum 1, SELECTION §2.3). -/
+/-- A fresh digest `(m, R)` lands with view `v`: one more pending element, `R` becomes a hit, and the cap counter
+grows if `m` is unsigned. -/
 def landDigest (m : Message) (R : Randomness) (v : View) : HState :=
   { σ with
     pending := ⟨.real m R, v⟩ ::ₘ σ.pending
@@ -275,18 +281,18 @@ theorem missDigest_cache_of_ne {m m' : Message} {R R' : Randomness} (h : (m', R'
     simp [missDigest, hR]
   · simp [missDigest, hm]
 
-/-- A new disclosure. -/
+/-- One more disclosure. -/
 def disclose (d : Disclosure) : HState := { σ with views := d ::ₘ σ.views }
 
-/-- `m` is now signed. -/
+/-- `m` becomes signed. -/
 def markSigned (m : Message) : HState := { σ with signed := insert m σ.signed }
 
 end HState
 
-/-! ## Completions (PHASE1B-v2 §1.5, SELECTION §2.1) -/
+/-! ## Completions -/
 
-/-- One item of a completion: a uniform view (a future signature), a tagged selection of a pending element (a `T`
-outcome `sel`), or a phantom (a `Y` extra or a `T` outcome `ph`). -/
+/-- One item of a completion: a uniform view (a future signature), a tagged selection of a pending element (a
+future signature that selects a cached pair), or a phantom (an extra view with its own shielded pending copy). -/
 inductive Addition
   | uniform (v : View)
   | tagged (e : PendingElt)
@@ -310,10 +316,10 @@ def HState.complete (σ : HState) (W : Multiset Addition) : HState :=
     views := σ.views + W.bind Addition.discs
     pending := σ.pending + W.bind Addition.pends }
 
-/-! ## The order of completed states (PHASE1B-v2 §3) -/
+/-! ## The order of completed states -/
 
 /-- `τ ⪯ τ'` at the same `p`: disclosures, pending elements, flags, markers and tickets grow; depths only go from
-`0` to some `e_i`; bad is preserved (PHASE1B-v2 §3). -/
+`0` to some `e_i`; bad is preserved. -/
 structure HState.Le (τ τ' : HState) : Prop where
   probes : τ.probes = τ'.probes
   views : τ.views ≤ τ'.views
@@ -326,7 +332,7 @@ structure HState.Le (τ τ' : HState) : Prop where
   tickets : τ.ticketCount ≤ τ'.ticketCount
   bad : τ.bad = true → τ'.bad = true
 
-/-- Completions move up in `⪯` (P1B-v2 (M1), (M2)). -/
+/-- Completions move up in `⪯`: they only add disclosures and pending elements. -/
 theorem HState.le_complete (σ : HState) (W : Multiset Addition) : σ.Le (σ.complete W) where
   probes := rfl
   views := Multiset.le_add_right _ _
@@ -369,8 +375,7 @@ sides). -/
 theorem viewsFor_mono {τ τ' : HState} (h : τ.Le τ') (e : PendingElt) : τ.viewsFor e ≤ τ'.viewsFor e :=
   Multiset.erase_le_erase _ h.views
 
-/-- **Bad is upward closed** (PHASE1B-v2 Lemma F-mono, step 1: the shield removes the same disclosure on both
-sides). -/
+/-- **Bad is upward closed** (the shield removes the same disclosure on both sides). -/
 theorem isBad_mono {τ τ' : HState} (h : τ.Le τ') (hb : τ.IsBad) : τ'.IsBad := by
   rcases hb with hb | ⟨e, he, hcov⟩ | ⟨t, ht, ho⟩ | ⟨ℓ, i, hd, hm⟩
   · exact Or.inl (h.bad hb)

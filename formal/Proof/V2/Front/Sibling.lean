@@ -5,11 +5,12 @@ public import Proof.V2.Front.State
 @[expose] public section
 
 /-!
-# The sibling condition (P1A Theorem 3.7; PHASE1B-v2 §5.2 (P4), Lemma S)
+# The sibling condition
 
-A near cover arms only when its missing leaf is one-probe completable: its sibling is opened or a label is held.
-Lemma S is the form the core uses: at a pending element that is neither Covered nor near-armed, no single
-outcome of a step (one flag: `skH t`, `pre t` or `labH t`) makes it Covered. It holds for shielded elements
+A held secret or preimage makes its leaf available only once the sibling's label is known, so a near cover is armed
+only when its missing leaf is one-probe completable. `sibling_single_flag` is the form the core uses: at a pending
+element that is neither Covered nor near-armed, no single outcome of a step (one flag: `skH t`, `pre t` or
+`labH t`) makes it Covered. It holds for shielded elements
 (tagged real elements and phantom copies), since it is stated for `avail_e`.
 -/
 
@@ -64,13 +65,7 @@ theorem OneFlag.mem_availIn (h : OneFlag σ σ' t) {vs : Multiset Disclosure} {I
       · exact Or.inr (Or.inl hl)
       · exact Or.inr (Or.inr ((Finset.mem_insert.1 (h.labH hl)).resolve_left h2))
 
-/-- A flag away from a missing leaf and its sibling leaves the element uncovered. -/
-theorem OneFlag.not_covered_of_miss (h : OneFlag σ σ' t) {e : PendingElt} {c : FTree}
-    (hmiss : e.view.2 c ∉ σ.availIn (σ.viewsFor e) e.view.1 c) (h1 : (e.view.1, c, e.view.2 c) ≠ t)
-    (h2 : (e.view.1, c, sib (e.view.2 c)) ≠ t) : ¬ σ'.Covered e := fun hC' =>
-  hmiss (h.mem_availIn (h.viewsFor_eq e ▸ hC' c) h1 h2)
-
-/-- **Lemma S, one flag**: a single flag does not cover an element that is neither Covered nor near-armed. If it
+/-- **One flag does not cover**: a single flag does not cover an element that is neither Covered nor near-armed. If it
 did, the flag would sit at the only missing leaf `u` or at its sibling (`mem_availIn`); `u` is not one-probe
 completable, so making `u` available needs both a secret or preimage at `u` and a label at `sib u`, two
 different leaves. -/
@@ -106,25 +101,14 @@ theorem OneFlag.not_covered (h : OneFlag σ σ' t) {e : PendingElt} (hC : ¬ σ.
 
 end HState
 
-/-! ## Lemma S -/
+/-! ## The sibling condition at one step -/
 
-/-- **Lemma S** (PHASE1B-v2 §5.2 (P4); P1A Theorem 3.7(ii)). -/
+/-- **The sibling condition**: at a pending element that is neither Covered nor near-armed, none of the three flags
+at any one leaf makes it Covered. -/
 theorem sibling_single_flag (σ : HState) (e : PendingElt) (hC : ¬ σ.Covered e) (hN : ¬ σ.Near e)
     (t : LeafAt) :
     ¬ (σ.addSkH t).Covered e ∧ ¬ (σ.addPre t).Covered e ∧ ¬ (σ.addLabH t).Covered e :=
   ⟨(HState.oneFlag_addSkH σ t).not_covered hC hN, (HState.oneFlag_addPre σ t).not_covered hC hN,
     (HState.oneFlag_addLabH σ t).not_covered hC hN⟩
-
-/-- **P1A Theorem 3.7(i)**: a near-armed element is completed only through its missing leaf; any other single
-flag leaves it uncovered. Flags at other leaves do not cover a near element. -/
-theorem near_single_flag (σ : HState) (e : PendingElt) (c : FTree) (_hC : ¬ σ.Covered e)
-    (hmiss : e.view.2 c ∉ σ.availIn (σ.viewsFor e) e.view.1 c) (t : LeafAt)
-    (ht : t.1 ≠ e.view.1 ∨ t.2.1 ≠ c ∨ (t.2.2 ≠ e.view.2 c ∧ t.2.2 ≠ sib (e.view.2 c))) :
-    ¬ (σ.addSkH t).Covered e ∧ ¬ (σ.addPre t).Covered e ∧ ¬ (σ.addLabH t).Covered e := by
-  have h1 : (e.view.1, c, e.view.2 c) ≠ t := by rintro rfl; simp at ht
-  have h2 : (e.view.1, c, sib (e.view.2 c)) ≠ t := by rintro rfl; simp at ht
-  exact ⟨(HState.oneFlag_addSkH σ t).not_covered_of_miss hmiss h1 h2,
-    (HState.oneFlag_addPre σ t).not_covered_of_miss hmiss h1 h2,
-    (HState.oneFlag_addLabH σ t).not_covered_of_miss hmiss h1 h2⟩
 
 end leanSphincs.V2

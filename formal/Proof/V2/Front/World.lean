@@ -6,25 +6,25 @@ public import Proof.V2.Lib.Bellman
 @[expose] public section
 
 /-!
-# The front end's game: the posterior of the eager world (P1A §1–§4 with Errata 1–8; PLAN-FRONTEND §2)
+# The front end's game: the posterior of the eager world
 
 The game `game` is an `Mdp` whose states (`World`) are a history of the run (every action with its answer, key
 generation's included), the ghosts along it, and a hazard state, the *ghost*. Its kernel is the posterior
 predictive of the eager world (`Eager.lean`): at a state, the sample is drawn from its posterior given the history
 and the ghost (`World.post`), and the next answer from the sample's answer law; the ghost moves by the bookkeeping
 `ghostNext`. A state of posterior mass zero does not move. So the run of a strategy in `game` has the law of its run
-in the eager world, the ghost being computed along it (the coupling H4, `badProb_eq_eager`, is a tower property and
-needs no lazy-sampling argument), and the hidden cells' laws of P1A L3.2 are properties of the posterior, used by
-the kernel rows.
+in the eager world, the ghost being computed along it (the coupling, `badProb_eq_eager`, is a tower property and
+needs no lazy-sampling argument). The laws of the hidden cells (each uniform off the values that failed probes
+excluded) are properties of the posterior, used by the kernel rows.
 
-The bookkeeping is P1A's (PLAN-FRONTEND §2.4). A query is classified from the state alone (`classifyCore`): its
+A query is classified from the state alone (`classifyCore`): its
 site (`hashCase`: a chain or FORS leaf row, a pair row, a digest, an encoding, another tweakable site; long inputs
 have none, they are the adversary's private table after internalisation), the key's codeword, the depths, tickets,
 openings and held flags of the ghost, and the signer's scans in the history. The ghost's successor (`ghostHash`,
 `ghostSign`) reads the sample: whether the input is the canonical one (a contact) and whether the answer is the
 site's target (a hit). Steps of a class without a hazard (`StepClass.Trivial`) leave the ghost unchanged. A class
-may be more conservative than P1A's (a canonical query at a known input is a hit-only probe that cannot hit), which
-keeps every row valid.
+may be more conservative than needed (a canonical query at a known input is a hit-only probe that cannot hit),
+which keeps every row valid.
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -104,7 +104,7 @@ namespace World
 
 variable (s : World)
 
-/-- `y` was an earlier hash query of the run (a repeat, Erratum 4: signer queries are not steps). -/
+/-- `y` was an earlier hash query of the run (a repeat; the signer's own queries are not steps). -/
 def Asked (y : HashInput) : Prop := ∃ e ∈ s.hist, e.1 = .hash y
 
 /-- `R` was visited by the signer's scan of a signing query on `m` (the scan stops at the signature's
@@ -113,7 +113,7 @@ def InSignedScan (m : Message) (R : Randomness) : Prop :=
   ∃ R0 sig, (⟨.sign m, (R0, sig)⟩ : Entry) ∈ s.hist ∧ InScan R0 (sig.map Signature.randomness) R
 
 /-- `d` is a ticket value of chain `i` of key `key`: the truncated answer of an earlier query at the chain's
-address `x_i − 2` (P1A L3.4). -/
+address `x_i − 2`. -/
 def IsTicket (v : Virt) (key : Concrete.OtsKey) (i : ChainIndex) (x : Encoding) (d : Digest) : Prop :=
   ∃ y ans, (⟨.hash y, ans⟩ : Entry) ∈ s.hist ∧ ∃ (j : ChainStep) (d' : Digest),
     HiddenGraph.parse v.parameter candidateActive y = some (.chain key.1 key.2.1 key.2.2 i j, d') ∧
@@ -132,7 +132,7 @@ def prevSign (m : Message) : List Entry → Option (Randomness × Option Signatu
   | _ :: rest => prevSign m rest
 
 /-- The answer law of an action at a state and a sample: a repeated signing query returns the logged answer (so it
-discloses nothing new); every other action is answered by the sample (`Sample.ans`). -/
+discloses nothing more); every other action is answered by the sample (`Sample.ans`). -/
 noncomputable def World.ansAt (s : World) (ω : Sample) : (a : Act) → PMF a.Ans
   | .sign m =>
       match prevSign m s.hist with
@@ -161,7 +161,7 @@ noncomputable def encQ (v : Virt) (y : HashInput) : Option (Concrete.OtsKey × H
 def HonestEnc (v : Virt) (key : Concrete.OtsKey) (c : Counter) (payload : HashInput) : Prop :=
   ∃ n ≤ c.toNat, payload = keyMessages v.data key ++ bytesBE 4 (BitVec.ofNat counterBits n)
 
-/-- The site of a hash query (P1A L3.1; BLUEPRINT §5.4: one target per input). -/
+/-- The site of a hash query. -/
 inductive HashCase
   /-- No site the bookkeeping tracks. -/
   | free
@@ -239,7 +239,7 @@ theorem HashClass.toStep_cost (c : HashClass) : c.toStep.cost = 1 := by cases c 
 
 theorem HashClass.toStep_signs (c : HashClass) : c.toStep.signs = 0 := by cases c <;> rfl
 
-/-- The class of a hash query at a live state (PLAN-FRONTEND §2.4, rules 3–11). -/
+/-- The class of a hash query at a live state. -/
 noncomputable def classifyHash (v : Virt) (s : World) (y : HashInput) : HashClass :=
   match hashCase v y with
   | .free => .free
@@ -282,7 +282,7 @@ def StepClass.Trivial (c : StepClass) : Prop := c = .noop ∨ c = .free ∨ c = 
 def unitDeficit (x w : Encoding) (i : ChainIndex) : Prop :=
   ∀ j, (x j).val - (w j).val = if j = i then 1 else 0
 
-/-- The hazard state after an encoding query whose answer decodes to `w`, at a key with codeword `x` (P1A L3.5′):
+/-- The hazard state after an encoding query whose answer decodes to `w`, at a key with codeword `x`:
 `δ = (x − w)^+ = 0` is bad; a unit `δ = e_i` is a stored marker at `D_ℓ = 0` and bad at `D_ℓ = e_i`. -/
 noncomputable def encodingNext (σ : HState) (key : Key) (x w : Encoding) : HState :=
   if ∀ j, (x j).val ≤ (w j).val then σ.setBad
@@ -292,10 +292,11 @@ noncomputable def encodingNext (σ : HState) (key : Key) (x w : Encoding) : HSta
     | some i => if i = h.choose then σ.setBad else σ
   else σ
 
-/-- The hazard state after a hash query on a site (P1A Theorem 4.1's successors). `ans` is the answer; contacts
-compare the input with the sample's hidden cell, hits compare the answer with the site's target. At a key with a
-reached chain `i` (`D_ℓ = e_i`), the held value `c_{x_i − 1}` is a target too: an answer at address `x_i − 2` equal
-to it is a hit (P1A Theorem 5.1, step 2, "known or held"). -/
+/-- The hazard state after a hash query on a site, one of the successors that the kernel rows name. `ans` is the
+answer; contacts compare the input with the sample's hidden cell, hits compare the answer with the site's target.
+At a key with a reached chain `i` (`D_ℓ = e_i`), the held value `c_{x_i − 1}` is a target too: an answer at address
+`x_i − 2` equal to it is a hit. Without this, a forgery could pass from a frontier contact to a deficit of two on
+that chain. -/
 noncomputable def ghostHash (v : Virt) (s : World) (y : HashInput) (ω : Sample) (ans : HashOutput) : HState :=
   let σ := s.ghost
   let σp := σ.withProbe
@@ -345,7 +346,7 @@ noncomputable def ghostHash (v : Virt) (s : World) (y : HashInput) (ω : Sample)
           (compTable ω.keyOutput ω.fixed ω.highs ω.remaining ω.table ω.prepared) y then σp.setBad
       else σp
 
-/-- The hazard state after a signature on a fresh `m` from the start `R0` (P1A §3.7, Erratum 1): the scan's first
+/-- The hazard state after a signature on a fresh `m` from the start `R0`: the scan's first
 landed randomizer `R` discloses its cached view tagged `sel (m, R)` (the pair stays pending), or a fresh view, or
 nothing on no landing; `m` is signed. -/
 noncomputable def ghostSign (s : World) (m : Message) (ω : Sample) (R0 : Randomness) : HState :=

@@ -5,7 +5,7 @@ public import Proof.V2.Front.H5.Witness
 @[expose] public section
 
 /-!
-# H5, the run-to-forgery bridge (P1A Theorem 5.1, step 0)
+# The run-to-forgery bridge
 
 `won_witness`: a reached won state of `toStrat adversary` carries a forgery and a log with the facts of
 `WinWitness`. The proof follows the strategy along the path with an invariant `BInv`, one case per phase of
@@ -97,12 +97,10 @@ theorem advStrat_hash (pk : PublicKey) (y : HashInput)
 
 /-! ## The invariant -/
 
-/-- What a run carries inside the adversary: key generation answered `ω.virt`, the log is within `N` and agrees
-with the signing steps, and nothing halted. -/
+/-- What a run carries inside the adversary: key generation answered `ω.virt`, every signing step's answer is
+logged, and nothing halted. -/
 structure Pre (ω : Sample) (s : World) (log : QueryLog SigningSpec) : Prop where
   virt : virtOf s.hist = some ω.virt
-  valid : SigningTranscript.Valid log
-  logged : ∀ e ∈ log, ∃ R0, (⟨.sign e.1, (R0, e.2)⟩ : Entry) ∈ s.hist
   signed : ∀ (m : Message) (R0 : Randomness) (sig : Option Signature),
     (⟨.sign m, (R0, sig)⟩ : Entry) ∈ s.hist → (⟨m, sig⟩ : (_ : Message) × Option Signature) ∈ log
   noHalt : ∀ b, (⟨.halt b, ()⟩ : Entry) ∉ s.hist
@@ -111,10 +109,6 @@ structure Pre (ω : Sample) (s : World) (log : QueryLog SigningSpec) : Prop wher
 theorem Pre.extend_other {ω : Sample} {s : World} {log : QueryLog SigningSpec} (hP : Pre ω s log) (a : Act)
     (ans : a.Ans) (hs : ∀ m, a ≠ .sign m) (hh : ∀ b, a ≠ .halt b) : Pre ω (s.extend a ω ans) log where
   virt := virtOf_append _ _ hP.virt
-  valid := hP.valid
-  logged e he := by
-    obtain ⟨R0, h⟩ := hP.logged e he
-    exact ⟨R0, List.mem_append_left _ h⟩
   signed m R0 sig h := by
     rcases List.mem_append.1 h with h | h
     · exact hP.signed m R0 sig h
@@ -124,22 +118,11 @@ theorem Pre.extend_other {ω : Sample} {s : World} {log : QueryLog SigningSpec} 
     · exact hP.noHalt b h
     · exact hh b (congrArg Sigma.fst (List.mem_singleton.1 h)).symm
 
-/-- A signing step within `N` keeps `Pre` with its answer logged. -/
+/-- A signing step keeps `Pre` with its answer logged. -/
 theorem Pre.extend_sign {ω : Sample} {s : World} {log : QueryLog SigningSpec} (hP : Pre ω s log) (m : Message)
-    (ans : Randomness × Option Signature) (hlen : log.length < signatureLimit) :
+    (ans : Randomness × Option Signature) :
     Pre ω (s.extend (.sign m) ω ans) (log ++ [⟨m, ans.2⟩]) where
   virt := virtOf_append _ _ hP.virt
-  valid := by
-    have h := hP.valid
-    unfold SigningTranscript.Valid at h ⊢
-    simp only [List.length_append, List.length_singleton]
-    omega
-  logged e he := by
-    rcases List.mem_append.1 he with he | he
-    · obtain ⟨R0, h⟩ := hP.logged e he
-      exact ⟨R0, List.mem_append_left _ h⟩
-    · rw [List.mem_singleton.1 he]
-      exact ⟨ans.1, List.mem_append_right _ (List.mem_singleton.2 rfl)⟩
   signed m' R0 sig h := by
     rcases List.mem_append.1 h with h | h
     · exact List.mem_append_left _ (hP.signed m' R0 sig h)
@@ -168,10 +151,9 @@ def VerProg (ω : Sample) (s : World) (F : SignedMessage) (rest : OracleComp Has
 
 /-- The facts of a won halt, short of the run's (replay, likelihood). -/
 def Halted (ω : Sample) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec) : Prop :=
-  virtOf s.hist = some ω.virt ∧ SigningTranscript.Valid log ∧ ¬ SigningTranscript.Contains log F ∧
+  virtOf s.hist = some ω.virt ∧ ¬ SigningTranscript.Contains log F ∧
     evalWithAnswerFn (impl ω) (verifyRun ω F) = true ∧
     (∀ y ∈ queriedInputs (impl ω) (verifyRun ω F), (⟨.hash y, ω.answerFn y⟩ : Entry) ∈ s.hist) ∧
-    (∀ e ∈ log, ∃ R0, (⟨.sign e.1, (R0, e.2)⟩ : Entry) ∈ s.hist) ∧
     (∀ (m : Message) (R0 : Randomness) (sig : Option Signature),
       (⟨.sign m, (R0, sig)⟩ : Entry) ∈ s.hist → (⟨m, sig⟩ : (_ : Message) × Option Signature) ∈ log)
 
@@ -201,14 +183,12 @@ theorem BInv.step_verifier (adversary : Adversary) {ω : Sample} {s : World} {lo
     · simp [World.extend]
       rfl
     rw [Bool.and_eq_true, decide_eq_true_iff] at hc
-    obtain ⟨⟨hval, hnc⟩, hb⟩ := hc
-    refine ⟨virtOf_append _ _ hP.virt, hval, hnc, ?_, ?_, fun e he => ?_, fun m R0 sig h => ?_⟩
+    obtain ⟨⟨-, hnc⟩, hb⟩ := hc
+    refine ⟨virtOf_append _ _ hP.virt, hnc, ?_, ?_, fun m R0 sig h => ?_⟩
     · rw [hev, evalWithAnswerFn_pure, hb]
     · intro y hy
       rw [hq, queriedInputs_pure, List.append_nil] at hy
       exact List.mem_append_left _ (hdone y hy)
-    · obtain ⟨R0, h⟩ := hP.logged e he
-      exact ⟨R0, List.mem_append_left _ h⟩
     · rcases List.mem_append.1 h with h | h
       · exact hP.signed m R0 sig h
       · exact Act.noConfusion (congrArg Sigma.fst (List.mem_singleton.1 h))
@@ -243,7 +223,7 @@ theorem BInv.live (adversary : Adversary) {ω : Sample} {s : World} {a : Act} {n
     dsimp only
     rw [lastAns_extend World.init .keygen ω ω.virt]
     refine Or.inr (Or.inl ⟨adversary.main ω.virt.pk, [], rfl, ?_⟩)
-    refine ⟨rfl, Nat.zero_le _, fun e he => absurd he List.not_mem_nil, fun m R0 sig h => ?_, fun b h => ?_⟩
+    refine ⟨rfl, fun m R0 sig h => ?_, fun b h => ?_⟩
     · exact Act.noConfusion (congrArg Sigma.fst (List.mem_singleton.1 h))
     · exact Act.noConfusion (congrArg Sigma.fst (List.mem_singleton.1 h))
   · rcases comp_cases oa with ⟨F, rfl⟩ | ⟨t, cont, rfl⟩
@@ -276,7 +256,7 @@ theorem BInv.live (adversary : Adversary) {ω : Sample} {s : World} {a : Act} {n
           subst ha hn
           dsimp only
           rw [lastAns_extend s (.sign m) ω ans]
-          exact Or.inr (Or.inl ⟨cont ans.2, log ++ [⟨m, ans.2⟩], rfl, hP.extend_sign m ans hlen⟩)
+          exact Or.inr (Or.inl ⟨cont ans.2, log ++ [⟨m, ans.2⟩], rfl, hP.extend_sign m ans⟩)
         · have e : advStrat ω.virt.pk ((liftM ((OracleWorld + SigningSpec).query (Sum.inr m)) :
               OracleComp (OracleWorld + SigningSpec) _) >>= cont) log = .stop := by
             simp only [advStrat, OracleComp.construct_query_bind, hlen, ↓reduceIte]
@@ -307,8 +287,8 @@ theorem BInv.of_reached (adversary : Adversary) {ω : Sample} {σ : game.Strateg
 
 /-! ## The bridge -/
 
-/-- **The run-to-forgery bridge** (P1A Theorem 5.1, step 0; `hashStrat`, `advStrat`, `toStrat`): a reached won
-state of the adversary's strategy carries a forgery and a log with the facts of `WinWitness`. -/
+/-- **The run-to-forgery bridge** (`hashStrat`, `advStrat`, `toStrat`): a reached won state of the adversary's strategy
+carries a forgery and a log with the facts of `WinWitness`. -/
 theorem won_witness (adversary : Adversary) (ω : Sample) {σ : game.Strategy} {s : World}
     (h : Reached ω (toStrat adversary) World.init σ s) (hW : Won s) :
     ∃ F log, WinWitness ω s F log := by
@@ -323,8 +303,8 @@ theorem won_witness (adversary : Adversary) (ω : Sample) {σ : game.Strategy} {
       rw [Won, hlast] at hW
       have := congrArg Sigma.fst (Option.some.inj hW)
       injection this
-    obtain ⟨hv, hval, hnc, hver, htr, hlog, hsig⟩ := hH hb
-    exact ⟨F, log, hrep, hlik, hv, hval, hnc, hver, htr, hlog, hsig⟩
+    obtain ⟨hv, hnc, hver, htr, hsig⟩ := hH hb
+    exact ⟨F, log, hrep, hlik, hv, hnc, hver, htr, hsig⟩
   · exact absurd hW hn
 
 end H5

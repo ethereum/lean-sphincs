@@ -7,7 +7,7 @@ public import Proof.Own.Verify
 @[expose] public section
 
 /-!
-# The adversary's strategy is within budget (BLUEPRINT §5.1, hop H6; PLAN-FRONTEND G20)
+# The adversary's strategy is within budget
 
 `toStrat_within_of_ownBound`: when the adversary itself makes at most `q` hash queries on every path
 (`Adversary.OwnBound`), its strategy `toStrat` makes at most `q + verifierHashCalls` paid steps and `N` signatures
@@ -127,7 +127,7 @@ theorem advStrat_within (pk : PublicKey) :
           rw [e]
           trivial
 
-/-- **H6** (PLAN-FRONTEND G20): an adversary of at most `q` own hash queries on every path has a strategy within
+/-- **The strategy is within budget**: an adversary of at most `q` own hash queries on every path has a strategy within
 `q + verifierHashCalls` paid steps and `N` signatures. -/
 theorem toStrat_within_of_ownBound (adversary : Adversary) (q : ℕ) (h : adversary.OwnBound q) :
     (toStrat adversary).Within (q + verifierHashCalls) signatureLimit := by
@@ -139,7 +139,7 @@ theorem toStrat_within_of_ownBound (adversary : Adversary) (q : ℕ) (h : advers
   · exact advStrat_within _ _ q [] (h _)
   · trivial
 
-/-- **H6 for the reduction chain's adversary**: absorbing SHAKE256, memoizing the signer and internalizing long
+/-- **The budget for the reduction chain's adversary**: absorbing SHAKE256, memoizing the signer and internalizing long
 inputs keep the own-query bound (`Security.ownBound_memo_absorb`, `Security.internalize_ownBound`). -/
 theorem toStrat_within_chain (adversary : Game.Adversary) (q : ℕ) (hown : Game.HasOwnQueryBound adversary q)
     (gs : Absorb.STab) :

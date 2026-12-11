@@ -5,7 +5,7 @@ public import Proof.V2.Front.H5.Tree
 @[expose] public section
 
 /-!
-# H5, the encoding step (P1A Theorem 5.1, step 3; L3.5′)
+# The encoding step
 
 Tools for `case_encoding`:
 

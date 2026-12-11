@@ -6,12 +6,12 @@ public import Proof.Reduction.SeedElimination
 @[expose] public section
 
 /-!
-# The seed-free run at one sample is the strategy's eager run (BLUEPRINT §5.1, hops H2–H3)
+# The seed-free run at one sample is the strategy's eager run
 
 At one sample `ω`, the seed-free game's capped run (`HiddenBridge.hiddenRun`, read through `DetValue.val`) wins at
 most as often as the run of the adversary's strategy `toStrat` in the eager world at `ω` halts with a win
 (`hiddenRun_win_le`). The two runs answer alike: draws are uniform, hash queries read the sample's oracle
-`Sample.answerFn`, and a signing query on a new message is the graph-reveal signer from a uniform start
+`Sample.answerFn`, and a signing query on a fresh message is the graph-reveal signer from a uniform start
 (`Sample.signAns`). The adversary never repeats a signing query (`ForsPotential.NoRepeat`), so the eager world's
 logged answer for a repeat is never used. The budget cap and the cut after `N` signatures only lose wins.
 -/
@@ -263,7 +263,7 @@ theorem hashStrat_ge {α : Type} (K : α → game.Strategy) (k : α → OracleCo
             (ω.answerFn y) rfl fun ans => by rw [lastAns_extend'])
       · exact bot_le
 
-/-- **The verifier** (P1A Theorem 5.1, step 0): verifying the forgery and halting with the game's outcome. -/
+/-- **The verifier**: verifying the forgery and halting with the game's outcome. -/
 theorem finish_ge (L : QueryLog SigningSpec) (F : SignedMessage) (s : World) (hs : (virtOf s.hist).isSome)
     (b : ℕ) :
     val ω.answerFn ω.table (fun v => v = true) (finishBool ω.parameter ω.data L F) b ≤
@@ -356,8 +356,8 @@ theorem advStrat_hash' (pk : PublicKey) (y : HashInput)
         | some h => advStrat pk (cont h) log
         | none => .stop := rfl
 
-/-- **The simulation** (BLUEPRINT §5.1, H2–H3): the capped win value of the rest of the adversary's interaction
-in the seed-free game at `ω` is at most the probability that its strategy's eager run at `ω` halts with a win. -/
+/-- **The simulation**: the capped win value of the rest of the adversary's interaction in the seed-free game at `ω` is
+at most the probability that its strategy's eager run at `ω` halts with a win. -/
 theorem sim : ∀ (oa : OracleComp (OracleWorld + SigningSpec) SignedMessage) (S : List Message)
     (log : QueryLog SigningSpec) (s : World), NoRepeat oa S → Inv s S → ∀ b,
       val ω.answerFn ω.table (fun v => v = true) (advRand ω.parameter ω.data oa log) b ≤
@@ -419,7 +419,7 @@ theorem sim : ∀ (oa : OracleComp (OracleWorld + SigningSpec) SignedMessage) (S
           simp only [List.length_append, List.length_singleton]
           omega
 
-/-- **H2–H3 at one sample**: the seed-free game's capped hidden-row run at `ω` wins at most as often as the
+/-- **The seed-free run at one sample**: the seed-free game's capped hidden-row run at `ω` wins at most as often as the
 adversary's strategy halts with a win in the eager world at `ω`. -/
 theorem hiddenRun_win_le (adversary : Adversary) (hnr : adversary.NoRepeat) (q : ℕ) (ω : Sample) :
     Pr{let x ← hiddenRun adversary q ω.keyOutput ω.fixed ω.highs ω.remaining ω.outside ω.table}[Reduce.Win x] ≤

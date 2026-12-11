@@ -9,14 +9,15 @@ public import Proof.V2.Front.RowChainLaw
 
 A FORS leaf probe (`classifyHash v s y = .leafProbe t`) queries the leaf row of a kept leaf `t` that is neither
 opened nor held, on a value `d`. Its successor is a contact (`d` is the leaf's secret: `skH t`), or, off contact, a
-hit of the leaf's label (`setBad` at a known label, `pre t` at a hidden one), or nothing (P1A L3.6, Erratum 6).
+hit of the leaf's label (`setBad` at a known label, `pre t` at a hidden one), or nothing. At a hidden label both
+hazards are flags and neither is bad by itself.
 
-- The contact has posterior probability at most `a_p` (P1A L3.2(a)). The secret cell is a hidden coordinate that
-  only the leaf's own row queries test, each against its value, and only the signer reads, at opened leaves. A swap
-  of two values that no recorded query tested keeps the posterior weight (`weight_swap`), and the tested values
-  number at most `p` (`FrontInv.count`).
+- The contact has posterior probability at most `a_p`. The secret cell is a hidden coordinate that only the leaf's own
+  row queries test, each against its value, and only the signer reads, at opened leaves. A swap of two values that no
+  recorded query tested keeps the posterior weight (`weight_swap`), and the tested values number at most `p`
+  (`FrontInv.count`).
 - Off contact the answer is the outside table's, an unread cell: the hit has probability `ν` given no contact
-  (P1A L3.2(b), `post_outside_event_le`).
+  (`post_outside_event_le`).
 
 The invariants of the states of positive weight that the argument uses (`FrontInv`): the distinct probe inputs of
 the history number at most `p`, a cached view is the view of its digest's answer, a signed message was signed in the
@@ -105,7 +106,7 @@ theorem mem_probeInputs {v : Virt} {l : List Entry} {y : HashInput} :
   unfold probeInputs
   rw [Finset.mem_filter, List.mem_toFinset, mem_filterMap_hashIn]
 
-/-- An entry that adds no new probe input keeps the probe inputs. -/
+/-- An entry whose input is no further probe input keeps the probe inputs. -/
 theorem probeInputs_append_eq {v : Virt} {l : List Entry} {e : Entry}
     (h : ∀ y, e.hashIn = some y → ProbeSite (hashCase v y) → ∃ a, (⟨.hash y, a⟩ : Entry) ∈ l) :
     probeInputs v (l ++ [e]) = probeInputs v l := by
@@ -565,9 +566,8 @@ theorem frontInv_of_weight {s : World} {ω : Sample} (hw : weight s ω ≠ 0) : 
 
 /-! ## The swap of a FORS secret cell
 
-The secret cell `fors I κ lf 0` of a FORS leaf is read by the oracle only at the leaf's own row inputs, each
-testing its value against the cell (P1A L3.2(a)), and by the structural targets only through the leaf's canonical
-input, which is a row input. -/
+The secret cell `fors I κ lf 0` of a FORS leaf is read by the oracle only at the leaf's own row inputs, each testing its
+value against the cell, and by the structural targets only through the leaf's canonical input, which is a row input. -/
 
 section SecretSwap
 
@@ -889,9 +889,9 @@ theorem step_swapFors0_sign (v : Virt) (I : Index) (κ : FTree) (lf : FLeaf) (in
       rw [show ω.swapTable (.fors I κ lf 0) u u' = ω.mapTable (tableSwapT (.fors I κ lf 0) u u') from rfl]
       exact Sample.signAns_mapTable (tableSwapT (.fors I κ lf 0) u u') ω m R0 sig key
 
-/-- **The swap of two untested values of a FORS secret cell keeps the posterior weight** (P1A L3.2(a)): the
-oracle reads the cell only at the leaf's row inputs, the hazard successors only through these tests and the leaf's
-canonical input, and the signer only at a digest that opens the leaf. -/
+/-- **The swap of two untested values of a FORS secret cell keeps the posterior weight**: the oracle reads the cell only
+at the leaf's row inputs, the hazard successors only through these tests and the leaf's canonical input, and the signer
+only at a digest that opens the leaf. -/
 theorem weight_swapFors0 (v : Virt) (I : Index) (κ : FTree) (lf : FLeaf) (inst : Inst) (hbad0 : ¬ v.Bad₀)
     (hinst : instOpt I = some inst) (hact : candidateActive (.fleaf I κ lf)) (u u' : Digest) (s : World)
     (hs : SecretClear v I κ lf inst u u' s) (hb : s.ghost.bad = false) (ω : Sample) :
@@ -1009,7 +1009,7 @@ theorem classifyHash_leafProbe {v : Virt} {s : World} {y : HashInput} {t : LeafA
 
 /-! ## The leaf row -/
 
-/-- **FORS leaf row** (P1A L3.2, L3.6; Theorem 4.1 leaf row). A probe of the row of a kept leaf that is neither
+/-- **FORS leaf row.** A probe of the row of a kept leaf that is neither
 opened nor held is a contact (`skH t`) with probability at most `a_p`: the secret cell is uniform on the values that
 no recorded row query of the leaf tested, at most `p` of them (`weight_swapFors0`). Off contact the answer is an
 unread outside cell, so the label is hit with probability `ν` given no contact. -/

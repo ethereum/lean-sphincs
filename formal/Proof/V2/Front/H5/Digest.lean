@@ -5,16 +5,18 @@ public import Proof.V2.Front.H5.Fors
 @[expose] public section
 
 /-!
-# H5, the digest of a forgery (P1A Theorem 5.1, step 6, Erratum 1; REVIEW-H5 §1.5)
+# The digest of a forgery
 
 The verifier's digest input `(m, R)` of a forgery with a landed index is classified at its first query:
 
-- **Signed and scanned** (`classifyHash`'s free digest case): `m` was signed and its scan visited `R`. The scan stops
-  at its first landing (`scanFirst_of_lands`) and `R` lands, so the signature's randomizer is `R`: the SUF case.
+- **Signed and scanned** (`classifyHash`'s free digest case): `m` was signed and its scan visited `R`. The scan stops at
+  its first landing (`scanFirst_of_lands`) and `R` lands, so the signature's randomizer is `R`: the strong
+  unforgeability case.
 - **Cached** (`DigestInv`, item 3): a cached `(m, R)` was asked, against the first query.
 - **Fresh**: the digest lands (`viewOf_digest`), so `landDigest` adds the pending element `e = (real m R, view)`.
   Pending elements are never removed (`PMono`). The shield of `e` is a disclosure tagged `sel e`, made only by a
-  signature on `m` whose scan stops at `R` (`DigestInv`, item 2): the SUF case again. Otherwise `views_e = views`.
+  signature on `m` whose scan stops at `R` (`DigestInv`, item 2): the strong unforgeability case again. Otherwise
+  `views_e = views`.
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -305,7 +307,7 @@ theorem FirstAsk.pending_final {ω : Sample} {s : World} {y : HashInput} {t : Wo
   rw [e]
   exact runFrom_pending ω _ l
 
-/-! ## The signer's scan (P1A §3.7; `signAt_eq_scan`) -/
+/-! ## The signer's scan (`signAt_eq_scan`) -/
 
 /-- A scan that reaches a landing within its budget stops at a landing no later. -/
 theorem scanFirst_of_lands {lands : Randomness → Prop} [DecidablePred lands] :
@@ -478,7 +480,7 @@ theorem digestInv_replay (ω : Sample) (l : List Entry) (hl : lik ω l ≠ 0) : 
 
 /-! ## The digest case -/
 
-/-- **§1.5, the digest** (P1A Theorem 5.1, step 6, Erratum 1; `signAt_eq_scan`, `assembled_isSome`): the
+/-- **The digest** (`signAt_eq_scan`, `assembled_isSome`): the
 forgery's landed digest is a pending element whose shield is absent, unless the forgery reuses a signed message
 with its selected randomizer. -/
 theorem digest_pending (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)

@@ -5,12 +5,11 @@ public import Proof.V2.Front.RowChainLaw
 @[expose] public section
 
 /-!
-# The deep chain row (P1A L3.3, L3.4)
+# The deep chain row
 
 A deep query is an unasked hash query at step `j < x_i − 1` of chain `i` of a key whose depth is unset. Only its
-contact with the hidden value `c_j` is bad; otherwise it stays, and at `j = x_i − 2` it adds a ticket for the chain
-(P1A L3.4). The contact has posterior probability at most `a_p` (`post_map_le_aPE_of_contact`,
-`kernelRow_chainDeep_of`).
+contact with the hidden value `c_j` is bad; otherwise it stays, and at `j = x_i − 2` it adds a ticket for the chain.
+The contact has posterior probability at most `a_p` (`post_map_le_aPE_of_contact`, `kernelRow_chainDeep_of`).
 -/
 
 open ENNReal OracleComp OracleSpec
@@ -23,8 +22,7 @@ open Security Security.HiddenGraph Security.HiddenBridge
 
 attribute [local instance] Classical.propDecidable
 
-/-- **The deep chain row** (P1A L3.3; a ticket at `x − 2`, L3.4): a deep query goes bad with probability at most
-`a_p`. -/
+/-- **The deep chain row**: a deep query goes bad with probability at most `a_p`. -/
 theorem kernelRow_chainDeep_of (s : World) (a : Act) (ℓ : Key) (i : ChainIndex) (b : Bool) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .chainDeep ℓ i b) :
     KernelRow s.ghost (.chainDeep ℓ i b) ((s.step a).map World.ghost) := by

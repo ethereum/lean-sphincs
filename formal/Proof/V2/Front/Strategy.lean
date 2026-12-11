@@ -5,7 +5,7 @@ public import Proof.V2.Front.World
 @[expose] public section
 
 /-!
-# The adversary as a strategy, and its run in the eager world (BLUEPRINT §5.1; PLAN-FRONTEND §1.1)
+# The adversary as a strategy, and its run in the eager world
 
 `toStrat` turns an adversary into a strategy of the front end's game `game` (`World.lean`): key generation, then
 draws, hash queries and signing queries as actions, the verifier's hash queries, and a final `halt` with the

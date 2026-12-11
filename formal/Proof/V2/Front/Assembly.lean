@@ -8,6 +8,7 @@ public import Proof.V2.Front.Swap
 public import Proof.V2.Front.Interface
 public import Proof.Reduction.SeedElimination
 public import Proof.V2.Front.RowHitOnly
+public import Proof.V2.Front.RowEncoding
 
 @[expose] public section
 
@@ -212,8 +213,8 @@ theorem kernelRow_chainContact (s : World) (a : Act) (ℓ : Key) (hb : ¬ s.ghos
 /-- **Encoding row** (P1A L3.5, L3.5′; `Security.EncodingCode.allUnitNeighbors_card_le` for the `36ν`). -/
 theorem kernelRow_encoding (s : World) (a : Act) (ℓ : Key) (x : Encoding) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .encoding ℓ x) :
-    KernelRow s.ghost (.encoding ℓ x) ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost (.encoding ℓ x) ((s.step a).map World.ghost) :=
+  kernelRow_encoding_of s a ℓ x hb hc
 
 /-- **FORS leaf row** (P1A L3.6, Erratum 6). -/
 theorem kernelRow_leafProbe (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.ghost.IsBad)

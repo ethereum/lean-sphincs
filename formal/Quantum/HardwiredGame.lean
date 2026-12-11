@@ -363,11 +363,15 @@ theorem disclosedBy_eq_disclosedAt (L : SeededHashes) (message : Message) :
 
 /-- **The positions an answer discloses**: when it carries a digest, the key messages of the
 landing's path (`pathPositions`, `Quantum/StructuralBatch.lean`) and, when it carries a
-signature, its landing's positions; nothing without a digest. -/
+signature at a landed index, its landing's positions; nothing without a digest. The landing
+condition is redundant for the answers the signer returns (`signAnswerOf`) and makes the
+disclosure a function of the table's honest answers at every transcript. -/
 def disclosedOf (L : SeededHashes) : SigningAnswer → Set ValuePosition
   | (sig, some digest) =>
     pathPositions (digestIndex digest) ∪
-      if sig.isSome then disclosedAt L (digestIndex digest) (digestLeaves digest) else ∅
+      if sig.isSome ∧ Landed (digestIndex digest) then
+        disclosedAt L (digestIndex digest) (digestLeaves digest)
+      else ∅
   | (_, none) => ∅
 
 /-- **The positions disclosed after a transcript**: the root, which the public key gives, and
@@ -623,10 +627,13 @@ def answerValue (Δ : HardwiredData) (digest : Randomness × MessageDigest) : Op
     (simulateQ (honestAnswers Δ) (answerPhase Δ.secretKey digest))
 
 /-- **The signing answer from the digest**: none when the walk fails, else the answer phase's
-signature, when it succeeds, with the digest. -/
+signature, when it succeeds, with the digest. The answer phase runs at a landed index only
+(the digest phase lands by construction, and the condition makes the answer a function of the
+public data the batch discloses at every digest). -/
 def signAnswerOf (Δ : HardwiredData) : Option (Randomness × MessageDigest) → SigningAnswer
   | none => (none, none)
-  | some digest => (answerValue Δ digest, some digest.2)
+  | some digest =>
+    (if Landed (digestIndex digest.2) then answerValue Δ digest else none, some digest.2)
 
 /-- **The signer's digest makes no sponge call.** -/
 theorem isChargeBound_digestReads_quantum {B : QReg} (Δ : HardwiredData) (message : Message) :

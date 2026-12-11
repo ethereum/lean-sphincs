@@ -1045,7 +1045,7 @@ theorem signAnswerOf_tableData_eq
   have hlanded : Landed (Concrete.digestIndex
       ((decomposedTable (tableAt θ keys')).messageDigest message landed.1)) :=
     (decomposedTable (tableAt θ keys')).landed_of_walkSearch' message digestAttemptLimit _ hland
-  rw [signAnswerOf, answerValue_tableData_eq θ keys' hcons
+  rw [signAnswerOf, ite_eq_left hlanded, answerValue_tableData_eq θ keys' hcons
     (landed.1, (decomposedTable (tableAt θ keys')).messageDigest message landed.1) hlanded]
 
 /-- **The hardwired game at keys consistent with the honest cells is the game of

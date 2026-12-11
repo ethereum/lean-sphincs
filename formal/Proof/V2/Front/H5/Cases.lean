@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Front.H5.Digest
+public import Proof.V2.Front.H5.Suf
 
 @[expose] public section
 
@@ -387,6 +387,112 @@ theorem case_digest (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : Sig
       s.ghost.viewsFor e = s.ghost.views :=
   digest_pending ω hω s F log W hg hl
 
+/-! ## The SUF case (P1A Theorem 5.1, step 6) -/
+
+theorem treeOpening_eq_mk {o : TreeOpening} {sec : Digest} {path : Fin forsHeight → Digest} (h1 : o.secret = sec)
+    (h2 : o.path = path) : o = ⟨sec, path⟩ := by
+  subst h1 h2
+  rfl
+
+theorem layerSignature_eq_mk {lay : Layer} {o : LayerSignature lay} {c : Counter} {vals : ChainIndex → Digest}
+    {path : Fin (layerHeight lay) → Digest} (h1 : o.counter = c) (h2 : o.chainValues = vals) (h3 : o.path = path) :
+    o = ⟨c, vals, path⟩ := by
+  subst h1 h2 h3
+  rfl
+
+theorem signature_eq_mk {σ : Signature} {fo : FTree → TreeOpening} {la : (lay : Layer) → LayerSignature lay}
+    (h1 : σ.fors = fo) (h2 : σ.layers = la) : σ = ⟨σ.randomness, fo, la⟩ := by
+  subst h1 h2
+  rfl
+
+/-- **The folds reach the canonical roots** (P1A Theorem 5.1, step 4; `keyMessages_succ`, `treeRoot_top`): when
+every layer signs its key's honest message, the fold of every layer is its tree's canonical root. -/
+theorem fold_root (ω : Sample) (s : World) (F : SignedMessage) (log : QueryLog SigningSpec)
+    (W : WinWitness ω s F log) (hmsg : ∀ k < numLayers, vMessage ω F k = keyMessages ω.data (vKey ω F k)) (k : ℕ)
+    (hk : k < numLayers) :
+    vFold ω F k = ω.data.treeRoot (layerUp k) (treeIndexAt (vIndex ω F) (layerUp k)) := by
+  have hv := verified_layers (impl ω) ω.virt.pk F.message F.signature W.verified
+  by_cases htop : k = numLayers - 1
+  · subst htop
+    rw [layerUp_top, treeRoot_top]
+    exact hv.1
+  · have h1 := hmsg (k + 1) (by omega)
+    have h2 : vMessage ω F (k + 1) = rootPayload (vFold ω F k) := rfl
+    rw [h2, vKey, keyMessages_succ ω (vIndex ω F) k (by omega)] at h1
+    exact bytesLE_injective h1
+
+/-- **The path of a layer** (§1.1; as `case_tree`): a fold of layer `k` reaching the canonical root of its tree
+reads the canonical path. -/
+theorem tree_path (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
+    (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) (k : ℕ)
+    (hk : k < numLayers)
+    (hroot : vFold ω F k = ω.data.treeRoot (layerUp k) (treeIndexAt (vIndex ω F) (layerUp k))) :
+    ∀ level < layerHeight (layerUp k), signaturePath F.signature (layerUp k) level =
+      canonPath ω (layerUp k) (treeIndexAt (vIndex ω F) (layerUp k)) (leafIndexAt (vIndex ω F) (layerUp k)) level := by
+  obtain ⟨-, hlayers⟩ := verified_layers (impl ω) ω.virt.pk F.message F.signature W.verified
+  obtain ⟨⟨value, hvalue⟩, -, hrunFold⟩ := hlayers k hk
+  have hvl : vLeaf ω F k = some value := hvalue
+  set lay := layerUp k
+  set tree := treeIndexAt (vIndex ω F) lay
+  set L := leafIndexAt (vIndex ω F) lay
+  have hka : PrunedGraph.KeyActive lay tree L := ⟨vIndex ω F, hl, rfl, rfl⟩
+  have hfold : vFold ω F k = merkleValue (impl ω) ω.parameter (nodeDom lay tree) L.val
+      (signaturePath F.signature lay) value (layerHeight lay) := by
+    change layerFold (impl ω) ω.virt.parameter (vIndex ω F) F.signature lay ((vLeaf ω F k).getD 0) = _
+    rw [hvl, Option.getD_some, layerFold, merkleValue, merkleFold_treeFold]
+    rfl
+  rcases merkleFold_same_index (impl ω) ω.parameter (nodeDom lay tree) L.val (signaturePath F.signature lay)
+      (canonPath ω lay tree L) value (truncateHash (labels ω (.leaf lay tree L))) (layerHeight lay)
+      (hfold.symm.trans (hroot.trans (canonFold_root ω ht hka).symm)) with ⟨-, hpath⟩ | ⟨level, hlt, hm⟩
+  · exact hpath
+  refine (merkleMatch_false ht hω W hg hka _ _ _ level hlt ?_ hm).elim
+  refine hrunFold _ ?_
+  change _ ∈ queriedInputs (impl ω) (treeFold ω.virt.parameter lay tree L (signaturePath F.signature lay)
+    (layerHeight lay) ((vLeaf ω F k).getD 0))
+  rw [hvl, Option.getD_some, ← merkleFold_treeFold]
+  exact merkleInput_queried _ _ _ _ _ _ _ _ hlt
+
+/-- **An honest layer** (§1.1–§1.3; `case_tree`, `case_wotsLeaf`, `case_chains`, `case_encoding`): a layer whose
+fold reaches the canonical root is the honest layer signature: the prepared counter, the chain values at the
+codeword, and the canonical path. -/
+theorem layer_honest (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
+    (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F))
+    (k : ℕ) (hk : k < numLayers)
+    (hroot : vFold ω F k = ω.data.treeRoot (layerUp k) (treeIndexAt (vIndex ω F) (layerUp k)))
+    {found : Layer → Counter × Encoding}
+    (hfound : GraphView.assembledEncodings (impl ω) ω.parameter ω.data (vIndex ω F) = some found) :
+    vPart F k = GraphView.layerSignatures ω.data (vIndex ω F) found
+      (GraphView.assembledValues ω.table (vIndex ω F) found) (layerUp k) := by
+  have hleaf := case_tree ω ht hω s F log W hg hl k hk hroot
+  obtain ⟨w, hw, hend⟩ := case_wotsLeaf ω ht hω s F log W hg hl k hk hleaf
+  obtain ⟨x, hx⟩ : ∃ x, ω.virt.word (vKey ω F k) = some x := by
+    cases hp : ω.virt.prepared (vKey ω F k) with
+    | none => exact absurd ⟨vIndex ω F, layerUp k, hp⟩ hω
+    | some r => exact ⟨r.2, by simp [Virt.word, hp]⟩
+  have hc := case_chains ω hω s F log W hg hl k hk w hw hend x hx
+  obtain ⟨hwx, -, hprep⟩ := case_encoding ω hω s F log W hg k hk w hw x hx fun i => (hc i).1
+  subst hwx
+  have hf := allSome_some hfound (layerUp k)
+  have hf' : ω.prepared (vKey ω F k) = some (found (layerUp k)) := by
+    have h := firstEncoding_eq ω (vKey ω F k) encodingAttemptLimit 0
+    exact h.symm.trans hf
+  have hfk : found (layerUp k) = ((vPart F k).counter, w) := by
+    have h : ω.prepared (vKey ω F k) = some ((vPart F k).counter, w) := hprep
+    rw [hf'] at h
+    exact Option.some.inj h
+  have hpath := tree_path ω ht hω s F log W hg hl k hk hroot
+  refine layerSignature_eq_mk ?_ ?_ ?_
+  · simp only [hfk]
+  · funext i
+    simp only [GraphView.assembledValues, hfk]
+    exact (hc i).2 le_rfl
+  · funext level
+    show _ = ω.data.treePath (layerUp k) (treeIndexAt (vIndex ω F) (layerUp k))
+      (leafIndexAt (vIndex ω F) (layerUp k)) level
+    have h := hpath level.val level.isLt
+    simp only [signaturePath, level.isLt, ↓reduceDIte, canonPath] at h
+    exact h
+
 /-- **§1.5, SUF** (P1A Theorem 5.1, step 6; `signAt_eq_scan`): a forgery on a signed message with its selected
 randomizer, all of whose verifier inputs are canonical on a good path, is the logged signature. -/
 theorem case_suf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
@@ -394,7 +500,58 @@ theorem case_suf (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : 
     (hmsg : ∀ k < numLayers, vMessage ω F k = keyMessages ω.data (vKey ω F k))
     {R0 : Randomness} {σl : Signature} (hmem : (⟨.sign F.message, (R0, some σl)⟩ : Entry) ∈ s.hist)
     (hR : σl.randomness = F.signature.randomness) : F.signature = σl := by
-  sorry
+  have hIs : DigestInv ω s := by
+    have := digestInv_replay ω s.hist W.lik
+    rwa [W.replay] at this
+  have hSs : SignInv ω s := by
+    have := signInv_replay ω hω s.hist W.lik
+    rwa [W.replay] at this
+  have hsig := hIs.1 _ R0 _ hmem
+  unfold scanSig at hsig
+  cases hsc : scanFirst (fun R => LandsOut (digestOut ω F.message R)) digestAttemptLimit R0 with
+  | none =>
+      rw [hsc] at hsig
+      cases hsig
+  | some R =>
+  rw [hsc, Option.bind_some] at hsig
+  have hRR : R = F.signature.randomness := by
+    rw [← hR]
+    exact (assembled_randomness hsig.symm).symm
+  subst hRR
+  obtain ⟨d, hd, hdv⟩ := hSs.2.2.2.2 _ R0 _ _ _ hmem hsc (viewOf_digest ω F hl)
+  obtain ⟨found, hfound, hσ⟩ := Option.map_eq_some_iff.1 hsig.symm
+  have hfound' : GraphView.assembledEncodings (impl ω) ω.parameter ω.data (vIndex ω F) = some found := hfound
+  subst hσ
+  refine signature_eq_mk ?_ ?_
+  · funext κ
+    have hfo := fors_opening hω W hg (vIndex ω F) hl (digestLeaves (vDigest ω F)) F.signature.fors ?_ ?_ κ
+    · refine treeOpening_eq_mk ?_ ?_
+      · rcases hfo.2 with h | h
+        · exact h
+        · refine absurd (Or.inr (Or.inr (Or.inl ⟨_, h, d, hd, ?_, ?_⟩))) hg.2
+          · rw [hdv]
+          · rw [hdv]
+      · funext ℓ
+        exact hfo.1 ℓ.val ℓ.isLt
+    · intro y hy
+      refine W.trace y ?_
+      rw [verifyRun, verify_eq_layers]
+      apply queriedInputs_mono_bind_right
+      apply queriedInputs_mono_bind_left
+      exact hy
+    · have h := hmsg 0 Params.numLayers_pos
+      rw [vKey, keyMessages_zero] at h
+      have h' : rootPayload (vFors ω F) = rootPayload (ω.data.forsKey (vIndex ω F)) := h
+      have hk : vFors ω F = ω.data.forsKey (vIndex ω F) := bytesLE_injective h'
+      rw [data_eq_publicData] at hk
+      exact hk
+  · funext lay
+    obtain ⟨k, hk, rfl⟩ : ∃ k, k < numLayers ∧ layerUp k = lay := by
+      refine ⟨numLayers - 1 - lay.val, by have := lay.isLt; omega, Fin.ext ?_⟩
+      simp only [layerUp]
+      have := lay.isLt
+      omega
+    exact layer_honest ω ht hω s F log W hg hl k hk (fold_root ω s F log W hmsg k hk) hfound'
 
 /-! ## Down the layers (P1A Theorem 5.1, step 4) -/
 

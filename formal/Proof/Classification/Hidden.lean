@@ -7,7 +7,7 @@ public import Proof.Classification.Wots
 @[expose] public section
 
 /-! Events of the hidden-row proof: a chain exception gives a hidden predecessor guess or a chain
-output match, and a canonical FORS opening that is not covered queries an unrevealed secret. -/
+output match (`ChainException.hidden_or_output`). -/
 
 open OracleComp OracleSpec
 
@@ -59,28 +59,5 @@ namespace leanSphincs.Security.Fors
 
 variable [Params] [ShakeTable]
 open Concrete
-
-/-- An unrevealed honest FORS secret was queried at its leaf. -/
-def HiddenSecretQuery (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
-    (seed : MasterSeed) (revealed : Disclosures) (trace : List HashInput) : Prop :=
-  ∃ (index : Index) (κ : FTree) (leaf : FLeaf), leaf ∉ revealed index κ ∧
-    tweakableHashInput parameter (.forsLeaf index κ leaf)
-      (bytesLE hashBytes (Completeness.forsSecretValue f parameter index κ seed leaf)) ∈ trace
-
-theorem Opening.covered_or_hidden (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
-    (index : Index) (seed : MasterSeed) (leaves : FTree → FLeaf) (opening : FTree → TreeOpening)
-    (revealed : Disclosures) (trace : List HashInput)
-    (hopening : Opening f parameter index seed leaves opening)
-    (hrun : ContainsRun f trace (forsRecover parameter index leaves opening)) :
-    Covered revealed (index, leaves) ∨ HiddenSecretQuery f parameter seed revealed trace := by
-  classical
-  by_cases hcovered : Covered revealed (index, leaves)
-  · exact Or.inl hcovered
-  · right
-    simp only [Covered, not_forall] at hcovered
-    obtain ⟨κ, hnot⟩ := hcovered
-    refine ⟨index, κ, leaves κ, hnot, hrun _ ?_⟩
-    have hmem := leafInput_mem f parameter index leaves opening κ
-    rwa [(hopening κ).1] at hmem
 
 end leanSphincs.Security.Fors

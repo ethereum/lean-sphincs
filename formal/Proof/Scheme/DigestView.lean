@@ -7,8 +7,8 @@ public import Proof.Scheme.Lemmas
 
 /-! The full view of a message digest (its index and the leaf of each of the `k` FORS trees) reads
 disjoint bits of the digest: with the unread bits it is a bijection (`digestSplit`), so a uniform
-digest gives a uniform view. Uniform digest calls give a uniform digest. Coverage of a view by
-disclosed secrets. -/
+digest gives a uniform view. Uniform digest calls give a uniform digest. The other leaf of a leaf's
+FORS pair is `sib`. -/
 
 open OracleComp OracleSpec ENNReal
 
@@ -331,27 +331,5 @@ def sib (leaf : FLeaf) : FLeaf :=
     Nat.xor_lt_two_pow leaf.isLt (Nat.one_lt_two_pow (by have := Params.forsHeight_ge; omega))⟩
 
 theorem sib_sib (leaf : FLeaf) : sib (sib leaf) = leaf := Fin.ext ((Nat.xor_assoc _ 1 1).trans (Nat.xor_zero _))
-
-theorem sib_ne (leaf : FLeaf) : sib leaf ≠ leaf := fun h => by
-  simpa [sib, ← Nat.xor_assoc] using congrArg (fun l : FLeaf => leaf.val ^^^ l.val) h
-
-/-! ### Coverage -/
-
-/-- The revealed secrets of every FORS tree, by leaf. -/
-abbrev Disclosures := Index → FTree → Finset FLeaf
-
-/-- The leaf the view selects in tree `κ` is disclosed. -/
-def TreeCov (revealed : Disclosures) (view : FullDigestView) (κ : FTree) : Prop :=
-  view.2 κ ∈ revealed view.1 κ
-
-instance (revealed : Disclosures) (view : FullDigestView) : DecidablePred (TreeCov revealed view) :=
-  fun κ => by unfold TreeCov; infer_instance
-
-/-- The leaf the view selects in every tree is disclosed. -/
-def Covered (revealed : Disclosures) (view : FullDigestView) : Prop :=
-  ∀ κ : FTree, TreeCov revealed view κ
-
-instance (revealed : Disclosures) : DecidablePred (Covered revealed) := fun view => by
-  unfold Covered; infer_instance
 
 end leanSphincs.Concrete

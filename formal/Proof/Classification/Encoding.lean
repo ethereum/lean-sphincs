@@ -19,13 +19,6 @@ def UnitNeighborAt (reference candidate : Encoding) (lowered : ChainIndex) : Pro
   Valid reference ∧ Valid candidate ∧ (candidate lowered).val + 1 = (reference lowered).val ∧
     ∀ index, index ≠ lowered → (reference index).val ≤ (candidate index).val
 
-theorem UnitNeighborAt.ne {reference candidate : Encoding} {lowered : ChainIndex}
-    (h : UnitNeighborAt reference candidate lowered) : candidate ≠ reference := by
-  intro he
-  have hd := h.2.2.1
-  rw [he] at hd
-  omega
-
 noncomputable def unitNeighbors (reference : Encoding) (lowered : ChainIndex) : Finset Encoding :=
   Finset.univ.filter (fun candidate => UnitNeighborAt reference candidate lowered)
 
@@ -35,10 +28,6 @@ theorem mem_unitNeighbors {reference candidate : Encoding} {lowered : ChainIndex
 
 noncomputable def allUnitNeighbors (reference : Encoding) : Finset Encoding :=
   Finset.univ.biUnion (unitNeighbors reference)
-
-theorem mem_allUnitNeighbors {reference candidate : Encoding} :
-    candidate ∈ allUnitNeighbors reference ↔ ∃ lowered, UnitNeighborAt reference candidate lowered := by
-  simp only [allUnitNeighbors, Finset.mem_biUnion, Finset.mem_univ, true_and, mem_unitNeighbors]
 
 /-- The unit neighbors of a word at one lowered chain. -/
 def unitNeighborBound : Nat := numChains - 1

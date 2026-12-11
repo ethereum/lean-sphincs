@@ -359,26 +359,4 @@ theorem correct (seed : MasterSeed) (publicKey : PublicKey) (secretKey : Seeded.
   exact verify_of_sign f (honestKey f seed (keyParameter keys) root (keyPrf keys)) message
     hrootval.symm (keptCorrect_honestKey f _ _ _ _) hsign
 
-/-- Successful assembly has the same WOTS, FORS and path invariants as seeded signing. -/
-theorem finishSign_spec (secretKey : Seeded.SecretKey) (message : Message)
-    (randomness : Randomness) {signature : Signature}
-    (hland : Landed (digestIndex (digestValue f secretKey message randomness)))
-    (h : evalWithAnswerFn f (Seeded.finishSign secretKey message randomness) = some signature) :
-    Landed (digestIndex (digestValue f secretKey message signature.randomness))
-      ∧ signature.fors = evalWithAnswerFn f (Seeded.forsOpen secretKey.parameter
-          (digestIndex (digestValue f secretKey message signature.randomness))
-          (digestLeaves (digestValue f secretKey message signature.randomness)) secretKey.seed
-          : OracleComp HashSpec (FTree → TreeOpening))
-      ∧ ∀ lay : Layer, evalWithAnswerFn f (Seeded.signLayer secretKey
-          (digestIndex (digestValue f secretKey message signature.randomness)) lay
-          : OracleComp HashSpec (Option (LayerSignature lay))) = some (signature.layers lay) := by
-  rw [Seeded.finishSign, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
-    evalWithAnswerFn_bind] at h
-  split at h
-  next layers hlayers =>
-    simp only [evalWithAnswerFn_pure, Option.some.injEq] at h
-    subst h
-    exact ⟨hland, rfl, fun lay => sequenceLayers_spec f _ hlayers lay⟩
-  next => exact absurd h (by simp)
-
 end leanSphincs.Completeness

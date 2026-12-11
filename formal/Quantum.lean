@@ -49,6 +49,7 @@ public import Quantum.SignerSeed
 public import Quantum.PathExchange
 public import Quantum.CoinReplay
 public import Quantum.CoinConsistency
+public import Quantum.IdealCoins
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -387,6 +388,13 @@ with the deferred read-mass bound of §3.6.
   steps (`honestExploration_complete`), its cells exactly the honest cells
   (`mem_cells_honestExploration_iff`), and the replay at it of a computation whose rounds'
   cells are honest cells returns the honest answer (`compReplay_honestExploration_of_subset`).
+* `Quantum/IdealCoins.lean` (S3): the ideal answers of the honest calls from the coins: every
+  call read off the coins at its own indices (address fields, round, occurrence of the input;
+  `coinIndexOf`, `coinHashes`), the ideal history of the honest calls under them (`idealRecords`,
+  `idealHistory`), clean coins (`Clean`: the explored path is the ideal history); the replay at a
+  history holding the ideal records of a query returns the ideal answer when the history's cells
+  are distinct, and the replay at the ideal history of the honest calls returns
+  (`queryReplay_of_idealRecords`, `compReplay_of_idealRecords`, `compReplay_idealHistory`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

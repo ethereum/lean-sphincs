@@ -482,6 +482,7 @@ public import Quantum.SignerSeed
 public import Quantum.PathExchange
 public import Quantum.CoinReplay
 public import Quantum.CoinConsistency
+public import Quantum.IdealCoins
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

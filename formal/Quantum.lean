@@ -61,6 +61,7 @@ public import Quantum.PublicWeight
 public import Quantum.IndexUniqueness
 public import Quantum.HybridTables
 public import Quantum.RowsWeight
+public import Quantum.PurifiedHardwired
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -507,6 +508,16 @@ with the deferred read-mass bound of §3.6.
   runtimes of a decomposition by operators resolving the identity and intertwining the steps,
   for weights that are the sums of the weights of the rows (`queryWeight_eq_sum_of_rows`); the
   weights scale with the state (`queryWeight_smul`).
+* `Quantum/PurifiedHardwired.lean` (S3): the purified hardwired runtime, the table runtime with
+  the databases tabulated into a uniform key triple, program calls included: the sponge ports
+  read the keys through the hardwired cells over the table (`viewKeys`), the read ports project
+  them (`keyProjector`), and a program call overwrites the hardwired cells and discards the key
+  of its cell into the uniform superposition weighted by the decompressed-basis amplitude of
+  the outcome found (`discardKey`, `keyDiscard`, `oneCell_discard_mul_basisMatrix_ofFun`);
+  tabulating intertwines every step (`tableKraus_mul_tabulateBeside`), so the laws and the
+  query weights of a program against the table runtime are those against the purified runtime
+  (`evalDistMap_tableRuntime_eq_purifiedHardwired`,
+  `queryWeight_tableRuntime_eq_purifiedHardwired`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

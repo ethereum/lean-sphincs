@@ -32,8 +32,7 @@ Compared to SUF-CMA (`Model/SufCma.lean`), which guarantees unforgeability only 
 
 @[expose] public section
 
-open OracleComp OracleSpec MeasureTheory
-open scoped ENNReal
+open scoped ENNReal leanSphincs.Model.OracleSpec
 
 namespace leanSphincs.Model
 
@@ -42,13 +41,13 @@ variable {Seed PublicKey SecretKey Message Signature : Type}
 /-- An adversary against seed recovery: from the public key, a computation that queries coins, `π`,
 `π⁻¹` and the signing oracle of one user, and returns a candidate seed. -/
 abbrev SeedAdversary (Seed PublicKey Message Signature : Type) :=
-  PublicKey → OracleComp (RandomPermutationOracles + SigningOracle 1 Message Signature) Seed
+  PublicKey → OracleComp (RandomPermutationOracles +ₒ SigningOracle 1 Message Signature) Seed
 
 /-- The seed-recovery game: key generation from a uniform seed, then the adversary with
 `countedOracles` for the one user, which returns a candidate seed, then re-deriving the public key
 from that candidate. It returns whether the re-derived public key equals `publicKey` and the counts
 of the run (re-derivation calls are recorded under `.verifier`). -/
-noncomputable def seedRecoveryGame [DecidableEq PublicKey]
+def seedRecoveryGame [DecidableEq PublicKey]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : SeedAdversary Seed PublicKey Message Signature) :
     OracleComp RandomPermutationOracles (Bool × QueryCounts) := do
@@ -77,8 +76,8 @@ noncomputable def seedRecoveryAdvantage [DecidableEq PublicKey]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (mode : Finset QueryKind) (q : ℕ) (adversary : SeedAdversary Seed PublicKey Message Signature) :
     ℝ≥0∞ :=
-  Pr{let result ← runWithRandomPermutation (seedRecoveryGame scheme adversary)}[
-    result.1 = true ∧ result.2.work mode ≤ q]
+  prEvent (runWithRandomPermutation (seedRecoveryGame scheme adversary)) fun result ↦
+    result.1 = true ∧ result.2.work mode ≤ q
 
 /-- `securityBits` bits of seed-recovery resistance under chosen-message attacks in the counting
 mode `mode`, with no limit on signing requests: for every adversary and every `q ≥ 1`, the

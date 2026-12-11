@@ -11,7 +11,7 @@ theorems (`SecurityBits`). The headline theorems of `Statements/Security.lean` f
 
 namespace leanSphincs
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer
 
 /-- `StronglyUnforgeableOnPaths` for the scheme over the permutation: an adversary that makes at most `q`
 calls of `π` and `π⁻¹` and `signatureLimit` signing requests forges with probability at most

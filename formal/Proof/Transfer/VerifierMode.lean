@@ -16,7 +16,7 @@ often, and security with bounds on every path and a slack of at most `V` gives s
 
 open OracleComp OracleSpec ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 open Transfer
 
@@ -87,6 +87,6 @@ theorem stronglyUnforgeable_directVerifier {scheme : SignatureScheme Seed PK SK 
       omega
     · exact (prEvent_eq_zero_of_forall_mem_support _ _ fun _ _ ↦ id).le
 
-end leanSphincs.Model
+end leanSphincs.VcvModel
 
 end

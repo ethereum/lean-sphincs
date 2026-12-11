@@ -1,7 +1,7 @@
 module
 
 public import Proof.Transfer.QueryCost
-public import Model.RandomPermutationModel
+public import Proof.VcvModel.RandomPermutationModel
 public import Scheme.Shake
 
 @[expose] public section
@@ -16,13 +16,13 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Combinators
 
 variable {ι : Type} {spec : OracleSpec.{0, 0} ι} {w : ι → ℕ}
 
-theorem _root_.leanSphincs.Model.QueryCostAtMost.bind_of_support {α β : Type} {oa : OracleComp spec α}
+theorem _root_.leanSphincs.VcvModel.QueryCostAtMost.bind_of_support {α β : Type} {oa : OracleComp spec α}
     {ob : α → OracleComp spec β} {a b : ℕ} (ha : QueryCostAtMost oa w a)
     (hb : ∀ x ∈ support oa, QueryCostAtMost (ob x) w b) : QueryCostAtMost (oa >>= ob) w (a + b) := by
   induction oa using OracleComp.inductionOn generalizing a with
@@ -42,7 +42,7 @@ section Hash
 
 open leanSphincs.Keccak
 
-local notation "LState" => Model.KeccakState
+local notation "LState" => VcvModel.KeccakState
 
 theorem isWeightBound_absorbWith (first : UInt8) {β : Type}
     {g : LState → OracleComp RandomPermutationOracles β} {Q' : ℕ}

@@ -19,7 +19,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 theorem card_uInt8 : Fintype.card UInt8 = 256 := by
   rw [← FinEnum.card_eq_fintypeCard]; rfl

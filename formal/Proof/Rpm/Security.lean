@@ -12,7 +12,7 @@ The adversary makes at most `N = signatureLimit` signing requests on every path:
 (`plainForgeryGame`) is then the game of `scheme` over `π`, whose winning condition has the limit
 (`plainForgeryGame_rpmScheme`). -/
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer
 
 namespace leanSphincs.Rpm
 

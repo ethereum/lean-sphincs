@@ -2,6 +2,7 @@ module
 
 public import Proof.Spec.Twin
 public import Proof.Spec.Eager
+public import Proof.VcvModel.Bridge
 
 @[expose] public section
 
@@ -13,16 +14,17 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Spec
 
-open Model
+open VcvModel
 
 /-- Keccak-256 and SHAKE256 over a fixed permutation, as functions. -/
 def hashesOf (σ : Equiv.Perm KeccakState) : Hashes Id where
   keccak256 data := Keccak.digestBytes (Id.run (Keccak.keccak256With (fun x ↦ pure (σ x)) data))
   shake256 data length := (Id.run (Keccak.shake256With (fun x ↦ pure (σ x)) data length)).toList
 
-/-- The computation `x` of the model, its calls of `π` answered by `σ`, returns the value of `y`. -/
+/-- The computation `x` of the standalone model, lifted to VCVio and answered by `σ`, returns the
+value of `y`. -/
 def Lifts (σ : Equiv.Perm KeccakState) {α : Type} (x : Perm α) (y : Id α) : Prop :=
-  simulateQ (permutationImpl σ) x = pure (Id.run y)
+  simulateQ (permutationImpl σ) (Bridge.toVcvRpm x) = pure (Id.run y)
 
 section Lifts
 
@@ -30,21 +32,21 @@ variable {σ : Equiv.Perm KeccakState} {α β γ : Type}
 
 /-- A value lifts to itself. -/
 theorem Lifts.of_pure (a : α) : Lifts σ (Pure.pure a) (Pure.pure a) := by
-  simp only [Lifts, simulateQ_pure]
+  simp only [Lifts, Bridge.toVcvRpm_pure, simulateQ_pure]
   rfl
 
 /-- A sequence lifts when its two parts do. -/
 theorem Lifts.bind {x : Perm α} {y : Id α} {f : α → Perm β} {g : α → Id β}
     (hx : Lifts σ x y) (hf : ∀ a, Lifts σ (f a) (g a)) : Lifts σ (x >>= f) (y >>= g) := by
   unfold Lifts at *
-  rw [simulateQ_bind, hx, pure_bind, hf]
+  rw [Bridge.toVcvRpm_bind, simulateQ_bind, hx, pure_bind, hf]
   rfl
 
 /-- The image of a lifted computation by a function. -/
 theorem Lifts.map {x : Perm α} {y : Id α} (hx : Lifts σ x y) (f : α → β) :
     Lifts σ (f <$> x) (f <$> y) := by
   unfold Lifts at *
-  rw [simulateQ_map, hx, map_pure]
+  rw [Bridge.toVcvRpm_map, simulateQ_map, hx, map_pure]
   rfl
 
 /-- A conditional lifts when its two branches do. -/
@@ -79,8 +81,10 @@ theorem Lifts.foldlM {f : β → γ → Perm β} {g : β → γ → Id β} (h : 
 
 /-- A call `π x` returns `σ x`. -/
 theorem Lifts.queryPermutation (x : KeccakState) :
-    Lifts σ (queryPermutation x) (Pure.pure (σ x)) := by
-  simp only [Lifts, Model.queryPermutation, simulateQ_spec_query]
+    Lifts σ (Model.queryPermutation x) (Pure.pure (σ x)) := by
+  have hq : Bridge.toVcvRpm (Model.queryPermutation x) = VcvModel.queryPermutation x :=
+    Bridge.toVcv_doQuery (spec := Model.RandomPermutationOracles) (.inr (.forward x))
+  rw [Lifts, hq, VcvModel.queryPermutation, simulateQ_spec_query]
   rfl
 
 /-- Absorbing over a lifted permutation. -/
@@ -309,16 +313,22 @@ end Scheme
 
 /-! ### The three algorithms -/
 
+/-- The VCVio translation of `Spec.scheme profile`, used inside `Proof/`. -/
+noncomputable abbrev vcvScheme (profile : Profile) :=
+  Bridge.toVcvScheme (scheme profile)
+
 theorem simulateQ_keygen (σ : Equiv.Perm KeccakState) (S : Bytes) (b : ℕ) :
-    simulateQ (permutationImpl σ) (keygen S b) = pure (Id.run (Gen.keygen (hashesOf σ) S b)) :=
+    simulateQ (permutationImpl σ) (Bridge.toVcvRpm (keygen S b)) =
+      pure (Id.run (Gen.keygen (hashesOf σ) S b)) :=
   lifts_keygen σ S b
 
 theorem simulateQ_sign (σ : Equiv.Perm KeccakState) (sk : SecretKey) (m : Bytes) :
-    simulateQ (permutationImpl σ) (sign sk m) = pure (Id.run (Gen.sign (hashesOf σ) sk m)) :=
+    simulateQ (permutationImpl σ) (Bridge.toVcvRpm (sign sk m)) =
+      pure (Id.run (Gen.sign (hashesOf σ) sk m)) :=
   lifts_sign σ sk m
 
 theorem simulateQ_verify (σ : Equiv.Perm KeccakState) (pk m sig : Bytes) :
-    simulateQ (permutationImpl σ) (verify pk m sig) =
+    simulateQ (permutationImpl σ) (Bridge.toVcvRpm (verify pk m sig)) =
       pure (Id.run (Gen.verify (hashesOf σ) pk m sig)) :=
   lifts_verify σ pk m sig
 

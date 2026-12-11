@@ -2,6 +2,7 @@ module
 
 public import Model.Correctness
 public import Model.Costs
+public import Model.OracleComp
 public import Model.RandomPermutationModel
 public import Model.SeedRecovery
 public import Model.SignatureScheme
@@ -532,6 +533,13 @@ public import Proof.Unified.RouteOnlyA
 public import Proof.Unified.TermP
 public import Proof.Unified.ThinningCert
 public import Proof.Unified.UnarmedA4
+public import Proof.VcvModel.Bridge
+public import Proof.VcvModel.Correctness
+public import Proof.VcvModel.Costs
+public import Proof.VcvModel.RandomPermutationModel
+public import Proof.VcvModel.SeedRecovery
+public import Proof.VcvModel.SignatureScheme
+public import Proof.VcvModel.SufCma
 public import Scheme.Keccak
 public import Scheme.Shake
 public import Scheme.Spec

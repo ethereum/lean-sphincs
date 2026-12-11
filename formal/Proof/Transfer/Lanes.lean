@@ -20,7 +20,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Lanes
 
-open leanSphincs.Keccak leanSphincs.Model
+open leanSphincs.Keccak leanSphincs.VcvModel
 
 /-- The 200 bytes of a Keccak state: byte `8i + k` is byte `k` of lane `i`, little-endian. -/
 def KState.toRpm (s : KeccakState) : Transfer.KState :=
@@ -34,7 +34,7 @@ end leanSphincs.Lanes
 
 namespace leanSphincs.Lanes
 
-open leanSphincs.Keccak leanSphincs.Model
+open leanSphincs.Keccak leanSphincs.VcvModel
 
 /-! ## A lane and its bytes -/
 
@@ -575,7 +575,7 @@ theorem mem_map_equiv (e : S₁ ≃ S₂) (l : List S₁) (y : S₂) : y ∈ l.m
     exact List.mem_map.mpr ⟨e.symm y, hm, by simp⟩
 
 theorem uniformAvoiding_map (e : S₁ ≃ S₂) (l : List S₁) :
-    e <$> Model.uniformAvoiding l =ᵈ Model.uniformAvoiding (l.map e) := by
+    e <$> VcvModel.uniformAvoiding l =ᵈ VcvModel.uniformAvoiding (l.map e) := by
   by_cases h : ∃ y, y ∉ l
   · have h' : ∃ y, y ∉ l.map e := by
       obtain ⟨y, hy⟩ := h
@@ -616,7 +616,7 @@ theorem uniformAvoiding_map (e : S₁ ≃ S₂) (l : List S₁) :
   · have h' : ¬ ∃ y, y ∉ l.map e := by
       rintro ⟨y, hy⟩
       exact h ⟨e.symm y, fun hm ↦ hy (by simpa using List.mem_map_of_mem (f := e) hm)⟩
-    simp only [Model.uniformAvoiding, h, h', ↓reduceDIte]
+    simp only [VcvModel.uniformAvoiding, h, h', ↓reduceDIte]
     exact SampleableType.map_uniformSample_evalDistEq_of_bijective e.bijective
 
 end Avoiding
@@ -628,46 +628,46 @@ section Perm
 variable {S₁ S₂ : Type} [Fintype S₁] [DecidableEq S₁] [SampleableType S₁]
   [Fintype S₂] [DecidableEq S₂] [SampleableType S₂]
 
-def logMap (f : S₂ → S₁) (E : Model.PermutationEdges S₂) : Model.PermutationEdges S₁ :=
+def logMap (f : S₂ → S₁) (E : VcvModel.PermutationEdges S₂) : VcvModel.PermutationEdges S₁ :=
   E.map fun p ↦ (f p.1, f p.2)
 
-def mapQ (e : S₁ ≃ S₂) : Model.PermutationQuery S₁ → Model.PermutationQuery S₂
+def mapQ (e : S₁ ≃ S₂) : VcvModel.PermutationQuery S₁ → VcvModel.PermutationQuery S₂
   | .forward x => .forward (e x)
   | .inverse y => .inverse (e y)
 
 omit [Fintype S₁] [SampleableType S₁] [Fintype S₂] [SampleableType S₂] in
-theorem fwdLookup_logMap (e : S₁ ≃ S₂) (E : Model.PermutationEdges S₂) (x : S₁) :
-    Model.forwardLookup (logMap e.symm E) x = (Model.forwardLookup E (e x)).map e.symm := by
+theorem fwdLookup_logMap (e : S₁ ≃ S₂) (E : VcvModel.PermutationEdges S₂) (x : S₁) :
+    VcvModel.forwardLookup (logMap e.symm E) x = (VcvModel.forwardLookup E (e x)).map e.symm := by
   induction E with
   | nil => rfl
   | cons p E ih =>
     obtain ⟨a, b⟩ := p
     by_cases h : a = e x
-    · subst h; simp [logMap, Model.forwardLookup]
+    · subst h; simp [logMap, VcvModel.forwardLookup]
     · have h' : ¬ e.symm a = x := fun h' ↦ h (by rw [← h']; simp)
-      simp only [logMap, List.map_cons, Model.forwardLookup, h, h', ↓reduceIte] at ih ⊢
+      simp only [logMap, List.map_cons, VcvModel.forwardLookup, h, h', ↓reduceIte] at ih ⊢
       exact ih
 
 omit [Fintype S₁] [SampleableType S₁] [Fintype S₂] [SampleableType S₂] in
-theorem invLookup_logMap (e : S₁ ≃ S₂) (E : Model.PermutationEdges S₂) (y : S₁) :
-    Model.inverseLookup (logMap e.symm E) y = (Model.inverseLookup E (e y)).map e.symm := by
+theorem invLookup_logMap (e : S₁ ≃ S₂) (E : VcvModel.PermutationEdges S₂) (y : S₁) :
+    VcvModel.inverseLookup (logMap e.symm E) y = (VcvModel.inverseLookup E (e y)).map e.symm := by
   induction E with
   | nil => rfl
   | cons p E ih =>
     obtain ⟨a, b⟩ := p
     by_cases h : b = e y
-    · subst h; simp [logMap, Model.inverseLookup]
+    · subst h; simp [logMap, VcvModel.inverseLookup]
     · have h' : ¬ e.symm b = y := fun h' ↦ h (by rw [← h']; simp)
-      simp only [logMap, List.map_cons, Model.inverseLookup, h, h', ↓reduceIte] at ih ⊢
+      simp only [logMap, List.map_cons, VcvModel.inverseLookup, h, h', ↓reduceIte] at ih ⊢
       exact ih
 
-theorem lazyPerm_relabel (e : S₁ ≃ S₂) (q : Model.PermutationQuery S₁) (E : Model.PermutationEdges S₂) :
-    Prod.map e.symm (logMap e.symm) <$> (Model.lazyRandomPermutation (mapQ e q)).run E =ᵈ
-      (Model.lazyRandomPermutation q).run (logMap e.symm E) := by
+theorem lazyPerm_relabel (e : S₁ ≃ S₂) (q : VcvModel.PermutationQuery S₁) (E : VcvModel.PermutationEdges S₂) :
+    Prod.map e.symm (logMap e.symm) <$> (VcvModel.lazyRandomPermutation (mapQ e q)).run E =ᵈ
+      (VcvModel.lazyRandomPermutation q).run (logMap e.symm E) := by
   cases q with
   | forward x =>
-    simp only [mapQ, Model.lazyRandomPermutation, StateT.run_mk, fwdLookup_logMap]
-    rcases h : Model.forwardLookup E (e x) with _ | y
+    simp only [mapQ, VcvModel.lazyRandomPermutation, StateT.run_mk, fwdLookup_logMap]
+    rcases h : VcvModel.forwardLookup E (e x) with _ | y
     · simp only [Option.map_none, Functor.map_map]
       have hl : (logMap e.symm E).map Prod.snd = (E.map Prod.snd).map e.symm := by
         simp [logMap, Function.comp_def]
@@ -678,8 +678,8 @@ theorem lazyPerm_relabel (e : S₁ ≃ S₂) (q : Model.PermutationQuery S₁) (
       simp [logMap]
     · simp
   | inverse y =>
-    simp only [mapQ, Model.lazyRandomPermutation, StateT.run_mk, invLookup_logMap]
-    rcases h : Model.inverseLookup E (e y) with _ | x
+    simp only [mapQ, VcvModel.lazyRandomPermutation, StateT.run_mk, invLookup_logMap]
+    rcases h : VcvModel.inverseLookup E (e y) with _ | x
     · simp only [Option.map_none, Functor.map_map]
       have hl : (logMap e.symm E).map Prod.fst = (E.map Prod.fst).map e.symm := by
         simp [logMap, Function.comp_def]
@@ -740,11 +740,11 @@ end StRel
 
 /-! ## The model on lanes and on bytes -/
 
-abbrev projLog : Model.PermutationEdges Transfer.KState → Model.PermutationEdges KeccakState := logMap stateEquiv.symm
+abbrev projLog : VcvModel.PermutationEdges Transfer.KState → VcvModel.PermutationEdges KeccakState := logMap stateEquiv.symm
 
 theorem fwd_rel (x : Transfer.KState) :
-    StRel projLog (Model.lazyRandomPermutation (.forward x))
-      (KState.toRpm <$> Model.lazyRandomPermutation (S := KeccakState) (.forward (KState.ofRpm x))) := by
+    StRel projLog (VcvModel.lazyRandomPermutation (.forward x))
+      (KState.toRpm <$> VcvModel.lazyRandomPermutation (S := KeccakState) (.forward (KState.ofRpm x))) := by
   intro s
   have h := (lazyPerm_relabel stateEquiv (.forward (KState.ofRpm x)) s).map (Prod.map KState.toRpm id)
   simp only [mapQ, stateEquiv_apply, Functor.map_map] at h
@@ -770,7 +770,7 @@ end leanSphincs.Lanes
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 open leanSphincs.Lanes leanSphincs.Keccak
 
@@ -781,9 +781,9 @@ def relabel : QueryImpl KSpecH (OracleComp KSpecB)
   | .inr (.inr q) => KState.ofRpm <$> liftM (KSpecB.query (.inr (.inr (mapQ stateEquiv q))))
 
 theorem lazyPerm_eq_lanePerm :
-    (fun x ↦ Model.lazyRandomPermutation (.forward x) : Model.KeccakState →
-        StateT (PermutationEdges Model.KeccakState) ProbComp Model.KeccakState) =
-      lanePerm (fun x ↦ KState.toRpm <$> Model.lazyRandomPermutation (S := Model.KeccakState)
+    (fun x ↦ VcvModel.lazyRandomPermutation (.forward x) : VcvModel.KeccakState →
+        StateT (PermutationEdges VcvModel.KeccakState) ProbComp VcvModel.KeccakState) =
+      lanePerm (fun x ↦ KState.toRpm <$> VcvModel.lazyRandomPermutation (S := VcvModel.KeccakState)
         (.forward (KState.ofRpm x))) := by
   funext s
   simp only [lanePerm, Functor.map_map]

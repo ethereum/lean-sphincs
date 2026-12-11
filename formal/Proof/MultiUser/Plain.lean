@@ -34,7 +34,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.MultiUser
 
-open Model Transfer Signing
+open VcvModel Transfer Signing
 
 /-! ## Families drawn in turn -/
 
@@ -272,7 +272,7 @@ variable {old : SignatureScheme Seed PK SK M Sig} {new : SignatureScheme Seed' P
 
 /-- The adversary against `n` users of `old` that runs an adversary against `n` users of `new`:
 public keys encoded, signing requests decoded and their answers encoded, the forgery decoded. -/
-def _root_.leanSphincs.Model.Encoding.usersAdversary (e : Model.Encoding old new) {n : ℕ}
+def _root_.leanSphincs.VcvModel.Encoding.usersAdversary (e : VcvModel.Encoding old new) {n : ℕ}
     (adversary : Adversary n PK' M' Sig')
     (publicKeys : Fin n → PK) :
     OracleComp (RandomPermutationOracles + SigningOracle n M Sig) (Fin n × M × Sig) :=
@@ -285,7 +285,7 @@ variable [DecidableEq M] [DecidableEq Sig] [DecidableEq M'] [DecidableEq Sig']
 /-- Under a fixed permutation: when a forgery that wins in `new` decodes to one that wins in `old`
 (the condition of `Encoding.stronglyUnforgeable`), a win of the game without counts of `new` is a
 win of the game of `usersWithWin old` with the translated adversary. -/
-theorem _root_.leanSphincs.Model.Encoding.prEvent_users_le (e : Model.Encoding old new)
+theorem _root_.leanSphincs.VcvModel.Encoding.prEvent_users_le (e : VcvModel.Encoding old new)
     (hwin : ∀ σ pk (f : M' × Sig') (L : List (M' × Option Sig)),
       e.verifyNew σ (e.publicKey pk) f.1 f.2 = true →
       (¬∃ entry ∈ L.map fun x ↦ (⟨x.1, e.response x.2⟩ : (_ : M') × Option Sig'),
@@ -335,7 +335,7 @@ theorem _root_.leanSphincs.Model.Encoding.prEvent_users_le (e : Model.Encoding o
       Pr{let b ← O fun u ↦ e.seed (ss u)}[b = true] := by
     intro ss
     simp only [N, O]
-    rw [Model.Encoding.usersAdversary, phase_map, simulateQ_map, prEvent_map, prEvent_map,
+    rw [VcvModel.Encoding.usersAdversary, phase_map, simulateQ_map, prEvent_map, prEvent_map,
       prEvent_map]
     simp only [e.publicKey_eq]
     have key := prEvent_phase_translate_le σ

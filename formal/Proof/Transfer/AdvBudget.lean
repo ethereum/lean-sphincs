@@ -20,7 +20,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {R₁ R₂ K Seed PK SK Req Resp F : Type} (e₁ : DigestBytes ≃ R₁) (len : K → ℕ)
   (rd : K → List UInt8 → R₂)
@@ -69,13 +69,13 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Weight
 
 variable {ι ι' : Type} {spec : OracleSpec.{0, 0} ι} {spec' : OracleSpec.{0, 0} ι'} {α : Type}
 
-theorem _root_.leanSphincs.Model.QueryCostAtMost.mul_weight {oa : OracleComp spec α} {w : ι → ℕ} {a : ℕ} (k : ℕ)
+theorem _root_.leanSphincs.VcvModel.QueryCostAtMost.mul_weight {oa : OracleComp spec α} {w : ι → ℕ} {a : ℕ} (k : ℕ)
     (h : QueryCostAtMost oa w a) : QueryCostAtMost oa (fun t ↦ k * w t) (k * a) := by
   induction oa using OracleComp.inductionOn generalizing a with
   | pure x => trivial

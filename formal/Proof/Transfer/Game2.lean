@@ -12,7 +12,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-- The query `t` of the oracles `hs` in a computation with coins and `hs`. -/
 abbrev hq {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι}

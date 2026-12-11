@@ -1,7 +1,7 @@
 module
 
 public import Proof.Transfer.OnPaths
-public import Model.Correctness
+public import Proof.VcvModel.Correctness
 public import Proof.Spec.Eager
 public import Proof.Transfer.Rerun
 public import Proof.Transfer.StatementGame
@@ -13,7 +13,7 @@ the same security and correctness in the model (`Encoding.stronglyUnforgeable`, 
 
 open OracleComp OracleSpec ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 open Transfer
 
@@ -234,4 +234,4 @@ theorem Encoding.correct (e : Encoding old new)
     · exact (prEvent_le_one _).trans (by simp)
     · simp [himp hv]
 
-end leanSphincs.Model
+end leanSphincs.VcvModel

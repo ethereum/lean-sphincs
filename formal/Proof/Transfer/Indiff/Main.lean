@@ -16,7 +16,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -97,7 +97,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -300,7 +300,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -533,7 +533,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -1032,7 +1032,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -1372,7 +1372,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -1494,7 +1494,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -1698,7 +1698,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -1863,7 +1863,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section RoPart
 
@@ -2103,7 +2103,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -2522,7 +2522,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Generic
 
@@ -2977,7 +2977,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 section Setting
 
@@ -3410,7 +3410,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-- The indifferentiability bound for `q` permutation calls, `nS` states and `nC` capacities. -/
 noncomputable def indiffBound (nS nC q : ℕ) : ℝ≥0∞ :=

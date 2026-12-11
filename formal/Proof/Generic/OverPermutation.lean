@@ -1,6 +1,6 @@
 module
 
-public import Model.SignatureScheme
+public import Proof.VcvModel.SignatureScheme
 public import Proof.Generic.SignedMessage
 public import Proof.Generic.DigestBytes
 @[expose] public section
@@ -13,7 +13,7 @@ Keccak-256 call computed as Keccak-256 over `π` and every SHAKE256 call as SHAK
 the length of the call, the bytes read as little-endian numbers.
 -/
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer
 
 namespace leanSphincs.Rpm
 

@@ -18,7 +18,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Spec
 
-open Model Rpm Concrete Seeded
+open VcvModel Rpm Concrete Seeded
 
 /-- The proofs' signer with fixed hash functions, with the number of its search queries. -/
 noncomputable def oldSearches [Params] (f : QueryImpl HashSpec Id) (T : HashInput → ShakeOutput)

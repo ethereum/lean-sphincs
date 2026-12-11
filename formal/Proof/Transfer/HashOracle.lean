@@ -17,9 +17,9 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
-open leanSphincs.Keccak leanSphincs.Model
+open leanSphincs.Keccak leanSphincs.VcvModel
 
 /-- The answer of the hash oracle: one block for Keccak-256, `i + 1` blocks for SHAKE256. -/
 @[reducible] def XofAnswer : XofInput → Type

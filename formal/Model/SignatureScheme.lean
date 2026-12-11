@@ -11,8 +11,6 @@ over the model's oracles (coins, `π` and `π⁻¹`).
 
 @[expose] public section
 
-open OracleComp OracleSpec
-
 namespace leanSphincs.Model
 
 /-- A signature scheme over the model's oracles: a seed sampler, key generation from a seed, the

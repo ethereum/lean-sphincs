@@ -12,7 +12,7 @@ spec (`Spec.signsWithin_of_rom`), with a certificate over `limit + 1` signatures
 
 open OracleComp OracleSpec ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
@@ -22,11 +22,11 @@ theorem SignsWithin.of_min_le {scheme : SignatureScheme Seed PublicKey SecretKey
     (hfg : ∀ q, min 1 (f q) ≤ g q) : SignsWithin scheme maxSignings calls g :=
   fun q adversary hq hN ↦ (le_min (prEvent_le_one _) (h q adversary hq hN)).trans (hfg q)
 
-end leanSphincs.Model
+end leanSphincs.VcvModel
 
 namespace leanSphincs.Spec
 
-open Model Signing
+open VcvModel Signing
 
 /-- The failure of the assembly is at most `(q + 1) · 2^-144`: below `2^144` own calls, `q + 1` times
 `(N + 1) b + 2^-200`; from `2^144` on, the right side is at least one. -/
@@ -73,7 +73,7 @@ theorem signsWithin_of_certificateN (p : Profile) (T : ℕ) {z Mg Mc : ℝ≥0�
     (hmain : letI := p.params;
       ((p.limit + 1 : ℕ) : ℝ≥0∞) * freshBound z Mg Mc T + 2⁻¹ ^ 200 ≤ 2⁻¹ ^ 144)
     (hH : honestCalls p < 2 ^ 144) :
-    SignsWithin (scheme p) p.limit (signFixed + T) fun q ↦ ((q : ℝ≥0∞) + 1) * 2⁻¹ ^ 144 := by
+    SignsWithin (vcvScheme p) p.limit (signFixed + T) fun q ↦ ((q : ℝ≥0∞) + 1) * 2⁻¹ ^ 144 := by
   let := p.params
   refine (signsWithin_of_rom p T
     (fun q ↦ ((q + p.limit + 1 : ℕ) : ℝ≥0∞) * freshBound z Mg Mc T)

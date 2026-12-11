@@ -1,13 +1,8 @@
 module
 
-public import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
-public import VCVio.OracleComp.Constructions.SampleableType.Measure
-public import VCVio.OracleComp.QueryTracking.QueryBound.Basic
-public import VCVio.OracleComp.SimSemantics.StateT.StateProjection
-public import VCVio.EvalDist.ProbabilityBounds
-public import VCVio.OracleComp.QueryTracking.LoggingOracle.Core
-public import VCVio.OracleComp.QueryTracking.WriterCost
-public import VCVio.EvalDist.Monad.UniformTable
+public import Model.OracleComp
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Fintype.Pi
 
 /-!
 # The random permutation model
@@ -21,8 +16,7 @@ eagerly sampled counterpart (`uniformPermutation`, `permutationImpl`) proved equ
 
 @[expose] public section
 
-open OracleComp OracleSpec MeasureTheory
-open scoped ENNReal
+open scoped ENNReal leanSphincs.Model.OracleSpec
 
 namespace leanSphincs.Model
 
@@ -30,6 +24,21 @@ namespace leanSphincs.Model
 
 /-- A Keccak state: `25` lanes of `64` bits, lane `x + 5y` at index `x + 5y`. -/
 abbrev KeccakState := Vector UInt64 25
+
+/-- `UInt8` is finite via its equivalence with `Fin 256`. -/
+@[instance_reducible] def fintypeUInt8 : Fintype UInt8 :=
+  Fintype.ofEquiv (Fin 256)
+    ⟨UInt8.ofFin, UInt8.toFin, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+/-- `UInt64` is finite via its equivalence with `Fin (2 ^ 64)`. -/
+@[instance_reducible] def fintypeUInt64 : Fintype UInt64 :=
+  Fintype.ofEquiv (Fin (2 ^ 64))
+    ⟨UInt64.ofFin, UInt64.toFin, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+/-- `KeccakState` is finite via its equivalence with `Fin 25 → UInt64`. -/
+@[instance_reducible] def fintypeKeccakState : Fintype KeccakState :=
+  letI : Fintype UInt64 := fintypeUInt64
+  Fintype.ofEquiv (Fin 25 → UInt64) (vectorEquivFin UInt64 25).symm
 
 /-! ## The random permutation: `π` and `π⁻¹`, lazily sampled -/
 
@@ -57,17 +66,15 @@ def inverseLookup : PermutationEdges S → S → Option S
   | [], _ => none
   | (a, b) :: E, y => if b = y then some a else inverseLookup E y
 
-variable [Fintype S] [SampleableType S]
+variable [Fintype S] [Nonempty S]
 
 /-- A uniform draw from the points outside `excludedPoints` (from all of `S` if the list covers `S`,
 which the lazy permutation never needs). -/
 noncomputable def uniformAvoiding (excludedPoints : List S) : ProbComp S :=
   if h : ∃ y : S, y ∉ excludedPoints then
     letI : Nonempty {y // y ∉ excludedPoints} := ⟨⟨h.choose, h.choose_spec⟩⟩
-    letI : SampleableType {y // y ∉ excludedPoints} :=
-      SampleableType.subtype S (· ∉ excludedPoints)
-    Subtype.val <$> ($ᵗ {y // y ∉ excludedPoints})
-  else $ᵗ S
+    Subtype.val <$> uniformFintype {y // y ∉ excludedPoints}
+  else uniformFintype S
 
 /-- The lazily sampled random permutation. A recorded point is answered from the edges; a fresh `π x`
 is drawn uniformly outside the current range, a fresh `π⁻¹ y` uniformly outside the current domain,
@@ -87,29 +94,33 @@ noncomputable def lazyRandomPermutation :
 
 /-- `oa` makes queries of total cost at most `Q` on every path: whatever the oracles answer, the
 costs `cost t` of its queries `t` add up to at most `Q`. A worst-case count. -/
-def QueryCostAtMost {ι : Type} {spec : OracleSpec.{0, 0} ι} {α : Type} (oa : OracleComp spec α)
-    (cost : ι → ℕ) (Q : ℕ) : Prop :=
-  IsQueryBound oa Q (fun t b ↦ cost t ≤ b) (fun t b ↦ b - cost t)
+def QueryCostAtMost {ι : Type} {spec : OracleSpec ι} {α : Type}
+    (oa : OracleComp spec α) (cost : ι → ℕ) (Q : ℕ) : Prop :=
+  match oa with
+  | .pure _ => True
+  | .query t k => cost t ≤ Q ∧ ∀ u, QueryCostAtMost (k u) cost (Q - cost t)
 
 /-! ## The oracles of the model and a game's run -/
 
 /-- The oracles of the model: coins, `π` and `π⁻¹` on Keccak states. -/
-abbrev RandomPermutationOracles := unifSpec + permutationOracleSpec KeccakState
+abbrev RandomPermutationOracles := OracleSpec.unifSpec +ₒ permutationOracleSpec KeccakState
 
 /-- The cost of a query of the model in permutation calls: one for `π` or `π⁻¹`, none for a coin. -/
-def permutationCallCost : RandomPermutationOracles.Domain → ℕ
+def permutationCallCost : ℕ ⊕ PermutationQuery KeccakState → ℕ
   | .inl _ => 0
   | .inr _ => 1
 
 /-- A call `π x` of the permutation. -/
 def queryPermutation (x : KeccakState) : OracleComp RandomPermutationOracles KeccakState :=
-  liftM (RandomPermutationOracles.query (.inr (.forward x)))
+  RandomPermutationOracles.query (.inr (.forward x))
 
 /-- The oracles of the model answered: the coins as they are, `π` and `π⁻¹` lazily sampled. -/
 noncomputable def lazyRandomPermutationOracles :
     QueryImpl RandomPermutationOracles (StateT (PermutationEdges KeccakState) ProbComp)
-  | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
-  | .inr q => lazyRandomPermutation q
+  | .inl n => liftM (OracleSpec.unifSpec.query n : ProbComp (Fin (n + 1)))
+  | .inr q =>
+      letI : Fintype KeccakState := fintypeKeccakState
+      lazyRandomPermutation q
 
 /-- A computation run in the model: its queries answered by the lazily sampled random permutation,
 starting with no edge. -/
@@ -125,13 +136,13 @@ distribution as `runWithRandomPermutation`. -/
 
 /-- The model's oracles answered by a fixed permutation: coins as they are, `π` and `π⁻¹` its values. -/
 def permutationImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles ProbComp
-  | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
+  | .inl n => OracleSpec.unifSpec.query n
   | .inr (.forward x) => pure (σ x)
   | .inr (.inverse y) => pure (σ.symm y)
 
 /-- A uniformly random permutation of the Keccak state. -/
 noncomputable def uniformPermutation : ProbComp (Equiv.Perm KeccakState) :=
-  letI := SampleableType.ofFintype (Equiv.Perm KeccakState)
-  $ᵗ (Equiv.Perm KeccakState)
+  letI : Fintype KeccakState := fintypeKeccakState
+  uniformFintype (Equiv.Perm KeccakState)
 
 end leanSphincs.Model

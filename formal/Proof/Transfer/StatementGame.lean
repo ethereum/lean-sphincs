@@ -19,7 +19,7 @@ scheme with the condition: at most `limit` requests, and a forgery that the sign
 open OracleComp OracleSpec
 open scoped ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 open Transfer
 
@@ -89,11 +89,11 @@ theorem phase_bind_congr {α β : Type} (sign : Req → OracleComp RandomPermuta
       exact ih u (n - 1) (hn.2 u) _ _ fun a L hL ↦
         h a ((⟨r, u⟩ : (_ : Req) × Resp) :: L) (by rw [List.length_cons]; omega)
 
-end leanSphincs.Model
+end leanSphincs.VcvModel
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {Seed PK SK Req Resp F F' M Sig : Type}
 
@@ -127,7 +127,7 @@ variable [DecidableEq M] [DecidableEq Sig]
 /-- A scheme of the statement as a scheme with a winning condition: a forgery is a message with a
 signature, and it wins when the signer was asked at most `limit` times and never answered the
 message with the signature. -/
-def _root_.leanSphincs.Model.SignatureScheme.withWin (scheme : SignatureScheme Seed PK SK M Sig)
+def _root_.leanSphincs.VcvModel.SignatureScheme.withWin (scheme : SignatureScheme Seed PK SK M Sig)
     (limit : ℕ) : SchemeWithWin Seed PK SK M (Option Sig) (M × Sig) where
   sampleSeed := scheme.sampleSeed
   generateKeys := scheme.generateKeys

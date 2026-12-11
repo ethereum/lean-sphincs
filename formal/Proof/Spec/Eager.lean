@@ -1,6 +1,6 @@
 module
 
-public import Model.RandomPermutationModel
+public import Proof.VcvModel.RandomPermutationModel
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 @[expose] public section
@@ -10,7 +10,7 @@ the same output distribution run lazily and run with a permutation drawn at the 
 
 open OracleComp OracleSpec ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 /-! ## A draw whose fibres all have one size -/
 
@@ -352,4 +352,4 @@ theorem prEvent_runWithRandomPermutation_le {α β : Type} (oa : OracleComp Rand
     (runWithRandomPermutation_evalDistEq ob).prEvent_eq q]
   exact prEvent_bind_mono_of_forall_le _ _ _ p q h
 
-end leanSphincs.Model
+end leanSphincs.VcvModel

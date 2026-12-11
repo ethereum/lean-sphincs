@@ -1,6 +1,6 @@
 module
 
-public import Model.RandomPermutationModel
+public import Proof.VcvModel.RandomPermutationModel
 
 @[expose] public section
 
@@ -10,7 +10,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {ι ι' : Type} {spec : OracleSpec.{0, 0} ι} {spec' : OracleSpec.{0, 0} ι'} {σ α β : Type}
 
@@ -22,7 +22,7 @@ theorem isWeightBound_query_bind_iff (w : ι → ℕ) (t : ι) (k : spec t → O
 theorem isWeightBound_pure (a : α) (w : ι → ℕ) (Q : ℕ) :
     QueryCostAtMost (pure a : OracleComp spec α) w Q := trivial
 
-theorem _root_.leanSphincs.Model.QueryCostAtMost.mono {oa : OracleComp spec α} {w : ι → ℕ} {Q Q' : ℕ}
+theorem _root_.leanSphincs.VcvModel.QueryCostAtMost.mono {oa : OracleComp spec α} {w : ι → ℕ} {Q Q' : ℕ}
     (h : QueryCostAtMost oa w Q) (hQ : Q ≤ Q') : QueryCostAtMost oa w Q' := by
   induction oa using OracleComp.inductionOn generalizing Q Q' with
   | pure a => trivial
@@ -30,7 +30,7 @@ theorem _root_.leanSphincs.Model.QueryCostAtMost.mono {oa : OracleComp spec α} 
     rw [isWeightBound_query_bind_iff] at h ⊢
     exact ⟨h.1.trans hQ, fun u ↦ ih u (h.2 u) (by omega)⟩
 
-theorem _root_.leanSphincs.Model.QueryCostAtMost.zero_weight (oa : OracleComp spec α) :
+theorem _root_.leanSphincs.VcvModel.QueryCostAtMost.zero_weight (oa : OracleComp spec α) :
     QueryCostAtMost oa (fun _ ↦ 0) 0 := by
   induction oa using OracleComp.inductionOn with
   | pure a => trivial
@@ -38,7 +38,7 @@ theorem _root_.leanSphincs.Model.QueryCostAtMost.zero_weight (oa : OracleComp sp
     rw [isWeightBound_query_bind_iff]
     exact ⟨le_rfl, fun u ↦ ih u⟩
 
-theorem _root_.leanSphincs.Model.QueryCostAtMost.add_weight {oa : OracleComp spec α} {w₁ w₂ : ι → ℕ} {a b : ℕ}
+theorem _root_.leanSphincs.VcvModel.QueryCostAtMost.add_weight {oa : OracleComp spec α} {w₁ w₂ : ι → ℕ} {a b : ℕ}
     (h₁ : QueryCostAtMost oa w₁ a) (h₂ : QueryCostAtMost oa w₂ b) :
     QueryCostAtMost oa (fun t ↦ w₁ t + w₂ t) (a + b) := by
   induction oa using OracleComp.inductionOn generalizing a b with
@@ -47,7 +47,7 @@ theorem _root_.leanSphincs.Model.QueryCostAtMost.add_weight {oa : OracleComp spe
     rw [isWeightBound_query_bind_iff] at h₁ h₂ ⊢
     exact ⟨by omega, fun u ↦ (ih u (h₁.2 u) (h₂.2 u)).mono (by omega)⟩
 
-theorem _root_.leanSphincs.Model.QueryCostAtMost.bind {oa : OracleComp spec α} {ob : α → OracleComp spec β}
+theorem _root_.leanSphincs.VcvModel.QueryCostAtMost.bind {oa : OracleComp spec α} {ob : α → OracleComp spec β}
     {w : ι → ℕ} {a b : ℕ} (ha : QueryCostAtMost oa w a) (hb : ∀ x, QueryCostAtMost (ob x) w b) :
     QueryCostAtMost (oa >>= ob) w (a + b) :=
   isQueryBound_bind (· + ·)

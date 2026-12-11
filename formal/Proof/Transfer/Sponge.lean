@@ -20,7 +20,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {S : Type}
 
@@ -134,7 +134,7 @@ set_option linter.unusedSectionVars false
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-! ## Exclusive-or with cancellation -/
 

@@ -1,6 +1,7 @@
 module
 
 public import Model.Costs
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Strong unforgeability (SUF-CMA)
@@ -17,8 +18,7 @@ in that mode and with work at most `b` in `m` for each pair `(m, b)` of the list
 
 @[expose] public section
 
-open OracleComp OracleSpec MeasureTheory
-open scoped ENNReal
+open scoped ENNReal leanSphincs.Model.OracleSpec
 
 namespace leanSphincs.Model
 
@@ -59,7 +59,7 @@ abbrev SigningOracle (numUsers : ℕ) (Message Signature : Type) :=
 `π`, `π⁻¹` and the signing oracle, and returns a user, a message and a signature. -/
 abbrev Adversary (numUsers : ℕ) (PublicKey Message Signature : Type) :=
   (Fin numUsers → PublicKey) →
-    OracleComp (RandomPermutationOracles + SigningOracle numUsers Message Signature)
+    OracleComp (RandomPermutationOracles +ₒ SigningOracle numUsers Message Signature)
       (Fin numUsers × Message × Signature)
 
 /-- What a run of the game returns. -/
@@ -74,10 +74,10 @@ structure GameResult where
 state. A coin or a call of `π` or `π⁻¹` is passed on, a call counted as `direct`. A signing request
 for a user is counted as `sign` and answered by the signer with that user's secret key, whose calls
 of `π` are counted as `signer`; the user, the message and the answer are added to the transcript. -/
-noncomputable def countedOracles {numUsers : ℕ}
+def countedOracles {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (secretKeys : Fin numUsers → SecretKey) :
-    QueryImpl (RandomPermutationOracles + SigningOracle numUsers Message Signature)
+    QueryImpl (RandomPermutationOracles +ₒ SigningOracle numUsers Message Signature)
       (StateT (QueryLog (SigningOracle numUsers Message Signature) × QueryCounts)
         (OracleComp RandomPermutationOracles))
   -- a coin, or a call of `π` or `π⁻¹`
@@ -102,13 +102,13 @@ noncomputable def countedOracles {numUsers : ℕ}
 `countedOracles`, which returns a user, a message and a signature, then the verification of the
 message and the signature under that user's public key. The adversary wins when the verifier accepts
 and the signing oracle never answered that message for that user with that signature. -/
-noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
+def forgeryGame [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : Adversary numUsers PublicKey Message Signature) :
     OracleComp RandomPermutationOracles GameResult := do
   -- for each user in turn, sample a seed and generate the keys, counting key generation's calls
   -- of `π`
-  let keys ← Fin.mOfFn numUsers fun _ ↦ do
+  let keys ← mOfFn numUsers fun _ ↦ do
     let seed ← liftM scheme.sampleSeed
     withQueryCost permutationCallCost (scheme.generateKeys seed)
   let publicKeys := fun user ↦ (keys user).1.1
@@ -139,9 +139,9 @@ noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUs
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (bounds : List (Finset QueryKind × ℕ)) (mode : Finset QueryKind) (q : ℕ)
     (adversary : Adversary numUsers PublicKey Message Signature) : ℝ≥0∞ :=
-  Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[
+  prEvent (runWithRandomPermutation (forgeryGame scheme adversary)) fun result ↦
     result.won = true ∧ result.counts.work mode ≤ q ∧
-      ∀ bound ∈ bounds, result.counts.work bound.1 ≤ bound.2]
+      ∀ bound ∈ bounds, result.counts.work bound.1 ≤ bound.2
 
 /-- `securityBits` bits of SUF-CMA security for up to `maxUsers` users, under the bounds `bounds`, in
 the counting mode `mode`: for every number of users from 1 to `maxUsers`, every adversary and every

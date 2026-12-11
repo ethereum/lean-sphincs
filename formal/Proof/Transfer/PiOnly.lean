@@ -19,11 +19,11 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 open leanSphincs.Keccak
 
-local notation "LState" => Model.KeccakState
+local notation "LState" => VcvModel.KeccakState
 
 /-! ## The hash over `π`, through a simulation and in permutation calls -/
 

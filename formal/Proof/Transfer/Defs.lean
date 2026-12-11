@@ -1,6 +1,6 @@
 module
 
-public import Model.RandomPermutationModel
+public import Proof.VcvModel.RandomPermutationModel
 public import Proof.Generic.DigestBytes
 
 public import Proof.Transfer.TwoHashes
@@ -21,7 +21,7 @@ set_option linter.unusedSectionVars false
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-- The rate of a Keccak state, its first 136 bytes: a block of the sponge's output. -/
 abbrev RateBytes := Vector UInt8 136

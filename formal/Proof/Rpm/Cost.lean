@@ -14,7 +14,7 @@ public import Proof.Reduction.ShortInputs
 verifier. A Keccak-256 hash of `n` bytes costs `⌊n / 136⌋ + 1`; a SHAKE256 call costs one more per block of
 136 bytes read after the first. Grinding, the WOTS+C counters and the chain walks are charged in full. -/
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer Finset
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer Finset
 
 namespace leanSphincs.Rpm.Cost
 

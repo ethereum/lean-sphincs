@@ -18,7 +18,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.MultiUser.Core
 
-open leanSphincs.MultiUser leanSphincs.MultiUser.Cover RandomOracleModel Transfer Model
+open leanSphincs.MultiUser leanSphincs.MultiUser.Cover RandomOracleModel Transfer VcvModel
 
 variable [Params] {N : ℕ}
 

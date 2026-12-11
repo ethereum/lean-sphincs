@@ -1,6 +1,7 @@
 module
 
 public import Scheme.Shake
+public import Proof.VcvModel.RandomPermutationModel
 
 @[expose] public section
 
@@ -34,7 +35,7 @@ end leanSphincs.Keccak
 
 namespace leanSphincs.Transfer
 
-open Model Keccak
+open VcvModel Keccak
 
 /-- Keccak-256 over `π`: `⌊n / 136⌋ + 1` calls of `π` for `n` bytes. -/
 def keccak256OverPermutation (m : List UInt8) : OracleComp RandomPermutationOracles DigestBytes :=

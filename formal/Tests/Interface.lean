@@ -7,7 +7,7 @@ number and SHAKE256 read through any `XofReading`. The examples show the hypothe
 provides; they prove nothing new.
 -/
 
-open OracleComp OracleSpec leanSphincs.Model leanSphincs.Transfer
+open OracleComp OracleSpec leanSphincs.VcvModel leanSphincs.Transfer
 open scoped ENNReal
 
 namespace Tests

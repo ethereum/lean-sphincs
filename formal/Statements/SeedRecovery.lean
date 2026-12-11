@@ -28,13 +28,13 @@ open Model
 the mode `{.direct, .signer, .verifier}`, with no separate signing limit. -/
 theorem seedRecoveryStandardUsers :
     SeedRecoveryResistant (Spec.scheme .standard) {.direct, .signer, .verifier} 236 :=
-  Spec.seedRecoveryResistant .standard
+  VcvModel.Bridge.seedRecoveryResistant (Spec.seedRecoveryResistant .standard)
 
 /-- The automated profile has 236 bits of seed-recovery resistance under chosen-message attacks in
 the mode `{.direct, .signer, .verifier}`, with no separate signing limit. -/
 theorem seedRecoveryAutomatedUsers :
     SeedRecoveryResistant (Spec.scheme .automated) {.direct, .signer, .verifier} 236 :=
-  Spec.seedRecoveryResistant .automated
+  VcvModel.Bridge.seedRecoveryResistant (Spec.seedRecoveryResistant .automated)
 
 end leanSphincs
 

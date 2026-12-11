@@ -1,6 +1,6 @@
 module
 
-public import Model.SeedRecovery
+public import Proof.VcvModel.SeedRecovery
 public import Proof.Transfer.CountingModes
 public import Proof.Transfer.OneUser
 
@@ -23,7 +23,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {Seed PK SK M Sig : Type}
 
@@ -43,7 +43,7 @@ noncomputable def plainSeedRecoveryGame [DecidableEq PK]
 
 /-- A signature scheme as a `SchemeWithWin` for seed recovery: the candidate is a seed, the
 verifier re-derives a public key and checks equality with `pk`, and any transcript wins. -/
-def _root_.leanSphincs.Model.SignatureScheme.seedRecoveryWithWin [DecidableEq PK]
+def _root_.leanSphincs.VcvModel.SignatureScheme.seedRecoveryWithWin [DecidableEq PK]
     (scheme : SignatureScheme Seed PK SK M Sig) :
     SchemeWithWin Seed PK SK M (Option Sig) Seed where
   sampleSeed := scheme.sampleSeed
@@ -176,7 +176,7 @@ end Truncate
 
 end leanSphincs.Transfer
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 open Transfer
 
@@ -320,6 +320,6 @@ theorem SeedRecoveryResistant.mono_mode [DecidableEq PK]
   (prEvent_mono_of_support _ _ _ fun _ _ hr ↦
     ⟨hr.1, (Finset.sum_le_sum_of_subset hsub).trans hr.2⟩).trans (h q hq adversary)
 
-end leanSphincs.Model
+end leanSphincs.VcvModel
 
 end

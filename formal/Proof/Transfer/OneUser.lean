@@ -21,7 +21,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {Seed PK SK M Sig : Type}
 

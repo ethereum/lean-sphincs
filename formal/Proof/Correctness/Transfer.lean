@@ -1,6 +1,6 @@
 module
 
-public import Model.Correctness
+public import Proof.VcvModel.Correctness
 public import Proof.Correctness.Signer
 public import Proof.Signing.Transfer
 public import Proof.Spec.Eager
@@ -17,7 +17,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Correctness
 
-open Model Transfer Rpm Rpm.Cost Signing Spec
+open VcvModel Transfer Rpm Rpm.Cost Signing Spec
 
 section Generic
 

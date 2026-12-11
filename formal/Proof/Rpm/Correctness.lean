@@ -10,8 +10,8 @@ so with a function in the place of `π` they are the library's algorithms at two
 (`fixedHom`, `tableEvalHom`), for which a signature that the signer returns verifies
 (`verify_of_sign_fixed`). -/
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer
-open leanSphincs.Keccak leanSphincs.Model
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer
+open leanSphincs.Keccak leanSphincs.VcvModel
 
 namespace leanSphincs.Rpm
 

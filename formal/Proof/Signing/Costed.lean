@@ -10,7 +10,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Signing
 
-open Model Transfer
+open VcvModel Transfer
 
 variable {ι : Type} {spec : OracleSpec.{0, 0} ι} {α β : Type}
 

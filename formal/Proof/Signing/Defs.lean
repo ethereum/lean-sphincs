@@ -4,7 +4,7 @@ public import Proof.Rpm.Bridge
 public import Proof.Rpm.Cost
 public import Proof.Scheme.Counter
 public import Proof.Scheme.Encoding
-public import Model.Costs
+public import Proof.VcvModel.Costs
 
 @[expose] public section
 
@@ -16,7 +16,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Signing
 
-open Model Transfer Rpm Rpm.Cost
+open VcvModel Transfer Rpm Rpm.Cost
 
 variable [Params]
 

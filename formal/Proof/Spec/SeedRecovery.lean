@@ -19,7 +19,7 @@ obtain 236 bits of seed-recovery resistance in the counting mode `{.direct, .sig
 
 open OracleComp OracleSpec ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 open Transfer
 
@@ -80,11 +80,11 @@ theorem Encoding.seedRecovery [DecidableEq PK] [DecidableEq PK'] (e : Encoding o
     _ = Pr{let b ← old.sampleSeed >>= O}[b = true] := by
         rw [← (e.seed_uniform.bind_left _).prEvent_eq, bind_map_left]
 
-end leanSphincs.Model
+end leanSphincs.VcvModel
 
 namespace leanSphincs.Spec
 
-open Model Transfer Rpm
+open VcvModel Transfer Rpm
 
 /-! ## Injectivity of public-key encoding -/
 
@@ -104,9 +104,10 @@ theorem encPublicKey_injective [Params] : Function.Injective (@encPublicKey ‹_
 /-! ## Lower bounds on key generation and signing costs -/
 
 /-- Key generation of `Spec.scheme p` makes at least `keygenCalls p.b` calls of `π`. -/
-theorem keygen_min_cost (p : Profile) : KeygenMinCost (scheme p) (keygenCalls p.b) := by
+theorem keygen_min_cost (p : Profile) : KeygenMinCost (vcvScheme p) (keygenCalls p.b) := by
   intro σ seed out hout
-  simp only [scheme, simulateQ_keygen_cost, support_pure, Set.mem_singleton_iff] at hout
+  simp only [vcvScheme, Bridge.toVcvScheme, scheme, simulateQ_keygen_cost, support_pure,
+    Set.mem_singleton_iff] at hout
   subst hout
   have h := keygen_calls (hashesOf σ) (hashesOf_sized σ) seed.toList (by simp) p.b
     (by cases p <;> decide)
@@ -261,11 +262,13 @@ theorem sign_calls_ge (H : Hashes Id) (hH : H.Sized) (sk : SecretKey) (hsk : sk.
     omega
 
 /-- Signing under any generated key of `Spec.scheme p` makes at least `70,257` calls of `π`. -/
-theorem sign_min_cost (p : Profile) : SignMinCost (scheme p) 70257 := by
+theorem sign_min_cost (p : Profile) : SignMinCost (vcvScheme p) 70257 := by
   intro σ seed keys hkeys message out hout
-  simp only [scheme, simulateQ_keygen, support_pure, Set.mem_singleton_iff] at hkeys
+  simp only [vcvScheme, Bridge.toVcvScheme, scheme, simulateQ_keygen, support_pure,
+    Set.mem_singleton_iff] at hkeys
   subst hkeys
-  simp only [scheme, simulateQ_sign_cost, support_pure, Set.mem_singleton_iff] at hout
+  simp only [vcvScheme, Bridge.toVcvScheme, scheme, simulateQ_sign_cost, support_pure,
+    Set.mem_singleton_iff] at hout
   subst hout
   exact sign_calls_ge (hashesOf σ) (hashesOf_sized σ) _
     (keygen_wellFormed (hashesOf σ) (hashesOf_sized σ) seed.toList (by simp) p.b)
@@ -329,7 +332,7 @@ private theorem seedRecovery_arith {Q q : ℕ} (hq : q < 2 ^ 236) (hQ : Q ≤ 24
 /-- Both profiles of `Spec.scheme` have 236 bits of seed-recovery resistance under chosen-message
 attacks in the counting mode `{.direct, .signer, .verifier}`, with no separate signing limit. -/
 theorem seedRecoveryResistant (p : Profile) :
-    SeedRecoveryResistant (scheme p) {.direct, .signer, .verifier} 236 := by
+    SeedRecoveryResistant (vcvScheme p) {.direct, .signer, .verifier} 236 := by
   intro q _ adversary
   by_cases hbig : 2 ^ 236 ≤ q
   · refine (prEvent_le_one _).trans (one_le_mul_inv_two_pow ?_)

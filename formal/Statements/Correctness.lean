@@ -24,6 +24,6 @@ open scoped ENNReal
 theorem correctness (profile : Spec.Profile) :
     Correct (Spec.scheme profile)
       (failure := fun q ↦ (q : ℝ≥0∞) ^ 2 / 2 ^ 436) :=
-  Correctness.specScheme_correct profile
+  VcvModel.Bridge.correct (Correctness.specScheme_correct profile)
 
 end leanSphincs

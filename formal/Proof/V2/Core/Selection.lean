@@ -968,7 +968,7 @@ theorem landE_eq_landing : landE = Security.ForsPrice.landing := by
   rfl
 
 /-- The exact one-step identity on a fresh digest for an unsigned message:
-`λ Λ(L+1, n) + (1 − λ) Λ(L, n) = Λ(L, n+1)` (compare `Security.ForsPotential.lam_newPair`). -/
+`λ Λ(L+1, n) + (1 − λ) Λ(L, n) = Λ(L, n+1)`. -/
 theorem capLam_step (x L n : ℕ) :
     landE * capLam x (L + 1) n + (1 - landE) * capLam x L n = capLam x L (n + 1) := by
   rw [landE_eq_landing]

@@ -180,7 +180,7 @@ noncomputable def failInd (key : Concrete.OtsKey) (keyOutput : HashOutput) (fixe
       key.2.2 (keyMessages (GraphView.publicData (Assembly.labelsOf (splitMaterial keyOutput highs remaining fixed)
         (splitAnswers highs remaining fixed))) key) c)) = none then 1 else 0
 
-/-- **The per-key counter failure** (the eager form of `ForsPotential.prep_fail_le`): under
+/-- **The per-key counter failure**: under
 `prior`, all `2^32` counters of one key are rejected with probability `failMass ^ 2^32`. The key's encoding
 inputs depend on the sample's structural parts only and are answered by distinct cells of the outside table. -/
 theorem prior_prepared_none_le (key : Concrete.OtsKey) :

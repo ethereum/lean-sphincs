@@ -179,9 +179,10 @@ coin of a round no answer reads, with the candidates `x` minus the block of the 
 `capacityKeyOut` cell `y` sources the `capacityKeyIn` coin of a round, with the fibre of `y` over
 the rate entering the round, or the `capacityKeyOut` coin of a round followed by a squeeze round,
 with the fibre of `y` at the rate coin of the round, shifted by the key at that cell; the
-`rateKey` cell sources the `capacityKeyOut` coin of a round, with the cell itself. -/
+`rateKey` cell sources the `capacityKeyOut` coin of a round, with the cell itself. A fibre
+larger than `K` is left out, so that the candidates weigh little whatever the coins. -/
 noncomputable def sourceValues (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
-    (keys : KeyTriple RateBits CapacityBits) :
+    (keys : KeyTriple RateBits CapacityBits) (K : ℕ) :
     SpongeCell RateBits CapacityBits → (name : CoinName) → Finset (SpongeKind.Val name.1)
   | .capacityKeyIn x, ⟨.rateKey, s⟩ =>
     if Unread seed coins s then
@@ -189,9 +190,11 @@ noncomputable def sourceValues (π : Equiv.Perm SpongeState) (seed : MasterSeed)
     else ∅
   | .capacityKeyOut y, ⟨.capacityKeyIn, s⟩ =>
     (roundsAt seed coins s).toFinset.biUnion fun tr ↦
-      univ.filter fun v : CapacityBits ↦ (π (rateEntering coins tr, v)).1 = y
+      if fiberCard π (rateEntering coins tr) y ≤ K then
+        univ.filter fun v : CapacityBits ↦ (π (rateEntering coins tr, v)).1 = y
+      else ∅
   | .capacityKeyOut y, ⟨.capacityKeyOut, s⟩ =>
-    if roundsAt seed coins s = [] then ∅ else
+    if roundsAt seed coins s = [] ∨ K < fiberCard π (coins ⟨.rateKey, s⟩) y then ∅ else
       univ.filter fun v : CapacityBits ↦
         (π (coins ⟨.rateKey, s⟩, keys.1 (coins ⟨.rateKey, s⟩) + v)).1 = y
   | .rateKey capacity, ⟨.capacityKeyOut, s⟩ =>
@@ -201,13 +204,13 @@ noncomputable def sourceValues (π : Equiv.Perm SpongeState) (seed : MasterSeed)
 section values
 
 variable (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
-  (keys : KeyTriple RateBits CapacityBits)
+  (keys : KeyTriple RateBits CapacityBits) (K : ℕ)
 
 /-- The source values do not change with the `capacityKeyIn` coin of the name. -/
 theorem sourceValues_setKeyIn (cell : SpongeCell RateBits CapacityBits) (s : CoinSlot)
     (v : CapacityBits) :
-    sourceValues π seed (setKeyIn coins s v) keys cell ⟨.capacityKeyIn, s⟩ =
-      sourceValues π seed coins keys cell ⟨.capacityKeyIn, s⟩ := by
+    sourceValues π seed (setKeyIn coins s v) keys K cell ⟨.capacityKeyIn, s⟩ =
+      sourceValues π seed coins keys K cell ⟨.capacityKeyIn, s⟩ := by
   cases cell with
   | capacityKeyIn x => rfl
   | capacityKeyOut y =>
@@ -219,12 +222,12 @@ theorem sourceValues_setKeyIn (cell : SpongeCell RateBits CapacityBits) (s : Coi
 /-- The source values do not change with the `capacityKeyOut` coin of the name. -/
 theorem sourceValues_setKeyOut (cell : SpongeCell RateBits CapacityBits) (s : CoinSlot)
     (v : CapacityBits) :
-    sourceValues π seed (setKeyOut coins s v) keys cell ⟨.capacityKeyOut, s⟩ =
-      sourceValues π seed coins keys cell ⟨.capacityKeyOut, s⟩ := by
+    sourceValues π seed (setKeyOut coins s v) keys K cell ⟨.capacityKeyOut, s⟩ =
+      sourceValues π seed coins keys K cell ⟨.capacityKeyOut, s⟩ := by
   cases cell with
   | capacityKeyIn x => rfl
   | capacityKeyOut y =>
-    show (if roundsAt seed (setKeyOut coins s v) s = [] then ∅ else _) = _
+    show (if roundsAt seed (setKeyOut coins s v) s = [] ∨ _ then ∅ else _) = _
     simp only [roundsAt_setKeyOut, setKeyOut_rateKey]
     rfl
   | rateKey capacity =>
@@ -236,8 +239,8 @@ open scoped Classical in
 /-- The source values do not change with the rate coin of the name. -/
 theorem sourceValues_setRateKey (cell : SpongeCell RateBits CapacityBits) (s : CoinSlot)
     (v : RateBits) :
-    sourceValues π seed (setRateKey coins s v) keys cell ⟨.rateKey, s⟩ =
-      sourceValues π seed coins keys cell ⟨.rateKey, s⟩ := by
+    sourceValues π seed (setRateKey coins s v) keys K cell ⟨.rateKey, s⟩ =
+      sourceValues π seed coins keys K cell ⟨.rateKey, s⟩ := by
   cases cell with
   | capacityKeyIn x =>
     show (if Unread seed (setRateKey coins s v) s then _ else ∅) = (if Unread seed coins s then _
@@ -250,11 +253,10 @@ theorem sourceValues_setRateKey (cell : SpongeCell RateBits CapacityBits) (s : C
   | rateKey capacity => rfl
 
 open scoped Classical in
-/-- **The source values at a name are at most `K + 1` per honest round at its slot**, under
-good fibres. -/
-theorem card_sourceValues_le {K : ℕ} (hfib : GoodHonestFibers π seed coins K)
-    (cell : SpongeCell RateBits CapacityBits) (kind : SpongeKind) (s : CoinSlot) :
-    (sourceValues π seed coins keys cell ⟨kind, s⟩).card ≤
+/-- **The source values at a name are at most `K + 1` per honest round at its slot.** -/
+theorem card_sourceValues_le (cell : SpongeCell RateBits CapacityBits) (kind : SpongeKind)
+    (s : CoinSlot) :
+    (sourceValues π seed coins keys K cell ⟨kind, s⟩).card ≤
       (roundsAt seed coins s).length * (K + 1) := by
   have hne : roundsAt seed coins s ≠ [] → 1 ≤ (roundsAt seed coins s).length := fun h ↦
     List.length_pos_of_ne_nil h
@@ -276,17 +278,21 @@ theorem card_sourceValues_le {K : ℕ} (hfib : GoodHonestFibers π seed coins K)
     | capacityKeyIn =>
       show ((roundsAt seed coins s).toFinset.biUnion _).card ≤ _
       refine Finset.card_biUnion_le.trans ?_
-      refine (Finset.sum_le_sum fun tr htr ↦ hfib.1 tr
-        (List.mem_of_mem_filter (List.mem_toFinset.1 htr)) y).trans ?_
-      rw [Finset.sum_const, smul_eq_mul]
-      exact (Nat.mul_le_mul_right K (List.toFinset_card_le _)).trans
-        (Nat.mul_le_mul_left _ (Nat.le_succ K))
+      refine (Finset.sum_le_sum (g := fun _ : SchemeHashSpec.Domain × ℕ ↦ K)
+        fun tr _ ↦ ?_).trans ?_
+      · split_ifs with h
+        · exact h
+        · simp
+      · rw [Finset.sum_const, smul_eq_mul]
+        exact (Nat.mul_le_mul_right K (List.toFinset_card_le _)).trans
+          (Nat.mul_le_mul_left _ (Nat.le_succ K))
     | capacityKeyOut =>
-      show (if roundsAt seed coins s = [] then (∅ : Finset CapacityBits) else _).card ≤ _
+      show (if roundsAt seed coins s = [] ∨ _ then (∅ : Finset CapacityBits) else _).card ≤ _
       split_ifs with h
       · exact hempty
       · rw [card_filter_addLeft_eq_fiberCard]
-        exact (hfib.2 s h y).trans ((Nat.le_succ K).trans (Nat.le_mul_of_pos_left _ (hne h)))
+        rw [not_or, Nat.not_lt] at h
+        exact h.2.trans ((Nat.le_succ K).trans (Nat.le_mul_of_pos_left _ (hne h.1)))
     | rateKey => exact hempty
   | rateKey capacity =>
     cases kind with
@@ -316,25 +322,24 @@ theorem sum_univ_spongeKind {M : Type*} [AddCommMonoid M] (g : SpongeKind → M)
 
 /-- **The source values over all coin names weigh at most the source rate.** -/
 theorem sum_card_sourceValues_le (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
-    (keys : KeyTriple RateBits CapacityBits) {K : ℕ} (hfib : GoodHonestFibers π seed coins K)
-    (cell : SpongeCell RateBits CapacityBits) :
-    ∑ name : CoinName, ((sourceValues π seed coins keys cell name).card : ℝ≥0∞) *
+    (keys : KeyTriple RateBits CapacityBits) (K : ℕ) (cell : SpongeCell RateBits CapacityBits) :
+    ∑ name : CoinName, ((sourceValues π seed coins keys K cell name).card : ℝ≥0∞) *
       (Fintype.card (SpongeKind.Val name.1) : ℝ≥0∞)⁻¹ ≤ sourceRate K := by
   have hlen : ∑ s, ((roundsAt seed coins s).length : ℝ≥0∞) ≤ honestRoundBound := by
     rw [← Nat.cast_sum]
     exact_mod_cast sum_length_roundsAt_le seed coins
   have hkind : ∀ kind : SpongeKind,
-      ∑ s, ((sourceValues π seed coins keys cell ⟨kind, s⟩).card : ℝ≥0∞) *
+      ∑ s, ((sourceValues π seed coins keys K cell ⟨kind, s⟩).card : ℝ≥0∞) *
         (Fintype.card (SpongeKind.Val kind) : ℝ≥0∞)⁻¹ ≤
       (K + 1) * ((Fintype.card (SpongeKind.Val kind) : ℝ≥0∞)⁻¹ * honestRoundBound) :=
     fun kind ↦ by
-      calc ∑ s, ((sourceValues π seed coins keys cell ⟨kind, s⟩).card : ℝ≥0∞) *
+      calc ∑ s, ((sourceValues π seed coins keys K cell ⟨kind, s⟩).card : ℝ≥0∞) *
             (Fintype.card (SpongeKind.Val kind) : ℝ≥0∞)⁻¹
           ≤ ∑ s, (((roundsAt seed coins s).length * (K + 1) : ℕ) : ℝ≥0∞) *
             (Fintype.card (SpongeKind.Val kind) : ℝ≥0∞)⁻¹ :=
             Finset.sum_le_sum fun s _ ↦
               mul_le_mul'
-                (by exact_mod_cast card_sourceValues_le π seed coins keys hfib cell kind s) le_rfl
+                (by exact_mod_cast card_sourceValues_le π seed coins keys K cell kind s) le_rfl
         _ = (K + 1) * ((Fintype.card (SpongeKind.Val kind) : ℝ≥0∞)⁻¹ *
             ∑ s, ((roundsAt seed coins s).length : ℝ≥0∞)) := by
             rw [Finset.mul_sum, Finset.mul_sum]
@@ -378,7 +383,7 @@ section source
 
 variable (π : Equiv.Perm SpongeState) {seed : MasterSeed} {coins : Coins}
   (hnodup : IndicesNodup seed coins) {keys : KeyTriple RateBits CapacityBits} {c : Coins}
-  (hc : Reconstructed seed coins keys c)
+  (hc : Reconstructed seed coins keys c) {K : ℕ} (hfib : GoodHonestFibers π seed coins K)
 include hnodup
 
 /-- A squeeze slot of a round of an honest query: the query is a SHAKE256 call and the round is
@@ -403,7 +408,7 @@ theorem squeeze_of_mem_squeezeSlots {t : SchemeHashSpec.Domain}
   obtain ⟨rfl, hik⟩ := round_eq_of_coinIndexOf_eq hnodup ht hcall' hi hlt heq
   exact ⟨call, rfl, by omega⟩
 
-include hc
+include hc hfib
 
 open scoped Classical in
 /-- **Every hidden cell off the squeeze cells and the head cells has a source.** A record of
@@ -416,7 +421,7 @@ theorem exists_source {record : Record CoinIndex SpongeKind.Cell SpongeKind.Val}
     (hhead : ∀ b ∈ headCells seed coins, record.1.cell ≠ ⟨.capacityKeyIn, b⟩) :
     ∃ t ∈ queries (coinHashes coins) (honestCallsOf seed), record ∈ idealRecords π c t ∧
       ∃ name ∈ ownCoins (slotFields (inputOf' t)) (occurrenceOf (inputOf' t)),
-        coins name ∈ sourceValues π seed coins keys (spongeCellOf record.1.cell) name := by
+        coins name ∈ sourceValues π seed coins keys K (spongeCellOf record.1.cell) name := by
   obtain ⟨t, ht, hrec⟩ := List.mem_flatMap.1 hrec
   rw [hc.queries_eq] at ht
   refine ⟨t, ht, hrec, ?_⟩
@@ -430,7 +435,7 @@ theorem exists_source {record : Record CoinIndex SpongeKind.Cell SpongeKind.Val}
     rfl
   rcases (mem_idealRound_iff π c _ _ _ record).1 hround with rfl | rfl | rfl
   · -- the `capacityKeyIn` cell: the rate coin of the round before plus the block
-    change ∃ name ∈ _, coins name ∈ sourceValues π seed coins keys
+    change ∃ name ∈ _, coins name ∈ sourceValues π seed coins keys K
       (.capacityKeyIn ((stateBefore c (inputOf' t) 0 0 i).1 + (blocksOf t)[i])) name
     cases i with
     | zero =>
@@ -488,7 +493,7 @@ theorem exists_source {record : Record CoinIndex SpongeKind.Cell SpongeKind.Val}
           (c ⟨.capacityKeyIn, coinIndexOf (inputOf' t) i hmax⟩ +
             -(stateBefore c (inputOf' t) 0 0 i).2) = _
         rw [add_comm, neg_add_cancel_right]
-    change ∃ name ∈ _, coins name ∈ sourceValues π seed coins keys
+    change ∃ name ∈ _, coins name ∈ sourceValues π seed coins keys K
       (.capacityKeyOut (permutedState π c (coinIndexOf (inputOf' t) i hmax)
         (stateBefore c (inputOf' t) 0 0 i) (blocksOf t)[i]).1) name
     rw [hperm]
@@ -515,20 +520,22 @@ theorem exists_source {record : Record CoinIndex SpongeKind.Cell SpongeKind.Val}
       refine ⟨⟨.capacityKeyOut, coinIndexOf (inputOf' (.inr call)) r hr⟩,
         mem_ownCoins _ _ _ ⟨r, hr⟩, ?_⟩
       change coins ⟨.capacityKeyOut, coinIndexOf (inputOf' (.inr call)) r hr⟩ ∈
-        if roundsAt seed coins (coinIndexOf (inputOf' (.inr call)) r hr) = [] then ∅ else _
-      rw [ite_eq_right hne]
+        if roundsAt seed coins (coinIndexOf (inputOf' (.inr call)) r hr) = [] ∨ K < fiberCard π
+          (coins ⟨.rateKey, coinIndexOf (inputOf' (.inr call)) r hr⟩) _ then ∅ else _
+      rw [ite_eq_right (not_or.2 ⟨hne, Nat.not_lt.2 (hfib.2 _ hne _)⟩)]
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact congrArg (fun q : SpongeState ↦ (π q).1) (Prod.ext hrate.symm hkey.symm)
     · -- an absorbing round: the `capacityKeyIn` coin of the round itself
       refine ⟨⟨.capacityKeyIn, coinIndexOf (inputOf' t) i hmax⟩, mem_ownCoins _ _ _ ⟨i, hmax⟩, ?_⟩
       change coins ⟨.capacityKeyIn, coinIndexOf (inputOf' t) i hmax⟩ ∈
         (roundsAt seed coins (coinIndexOf (inputOf' t) i hmax)).toFinset.biUnion _
-      simp only [Finset.mem_biUnion, List.mem_toFinset, Finset.mem_filter, Finset.mem_univ,
-        true_and]
-      exact ⟨(t, i), hti, congrArg (fun v ↦ (π (rateEntering coins (t, i), v)).1)
-        (hc.absorbed _ hsqz).symm⟩
+      simp only [Finset.mem_biUnion, List.mem_toFinset]
+      refine ⟨(t, i), hti, ?_⟩
+      rw [ite_eq_left (hfib.1 (t, i) (List.mem_of_mem_filter hti) _)]
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact congrArg (fun v ↦ (π (rateEntering coins (t, i), v)).1) (hc.absorbed _ hsqz).symm
   · -- the `rateKey` cell: the round's `capacityKeyOut` coin
-    change ∃ name ∈ _, coins name ∈ sourceValues π seed coins keys
+    change ∃ name ∈ _, coins name ∈ sourceValues π seed coins keys K
       (.rateKey ((permutedState π c (coinIndexOf (inputOf' t) i hmax)
           (stateBefore c (inputOf' t) 0 0 i) (blocksOf t)[i]).2 +
         (c ⟨.capacityKeyOut, coinIndexOf (inputOf' t) i hmax⟩ +

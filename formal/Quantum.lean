@@ -76,6 +76,7 @@ public import Quantum.IdealProvenance
 public import Quantum.CoinReads
 public import Quantum.SlotUniqueness
 public import Quantum.CellSources
+public import Quantum.IdealPublic
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -627,8 +628,16 @@ with the deferred read-mass bound of §3.6.
   query whose value lies among the source values of the cell (`sourceValues`, `exists_source`);
   the source values do not change with the source coin (`sourceValues_setKeyIn`,
   `sourceValues_setKeyOut`, `sourceValues_setRateKey`) and weigh at most `sourceRate K` over all
-  coin names (`sum_card_sourceValues_le`) under fibres of the inner permutation bounded by `K`
-  at the rates of the honest rounds (`GoodHonestFibers`, `FiberBound`, `rateEntering`).
+  coin names (`sum_card_sourceValues_le`; fibres of the inner permutation larger than `K` are
+  left out, so the source exists under `GoodHonestFibers`, `FiberBound`, `rateEntering`).
+* `Quantum/IdealPublic.lean` (S3): the ideal game within the ideal public cells at the purified
+  runtime: a sponge or read port of the purified runtime keeps the hardwired cells and a
+  program port sets its cell (`querySupportedOn_purifiedHardwiredRuntime_step_inl`, `_inr`),
+  the ideal public cells of a transcript (`IdealPublic`: the programmed cells are the cells of
+  the ideal records of the pool inputs public after it; `idealPublic_batch`, `idealPublic_nil`),
+  the game against the ideal data within them (`callsWithin_purified_hardwiredGame`), and the
+  weight of a set of inputs along the game as its weight at the ideal public states
+  (`queryWeight_purified_coinData_eq_public`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

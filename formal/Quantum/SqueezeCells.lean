@@ -321,38 +321,49 @@ theorem idealRound_setKeyIn {index : CoinSlot} (h : index ≠ s) (state : Sponge
   unfold idealRound
   rw [setKeyIn_capacityKeyIn_of_ne coins s v h, setKeyIn_capacityKeyOut, setKeyIn_rateKey]
 
+/-- The slot of a round, at equal rounds. -/
+theorem coinIndexOf_congr (input : HashInput) {a b : ℕ} (hab : a = b) (ha : a < maxRounds)
+    (hb : b < maxRounds) : coinIndexOf input a ha = coinIndexOf input b hb := by
+  subst hab
+  rfl
+
 /-- The ideal records of an absorption whose rounds avoid the slot do not change. -/
-theorem idealAbsorb_setKeyIn (input : HashInput)
-    (hs : ∀ round (h : round < maxRounds), coinIndexOf input round h ≠ s) :
+theorem idealAbsorb_setKeyIn (input : HashInput) :
     ∀ (state : SpongeState) (round : ℕ) (blocks : List RateBits),
+      (∀ i < blocks.length, ∀ h : round + i < maxRounds, coinIndexOf input (round + i) h ≠ s) →
       idealAbsorb π (setKeyIn coins s v) input state round blocks =
         idealAbsorb π coins input state round blocks
-  | _, _, [] => rfl
-  | state, round, block :: rest => by
+  | _, _, [], _ => rfl
+  | state, round, block :: rest, hs => by
     unfold idealAbsorb
     split_ifs with h
-    · rw [idealRound_setKeyIn π coins s v (hs round h), idealStateAfter_setKeyIn,
-        idealAbsorb_setKeyIn input hs]
+    · have h0 : coinIndexOf input round h ≠ s := hs 0 (by simp) h
+      rw [idealRound_setKeyIn π coins s v h0, idealStateAfter_setKeyIn,
+        idealAbsorb_setKeyIn input _ (round + 1) rest fun i hi h' ↦ ?_]
+      rw [coinIndexOf_congr input (show round + 1 + i = round + (i + 1) by omega)]
+      exact hs (i + 1) (by rw [List.length_cons]; omega) (by omega)
     · rfl
 
-/-- The ideal records of a query whose rounds avoid the slot do not change. -/
-theorem idealRecords_setKeyIn (t : SchemeHashSpec.Domain)
-    (hs : ∀ round (h : round < maxRounds), coinIndexOf (t.elim id Prod.fst) round h ≠ s) :
-    idealRecords π (setKeyIn coins s v) t = idealRecords π coins t := by
-  cases t with
-  | inl input => exact idealAbsorb_setKeyIn π coins s v input hs _ _ _
-  | inr call => exact idealAbsorb_setKeyIn π coins s v call.1 hs _ _ _
+/-- The ideal records of a Keccak-256 input whose rounds avoid the slot do not change. -/
+theorem idealRecords_inl_setKeyIn (input : HashInput)
+    (hs : ∀ round < (blocks padFirst input).length, ∀ h : round < maxRounds,
+      coinIndexOf input round h ≠ s) :
+    idealRecords π (setKeyIn coins s v) (.inl input) = idealRecords π coins (.inl input) :=
+  idealAbsorb_setKeyIn π coins s v input 0 0 _ fun i hi h ↦ by
+    rw [coinIndexOf_congr input (Nat.zero_add i) h (by omega)]
+    exact hs i hi _
 
 theorem idealPorts_setKeyIn (input : HashInput)
-    (hs : ∀ round (h : round < maxRounds), coinIndexOf input round h ≠ s) :
+    (hs : ∀ round < (blocks padFirst input).length, ∀ h : round < maxRounds,
+      coinIndexOf input round h ≠ s) :
     idealPorts π (setKeyIn coins s v) input = idealPorts π coins input :=
-  congrArg _ (idealRecords_setKeyIn π coins s v (.inl input) hs)
+  congrArg _ (idealRecords_inl_setKeyIn π coins s v input hs)
 
 /-- **The ideal data do not look at a `capacityKeyIn` coin outside the rounds of the Keccak-256
 pool.** -/
 theorem coinData_setKeyIn
-    (hs : ∀ input ∈ honestPool (coinSeeded seed coins), ∀ round (h : round < maxRounds),
-      coinIndexOf input round h ≠ s) :
+    (hs : ∀ input ∈ honestPool (coinSeeded seed coins), ∀ round < (blocks padFirst input).length,
+      ∀ h : round < maxRounds, coinIndexOf input round h ≠ s) :
     coinData π seed (setKeyIn coins s v) = coinData π seed coins := by
   unfold coinData
   rw [coinSeeded_setKeyIn]

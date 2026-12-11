@@ -66,6 +66,7 @@ public import Quantum.RowsRestricted
 public import Quantum.KeyAveraging
 public import Quantum.PurifiedLazy
 public import Quantum.SectorAveraging
+public import Quantum.SqueezeCells
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -546,6 +547,13 @@ with the deferred read-mass bound of §3.6.
   (`sum_queryWeight_purifiedHardwired_setCell_sector`), the generic induction over a finset
   (`setCells`, `mergeKeys`, `sum_setCells_eq_of_oneCell`) and its instances
   (`sum_evalDistMap_purifiedHardwired_setCells`, `sum_queryWeight_purifiedHardwired_setCells`).
+* `Quantum/SqueezeCells.lean` (S3): the squeeze cells of the honest SHAKE256 calls off the
+  coins: the slots of the squeeze rounds (`squeezeSlots`), their cells and keys (`squeezeCell`,
+  the rate coin of the previous round; `squeezeKey`, the `capacityKeyIn` coin minus the
+  `capacityKeyOut` coin of the previous round), the squeeze table (`squeezeTable`, a `setCells`),
+  the squeeze records of the ideal history (`squeezeRecord_mem_idealHistory`), and the
+  invariance of the ideal data under a change of a `capacityKeyIn` coin outside the rounds of the
+  Keccak-256 pool (`setKeyIn`, `coinData_setKeyIn`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

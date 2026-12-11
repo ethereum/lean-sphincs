@@ -41,7 +41,16 @@ theorem armedB_eq (p n : ℕ) :
 
 /-- `fPE p = f_p`. -/
 theorem fPE_eq (p : ℕ) (hp : (p : ℝ) + 1 ≤ spaceReal) : fPE p = ENNReal.ofReal (fP p) := by
-  sorry
+  have hS := Security.HiddenDebt.spaceReal_pos
+  have hfresh : (1 : ℝ≥0∞) - 1 / space = ENNReal.ofReal (1 - nu) := by
+    rw [ENNReal.ofReal_sub _ nu_pos.le, ENNReal.ofReal_one, nu, ENNReal.ofReal_div_of_pos hS, ENNReal.ofReal_one,
+      ← Security.HiddenDebt.space_eq_ofReal]
+  have ha : 0 ≤ 1 - aP p := by
+    unfold aP
+    rw [sub_nonneg, div_le_one (by linarith)]
+    linarith
+  rw [fPE, fP, hfresh, probeFactor, mul_comm (1 - nu), ENNReal.ofReal_mul ha]
+  rfl
 
 /-- **A1** (probe; PHASE1B-v2 §2): `A(p, n+1) ≤ f_p A(p+1, n)`. The existing core's `bellmanA_probe`. -/
 theorem armedA_probe (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
@@ -115,7 +124,18 @@ theorem armedA_step (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < space
 /-- **A6** (PHASE1B-v2 §2): `A` is nonincreasing in `p`. -/
 theorem armedA_anti_p (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
     armedA C (p + 1) n ≤ armedA C p n := by
-  sorry
+  unfold armedA Security.Unified.bellmanA
+  refine min_le_min ?_ le_rfl
+  unfold Security.Unified.budget
+  apply ENNReal.ofReal_le_ofReal
+  have hS := Security.HiddenDebt.spaceReal_pos
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hS1 : 1 ≤ spaceReal := by have : (0 : ℝ) ≤ p := Nat.cast_nonneg p; linarith
+  have hpow : 0 ≤ (1 - 1 / spaceReal) ^ n := pow_nonneg (by rw [sub_nonneg, div_le_one hS]; exact hS1) n
+  refine mul_le_mul_of_nonneg_right ?_ hpow
+  push_cast
+  rw [div_le_div_iff₀ (by linarith) (by linarith)]
+  nlinarith
 
 /-- **A6**: `A` is nonincreasing in `n`. -/
 theorem armedA_anti_n (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
@@ -134,6 +154,14 @@ theorem armedA_le_one (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n : ℝ) < spaceRe
 most a factor `(1 − ΔC/(1 − C))^n`. -/
 theorem armedA_cover_step (C ΔC : ℝ≥0∞) (hC : C + ΔC < 1) (p n : ℕ) :
     (1 - ΔC / (1 - C)) ^ n * armedA C p n ≤ armedA (C + ΔC) p n := by
-  sorry
+  unfold armedA Security.Unified.bellmanA
+  rw [Security.Unified.mul_min_ennreal]
+  refine min_le_min (mul_le_of_le_one_left' (pow_le_one₀ zero_le tsub_le_self)) ?_
+  rw [← mul_pow]
+  refine pow_le_pow_left' (le_of_eq ?_) n
+  have hC1 : C < 1 := lt_of_le_of_lt le_self_add hC
+  have hne : 1 - C ≠ 0 := (tsub_pos_of_lt hC1).ne'
+  have hnt : 1 - C ≠ ⊤ := ne_top_of_le_ne_top one_ne_top tsub_le_self
+  rw [ENNReal.sub_mul fun _ _ => hnt, one_mul, ENNReal.div_mul_cancel hne hnt, tsub_tsub]
 
 end leanSphincs.V2

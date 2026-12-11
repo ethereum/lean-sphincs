@@ -26,7 +26,7 @@ namespace leanSphincs.Model
 inductive QueryKind where
   /-- `q_S`: the adversary's signing requests, for all users. -/
   | sign
-  /-- The adversary's signing requests for the user of its forgery. -/
+  /-- `q_Target`: the adversary's signing requests for the user of its forgery. -/
   | signTarget
   /-- `q_H`: the adversary's own calls of `π` and `π⁻¹`. -/
   | direct

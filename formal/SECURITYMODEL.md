@@ -12,7 +12,7 @@ a signing oracle that takes a user and a message and answers with a signature of
 secret key, or with nothing if the signer gives up. At the end it outputs a user, a message and a signature. It wins
 if the signature verifies under that user's public key and the signing oracle never returned this signature for this
 user and message. The game counts the work of a run by kind (`QueryKind`): the signing requests (`sign`), the
-signing requests for the user of the forgery (`signTarget`), the adversary's own calls of `π` and `π⁻¹`
+signing requests for the user of the forgery (`signTarget`, written `q_Target`), the adversary's own calls of `π` and `π⁻¹`
 (`direct`), the calls of `π` of key generation (`keygen`), of the signer (`signer`) and of the verification of the
 forgery (`verifier`); `sign`, `keygen` and `signer` are summed over all users.
 

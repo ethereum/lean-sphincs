@@ -732,9 +732,11 @@ with the deferred read-mass bound of §3.6.
   with every signing request carrying the transcript before it, the answers (`SigningAnswer`)
   carrying the digest at the signature's randomness; `keyLens`, `hardwiredPermutationCall`, a
   permutation call of the adversary simulated by the key tables at the table's inner permutation
-  on the sponge ports; `signReads`, the signer through the read ports from the log of the honest
-  cells (`honestLog`, `signComputation`, `tableShake`: the structural calls answered off the log,
-  the randomizer and digest calls read); `programCall`, `programCalls`, the program calls of a
+  on the sponge ports; `signReads`, the signer through the read ports from the cache of the
+  honest Keccak-256 cells (`keccakLog`, the part of the honest log `honestLog` without the
+  SHAKE256 rounds' cells, whose addresses carry the seed; `signComputation`, `tableShake`: the
+  structural calls answered off the cache, the digest calls read, the SHAKE256 calls the
+  table's); `programCall`, `programCalls`, the program calls of a
   list of cells; `roundPorts`, `inputPorts`, `disclosedAt`, `disclosedLog`, `batchInputs`,
   `batchPorts`, the disclosure batch of an answer, the pool inputs (`honestPool`) newly public
   (`PublicInput`, off `Public` and the positions the answers' landings disclose);

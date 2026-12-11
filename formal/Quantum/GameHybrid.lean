@@ -152,7 +152,7 @@ theorem rpow_inv_two_tableLaw_le {hidden : HiddenCells RateBits CapacityBits}
 the signer's reads and the batch's program calls per signing request, the verifier's reads. -/
 theorem isTotalQueryBound_hardwiredGame {calls num_signatures signBound batchBound : ℕ}
     (hperm : ∀ pk, CallsAtMost (A pk) calls)
-    (hrounds : ∀ message f, ConsistentLog θ.2.1 (honestLog θ) f →
+    (hrounds : ∀ message f, ConsistentLog θ.2.1 (keccakLog θ) f →
       3 * hashRounds (queries f (signComputation θ message)) ≤ signBound)
     (hbatch : ∀ log message answer, (batchPorts θ log message answer).length ≤ batchBound)
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) :

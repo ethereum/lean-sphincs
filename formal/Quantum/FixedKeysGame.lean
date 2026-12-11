@@ -871,7 +871,8 @@ theorem consistentKeys_empty :
     fun _ _ h ↦ absurd h (Option.some_ne_none _).symm,
     fun _ _ h ↦ absurd h (Option.some_ne_none _).symm⟩
 
-/-- **The signer through the read ports at fixed keys consistent with the honest log** returns
+/-- **The signer through the read ports at fixed keys consistent with the honest log** (hence
+with the signer's cache) returns
 the signer's computation evaluated at the keys' Keccak-256. -/
 theorem detFrom_signReads (θ : DecomposedTable)
     (hcons : ConsistentKeys keys (honestLog θ).toSpongeDatabases) (message : Message)
@@ -879,7 +880,8 @@ theorem detFrom_signReads (θ : DecomposedTable)
     DetFrom (fixedKeysRuntime keys ()) b (signReads (B := B) θ message)
       (evalWithAnswerFn (keccakAt keys θ.2.1) (signComputation θ message)) b := by
   obtain ⟨leaf, hv, -, hd⟩ :=
-    detValue_readEval keys θ.2.1 () b (honestLog θ) (signComputation θ message) hcons
+    detValue_readEval keys θ.2.1 () b (keccakLog θ) (signComputation θ message)
+      (consistentKeys_keccakLog_of_honestLog θ hcons)
   exact (hd.map _).congr hv
 
 /-- **The verifier through the read ports at fixed keys** returns the verifier evaluated at the

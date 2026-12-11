@@ -158,6 +158,13 @@ theorem History.lookup_of_not_mem (history : History Index Cell Val) {cell : Σ 
     (h : cell ∉ History.cells history) : History.lookup history cell = none :=
   foldl_lookupStep_of_not_mem history _ h
 
+/-- The lookup of a history with one more record: the record's value at its cell. -/
+theorem History.lookup_append_singleton (history : History Index Cell Val)
+    (record : Record Index Cell Val) :
+    History.lookup (history ++ [record]) = lookupStep (History.lookup history) record := by
+  rw [History.lookup, List.foldl_append, List.foldl_cons, List.foldl_nil]
+  rfl
+
 /-- The fold defining the lookup has no value at a cell exactly when its start has none and the
 history did not visit it. -/
 theorem foldl_lookupStep_eq_none_iff :
@@ -298,6 +305,42 @@ theorem PathRule.indices_nodup (answer : (proposal : Proposal Index Cell Val) �
     · rw [rule.explore_succ_of_some hstep, History.indices_append, History.indices_singleton]
       exact (indices_nodup answer t).append (List.nodup_singleton _)
         (List.disjoint_singleton.2 (rule.nodup _ _ hstep))
+
+/-- An exploration has at most as many records as steps. -/
+theorem PathRule.length_explore_le
+    (answer : (proposal : Proposal Index Cell Val) → Val proposal.1.1) :
+    ∀ t : ℕ, (rule.explore answer t).length ≤ t
+  | 0 => le_rfl
+  | t + 1 => by
+    rcases hstep : rule.step (rule.explore answer t) with _ | proposal
+    · rw [rule.explore_succ_of_none hstep]
+      exact (length_explore_le answer t).trans (Nat.le_succ t)
+    · rw [rule.explore_succ_of_some hstep, List.length_append, List.length_singleton]
+      exact Nat.succ_le_succ (length_explore_le answer t)
+
+/-- An exploration whose steps all propose has one record per step. -/
+theorem PathRule.length_explore_of_steps
+    (answer : (proposal : Proposal Index Cell Val) → Val proposal.1.1) :
+    ∀ t : ℕ, (∀ t' < t, rule.step (rule.explore answer t') ≠ none) →
+      (rule.explore answer t).length = t
+  | 0, _ => rfl
+  | t + 1, h => by
+    rcases hstep : rule.step (rule.explore answer t) with _ | proposal
+    · exact absurd hstep (h t (Nat.lt_succ_self t))
+    · rw [rule.explore_succ_of_some hstep, List.length_append, List.length_singleton,
+        length_explore_of_steps answer t fun t' ht' ↦ h t' (Nat.lt_succ_of_lt ht')]
+
+/-- An exploration whose step proposes nothing stays. -/
+theorem PathRule.explore_of_step_none
+    {answer : (proposal : Proposal Index Cell Val) → Val proposal.1.1} {t : ℕ}
+    (h : rule.step (rule.explore answer t) = none) :
+    ∀ t', t ≤ t' → rule.explore answer t' = rule.explore answer t
+  | 0, ht => by rw [Nat.le_zero.mp ht]
+  | t' + 1, ht => by
+    rcases Nat.eq_or_lt_of_le ht with ht | ht
+    · rw [ht]
+    · have ih := explore_of_step_none h t' (Nat.lt_succ_iff.mp ht)
+      rw [rule.explore_succ_of_none (by rw [ih]; exact h), ih]
 
 /-- **Two policies agreeing at the visits of the exploration explore alike.** -/
 theorem PathRule.explore_eq_of_answer_eq

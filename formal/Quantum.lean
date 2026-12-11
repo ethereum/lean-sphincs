@@ -48,6 +48,7 @@ public import Quantum.DomainLabel
 public import Quantum.SignerSeed
 public import Quantum.PathExchange
 public import Quantum.CoinReplay
+public import Quantum.CoinConsistency
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -373,6 +374,16 @@ with the deferred read-mass bound of §3.6.
   `absorbReplay`, `queryReplay`, `compReplay`); the path of the honest calls (`honestRule`,
   fresh and with unused indices by `proposed_of_compReplay`); the exchange of a decomposed
   table with coins along it (`coinExchange`).
+* `Quantum/CoinConsistency.lean` (S3): the replay under the table's own values is the honest
+  computation. The states of an absorption (`absorbStates`) and the squeeze read off them
+  (`squeezeStates_absorbStates`); the three cells of a round and the honest cells
+  (`kindCells`, `honestCells`, at most `3 · honestRoundBound`); under a history consistent
+  with the keys the replay of a round, an absorption, a query and a computation completes
+  with the honest result or proposes a cell of its rounds (`compReplay_of_consistent`); the
+  exploration under the keys (`honestExploration`) is consistent, complete after `maxVisits`
+  steps (`honestExploration_complete`), its cells exactly the honest cells
+  (`mem_cells_honestExploration_iff`), and the replay at it of a computation whose rounds'
+  cells are honest cells returns the honest answer (`compReplay_honestExploration_of_subset`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

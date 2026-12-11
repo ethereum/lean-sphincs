@@ -146,9 +146,8 @@ section coins
 
 variable [Params]
 
-/-- **The rounds a query may have**: more than any honest query has (the longest read, the FORS
-secrets, squeezes `18 · 2^a ≤ 18 · 2^13` bytes, 1084 blocks). -/
-def maxRounds : ℕ := 2 ^ 11
+/-- **The rounds a query may have**: more than the honest calls make in all. -/
+def maxRounds : ℕ := honestRoundBound + 1
 
 /-- **The visits a path may make**: three per round of the honest calls. -/
 def maxVisits : ℕ := 3 * honestRoundBound + 1

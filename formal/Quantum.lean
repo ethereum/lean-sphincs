@@ -56,6 +56,7 @@ public import Quantum.CoinLabel
 public import Quantum.CoinSchedule
 public import Quantum.CoinConsumers
 public import Quantum.BatchAgreement
+public import Quantum.GameAgreement
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -466,6 +467,15 @@ with the deferred read-mass bound of §3.6.
   (`prefixAgree_trialList`, `prefixAgree_batchInputs`, `prefixAgree_batchInputs_coinData`),
   and a covered batch leaves the request's answer the same
   (`signAnswerOf_coinData_eq_of_batch_covered`).
+* `Quantum/GameAgreement.lean` (S3): the agreement of the ideal game under two coins. Program
+  calls of two batches agreeing up to the first uncovered input agree until that input's first
+  port, which leaves the label under both coins (`agreeUntil_programCalls_flatMap`); the
+  signer's digest reads the same cells (`digestReads_coinData_eq`, `digestPhase_congr`); the
+  hardwired challenger of the ideal data agrees from any transcript whose public inputs are
+  covered (`agreeUntil_hardwiredChallenged_logRequests`), so the SUF-CMA game against it agrees
+  until a program port leaves the disclosed label (`agreeUntil_hardwiredGame`), and the coins
+  are lazily sampled by the label of the hardwired cells
+  (`lazilySampledOn_hardwiredGame_coinData`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

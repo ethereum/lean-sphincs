@@ -1,6 +1,7 @@
 module
 
 public import Proof.V2.Core.Closing
+public import Proof.V2.Front.Assembly
 public import Proof.V2.Cert.Sound
 
 @[expose] public section
@@ -11,7 +12,7 @@ public import Proof.V2.Cert.Sound
 The same headline statements as `Proof/Rom/Security.lean`: an adversary that itself makes at most `q` hash calls,
 in a game of at most `q + 2^70` hash calls in all, forges with probability at most `(q + 814)/2^143`.
 
-The second proof composes the front end (`frontEnd`, `Proof/V2/Front/Interface.lean`), the supersolutions of the
+The second proof composes the front end (`frontEnd`, `Proof/V2/Front/Assembly.lean`), the supersolutions of the
 core (`supersolutionAuto`, `supersolutionStd`, `Proof/V2/Core/Lift.lean`), Theorem C (`theoremC_auto`,
 `theoremC_std`, `Proof/V2/Core/Closing.lean`) and the numeric obligation from the certificates (`obl_auto`,
 `obl_std`, `Proof/V2/Cert/Sound.lean`). The generic theorems hold for every `Params` with the key's fields, as

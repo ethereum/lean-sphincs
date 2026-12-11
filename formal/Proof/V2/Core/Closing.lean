@@ -114,9 +114,9 @@ theorem closing_std (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH
 /-! ## Step 5: the arithmetic (PHASE1B-v2 §8.1 step 5; SELECTION §5 step 5) -/
 
 set_option exponentiation.threshold 600 in
-/-- `q·2^-256 + ε_ctr + 2u(1 − 2^-110) + E ≤ (q + 814)/2^143` for `u = (q + 812)ν`, `E ≤ u·2^-120`. -/
+/-- `2(q + 2^70)·2^-256 + ε_ctr + 2u(1 − 2^-110) + E ≤ (q + 814)/2^143` for `u = (q + 812)ν`, `E ≤ u·2^-120`. -/
 theorem closing_arith (q : ℕ) (E : ℝ) (hE : E ≤ ((q : ℝ) + 812) * nu * (1 / 2) ^ 120) :
-    (q : ℝ) / 2 ^ 256 + epsCtr + 2 * (((q : ℝ) + 812) * nu) * (1 - (1 / 2) ^ 110) + E ≤
+    2 * ((q : ℝ) + 2 ^ 70) / 2 ^ 256 + epsCtr + 2 * (((q : ℝ) + 812) * nu) * (1 - (1 / 2) ^ 110) + E ≤
       ((q : ℝ) + 814) / 2 ^ 143 := by
   have heps : epsCtr ≤ (1 / 2 : ℝ) ^ 450 :=
     epsCtr_le.trans (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by norm_num))
@@ -160,13 +160,14 @@ theorem bits_of_bad (F : FrontEnd) (hV : Security.verifierHashCalls = 812)
     have := nu_pos
     have h2 : (0 : ℝ) ≤ 1 - (1 / 2) ^ 110 := by norm_num
     positivity
-  have hA : (0 : ℝ) ≤ (q : ℝ) / 2 ^ 256 + epsCtr := by have := epsCtr_nonneg; positivity
+  have hA : (0 : ℝ) ≤ 2 * ((q : ℝ) + 2 ^ 70) / 2 ^ 256 + epsCtr := by have := epsCtr_nonneg; positivity
   calc Game.forgeAdvantage adversary
-      ≤ ENNReal.ofReal ((q : ℝ) / 2 ^ 256 + epsCtr) + σ.badProb F.init := hadv
-    _ ≤ ENNReal.ofReal ((q : ℝ) / 2 ^ 256 + epsCtr) +
+      ≤ ENNReal.ofReal (2 * ((q : ℝ) + 2 ^ 70) / 2 ^ 256 + epsCtr) + σ.badProb F.init := hadv
+    _ ≤ ENNReal.ofReal (2 * ((q : ℝ) + 2 ^ 70) / 2 ^ 256 + epsCtr) +
           (ENNReal.ofReal (2 * (((q + 812 : ℕ) : ℝ) * nu) * (1 - (1 / 2) ^ 110)) + ENNReal.ofReal E) :=
         add_le_add le_rfl hσ
-    _ = ENNReal.ofReal ((q : ℝ) / 2 ^ 256 + epsCtr + 2 * (((q + 812 : ℕ) : ℝ) * nu) * (1 - (1 / 2) ^ 110) + E) :=
+    _ = ENNReal.ofReal (2 * ((q : ℝ) + 2 ^ 70) / 2 ^ 256 + epsCtr +
+          2 * (((q + 812 : ℕ) : ℝ) * nu) * (1 - (1 / 2) ^ 110) + E) :=
         ofReal_add3 hA hu hE0
     _ ≤ ENNReal.ofReal (((q : ℝ) + 814) / 2 ^ 143) := by
         refine ENNReal.ofReal_le_ofReal ?_

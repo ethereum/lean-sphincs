@@ -16,12 +16,14 @@ non-bad state satisfies the kernel row of its class (P1A Theorem 4.1 as a kernel
 reduction (hops H1–H6 of BLUEPRINT §5.1, classification P1A Theorem 5.1 as amended by PHASE1B-v2 §7) bounds the
 forging probability of an adversary with at most `q` own hash calls by
 
-  `Adv ≤ q·2^-256 + P(bad₀) + P(the run reaches a bad hazard state within x = q + 812 paid steps)`,
+  `Adv ≤ 2(q + 2^70)·2^-256 + P(bad₀) + P(the run reaches a bad hazard state within x = q + 812 paid steps)`,
 
-with `P(bad₀) ≤ ε_ctr`, `bad₀` = some WOTS+C key's honest counter search fails (PHASE1B-v2 §8.1, P1A #2).
+with `P(bad₀) ≤ ε_ctr`, `bad₀` = some WOTS+C key's honest counter search fails (PHASE1B-v2 §8.1, P1A #2). The first
+term is the seed elimination (hop H1) over all `q + 2^70` hash calls of the game, the honest parties' included
+(`Det.forgeAdvantage_le_seedFree`, `Proof/Reduction/SeedElimination.lean`): naming the hidden seed or `SK.prf`.
 
-`FrontEnd` packages this. Its existence is one leaf (`frontEnd`): it is the whole front-end half of the proof
-(BLUEPRINT §5), the subject of later slices.
+`FrontEnd` packages this. Its existence (`frontEnd`) is proved in `Proof/V2/Front/Assembly.lean` from the game of
+`Proof/V2/Front/World.lean` and the front end's leaves.
 -/
 
 open ENNReal
@@ -102,7 +104,8 @@ theorem epsCtr_nonneg : 0 ≤ epsCtr := by
 - `kernel_row`: at a non-bad hazard state the projected kernel is a kernel row of its class (P1A Theorem 4.1).
 - `reduction`: an adversary with at most `q` own hash calls (and `q + 2^70` in all) is a strategy within
   `x = q + 812` paid steps and `N` signatures, and forges with probability at most
-  `q·2^-256 + ε_ctr + P(bad)` (hops H1–H6, BLUEPRINT §5.1; classification, P1A Theorem 5.1). -/
+  `2(q + 2^70)·2^-256 + ε_ctr + P(bad)` (hops H1–H6, BLUEPRINT §5.1, with H1 over all `q + 2^70` hash calls;
+  classification, P1A Theorem 5.1). -/
 structure FrontEnd where
   M : Mdp
   proj : M.St → HState
@@ -117,13 +120,6 @@ structure FrontEnd where
     Game.HasHashQueryBound adversary (q + 2 ^ 70) →
     ∃ σ : M.Strategy, σ.Within (q + Security.verifierHashCalls) signatureLimit ∧
       Game.forgeAdvantage adversary ≤
-        ENNReal.ofReal ((q : ℝ) / 2 ^ 256 + epsCtr) + σ.badProb init
-
-/-- **The front end exists** (BLUEPRINT §5, hops H1–H6; P1A Theorems 4.1 and 5.1 as amended by Errata 1–8 and
-PHASE1B-v2 §7) for the two keys' shape: a 28-bit index and FORS of 16 trees of height 10 (digests are 144 bits and
-the WOTS+C code has 36 chains for every key, `digestBits_eq`, `numChains_eq`, so `neighborBound + 1 = 1261`). The
-one leaf for the whole front-end half. -/
-theorem frontEnd (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) : Nonempty FrontEnd := by
-  sorry
+        ENNReal.ofReal (2 * ((q : ℝ) + 2 ^ 70) / 2 ^ 256 + epsCtr) + σ.badProb init
 
 end leanSphincs.V2

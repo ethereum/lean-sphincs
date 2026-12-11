@@ -10,6 +10,7 @@ public import Proof.Reduction.SeedElimination
 public import Proof.V2.Front.RowHitOnly
 public import Proof.V2.Front.RowEncoding
 public import Proof.V2.Front.H23.Within
+public import Proof.V2.Front.H23.Prior
 
 @[expose] public section
 
@@ -47,11 +48,13 @@ attribute [local instance] Classical.propDecidable
 /-- **H2–H3 and the program-to-strategy step** (BLUEPRINT §5.1; `HiddenBridge.evalDist_seedFree_completion`,
 `HiddenBridge.hiddenRun_eq`). The seed-free game averages the capped hidden-row run over `prior`; at each sample
 that run is the run of `toStrat` in the eager world (the oracle `Sample.answerFn`, the signer `Sample.signAns`),
-except that the budget cap and the cut after `N` signatures only lose wins. -/
-theorem seedFree_le_eagerWin (adversary : Adversary) (q : ℕ) :
+except that the budget cap and the cut after `N` signatures only lose wins. The adversary never repeats a signing
+query (`ForsPotential.NoRepeat`, as the memoizing adversary `Memo.memoAdv` of the reduction chain): the eager world
+answers a repeat with the logged signature, the game with a fresh one. -/
+theorem seedFree_le_eagerWin (adversary : Adversary) (q : ℕ) (hnr : adversary.NoRepeat) :
     Pr{let x ← Reduce.seedFreeExperiment adversary q}[Reduce.Win x] ≤
-      expect prior fun ω => eagerReach Won ω (toStrat adversary) World.init := by
-  sorry
+      expect prior fun ω => eagerReach Won ω (toStrat adversary) World.init :=
+  H23.seedFree_le_eagerWin_of_noRepeat adversary q hnr
 
 /-- **H5: a win passes a bad hazard state** (P1A Theorem 5.1 with Errata 2 and 5; PHASE1B-v2 §7). At a sample
 whose counter searches all succeed, every run of the adversary's strategy that halts with a win reaches a state
@@ -272,10 +275,10 @@ theorem seedTerm_eq (q : ℕ) :
 
 /-- The win probability of the seed-free game at one SHAKE256 table is at most `ε_ctr` plus the bad probability of
 the adversary's strategy in `game` (bad₀, H2–H5). -/
-theorem seedFree_le (hH : totalHeight = 28) (adversary : Adversary) (q : ℕ) :
+theorem seedFree_le (hH : totalHeight = 28) (adversary : Adversary) (q : ℕ) (hnr : adversary.NoRepeat) :
     Pr{let x ← Reduce.seedFreeExperiment adversary q}[Reduce.Win x] ≤
       ENNReal.ofReal epsCtr + (toStrat adversary).badProb World.init := by
-  refine (seedFree_le_eagerWin adversary q).trans ?_
+  refine (seedFree_le_eagerWin adversary q hnr).trans ?_
   rw [badProb_eq_eager]
   calc expect prior (fun ω => eagerReach Won ω (toStrat adversary) World.init)
       ≤ expect prior (fun ω => (if ω.virt.Bad₀ then 1 else 0) +
@@ -298,7 +301,8 @@ theorem game_reduction (hH : totalHeight = 28) (q : ℕ) (adversary : Game.Adver
   refine ⟨toStrat (A' gs), toStrat_within adversary q hown gs, ?_⟩
   have h := Det.forgeAdvantage_le_seedFree adversary (q + 2 ^ 70) hbound
     (ENNReal.ofReal epsCtr + (toStrat (A' gs)).badProb World.init)
-    fun gs' => (seedFree_le hH (A' gs') (q + 2 ^ 70)).trans (add_le_add le_rfl (hgs gs'))
+    fun gs' => (seedFree_le hH (A' gs') (q + 2 ^ 70)
+      (ForsPotential.noRepeat_internalize_adversary _ (Memo.memoAdv_noRepeat _))).trans (add_le_add le_rfl (hgs gs'))
   refine h.trans (le_of_eq ?_)
   rw [seedTerm_eq, ENNReal.ofReal_add (by positivity) epsCtr_nonneg]
   ring

@@ -50,6 +50,7 @@ public import Quantum.PathExchange
 public import Quantum.CoinReplay
 public import Quantum.CoinConsistency
 public import Quantum.IdealCoins
+public import Quantum.CoinTable
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -395,6 +396,15 @@ with the deferred read-mass bound of §3.6.
   history holding the ideal records of a query returns the ideal answer when the history's cells
   are distinct, and the replay at the ideal history of the honest calls returns
   (`queryReplay_of_idealRecords`, `compReplay_of_idealRecords`, `compReplay_idealHistory`).
+* `Quantum/CoinTable.lean` (S3/S7): the hardwired data of the coins' table: the ideal round
+  counts are within the bound (`idealRoundCount_le_maxRounds`); the decomposed table of the
+  coins (`coinTable`, the exchange's inverse direction) explores the path under the coins
+  (`honestExploration_coinTable`); under clean coins its two hashes agree with the ideal answers
+  on the honest queries (`viewHashes_eq_coinHashes_honest`), the keys, the pool, the SHAKE256
+  calls, the disclosure schedule and the program ports agree (`keys_coinTable`,
+  `honestValues_coinTable`, `honestShakes_coinTable`, `honestSeeded_coinTable`,
+  `inputPorts_coinTable`), so the hardwired data of the coins' table is the ideal data read off
+  the ideal answers alone (`coinData`, `tableData_coinTable`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

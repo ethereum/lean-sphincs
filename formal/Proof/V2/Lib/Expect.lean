@@ -70,6 +70,13 @@ theorem expect_const_mul (μ : PMF α) (c : ℝ≥0∞) (f : α → ℝ≥0∞) 
   simp_rw [mul_left_comm _ c]
   exact ENNReal.tsum_mul_left
 
+theorem expect_finset_sum {ι : Type*} (μ : PMF α) (s : Finset ι) (f : ι → α → ℝ≥0∞) :
+    expect μ (fun a => ∑ i ∈ s, f i a) = ∑ i ∈ s, expect μ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using expect_const μ 0
+  | insert i s hi ih => simp only [Finset.sum_insert hi, expect_add, ih]
+
 /-- The expectation of `1 - f` is `1 -` the expectation of `f`, for `f ≤ 1`. -/
 theorem expect_one_sub (μ : PMF α) {f : α → ℝ≥0∞} (hf : ∀ a, f a ≤ 1) :
     expect μ (fun a => 1 - f a) = 1 - expect μ f := by

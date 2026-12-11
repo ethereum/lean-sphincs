@@ -252,6 +252,29 @@ def missDigest (m : Message) (R : Randomness) : HState :=
     cache := Function.update σ.cache m (Function.update (σ.cache m) R .miss)
     cachedMsgs := insert m σ.cachedMsgs }
 
+theorem landDigest_cache_self (m : Message) (R : Randomness) (v : View) :
+    (σ.landDigest m R v).cache m R = .hit v := by
+  simp [landDigest]
+
+theorem landDigest_cache_of_ne {m m' : Message} {R R' : Randomness} (v : View) (h : (m', R') ≠ (m, R)) :
+    (σ.landDigest m R v).cache m' R' = σ.cache m' R' := by
+  by_cases hm : m' = m
+  · subst hm
+    have hR : R' ≠ R := fun hR => h (by rw [hR])
+    simp [landDigest, hR]
+  · simp [landDigest, hm]
+
+theorem missDigest_cache_self (m : Message) (R : Randomness) : (σ.missDigest m R).cache m R = .miss := by
+  simp [missDigest]
+
+theorem missDigest_cache_of_ne {m m' : Message} {R R' : Randomness} (h : (m', R') ≠ (m, R)) :
+    (σ.missDigest m R).cache m' R' = σ.cache m' R' := by
+  by_cases hm : m' = m
+  · subst hm
+    have hR : R' ≠ R := fun hR => h (by rw [hR])
+    simp [missDigest, hR]
+  · simp [missDigest, hm]
+
 /-- A new disclosure. -/
 def disclose (d : Disclosure) : HState := { σ with views := d ::ₘ σ.views }
 

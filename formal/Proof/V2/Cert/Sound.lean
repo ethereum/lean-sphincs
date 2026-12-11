@@ -5,6 +5,7 @@ public import Proof.V2.Lib.PoissonTail
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Proof.V2.Cert.Check.Auto
 public import Proof.V2.Cert.Check.Std
+public import Proof.V2.Cert.LawAssemble
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
 @[expose] public section
@@ -368,8 +369,8 @@ theorem law_sound (s : Statement) (d : LawData) (atoms : List (ℕ × ℕ)) (T1 
     (hs : statementOk s = true) (hlaw : lawOk s d atoms T1 = true)
     (hb : subtreeHeight = s.b) (hN : signatureLimit = s.N) (hH : totalHeight = 28) (hk : forsTrees = 16)
     (ha : forsHeight = 10) :
-    LawHolds ((s.Nsig + s.dP : ℕ) : ℝ≥0) atoms T1 := by
-  sorry
+    LawHolds ((s.Nsig + s.dP : ℕ) : ℝ≥0) atoms T1 :=
+  fun u φ hu h01 hφ => lawHolds_of_lawOk s d atoms T1 hs hlaw hb hH hk ha u φ hu h01 hφ
 
 /-- **(Tail)** (PHASE2-v2 §2.2, PHASE2-v3 §2.5): `P(Pois(Λ) ≤ N_sig − 1) ≤ p_up` at `Λ = N_sig + dP` (Robbins'
 Stirling bound at `k = N_sig − 1`, `k − Λ + k ln(Λ/k) ≤ −k(z_k²/2 − z_k³/3)`, the geometric tail `Λ/(Λ − k)`, and the

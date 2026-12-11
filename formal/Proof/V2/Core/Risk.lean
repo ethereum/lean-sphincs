@@ -5,17 +5,19 @@ public import Proof.V2.Core.Selection
 @[expose] public section
 
 /-!
-# The risk-to-go `R` and the supersolution (PHASE1B-v2 §1.5, §6.5; SELECTION §2.2, §2.3)
+# The risk-to-go `R` and the supersolution
 
-  `R(σ, n, k) = E_{Y∼Bin(n, p_Y)} E_{V∼Λ^k} E_{Y phantoms} E_T [ g(σ ⊕ (V, Y, T), n) ]`   (Def R)
+  `R(σ, n, k) = E_{Y∼Bin(n, p_Y)} E_{V∼Λ^k} E_{Y phantoms} E_T [ g(σ ⊕ (V, Y, T), n) ]`
 
-with `Λ` uniform on kept views, `T` the selection draws of the live messages (`tExp`), `p_Y = 2ν` on automated and
-`p_std(x)` on standard. On standard the potential is `P = min(1, R + Λ(L, n))`, and `P = 1` once `L ≥ Lmax`
-(SELECTION §2.3).
+with `n` paid steps and `k` signatures left, `Λ` uniform on kept views, `T` the selection draws of the live
+messages (`tExp`), and `p_Y` the payment coin: `2ν` on the automated key, `p_std(x)` on the standard key. The `V`
+views stand for the future signatures, the `Y` phantoms pay for future selections, and `T` holds the selections the
+cache already determines. On the standard key the potential is `P = min(1, R + Λ(L, n))`, and `P = 1` once the
+landed-pair counter `L` reaches the cap `Lmax`; the cap term `Λ` is a supermartingale that pays for that event.
 
-`Supersolution` is BLUEPRINT §4.1's structure with Erratum 8: `R ≤ 1`, `R(bad) = 1`, `R` nondecreasing in `n` and
-`k` only (it is not claimed monotone in the state order: `T`'s law depends on the cache), and the one-step
-inequality for every kernel row, under the budget `p + n ≤ x < S/2`.
+`Supersolution`: `R ≤ 1`, `R(bad) = 1`, `R` nondecreasing in `n` and `k` (it is not claimed monotone in the state
+order: `T`'s law depends on the cache), and the one-step inequality for every kernel row, under the run invariant
+`Inv` at the budget `x`.
 -/
 
 open ENNReal
@@ -56,16 +58,16 @@ It depends on `σ` only through its cache, cached and signed messages. -/
 noncomputable def compOp (pY : ℝ≥0∞) (σ : HState) (n k : ℕ) (F : Multiset Addition → ℝ≥0∞) : ℝ≥0∞ :=
   binomAvg n pY fun y => viewsAvg k (phantomsAvg y (tExp σ F)) 0
 
-/-- **Def R** (PHASE1B-v2 §1.5, SELECTION §2.2). -/
+/-- **The risk-to-go** `R(σ, n, k)`: the completion operator applied to `g(σ ⊕ W, n)`. -/
 noncomputable def risk (pY : ℝ≥0∞) (σ : HState) (n k : ℕ) : ℝ≥0∞ :=
   compOp pY σ n k fun W => gfun (σ.complete W) n
 
 open Classical in
-/-- **The standard potential** `P = min(1, R + Λ(L, n))`, `1` once bad or `L ≥ Lmax` (SELECTION §2.3). -/
+/-- **The standard potential** `P = min(1, R + Λ(L, n))`, `1` once bad or `L ≥ Lmax`. -/
 noncomputable def riskStd (x : ℕ) (σ : HState) (n k : ℕ) : ℝ≥0∞ :=
   if σ.IsBad ∨ capOf x ≤ σ.landedLive then 1 else min 1 (risk (pStd x) σ n k + capLam x σ.landedLive n)
 
-/-! ## The budget invariant and the supersolution structure (BLUEPRINT §4.1 with Erratum 8; PHASE1B-v2 §6.5) -/
+/-! ## The budget invariant and the supersolution structure -/
 
 /-- The cached randomizers of a message. -/
 noncomputable def cachedCount (σ : HState) (m : Message) : ℕ :=
@@ -73,18 +75,18 @@ noncomputable def cachedCount (σ : HState) (m : Message) : ℕ :=
 
 /-- Well-formedness of a real (uncompleted) hazard state, preserved by every kernel row:
 - `cachedMsgs` is exactly the set of messages with a cached randomizer (so `liveMsgs`, the messages whose `T_m`
-  is drawn, are the unsigned messages with a nonempty cache, SELECTION §2.1);
+  is drawn, are the unsigned messages with a nonempty cache);
 - every cached hit `(m, R) ↦ v` is the pending element `⟨real m R, v⟩`, and every pending element is such a hit
-  (Erratum 1: landed digests stay pending; in particular a real state has no phantom ids);
-- for every unsigned `m`, its hits number at most the landed-pair counter `L` (SELECTION §2.3: the cap on `L`
-  bounds `h`, which Lemma N0 needs). -/
+  (landed digests stay pending; in particular a real state has no phantom ids);
+- for every unsigned `m`, its hits number at most the landed-pair counter `L` (so the cap on `L` bounds the hits,
+  which the identity-mass bound `N0min_ge` needs). -/
 structure HState.WF (σ : HState) : Prop where
   cachedMsgs_iff : ∀ m, m ∈ σ.cachedMsgs ↔ ∃ R, σ.cache m R ≠ .fresh
   hit_pending : ∀ m R v, σ.cache m R = .hit v → (⟨.real m R, v⟩ : PendingElt) ∈ σ.pending
   pending_hit : ∀ e ∈ σ.pending, ∃ m R, e.id = .real m R ∧ σ.cache m R = .hit e.view
   hits_le_landed : ∀ m, m ∉ σ.signed → hitCount σ m ≤ σ.landedLive
 
-/-- The run invariant at budget `x` (BLUEPRINT §5.2): `p + n ≤ x`, each message has at most `x − n` cached
+/-- The run invariant at budget `x`: `p + n ≤ x`, each message has at most `x − n` cached
 randomizers (a step makes at most one probe and caches at most one digest), and the state is well formed. -/
 def Inv (x : ℕ) (σ : HState) (n : ℕ) : Prop :=
   σ.probes + n ≤ x ∧ (∀ m, cachedCount σ m + n ≤ x) ∧ σ.WF
@@ -249,8 +251,8 @@ theorem missDigest (h : σ.WF) {m : Message} {R : Randomness} (hR : σ.cache m R
     (hitCount_missDigest_le σ m R m').trans (h.hits_le_landed m' hm')
 
 /-- No pending element of a completion carries the label of an uncached pair: the real pending elements are cached
-hits, and a completion adds only phantom copies. This is the label hypothesis of Lemma EX (`exchange`) at the
-completed states of a fresh digest. -/
+hits, and a completion adds only phantom copies. This is the label hypothesis of `expect_tagged_le_phantom` at
+the completed states of a fresh digest. -/
 theorem pending_complete_ne (h : σ.WF) {m : Message} {R : Randomness} (hR : σ.cache m R = .fresh)
     (W : Multiset Addition) : ∀ e ∈ (σ.complete W).pending, e.id ≠ .real m R := by
   intro e he hid
@@ -552,13 +554,13 @@ theorem expect_compOp (pY : ℝ≥0∞) (σ : HState) (n k : ℕ) (μ : PMF HSta
     expect μ (fun σ' => compOp pY σ n k (F σ')) = compOp pY σ n k (fun W => expect μ fun σ' => F σ' W) := by
   simp only [compOp, expect_binomAvg, expect_viewsAvg, expect_phantomsAvg, expect_tExp]
 
-/-- **(M6), (M7)**: one more paid step adds a `Bin` trial, i.e. possibly one more phantom, which only raises `g`:
+/-- One more paid step adds a `Bin` trial, i.e. possibly one more phantom, which only raises `g`:
 the completion at `n` is dominated by the completion at `n + 1` on functions nondecreasing in phantoms. -/
 theorem compOp_le_succ (pY : ℝ≥0∞) (hp : pY ≤ 1) (σ : HState) (n k : ℕ) (F : Multiset Addition → ℝ≥0∞)
     (hF : ∀ W W', W ≤ W' → F W ≤ F W') : compOp pY σ n k F ≤ compOp pY σ (n + 1) k F :=
   binomAvg_le_succ n hp fun y => viewsAvg_mono k (phantomsAvg_le_succ y (tExp_monotone σ hF)) 0
 
-/-- **(M5)**: one more signature left adds one uniform view: `R(σ, n, k) ≤ R(σ, n, k+1)`. -/
+/-- One more signature left adds one uniform view, which only raises a function nondecreasing in the completion. -/
 theorem compOp_le_succ_k (pY : ℝ≥0∞) (σ : HState) (n k : ℕ) (F : Multiset Addition → ℝ≥0∞)
     (hF : ∀ W W', W ≤ W' → F W ≤ F W') : compOp pY σ n k F ≤ compOp pY σ n (k + 1) F :=
   binomAvg_mono n pY fun y => viewsAvg_le_succ k (phantomsAvg_monotone y (tExp_monotone σ hF)) 0
@@ -574,7 +576,8 @@ theorem risk_of_bad (pY : ℝ≥0∞) (hp : pY ≤ 1) (σ : HState) (h : σ.IsBa
   simp_rw [this]
   exact compOp_const pY hp σ n k 1
 
-/-- **(M7)**: `R(σ, n, k) ≤ R(σ, n+1, k)` (PHASE1B-v2 §3, (M4) and (M6)). -/
+/-- `R(σ, n, k) ≤ R(σ, n+1, k)`: one more step raises `g` (`gfun_le_succ`) and adds a possible phantom
+(`compOp_le_succ`). -/
 theorem risk_mono_n (pY : ℝ≥0∞) (hp : pY ≤ 1) (σ : HState) (n k : ℕ)
     (hb : (σ.probes + n + 1 : ℝ) < Security.HiddenDebt.spaceReal) :
     risk pY σ n k ≤ risk pY σ (n + 1) k := by
@@ -585,7 +588,7 @@ theorem risk_mono_n (pY : ℝ≥0∞) (hp : pY ≤ 1) (σ : HState) (n k : ℕ)
     _ ≤ compOp pY σ (n + 1) k (fun W => gfun (σ.complete W) (n + 1)) :=
         compOp_le_succ pY hp σ n k _ fun W W' h => gfun_complete_mono σ W W' h (n + 1)
 
-/-- **(M5)**: `R(σ, n, k) ≤ R(σ, n, k+1)`. -/
+/-- `R(σ, n, k) ≤ R(σ, n, k+1)`: one more uniform view raises `g`. -/
 theorem risk_mono_k (pY : ℝ≥0∞) (σ : HState) (n k : ℕ) : risk pY σ n k ≤ risk pY σ n (k + 1) :=
   compOp_le_succ_k pY σ n k _ fun W W' h => gfun_complete_mono σ W W' h n
 

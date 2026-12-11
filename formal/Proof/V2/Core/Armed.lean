@@ -6,13 +6,17 @@ public import Proof.V2.Core.Params
 @[expose] public section
 
 /-!
-# The armed budget `A_C(p, n)` (PHASE1B-v2 §1.2, §2)
+# The armed budget `A_C(p, n)`
 
-- `B(p, n) = ∏_{i<n} r_{p,i} = (1 − ν)^n (S − p − n)/(S − p)`: the existing core's `Unified.budget`.
-- `D_C(n) = (1 − C)^n` and `A_C(p, n) = min(B(p, n), D_C(n))`: the existing core's `Unified.bellmanA p n (1 − C)`.
+The survival factor of the potential with `p` probes made and `n` steps left, at padded cover `C`:
+- `B(p, n) = ∏_{i<n} r_{p,i} = (1 − ν)^n (S − p − n)/(S − p)` prices, exactly, `n` more two-hazard probes (a
+  contact at a hidden cell after `p` probes and a fresh hit); it is `Security.Unified.budget p n`;
+- `D_C(n) = (1 − C)^n` prices `n` more fresh digests, each landing on a covered view with probability `C`;
+- `A_C(p, n) = min(B(p, n), D_C(n))` is `Security.Unified.bellmanA p n (1 − C)`.
 
-Lemmas A1 (probe) and A2 (digest) are the existing core's `bellmanA_probe` and `bellmanA_digest`. A5 (any step)
-and A6 (monotonicity) are stated here. Everything is in `ℝ≥0∞`, as the existing core.
+The one-step lemmas: a probe costs a factor `f_p` and one probe (`armedA_probe`), a digest a factor `1 − C`
+(`armedA_digest`), and any step at most `(1 − ν)²` (`armedA_step`); a larger cover costs a bounded factor
+(`armedA_cover_step`). Everything is in `ℝ≥0∞`.
 -/
 
 open ENNReal
@@ -23,13 +27,14 @@ variable [Params]
 
 open Security.HiddenDebt (spaceReal space probeFactor)
 
-/-- `B(p, n)`, the exact armed budget (PHASE1B-v2 §1.2). -/
+/-- `B(p, n)`, the exact armed budget. -/
 noncomputable abbrev armedB (p n : ℕ) : ℝ≥0∞ := Security.Unified.budget p n
 
-/-- `A_C(p, n) = min(B(p, n), (1 − C)^n)` (PHASE1B-v2 §1.2). -/
+/-- `A_C(p, n) = min(B(p, n), (1 − C)^n)`. -/
 noncomputable def armedA (C : ℝ≥0∞) (p n : ℕ) : ℝ≥0∞ := Security.Unified.bellmanA p n (1 - C)
 
-/-- `f_p` in `ℝ≥0∞`: the existing core's `probeFactor p · (1 − 1/S)`. -/
+/-- `f_p` in `ℝ≥0∞`: `probeFactor p · (1 − 1/S)`, the survival of one contact hazard `1/(S − p)` and one fresh
+hit. -/
 noncomputable def fPE (p : ℕ) : ℝ≥0∞ := probeFactor p * (1 - 1 / space)
 
 /-- `B(p, n) = (1 − ν)^n (S − p − n)/(S − p)`. -/
@@ -52,12 +57,12 @@ theorem fPE_eq (p : ℕ) (hp : (p : ℝ) + 1 ≤ spaceReal) : fPE p = ENNReal.of
   rw [fPE, fP, hfresh, probeFactor, mul_comm (1 - nu), ENNReal.ofReal_mul ha]
   rfl
 
-/-- **A1** (probe; PHASE1B-v2 §2): `A(p, n+1) ≤ f_p A(p+1, n)`. The existing core's `bellmanA_probe`. -/
+/-- **A probe step**: `A(p, n+1) ≤ f_p A(p+1, n)` (`Security.Unified.bellmanA_probe`). -/
 theorem armedA_probe (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
     armedA C p (n + 1) ≤ fPE p * armedA C (p + 1) n :=
   Security.Unified.bellmanA_probe p n (1 - C) hb
 
-/-- **A2** (digest; PHASE1B-v2 §2): `A(p, n+1) ≤ (1 − C) A(p, n)`. The existing core's `bellmanA_digest`. -/
+/-- **A digest step**: `A(p, n+1) ≤ (1 − C) A(p, n)` (`Security.Unified.bellmanA_digest`). -/
 theorem armedA_digest (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
     armedA C p (n + 1) ≤ (1 - C) * armedA C p n :=
   Security.Unified.bellmanA_digest p n (1 - C) hb
@@ -103,7 +108,7 @@ theorem armedB_succ_le (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
         mul_le_mul_of_nonneg_left key hq
     _ = (1 - nu) ^ 2 * ((1 - nu) ^ n * ((spaceReal - p - n) / (spaceReal - p))) := by ring
 
-/-- **A5** (any step; PHASE1B-v2 §2): `A(p, n+1) ≤ (1 − γ⋆) A(p, n)`, with `1 − γ⋆ = (1 − ν)²`. If the minimum is
+/-- **Any step**: `A(p, n+1) ≤ (1 − γ⋆) A(p, n)`, with `1 − γ⋆ = (1 − ν)²`. If the minimum is
 `B`, its ratio is at most `(1 − ν)²`; if it is `D^n` with `D = 1 − C ≤ (1 − ν)²`, the ratio of `D^n` is; otherwise
 `B(p, n) ≤ (1 − ν)^{2n} ≤ D^n`, and the `B` ratio applies again. -/
 theorem armedA_step (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
@@ -121,37 +126,12 @@ theorem armedA_step (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < space
   · refine (min_le_left _ _).trans (hB.trans (mul_le_mul_right ?_ _))
     exact (armedB_le_pow p n (by linarith)).trans (pow_le_pow_left' hD n)
 
-/-- **A6** (PHASE1B-v2 §2): `A` is nonincreasing in `p`. -/
-theorem armedA_anti_p (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
-    armedA C (p + 1) n ≤ armedA C p n := by
-  unfold armedA Security.Unified.bellmanA
-  refine min_le_min ?_ le_rfl
-  unfold Security.Unified.budget
-  apply ENNReal.ofReal_le_ofReal
-  have hS := Security.HiddenDebt.spaceReal_pos
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  have hS1 : 1 ≤ spaceReal := by have : (0 : ℝ) ≤ p := Nat.cast_nonneg p; linarith
-  have hpow : 0 ≤ (1 - 1 / spaceReal) ^ n := pow_nonneg (by rw [sub_nonneg, div_le_one hS]; exact hS1) n
-  refine mul_le_mul_of_nonneg_right ?_ hpow
-  push_cast
-  rw [div_le_div_iff₀ (by linarith) (by linarith)]
-  nlinarith
-
-/-- **A6**: `A` is nonincreasing in `n`. -/
-theorem armedA_anti_n (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n + 1 : ℝ) < spaceReal) :
-    armedA C p (n + 1) ≤ armedA C p n :=
-  Security.Unified.bellmanA_anti_r p (tsub_le_self) hb
-
-/-- **A6**: `A` is nonincreasing in `C`. -/
+/-- `A` is nonincreasing in `C`. -/
 theorem armedA_anti_C {C C' : ℝ≥0∞} (h : C ≤ C') (p n : ℕ) : armedA C' p n ≤ armedA C p n :=
   Security.Unified.bellmanA_mono_u p n (tsub_le_tsub_left h 1)
 
-/-- **A6**: `A ≤ 1`. -/
-theorem armedA_le_one (C : ℝ≥0∞) (p n : ℕ) (hb : (p + n : ℝ) < spaceReal) : armedA C p n ≤ 1 :=
-  Security.Unified.bellmanA_le_one p n (1 - C) hb
-
-/-- **A6**: `min(B, rD) ≥ r·min(B, D)` for `r ≤ 1`, in the form used by L-Δc: a cover larger by `ΔC` costs at
-most a factor `(1 − ΔC/(1 − C))^n`. -/
+/-- `min(B, rD) ≥ r·min(B, D)` for `r ≤ 1`, in the form used for flag outcomes (`LDc`): a cover
+larger by `ΔC` costs at most a factor `(1 − ΔC/(1 − C))^n`. -/
 theorem armedA_cover_step (C ΔC : ℝ≥0∞) (hC : C + ΔC < 1) (p n : ℕ) :
     (1 - ΔC / (1 - C)) ^ n * armedA C p n ≤ armedA (C + ΔC) p n := by
   unfold armedA Security.Unified.bellmanA

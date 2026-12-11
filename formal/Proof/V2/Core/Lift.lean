@@ -7,22 +7,24 @@ public import Proof.V2.Core.Ops
 @[expose] public section
 
 /-!
-# The lift: `R` is a supersolution (PHASE1B-v2 §6.5; SELECTION §4.3–§4.5)
+# The lift: `R` is a supersolution
 
 For every non-bad `σ` and every step class:
-- local steps (neither a fresh digest nor a signature): `E[R(σ', n, k)] ≤ R(σ, n + cost, k + signs)`, proved here
-  from H_push (`hpush`), Fubini for the completion operator, its invariance under local steps (P1) and (M6);
-- signatures: `E[R(σ', n, k)] ≤ R(σ, n, k+1)` (PHASE1B-v2 §6.1 with SELECTION §4.4), from the coupling of the
-  real scan with `T_m`;
-- fresh digests: automated (`λ = 1`, `p_Y = 2ν`, PHASE1B-v2 §6.3 and SELECTION §7, Lemma MT) and standard (the
-  combined row of SELECTION §4.3 on `P = min(1, R + Λ)`, Lemmas GR and N0), both from the digest row at one
-  completion of the other groups (`digest_point`) and Fubini through the rest of the completion.
+- local steps (neither a fresh digest nor a signature): `E[R(σ', n, k)] ≤ R(σ, n + cost, k + signs)`. A local step
+  does not change the law of the completion, so Fubini moves the step inside it; at each completion the pushed
+  one-step law satisfies the row (`hpush`); and one more paid step only adds a possible phantom;
+- signatures: `E[R(σ', n, k)] ≤ R(σ, n, k+1)`, from the coupling of the real scan with `T_m` through the same
+  start;
+- fresh digests: on the automated key (`λ = 1`, `p_Y = 2ν`) by mass transfer in `m`'s group (`auto_row`); on the
+  standard key on `P = min(1, R + Λ)`, by the group row (`std_row`) and the identity-mass bound under the cap
+  (`idMass_ge_N0min`). Both come from the digest row at one completion of the other groups (`digest_point`): the
+  payment coin's phantom, worth at least `N₀ (H(ph) − H(∅))` on `T_m = none`, pays the cost of the new digest.
 
 The rows hold for the key's shape (`totalHeight = 28`, `forsTrees = 16`, `forsHeight = 10`; the standard rows also
-`subtreeHeight = 20`): L-Δc and the numeric constants of N0 are specific to it.
+`subtreeHeight = 20`): the flag bound `LDc` and the numeric constants of `N0min_ge` are specific to it.
 
 `supersolutionAuto` and `supersolutionStd` assemble the `Supersolution` structures from these rows. The budget is
-`x + 1 ≤ S/2` (`Budget`; PHASE1B-v2 §1.1 uses `p + n + 1 ≤ S/2`, §8.1 `x < S/2`).
+`x + 1 ≤ S/2` (`Budget`), so `p + n + 1 ≤ S/2` along the run.
 -/
 
 open ENNReal
@@ -37,7 +39,7 @@ open Security.HiddenDebt (spaceReal)
 
 /-! ## The budget -/
 
-/-- The budget hypothesis `x + 1 ≤ S/2` (PHASE1B-v2 §1.1, §8.1). -/
+/-- The budget hypothesis `x + 1 ≤ S/2`. -/
 def Budget (x : ℕ) : Prop := (x : ℝ) + 1 ≤ spaceReal / 2
 
 /-- `x < 2^143` is within budget at `S = 2^144`. -/
@@ -67,9 +69,6 @@ theorem Inv.probes_lt {x : ℕ} (hx : Budget x) {σ : HState} {n : ℕ} (h : Inv
 theorem StepClass.cost_eq_zero_or_one (s : StepClass) : s.cost = 0 ∨ s.cost = 1 := by
   cases s <;> simp [StepClass.cost]
 
-theorem StepClass.signs_eq_zero_or_one (s : StepClass) : s.signs = 0 ∨ s.signs = 1 := by
-  cases s <;> simp [StepClass.signs]
-
 /-- `2ν ≤ 1`. -/
 theorem pAuto_le_one : pAuto ≤ 1 := by
   have h : 2 * nu ≤ 1 := by linarith [nu_le_half]
@@ -79,8 +78,8 @@ theorem pAuto_le_one : pAuto ≤ 1 := by
     _ ≤ ENNReal.ofReal 1 := ENNReal.ofReal_le_ofReal h
     _ = 1 := ENNReal.ofReal_one
 
-/-- `p_std(x) ≤ 1` on the range of the theorem, for the standard key (SELECTION §2.2:
-`p_std ≤ (2 − λ)ν/((1 − λ)·0.18277)`, by `N0min_ge`). -/
+/-- `p_std(x) ≤ 1` on the range of the theorem, for the standard key:
+`p_std ≤ (2 − λ)ν/((1 − λ)·0.18277)`, by `N0min_ge`. -/
 theorem pStd_le_one (hH : totalHeight = 28) (hb : subtreeHeight = 20) (x : ℕ) (hx : 812 ≤ x) (hx' : x < 2 ^ 143) :
     pStd x ≤ 1 := by
   have hl : (landNN : ℝ) = 1 / 256 := by
@@ -98,12 +97,13 @@ theorem risk_mono_k_le (pY : ℝ≥0∞) (σ : HState) (n : ℕ) {k k' : ℕ} (h
   | refl => exact le_rfl
   | step _ ih => exact ih.trans (risk_mono_k pY σ n _)
 
-/-! ## Local steps (PHASE1B-v2 §6.5, proof for non-sign, non-digest steps) -/
+/-! ## Local steps -/
 
-/-- **The lift for local steps** (PHASE1B-v2 §6.5). A local step changes no `Q_m` and no pending element
+/-- **The lift for local steps**. A local step changes no `Q_m` and no pending element
 (`KernelRow.local_frozen`), so the law of the completion is unchanged (`compOp_congr`); Fubini
-(`expect_compOp`) moves the step's expectation inside; for each completion `W` H_push gives
-`E[g(σ' ⊕ W, n)] ≤ g(σ ⊕ W, n + cost)`; and (M6) (`compOp_le_succ`) moves the completion from `n` to `n + cost`. -/
+(`expect_compOp`) moves the step's expectation inside; for each completion `W` the pushed law gives
+`E[g(σ' ⊕ W, n)] ≤ g(σ ⊕ W, n + cost)` (`hpush`); and `compOp_le_succ` moves the completion from `n` to
+`n + cost`. -/
 theorem lift_local (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) (pY : ℝ≥0∞) (hp : pY ≤ 1) {x : ℕ}
     (hx : Budget x) (σ : HState) (s : StepClass)
     (μ : PMF HState) (n k : ℕ) (hσ : ¬ σ.IsBad) (hs : s.IsLocal) (hK : KernelRow σ s μ)
@@ -146,13 +146,13 @@ theorem lift_local (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeigh
           exact compOp_le_succ pY hp σ n k _ fun W W' h => gfun_complete_mono σ W W' h (n + 1)
     _ = risk pY σ (n + s.cost) k := rfl
 
-/-! ## Signatures (PHASE1B-v2 §6.1; SELECTION §4.4) -/
+/-! ## Signatures -/
 
-/-- **Sign row** (PHASE1B-v2 §6.1, with SELECTION §4.4's coupling of the real scan and `T_m` through the same
-start): `E[R(σ', n, k)] ≤ R(σ, n, k+1)`. Signing `m` leaves the other groups, the views and the phantoms as they
-are and removes `T_m`; the extra uniform view of `R(σ, n, k+1)` is placed inside `T_m` (`risk_succ_k_eq`), and the
-scan is coupled with `T_m` (`expect_signLaw_le`): a selected hit discloses `sel(m, R)` (the outcome of `T_m` at
-that start), a fresh landing discloses a uniform view, and an exhausted scan discloses nothing. -/
+/-- **Sign row**, coupling the real scan and `T_m` through the same start: `E[R(σ', n, k)] ≤ R(σ, n, k+1)`.
+Signing `m` leaves the other groups, the views and the phantoms as they are and removes `T_m`; the extra uniform view
+of `R(σ, n, k+1)` is placed inside `T_m` (`risk_succ_k_eq`), and the scan is coupled with `T_m`
+(`expect_signLaw_le`): a selected hit discloses `sel(m, R)` (the outcome of `T_m` at that start), a fresh landing
+discloses a uniform view, and an exhausted scan discloses nothing. -/
 theorem lift_sign (pY : ℝ≥0∞) {x : ℕ} (σ : HState) (m : Message) (μ : PMF HState) (n k : ℕ)
     (hK : KernelRow σ (.sign m) μ) (hI : Inv x σ n) :
     expect μ (fun σ' => risk pY σ' n k) ≤ risk pY σ n (k + 1) := by
@@ -185,13 +185,13 @@ theorem lift_sign (pY : ℝ≥0∞) {x : ℕ} (σ : HState) (m : Message) (μ : 
   · rw [gfun_markSigned_complete]
     exact le_addAvg _ hG W
 
-/-- Signing does not change the landed-pair counter `L` (SELECTION §4.4: "L and n are unchanged by signing"). -/
+/-- Signing does not change the landed-pair counter `L`. -/
 theorem KernelRow.sign_landed {σ : HState} {m : Message} {μ : PMF HState} (h : KernelRow σ (.sign m) μ) :
     ∀ σ' ∈ μ.support, σ'.landedLive = σ.landedLive := by
   intro σ' hσ'
   rcases mem_support_signLaw (h.2 ▸ hσ') with ⟨d, rfl⟩ | rfl <;> rfl
 
-/-! ## The digest row around one completion (SELECTION §4.1–§4.3; PHASE1B-v2 §6.3)
+/-! ## The digest row around one completion
 
 Fix the rest of the completion `d` (views, phantoms, `T_{−m}`) and a fresh digest at `(m, y)`. The base functions on
 `T_m`'s outcomes `Z` are `F¹_v(Z) = g(σ + e_v ⊕ (Z + d), n)` (landed with view `v`), `F⁰(Z) = g(σ ⊕ (Z + d), n)`
@@ -242,7 +242,7 @@ theorem mixF_le_one (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d Z 
           (mul_le_mul' le_rfl (gfun_le_one _ _))
     _ = 1 := by rw [mul_one, mul_one, add_tsub_cancel_of_le landE_le_one]
 
-/-- Adding the pending element `e_v` raises `g` ((M2)): `F⁰ ≤ F¹_v`. -/
+/-- Adding the pending element `e_v` raises `g`: `F⁰ ≤ F¹_v`. -/
 theorem missF_le_landF (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d : Multiset Addition) (v : View)
     (Z : Multiset Addition) : missF σ n d Z ≤ landF σ m y n d v Z := by
   unfold missF landF
@@ -252,7 +252,8 @@ theorem missF_le_landF (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d
       labH := subset_rfl, depth := fun _ => Or.inr rfl, mark := fun _ => subset_rfl, tickets := le_rfl,
       bad := id } n
 
-/-- **(BD)** at the completed state `σ ⊕ (Z + d)` (PHASE1B-v2 §5.4): `H(Z) ≤ g(σ ⊕ (Z + d), n + 1)`. -/
+/-- **The base digest row** (`base_digest_row`) at the completed state `σ ⊕ (Z + d)`:
+`H(Z) ≤ g(σ ⊕ (Z + d), n + 1)`. -/
 theorem mixF_le_succ (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d Z : Multiset Addition)
     (hb : (σ.probes + n + 1 : ℝ) ≤ Security.HiddenDebt.spaceReal / 2) :
     mixF σ m y n d Z ≤ gfun (σ.complete (Z + d)) (n + 1) := by
@@ -260,7 +261,8 @@ theorem mixF_le_succ (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d Z
   unfold mixF landF missF
   simpa only [landDigest_complete] using h
 
-/-- The exact item of Lemma GR (SELECTION §4.2 (i)): `E_v F¹_v(sel y) ≤ F⁰(ph)`. -/
+/-- The exact item of the group row: `E_v F¹_v(sel y) ≤ F⁰(ph)`, by label invariance
+(`expect_tagged_le_phantom`). -/
 theorem landF_tagged_le (σ : HState) (hσ : σ.WF) (m : Message) (y : Randomness) (hy : σ.cache m y = .fresh)
     (n : ℕ) (d : Multiset Addition) :
     expect (unif View) (fun v => landF σ m y n d v {Addition.tagged ⟨.real m y, v⟩}) ≤
@@ -275,7 +277,8 @@ theorem tGroup_shift (σ : HState) (m : Message) (F : Multiset Addition → ℝ�
   unfold tGroup
   rw [grp_shift, zero_add]
 
-/-- The real side of a fresh digest at `(m, y)` in `T_m`'s outcomes (SELECTION §4.1, (LHS)). -/
+/-- The real side of a fresh digest at `(m, y)` in `T_m`'s outcomes: `λ E_v G'_m(F¹_v) + (1 − λ) G''_m(F⁰)`,
+with `G'_m`, `G''_m` the groups after a landing and after a miss. -/
 theorem expect_digestLaw_tGroup (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d : Multiset Addition) :
     expect (digestLaw σ m y) (fun σ' => tGroup σ' m (fun W => gfun (σ'.complete W) n) d) =
       landE * expect (unif View) (fun v => tGroup (σ.landDigest m y v) m (landF σ m y n d v) 0) +
@@ -308,8 +311,9 @@ theorem row_close {L G0 Gp N e b p κδ : ℝ≥0∞} (hp : p ≤ 1) (hL : L ≤
         rw [mul_add, add_right_comm, ← add_mul, add_tsub_cancel_of_le hp, one_mul]
     _ ≤ p * Gp + (1 - p) * G0 := add_le_add (mul_le_mul' le_rfl hGp) le_rfl
 
-/-- **The digest row at one completion** (SELECTION §4.3): with Lemma Y (the coin's phantom at `n`), (BD) at every
-completed state and the payment on `T_m = none`, a cost within `p N₀ (H(ph) − H(∅))` is paid. -/
+/-- **The digest row at one completion**: write `Bin(n + 1) = Bin(n) + B`, so the coin `B`'s phantom is evaluated
+at `n`; apply the base digest row at every completed state; and pay on `T_m = none` (`grp_pay`). A cost within
+`p N₀ (H(ph) − H(∅))` is then paid. -/
 theorem digest_point (pY : ℝ≥0∞) (hp : pY ≤ 1) (σ : HState) (m : Message) (y : Randomness) (n : ℕ)
     (hb : (σ.probes + n + 1 : ℝ) ≤ Security.HiddenDebt.spaceReal / 2) (d : Multiset Addition) (κδ : ℝ≥0∞)
     (hL : expect (digestLaw σ m y) (fun σ' => tGroup σ' m (fun W => gfun (σ'.complete W) n) d) ≤
@@ -336,7 +340,8 @@ theorem digest_point (pY : ℝ≥0∞) (hp : pY ≤ 1) (σ : HState) (m : Messag
 
 /-! ## The digest rows -/
 
-/-- The digest row for a signed `m`: `T`'s law is unchanged; (BD) at every completion and (M6). -/
+/-- The digest row for a signed `m`: `T`'s law is unchanged; the base digest row at every completion, and one more
+paid step only adds a possible phantom. -/
 theorem risk_digest_signed (pY : ℝ≥0∞) (hp : pY ≤ 1) {x : ℕ} (hx : Budget x) (σ : HState) (m : Message)
     (R : Randomness) (n k : ℕ) (hs : m ∈ σ.signed) (hI : Inv x σ (n + 1)) :
     expect (digestLaw σ m R) (fun σ' => risk pY σ' n k) ≤ risk pY σ (n + 1) k := by
@@ -359,8 +364,8 @@ theorem risk_digest_signed (pY : ℝ≥0∞) (hp : pY ≤ 1) {x : ℕ} (hx : Bud
         exact base_digest_row _ m R n (by change (σ.probes + n + 1 : ℝ) ≤ _; linarith)
     _ ≤ _ := compOp_le_succ pY hp σ n k _ fun W W' h => gfun_complete_mono σ W W' h (n + 1)
 
-/-- The digest row for an unsigned `m`, from its row at every completion of the other groups (PHASE1B-v2 §6.3,
-SELECTION §4.3): Fubini through `outerOp`, `Bin(n + 1) = Bin(n) + B`. -/
+/-- The digest row for an unsigned `m`, from its row at every completion of the other groups: Fubini through
+`outerOp`, `Bin(n + 1) = Bin(n) + B`. -/
 theorem risk_digest_unsigned (pY : ℝ≥0∞) (hp : pY ≤ 1) (σ : HState) (hσ : σ.WF) (m : Message) (R : Randomness)
     (n k : ℕ) (hs : m ∉ σ.signed)
     (hpt : ∀ d, expect (digestLaw σ m R) (fun σ' => tGroup σ' m (fun W => gfun (σ'.complete W) n) d) ≤
@@ -409,10 +414,10 @@ theorem mixF_ne_top (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d Z 
     mixF σ m y n d Z ≠ ⊤ :=
   ne_top_of_le_ne_top one_ne_top (mixF_le_one σ m y n d Z)
 
-/-! ## The automated digest point (`λ = 1`; PHASE1B-v2 §6.3, Lemma MT) -/
+/-! ## The automated digest point (`λ = 1`) -/
 
-/-- With `λ = 1` and at most `x` cached randomizers, `N₀ ≥ (S − x)/S ≥ 1/2`, so `ν ≤ 2ν N₀` (PHASE1B-v2 §6.3:
-`ω_m ≤ νx < 1/2`). -/
+/-- With `λ = 1` and at most `x` cached randomizers, `N₀ ≥ (S − x)/S ≥ 1/2`, so `ν ≤ 2ν N₀`: the selection mass
+of `m` is at most `νx < 1/2`. -/
 theorem nuE_le_pAuto_mul_idMassOf (hland : landE = 1) {x : ℕ} (hx : Budget x) (σ : HState) (m : Message)
     (hc : cachedCount σ m ≤ x) : nuE ≤ pAuto * idMassOf σ m := by
   have hN := idMass_one_ge (σ := succRand) (A := digestAttemptLimit) (stOf σ m)
@@ -441,8 +446,8 @@ theorem nuE_le_pAuto_mul_idMassOf (hland : landE = 1) {x : ℕ} (hx : Budget x) 
     _ ≤ 2 * (Fintype.card Randomness : ℝ≥0∞)⁻¹ * idMass succRand 1 digestAttemptLimit (stOf σ m) :=
         mul_le_mul' le_rfl hN
 
-/-- **Lemma MT at `λ = 1`** in `m`'s group (PHASE1B-v2 §6.2–§6.3): the real side plus `ν H(∅)` is at most
-`G_m(H) + ν H(ph)`. -/
+/-- **Mass transfer at `λ = 1`** in `m`'s group: the new digest moves mass `ν` from `T_m = none` to the new pair,
+so the real side plus `ν H(∅)` is at most `G_m(H) + ν H(ph)`. -/
 theorem auto_row (hland : landE = 1) (σ : HState) (hσ : σ.WF) (m : Message) (y : Randomness)
     (hy : σ.cache m y = .fresh) (n : ℕ) (d : Multiset Addition) :
     expect (digestLaw σ m y) (fun σ' => tGroup σ' m (fun W => gfun (σ'.complete W) n) d) +
@@ -470,9 +475,10 @@ theorem auto_row (hland : landE = 1) (σ : HState) (hσ : σ.WF) (m : Message) (
   · ring
   · ring
 
-/-! ## The standard digest point (`λ < 1`; SELECTION §4.3) -/
+/-! ## The standard digest point (`λ < 1`) -/
 
-/-- **Lemma GR** at one completion (SELECTION §4.2): the real side is at most `G_m(H) + (2 − λ)ν δ₀`. -/
+/-- **The group row** at one completion (`gv_probe_le`): the real side is at most `G_m(H) + (2 − λ)ν δ₀`, with
+`δ₀ = F⁰(ph) − F⁰(∅)` the marginal harm of one phantom. -/
 theorem std_row (σ : HState) (hσ : σ.WF) (m : Message) (y : Randomness) (hy : σ.cache m y = .fresh) (n : ℕ)
     (d : Multiset Addition) :
     expect (digestLaw σ m y) (fun σ' => tGroup σ' m (fun W => gfun (σ'.complete W) n) d) ≤
@@ -482,7 +488,7 @@ theorem std_row (σ : HState) (hσ : σ.WF) (m : Message) (y : Randomness) (hy :
     (group_row σ m y hy (landF σ m y n d) (missF σ n d) (fun v Z => missF_le_landF σ m y n d v Z)
       (landF_tagged_le σ hσ m y hy n d))
 
-/-- The raise of `H` on a phantom is at least `(1 − λ)` times the raise of `F⁰` (SELECTION §4.3). -/
+/-- The raise of `H` on a phantom is at least `(1 − λ)` times the raise of `F⁰`. -/
 theorem one_sub_mul_delta_le (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d : Multiset Addition) :
     (1 - landE) * (freshAvg phantomSet (fun a => missF σ n d {a}) - missF σ n d 0) ≤
       addAvg Addition.phantom (mixF σ m y n d) 0 - mixF σ m y n d 0 := by
@@ -511,7 +517,8 @@ theorem one_sub_mul_delta_le (σ : HState) (m : Message) (y : Randomness) (n : �
           (1 - landE) * freshAvg phantomSet (fun a => missF σ n d {a}) := by
         gcongr
 
-/-- The rate of the standard profile (SELECTION §2.2): `(2 − λ)ν ≤ p_std(x) N₀ (1 − λ)` when `N₀ ≥ N₀min(x)`. -/
+/-- The rate of the standard profile: `(2 − λ)ν ≤ p_std(x) N₀ (1 − λ)` when `N₀ ≥ N₀min(x)`; `p_std` is defined
+to make this hold. -/
 theorem two_sub_mul_nuE_le (hH : totalHeight = 28) (hb : subtreeHeight = 20) {x : ℕ} (h812 : 812 ≤ x)
     (hx' : x < 2 ^ 143) {N : ℝ≥0∞} (hN : ENNReal.ofReal (N0min x) ≤ N) :
     (2 - landE) * nuE ≤ pStd x * N * (1 - landE) := by
@@ -543,7 +550,7 @@ theorem two_sub_mul_nuE_le (hH : totalHeight = 28) (hb : subtreeHeight = 20) {x 
   calc (2 - landE) * nuE = pStd x * ENNReal.ofReal (N0min x) * (1 - landE) := by rw [e1, e2, e3]
     _ ≤ pStd x * N * (1 - landE) := by gcongr
 
-/-- The cost of Lemma GR is paid by the coin's phantom (SELECTION §4.3, "Combined row"). -/
+/-- The cost of the group row is paid by the coin's phantom. -/
 theorem std_kappa_le (hH : totalHeight = 28) (hb : subtreeHeight = 20) {x : ℕ} (h812 : 812 ≤ x)
     (hx' : x < 2 ^ 143) (σ : HState) (m : Message) (y : Randomness) (n : ℕ) (d : Multiset Addition)
     (hN : ENNReal.ofReal (N0min x) ≤ idMassOf σ m) :
@@ -557,11 +564,11 @@ theorem std_kappa_le (hH : totalHeight = 28) (hb : subtreeHeight = 20) {x : ℕ}
           ((1 - landE) * (freshAvg phantomSet (fun a => missF σ n d {a}) - missF σ n d 0))) := by ring
     _ ≤ _ := mul_le_mul' le_rfl (mul_le_mul' le_rfl (one_sub_mul_delta_le σ m y n d))
 
-/-- **Digest row, automated profile** (PHASE1B-v2 §6.3; SELECTION §7): with `λ = 1` and `p_Y = 2ν`,
-`E[R(σ', n, k)] ≤ R(σ, n+1, k)` for a fresh digest. For a signed `m`, (BD) at every completion and (M6)
-(`risk_digest_signed`); otherwise Fubini through the rest of the completion (`risk_digest_unsigned`), Lemma MT at
-`λ = 1` (`auto_row`), (BD) (`mixF_le_succ`), the payment on `T_m = none` (`grp_pay`) and `ν ≤ 2ν N₀`, from
-`ω_m ≤ νx < 1/2` (`nuE_le_pAuto_mul_idMassOf`). -/
+/-- **Digest row, automated profile**: with `λ = 1` and `p_Y = 2ν`, `E[R(σ', n, k)] ≤ R(σ, n+1, k)` for a fresh
+digest. For a signed `m`, the base digest row at every completion (`risk_digest_signed`); otherwise Fubini through
+the rest of the completion (`risk_digest_unsigned`), mass transfer at `λ = 1` (`auto_row`), the base digest row
+(`mixF_le_succ`), the payment on `T_m = none` (`grp_pay`) and `ν ≤ 2ν N₀`, as the selection mass of `m` is at most
+`νx < 1/2` (`nuE_le_pAuto_mul_idMassOf`). -/
 theorem lift_digest_auto (hland : landE = 1) {x : ℕ} (hx : Budget x) (σ : HState) (m : Message)
     (R : Randomness) (μ : PMF HState) (n k : ℕ) (hK : KernelRow σ (.digest m R) μ)
     (hI : Inv x σ (n + 1)) :
@@ -584,7 +591,7 @@ theorem lift_digest_auto (hland : landE = 1) {x : ℕ} (hx : Budget x) (σ : HSt
           mul_le_mul' hN le_rfl
       _ = _ := mul_assoc _ _ _
 
-/-! ## The standard potential from the base rows (SELECTION §4.3, "Combined row") -/
+/-! ## The standard potential from the base rows -/
 
 theorem riskStd_le_one (x : ℕ) (σ : HState) (n k : ℕ) : riskStd x σ n k ≤ 1 := by
   unfold riskStd
@@ -624,12 +631,12 @@ theorem riskStd_step_of_risk {x : ℕ} (hp : pStd x ≤ 1) (σ : HState) (μ : P
         rw [expect_add, expect_const]
     _ ≤ risk (pStd x) σ n' k' + capLam x σ.landedLive n' := add_le_add hbase (capLam_mono le_rfl hn)
 
-/-- **Digest row, standard profile, combined with the cap** (SELECTION §4.3, "Combined row"): with
+/-- **Digest row, standard profile, combined with the cap**: with
 `p_Y = p_std(x)`, `E[P(σ', n, k)] ≤ P(σ, n+1, k)` for a fresh digest, `P = min(1, R + Λ)`. For a signed `m`, `L`
 is unchanged and the row of `R` is `risk_digest_signed`. For an unsigned `m` below the cap, each successor has
 `P ≤ R + Λ(L', n)`, the exact cap step `capLam_step` averages `Λ` to `Λ(L, n+1)`, and the row of `R` comes from
-Lemma GR (`std_row`), (BD), the payment on `T_m = none` and Lemma N0 under the cap (`idMass_ge_N0min`,
-`two_sub_mul_nuE_le`). -/
+the group row (`std_row`), the base digest row, the payment on `T_m = none` and the identity-mass bound under the
+cap (`idMass_ge_N0min`, `two_sub_mul_nuE_le`). -/
 theorem lift_digest_std (hH : totalHeight = 28) (hb : subtreeHeight = 20)
     {x : ℕ} (hx : Budget x) (h812 : 812 ≤ x) (hx' : x < 2 ^ 143) (σ : HState)
     (m : Message) (R : Randomness) (μ : PMF HState) (n k : ℕ) (hσ : ¬ σ.IsBad)
@@ -691,7 +698,7 @@ theorem lift_digest_std (hH : totalHeight = 28) (hb : subtreeHeight = 20)
         rw [hcap]
         exact add_le_add hbase le_rfl
 
-/-! ## The two supersolutions (PHASE1B-v2 §6.5; SELECTION §4.5) -/
+/-! ## The two supersolutions -/
 
 /-- The automated supersolution: `R` with `p_Y = 2ν` (`λ = 1`). -/
 noncomputable def supersolutionAuto (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) (hland : landE = 1)
@@ -710,7 +717,7 @@ noncomputable def supersolutionAuto (hH : totalHeight = 28) (hk : forsTrees = 16
       | sign m => exact lift_sign pAuto σ m μ n k hK hI
       | _ => exact absurd trivial hs
 
-/-- The standard supersolution: `P = min(1, R + Λ)` with `p_Y = p_std(x)` (SELECTION §2.3). -/
+/-- The standard supersolution: `P = min(1, R + Λ)` with `p_Y = p_std(x)`. -/
 noncomputable def supersolutionStd (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10) (hb : subtreeHeight = 20)
     {x : ℕ} (hx : Budget x) (h812 : 812 ≤ x) (hx' : x < 2 ^ 143) : Supersolution x where
   R := riskStd x

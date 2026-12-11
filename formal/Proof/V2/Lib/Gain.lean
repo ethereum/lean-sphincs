@@ -9,15 +9,15 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 /-!
 # Elementary exponential inequalities for the closing functions
 
-Real-variable facts behind the closing function `Φ⁺` of `Proof/V2/Core/Obl.lean` (PHASE1B-v2 §8.2,
-PHASE2-v2 §3.3):
+Real-variable facts behind the closing function `Φ⁺` (`PhiPlusAt`) of `Proof/V2/Core/Obl.lean`:
 - `mul_one_sub_exp_neg_le`: `s ↦ (1 − e^{−s})/s` is nonincreasing (the concave `1 − e^{−s}` vanishes at `0`);
 - `gain m κ u = m(1 − e^{−κu/m})`, the bonus `h` of `Φ⁺`: its bounds, its monotonicity in `m` and `κ`, its slope
-  in `u`, and the ratio inequality `gain_ratio` behind Lemma Lip;
-- `one_sub_le_exp_neg_sub_sq`: `1 − u ≤ e^{−u − u²/2}` on `[0, 1)` (the comparison `P ≤ D` of (F3));
-- `exp_neg_two_mul_mul_le`: `e^{−2δ}(1 + h + δ/2) ≤ 1 + h` (the `u`-monotonicity (F2));
-- `exp_neg_quad_sub_le`: `t ↦ e^{−t(1+te)u}` loses at most `u` per unit of `t ≥ 0` when `u ≥ 2e` (Lemma Lip on
-  `c ≥ 2`).
+  in `u`, and the ratio inequality `gain_ratio` behind the `u`-Lipschitz bound of `Φ⁺` in `c` (`phiNu_lip`);
+- `one_sub_le_exp_neg_sub_sq`: `1 − u ≤ e^{−u − u²/2}` on `[0, 1)` (the comparison `P ≤ D` behind
+  `SminusAt_eq_PAt`);
+- `exp_neg_two_mul_mul_le`: `e^{−2δ}(1 + h + δ/2) ≤ 1 + h` (the monotonicity of `Φ⁺` in `u`, `PhiPlusAt_mono_u`);
+- `exp_neg_quad_sub_le`: `t ↦ e^{−t(1+te)u}` loses at most `u` per unit of `t ≥ 0` when `u ≥ 2e` (the Lipschitz
+  bound on `c ≥ 2`, `PhiPlusAt_lip_ge_two`).
 -/
 
 namespace leanSphincs.V2

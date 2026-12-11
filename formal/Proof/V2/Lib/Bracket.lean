@@ -12,9 +12,12 @@ public import Mathlib.Tactic.Linarith
 For `a, g : ι → ℝ` and a finite set `s`, the bracket
 `B_s(a, g) = ∏_{c ∈ s} a_c + Σ_{c ∈ s} (∏_{c' ∈ s, c' ≠ c} a_{c'}) (g_c − a_c)`
 counts the tuples of `∏_c G_c` with at most one coordinate outside `A_c`, for sets `A_c ⊆ G_c` of sizes `a_c ≤ g_c`
-(the padded cover-or-near count `F_I` of PHASE1B-v2 §1.4). Its three properties used by Lemma 1.2 are:
-- `∏ a ≤ B ≤ ∏ g` when `0 ≤ a ≤ g` (Lemma 1.2(c));
-- `B` is monotone along every increase of `a` and `g` that keeps `a ≤ g` (Lemma 1.2(b)).
+(the padded cover-or-near count `HState.coverNearCount` of `Proof/V2/Core/Functionals.lean`). Its properties used
+there are:
+- `∏ a ≤ B ≤ ∏ g` when `0 ≤ a ≤ g`;
+- `B` is monotone along every increase of `a` and `g` that keeps `a ≤ g`;
+- the exact count of tuples with at most one coordinate in a disjoint set `O_c` is at most the padded bracket
+  (`nearCount_le_nearBracket`).
 
 All follow from the recursion `B_{insert j s} = a_j (B_s − ∏_s a) + g_j ∏_s a` (`nearBracket_insert`).
 -/
@@ -30,8 +33,8 @@ noncomputable def nearBracket (s : Finset ι) (a g : ι → ℝ) : ℝ :=
 theorem nearBracket_empty (a g : ι → ℝ) : nearBracket ∅ a g = 1 := by
   simp [nearBracket]
 
-/-- The recursion of the bracket: a new coordinate `j` is either inside `A_j` (the old bracket) or the one coordinate
-outside it (all others inside). -/
+/-- The recursion of the bracket: a new coordinate `j` is either inside `A_j` (the bracket over `s`) or the one
+coordinate outside it (all others inside). -/
 theorem nearBracket_insert {s : Finset ι} {j : ι} (hj : j ∉ s) (a g : ι → ℝ) :
     nearBracket (insert j s) a g = a j * (nearBracket s a g - ∏ c ∈ s, a c) + g j * ∏ c ∈ s, a c := by
   have hsum : ∑ c ∈ s, (∏ c' ∈ (insert j s).erase c, a c') * (g c - a c) =
@@ -67,7 +70,7 @@ theorem nearBracket_le_prod (s : Finset ι) (h0 : ∀ c, 0 ≤ a c) (hag : ∀ c
       _ = g j * nearBracket s a g := by ring
       _ ≤ g j * ∏ c ∈ s, g c := mul_le_mul_of_nonneg_left ih hg0
 
-/-- **Monotonicity** (PHASE1B-v2 Lemma 1.2(b)): `B` grows when `a` and `g` grow and `a ≤ g` holds before and after. -/
+/-- **Monotonicity**: `B` grows when `a` and `g` grow and `a ≤ g` holds before and after. -/
 theorem nearBracket_mono (s : Finset ι) {a' g' : ι → ℝ} (h0 : ∀ c, 0 ≤ a c) (ha : ∀ c, a c ≤ a' c)
     (hag : ∀ c, a c ≤ g c) (hg : ∀ c, g c ≤ g' c) (hag' : ∀ c, a' c ≤ g' c) :
     nearBracket s a g ≤ nearBracket s a' g' := by
@@ -87,7 +90,7 @@ theorem nearBracket_mono (s : Finset ι) {a' g' : ι → ℝ} (h0 : ∀ c, 0 ≤
           add_le_add (mul_le_mul_of_nonneg_left ih ha'0) (mul_le_mul_of_nonneg_left hPP (sub_nonneg.2 (hag' j)))
       _ = a' j * (nearBracket s a' g' - ∏ c ∈ s, a' c) + g' j * ∏ c ∈ s, a' c := by ring
 
-/-- **The near count** (PHASE1B-v2 Lemma 1.2(a)). For sizes `x_c = |A_c|` and `y_c = |O_c|` of disjoint sets (each
+/-- **The near count**. For sizes `x_c = |A_c|` and `y_c = |O_c|` of disjoint sets (each
 `0` or at least `1`), the tuples with at most one coordinate in `O` and the others in `A` number
 `∏ x + Σ_c y_c ∏_{c' ≠ c} x_{c'}`, at most the padded bracket with `a = max(1, x)`, `g = max(a, x + y)`. A padded
 coordinate (`x_c = 0`, `a_c = 1`) loses at most the one unit it adds to `a_c`. -/

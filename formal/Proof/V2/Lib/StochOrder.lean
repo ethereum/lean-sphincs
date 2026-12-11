@@ -8,15 +8,14 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 /-!
 # Independent sums, the stochastic order and Poisson laws
 
-The probability toolkit of the load law (`Proof/V2/Cert/Sound.lean`, `law_sound`; SOUNDNESS-exactlow §6 (T1)–(T3)
-in test-function form):
+The probability toolkit of the load law (`Proof/V2/Cert/Sound.lean`, `law_sound`), in test-function form:
 - `conv μ ν`, the law of the sum of independent variables (on any additive commutative monoid), and `iidSum n μ`,
   the sum of `n` independent copies;
 - `StLe μ ν`, the stochastic order on `ℝ`: `E_μ g ≤ E_ν g` for every nondecreasing `g : ℝ → ℝ≥0∞`. It is
   preserved by independent sums (`StLe.conv`, `StLe.iidSum`);
 - `poisPMF a`, the Poisson law, with `conv (poisPMF a) (poisPMF b) = poisPMF (a + b)`;
 - `poisSum base cs`, the law of `X + Σ_c v_c Z_c` with `X ∼ base` and independent `Z_c ∼ Pois(b_c)`, and the
-  **one-hot domination** `oneHot_le_poisSum` (SOUNDNESS-exactlow §3, PHASE2-v2 §2.5): a one-hot class vector with
+  **one-hot domination** `oneHot_le_poisSum`: a one-hot class vector with
   class probabilities `p_c` is dominated by independent Poisson counts once every set `U` of classes has
   `Σ_U p ≤ 1 − exp(−Σ_U b)`. Its proof is the top-nonzero lower bound `poisSum_lower` and the chain
   majorization `chain_le`;
@@ -98,11 +97,6 @@ theorem iidSum_conv (n : ℕ) (μ ν : PMF α) : iidSum n (conv μ ν) = conv (i
   | succ n ih =>
     rw [iidSum_succ, ih, iidSum_succ, iidSum_succ, conv_assoc, conv_assoc, conv_left_comm ν]
 
-theorem iidSum_pure_zero (n : ℕ) : iidSum n (PMF.pure (0 : α)) = PMF.pure 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [iidSum_succ, ih, conv_pure_zero]
-
 end Conv
 
 /-! ## The stochastic order on `ℝ` -/
@@ -112,10 +106,7 @@ def StLe (μ ν : PMF ℝ) : Prop := ∀ g : ℝ → ℝ≥0∞, Monotone g → 
 
 theorem StLe.refl (μ : PMF ℝ) : StLe μ μ := fun _ _ => le_rfl
 
-theorem StLe.trans {μ ν κ : PMF ℝ} (h₁ : StLe μ ν) (h₂ : StLe ν κ) : StLe μ κ :=
-  fun g hg => (h₁ g hg).trans (h₂ g hg)
-
-/-- Independent sums preserve `≤st` (SOUNDNESS-exactlow §6 (T2)). -/
+/-- Independent sums preserve `≤st`. -/
 theorem StLe.conv {μ μ' ν ν' : PMF ℝ} (h₁ : StLe μ μ') (h₂ : StLe ν ν') : StLe (conv μ ν) (conv μ' ν') := by
   intro g hg
   rw [expect_conv, expect_conv]
@@ -129,12 +120,6 @@ theorem StLe.iidSum {μ ν : PMF ℝ} (h : StLe μ ν) (n : ℕ) : StLe (iidSum 
   induction n with
   | zero => exact StLe.refl _
   | succ n ih => exact h.conv ih
-
-/-- Raising the values pointwise raises the law (SOUNDNESS-exactlow §6 (T3)). -/
-theorem stLe_map {γ : Type} (μ : PMF γ) {f f' : γ → ℝ} (h : ∀ x, f x ≤ f' x) : StLe (μ.map f) (μ.map f') :=
-  fun g hg => by
-    rw [expect_map, expect_map]
-    exact expect_mono _ fun x => hg (h x)
 
 /-- A law supported on `[0, ∞)` added to `X` raises `X`. -/
 theorem le_expect_conv_of_nonneg (μ ν : PMF ℝ) (hν : ∀ y ∈ ν.support, 0 ≤ y) (g : ℝ → ℝ≥0∞) (hg : Monotone g) :
@@ -289,7 +274,7 @@ theorem poisSum_support_nonneg {base : PMF ℝ} (hb : ∀ x ∈ base.support, 0 
     exact conv_support_nonneg (poisVal_support_nonneg (hv c List.mem_cons_self) _)
       (ih fun c' hc => hv c' (List.mem_cons_of_mem _ hc))
 
-/-! ## Chain majorization and the one-hot domination (SOUNDNESS-exactlow §3, PHASE2-v2 §2.5) -/
+/-! ## Chain majorization and the one-hot domination -/
 
 /-- Chain majorization with carried offsets: prefix masses `A ≤ B` already weighted by an upper bound `Gt` of
 the remaining `G_i` and of `G₀`. The case `A = B = 0`, `Gt = ⊤` is `chain_le`. -/
@@ -340,7 +325,7 @@ agree, then `a G₀ + Σ p_i G_i ≤ b G₀ + Σ β_i G_i`. -/
 theorem chain_le (G₀ : ℝ≥0∞) (xs : List (ℝ≥0∞ × ℝ≥0∞ × ℝ≥0∞))
     (hG : xs.Pairwise fun x y => y.2.2 ≤ x.2.2) (hG₀ : ∀ x ∈ xs, G₀ ≤ x.2.2)
     (hpre : ∀ k, ((xs.take k).map (·.1)).sum ≤ ((xs.take k).map (·.2.1)).sum)
-    (a b : ℝ≥0∞) (hab : (xs.map (·.1)).sum + a = (xs.map (·.2.1)).sum + b) (hfin : b ≠ ⊤) :
+    (a b : ℝ≥0∞) (hab : (xs.map (·.1)).sum + a = (xs.map (·.2.1)).sum + b) :
     a * G₀ + (xs.map fun x => x.1 * x.2.2).sum ≤ b * G₀ + (xs.map fun x => x.2.1 * x.2.2).sum := by
   have h := chain_le_aux G₀ xs hG hG₀ 0 0 ⊤ a b (fun _ _ => le_top) le_top (fun k => by simpa using hpre k)
     (by simpa using hab)
@@ -369,7 +354,7 @@ theorem expect_nat_eq_zero_add (μ : PMF ℕ) (f : ℕ → ℝ≥0∞) :
 /-- **The top-nonzero lower bound**: with `Z_c ∼ Pois(b_c)` independent and nonnegative values,
 `E g(X + Σ v_c Z_c) ≥ e^{−Σ b} E g(X) + Σ_k P(top = k) E g(X + v_k)`, where `top` is the first class (in list
 order) with `Z_c ≥ 1`. -/
-theorem poisSum_lower (base : PMF ℝ) (hb : ∀ x ∈ base.support, 0 ≤ x) (cs : List (ℝ × ℝ≥0))
+theorem poisSum_lower (base : PMF ℝ) (cs : List (ℝ × ℝ≥0))
     (hv : ∀ c ∈ cs, 0 ≤ c.1) (g : ℝ → ℝ≥0∞) (hg : Monotone g) :
     ENNReal.ofReal (Real.exp (-(cs.map fun c => (c.2 : ℝ)).sum)) * expect base g +
         ((List.range cs.length).map fun k => topProb cs k * expect base fun x => g ((cs.getD k (0, 0)).1 + x)).sum ≤
@@ -468,7 +453,7 @@ theorem sum_topProb (es : List (ℝ × ℝ≥0)) (m : ℕ) :
   simp [prefixRate]
 
 /-- `oneHot_le_poisSum` for classes sorted by nonincreasing value. -/
-theorem oneHot_le_poisSum_of_sorted (base : PMF ℝ) (hb : ∀ x ∈ base.support, 0 ≤ x)
+theorem oneHot_le_poisSum_of_sorted (base : PMF ℝ)
     (ds : List (ℝ × ℝ≥0 × ℝ)) (hsort : ds.Pairwise fun x y => y.1 ≤ x.1)
     (hv : ∀ c ∈ ds, 0 ≤ c.1) (hp : ∀ c ∈ ds, 0 ≤ c.2.2)
     (hsub : ∀ U : Multiset (ℝ × ℝ≥0 × ℝ), U ≤ (ds : Multiset _) →
@@ -477,7 +462,7 @@ theorem oneHot_le_poisSum_of_sorted (base : PMF ℝ) (hb : ∀ x ∈ base.suppor
     ENNReal.ofReal (1 - (ds.map fun c => c.2.2).sum) * expect base g +
         (ds.map fun c => ENNReal.ofReal c.2.2 * expect base fun x => g (c.1 + x)).sum ≤
       expect (poisSum base (ds.map fun c => (c.1, c.2.1))) g := by
-  have hlow := poisSum_lower base hb (ds.map fun c => (c.1, c.2.1)) (by
+  have hlow := poisSum_lower base (ds.map fun c => (c.1, c.2.1)) (by
     simp only [List.mem_map]
     rintro _ ⟨x, hx, rfl⟩
     exact hv x hx) g hg
@@ -557,7 +542,6 @@ theorem oneHot_le_poisSum_of_sorted (base : PMF ℝ) (hb : ∀ x ∈ base.suppor
       · simp only [List.mem_map]
         rintro _ ⟨c, hc, rfl⟩
         exact hp c hc)
-    ENNReal.ofReal_ne_top
   calc _ = ENNReal.ofReal (1 - (ds.map fun c => c.2.2).sum) * expect base g +
         ∑ k ∈ Finset.range ds.length,
           ENNReal.ofReal (ds.getD k (0, 0, 0)).2.2 * expect base (fun x => g ((ds.getD k (0, 0, 0)).1 + x)) := by
@@ -571,11 +555,11 @@ theorem oneHot_le_poisSum_of_sorted (base : PMF ℝ) (hb : ∀ x ∈ base.suppor
         refine congrArg _ (Finset.sum_congr rfl fun k _ => ?_)
         rw [hes]
 
-/-- **One-hot domination** (SOUNDNESS-exactlow §3 coupling, PHASE2-v2 §2.5 Strassen criterion, in test-function
-form). A random variable that is `X ∼ base` with probability `1 − Σ p` and `X + v_c` with probability `p_c`
-(`X` independent of the class) is dominated by `X + Σ_c v_c Z_c` with independent `Z_c ∼ Pois(b_c)`, provided
-every sub-multiset `U` of the classes has `Σ_U p ≤ 1 − exp(−Σ_U b)`. The classes are `(v_c, b_c, p_c)`. -/
-theorem oneHot_le_poisSum (base : PMF ℝ) (hb : ∀ x ∈ base.support, 0 ≤ x) (cs : List (ℝ × ℝ≥0 × ℝ))
+/-- **One-hot domination** (a Strassen-type criterion, in test-function form). A random variable that is
+`X ∼ base` with probability `1 − Σ p` and `X + v_c` with probability `p_c` (`X` independent of the class) is
+dominated by `X + Σ_c v_c Z_c` with independent `Z_c ∼ Pois(b_c)`, provided every sub-multiset `U` of the classes
+has `Σ_U p ≤ 1 − exp(−Σ_U b)`. The classes are `(v_c, b_c, p_c)`. -/
+theorem oneHot_le_poisSum (base : PMF ℝ) (_hb : ∀ x ∈ base.support, 0 ≤ x) (cs : List (ℝ × ℝ≥0 × ℝ))
     (hv : ∀ c ∈ cs, 0 ≤ c.1) (hp : ∀ c ∈ cs, 0 ≤ c.2.2)
     (hsub : ∀ U : Multiset (ℝ × ℝ≥0 × ℝ), U ≤ (cs : Multiset _) →
       (U.map fun c => c.2.2).sum ≤ 1 - Real.exp (-(U.map fun c => (c.2.1 : ℝ)).sum))
@@ -591,7 +575,7 @@ theorem oneHot_le_poisSum (base : PMF ℝ) (hb : ∀ x ∈ base.support, 0 ≤ x
         (fun a b => by
           simp only [Bool.or_eq_true, decide_eq_true_eq]
           exact le_total _ _) cs).imp fun h => by simpa using h⟩
-  have h := oneHot_le_poisSum_of_sorted base hb ds hsort (fun c hc => hv c (hperm.subset hc))
+  have h := oneHot_le_poisSum_of_sorted base ds hsort (fun c hc => hv c (hperm.subset hc))
     (fun c hc => hp c (hperm.subset hc)) (by rw [Multiset.coe_eq_coe.2 hperm]; exact hsub) g hg
   rwa [(hperm.map fun c => c.2.2).sum_eq,
     (hperm.map fun c => ENNReal.ofReal c.2.2 * expect base fun x => g (c.1 + x)).sum_eq,
@@ -603,10 +587,7 @@ theorem oneHot_le_poisSum (base : PMF ℝ) (hb : ∀ x ∈ base.support, 0 ≤ x
 def LipUp (u : ℝ) (ψ : ℝ → ℝ≥0∞) : Prop :=
   Monotone ψ ∧ ∀ x r : ℝ, 0 ≤ r → ψ (x + r) ≤ ψ x + ENNReal.ofReal (u * r)
 
-theorem LipUp.comp_add {u : ℝ} {ψ : ℝ → ℝ≥0∞} (h : LipUp u ψ) (c : ℝ) : LipUp u fun x => ψ (c + x) :=
-  ⟨fun x y hxy => h.1 (by linarith), fun x r hr => by simpa [add_assoc] using h.2 (c + x) r hr⟩
-
-/-- **Truncation**: `E ψ(a + e) ≤ E ψ(a) + u E e` for `e ≥ 0` (`φ(Y + R) ≤ φ(Y) + u R`, SOUNDNESS-exactlow §0). -/
+/-- **Truncation**: `E ψ(a + e) ≤ E ψ(a) + u E e` for `e ≥ 0`. -/
 theorem expect_add_le {γ : Type} (μ : PMF γ) (a e : γ → ℝ) (he : ∀ k, 0 ≤ e k) {u : ℝ} (hu : 0 ≤ u)
     {ψ : ℝ → ℝ≥0∞} (hψ : LipUp u ψ) :
     expect μ (fun k => ψ (a k + e k)) ≤

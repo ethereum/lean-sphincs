@@ -6,7 +6,7 @@ public import Proof.V2.Core.Push
 @[expose] public section
 
 /-!
-# The completion operator around one message (PHASE1B-v2 §6.1, §6.3; SELECTION §4.1, §4.4)
+# The completion operator around one message
 
 The rows for a signature or a fresh digest of a message `m` isolate `m`'s group in the completion:
 `E_T = E_{T_{−m}} ∘ G_m` (`tExp_eq_tRest`), where `T_{−m}` (`tRest`) draws the groups of the other live messages,
@@ -33,7 +33,7 @@ noncomputable def tFold (σ : HState) (l : List Message) (F : Multiset Addition 
     Multiset Addition → ℝ≥0∞ :=
   l.foldr (fun m G => tGroup σ m G) F
 
-/-- `T_{−m}`: the groups of the live messages other than `m` (PHASE1B-v2 §6.1). -/
+/-- `T_{−m}`: the groups of the live messages other than `m`. -/
 noncomputable def tRest (σ : HState) (m : Message) (F : Multiset Addition → ℝ≥0∞) : Multiset Addition → ℝ≥0∞ :=
   tFold σ ((liveMsgs σ).erase m).toList F
 
@@ -203,10 +203,6 @@ theorem tFold_addAvg (σ : HState) (l : List Message) (f : View → Addition) (F
     change tGroup σ a (tFold σ l (addAvg f F)) = addAvg f (tGroup σ a (tFold σ l F))
     rw [ih, tGroup_addAvg]
 
-theorem tExp_addAvg (σ : HState) (f : View → Addition) (F : Multiset Addition → ℝ≥0∞) :
-    tExp σ (addAvg f F) = addAvg f (tExp σ F) :=
-  tFold_addAvg σ _ f F
-
 theorem tRest_tGroup_addAvg (σ : HState) (m : Message) (f : View → Addition) (F : Multiset Addition → ℝ≥0∞) :
     tRest σ m (tGroup σ m (addAvg f F)) = addAvg f (tRest σ m (tGroup σ m F)) := by
   rw [tGroup_addAvg, tRest, tFold_addAvg]
@@ -218,15 +214,6 @@ theorem phantomsAvg_addAvg (y : ℕ) (f : View → Addition) (F : Multiset Addit
   | zero => rfl
   | succ y ih =>
     simp only [phantomsAvg, ih, addAvg]
-    rw [freshAvg_comm]
-    simp only [add_right_comm]
-
-theorem viewsAvg_addAvg (k : ℕ) (f : View → Addition) (F : Multiset Addition → ℝ≥0∞) (d : Multiset Addition) :
-    viewsAvg k (addAvg f F) d = addAvg f (viewsAvg k F) d := by
-  induction k generalizing d with
-  | zero => rfl
-  | succ k ih =>
-    simp only [viewsAvg, ih, addAvg]
     rw [freshAvg_comm]
     simp only [add_right_comm]
 
@@ -249,10 +236,6 @@ theorem viewsAvg_succ (k : ℕ) (F : Multiset Addition → ℝ≥0∞) (d : Mult
     change freshAvg _ (fun v => viewsAvg (k + 1) F (d + {Addition.uniform v})) = _
     simp only [ih]
     rfl
-
-theorem addAvg_mono (f : View → Addition) {F G : Multiset Addition → ℝ≥0∞} (h : ∀ W, F W ≤ G W)
-    (d : Multiset Addition) : addAvg f F d ≤ addAvg f G d :=
-  freshAvg_mono _ fun _ _ => h _
 
 theorem addAvg_monotone (f : View → Addition) {F : Multiset Addition → ℝ≥0∞} (hF : Monotone' F) :
     Monotone' (addAvg f F) :=
@@ -303,12 +286,6 @@ theorem outerOp_mix (pY : ℝ≥0∞) (σ : HState) (m : Message) (n k : ℕ) {p
   simp only [expect_bern, ite_true, Bool.false_eq_true, ite_false] at h
   exact h.symm
 
-/-- For an unsigned `m`, `R(σ, n, k) = outerOp(G_m(g))`. -/
-theorem risk_eq_outerOp {σ : HState} (hσ : σ.WF) {m : Message} (hs : m ∉ σ.signed) (pY : ℝ≥0∞) (n k : ℕ) :
-    risk pY σ n k = outerOp pY σ m n k (tGroup σ m fun W => gfun (σ.complete W) n) := by
-  unfold risk compOp outerOp
-  simp only [tExp_eq_tRest hσ hs]
-
 /-- `R(σ, n, k + 1)`: one more uniform view, inside `m`'s group. -/
 theorem risk_succ_k_eq {σ : HState} (hσ : σ.WF) {m : Message} (hs : m ∉ σ.signed) (pY : ℝ≥0∞) (n k : ℕ) :
     risk pY σ n (k + 1) =
@@ -338,7 +315,6 @@ theorem risk_succ_n_eq {σ : HState} (hσ : σ.WF) {m : Message} (hs : m ∉ σ.
   funext d
   exact phantomsAvg_succ y _ d
 
-
 /-! ## The laws of a fresh digest and of a signature -/
 
 theorem expect_digestLaw (σ : HState) (m : Message) (R : Randomness) (f : HState → ℝ≥0∞) :
@@ -353,7 +329,7 @@ noncomputable def scanItem (σ : HState) (m : Message) (g : ScanEnd → ℝ≥0�
   | .hit v => g (.sel R v)
   | _ => 0
 
-/-- The signer's scan is the walk of `m`'s status map (SELECTION §2.1: `W_r` is the real scan). -/
+/-- The signer's scan is the walk of `m`'s status map: the walk from a start `r` is the real scan from `r`. -/
 theorem expect_scanLaw (σ : HState) (m : Message) (g : ScanEnd → ℝ≥0∞) :
     ∀ (A : ℕ) (r : Randomness), expect (scanLaw (σ.cache m) A r) g =
       walk succRand landE (stOf σ m) (scanItem σ m g) (g .landed) (g .exhausted) A r
@@ -373,7 +349,7 @@ theorem expect_scanLaw (σ : HState) (m : Message) (g : ScanEnd → ℝ≥0∞) 
       rw [walk_succ_hit _ _ _ _ hs]
       simp only [scanLaw, h, expect_pure, scanItem]
 
-/-- **The sign law against a group** (SELECTION §4.4): couple the real scan with `T_m` through the same start. A
+/-- **The sign law against a group**: couple the real scan with `T_m` through the same start. A
 selected hit, a fresh landing and an exhausted scan are bounded by the group's payoffs at the same end. -/
 theorem expect_signLaw_le (σ : HState) (m : Message) (f : HState → ℝ≥0∞) (K : Multiset Addition → ℝ≥0∞)
     (W : Multiset Addition)
@@ -433,8 +409,10 @@ theorem gfun_markSigned_complete (σ : HState) (m : Message) (W : Multiset Addit
 theorem gfun_disclose_complete (σ : HState) (m : Message) (a : Addition) (d : Disclosure) (ha : a.discs = {d})
     (hp : a.pends = 0) (W : Multiset Addition) (n : ℕ) :
     gfun (((σ.disclose d).markSigned m).complete W) n = gfun (σ.complete (W + {a})) n := by
-  refine gfun_congr (τ := σ.complete (W + {a})) (τ' := ((σ.disclose d).markSigned m).complete W) rfl ?_ ?_ rfl rfl
-    rfl rfl rfl rfl rfl n
+  -- naming `W + {a}` keeps the unifier from comparing `W` with `W + {a}` when it checks the `rfl` fields
+  generalize hW : W + {a} = W'
+  refine gfun_congr (τ := σ.complete W') (τ' := ((σ.disclose d).markSigned m).complete W) rfl ?_ ?_ rfl rfl
+    rfl rfl rfl rfl rfl n <;> subst hW
   · simp only [HState.complete, HState.disclose, HState.markSigned, Multiset.add_bind, Multiset.singleton_bind, ha]
     rw [Multiset.cons_add, ← Multiset.singleton_add, add_comm ({d} : Multiset Disclosure), add_assoc]
   · simp only [HState.complete, HState.disclose, HState.markSigned, Multiset.add_bind, Multiset.singleton_bind,
@@ -467,8 +445,8 @@ theorem HState.WF.phantomsDisclosed_complete {σ : HState} (h : σ.WF) (W : Mult
       simp
     · simp [hu]
 
-/-- **Label invariance**, the exact item of Lemma GR (SELECTION §4.2 (i); the first step of Lemma EX): a landed
-pending element disclosed with its own tag is at most a phantom. -/
+/-- **Label invariance** for a landed digest (`psi0_phantom_le_tagged`): a landed pending element disclosed with its
+own tag is at most a phantom. This is the exact item of the group row `gv_probe_le`. -/
 theorem expect_tagged_le_phantom (X : HState) (m : Message) (R : Randomness) (n : ℕ) (hX : X.PhantomsDisclosed)
     (hmR : ∀ e ∈ X.pending, e.id ≠ .real m R) :
     expect (unif View) (fun v => gfun ((X.landDigest m R v).complete {Addition.tagged ⟨.real m R, v⟩}) n) ≤
@@ -493,7 +471,7 @@ theorem gv_split (st : α → St) (item : α → ℝ≥0∞) (base favg : ℝ≥
   simp only [add_zero, zero_add, mul_zero, mul_one] at h1 h2
   rw [h1, h2]
 
-/-- **Payment** (SELECTION §4.3): raising the payoff from `K₀` to `K₁ ≥ K₀` raises the group by at least the
+/-- **Payment**: raising the payoff from `K₀` to `K₁ ≥ K₀` raises the group by at least the
 identity mass times the raise at the empty outcome: `G(K₀) + N₀ K₁(d) ≤ G(K₁) + N₀ K₀(d)`. -/
 theorem grp_pay (st : α → St) (ext : α → Multiset V) {K0 K1 : Multiset V → ℝ≥0∞} (h : ∀ e, K0 e ≤ K1 e)
     (d : Multiset V) :
@@ -525,7 +503,7 @@ theorem idMass_one_ge (st : α → St) (hA : 0 < A) :
     simp
   · exact zero_le
 
-/-- **Lemma MT at `p = 1`, with misses allowed** (PHASE1B-v2 §6.2, additive): a fresh `y` lands with a drawn view
+/-- **Mass transfer at `p = 1`, with misses allowed** (additive form): a fresh `y` lands with a drawn view
 `w` (outcome `tag w`), on base functions `F¹_w` with the item `E_w F¹_w(tag w) ≤ E_w F¹_w(ph)`. Fresh starts other
 than `y` stop at once; cached starts that reach `y` trade a cached landing for `sel y`, which the item bounds; the
 start `y` trades `∅` for `sel y`. -/

@@ -6,13 +6,17 @@ public import Proof.V2.Core.Functionals
 @[expose] public section
 
 /-!
-# The base survival `Ψ₀` of a completed state (PHASE1B-v2 §1.5, §3)
+# The base survival `Ψ₀` of a completed state
 
 `Ψ₀(τ, n) = 0` if `τ` is bad, else `A_C(p, n) · θ_τ^n · M_τ(n) · ζ^T`, with `θ_τ = θ` in class C (else 1),
 `M_τ(n) = M_n(c, ĉ)` in class U (else 1), `T` the total tickets, and `C = C(τ)`. `g = 1 − Ψ₀`.
 
-Lemma F-mono (`psi0_anti`), Lemma M-c (`Mfac_anti`) and the consequences (M1)–(M4) are stated here; (M5)–(M7)
-concern the risk-to-go and are in `Proof/V2/Core/Risk.lean`.
+`Ψ₀` is nonincreasing in the state order `⪯` (`psi0_anti`): bad is upward closed, a state can only leave class U
+going up, class C is upward closed, and each factor decreases (`M_n(c, ĉ)` is nonincreasing in `c` and `ĉ`,
+`Mfac_anti`). So completions, which add disclosures, phantoms and pending elements, lower `Ψ₀`
+(`gfun_complete_mono`), and one more step left lowers it too (`psi0_succ_le`). Finally `Ψ₀` sees disclosures and
+pending elements only through their views and shields (`LabelEquiv.psi0_eq`). The monotonicity of the risk-to-go
+is in `Proof/V2/Core/Risk.lean`.
 -/
 
 open ENNReal
@@ -29,7 +33,7 @@ noncomputable def classFactor (τ : HState) (n : ℕ) : ℝ :=
   (if τ.InC then theta ^ n else 1) * (if τ.InU then Mfac τ.cR τ.cHat n else 1)
 
 open Classical in
-/-- `Ψ₀(τ, n)` (PHASE1B-v2 §1.5). -/
+/-- `Ψ₀(τ, n)`: `0` at a bad state, else `A_C(p, n)` times the class factor times `ζ^T`. -/
 noncomputable def psi0 (τ : HState) (n : ℕ) : ℝ≥0∞ :=
   if τ.IsBad then 0
   else armedA (ENNReal.ofReal τ.coverC) τ.probes n * ENNReal.ofReal (classFactor τ n * zeta ^ τ.ticketCount)
@@ -47,7 +51,7 @@ theorem gfun_le_one (τ : HState) (n : ℕ) : gfun τ n ≤ 1 := tsub_le_self
 
 /-! ## Bounds on the factors -/
 
-/-- `ĉν = Ĉ ≤ λ ≤ 1` (Lemma 1.2(c)). -/
+/-- `ĉν = Ĉ ≤ λ ≤ 1`. -/
 theorem HState.cHat_mul_nu_le_one (τ : HState) : τ.cHat * nu ≤ 1 := by
   rw [HState.cHat, div_mul_cancel₀ _ nu_pos.ne']
   exact (coverC_le_coverHat τ).2.2.trans (inv_le_one_of_one_le₀ (one_le_pow₀ (by norm_num)))
@@ -71,7 +75,7 @@ theorem pow_one_sub_nu_mul_le_one (n : ℕ) : (1 - nu) ^ n * (1 + n * nu / 2) �
     _ = (1 - nu ^ 2) ^ n := by rw [← mul_pow]; ring
     _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
 
-/-- `(1 − ν)²(1 + ν/2) ≤ 1` (PHASE1B-v2 (M4)). -/
+/-- `(1 − ν)²(1 + ν/2) ≤ 1`. -/
 theorem one_sub_nu_sq_mul_le_one : (1 - nu) ^ 2 * (1 + nu / 2) ≤ 1 := by
   have h0 := nu_pos
   have h1 := nu_le_half
@@ -125,7 +129,7 @@ theorem classFactor_succ_le (τ : HState) (n : ℕ) : classFactor τ (n + 1) ≤
       nlinarith [theta_le_one]
     · linarith
 
-/-- `Ψ₀ ≤ 1` while `p + n < S` (PHASE1B-v2 §1.5: `g ∈ [0, 1]`; in class U it uses `(1 − ν)^n (1 + nν/2) ≤ 1`). -/
+/-- `Ψ₀ ≤ 1` while `p + n < S` (so `g ∈ [0, 1]`); in class U this uses `(1 − ν)^n (1 + nν/2) ≤ 1`. -/
 theorem psi0_le_one (τ : HState) (n : ℕ) (hb : (τ.probes + n : ℝ) < spaceReal) : psi0 τ n ≤ 1 := by
   unfold psi0
   split_ifs
@@ -140,9 +144,9 @@ theorem psi0_le_one (τ : HState) (n : ℕ) (hb : (τ.probes + n : ℝ) < spaceR
         (ENNReal.ofReal_mul (pow_nonneg one_sub_nu_pos.le n)).symm
     _ ≤ 1 := ENNReal.ofReal_le_one.2 (pow_one_sub_nu_mul_le_one n)
 
-/-! ## Monotonicity (PHASE1B-v2 §3) -/
+/-! ## Monotonicity in the state order -/
 
-/-- **Lemma M-c**: `M_n(c, ĉ)` is nonincreasing in `c` and in `ĉ`. -/
+/-- `M_n(c, ĉ)` is nonincreasing in `c` and in `ĉ`. -/
 theorem Mfac_anti {c c' chat chat' : ℝ} (hc : c ≤ c') (hchat : chat ≤ chat') (hnu : chat' * nu ≤ 1) (n : ℕ) :
     Mfac c' chat' n ≤ Mfac c chat n := by
   have hν := nu_pos
@@ -183,7 +187,7 @@ theorem Le.inC {τ τ' : HState} (h : τ.Le τ') (hb : ¬ τ'.IsBad) (hC : τ.In
   · rw [h0] at hi; cases hi
   · rw [← h0, hi]
 
-/-- Leaving class U is upward closed among non-bad states (PHASE1B-v2 Lemma F-mono, step 3). -/
+/-- Leaving class U is upward closed among non-bad states. -/
 theorem Le.not_inU {τ τ' : HState} (h : τ.Le τ') (hb : ¬ τ'.IsBad) (hU : ¬ τ.InU) : ¬ τ'.InU := by
   have hbτ : ¬ τ.IsBad := fun hbτ => hb (isBad_mono h hbτ)
   rintro ⟨-, hA', hC'⟩
@@ -206,7 +210,7 @@ theorem HState.Le.cHat_le {τ τ' : HState} (h : τ.Le τ') : τ.cHat ≤ τ'.cH
   div_le_div_of_nonneg_right (coverHat_mono h) nu_pos.le
 
 open Classical in
-/-- The class factor is nonincreasing in `⪯` at a non-bad upper state (PHASE1B-v2 Lemma F-mono, step 4). -/
+/-- The class factor is nonincreasing in `⪯` at a non-bad upper state. -/
 theorem classFactor_anti {τ τ' : HState} (h : τ.Le τ') (hb : ¬ τ'.IsBad) (n : ℕ) :
     classFactor τ' n ≤ classFactor τ n := by
   by_cases hU' : τ'.InU
@@ -222,7 +226,7 @@ theorem classFactor_anti {τ τ' : HState} (h : τ.Le τ') (hb : ¬ τ'.IsBad) (
         · exact le_rfl
     _ ≤ classFactor τ n := one_le_classFactor_of_not_InC hC n
 
-/-- **Lemma F-mono**: `τ ⪯ τ'` implies `Ψ₀(τ', n) ≤ Ψ₀(τ, n)`. -/
+/-- **Monotonicity**: `τ ⪯ τ'` implies `Ψ₀(τ', n) ≤ Ψ₀(τ, n)`. -/
 theorem psi0_anti {τ τ' : HState} (h : τ.Le τ') (n : ℕ) : psi0 τ' n ≤ psi0 τ n := by
   by_cases hb' : τ'.IsBad
   · simp [psi0_of_bad hb']
@@ -237,10 +241,6 @@ theorem psi0_anti {τ τ' : HState} (h : τ.Le τ') (n : ℕ) : psi0 τ' n ≤ p
 theorem gfun_mono {τ τ' : HState} (h : τ.Le τ') (n : ℕ) : gfun τ n ≤ gfun τ' n :=
   tsub_le_tsub_left (psi0_anti h n) 1
 
-/-- **(M1), (M2)**: completions (disclosures, tagged selections, phantoms, pending elements) lower `Ψ₀`. -/
-theorem gfun_le_complete (τ : HState) (W : Multiset Addition) (n : ℕ) : gfun τ n ≤ gfun (τ.complete W) n :=
-  gfun_mono (τ.le_complete W) n
-
 /-- Completing in two rounds is completing with the sum. -/
 theorem HState.complete_add (σ : HState) (W W' : Multiset Addition) :
     σ.complete (W + W') = (σ.complete W).complete W' := by
@@ -253,12 +253,14 @@ theorem HState.complete_le_complete (σ : HState) {W W' : Multiset Addition} (h 
   rw [σ.complete_add]
   exact (σ.complete W).le_complete U
 
-/-- **(M1), (M2)** for nested completions. -/
+/-- Completions (disclosures, tagged selections, phantoms, pending elements) raise `g`: a larger completion
+gives a larger `g`. -/
 theorem gfun_complete_mono (τ : HState) (W W' : Multiset Addition) (h : W ≤ W') (n : ℕ) :
     gfun (τ.complete W) n ≤ gfun (τ.complete W') n :=
   gfun_mono (τ.complete_le_complete h) n
 
-/-- **(M4)**: `Ψ₀(τ, n+1) ≤ Ψ₀(τ, n)` (A5, `M_{n+1}/M_n ≤ 1 + ν/2`, `θ ≤ 1`, `(1 − ν)²(1 + ν/2) ≤ 1`). -/
+/-- **One more step**: `Ψ₀(τ, n+1) ≤ Ψ₀(τ, n)`, from `armedA_step`, `M_{n+1}/M_n ≤ 1 + ν/2`, `θ ≤ 1` and
+`(1 − ν)²(1 + ν/2) ≤ 1`. -/
 theorem psi0_succ_le (τ : HState) (n : ℕ) (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     psi0 τ (n + 1) ≤ psi0 τ n := by
   unfold psi0
@@ -282,12 +284,12 @@ theorem psi0_succ_le (τ : HState) (n : ℕ) (hb : (τ.probes + n + 1 : ℝ) < s
         mul_le_mul_right (ENNReal.ofReal_le_ofReal
           (mul_le_of_le_one_left hFz one_sub_nu_sq_mul_le_one)) _
 
-/-- **(M4)** for `g`. -/
+/-- One more step raises `g`. -/
 theorem gfun_le_succ (τ : HState) (n : ℕ) (hb : (τ.probes + n + 1 : ℝ) < spaceReal) :
     gfun τ n ≤ gfun τ (n + 1) :=
   tsub_le_tsub_left (psi0_succ_le τ n hb) 1
 
-/-! ## Label invariance (PHASE1B-v2 Lemma EX; SELECTION §4.2 (i))
+/-! ## Label invariance
 
 `Ψ₀` reads a disclosure only through its view and a pending element only through its view and its shielded views:
 the ids of pending elements and the tags of disclosures matter only through the shield. `HState.LabelEquiv` records
@@ -443,11 +445,11 @@ theorem labelEquiv_phantom_tagged (τ : HState) (m : Message) (R : Randomness) (
     simp [Y, HState.complete, HState.landDigest, Addition.discs]
   have hYp : Y.pending = ⟨.real m R, v⟩ ::ₘ τ.pending := by
     simp [Y, HState.complete, HState.landDigest, Addition.pends]
-  -- the two new pending elements are shielded from exactly their own disclosure
+  -- the two added pending elements are shielded from exactly their own disclosure
   have hnew : (Y.viewsFor ⟨.real m R, v⟩).map Disclosure.view =
       (X.viewsFor ⟨.phantom, v⟩).map Disclosure.view := by
     simp only [HState.viewsFor, hXv, hYv, erase_add_singleton_self]
-  -- the old pending elements see the same views
+  -- the pending elements of `τ` see the same views
   have hold : ∀ e ∈ τ.pending, (Y.viewsFor e).map Disclosure.view = (X.viewsFor e).map Disclosure.view := by
     intro e he
     have hR : (⟨e.view, .sel e⟩ : Disclosure) ≠ ⟨v, .sel ⟨.real m R, v⟩⟩ := fun heq =>
@@ -475,7 +477,7 @@ theorem labelEquiv_phantom_tagged (τ : HState) (m : Message) (R : Randomness) (
     · exact ⟨⟨.phantom, v⟩, hXp ▸ Multiset.mem_add.2 (Or.inr (Multiset.mem_singleton_self _)), rfl, hnew⟩
     · exact ⟨e, hXp ▸ Multiset.mem_add.2 (Or.inl he), rfl, hold e he⟩
 
-/-- **Label invariance** (PHASE1B-v2 Lemma EX, first equality; SELECTION §4.2 fact (i)): `Ψ₀` sees a pending
+/-- **Label invariance**: `Ψ₀` sees a pending
 element only through its view and shield, so a landed pending element disclosed with its own tag is a phantom
 (stated as the inequality the consumers use). Restricted to completed states whose pending phantoms have their
 own disclosures and with no pending copy of `(m, R)`. -/

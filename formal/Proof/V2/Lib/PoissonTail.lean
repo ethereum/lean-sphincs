@@ -9,8 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Stirling
 /-!
 # The lower Poisson tail
 
-Real-variable facts behind the de-Poissonization tail `p_up` (PHASE2-v2 §2.2, PHASE2-v3 §2.5), written for the
-Poisson weights `e^{−Λ}Λ^j/j!`:
+Real-variable facts behind the lower-tail bound `pUp` that the de-Poissonization of the load law uses
+(`Proof/V2/Cert/Sound.lean`), written for the Poisson weights `e^{−Λ}Λ^j/j!`:
 - `one_add_le_exp_cubic`: `1 + z ≤ e^{z − z²/2 + z³/3}` for `z ≥ 0`;
 - `sum_poisson_le`: `P(Pois(Λ) ≤ k) ≤ pmf(k)·Λ/(Λ − k)` for `k < Λ`;
 - `poisson_pmf_le`: `pmf(k) ≤ e^{−k(z²/2 − z³/3)}/√(2πk)` at `Λ = k + d`, `z = d/k` (Stirling's lower bound

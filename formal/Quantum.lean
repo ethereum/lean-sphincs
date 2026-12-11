@@ -59,6 +59,7 @@ public import Quantum.BatchAgreement
 public import Quantum.GameAgreement
 public import Quantum.PublicWeight
 public import Quantum.IndexUniqueness
+public import Quantum.HybridTables
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -493,6 +494,13 @@ with the deferred read-mass bound of §3.6.
   inputs of the pool with the same address fields and occurrence are equal
   (`eq_of_slotFields_eq_of_occurrenceOf_eq`) and two that differ have disjoint own coins
   (`ownCoins_disjoint_of_ne`).
+* `Quantum/HybridTables.lean` (S3): the hiding hybrid between two table runtimes, the first
+  step of the route of §7 item 6 for the squeeze cells. For two tables differing at hidden cells
+  only (`HardwiredCells.DifferWithin`), the Kraus weight of the difference of the two runtimes
+  at any call is at most `4` times the hidden mass of its input
+  (`tableKrausWeight_le_hiddenMass`), and `√P_table ≤ √P_table' + ∑ⱼ √(4 μ j)` with the hidden
+  masses measured in the run against the runtime at `table'`
+  (`rpow_inv_two_evalDistMap_tableRuntime_le_tableRuntime`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

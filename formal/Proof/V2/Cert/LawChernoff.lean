@@ -6,7 +6,7 @@ public import Proof.V2.Cert.LawPipe
 @[expose] public section
 
 /-!
-# The low sum: cumulant, Chernoff walk and `Q_low` (SOUNDNESS-exactlow §2; PHASE2-v2 §2.4)
+# The low sum: cumulant, Chernoff walk and `Q_low`
 
 `S` is the sum of `L = 2^b` independent copies of `𝓛_low` (`lowLaw`). This file proves
 - **the cumulant** (`expect_exp_lowSum_le`): `E e^{θ S} ≤ exp(kUp θ)` (the per-load bound, `1 + y ≤ e^y`,
@@ -28,7 +28,7 @@ variable [Params]
 
 /-! ## The low sum -/
 
-/-- **The low cumulant** (PHASE2-v2 §2.4): `E e^{θ S} ≤ exp(kUp θ)` for the sum `S` of `L = 2^b` low instances,
+/-- **The low cumulant**: `E e^{θ S} ≤ exp(kUp θ)` for the sum `S` of `L = 2^b` low instances,
 `θ = TH/2^128`. -/
 theorem expect_exp_lowSum_le (s : Statement) (hs : statementOk s = true) (hc : coeffsOk s (lawCoeffs s) = true)
     (hk : forsTrees = 16) (ha : forsHeight = 10) (TH : ℕ) :
@@ -40,7 +40,7 @@ theorem expect_exp_lowSum_le (s : Statement) (hs : statementOk s = true) (hc : c
   have hθ := fxR_nonneg TH
   have hP0 : 0 < P := poisR_sum_pos _ _
   have hY0 : 0 ≤ Y := Finset.sum_nonneg fun r _ => mul_nonneg (poisR_nonneg (lamS s).coe_nonneg _) (lowY_nonneg hθ _)
-  obtain ⟨-, hF, -⟩ := lawCoeffs_bounds s hs hc
+  obtain ⟨-, hF, -⟩ := lawCoeffs_bounds s hc
   have hcOk := hc
   simp only [coeffsOk, Bool.and_eq_true, decide_eq_true_eq] at hcOk
   have hsOk := hs
@@ -50,7 +50,7 @@ theorem expect_exp_lowSum_le (s : Statement) (hs : statementOk s = true) (hc : c
   have hPl : 1 - fxR c.pLow ≤ P := by
     have : fxR c.pLow = fxR (tailUp s (piTab s) s.RL) := rfl
     linarith
-  have hpl1 : 0 < 1 - fxR c.pLow := by linarith [(lawCoeffs_bounds s hs hc).1]
+  have hpl1 : 0 < 1 - fxR c.pLow := by linarith [(lawCoeffs_bounds s hc).1]
   have hLP : (2 ^ s.b : ℝ) / P ≤ fxR c.F :=
     (div_le_div_of_nonneg_left (by positivity) hpl1 hPl).trans hF
   have hrow : ∀ r ∈ Finset.range s.RL, fxR c.F * (poisR (lamS s) (r + 1) * lowY (fxR TH) (r + 1)) ≤
@@ -161,7 +161,7 @@ theorem chernoff_point (GF : ℕ) (rows : List LowRow) (μ : PMF ℝ)
       _ ≤ ENNReal.ofReal (fxR Braw / fxR TH) := ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right hB hθ.le)
       _ ≤ _ := ENNReal.ofReal_le_ofReal (le_fxR_divUp _ hTH)
 
-/-- **The Chernoff walk** (SOUNDNESS-exactlow §2): a table produced by `chernoffGo` from `idx` with
+/-- **The Chernoff walk**: a table produced by `chernoffGo` from `idx` with
 `P(S > idx 2^-GF) ≤ B_prev` is nonempty, starts at `idx` below `B_prev`, and satisfies `ChernoffOk`. -/
 theorem chernoffGo_spec (GF lowTail : ℕ) (rows : List LowRow) (μ : PMF ℝ) (hGF : GF ≤ 128)
     (hK : ∀ TH : ℕ, expect μ (fun x => ENNReal.ofReal (Real.exp (fxR TH * x))) ≤
@@ -312,7 +312,7 @@ theorem lawExp_qLowGo {δ : ℝ} (hδ : 0 ≤ δ) {g : ℝ → ℝ≥0∞} (hg :
       _ = ((a - b) + b) * x + (b * (y - x) + tailSum δ g (r :: rest)) := by ring
       _ = a * x + (b * (y - x) + tailSum δ g (r :: rest)) := by rw [tsub_add_cancel_of_le hpq]
 
-/-- **`Q_low` dominates** `min(S, t_J)` (SOUNDNESS-exactlow §2): with `P(S > t_j) ≤ B_j`, `B` nonincreasing,
+/-- **`Q_low` dominates** `min(S, t_J)`: with `P(S > t_j) ≤ B_j`, `B` nonincreasing,
 `E g(min(S, t_J)) ≤ E_{Q_low} g` for every nondecreasing `g`. -/
 theorem lawDom_qLow (μ : PMF ℝ) {δ : ℝ} (hδ : 0 ≤ δ) (tab : List ChernoffPt) (hne : tab ≠ [])
     (h : ChernoffOk μ δ tab) :

@@ -11,26 +11,33 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 @[expose] public section
 
 /-!
-# Soundness of the checker: (OBL) from a passing certificate (PHASE1B-v2 §8.3; PHASE2-v2 §2.1, §3, §7.1; PHASE2-v3 §2)
+# Soundness of the checker: the numeric obligation from a passing certificate
 
-PHASE1B-v2 §8.3, "What the certificate discharges", with the floor de-Poissonization of PHASE2-v3 §2. With
-`Λ = N_sig + dP`, `p = p_up` (`pUp`) and `φ₀ = φ(0)`:
+`check_sound`: a certificate `c` with `check s c = true` proves `OBL signatureLimit` for the key whose kept
+instances (`2^b`) and signature limit (`N`) are the statement's; `obl_auto` and `obl_std` apply it to the two
+certificates of `Proof/V2/Cert/Check/`. With `Λ = N_sig + dP`, `p = p_up` (`pUp`) and `φ₀ = φ(0)`, it rests on four
+facts:
 - **(Law)** (`LawHolds`, from `law_sound`): for every bounded nondecreasing `φ` that is `u`-Lipschitz on `[0, ∞)`,
   the Poissonized expectation `E_Pois[φ(c(V))] = E_{T∼Pois(Λ)} E_{Λ^T}[φ(c(V))]` (`poisViewsAvg`) is at most
   `Σ_i q_i φ(a_i) + u T₁`;
 - **(Tail)** (`pUp_sound`): `P(Pois(Λ) ≤ N_sig − 1) ≤ p_up`;
-- **(DP)** (`depoisson_floor`, Proposition DP): `E_{Λ^{N_sig}}[φ(c(V))] ≤ (E_Pois[φ(c(V))] − p φ(0))/(1 − p)` for
-  every nondecreasing `φ` with values in `[0, 1]`, from (M) `viewsAvg_mono_n`, (F) `const_le_viewsAvg` and Lemma C
-  `cR_complete_le`;
+- **(DP)** (`depoisson_floor`): `E_{Λ^{N_sig}}[φ(c(V))] ≤ (E_Pois[φ(c(V))] − p φ(0))/(1 − p)` for every
+  nondecreasing `φ` with values in `[0, 1]`. Its ingredients: the expectation over `n` uniform views is
+  nondecreasing in `n` (`viewsAvg_mono_n`), a lower bound of the integrand bounds it at every `n`
+  (`const_le_viewsAvg`), and appending views does not lower `c` (`cR_complete_le`);
 - **(Check)** (`intervalsOk_sound`): `F(u) − p φ₀(u) ≤ (1 − p)·2u(1 − 2^-110)` on `[812ν, ½]`, with
-  `F(u) = Σ_k Q_k φ_ε(top_k, u) + u T₁` and the floor `φ₀(u) = φ_ν(0, u)`; it rests on the fixed-point leaves,
-  Lemma R (`phi0Lo_le`), Lemma F0ν (`phi0_floor_le`) and Lemma F0u (`PhiPlusAt_zero_mono_u`);
-- **(Lemma)** (`check_sound`, proved here): apply (DP) and (Law) to `φ_ν(·, u)` (bounded and nondecreasing by (F1),
-  `u`-Lipschitz by Lemma Lip), replace `ν` by `ε` at each atom (F4), move atoms to cell tops (`cellsDominate_sound`),
-  and close with (Check). The first step uses `ĉ ≤ 17c` at flag-free states (Lemma 1.2(c)) and (F1).
+  `F(u) = Σ_k Q_k φ_ε(top_k, u) + u T₁` and the floor `φ₀(u) = φ_ν(0, u)`. It rests on the fixed-point bounds
+  `phiUp_ge` and `dphiUp_ge`, on the lower bound `phi0Lo_le` of the floor, on `phi0_floor_le` (the floor with the
+  `ν` slot at `0` is below `φ₀`) and on `PhiPlusAt_zero_mono_u` (that lowered floor is nondecreasing in `u`).
 
-The fixed-point lemmas (`expUp_ge`, `expDn_le`, `phiUp_ge`, `dphiUp_ge`, `phi0Lo_le`) are the ingredients of
-`intervalsOk_sound` (PHASE2-v2 §7.1 item 1: "the only non-decide proof in the numeric layer").
+`check_sound` chains them at a fixed `u ∈ [812ν, ½)`. At the initial state completed by `N + 64` uniform views,
+`ĉ ≤ 17c` (`coverHat_le_flagFree`), so `Φ⁺(c, ĉ, u) ≤ φ_ν(c, u)` (`PhiPlusAt_mono`). Then (DP), with `p = p_up` by
+(Tail), and (Law) apply to `φ = φ_ν(·, u)`, which has values in `[0, 1]` (`PhiPlusAt_mem`) and is nondecreasing and
+`u`-Lipschitz (`phiNu_lip`). At each atom `ν` is raised to `ε = 2^-120` (`PhiPlusAt_mono_e`), the atoms move up to the cell tops
+(`cellsDominate_sound`), and (Check) closes the bound.
+
+`intervalsOk_sound` is the one part of the numeric argument that is a proof over all real `u`; every other check
+is a finite computation that the kernel runs (`decide +kernel`) in `Proof/V2/Cert/Check/`.
 -/
 
 open ENNReal NNReal
@@ -41,12 +48,12 @@ variable [Params]
 
 open Cert Base.Domination
 
-/-! ## Fixed-point leaves (PHASE2-v2 §2.8, §3.1)
+/-! ## The fixed-point bounds of `φ_ε`
 
 `fxR`, `expUp_ge` and `expDn_le` are in `Proof/V2/Cert/Round.lean`; the pieces of `phiUp` and `dphiUp` and the
 slope bound `PhiPlusAt_le_slope` are in `Proof/V2/Cert/Phi.lean`. -/
 
-/-- `phiUp` is an upper bound for `φ_ε` on `u ∈ [0, 1]` (PHASE2-v2 §3.1): `S⁻` and `h` are rounded down, the product
+/-- `phiUp` is an upper bound for `φ_ε` on `u ∈ [0, 1]`: `S⁻` and `h` are rounded down, the product
 down, and the truncated subtraction only raises the result. -/
 theorem phiUp_ge (c u : ℕ) (hu : u ≤ Fx) : phiEps (fxR c) (fxR u) ≤ fxR (phiUp c u) := by
   have hS0 := SminusAt_nonneg epsCert (fxR c) (fxR_le_one hu)
@@ -61,7 +68,7 @@ theorem phiUp_ge (c u : ℕ) (hu : u ≤ Fx) : phiEps (fxR c) (fxR u) ≤ fxR (p
   unfold phiEps PhiPlusAt phiUp
   linarith
 
-/-- `dphiUp` bounds the `u`-slope of `φ_ε` on `[u₀, u₁]` (PHASE2-v2 §3.1): the slope bound `PhiPlusAt_le_slope`
+/-- `dphiUp` bounds the `u`-slope of `φ_ε` on `[u₀, u₁]`: the slope bound `PhiPlusAt_le_slope`
 with `−P′(u₀)`, `−D′(u₀)` and `h(u₁)` rounded up and the gain term `S⁻(u₁)h′(u₁)` rounded down. -/
 theorem dphiUp_ge (c u0 u1 : ℕ) (h01 : u0 ≤ u1) (hu1 : u1 ≤ Fx) (u : ℝ) (hu0 : fxR u0 ≤ u) (hu : u ≤ fxR u1) :
     phiEps (fxR c) u ≤ phiEps (fxR c) (fxR u0) + (u - fxR u0) * fxR (dphiUp c u0 u1) := by
@@ -78,9 +85,9 @@ theorem dphiUp_ge (c u0 u1 : ℕ) (h01 : u0 ≤ u1) (hu1 : u1 ≤ Fx) (u : ℝ) 
   exact mul_le_mul (max_le_max (le_fxR_negP u0 (h01.trans hu1)) (le_fxR_negD c u0))
     (by linarith [le_fxR_hUp c u1]) (by linarith) ((fxR_nonneg _).trans (le_max_right _ _))
 
-/-! ## The floor `φ₀` (PHASE2-v3 §2.7) -/
+/-! ## The floor `φ₀` -/
 
-/-- **Lemma F0ν** (PHASE2-v3 §2.7): `φ₀⁽⁰⁾(u) = Φ⁺₀(0, 0, u) ≤ φ₀(u) = φ_ν(0, u)`, the `ν` slot lowered to `0` ((F4)
+/-- **Lowering the `ν` slot lowers the floor**: `φ₀⁽⁰⁾(u) = Φ⁺₀(0, 0, u) ≤ φ₀(u) = φ_ν(0, u)` (`PhiPlusAt_mono_e`
 from `0` to `ν`, with `ĉ = 0`). -/
 theorem phi0_floor_le (u : ℝ) (hu : 0 ≤ u) (hu1 : u ≤ 1) : PhiPlusAt 0 0 0 u ≤ phiNu 0 u := by
   have h := PhiPlusAt_mono_e 0 nu 0 0 u le_rfl nu_pos.le le_rfl le_rfl hu hu1
@@ -103,9 +110,9 @@ theorem PhiPlusAt_zero_eq (u : ℝ) (hu : 0 ≤ u) :
   unfold PAt
   norm_num
 
-/-- **Lemma F0u** (PHASE2-v3 §2.7): `u ↦ φ₀⁽⁰⁾(u)` is nondecreasing on `[0, 1]`. With `δ = u′ − u`:
-`(1 − u′)e^{−u′} ≤ (1 − u)e^{−u}e^{−2δ}`, `h₀(u′) ≤ h₀(u) + δ/2`, and `e^{−2δ}(1 + h₀ + δ/2) ≤ 1 + h₀`. ((F2),
-`PhiPlusAt_mono_u`, needs `u ≥ 6e > 0` and does not apply at slot `0`.) -/
+/-- **The lowered floor is nondecreasing**: `u ↦ φ₀⁽⁰⁾(u)` is nondecreasing on `[0, 1]`. With `δ = u′ − u`:
+`(1 − u′)e^{−u′} ≤ (1 − u)e^{−u}e^{−2δ}`, `h₀(u′) ≤ h₀(u) + δ/2`, and `e^{−2δ}(1 + h₀ + δ/2) ≤ 1 + h₀`.
+(`PhiPlusAt_mono_u` needs `u ≥ 6e > 0`, so it does not apply with the `ν` slot at `0`.) -/
 theorem PhiPlusAt_zero_mono_u (u u' : ℝ) (hu : 0 ≤ u) (huu : u ≤ u') (hu' : u' ≤ 1) :
     PhiPlusAt 0 0 0 u ≤ PhiPlusAt 0 0 0 u' := by
   rw [PhiPlusAt_zero_eq u hu, PhiPlusAt_zero_eq u' (hu.trans huu)]
@@ -163,7 +170,7 @@ theorem PhiPlusAt_zero_mono_u (u u' : ℝ) (hu : 0 ≤ u) (huu : u ≤ u') (hu' 
       _ ≤ (1 - u) * Real.exp (-u) * (1 + h) := mul_le_mul_of_nonneg_left hexp hPu0
   linarith
 
-/-- **Lemma R** (PHASE2-v3 §2.7): `φ₀_lo(u) ≤ φ₀⁽⁰⁾(u) = Φ⁺₀(0, 0, u)` on `[0, 1]`; every rounding of `phi0Lo` goes
+/-- **The floor's lower bound**: `φ₀_lo(u) ≤ φ₀⁽⁰⁾(u) = Φ⁺₀(0, 0, u)` on `[0, 1]`; every rounding of `phi0Lo` goes
 down. -/
 theorem phi0Lo_le (u : ℕ) (hu : u ≤ Fx) : fxR (phi0Lo u) ≤ PhiPlusAt 0 0 0 (fxR u) := by
   have hu1 := fxR_le_one hu
@@ -199,7 +206,7 @@ theorem phi0Lo_le (u : ℕ) (hu : u ≤ Fx) : fxR (phi0Lo u) ≤ PhiPlusAt 0 0 0
   rw [fxR_Fx]
   linarith
 
-/-! ## The floor de-Poissonization (PHASE2-v3 §2.1–§2.5) -/
+/-! ## The floor de-Poissonization -/
 
 /-- The Poisson weight `P(Pois(Λ) = n) = e^{−Λ} Λ^n / n!`. -/
 noncomputable def poisWt (Λ : ℝ≥0) (n : ℕ) : ℝ := Real.exp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n.factorial
@@ -213,8 +220,8 @@ theorem tsum_ofReal_poisWt (Λ : ℝ≥0) : ∑' n, ENNReal.ofReal (poisWt Λ n)
   unfold poisWt
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) h.summable, h.tsum_eq, ENNReal.ofReal_one]
 
-/-- `E_{T∼Pois(Λ)} E_{V∼Λ^T}[F(V)]`: given `T = n`, the views are `n` independent uniform kept views
-(PHASE2-v3 §2.1). -/
+/-- `E_{T∼Pois(Λ)} E_{V∼Λ^T}[F(V)]`: given `T = n`, the views are `n` independent uniform kept
+views. -/
 noncomputable def poisViewsAvg (Λ : ℝ≥0) (F : Multiset Addition → ℝ≥0∞) : ℝ≥0∞ :=
   ∑' n, ENNReal.ofReal (poisWt Λ n) * viewsAvg n F 0
 
@@ -242,7 +249,7 @@ theorem HState.complete_le_complete_add (σ : HState) (W W' : Multiset Addition)
 
 theorem cR_nonneg (σ : HState) : 0 ≤ σ.cR := div_nonneg (coverC_le_coverHat σ).1 nu_pos.le
 
-/-- **Lemma C** (PHASE2-v3 §2.2): appending views does not lower `c` (Lemma 1.2(b)). -/
+/-- Appending views does not lower `c` (`coverC_mono`). -/
 theorem cR_complete_le (W W' : Multiset Addition) :
     (HState.init.complete W).cR ≤ (HState.init.complete (W + W')).cR :=
   div_le_div_of_nonneg_right (coverC_mono (HState.complete_le_complete_add _ W W')) nu_pos.le
@@ -258,7 +265,7 @@ theorem viewsAvg_le_add {F : Multiset Addition → ℝ≥0∞} (hF : ∀ W v, F 
         ≤ viewsAvg n F (d + {Addition.uniform w} + {Addition.uniform v}) := ih _
       _ = viewsAvg n F (d + {Addition.uniform v} + {Addition.uniform w}) := by rw [add_right_comm]
 
-/-- **(M)** (PHASE2-v3 §2.4): for `F` nondecreasing under one more uniform view, `n ↦ E_{Λ^n}[F]` is
+/-- For `F` nondecreasing under one more uniform view, `n ↦ E_{Λ^n}[F]` is
 nondecreasing (couple `V_{n+1} = (V_n, v_{n+1})`). -/
 theorem viewsAvg_mono_n {F : Multiset Addition → ℝ≥0∞} (hF : ∀ W v, F W ≤ F (W + {Addition.uniform v}))
     (d : Multiset Addition) : Monotone fun n => viewsAvg n F d := by
@@ -269,7 +276,7 @@ theorem viewsAvg_mono_n {F : Multiset Addition → ℝ≥0∞} (hF : ∀ W v, F 
         freshAvg_mono _ fun v _ => viewsAvg_le_add hF n d v
     _ = viewsAvg (n + 1) F d := rfl
 
-/-- **(F)** (PHASE2-v3 §2.4): a lower bound of `F` bounds `E_{Λ^n}[F]` for every `n ≥ 0`. -/
+/-- A lower bound of `F` bounds `E_{Λ^n}[F]` for every `n ≥ 0`. -/
 theorem const_le_viewsAvg {F : Multiset Addition → ℝ≥0∞} {a : ℝ≥0∞} (h : ∀ W, a ≤ F W) (n : ℕ)
     (d : Multiset Addition) : a ≤ viewsAvg n F d := by
   induction n generalizing d with
@@ -287,10 +294,10 @@ theorem viewsAvg_le_const {F : Multiset Addition → ℝ≥0∞} {a : ℝ≥0∞
     calc viewsAvg (n + 1) F d ≤ freshAvg (Finset.univ : Finset View) fun _ => a := freshAvg_mono _ fun v _ => ih _
       _ = a := freshAvg_const _ Finset.univ_nonempty _
 
-/-- **Proposition DP** (PHASE2-v3 §2.5), the floor de-Poissonization: for `φ` nondecreasing on `[0, ∞)` with values
+/-- **The floor de-Poissonization**: for `φ` nondecreasing on `[0, ∞)` with values
 in `[0, 1]`, and `P(Pois(Λ) ≤ n − 1) ≤ p < 1`,
-`E_{Λ^n}[φ(c(V))] ≤ (E_Pois(Λ)[φ(c(V))] − p φ(0))/(1 − p)`. From `E_Pois ≥ P(T < n)φ(0) + P(T ≥ n)E_{Λ^n}` by (F)
-and (M), and `(p − P(T < n))(E_{Λ^n} − φ(0)) ≥ 0`. -/
+`E_{Λ^n}[φ(c(V))] ≤ (E_Pois(Λ)[φ(c(V))] − p φ(0))/(1 − p)`. From `E_Pois ≥ P(T < n)φ(0) + P(T ≥ n)E_{Λ^n}`
+(`const_le_viewsAvg` below `n`, `viewsAvg_mono_n` from `n` on), and `(p − P(T < n))(E_{Λ^n} − φ(0)) ≥ 0`. -/
 theorem depoisson_floor (Λ : ℝ≥0) (n : ℕ) (φ : ℝ → ℝ) (h01 : ∀ c, 0 ≤ c → 0 ≤ φ c ∧ φ c ≤ 1)
     (hmono : ∀ c c', 0 ≤ c → c ≤ c' → φ c ≤ φ c') (p : ℝ) (hp : ∑ j ∈ Finset.range n, poisWt Λ j ≤ p)
     (hp1 : p < 1) :
@@ -300,7 +307,7 @@ theorem depoisson_floor (Λ : ℝ≥0) (n : ℕ) (φ : ℝ → ℝ) (h01 : ∀ c
   set f0 : ℝ≥0∞ := ENNReal.ofReal (φ 0) with hf0
   set q : ℝ≥0∞ := ∑ j ∈ Finset.range n, w j with hq
   have hp0 : 0 ≤ p := (Finset.sum_nonneg fun j _ => poisWt_nonneg Λ j).trans hp
-  -- (F), (M) and the bound `≤ 1`
+  -- the floor `φ(0)`, monotonicity in the number of views, and the bound `≤ 1`
   have hF : ∀ j, f0 ≤ e j := fun j => const_le_viewsAvg (fun W => ENNReal.ofReal_le_ofReal
     (hmono 0 _ le_rfl (cR_nonneg _))) j 0
   have hM : Monotone e := viewsAvg_mono_n (fun W v => ENNReal.ofReal_le_ofReal
@@ -351,9 +358,9 @@ theorem depoisson_floor (Λ : ℝ≥0) (n : ℕ) (φ : ℝ → ℝ) (h01 : ∀ c
   rw [le_div_iff₀ (by linarith)]
   linarith
 
-/-! ## The three facts the checker certifies (PHASE1B-v2 §8.3; PHASE2-v3 §2) -/
+/-! ## The facts the checker certifies -/
 
-/-- **(Law)** (PHASE1B-v2 §8.3; PHASE2-v2 §2.3–§2.7, Poissonized): for every `u ≥ 0` and every `φ` on `[0, ∞)` with
+/-- **(Law)**: for every `u ≥ 0` and every `φ` on `[0, ∞)` with
 values in `[0, 1]`, nondecreasing and `u`-Lipschitz, the expectation of `φ(c(V))` over `T ∼ Pois(Λ)` uniform kept
 views is at most `Σ_i q_i φ(a_i) + u T₁`. -/
 def LawHolds (Λ : ℝ≥0) (atoms : List (ℕ × ℕ)) (T1 : ℕ) : Prop :=
@@ -362,17 +369,18 @@ def LawHolds (Λ : ℝ≥0) (atoms : List (ℕ × ℕ)) (T1 : ℕ) : Prop :=
     (∀ c c', 0 ≤ c → c ≤ c' → φ c ≤ φ c' ∧ φ c' - φ c ≤ u * (c' - c)) →
     poisViewsAvg Λ (cObs φ) ≤ ENNReal.ofReal ((atoms.map fun a => fxR a.2 * φ (fxR a.1)).sum + u * fxR T1)
 
-/-- **The load law** (PHASE2-v2 §2.3 exact classes, §2.4 Chernoff low part, §2.5 compound-Poisson high part, §2.6
-`kmax`, §2.7 heavy part and grid super-law, with Lemma Lip at exact `ν`): a law that passes `lawOk` satisfies (Law)
-at `Λ = N_sig + dP`, for the key whose kept instances and signature limit are the statement's. -/
+/-- **The load law**: a law that passes `lawOk` satisfies (Law) at `Λ = N_sig + dP`, for the key whose kept
+instances are the statement's (`lawHolds_of_lawOk`, `Proof/V2/Cert/LawAssemble.lean`: the exact collision classes,
+the Chernoff bound of the low loads, the Poisson tables of the exact and high blocks, and the first moment of the
+heavy loads and of the truncated tails). -/
 theorem law_sound (s : Statement) (d : LawData) (atoms : List (ℕ × ℕ)) (T1 : ℕ)
     (hs : statementOk s = true) (hlaw : lawOk s d atoms T1 = true)
-    (hb : subtreeHeight = s.b) (hN : signatureLimit = s.N) (hH : totalHeight = 28) (hk : forsTrees = 16)
+    (hb : subtreeHeight = s.b) (hH : totalHeight = 28) (hk : forsTrees = 16)
     (ha : forsHeight = 10) :
     LawHolds ((s.Nsig + s.dP : ℕ) : ℝ≥0) atoms T1 :=
   fun u φ hu h01 hφ => lawHolds_of_lawOk s d atoms T1 hs hlaw hb hH hk ha u φ hu h01 hφ
 
-/-- **(Tail)** (PHASE2-v2 §2.2, PHASE2-v3 §2.5): `P(Pois(Λ) ≤ N_sig − 1) ≤ p_up` at `Λ = N_sig + dP` (Robbins'
+/-- **(Tail)**: `P(Pois(Λ) ≤ N_sig − 1) ≤ p_up` at `Λ = N_sig + dP` (Robbins'
 Stirling bound at `k = N_sig − 1`, `k − Λ + k ln(Λ/k) ≤ −k(z_k²/2 − z_k³/3)`, the geometric tail `Λ/(Λ − k)`, and the
 roundings of `pUp`). -/
 theorem pUp_sound (s : Statement) (_hs : statementOk s = true) (hp : pUpOk s = true) :
@@ -480,7 +488,7 @@ theorem dominate_sound {G : ℕ} (hG : G ≤ 128) {φ : ℝ → ℝ} (hφ : ∀ 
         simp only [List.map_cons, List.sum_cons] at ih ⊢
         nlinarith [mul_nonneg (sub_nonneg.2 (fxR_le_fxR hacc)) (hφ ((t : ℝ) / 2 ^ G) (by positivity))]
 
-/-- **Cells** (PHASE2-v2 §3.4): if the atoms are dominated by the cells, then for every nonnegative nondecreasing
+/-- **Cells**: if the atoms are dominated by the cells, then for every nonnegative nondecreasing
 `φ`, `Σ_i q_i φ(a_i) ≤ Σ_k Q_k φ(top_k)`. -/
 theorem cellsDominate_sound (G : ℕ) (atoms cells : List (ℕ × ℕ)) (h : cellsDominate G atoms cells = true)
     (hG : G ≤ 128) (φ : ℝ → ℝ) (hφ : ∀ c, 0 ≤ c → 0 ≤ φ c) (hmono : ∀ c c', 0 ≤ c → c ≤ c' → φ c ≤ φ c') :
@@ -529,7 +537,7 @@ theorem cells_bound {G : ℕ} (hG : G ≤ 128) {u0 u1 : ℕ} (h01 : u0 ≤ u1) (
     nlinarith [mul_le_mul_of_nonneg_left (h1.trans (add_le_add h2 le_rfl)) (fxR_nonneg Q),
       mul_le_mul_of_nonneg_left h4 hdu]
 
-/-- **One interval** (PHASE2-v3 §2.8): if `intervalOk` accepts `[u₀, u₁]` (`u₀ < u₁ ≤ 1`), then
+/-- **One interval**: if `intervalOk` accepts `[u₀, u₁]` (`u₀ < u₁ ≤ 1`), then
 `F(u) − τφ₀(u) ≤ (1 − τ)·2u(1 − 2^-110)` on `[u₀, u₁]`. With `A₀ ≥ F(u₀) − τφ₀_lo(u₀)`, `F(u) ≤ F(u₀) + (u − u₀)D̄`
 and `φ₀(u) ≥ φ₀_lo(u₀)`, the left side is at most the affine `A₀ + (u − u₀)D̄`, which the two checks place below
 the affine target at both ends. -/
@@ -600,10 +608,11 @@ theorem walk_sound {G : ℕ} {cells : List (ℕ × ℕ)} {tau T1 : ℕ} (hG : G 
         exact walk_sound hG htau l e1 e2 el hw (fun e he => hb e (List.mem_cons_of_mem _ he))
           (by simpa only [List.getLast?_cons_cons] using hl) u hu h1
 
-/-- **(Check)** (PHASE2-v2 §3.5, PHASE2-v3 §2.8): passing intervals give `F(u) − τ φ₀(u) ≤ T(u)` on `[812ν, ½]`, with
+/-- **(Check)**: passing intervals give `F(u) − τ φ₀(u) ≤ T(u)` on `[812ν, ½]`, with
 `F(u) = Σ_k Q_k φ_ε(top_k, u) + u T₁`, the floor `φ₀(u) = φ_ν(0, u)` and `T(u) = (1 − τ)·2u(1 − 2^-110)`. On each
 `[u₀, u₁]`: `F(u) ≤ F(u₀) + (u − u₀)D̄` (`phiUp_ge`, `dphiUp_ge`), `φ₀(u) ≥ φ₀⁽⁰⁾(u₀) ≥ φ₀_lo(u₀)`
-(`phi0_floor_le`, `PhiPlusAt_zero_mono_u`, `phi0Lo_le`), and both sides are affine in `u`. The first interval starts at some `u₀ ≤ 812ν`, so nothing is claimed below `812ν`. -/
+(`phi0_floor_le`, `PhiPlusAt_zero_mono_u`, `phi0Lo_le`), and both sides are affine in `u`. The first interval
+starts at some `u₀ ≤ 812ν`, so nothing is claimed below `812ν`. -/
 theorem intervalsOk_sound (G : ℕ) (cells : List (ℕ × ℕ)) (tau T1 : ℕ) (ivs : List ℕ) (hG : G ≤ 128)
     (htau : tau < Fx) (h : intervalsOk G cells tau T1 ivs = true) (u : ℝ) (hu : 812 * nu ≤ u) (hu1 : u ≤ 1 / 2) :
     (cells.map fun c => fxR c.2 * phiEps (c.1 / 2 ^ G) u).sum + u * fxR T1 - fxR tau * phiNu 0 u ≤
@@ -638,22 +647,22 @@ theorem intervalsOk_sound (G : ℕ) (cells : List (ℕ × ℕ)) (tau T1 : ℕ) (
       rw [le_div_iff₀ (by positivity)]
       linarith
 
-/-! ## (OBL) from the checker (PHASE1B-v2 §8.3, "(Lemma)") -/
+/-! ## The obligation from the checker -/
 
 theorem statementOk_nsig (s : Statement) (hs : statementOk s = true) : s.Nsig = s.N + 64 := by
   by_contra h
   have h' : (s.Nsig == s.N + 64) = false := beq_eq_false_iff_ne.2 h
   simp only [statementOk, h', Bool.and_false, Bool.false_and, Bool.false_eq_true] at hs
 
-/-- **(Lemma)** of PHASE1B-v2 §8.3 with the floor de-Poissonization (PHASE2-v3 §2.6): a certificate that passes the
-checker proves (OBL) for the key whose kept instances and signature limit are the statement's. -/
+/-- **The obligation from a passing certificate**: a certificate that passes the checker proves `OBL` for the key
+whose kept instances and signature limit are the statement's. -/
 theorem check_sound (s : Statement) (c : Certificate) (h : check s c = true)
     (hb : subtreeHeight = s.b) (hN : signatureLimit = s.N) (hH : totalHeight = 28) (hk : forsTrees = 16)
     (ha : forsHeight = 10) :
     OBL signatureLimit := by
   simp only [check, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨hs, hpOk⟩, -⟩, hlaw⟩, hG⟩, hcells⟩, hivs⟩ := h
-  have hL := law_sound s c.law c.atoms c.T1 hs hlaw hb hN hH hk ha
+  have hL := law_sound s c.law c.atoms c.T1 hs hlaw hb hH hk ha
   have hP := pUp_sound s hs hpOk
   have hNsig : signatureLimit + 64 = s.Nsig := by rw [statementOk_nsig s hs, hN]
   have hp1 : pUp s < Fx := by
@@ -667,7 +676,7 @@ theorem check_sound (s : Statement) (c : Certificate) (h : check s c = true)
   have hnu : 0 < nu := nu_pos
   have hu0 : 0 ≤ u := le_trans (by positivity) hu
   have hu1' : u ≤ 1 := by linarith
-  -- Step 1: `Φ⁺(c, ĉ, u) ≤ φ_ν(c, u)` pointwise (Lemma 1.2(c), `ĉ ≤ 17c` at flag-free states, and (F1)).
+  -- Step 1: `Φ⁺(c, ĉ, u) ≤ φ_ν(c, u)` pointwise (`ĉ ≤ 17c` at flag-free states, and `PhiPlusAt_mono`).
   have hstep1 : oblExp signatureLimit u ≤ viewsAvg (signatureLimit + 64) (cObs fun x => phiNu x u) 0 := by
     unfold oblExp
     refine viewsAvg_mono _ (fun W => ENNReal.ofReal_le_ofReal ?_) 0
@@ -700,7 +709,7 @@ theorem check_sound (s : Statement) (c : Certificate) (h : check s c = true)
       obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
       exact mul_nonneg (fxR_nonneg _) (hb01 _ (fxR_nonneg _)).1) (mul_nonneg hu0 (fxR_nonneg _))
   have hstep3 := ENNReal.toReal_le_of_le_ofReal hS0 (hL u (fun x => phiNu x u) hu0 hb01 hlip)
-  -- Steps 4–6: (F4) at each atom, cells, (Check).
+  -- Steps 4–6: `ν` raised to `ε` at each atom, the cells, (Check).
   have hτ : 0 < 1 - fxR (pUp s) := by linarith
   rw [div_le_iff₀ hτ]
   have hF4 : ∀ a ∈ c.atoms, fxR a.2 * phiNu (fxR a.1) u ≤ fxR a.2 * phiEps (fxR a.1) u := fun a _ =>
@@ -719,12 +728,12 @@ theorem check_sound (s : Statement) (c : Certificate) (h : check s c = true)
     (List.sum_le_sum hF4).trans hcell
   linarith [hstep3, hatoms, hiv]
 
-/-- **(OBL), automated** (`b = 28`, `N = 32,610,000`). -/
+/-- **The obligation, automated** (`b = 28`, `N = 32,610,000`). -/
 theorem obl_auto (hb : subtreeHeight = 28) (hN : signatureLimit = 32610000) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) : OBL signatureLimit :=
   check_sound autoStatement autoCert autoCert_ok hb hN hH hk ha
 
-/-- **(OBL), standard** (`b = 20`, `N = 340,000`). -/
+/-- **The obligation, standard** (`b = 20`, `N = 340,000`). -/
 theorem obl_std (hb : subtreeHeight = 20) (hN : signatureLimit = 340000) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) : OBL signatureLimit :=
   check_sound stdStatement stdCert stdCert_ok hb hN hH hk ha

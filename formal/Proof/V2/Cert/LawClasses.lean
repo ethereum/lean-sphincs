@@ -6,7 +6,7 @@ public import Proof.V2.Cert.LawSubset
 @[expose] public section
 
 /-!
-# The per-instance domination of the load law (SOUNDNESS-exactlow §1, §3, §4; PHASE2-v2 §2.3, §2.7)
+# The per-instance domination of the load law
 
 One instance (load `r ∼ Pois(λ)`, then `r` uniform leaf tuples) contributes `T = V·1[r ≤ RH]` to the dominated
 sum and `H = V·1[r > RH]` to the heavy part. This file proves
@@ -213,7 +213,7 @@ theorem loadCls_sum (s : Statement) (hs : statementOk s = true) (c : LawCoeffs) 
 
 /-- **The class bound of load `r = RL + 1 + i`** with the checker's sort and folds (`i < RH − RL`). -/
 theorem expect_valLaw_le_loadCls (s : Statement) (hs : statementOk s = true) (hk : forsTrees = 16)
-    (ha : forsHeight = 10) (i : ℕ) (hi : i < s.RH - s.RL) (h : ℝ → ℝ≥0∞) (hh : Monotone h) :
+    (ha : forsHeight = 10) (i : ℕ) (h : ℝ → ℝ≥0∞) (hh : Monotone h) :
     expect (valLaw (s.RL + 1 + i)) h ≤
         ((loadCls s (lawCoeffs s) i).map fun x =>
           ((x.1 : ℝ≥0∞) / 2 ^ (160 * (s.RL + 1 + i))) * h ((x.2 : ℝ) / 2 ^ 44)).sum ∧
@@ -350,7 +350,7 @@ theorem instCls_subset (s : Statement) (hs : statementOk s = true) (hc : coeffsO
       U ≤ ((instCls s (lawCoeffs s) : List (ℝ × ℝ≥0 × ℝ)) : Multiset _) →
       (U.map fun c => c.2.2).sum ≤ 1 - Real.exp (-(U.map fun c => (c.2.1 : ℝ)).sum) := by
   obtain ⟨-, hRLX, hRXH, -⟩ := stmt_facts hs
-  obtain ⟨-, -, hPH, hFhi, hsE1, hsE, hcE, hFE⟩ := lawCoeffs_bounds s hs hc
+  obtain ⟨-, -, hPH, hFhi, hsE1, hsE, hcE, hFE⟩ := lawCoeffs_bounds s hc
   have hpos : 0 < oneMinusLamDn s (s.RX + 2) := by
     have hc' := hc
     simp only [coeffsOk, Bool.and_eq_true, decide_eq_true_eq] at hc'
@@ -406,7 +406,7 @@ theorem instCls_subset (s : Statement) (hs : statementOk s = true) (hc : coeffsO
     show _ ≤ fxR (tailUp s (piTab s) s.RX)
     linarith
 
-/-- **The per-instance domination** (SOUNDNESS-exactlow §3–§4): `T = V·1[r ≤ RH]` is stochastically below
+/-- **The per-instance domination**: `T = V·1[r ≤ RH]` is stochastically below
 `𝓛_low + Σ_c v_c Pois(μ_c/L)`. -/
 theorem instT_stLe (s : Statement) (hs : statementOk s = true) (hc : coeffsOk s (lawCoeffs s) = true)
     (hk : forsTrees = 16) (ha : forsHeight = 10) :
@@ -416,7 +416,6 @@ theorem instT_stLe (s : Statement) (hs : statementOk s = true) (hc : coeffsOk s 
   obtain ⟨-, hRLX, hRXH, -⟩ := stmt_facts hs
   unfold StLe
   intro g hg
-  have hLnn := lowLaw_support_nonneg hk (lamS s) s.RL
   have hg0 : g 0 ≤ expect (lowLaw (lamS s) s.RL) g := by
     simpa using le_expect_lowLaw hk (lamS s) s.RL g hg 0
   obtain ⟨φ, hφ⟩ : ∃ φ : ℕ → ℝ≥0∞, φ = fun r => if r ≤ s.RH then expect (valLaw r) g else g 0 :=
@@ -466,7 +465,7 @@ theorem instT_stLe (s : Statement) (hs : statementOk s = true) (hc : coeffsOk s 
     simp only [Finset.mem_range] at hi
     have hr : s.RL + 1 + i ≤ s.RH := by omega
     simp only [hφ, hr, ↓reduceIte]
-    obtain ⟨hb, -⟩ := expect_valLaw_le_loadCls s hs hk ha i hi g hg
+    obtain ⟨hb, -⟩ := expect_valLaw_le_loadCls s hs hk ha i g hg
     rw [List.map_map]
     calc poisPMF (lamS s) (s.RL + 1 + i) * expect (valLaw (s.RL + 1 + i)) g
         ≤ poisPMF (lamS s) (s.RL + 1 + i) * ((loadCls s (lawCoeffs s) i).map fun x =>
@@ -544,11 +543,11 @@ theorem instT_stLe (s : Statement) (hs : statementOk s = true) (hc : coeffsOk s 
           ENNReal.ofReal c.2.2 * expect (lowLaw (lamS s) s.RL) fun x => g (c.1 + x)).sum := by ring
     _ ≤ _ := by
         rw [hmass]
-        exact oneHot_le_poisSum _ hLnn _ hv hp (instCls_subset s hs hc) g hg
+        exact oneHot_le_poisSum _ _ hv hp (instCls_subset s hs hc) g hg
 
 /-! ## The heavy part -/
 
-/-- **The heavy part** (SOUNDNESS-exactlow §4; PHASE2-v2 §2.7): `L E[V·1[r > RH]] ≤ F_hi π_{RH+1} (RH+1)^16
+/-- **The heavy part**: `L E[V·1[r > RH]] ≤ F_hi π_{RH+1} (RH+1)^16
 2^-44/(1 − ρ)`. -/
 theorem expect_heavy_le (s : Statement) (hs : statementOk s = true) (hc : coeffsOk s (lawCoeffs s) = true)
     (hk : forsTrees = 16) :
@@ -556,7 +555,7 @@ theorem expect_heavy_le (s : Statement) (hs : statementOk s = true) (hc : coeffs
         (fun w => ENNReal.ofReal (if Multiset.card w ≤ s.RH then 0 else instValue w)) ≤
       ENNReal.ofReal (fxR (mulUp (lawCoeffs s).Fhi ((lawCoeffs s).pi.getD (s.RH + 1) 0)) *
         ((s.RH + 1 : ℕ) : ℝ) ^ 16 / 2 ^ 44 / (1 - heavyRatio s)) := by
-  obtain ⟨-, -, hPH, hFhi, -⟩ := lawCoeffs_bounds s hs hc
+  obtain ⟨-, -, hPH, hFhi, -⟩ := lawCoeffs_bounds s hc
   obtain ⟨hρ0, hρ1⟩ := heavyRatio_lt_one s hs
   obtain ⟨B, hB⟩ : ∃ B : ℝ,
       B = fxR ((piTab s).getD (s.RH + 1) 0) * ((s.RH + 1 : ℕ) : ℝ) ^ 16 / (1 - heavyRatio s) / 2 ^ 44 :=

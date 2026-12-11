@@ -8,10 +8,11 @@ public import Proof.V2.Cert.Data.Std
 # The standard certificate: everything but the law's chunks
 
 `stdStatement_matches`: the Lean statement `stdStatement` carries the parameters of the JSON certificate
-(`std_340000_v4.json`) from which the data was generated. Then the kernel checks (`decide +kernel`) of the parts of
-`check stdStatement stdCert` other than the chunks of the law pipeline: `lawPrefixOk` (coefficients, the Chernoff
-walk and `Q_low`, the window and `kmax` hints against their stop rules, `T₁`, the first and last marks), `p_up < 1`
-and its echo, the cells, and the interval checks. `Proof/V2/Cert/Check/Std.lean` assembles them with the chunks.
+(`scripts/law/certs/std_340000.json`) from which the data was generated. Then the kernel checks (`decide +kernel`)
+of the parts of `check stdStatement stdCert` other than the chunks of the law pipeline: `lawPrefixOk` (coefficients,
+the Chernoff walk and `Q_low`, the window and `kmax` hints against their stop rules, `T₁`, the first and last
+marks), `p_up < 1` and its echo, the cells, and the interval checks. `Proof/V2/Cert/Check/Std.lean` assembles them
+with the chunks.
 -/
 
 namespace leanSphincs.V2.Cert

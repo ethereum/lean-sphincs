@@ -5,11 +5,11 @@ public import Proof.V2.Cert.Basic
 @[expose] public section
 
 /-!
-# The load law of the checker (PHASE2-v4; SOUNDNESS-exactlow; reference `rig/law.py`, class `Law`)
+# The load law of the checker
 
 The dominating super-law of the Poissonized coverage, recomputed from the statement and the certificate's
-untrusted hints, bit for bit as `rig/law.py` computes it. Every definition reads `RL`, `RX`, `RH`, `G`, `GF` and
-`J` from the `Statement`, so another split of the loads is a change of data.
+untrusted hints, bit for bit as the class `Law` of `scripts/law/law.py` computes it. Every definition reads `RL`,
+`RX`, `RH`, `G`, `GF` and `J` from the `Statement`, so another split of the loads is a change of data.
 
 - **Load probabilities** (`piTab`): `π^up_r ≥ e^{−λ}λ^r/r!` for `r ≤ RH + 2`. **Coefficients** (`lawCoeffs`):
   `p_low ≥ Pr[r > RL]`, `F = L/(1 − p_low)` (low part), `p_H ≥ Pr[r > RX]`, `F_hi = L/(1 − p_H)` (high block,
@@ -20,7 +20,8 @@ untrusted hints, bit for bit as `rig/law.py` computes it. Every definition reads
   intensities `F_E π_r P(j|r)` (exact block, `r ≤ RX`) or `F_hi π_r P(j|r)` (high block).
 - **Exact block**: per class, the windowed Poisson table (`windowPm`; ratio method from the mode, normalisation
   anchor, the two geometric tails, the excess) on the certificate's window `[klo, khi]`, which `windowOk` checks
-  against the stop rule of `pois_window_up`; the table is summed onto fine-grid shifts (`exactTable`).
+  against the stop rule of `pois_window_up` (`scripts/law/law.py`); the table is summed onto fine-grid shifts
+  (`exactTable`).
 - **High block**: per class, the truncated Poisson table (`poisTable`) with the certificate's `kmax`, checked
   against the stop rule of `pois_pmf_up` by `poisOk`.
 - **The convolution pipeline** as a list of elementary operations (`LawOp`, `lawOps`) on a state `(X, Y)`
@@ -61,7 +62,9 @@ def mapHead (f : ℕ → ℕ) : List ℕ → List ℕ
 def stopsAtLast (bs : List Bool) : Bool :=
   bs.getLast? == some true && bs.dropLast.all (fun b => !b)
 
-/-! ## Combinatorics of one instance (`law.py`: `tree_counts`, `tree_moments`, `instance_classes`) -/
+/-! ## Combinatorics of one instance
+
+As `tree_counts`, `tree_moments` and `instance_classes` of `scripts/law/law.py`. -/
 
 def fact : ℕ → ℕ
   | 0 => 1
@@ -127,7 +130,7 @@ def oneMinusLamDn (s : Statement) (R : ℕ) : ℕ := (R * 2 ^ s.b - (s.Nsig + s.
 /-- `div_up(π_{R+1}, dn(1 − λ/(R+2))) ≥ Pr[load > R]` (geometric tail from `π_{R+1}`, ratio `≤ λ/(R+2)`). -/
 def tailUp (s : Statement) (pi : List ℕ) (R : ℕ) : ℕ := divUp (pi.getD (R + 1) 0) (oneMinusLamDn s (R + 2))
 
-/-- The coefficients of the law (SOUNDNESS-exactlow §2–§4), all at scale `2^128`. -/
+/-- The coefficients of the law, all at scale `2^128`. -/
 structure LawCoeffs where
   /-- `π^up_r`, `r = 0..RH+2`. -/
   pi : List ℕ
@@ -146,7 +149,7 @@ structure LawCoeffs where
   /-- `F_E = F_hi c_E`, the intensity factor of the exact block. -/
   FE : ℕ
 
-/-- The coefficients (`law.py`: `p_low`, `F`, `pH`, `Fhi`, `sE`, `cE`, `FE`). -/
+/-- The coefficients (`p_low`, `F`, `pH`, `Fhi`, `sE`, `cE`, `FE` of `Law` in `scripts/law/law.py`). -/
 def lawCoeffs (s : Statement) : LawCoeffs :=
   let pi := piTab s
   let pLow := tailUp s pi s.RL
@@ -161,7 +164,7 @@ def coeffsOk (s : Statement) (c : LawCoeffs) : Bool :=
   decide (0 < oneMinusLamDn s (s.RL + 2)) && decide (c.pLow < Fx) &&
     decide (0 < oneMinusLamDn s (s.RX + 2)) && decide (c.pH < Fx) && decide (c.sE < Fx)
 
-/-! ## The low part: Chernoff table and `Q_low` (SOUNDNESS-exactlow §2) -/
+/-! ## The low part: Chernoff table and `Q_low` -/
 
 /-- One low load `r`: the intensity `w = mulUp(F, π_r)`, `m1 = E[V | r]` and `q = E[V² | r]/v_r²` rounded up, and
 `V = v_r·2^128 = r^16·2^84` (exact). -/
@@ -230,7 +233,7 @@ def qLow (tab : List ChernoffPt) : List (ℕ × ℕ) :=
   | p :: _ => (p.idx, Fx - p.B) :: qLowGo tab
   | [] => []
 
-/-! ## The classes of loads `RL+1..RH` (SOUNDNESS-exactlow §1, §3, §4) -/
+/-! ## The classes of loads `RL+1..RH` -/
 
 /-- A class: value `prod/2^44`, intensity `mu` at scale `2^128`, load `r`. -/
 structure LoadClass where
@@ -264,7 +267,7 @@ def exactClasses (s : Statement) (c : LawCoeffs) : List LoadClass :=
 def highClasses (s : Statement) (c : LawCoeffs) : List LoadClass :=
   (sortBy (fun a b => decide (a.prod ≤ b.prod)) ((loadClasses s c).filter (s.RX < ·.r))).filter (0 < ·.mu)
 
-/-! ## Windowed Poisson tables of the exact block (`pois_window_up`, SOUNDNESS-exactlow §6) -/
+/-! ## Windowed Poisson tables of the exact block (`pois_window_up`) -/
 
 /-- Ratios `(R^hi_k, R^lo_k)` of `p_k/p_m` going up: from `(hi, lo)` at `k`, the entries at `k+1, …, k+n`
 (`R_{k+1} = R_k μ/(k+1)`, rounded up and down). -/
@@ -346,7 +349,7 @@ def groupKeys : List (ℕ × ℕ) → List (ℕ × ℕ)
 def exactTable (GF : ℕ) (cl : LoadClass) (klo : ℕ) (pm : List ℕ) : List (ℕ × ℕ) :=
   groupKeys ((pm.zipIdx).map fun (q, j) => (cdiv (cl.prod * (klo + j)) (2 ^ (44 - GF)), q))
 
-/-! ## Truncated Poisson tables of the high block (`pois_pmf_up`, PHASE2-v2 §2.5–§2.6) -/
+/-! ## Truncated Poisson tables of the high block (`pois_pmf_up`) -/
 
 /-- `[t_k, …, t_{k+n}]` with `t_{k+1} = ⌈mulUp(t_k, μ)/(k + 1)⌉`. -/
 def poisSeq (MU : ℕ) : ℕ → ℕ → ℕ → List ℕ
@@ -452,7 +455,6 @@ inductive LawOp
   | regrid
   /-- End of a high class: `X := compact(Y)`, `Y := []`. -/
   | compact
-  deriving DecidableEq
 
 /-- The state of the pipeline: the law `X` before the current class, the partial convolution `Y` of the class. -/
 structure LawState where
@@ -524,7 +526,7 @@ theorem runOps_of_chunksOk (e : LawEnv) (ops : List LawOp) :
 
 /-! ## The certificate's law data and `lawOk` -/
 
-/-- **The law data** (untrusted hints, PHASE2-v4 §1): the Chernoff `θ`s (at `2^40`), one window `[klo, khi]` per
+/-- **The law data** (untrusted hints): the Chernoff `θ`s (at `2^40`), one window `[klo, khi]` per
 exact class and one `kmax` per high class (both checked against their stop rules), and the marks: the state of
 the pipeline at chunk boundaries (operation index, state), from `(0, (Q_low, []))` to `(#ops, (atoms, []))`. -/
 structure LawData where
@@ -574,7 +576,7 @@ def lawPrefixOk (s : Statement) (d : LawData) (atoms : List (ℕ × ℕ)) (T1 : 
             decide (atoms = atomsOf s.G Sm.X) && decide (Fx ≤ (Sm.X.map (·.2)).sum)
       | _, _ => false))
 
-/-- **The law recomputation** (PHASE2-v4, SOUNDNESS-exactlow; `rig/law.py`) at `Λ = N_sig + dP`: `lawPrefixOk` and
+/-- **The law recomputation** at `Λ = N_sig + dP`: `lawPrefixOk` and
 every chunk of the pipeline. True iff the recomputed law is the certificate's atoms and the recomputed `T₁` is
 dominated by the certificate's. The de-Poissonization tail is `pUp`, outside the law. -/
 def lawOk (s : Statement) (d : LawData) (atoms : List (ℕ × ℕ)) (T1 : ℕ) : Bool :=

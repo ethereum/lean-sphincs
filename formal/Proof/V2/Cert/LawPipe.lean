@@ -7,15 +7,15 @@ public import Proof.V2.Lib.StochOrder
 @[expose] public section
 
 /-!
-# The convolution pipeline dominates (SOUNDNESS-exactlow §6; PHASE2-v2 §2.7)
+# The convolution pipeline dominates
 
 A sparse law `X : List (ℕ × ℕ)` on the grid `δ` (key `i` at position `i δ`, mass `m / 2^128`) has expectation
 `lawExp δ X g = Σ (m / 2^128) g(i δ)`; `LawDom δ X μ` says `X` dominates the law `μ` (`E_μ g ≤ lawExp δ X g` for every
 nondecreasing `g`; with `g = 1` this includes total mass `≥ 1`). Then:
-- `add`/`mergeAdd`/`shiftScale` with `mulUp`: the partial sum dominates the partial convolution (T2, with masses
-  rounded up);
+- `add`/`mergeAdd`/`shiftScale` with `mulUp`: the partial sum dominates the partial convolution (with masses rounded
+  up);
 - `carry`, `compact` (round keys up, merge equal keys, carry tiny masses to the next key) and `regrid`
-  (`⌈i/2^(GF−G)⌉`) move mass to larger positions on key-sorted laws (T3);
+  (`⌈i/2^(GF−G)⌉`) move mass to larger positions on key-sorted laws;
 - `runOps_tables`: a run of tables, each ended by `carry` or `compact`, dominates the convolution of their laws;
   `regrid_dom` moves the fine grid to the coarse one.
 The glue `lawDom_ofPmf` turns a pointwise pmf bound of a `ℕ`-valued variable into domination of a scaled copy on
@@ -384,7 +384,7 @@ theorem runOps_adds (e : LawEnv) (δ : ℝ) {X : List (ℕ × ℕ)} (hXs : KeysS
       gcongr
       exact lawExp_le_shiftScale δ g t.1 t.2 X
 
-/-- **One table** (SOUNDNESS-exactlow §6): the adds build the convolution of `X` with `T` (masses `mulUp`), and the
+/-- **One table**: the adds build the convolution of `X` with `T` (masses `mulUp`), and the
 finisher (`carry` or `compact`) moves mass up on the key-sorted result. -/
 theorem runOps_table (e : LawEnv) {δ : ℝ} (hδ : 0 ≤ δ) {fin : LawOp} (hfin : fin = .carry ∨ fin = .compact)
     {X T : List (ℕ × ℕ)} {μ ν : PMF ℝ} (hX : LawDom δ X μ) (hXs : KeysSorted X) (hT : LawDom δ T ν) :
@@ -425,7 +425,7 @@ theorem runOps_tables (e : LawEnv) {δ : ℝ} (hδ : 0 ≤ δ) {fin : LawOp} (hf
     rw [List.flatMap_cons, runOps_append, hS, List.foldl_cons]
     exact ih h3 h2 fun q hq => hT q (List.mem_cons_of_mem _ hq)
 
-/-- **Fine → coarse** (SOUNDNESS-exactlow §6): `regrid` then `compact` keeps domination, from the grid
+/-- **Fine → coarse**: `regrid` then `compact` keeps domination, from the grid
 `2^-(G + dG)` to `2^-G`. -/
 theorem regrid_dom (e : LawEnv) (G : ℕ) {X : List (ℕ × ℕ)} {μ : PMF ℝ}
     (hX : LawDom ((2 : ℝ) ^ (G + e.dG))⁻¹ X μ) (hXs : KeysSorted X) :
@@ -467,8 +467,8 @@ theorem regrid_dom (e : LawEnv) (G : ℕ) {X : List (ℕ × ℕ)} {μ : PMF ℝ}
 
 /-! ## Tables from pointwise pmf bounds -/
 
-/-- **A pointwise pmf bound dominates** (SOUNDNESS-exactlow §6, "pointwise pmf domination implies tail
-domination", and shift aggregation): if `K ∼ κ` takes values in `[lo, lo + n)` with `P(K = lo + j) ≤ pm_j / 2^128`,
+/-- **A pointwise pmf bound dominates** (a pointwise pmf bound implies tail domination, and atoms at the same
+shift add up): if `K ∼ κ` takes values in `[lo, lo + n)` with `P(K = lo + j) ≤ pm_j / 2^128`,
 and `v (lo + j) ≤ sh_j δ`, then the atoms `(sh_j, pm_j)` dominate the law of `v K`. -/
 theorem lawExp_zipIdx_gen (δ : ℝ) (g : ℝ → ℝ≥0∞) (sh : ℕ → ℕ) : ∀ (l : List ℕ) (k : ℕ),
     lawExp δ ((l.zipIdx k).map fun x => (sh x.2, x.1)) g =
@@ -491,7 +491,7 @@ theorem lawExp_zipIdx (δ : ℝ) (g : ℝ → ℝ≥0∞) (sh : ℕ → ℕ) (l 
 theorem lawDom_ofPmf (κ : PMF ℕ) (lo n : ℕ) (pm : List ℕ) (hlen : pm.length = n)
     (hsupp : ∀ k ∈ κ.support, lo ≤ k ∧ k < lo + n)
     (hpm : ∀ j < n, κ (lo + j) ≤ ENNReal.ofReal (fxR (pm.getD j 0)))
-    {v δ : ℝ} (hv : 0 ≤ v) (sh : ℕ → ℕ) (hsh : ∀ j < n, v * (lo + j : ℕ) ≤ sh j * δ) :
+    {v δ : ℝ} (sh : ℕ → ℕ) (hsh : ∀ j < n, v * (lo + j : ℕ) ≤ sh j * δ) :
     LawDom δ (pm.zipIdx.map fun x => (sh x.2, x.1)) (κ.map fun k => v * (k : ℝ)) := by
   intro g hg
   have hE : expect (κ.map fun k => v * (k : ℝ)) g = ∑' k : ℕ, κ k * g (v * k) := by

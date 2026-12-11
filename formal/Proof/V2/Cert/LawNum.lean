@@ -7,10 +7,9 @@ public import Proof.V2.Lib.StochOrder
 @[expose] public section
 
 /-!
-# The fixed-point quantities of the load law (SOUNDNESS-exactlow §2–§4, §7; PHASE2-v2 §2.4, §2.7, §2.8)
+# The fixed-point quantities of the load law
 
-Every rounding of `lawCoeffs`, `lowRow`, `kUp`, the Chernoff walk and `t1Frac` goes the safe way
-(SOUNDNESS-exactlow §7):
+Every rounding of `lawCoeffs`, `lowRow`, `kUp`, the Chernoff walk and `t1Frac` goes the safe way:
 - `λ = Λ/2^b` is exact (`fxR_lamFx`, `b ≤ 128`), and `π^up_r ≥ e^{−λ}λ^r/r!` (`poisR_le_piTab`);
 - the geometric tails `p_low ≥ P(load > RL)`, `p_H ≥ P(load > RX)` (`tail_le_tailUp`, needs `λ < R + 2`);
 - `F ≥ L/(1 − p_low)`, `F_hi ≥ L/(1 − p_H)`, `s_E ≥ Σ_{RL<r≤RX} π^up_r/(1 − p_H)`, `c_E ≥ 1 + s_E/(2(1 − s_E))`,
@@ -71,10 +70,6 @@ theorem poisR_succ (a : ℝ) (n : ℕ) : poisR a (n + 1) = poisR a n * a / (n + 
 
 theorem poisR_zero (a : ℝ) : poisR a 0 = Real.exp (-a) := by simp [poisR]
 
-theorem length_poisTabGo (LAM : ℕ) : ∀ (n r t : ℕ), (poisTabGo LAM n r t).length = n + 1
-  | 0, _, _ => rfl
-  | n + 1, r, t => by simp [poisTabGo, length_poisTabGo LAM n]
-
 /-- Along `poisTabGo`, each entry bounds the Poisson weight of its load from above. -/
 theorem poisR_le_poisTabGo {a : ℝ} {LAM : ℕ} (hL : fxR LAM = a) :
     ∀ (n r t i : ℕ), poisR a r ≤ fxR t → i ≤ n → poisR a (r + i) ≤ fxR ((poisTabGo LAM n r t).getD i 0)
@@ -122,9 +117,6 @@ theorem fxR_lamFx (s : Statement) (hs : statementOk s = true) : fxR (lamFx s) = 
   push_cast
   ring
 
-theorem piTab_length (s : Statement) : (piTab s).length = s.RH + 3 :=
-  length_poisTabGo _ _ _ _
-
 /-- `π^up_r ≥ e^{−λ}λ^r/r!` for `r ≤ RH + 2` (rounded up at every step). -/
 theorem poisR_le_piTab (s : Statement) (hs : statementOk s = true) (r : ℕ) (hr : r ≤ s.RH + 2) :
     poisR (lamS s) r ≤ fxR ((piTab s).getD r 0) := by
@@ -136,7 +128,7 @@ theorem poisR_le_piTab (s : Statement) (hs : statementOk s = true) (r : ℕ) (hr
   rw [zero_add] at this
   exact this
 
-/-- **The geometric tail** (SOUNDNESS-exactlow §2): `P(load > R) ≤ π^up_{R+1}/dn(1 − λ/(R+2))` for `λ < R + 2`. -/
+/-- **The geometric tail**: `P(load > R) ≤ π^up_{R+1}/dn(1 − λ/(R+2))` for `λ < R + 2`. -/
 theorem tail_le_tailUp (s : Statement) (hs : statementOk s = true) (R : ℕ) (hR : R + 1 ≤ s.RH + 2)
     (hpos : 0 < oneMinusLamDn s (R + 2)) :
     1 - ∑ k ∈ Finset.range (R + 1), poisR (lamS s) k ≤ fxR (tailUp s (piTab s) R) := by
@@ -198,10 +190,10 @@ theorem tail_le_tailUp (s : Statement) (hs : statementOk s = true) (R : ℕ) (hR
         div_le_div₀ (fxR_nonneg _) hP hDpos hD
     _ ≤ fxR (tailUp s (piTab s) R) := le_fxR_divUp _ (pos_of_fxR_pos hDpos)
 
-/-! ## The coefficients (SOUNDNESS-exactlow §2–§4) -/
+/-! ## The coefficients -/
 
 /-- The real bounds behind `lawCoeffs`, under `coeffsOk`. -/
-theorem lawCoeffs_bounds (s : Statement) (hs : statementOk s = true) (hc : coeffsOk s (lawCoeffs s) = true) :
+theorem lawCoeffs_bounds (s : Statement) (hc : coeffsOk s (lawCoeffs s) = true) :
     fxR (lawCoeffs s).pLow < 1 ∧ (2 ^ s.b : ℝ) / (1 - fxR (lawCoeffs s).pLow) ≤ fxR (lawCoeffs s).F ∧
     fxR (lawCoeffs s).pH < 1 ∧ (2 ^ s.b : ℝ) / (1 - fxR (lawCoeffs s).pH) ≤ fxR (lawCoeffs s).Fhi ∧
     fxR (lawCoeffs s).sE < 1 ∧
@@ -248,7 +240,7 @@ theorem le_fxR_classMu (w p r : ℕ) (hr : 1 ≤ r) :
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   exact_mod_cast h
 
-/-! ## The low part (PHASE2-v2 §2.4) -/
+/-! ## The low part -/
 
 /-- The rows of the low part: `w ≥ F π^up_r`, `m1 ≥ E[V | r]`, `q ≥ E[V² | r]/v_r²`, `V = v_r 2^128`. -/
 theorem lowRow_bounds (F : ℕ) (pi : List ℕ) (r : ℕ) (hr : 1 ≤ r) :
@@ -325,7 +317,7 @@ theorem le_fxR_braw (GF TH K idx : ℕ) (hGF : GF ≤ 128) :
     rw [fxR_sub h.le]
     exact Real.exp_le_exp.2 (by linarith)
 
-/-! ## `T₁` (SOUNDNESS-exactlow §5; PHASE2-v2 §2.7) -/
+/-! ## `T₁` -/
 
 /-- The ratio `λ/(RH+2) · ((RH+2)/(RH+1))^16` of the heavy series. -/
 noncomputable def heavyRatio (s : Statement) : ℝ :=

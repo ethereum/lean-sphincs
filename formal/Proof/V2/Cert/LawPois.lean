@@ -7,7 +7,7 @@ public import Proof.V2.Lib.StochOrder
 @[expose] public section
 
 /-!
-# The Poisson tables of the load law (SOUNDNESS-exactlow §6; PHASE2-v2 §2.5–§2.6)
+# The Poisson tables of the load law
 
 For `Z ∼ Pois(μ)` with `μ = MU/2^128` exactly (`fxN MU`):
 - **the window table** (`windowPm_sound`, `pois_window_up`): if `windowOk` passes, the table `pm` (indices
@@ -44,10 +44,6 @@ theorem poisR_succ (a : ℝ) (n : ℕ) : poisR a (n + 1) = poisR a n * a / (n + 
   have h1 : ((n : ℝ) + 1) ≠ 0 := by positivity
   have h2 : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
   field_simp
-
-theorem poisR_pos {a : ℝ} (ha : 0 < a) (n : ℕ) : 0 < poisR a n := by
-  unfold poisR
-  positivity
 
 /-- Going up from `K`, the weights decay at least geometrically with ratio `a/(K+1)`. -/
 theorem poisR_add_le {a : ℝ} (ha : 0 ≤ a) (K : ℕ) :
@@ -403,8 +399,6 @@ theorem clampN_eq_iff {lo hi k c : ℕ} (h1 : lo < c) (h2 : c < hi) : clampN lo 
 
 /-! ## The window walks -/
 
-theorem fxR_pos {a : ℕ} (h : 0 < a) : 0 < fxR a := div_pos (by exact_mod_cast h) (by positivity)
-
 theorem natCast_lt_fxR_iff (c MU : ℕ) : (c : ℝ) < fxR MU ↔ c * Fx < MU := by
   rw [← fxR_mul_Fx c, fxR_lt_fxR]
 
@@ -509,7 +503,9 @@ theorem poisSeq_bd {MU : ℕ} : ∀ n k t, poisR (fxR MU) k ≤ fxR t →
 
 /-! ## Soundness of the tables -/
 
-/-- **The window table** (SOUNDNESS-exactlow §6, `pois_window_up`). -/
+/-- **The window table**: if `windowOk` accepts the window `[klo, khi]` of `K ∼ Pois(μ)`, then `windowPm` has one
+entry per point of the window, entry `j` bounds `P(clamp(K, klo, khi) = klo + j)`, and the excess bounds
+`E(K − khi)⁺`. -/
 theorem windowPm_sound {stop MU klo khi : ℕ} (h : windowOk stop MU klo khi = true) :
     (windowPm MU klo khi).1.length = khi + 1 - klo ∧
     (∀ j < khi + 1 - klo,
@@ -622,7 +618,8 @@ theorem windowPm_sound {stop MU klo khi : ℕ} (h : windowOk stop MU klo khi = t
     exact ofReal_div_le_fxR_divUp (poisR_nonneg (fxR_nonneg _) _) (hUp _ _ hub) hd2
       (fxR_exDiv_le (lt_of_lt_of_le hkhi (Nat.mul_le_mul_right _ (by omega))))
 
-/-- **The truncated table** (PHASE2-v2 §2.5–§2.6, `pois_pmf_up`). -/
+/-- **The truncated table**: if `poisOk` accepts `kmax` for `K ∼ Pois(μ)`, then `poisTable` has `kmax + 1` entries,
+entry `j` bounds `P(min(K, kmax) = j)`, and the excess bounds `E(K − kmax)⁺`. -/
 theorem poisTable_sound {stop MU kmax : ℕ} (h : poisOk stop MU kmax = true) :
     (poisTable MU kmax).1.length = kmax + 1 ∧
     (∀ j ≤ kmax,

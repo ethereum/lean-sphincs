@@ -6,29 +6,29 @@ public import Proof.V2.Cert.Law
 @[expose] public section
 
 /-!
-# The certificate of the numeric obligation: the checker (PHASE2-v2 §2.8, §3, §4, §7; PHASE2-v3; PHASE2-v4)
+# The certificate of the numeric obligation: the checker
 
 All values are natural numbers over fixed powers of two: positions and masses at scale `2^128` (`Fx`), cell tops at
 `2^G`, interval endpoints at `2^40`. The checker functions are computable and structurally recursive, for the kernel
-checks in `Proof/V2/Cert/Check/`. Every rounding is the one of the reference checker `rig/cert.py` (`verify`) of the
-v4 law, so both accept the same certificates.
+checks in `Proof/V2/Cert/Check/`. Every rounding is the one of the Python checker (`verify` in
+`scripts/law/cert.py`), so both accept the same certificates.
 
 - `Statement`, `statementOk` and the fixed-point arithmetic are in `Proof/V2/Cert/Basic.lean`.
-- `pUp` (PHASE2-v3 §2.5, §4.2): the de-Poissonization tail `p_up ≥ P(Pois(Λ) ≤ N_sig − 1)`, computed from the
-  statement alone; `pUpOk` asserts its preconditions and `p_up < 1`.
-- `phiUp`, `dphiUp` (§3.1): upper bounds for `φ_ε(c, u) = Φ⁺_ε(c, 17c, u)` and for its `u`-derivative on an
-  interval. `phi0Lo` (PHASE2-v3 §2.7): a lower bound for the floor `φ₀(u) = φ_ν(0, u)`.
-- `cellsDominate` (§3.4), `intervalsOk` (PHASE2-v3 §2.8: the floor `p_up·φ₀_lo(u₀)` is subtracted at each
-  interval's left end).
-- `lawOk` (`Proof/V2/Cert/Law.lean`; PHASE2-v4, SOUNDNESS-exactlow): the recomputation of the Poissonized load law
-  from the certificate's hints (`LawData`: Chernoff `θ`s, windows, `kmax`, the states at chunk boundaries); the law
-  must be the certificate's atoms, and its `T₁` must be dominated by the certificate's.
+- `pUp`: the de-Poissonization tail `p_up ≥ P(Pois(Λ) ≤ N_sig − 1)`, computed from the statement alone; `pUpOk`
+  asserts its preconditions and `p_up < 1`.
+- `phiUp`, `dphiUp`: upper bounds for `φ_ε(c, u) = Φ⁺_ε(c, 17c, u)` and for its `u`-derivative on an interval.
+  `phi0Lo`: a lower bound for the floor `φ₀(u) = φ_ν(0, u)`.
+- `cellsDominate`: the cells dominate the atoms. `intervalsOk`: the first-order checks on a cover of `[812ν, ½]` by
+  intervals; the floor `p_up·φ₀_lo(u₀)` is subtracted at each interval's left end.
+- `lawOk` (`Proof/V2/Cert/Law.lean`): the recomputation of the Poissonized load law from the certificate's hints
+  (`LawData`: Chernoff `θ`s, windows, `kmax`, the states at chunk boundaries); the law must be the certificate's
+  atoms, and its `T₁` must be dominated by the certificate's.
 - `check`: all of the above.
 -/
 
 namespace leanSphincs.V2.Cert
 
-/-! ## The de-Poissonization tail `p_up` (PHASE2-v2 §2.2; PHASE2-v3 §2.5, §4.2) -/
+/-! ## The de-Poissonization tail `p_up` -/
 
 /-- The Robbins exponent `k(z_k²/2 − z_k³/3)` with `z_k = d/k`, rounded down: `(3d²k − 2d³)/(6k²)` at scale `2^128`
 (`pUpOk` asserts `2d ≤ 3k`, so the subtraction is exact). -/
@@ -48,7 +48,7 @@ def pUp (s : Statement) : ℕ :=
 def pUpOk (s : Statement) : Bool :=
   decide (2 * (s.Nsig + s.dP - (s.Nsig - 1)) ≤ 3 * (s.Nsig - 1)) && decide (pUp s < Fx)
 
-/-! ## `φ_ε` and its `u`-derivative (PHASE2-v2 §3.1) -/
+/-! ## `φ_ε` and its `u`-derivative -/
 
 /-- `ε = 2^-120` at scale `2^128`. -/
 def epsFx : ℕ := 2 ^ 8
@@ -89,7 +89,7 @@ def hUp (c u : ℕ) : ℕ :=
 def phiUp (c u : ℕ) : ℕ := Fx - mulDn (sminusDn c u) (Fx + hDn c u)
 
 /-- **`sup_{[u₀, u₁]} ∂_u φ_ε` rounded up**: `max(−P′, −D′)(u₀)(1 + h(u₁)) − S⁻(u₁) κ e^{−κu₁/m}`
-(PHASE2-v2 §3.1; truncated at `0`, which only raises it). `−P′(u₀) = (2 + ε − (1+ε)u₀)e^{−(1+ε)u₀}` and
+(truncated at `0`, which only raises it). `−P′(u₀) = (2 + ε − (1+ε)u₀)e^{−(1+ε)u₀}` and
 `−D′(u₀) = c(1+cε)e^{−c(1+cε)u₀}`. -/
 def dphiUp (c u0 u1 : ℕ) : ℕ :=
   let a := (c * (2 ^ 248 + c) + 2 ^ 248 - 1) / 2 ^ 248
@@ -101,16 +101,16 @@ def dphiUp (c u0 u1 : ℕ) : ℕ :=
     mulDn (mulDn (sminusDn c u1) k) (expNegDn (divUp (mulUp k u1) mDn))
   mulUp (max negP negD) (Fx + hUp c u1) - gain
 
-/-- The rounded-down `m` is positive wherever `κ > 0`. The reference checker rejects a cell top where
+/-- The rounded-down `m` is positive wherever `κ > 0`. The Python checker rejects a cell top where
 `0 < m < 2^-128` (it divides by the rounded `m`); with tops on the `2^-G` grid this needs `G ≥ 120`. -/
 def mPos (c : ℕ) : Bool := decide (kappaFx c ≤ 0) || decide (0 < mFx false c)
 
-/-! ## The floor `φ₀_lo` (PHASE2-v3 §2.7) -/
+/-! ## The floor `φ₀_lo` -/
 
 /-- `m′ = 1/1261` rounded up: the `m` of `φ₀` (`ĉ = 0`, `κ = ½`) at `ν`-slot `0`. -/
 def m0Up : ℕ := (Fx + 1260) / 1261
 
-/-- **`φ₀_lo(u)`** (PHASE2-v3 §2.7, Lemma R): a lower bound for `φ₀⁽⁰⁾(u) = 1 − (1 − u)e^{−u}(1 + h₀(u))`,
+/-- **`φ₀_lo(u)`**: a lower bound for `φ₀⁽⁰⁾(u) = 1 − (1 − u)e^{−u}(1 + h₀(u))`,
 `h₀(u) = (1/1261)(1 − e^{−1261u/2})`, hence for `φ₀(u) = φ_ν(0, u)` on `u ∈ [0, 1]`. It is `phiUp`'s formula at
 `c = 0` with the `ν` slot at `0` and every rounding reversed: `S_up = (1 − u)e^{−u}` and `g_up = m′(1 − e^{−x′})`,
 `x′ = κ₀u/m′`, rounded up, the result rounded down; the truncated subtraction is the clamp at `0`. -/
@@ -119,9 +119,9 @@ def phi0Lo (u : ℕ) : ℕ :=
   let gUp := mulUp m0Up (Fx - expNegDn (divUp (mulUp (Fx / 2) u) m0Up))
   Fx - mulUp sUp (Fx + gUp)
 
-/-! ## Cells and intervals (PHASE2-v2 §3.4, §3.5) -/
+/-! ## Cells and intervals -/
 
-/-- **The domination walk** (§3.4): every atom `(a, q)` (position and mass at scale `2^128`) goes to the first cell
+/-- **The domination walk**: every atom `(a, q)` (position and mass at scale `2^128`) goes to the first cell
 top `≥ a` (tops at scale `2^G`), and each cell's mass is at least the sum of its atoms' masses. -/
 def dominate (G : ℕ) : ℕ → List (ℕ × ℕ) → List (ℕ × ℕ) → ℕ → Bool
   | 0, _, _, _ => false
@@ -150,7 +150,7 @@ def DUp (G : ℕ) (cells : List (ℕ × ℕ)) (T1 u0 u1 : ℕ) : ℕ :=
 /-- `T(u) = (1 − τ)(2u − 2^-109 u)`, rounded down (`τ` rounded up). -/
 def targetDn (tau u : ℕ) : ℕ := mulDn (Fx - tau) (mulDn u (2 * Fx - 2 ^ (128 - 109)))
 
-/-- The checks on `[u₀, u₁]` (PHASE2-v3 §2.8): with `A₀ = max(0, F(u₀) − τ·φ₀_lo(u₀))` (the product rounded down,
+/-- The checks on `[u₀, u₁]`: with `A₀ = max(0, F(u₀) − τ·φ₀_lo(u₀))` (the product rounded down,
 the truncated subtraction the clamp), `A₀ ≤ T(u₀)`, `A₀ + (u₁ − u₀) D̄ ≤ T(u₁)` and `T(u₁) > 0`. -/
 def intervalOk (G : ℕ) (cells : List (ℕ × ℕ)) (tau T1 u0 u1 : ℕ) : Bool :=
   let A0 := FUp G cells T1 u0 - mulDn tau (phi0Lo u0)
@@ -164,7 +164,7 @@ def intervalsWalk (G : ℕ) (cells : List (ℕ × ℕ)) (tau T1 : ℕ) : List �
         intervalsWalk G cells tau T1 (e1 :: rest)
   | _ => true
 
-/-- **The interval checks** (PHASE2-v2 §3.5, PHASE2-v3 §2.8): contiguous endpoints from `u₀ ≤ 812ν` (`u₀ = 0` at
+/-- **The interval checks**: contiguous endpoints from `u₀ ≤ 812ν` (`u₀ = 0` at
 scale `2^-40`) to at least `½`, all `≤ 1`, every interval passing `intervalOk`, and `mPos` at every cell top. -/
 def intervalsOk (G : ℕ) (cells : List (ℕ × ℕ)) (tau T1 : ℕ) (ivs : List ℕ) : Bool :=
   match ivs.head?, ivs.getLast? with
@@ -173,7 +173,7 @@ def intervalsOk (G : ℕ) (cells : List (ℕ × ℕ)) (tau T1 : ℕ) (ivs : List
         cells.all (fun c => mPos (c.1 * 2 ^ (128 - G))) && intervalsWalk G cells tau T1 ivs
   | _, _ => false
 
-/-! ## The certificate (PHASE2-v2 §4.3, PHASE2-v3 §4.3, PHASE2-v4 §1) -/
+/-! ## The certificate -/
 
 /-- The certificate: law data (`LawData`, `Proof/V2/Cert/Law.lean`), the law's output (atoms: positions and masses at
 `2^128`; `T₁` rounded up at `2^128`), the echo `tau` of `p_up` (at `2^128`; `check` requires `tau = pUp s` and
@@ -186,7 +186,7 @@ structure Certificate where
   cells : List (ℕ × ℕ)
   ivs : List ℕ
 
-/-- **The checker** (PHASE2-v2 §7.1, PHASE2-v3 §4): the statement's preconditions, `p_up < 1` computed from the
+/-- **The checker**: the statement's preconditions, `p_up < 1` computed from the
 statement, the echo `tau = p_up`, the law, the cells, and the intervals at `τ = p_up`. -/
 def check (s : Statement) (c : Certificate) : Bool :=
   statementOk s && pUpOk s && c.tau == pUp s && lawOk s c.law c.atoms c.T1 && decide (s.G ≤ 128) &&

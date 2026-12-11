@@ -7,7 +7,7 @@ public import Proof.V2.Core.Functionals
 @[expose] public section
 
 /-!
-# Poisson splitting and the coverage bridge (PHASE2-v2 §2.2; PHASE1B-v2 §1.4)
+# Poisson splitting and the coverage bridge
 
 - **The coverage bridge** (`cR_complete_eq`): for a completion of the initial state by uniform views only,
   `c = C/ν = Σ_I V_I`, the sum over the kept instances of `instValue` of the instance's leaf tuples (`fiber`),
@@ -113,7 +113,7 @@ theorem mem_touched_complete_init (W : Multiset View) (I : Inst) :
     I ∈ (HState.init.complete (W.map Addition.uniform)).touched ↔ ∃ v ∈ W, v.1 = I := by
   simp [HState.touched, HState.complete, HState.init, Multiset.mem_bind, Addition.discs]
 
-/-- **The coverage bridge** (PHASE1B-v2 §1.4): `c(init ⊕ W) = Σ_I instValue (fiber I W)` for uniform `W`. -/
+/-- **The coverage bridge**: `c(init ⊕ W) = Σ_I instValue (fiber I W)` for uniform `W`. -/
 theorem cR_complete_eq (hH : totalHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10)
     (W : Multiset Addition) (hW : AllUniform W) :
     (HState.init.complete W).cR = ∑ I, instValue (fiber I W) := by
@@ -370,7 +370,7 @@ theorem thin {α : Type} [AddCommMonoid α] (f : Multiset S → α) :
 
 end Thin
 
-/-- **Poisson splitting** (PHASE2-v2 §2.2): under `T ∼ Pois(Λ)` uniform kept views, the instances are independent,
+/-- **Poisson splitting**: under `T ∼ Pois(Λ)` uniform kept views, the instances are independent,
 each with `Pois(Λ/L)` uniform leaf tuples, `L = 2^subtreeHeight`. -/
 theorem poisViews_split (Λ : ℝ≥0) {α : Type} [AddCommMonoid α] (f : Multiset (FTree → FLeaf) → α)
     (F : α → ℝ≥0∞) :

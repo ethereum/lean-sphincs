@@ -25,8 +25,8 @@ public import Proof.V2.Cert.Check.Auto.Chunk16
 /-!
 # The automated certificate passes the checker
 
-The automated profile: `b = 28`, `N = 32,610,000`, `z = 3`; `auto_32610000_v4.json`: 2 `θ`s, 29 windows, 56 `kmax`,
-20 cells, 3 intervals; the law pipeline has 2,252 operations in 17 chunks.
+The automated profile: `b = 28`, `N = 32,610,000`, `z = 3`; `scripts/law/certs/auto_32610000.json`: 2 `θ`s, 29
+windows, 56 `kmax`, 20 cells, 3 intervals; the law pipeline has 2,252 operations in 17 chunks.
 
 `check autoStatement autoCert = true` is assembled from separate kernel checks (`decide +kernel`), with no
 monolithic evaluation: `Proof/V2/Cert/Check/Auto/Prefix.lean` (everything but the law's chunks) and one file per

@@ -7,7 +7,7 @@ public import Mathlib.Basic.NNReal.Basic
 @[expose] public section
 
 /-!
-# The subset condition of the class intensities (SOUNDNESS-exactlow §3 Lemma c, §4)
+# The subset condition of the class intensities
 
 The per-instance domination of the load law asks, for every sub-multiset `U` of the classes, that the one-hot
 probability `Σ_U p` is at most the probability `1 − e^{−Σ_U μ}` that one of their Poisson counts is nonzero.
@@ -17,7 +17,7 @@ With the high classes (`p_H ≥` their total, intensity `≥ p/(1 − p_H)`) and
 `−ln(1 − z) ≤ z + z²/(2(1 − z))` (`subset_exp_bound`, `subset_cond`).
 
 It also has the bound `e^{a w} ≤ 1 + a w + a²(e^w − 1 − w)` (`exp_mul_sub_le`, `0 ≤ a ≤ 1`, `w ≥ 0`) of the
-per-load moment generating function (PHASE2-v2 §2.4).
+per-load moment generating function.
 -/
 
 open NNReal
@@ -73,7 +73,7 @@ theorem msum_map_le_of_le {α : Type*} {V W : Multiset α} (h : V ≤ W) (f : α
     exact hf c (Multiset.mem_add.mpr (Or.inr hc))
   linarith
 
-/-- **The two-block bound** (SOUNDNESS-exactlow §3–§4): `x + y ≤ 1 − e^{−(a + b)}` for a high mass `x ≤ p_H` with
+/-- **The two-block bound**: `x + y ≤ 1 − e^{−(a + b)}` for a high mass `x ≤ p_H` with
 `a ≥ x/(1 − p_H)` and an exact mass `y ≤ s_E (1 − p_H)` with `b ≥ c_E y/(1 − p_H)`. -/
 theorem subset_exp_bound {x y PH sE cE a b : ℝ} (hx : 0 ≤ x) (hxP : x ≤ PH) (hP : PH < 1) (hy : 0 ≤ y)
     (hyS : y ≤ sE * (1 - PH)) (hs : sE < 1) (hcE : 1 + sE / (2 * (1 - sE)) ≤ cE) (ha : x / (1 - PH) ≤ a)

@@ -6,13 +6,13 @@ public import Proof.V2.Cert.Round
 @[expose] public section
 
 /-!
-# The rounded `φ_ε` (PHASE2-v2 §3.1; PHASE2-v3 §2.7) and the `u`-slope of `Φ⁺`
+# The rounded `φ_ε` and the `u`-slope of `Φ⁺`
 
 The pieces of `phiUp`, `dphiUp` and `phi0Lo` (`Proof/V2/Cert/Defs.lean`) against `Φ⁺_ε` at `ε = 2^-120`
 (`epsFx = 2^8` at scale `2^128`):
 - `κ` is exact (`cast_kappaFx`); `mFx false` and `mFx true` bound `m` from below and above;
 - `sminusDn ≤ S⁻`, `hDn ≤ h ≤ hUp`, through the generic rounded gains `fxR_gainDn_le` and `le_fxR_gainUp`;
-- **the slope bound** `PhiPlusAt_le_slope` (PHASE2-v2 §3.1): on `[u₀, u₁] ⊆ [0, 1]`, `Φ⁺` rises by at most
+- **the slope bound** `PhiPlusAt_le_slope`: on `[u₀, u₁] ⊆ [0, 1]`, `Φ⁺` rises by at most
   `max(−P′, −D′)(u₀)(1 + h(u₁)) − S⁻(u₁)h′(u₁)` per unit of `u` (`−P′`, `−D′` and `h′` decrease in `u`, `h` and `S⁻`
   increase and decrease), by the mean value theorem on each branch of the `min`.
 -/
@@ -256,7 +256,7 @@ theorem le_fxR_hUp (c u : ℕ) : hAt epsCert (fxR c) (17 * fxR c) (fxR u) ≤ fx
   rw [ite_eq_right hm0, hAt_eq_gain]
   exact le_fxR_gainUp hmpos hle hκ'.le (fxR_toNat_kappaFx c hκ').ge
 
-/-! ## The `u`-slope of `Φ⁺` (PHASE2-v2 §3.1) -/
+/-! ## The `u`-slope of `Φ⁺` -/
 
 /-- One branch of the `min`: if `0 ≤ −Q′ ≤ N`, `0 ≤ 1 + H ≤ 1 + H_m` and `Q·H′ ≥ G` on `(u₀, u)`, then
 `1 − Q(1 + H)` rises by at most `N(1 + H_m) − G` per unit (the mean value theorem). -/
@@ -278,7 +278,7 @@ theorem one_sub_mul_sub_le {Q Q' H H' : ℝ → ℝ} {u0 u N Hm G : ℝ} (hQ : �
   have := mul_le_mul hqN (by linarith : 1 + H v ≤ 1 + Hm) hh0 (hq0.trans hqN)
   linarith [hG v hv]
 
-/-- **The slope bound** (PHASE2-v2 §3.1). For `0 ≤ u₀ ≤ u ≤ u₁ ≤ 1` and any `g ≤ S⁻(u₁)·h′(u₁)`, with
+/-- **The slope bound**. For `0 ≤ u₀ ≤ u ≤ u₁ ≤ 1` and any `g ≤ S⁻(u₁)·h′(u₁)`, with
 `h′(v) = m(κ/m)e^{−κv/m}` (`κe^{−κv/m}` if `m > 0`, else `0`) and `a = c(1 + ce)`:
 `Φ⁺(u) ≤ Φ⁺(u₀) + (u − u₀)(max(−P′(u₀), −D′(u₀))(1 + h(u₁)) − g)`, where
 `−P′(u₀) = (2 + e − (1+e)u₀)e^{−(1+e)u₀}` and `−D′(u₀) = a e^{−au₀}`. -/

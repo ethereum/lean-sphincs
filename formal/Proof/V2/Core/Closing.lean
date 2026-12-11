@@ -8,13 +8,21 @@ public import Proof.V2.Front.Interface
 @[expose] public section
 
 /-!
-# Theorem C: the closing (PHASE1B-v2 §8.1; SELECTION §5)
+# The closing: security bits from the front end, a supersolution and the numeric obligation
 
 Given the front end (`FrontEnd`), a supersolution at budget `x = q + 812` bounds the bad probability of every
-strategy within `x` paid steps and `N` signatures (L1, `Mdp.badProb_le`, through the projection to hazard states:
-`FrontEnd.badProb_le`). At the initial state the risk is bounded by the obligation's expectation plus the
-truncation and phantom terms (steps 1–4 of PHASE1B-v2 §8.1; SELECTION §5 on standard, with the cap term `Λ(0, x)`).
-Step 5 is the arithmetic `closing_arith`, step 6 the trivial range `x ≥ 2^143`.
+strategy within `x` paid steps and `N` signatures by its value at the initial hazard state (`FrontEnd.badProb_le`,
+from `Mdp.badProb_le` through the projection to hazard states). At the initial state, with `u = xν`, that value is
+at most the obligation's expectation `oblExp N u` plus small terms (`closing_auto`, `closing_std`, from
+`risk_init_le`):
+1. the initial completion draws the `N + Y` views, `Y ∼ Bin(x, p_Y)` of them phantoms of the payment coin;
+2. `Y` is truncated at `64`, at the cost `P(Y ≥ 65)`;
+3. the phantom term: some phantom view is covered or near, with probability `≤ E[Y]` times the per-phantom term;
+4. on the real support `cν ≤ ½`, so the completed potential is at most `Φ⁺(c, ĉ, u)`.
+
+The standard key's potential `min(1, R + Λ)` adds the cap term `Λ(0, x) ≤ 2^-512`. `bits_of_bad` adds the front
+end's seed and counter terms and checks the total against `(q + 814)/2^143` (`closing_arith`); for
+`q + 814 ≥ 2^143` the bound is trivial. `theoremC_auto` and `theoremC_std` assemble the two keys.
 -/
 
 open ENNReal
@@ -42,11 +50,11 @@ theorem capOf_pos (x : ℕ) : 0 < capOf x := by
   unfold capOf Security.H0.LmaxOf
   positivity
 
-/-! ## L1 through the projection (BLUEPRINT §6.2; PHASE1B-v2 §6.5) -/
+/-! ## The supersolution bound through the projection -/
 
 open Classical in
-/-- **L1 for the front end**: a supersolution at budget `x` bounds the probability that a strategy within `x`
-paid steps and `k` signatures reaches a bad state, by its value at the initial hazard state. The potential of
+/-- **The supersolution bound for the front end**: a supersolution at budget `x` bounds the probability that a
+strategy within `x` paid steps and `k` signatures reaches a bad state, by its value at the initial hazard state. The potential of
 `Mdp.badProb_le` is `R(proj s, n, k)` inside the invariant (`Inv`) and `1` outside it; inside it the probes are at
 most `x < 2^143`, as `FrontEnd.kernel_row` requires. -/
 theorem FrontEnd.badProb_le (F : FrontEnd) {x : ℕ} (hx : x < 2 ^ 143) (S : Supersolution x) (σ : F.M.Strategy)
@@ -91,11 +99,11 @@ theorem FrontEnd.badProb_le (F : FrontEnd) {x : ℕ} (hx : x < 2 ^ 143) (S : Sup
         simp only [V, F.proj_init]
         exact ite_eq_left (Inv.init x)
 
-/-! ## Steps 1–4 of the closing (leaves) -/
+/-! ## The initial risk -/
 
-/-- **Theorem C, steps 1–4, automated** (PHASE1B-v2 §8.1): initial completion (class U, `Ψ₀ = A_C(0, x) M_x`),
-truncation of `Y ∼ Bin(x, 2ν)` at 64 (`≤ 2u·2^-302`), the phantom term (`≤ u·2^-131` [num], `E[c] ≤ 1.85`),
-and the envelope `Φ_d ≤ Φ⁺` (`cν ≤ ½` on the real support). `u = xν`. -/
+/-- **The initial risk, automated**: with `u = xν`, the risk at the initial state is at most `oblExp N u` plus the
+truncation of `Y ∼ Bin(x, 2ν)` at 64 (`P(Y ≥ 65) ≤ 2u·2^-302`, as `2^302 ≤ 65!`) and the phantom term
+(`≤ u·2^-131`: the per-phantom term is at most `17·2^-160·120000` at the mean load `(N + 63)/2^28`). -/
 theorem closing_auto (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) (x : ℕ) (h812 : 812 ≤ x) (hx : x < 2 ^ 143) :
     risk pAuto HState.init x signatureLimit ≤
@@ -150,9 +158,9 @@ theorem closing_auto (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) 
         rw [ENNReal.ofReal_add (by positivity) (by positivity)]
         ring
 
-/-- **Theorem C, steps 1–3, standard** (SELECTION §5): `Y ∼ Bin(x, p_std(x))`, `P(Y ≥ 65) ≤ 2u·2^-146.0` [num]
-(stated with the weaker `2u·2^-140`), phantom term `≤ u·2^-128.8` [num] (stated with the weaker `2^-128`), envelope
-as on automated. -/
+/-- **The initial risk, standard**: as on automated, with `Y ∼ Bin(x, p_std(x))` and `p_std(x) ≤ 11ν`.
+`P(Y ≥ 65) ≤ 2u·2^-140` (from `11^65·2^75 ≤ 65!`), and the phantom term is
+`≤ u·2^-128` (the per-phantom term is at most `17·2^-160·15000000` at the mean load `(N + 63)/2^20`). -/
 theorem closing_std (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) (x : ℕ) (h812 : 812 ≤ x) (hx : x < 2 ^ 143) :
     risk (pStd x) HState.init x signatureLimit ≤
@@ -201,7 +209,7 @@ theorem closing_std (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH
         rw [ENNReal.ofReal_add (by positivity) (by positivity)]
         ring
 
-/-! ## Step 5: the arithmetic (PHASE1B-v2 §8.1 step 5; SELECTION §5 step 5) -/
+/-! ## The arithmetic of the total -/
 
 set_option exponentiation.threshold 600 in
 /-- `2(q + 2^70)·2^-256 + ε_ctr + 2u(1 − 2^-110) + E ≤ (q + 814)/2^143` for `u = (q + 812)ν`, `E ≤ u·2^-120`. -/
@@ -228,11 +236,11 @@ theorem ofReal_add3 {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
     ENNReal.ofReal a + (ENNReal.ofReal b + ENNReal.ofReal c) = ENNReal.ofReal (a + b + c) := by
   rw [ENNReal.ofReal_add (by positivity) hc, ENNReal.ofReal_add ha hb, add_assoc]
 
-/-! ## Theorem C (PHASE1B-v2 §8.1; SELECTION §5) -/
+/-! ## Security bits for the two keys -/
 
 /-- The closing from a bound on the bad probability: if every adversary's strategy has bad probability at most
-`ofReal(2u(1 − 2^-110) + E)` with `E ≤ u·2^-120`, the key has 143 bits with slack 814. Step 6 (`x ≥ 2^143`) is the
-trivial range. -/
+`ofReal(2u(1 − 2^-110) + E)` with `E ≤ u·2^-120`, the key has 143 bits with slack 814. For `q + 814 ≥ 2^143` the
+bound `(q + 814)/2^143 ≥ 1` is trivial. -/
 theorem bits_of_bad (F : FrontEnd) (hV : Security.verifierHashCalls = 812)
     (hbad : ∀ x : ℕ, 812 ≤ x → x < 2 ^ 143 → ∀ σ : F.M.Strategy, σ.Within x signatureLimit →
       ∃ E : ℝ, 0 ≤ E ∧ E ≤ (x : ℝ) * nu * (1 / 2) ^ 120 ∧
@@ -266,8 +274,8 @@ theorem bits_of_bad (F : FrontEnd) (hV : Security.verifierHashCalls = 812)
     _ = ((q : ℝ≥0∞) + 814) / ((2 ^ 143 : ℕ) : ℝ≥0∞) := ofReal_target q
 
 set_option exponentiation.threshold 600 in
-/-- **Theorem C, automated** (PHASE1B-v2 §8.1): the front end, the automated supersolution (`λ = 1`), steps 1–4
-and (OBL) give 143 bits with slack 814. -/
+/-- **The closing, automated**: the front end, the automated supersolution (`λ = 1`), the initial risk
+(`closing_auto`) and `OBL` give 143 bits with slack 814. -/
 theorem theoremC_auto (F : FrontEnd) (hV : Security.verifierHashCalls = 812) (hland : landE = 1)
     (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) (hH : totalHeight = 28) (hk : forsTrees = 16)
     (ha : forsHeight = 10) (hobl : OBL signatureLimit) :
@@ -291,7 +299,7 @@ theorem theoremC_auto (F : FrontEnd) (hV : Security.verifierHashCalls = 812) (hl
     _ ≤ _ := add_le_add (hobl _ hu hu1) le_rfl
 
 set_option exponentiation.threshold 600 in
-/-- **Theorem C, standard** (SELECTION §5): as on automated, with `P = min(1, R + Λ)` and the cap term
+/-- **The closing, standard**: as on automated, with the potential `P = min(1, R + Λ)` and the cap term
 `Λ(0, x) ≤ 2^-512`. -/
 theorem theoremC_std (F : FrontEnd) (hV : Security.verifierHashCalls = 812)
     (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH : totalHeight = 28) (hk : forsTrees = 16)

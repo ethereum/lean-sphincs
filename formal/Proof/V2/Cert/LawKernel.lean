@@ -8,10 +8,10 @@ public import Proof.V2.Cert.Law
 # The kernel-tuned form of the law pipeline, equal to the readable one
 
 The chunk checks of `Proof/V2/Cert/Check/` run the convolution pipeline of `Proof/V2/Cert/Law.lean` in the kernel
-(`decide +kernel`). Following PROBE-LAWOK, the hot loop is written for the kernel's evaluator: direct recursors
-(`List.rec`, `LawOp.casesOn`) instead of compiled structural recursion, `Bool` comparisons (`Nat.blt`, `Nat.ble`,
-`Nat.beq`) with `cond`, the GMP primitives `Nat.add`/`Nat.mul`/`Nat.div` with literal constants, and `fz`, which
-evaluates a number before it is used so that no chain of pending additions builds up.
+(`decide +kernel`). The hot loop is written for the kernel's evaluator, which keeps the checks fast: direct
+recursors (`List.rec`, `LawOp.casesOn`) instead of compiled structural recursion, `Bool` comparisons (`Nat.blt`,
+`Nat.ble`, `Nat.beq`) with `cond`, the GMP primitives `Nat.add`/`Nat.mul`/`Nat.div` with literal constants, and
+`fz`, which evaluates a number before it is used so that no chain of pending additions builds up.
 
 Each kernel-tuned function is proved equal to its readable counterpart by a general theorem (`mergeR_eq`,
 `carryR_eq`, …, `runOpsR_eq`), and `chunkOkR_eq : chunkOkR … = chunkOk …`. A chunk is checked as

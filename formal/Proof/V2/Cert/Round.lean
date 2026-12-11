@@ -6,7 +6,7 @@ public import Proof.V2.Lib.Gain
 @[expose] public section
 
 /-!
-# The directed roundings of the checker (PHASE2-v2 §2.8)
+# The directed roundings of the checker
 
 `fxR a = a/2^128` reads a value at scale `2^128` as a real number. The fixed-point operations of
 `Proof/V2/Cert/Defs.lean` round in the directions their names say:
@@ -288,7 +288,7 @@ theorem ceilDiv_halvings_le (x : ℕ) : (x + 2 ^ halvings x - 1) / 2 ^ halvings 
   generalize 2 ^ halvings x = P at hP ⊢
   omega
 
-/-- `expUp` is an upper bound for `exp` (PHASE2-v2 §2.8). -/
+/-- `expUp` is an upper bound for `exp`. -/
 theorem expUp_ge (x : ℕ) : Real.exp (fxR x) ≤ fxR (expUp x) := by
   show _ ≤ fxR (squareUp (halvings x) (taylorUp 20 ((x + 2 ^ halvings x - 1) / 2 ^ halvings x) Fx 0))
   have hy1 : fxR ((x + 2 ^ halvings x - 1) / 2 ^ halvings x) ≤ 1 := by
@@ -321,7 +321,7 @@ theorem expUp_ge (x : ℕ) : Real.exp (fxR x) ≤ fxR (expUp x) := by
   rw [mul_div_assoc']
   exact div_le_div_of_nonneg_right (by push_cast at hxy ⊢; linarith) (by positivity)
 
-/-- `expDn` is a lower bound for `exp` (PHASE2-v2 §2.8). -/
+/-- `expDn` is a lower bound for `exp`. -/
 theorem expDn_le (x : ℕ) : fxR (expDn x) ≤ Real.exp (fxR x) := by
   show fxR (squareDn (halvings x) (taylorDn 20 (x / 2 ^ halvings x) Fx 0)) ≤ _
   have hT : fxR (taylorDn 20 (x / 2 ^ halvings x) Fx 0) ≤ Real.exp (fxR (x / 2 ^ halvings x)) :=

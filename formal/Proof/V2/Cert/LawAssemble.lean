@@ -9,7 +9,7 @@ public import Proof.V2.Cert.LawFacts
 @[expose] public section
 
 /-!
-# The load law from a passing `lawOk` (SOUNDNESS-exactlow; PHASE2-v2 §2.2–§2.7)
+# The load law from a passing `lawOk`
 
 `lawHolds_of_lawOk` assembles (Law) at `Λ = N_sig + dP` from the parts:
 1. the coverage bridge and Poisson splitting (`cR_complete_eq`, `poisViews_split`): `c = Σ_I (T_I + H_I)` over
@@ -89,7 +89,7 @@ theorem foldr_conv_append {γ : Type} (A B : List γ) (f : γ → PMF ℝ) :
 /-- A component of the truncation: a law `κ`, the exact value `f`, the truncated value `f'` and the excess `e`. -/
 abbrev TruncComp := PMF ℕ × (ℕ → ℝ) × (ℕ → ℝ) × (ℕ → ℝ)
 
-/-- **Truncation of independent components** (SOUNDNESS-exactlow §0): replacing each component `f(Z)` by `f'(Z)`
+/-- **Truncation of independent components**: replacing each component `f(Z)` by `f'(Z)`
 with `f ≤ f' + e`, `e ≥ 0` costs at most `u Σ E e(Z)` on a `u`-Lipschitz `ψ`. -/
 theorem expect_trunc_le {u : ℝ} (hu : 0 ≤ u) {ψ : ℝ → ℝ≥0∞} (hψ : LipUp u ψ) (cs : List TruncComp)
     (hc : ∀ c ∈ cs, ∀ k, c.2.1 k ≤ c.2.2.1 k + c.2.2.2 k ∧ 0 ≤ c.2.2.2 k) (ν : PMF ℝ) :
@@ -186,7 +186,7 @@ theorem lawDom_exactTable (GF : ℕ) (hGF : GF ≤ 44) {stop : ℕ} (cl : LoadCl
       unfold clampN
       omega)
     (fun j hj => by rw [map_apply_eq_expect]; exact hpm j hj)
-    (v := (cl.prod : ℝ) / 2 ^ 44) (δ := ((2 : ℝ) ^ GF)⁻¹) (by positivity)
+    (v := (cl.prod : ℝ) / 2 ^ 44) (δ := ((2 : ℝ) ^ GF)⁻¹)
     (fun j => cdiv (cl.prod * (klo + j)) (2 ^ (44 - GF))) (fun j _ => val_le_cdiv GF cl.prod (klo + j) hGF)
   intro g hg
   rw [exactTable, lawExp_groupKeys, expect_map]
@@ -206,7 +206,7 @@ theorem lawDom_highTable (G : ℕ) (hG : G ≤ 44) {stop : ℕ} (cl : LoadClass)
       obtain ⟨j, -, rfl⟩ := (PMF.mem_support_map_iff _ _ _).1 hk
       omega)
     (fun j hj => by rw [zero_add, map_apply_eq_expect]; exact hpm j (by omega))
-    (v := (cl.prod : ℝ) / 2 ^ 44) (δ := ((2 : ℝ) ^ G)⁻¹) (by positivity)
+    (v := (cl.prod : ℝ) / 2 ^ 44) (δ := ((2 : ℝ) ^ G)⁻¹)
     (fun j => cdiv (cl.prod * j) (2 ^ (44 - G))) (fun j _ => by
       rw [zero_add]; exact val_le_cdiv G cl.prod j hG)
   intro g hg
@@ -338,7 +338,7 @@ theorem natCast_mul_muInst (s : Statement) (m : ℕ) : ((2 ^ s.b : ℕ) : ℝ≥
   have e : muInst s m = fxN m / 2 ^ s.b := rfl
   rw [e, Nat.cast_pow, Nat.cast_ofNat, mul_comm, div_mul_cancel₀ _ h]
 
-/-- **The dominated part** (SOUNDNESS-exactlow §1–§6; PHASE2-v2 §2.3–§2.6): for a `u`-Lipschitz nondecreasing `ψ`,
+/-- **The dominated part**: for a `u`-Lipschitz nondecreasing `ψ`,
 `E ψ(Σ_I T_I) ≤ E_{X_out} ψ + u (E(S − t_J)⁺ + Σ_c v_c E(Z_c − k_c)⁺)` with the pipeline's output `X_out` and the
 certified excess bounds. -/
 theorem expect_instT_le (s : Statement) (d : LawData) (atoms : List (ℕ × ℕ)) (T1 : ℕ) (hs : statementOk s = true)
@@ -529,7 +529,7 @@ theorem natCast_sum_mul_div {α : Type} (l : List α) (P Q : α → ℕ) :
     unfold fxR
     ring
 
-/-- **The load law** (PHASE2-v2 §2.2–§2.7, SOUNDNESS-exactlow): a law that passes `lawOk` satisfies (Law) at
+/-- **The load law**: a law that passes `lawOk` satisfies (Law) at
 `Λ = N_sig + dP`: for every `[0, 1]`-valued, nondecreasing, `u`-Lipschitz `φ` on `[0, ∞)`, the Poissonized
 expectation of `φ(c(init ⊕ W))` is at most `Σ_a m_a φ(t_a) + u T₁`. -/
 theorem lawHolds_of_lawOk (s : Statement) (d : LawData) (atoms : List (ℕ × ℕ)) (T1 : ℕ)

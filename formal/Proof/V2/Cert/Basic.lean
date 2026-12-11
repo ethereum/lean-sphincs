@@ -8,23 +8,23 @@ public import Mathlib.Data.List.Basic
 /-!
 # The statement of the numeric obligation and the fixed-point arithmetic of its checker
 
-The constants of the theorem (`Statement`, PHASE2-v3 §4.1 with the exact low-load law of PHASE2-v4 and
-SOUNDNESS-exactlow), their preconditions (`statementOk`, the checks of `rig/stmt.py`) and the two profiles
-(`autoStatement`, `stdStatement`); then the fixed-point arithmetic at scale `2^128` with directed rounding
-(PHASE2-v2 §2.8, `rig/fx.py`): `mulUp`/`mulDn`, `divUp`/`divDn`, `expUp`/`expDn` (halving to `≤ 2^-6`, 20 Taylor
-terms, squaring), `expNegUp` (`2^-128` from `256`) and `expNegDn` (`0` from `256`).
+The constants of the theorem (`Statement`), their preconditions (`statementOk`, the checks of `Statement.check` in
+`scripts/law/stmt.py`) and the two profiles (`autoStatement`, `stdStatement`); then the fixed-point arithmetic at
+scale `2^128` with directed rounding (as in `scripts/law/fx.py`): `mulUp`/`mulDn`, `divUp`/`divDn`, `expUp`/`expDn`
+(halving to `≤ 2^-6`, 20 Taylor terms, squaring), `expNegUp` (`2^-128` from `256`) and `expNegDn` (`0` from
+`256`).
 
 The checker itself (`check`) is in `Proof/V2/Cert/Defs.lean`, the load law (`lawOk`) in `Proof/V2/Cert/Law.lean`.
 -/
 
 namespace leanSphincs.V2.Cert
 
-/-! ## The statement (PHASE2-v3 §4.1, PHASE2-v4 §1) -/
+/-! ## The statement -/
 
-/-- The constants of the theorem (PHASE2-v3 §4.1; the load ranges and grids of PHASE2-v4 §1). Rationals are
-`(numerator, denominator)`. Loads split into the low part `1..RL` (Chernoff table), the exact block `RL+1..RX`
-(windowed Poisson tables) on the fine grid `2^-GF`, the high block `RX+1..RH` (truncated Poisson tables) on the
-grid `2^-G`, and the heavy part `> RH` (first moment). -/
+/-- The constants of the theorem that a certificate is checked against. Rationals are `(numerator, denominator)`.
+Loads split into the low part `1..RL` (Chernoff table), the exact block `RL+1..RX` (windowed Poisson tables) on the
+fine grid `2^-GF`, the high block `RX+1..RH` (truncated Poisson tables) on the grid `2^-G`, and the heavy part
+`> RH` (first moment). -/
 structure Statement where
   /-- `L = 2^b` kept instances. -/
   b : ℕ
@@ -64,18 +64,17 @@ structure Statement where
   /-- The number of FORS trees `NTC` and the `ĉ` factor `NTC + 1`. -/
   ntc : ℕ
   chatFactor : ℕ
-  deriving DecidableEq
 
 /-- The exact `dP = ⌈z √N⌉` for `z = z.1/z.2`: the least `d` with `z.2² d² ≥ z.1² N` (`z.2 > 0`). -/
 def dPOk (z : ℕ × ℕ) (N d : ℕ) : Bool :=
   decide (0 < z.2) && decide (z.1 ^ 2 * N ≤ z.2 ^ 2 * d ^ 2) &&
     (d == 0 || decide (z.2 ^ 2 * (d - 1) ^ 2 < z.1 ^ 2 * N))
 
-/-- **The preconditions of PHASE2-v3 §4.1 and SOUNDNESS-exactlow** (`rig/stmt.py`, `Statement.check`). The Poisson
-margin is `dP = ⌈z√N⌉` exactly, with `Λ = N_sig + dP > N_sig − 1` (the de-Poissonization needs nothing more) and
+/-- **The preconditions of the statement** (`Statement.check` in `scripts/law/stmt.py`). The Poisson margin is
+`dP = ⌈z√N⌉` exactly, with `Λ = N_sig + dP > N_sig − 1` (the de-Poissonization needs nothing more) and
 `dP ≤ N_sig − 1` (the Robbins tail of `pUp`). The load ranges satisfy `1 ≤ RL < RX ≤ RH` and the grids
-`G ≤ GF ≤ 44`. `b ≤ 128` makes `λ = Λ/2^b` exact at scale `2^128` (SOUNDNESS-exactlow §0, §7: the load
-probabilities start from `e^{-λ}` at the exact `λ`). -/
+`G ≤ GF ≤ 44`. `b ≤ 128` makes `λ = Λ/2^b` exact at scale `2^128`, so the load probabilities start from `e^{-λ}`
+at the exact `λ`. -/
 def statementOk (s : Statement) : Bool :=
   decide (0 < s.b) && decide (s.b ≤ 128) && decide (1 ≤ s.N) && s.Nsig == s.N + 64 && decide (2 ≤ s.Nsig) &&
   dPOk s.z s.N s.dP && decide (s.Nsig - 1 < s.Nsig + s.dP) && decide (s.dP ≤ s.Nsig - 1) &&
@@ -93,8 +92,9 @@ def statementOk (s : Statement) : Bool :=
   s.slackExp == 109 && s.epsExp == 120 && s.nuExp == 144 &&
   s.ntc == 16 && s.chatFactor == s.ntc + 1
 
-/-- The statement for a profile: `b`, `N`, `z`, `dP`; the other constants are common (PHASE2-v3 §4.1, the v4 law
-of PHASE2-v4 §1 with `RL = 2`, `RX = 4`, `GF = 14`; `J_r = 4` for `r ≤ 6`, `2` for `r ≤ 8`, `1` above). -/
+/-- The statement for a profile: `b`, `N`, `z`, `dP`; the other constants are common: low loads `1..2`, exact loads
+`3..4` on the fine grid `2^-14`, high loads `5..13` on the grid `2^-10`; `J_r = 4` for `r ≤ 6`, `2` for `r ≤ 8`,
+`1` above. -/
 def mkStatement (b N : ℕ) (z : ℕ × ℕ) (dP : ℕ) : Statement where
   b := b
   N := N
@@ -129,7 +129,7 @@ theorem autoStatement_ok : statementOk autoStatement = true := by decide
 
 theorem stdStatement_ok : statementOk stdStatement = true := by decide
 
-/-! ## Fixed-point arithmetic at scale `2^128` (PHASE2-v2 §2.8) -/
+/-! ## Fixed-point arithmetic at scale `2^128` -/
 
 /-- The scale `2^128`: `a : ℕ` stands for `a / 2^128`. -/
 def Fx : ℕ := 2 ^ 128

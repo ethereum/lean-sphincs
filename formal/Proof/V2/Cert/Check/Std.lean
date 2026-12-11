@@ -21,8 +21,8 @@ public import Proof.V2.Cert.Check.Std.Chunk12
 /-!
 # The standard certificate passes the checker
 
-The standard profile: `b = 20`, `N = 340,000`, `z = 5/2`; `std_340000_v4.json`: 1 `θ`, 29 windows, 57 `kmax`, 54
-cells, 7 intervals; the law pipeline has 1,246 operations in 13 chunks.
+The standard profile: `b = 20`, `N = 340,000`, `z = 5/2`; `scripts/law/certs/std_340000.json`: 1 `θ`, 29 windows, 57
+`kmax`, 54 cells, 7 intervals; the law pipeline has 1,246 operations in 13 chunks.
 
 `check stdStatement stdCert = true` is assembled from separate kernel checks (`decide +kernel`), with no monolithic
 evaluation: `Proof/V2/Cert/Check/Std/Prefix.lean` (everything but the law's chunks) and one file per chunk of the

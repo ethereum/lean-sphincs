@@ -7,7 +7,7 @@ public import Proof.V2.Cert.LawSubset
 @[expose] public section
 
 /-!
-# The low law and its moment generating function (SOUNDNESS-exactlow §2; PHASE2-v2 §2.4)
+# The low law and its moment generating function
 
 `lowLaw λ RL` (`𝓛_low`) is the value of an instance conditioned on load `≤ RL`; the low part of the dominating law
 is the sum of `L = 2^b` independent copies (`Proof/V2/Cert/LawChernoff.lean`). This file has
@@ -32,13 +32,13 @@ theorem zero_mem_support_poisPMF (lam : ℝ≥0) : (0 : ℕ) ∈ (poisPMF lam).s
   rw [PMF.mem_support_iff, poisPMF_zero_apply]
   exact (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
 
-/-- `𝓛_low`: the value of one instance conditioned on load `≤ RL` (SOUNDNESS-exactlow §2). -/
+/-- `𝓛_low`: the value of one instance conditioned on load `≤ RL`. -/
 noncomputable def lowLaw (lam : ℝ≥0) (RL : ℕ) : PMF ℝ :=
   ((poisPMF lam).filter {r | r ≤ RL} ⟨0, Nat.zero_le _, zero_mem_support_poisPMF lam⟩).bind valLaw
 
 /-! ## The per-load moment generating function -/
 
-/-- **The per-load bound** (PHASE2-v2 §2.4): for `0 ≤ x ≤ v`, `θ ≥ 0`,
+/-- **The per-load bound**: for `0 ≤ x ≤ v`, `θ ≥ 0`,
 `e^{θ x} ≤ 1 + θ x + (x/v)² (e^{θ v} − 1 − θ v)`. -/
 theorem exp_le_quad (θ x v : ℝ) (hθ : 0 ≤ θ) (hx : 0 ≤ x) (hxv : x ≤ v) (hv : 0 < v) :
     Real.exp (θ * x) ≤ 1 + θ * x + (x / v) ^ 2 * (Real.exp (θ * v) - 1 - θ * v) := by
@@ -65,7 +65,7 @@ theorem lowY_nonneg {θ : ℝ} (hθ : 0 ≤ θ) (r : ℕ) : 0 ≤ lowY θ r := b
   have : 0 ≤ Real.exp (θ * ((r : ℝ) ^ 16 / 2 ^ 44)) - 1 - θ * ((r : ℝ) ^ 16 / 2 ^ 44) := by linarith
   positivity
 
-/-- **The per-load moment generating function** (PHASE2-v2 §2.4): `E[e^{θ V} | r] ≤ 1 + y_r` for `r ≥ 1`. -/
+/-- **The per-load moment generating function**: `E[e^{θ V} | r] ≤ 1 + y_r` for `r ≥ 1`. -/
 theorem expect_exp_valLaw_le (hk : forsTrees = 16) (ha : forsHeight = 10) (r : ℕ) (hr : 1 ≤ r) {θ : ℝ}
     (hθ : 0 ≤ θ) :
     expect (valLaw r) (fun x => ENNReal.ofReal (Real.exp (θ * x))) ≤ ENNReal.ofReal (1 + lowY θ r) := by

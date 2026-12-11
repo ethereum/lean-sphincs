@@ -8,10 +8,10 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 @[expose] public section
 
 /-!
-# One kept instance: its value law and collision classes (PHASE2-v2 §2.3, §2.4; SOUNDNESS-exactlow §1)
+# One kept instance: its value law and collision classes
 
 One kept instance opened by `r` signatures holds `r` independent uniform leaf tuples (one leaf per FORS tree).
-Its contribution to the padded cover `c` (PHASE1B-v2 §1.4, at `H = 28`, `a = 10`, `k = 16`, `ν = 2^-144`) is
+Its contribution to the padded cover `c` (at `H = 28`, `a = 10`, `k = 16`, `ν = 2^-144`) is
 `V = 2^-44 Π_κ d_κ`, `d_κ` the number of distinct leaves opened in tree `κ` (`instValue`). This file has
 - the laws: `tuplesLaw r` (the `r` tuples, as a multiset), `valLaw r` (the law of `V` at load `r`) and
   `instData λ` (an instance under Poissonization: `Pois(λ)` tuples);
@@ -44,7 +44,7 @@ noncomputable def tuplesLaw (r : ℕ) : PMF (Multiset (FTree → FLeaf)) :=
 /-- The law of the value of an instance with load `r`. -/
 noncomputable def valLaw (r : ℕ) : PMF ℝ := (tuplesLaw r).map instValue
 
-/-- One instance under Poissonization: `Pois(λ)` independent uniform leaf tuples (PHASE2-v2 §2.2). -/
+/-- One instance under Poissonization: `Pois(λ)` independent uniform leaf tuples. -/
 noncomputable def instData (lam : ℝ≥0) : PMF (Multiset (FTree → FLeaf)) := (poisPMF lam).bind tuplesLaw
 
 theorem tuplesLaw_card (r : ℕ) : ∀ w ∈ (tuplesLaw r).support, Multiset.card w = r := by
@@ -260,7 +260,7 @@ end InstLaw
 
 open InstLaw
 
-/-! ## Range and moments (PHASE2-v2 §2.4) -/
+/-! ## Range and moments -/
 
 /-- `0 ≤ V ≤ r^16 2^-44`: at most `r` distinct leaves per tree. -/
 theorem valLaw_support (hk : forsTrees = 16) (r : ℕ) :
@@ -654,7 +654,7 @@ theorem sum_pairs_le_classes (r J : ℕ) (hJ : J ≤ 16) (h : ℝ → ℝ≥0∞
           2 ^ (160 * r) - S by omega]
 end InstLaw
 
-/-! ## Collision classes (PHASE2-v2 §2.3) -/
+/-! ## Collision classes -/
 
 /-- The class weights of `instanceClasses r J` sum to `2^(160 r)` (multinomial theorem: the raw patterns are part
 of the `3^16` per-tree outcomes, the rest is folded into `(J, 0)`). -/
@@ -672,7 +672,7 @@ theorem instanceClasses_sum (r J : ℕ) (hJ : J ≤ 16) :
     Finset.sum_add_distrib, sum_pairs_ite J (fun _ => 2 ^ (160 * r) - ∑ q ∈ pairs J, W 16 (w0 r) (w1 r) (w2 r) q.1 q.2)]
   omega
 
-/-- **The class bound** (PHASE2-v2 §2.3): for nondecreasing `h`, `E[h(V) | r] ≤ Σ_c (w_c / 2^(160 r)) h(v_c / 2^44)`
+/-- **The class bound**: for nondecreasing `h`, `E[h(V) | r] ≤ Σ_c (w_c / 2^(160 r)) h(v_c / 2^44)`
 over `instanceClasses r J`. Per tree, `d = r` with probability `(1024)_r/1024^r`, `d = r − 1` with
 `C(r, 2)(1024)_{r−1}/1024^r` and `d ≤ r − 2` (valued `r − 2`) otherwise; the trees are independent, so the pattern
 `(j₁, j₂)` has the multinomial weight; the patterns with `j₁ + j₂ > J` are valued at most `r^(16−J)(r−1)^J`. -/

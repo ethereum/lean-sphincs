@@ -559,7 +559,7 @@ theorem oneHot_le_poisSum_of_sorted (base : PMF ℝ)
 `X ∼ base` with probability `1 − Σ p` and `X + v_c` with probability `p_c` (`X` independent of the class) is
 dominated by `X + Σ_c v_c Z_c` with independent `Z_c ∼ Pois(b_c)`, provided every sub-multiset `U` of the classes
 has `Σ_U p ≤ 1 − exp(−Σ_U b)`. The classes are `(v_c, b_c, p_c)`. -/
-theorem oneHot_le_poisSum (base : PMF ℝ) (_hb : ∀ x ∈ base.support, 0 ≤ x) (cs : List (ℝ × ℝ≥0 × ℝ))
+theorem oneHot_le_poisSum (base : PMF ℝ) (cs : List (ℝ × ℝ≥0 × ℝ))
     (hv : ∀ c ∈ cs, 0 ≤ c.1) (hp : ∀ c ∈ cs, 0 ≤ c.2.2)
     (hsub : ∀ U : Multiset (ℝ × ℝ≥0 × ℝ), U ≤ (cs : Multiset _) →
       (U.map fun c => c.2.2).sum ≤ 1 - Real.exp (-(U.map fun c => (c.2.1 : ℝ)).sum))

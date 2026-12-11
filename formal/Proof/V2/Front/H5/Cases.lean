@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Front.H5.Fors
+public import Proof.V2.Front.H5.Digest
 
 @[expose] public section
 
@@ -381,11 +381,11 @@ theorem case_fors (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : Signe
 /-- **§1.5, the digest** (P1A Theorem 5.1, step 6, Erratum 1; `signAt_eq_scan`, `assembled_isSome`): the
 forgery's landed digest is a pending element whose shield is absent, unless the forgery reuses a signed message
 with its selected randomizer. -/
-theorem case_digest (ω : Sample) (ht : TableOk ω) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
+theorem case_digest (ω : Sample) (hω : ¬ ω.virt.Bad₀) (s : World) (F : SignedMessage)
     (log : QueryLog SigningSpec) (W : WinWitness ω s F log) (hg : PathGood s) (hl : Landed (vIndex ω F)) :
     SufCase s F ∨ ∃ e ∈ s.ghost.pending, e.view = (instOf (vIndex ω F) hl, digestLeaves (vDigest ω F)) ∧
-      s.ghost.viewsFor e = s.ghost.views := by
-  sorry
+      s.ghost.viewsFor e = s.ghost.views :=
+  digest_pending ω hω s F log W hg hl
 
 /-- **§1.5, SUF** (P1A Theorem 5.1, step 6; `signAt_eq_scan`): a forgery on a signed message with its selected
 randomizer, all of whose verifier inputs are canonical on a good path, is the logged signature. -/

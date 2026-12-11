@@ -34,7 +34,7 @@ theorem won_not_pathGood (adversary : Adversary) (ω : Sample) (ht : TableOk ω)
   obtain ⟨F, log, W⟩ := won_witness adversary ω h hW
   have hl := case_unlanded ω ht hω s F log W hg
   have hmsg := layers_canonical ω ht hω s F log W hg hl
-  rcases case_digest ω ht hω s F log W hg hl with ⟨R0, σl, hmem, hR⟩ | ⟨e, he, hv, hvf⟩
+  rcases case_digest ω hω s F log W hg hl with ⟨R0, σl, hmem, hR⟩ | ⟨e, he, hv, hvf⟩
   · have hF := case_suf ω ht hω s F log W hg hl hmsg hmem hR
     exact W.notContains ⟨⟨F.message, some σl⟩, W.signed _ _ _ hmem, rfl, by rw [hF]⟩
   · refine hg.2 (Or.inr (Or.inl ⟨e, he, fun c => ?_⟩))

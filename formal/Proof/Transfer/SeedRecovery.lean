@@ -99,7 +99,7 @@ theorem seedRecoveryGame_eq_oneKey (scheme : SignatureScheme Seed PK SK M Sig)
     seedRecoveryGame scheme adversary = oneKeySeedGame scheme (oneKeySeedAdversary adversary) := by
   simp only [seedRecoveryGame, oneKeySeedGame, oneKeySeedAdversary]
   refine bind_congr fun seed ↦ bind_congr fun keys ↦ ?_
-  have hrun := run_countedOracles_one scheme (fun _ ↦ keys.1.2) (adversary keys.1.1) [] 0
+  have hrun := run_countedOracles_one scheme (fun _ ↦ keys.1.2) (adversary keys.1.1) [] 0 0
   rw [List.map_nil] at hrun
   rw [← hrun, bind_map_left]
 

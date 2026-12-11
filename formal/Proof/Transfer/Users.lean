@@ -13,10 +13,12 @@ A reduction against the one-key game (`Proof/Transfer/SingleUser.lean`) guesses 
 the challenge key as the key of `i`, and generates the keys of the other users itself; it forwards
 the signing requests for `i` and answers the others with the secret keys it holds (`guessAdversary`).
 When the adversary forges for `i` within its bounds, the reduction forges within the same bounds,
-provided the counting mode charges the key generation and the signer whenever it charges the
-adversary's own calls of `π`: the calls that the reduction makes for the other users are its own
-calls, and they replace the key generation and the signer of these users. So security for one key
-gives security for `numUsers` users with a loss of `numUsers` (`stronglyUnforgeable_users`).
+provided the counting mode charges the key generation and the signer of the users other than the
+user of the forgery (`keygenOthers`, `signerOthers`) whenever it charges the adversary's own calls
+of `π`: the calls that the reduction makes for the other users are its own calls, and they are
+exactly the key generation and the signer of these users; the key generation and the signer of `i`
+are those of the one-key game. So security for one key gives security for `numUsers` users with a
+loss of `numUsers` (`stronglyUnforgeable_users`).
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -212,14 +214,17 @@ theorem countedRun_liftInl {α β : Type} (sk : SK) (X : OracleComp RandomPermut
 next to the result. -/
 noncomputable def usersTail [DecidableEq M] [DecidableEq Sig] {n : ℕ}
     (keys : Fin n → (PK × SK) × ℕ)
-    (z : (Fin n × M × Sig) × (QueryLog (SigningOracle n M Sig) × QueryCounts)) :
+    (z : (Fin n × M × Sig) × (QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ))) :
     OracleComp RandomPermutationOracles (GameResult × Fin n) :=
   withQueryCost permutationCallCost (scheme.verify (keys z.1.1).1.1 z.1.2.1 z.1.2.2) >>= fun v ↦
     pure ({ won := v.1 && decide (¬∃ entry ∈ z.2.1, entry.1 = (z.1.1, z.1.2.1) ∧
               entry.2 = some z.1.2.2)
-            counts := z.2.2 + QueryCounts.single .keygen (∑ user, (keys user).2) +
+            counts := z.2.2.1 + QueryCounts.single .keygen (∑ user, (keys user).2) +
               QueryCounts.single .signTarget (z.2.1.countP fun entry ↦ entry.1.1 = z.1.1) +
-              QueryCounts.single .verifier v.2 }, z.1.1)
+              QueryCounts.single .verifier v.2 +
+              QueryCounts.single .keygenOthers (∑ other ∈ Finset.univ.erase z.1.1, (keys other).2) +
+              QueryCounts.single .signerOthers (∑ other ∈ Finset.univ.erase z.1.1, z.2.2.2 other) },
+      z.1.1)
 
 /-- The game of the statement, unfolded, with the user of the forgery next to the result. -/
 noncomputable def usersGame [DecidableEq M] [DecidableEq Sig] {n : ℕ}
@@ -227,7 +232,7 @@ noncomputable def usersGame [DecidableEq M] [DecidableEq Sig] {n : ℕ}
     OracleComp RandomPermutationOracles (GameResult × Fin n) :=
   Fin.mOfFn n (fun _ ↦ userKeys scheme) >>= fun keys ↦
     (simulateQ (countedOracles scheme fun user ↦ (keys user).1.2)
-      (adversary fun user ↦ (keys user).1.1)).run ([], 0) >>= usersTail scheme keys
+      (adversary fun user ↦ (keys user).1.1)).run ([], 0, 0) >>= usersTail scheme keys
 
 theorem forgeryGame_eq_users [DecidableEq M] [DecidableEq Sig] {n : ℕ}
     (adversary : Adversary n PK M Sig) :
@@ -274,24 +279,27 @@ variable (σ : Equiv.Perm KeccakState)
 the one-key game: each step is the same draw on both sides, and a relation `R` between the states
 that each step keeps carries a comparison of the continuations to the whole runs. -/
 theorem prEvent_guessRun_le {n : ℕ} (i : Fin n) (secretKeys : Fin n → SK) {α γ β : Type}
-    (R : QueryLog (SigningOracle n M Sig) × QueryCounts → QueryLog (M →ₒ Option Sig) × QueryCounts →
-      Prop)
-    (hdirect : ∀ s s₁ c, R s s₁ → R (s.1, s.2 + QueryCounts.single .direct c)
+    (R : QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ) →
+      QueryLog (M →ₒ Option Sig) × QueryCounts → Prop)
+    (hdirect : ∀ s s₁ c, R s s₁ → R (s.1, s.2.1 + QueryCounts.single .direct c, s.2.2)
       (s₁.1, s₁.2 + QueryCounts.single .direct c))
     (hguessed : ∀ s s₁ (m : M) (a : Option Sig) c, R s s₁ →
-      R (s.1 ++ [⟨(i, m), a⟩], s.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer c)
+      R (s.1 ++ [⟨(i, m), a⟩], s.2.1 + QueryCounts.single .sign 1 + QueryCounts.single .signer c,
+          s.2.2 + Pi.single i c)
         (s₁.1 ++ [⟨m, a⟩], s₁.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer c))
     (hother : ∀ s s₁ (j : Fin n) (m : M) (a : Option Sig) c, j ≠ i → R s s₁ →
-      R (s.1 ++ [⟨(j, m), a⟩], s.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer c)
+      R (s.1 ++ [⟨(j, m), a⟩], s.2.1 + QueryCounts.single .sign 1 + QueryCounts.single .signer c,
+          s.2.2 + Pi.single j c)
         (s₁.1, s₁.2 + QueryCounts.single .direct c))
-    (F : α × (QueryLog (SigningOracle n M Sig) × QueryCounts) → OracleComp RandomPermutationOracles γ)
+    (F : α × (QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ)) →
+      OracleComp RandomPermutationOracles γ)
     (G : α × (QueryLog (M →ₒ Option Sig) × QueryCounts) → OracleComp RandomPermutationOracles β)
     (P : γ → Prop) (Q : β → Prop)
     (hFG : ∀ x s s₁, R s s₁ → Pr{let y ← simulateQ (permutationImpl σ) (F (x, s))}[P y] ≤
       Pr{let y ← simulateQ (permutationImpl σ) (G (x, s₁))}[Q y])
     (oa : OracleComp (RandomPermutationOracles + SigningOracle n M Sig) α)
-    (s : QueryLog (SigningOracle n M Sig) × QueryCounts) (s₁ : QueryLog (M →ₒ Option Sig) × QueryCounts)
-    (hs : R s s₁) :
+    (s : QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ))
+    (s₁ : QueryLog (M →ₒ Option Sig) × QueryCounts) (hs : R s s₁) :
     Pr{let y ← simulateQ (permutationImpl σ)
         ((simulateQ (countedOracles scheme secretKeys) oa).run s >>= F)}[P y] ≤
       Pr{let y ← simulateQ (permutationImpl σ)
@@ -301,24 +309,24 @@ theorem prEvent_guessRun_le {n : ℕ} (i : Fin n) (secretKeys : Fin n → SK) {�
   | pure a =>
     simpa using hFG a s s₁ hs
   | query_bind t k ih =>
-    rcases s with ⟨L, C⟩
+    rcases s with ⟨L, C, S⟩
     rcases s₁ with ⟨L₁, C₁⟩
     rcases t with t | ⟨user, message⟩
     · rw [usersRun_query_bind_inl, guessRun_inl, countedRun_query_bind_inl, bind_assoc, bind_assoc,
         simulateQ_bind, simulateQ_bind]
       exact prEvent_bind_mono_of_forall_le _ _ _ _ _ fun u ↦
-        ih u _ _ (hdirect (L, C) (L₁, C₁) _ hs)
+        ih u _ _ (hdirect (L, C, S) (L₁, C₁) _ hs)
     · rw [usersRun_query_bind_inr]
       by_cases hu : user = i
       · subst hu
         rw [guessRun_guessed, countedRun_query_bind_inr, bind_assoc, bind_assoc, simulateQ_bind,
           simulateQ_bind]
         exact prEvent_bind_mono_of_forall_le _ _ _ _ _ fun r ↦
-          ih r.1 _ _ (hguessed (L, C) (L₁, C₁) message r.1 r.2 hs)
+          ih r.1 _ _ (hguessed (L, C, S) (L₁, C₁) message r.1 r.2 hs)
       · rw [guessRun_other scheme i secretKeys user hu, countedRun_liftInl, bind_assoc, bind_assoc,
           simulateQ_bind, simulateQ_bind]
         exact prEvent_bind_mono_of_forall_le _ _ _ _ _ fun r ↦
-          ih r.1 _ _ (hother (L, C) (L₁, C₁) user message r.1 r.2 hu hs)
+          ih r.1 _ _ (hother (L, C, S) (L₁, C₁) user message r.1 r.2 hu hs)
 
 end Phase
 
@@ -332,48 +340,55 @@ def guessedEntry {n : ℕ} (i : Fin n) (entry : (_ : Fin n × M) × Option Sig) 
 
 /-- The states of the two runs: the one-key transcript is the guessed user's part of the
 statement's; the signing requests of the one-key game are those for `i`; the reduction's own calls
-of `π` are the adversary's, the signer's for the other users and `d` more; the two counts
-`signTarget` are equal. -/
-def GuessRel {n : ℕ} (i : Fin n) (d : ℕ) (s : QueryLog (SigningOracle n M Sig) × QueryCounts)
+of `π` are the adversary's, the signer's for the users other than `i` and `d` more; the two counts
+`signTarget` are equal; the one-key game counts nothing for other users. -/
+def GuessRel {n : ℕ} (i : Fin n) (d : ℕ)
+    (s : QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ))
     (s₁ : QueryLog (M →ₒ Option Sig) × QueryCounts) : Prop :=
   s₁.1 = s.1.filterMap (guessedEntry i) ∧
     s₁.1.length = s.1.countP (fun entry ↦ entry.1.1 = i) ∧
-    s₁.2 .signTarget = s.2 .signTarget ∧
+    s₁.2 .signTarget = s.2.1 .signTarget ∧
     s₁.2 .sign = s.1.countP (fun entry ↦ entry.1.1 = i) ∧
-    s₁.2 .sign ≤ s.2 .sign ∧ s₁.2 .signer ≤ s.2 .signer ∧
-    s₁.2 .keygen = s.2 .keygen ∧ s₁.2 .verifier = s.2 .verifier ∧
-    s₁.2 .direct + s₁.2 .signer = s.2 .direct + s.2 .signer + d
+    s₁.2 .sign ≤ s.2.1 .sign ∧ s₁.2 .signer ≤ s.2.1 .signer ∧
+    s₁.2 .keygen = s.2.1 .keygen ∧ s₁.2 .verifier = s.2.1 .verifier ∧
+    s₁.2 .direct = s.2.1 .direct + (∑ j ∈ Finset.univ.erase i, s.2.2 j) + d ∧
+    s₁.2 .keygenOthers = 0 ∧ s₁.2 .signerOthers = 0
 
 theorem guessRel_init {n : ℕ} (i : Fin n) (d : ℕ) :
-    GuessRel (M := M) (Sig := Sig) i d ([], 0) ([], 0 + QueryCounts.single .direct d) := by
+    GuessRel (M := M) (Sig := Sig) i d ([], 0, 0) ([], 0 + QueryCounts.single .direct d) := by
   simp [GuessRel, QueryCounts.single]
 
-theorem guessRel_direct {n : ℕ} (i : Fin n) (d : ℕ) (s : QueryLog (SigningOracle n M Sig) × QueryCounts)
+theorem guessRel_direct {n : ℕ} (i : Fin n) (d : ℕ)
+    (s : QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ))
     (s₁ : QueryLog (M →ₒ Option Sig) × QueryCounts) (c : ℕ) (h : GuessRel i d s s₁) :
-    GuessRel i d (s.1, s.2 + QueryCounts.single .direct c)
+    GuessRel i d (s.1, s.2.1 + QueryCounts.single .direct c, s.2.2)
       (s₁.1, s₁.2 + QueryCounts.single .direct c) := by
-  obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7⟩ := h
-  refine ⟨h1, h0, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [QueryCounts.single] <;> omega
+  obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  refine ⟨h1, h0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [QueryCounts.single] <;> omega
 
 theorem guessRel_guessed {n : ℕ} (i : Fin n) (d : ℕ)
-    (s : QueryLog (SigningOracle n M Sig) × QueryCounts)
+    (s : QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ))
     (s₁ : QueryLog (M →ₒ Option Sig) × QueryCounts) (m : M) (a : Option Sig) (c : ℕ)
     (h : GuessRel i d s s₁) :
-    GuessRel i d (s.1 ++ [⟨(i, m), a⟩], s.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer c)
+    GuessRel i d (s.1 ++ [⟨(i, m), a⟩],
+        s.2.1 + QueryCounts.single .sign 1 + QueryCounts.single .signer c, s.2.2 + Pi.single i c)
       (s₁.1 ++ [⟨m, a⟩], s₁.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer c) := by
-  obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7⟩ := h
-  refine ⟨by simp [h1, guessedEntry], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [QueryCounts.single, List.countP_append] <;> omega
+  obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  refine ⟨by simp [h1, guessedEntry], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp [QueryCounts.single, List.countP_append, Finset.sum_add_distrib,
+      Finset.sum_pi_single'] <;> omega
 
 theorem guessRel_other {n : ℕ} (i : Fin n) (d : ℕ)
-    (s : QueryLog (SigningOracle n M Sig) × QueryCounts)
+    (s : QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ))
     (s₁ : QueryLog (M →ₒ Option Sig) × QueryCounts) (j : Fin n) (m : M) (a : Option Sig) (c : ℕ)
     (hj : j ≠ i) (h : GuessRel i d s s₁) :
-    GuessRel i d (s.1 ++ [⟨(j, m), a⟩], s.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer c)
+    GuessRel i d (s.1 ++ [⟨(j, m), a⟩],
+        s.2.1 + QueryCounts.single .sign 1 + QueryCounts.single .signer c, s.2.2 + Pi.single j c)
       (s₁.1, s₁.2 + QueryCounts.single .direct c) := by
-  obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7⟩ := h
-  refine ⟨by simp [h1, guessedEntry, hj], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [QueryCounts.single, List.countP_append, hj] <;> omega
+  obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  refine ⟨by simp [h1, guessedEntry, hj], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp [QueryCounts.single, List.countP_append, hj, Finset.sum_add_distrib,
+      Finset.sum_pi_single'] <;> omega
 
 /-- A forgery for `i` is new in the statement's transcript exactly when it is new in the one-key
 transcript. -/
@@ -392,36 +407,45 @@ theorem exists_guessedEntry_iff {n : ℕ} (i : Fin n) (L : QueryLog (SigningOrac
     refine ⟨⟨e.1.2, e.2⟩, List.mem_filterMap.mpr ⟨e, he, ?_⟩, congrArg Prod.snd h1, h2⟩
     simp [guessedEntry, congrArg Prod.fst h1]
 
-/-- The work in a mode that charges key generation and the signer whenever it charges the
-adversary's own calls: moving calls from key generation and the signer to `direct` does not raise
-it. -/
+/-- The work in a mode that charges the key generation and the signer of the users other than the
+user of the forgery whenever it charges the adversary's own calls: moving these calls to `direct`
+does not raise it. -/
 theorem sum_mode_le {mode : Finset QueryKind}
-    (hmode : QueryKind.direct ∈ mode → QueryKind.keygen ∈ mode ∧ QueryKind.signer ∈ mode)
+    (hmode : QueryKind.direct ∈ mode →
+      QueryKind.keygenOthers ∈ mode ∧ QueryKind.signerOthers ∈ mode)
     (A B : QueryCounts) (hsign : A .sign ≤ B .sign) (hsignTarget : A .signTarget ≤ B .signTarget)
     (hsigner : A .signer ≤ B .signer)
     (hkeygen : A .keygen ≤ B .keygen) (hverifier : A .verifier ≤ B .verifier)
-    (hsum : A .direct + A .signer + A .keygen = B .direct + B .signer + B .keygen) :
+    (hkeygenOthers : A .keygenOthers ≤ B .keygenOthers)
+    (hsignerOthers : A .signerOthers ≤ B .signerOthers)
+    (hsum : A .direct + A .keygenOthers + A .signerOthers ≤
+      B .direct + B .keygenOthers + B .signerOthers) :
     ∑ kind ∈ mode, A kind ≤ ∑ kind ∈ mode, B kind := by
   by_cases hd : QueryKind.direct ∈ mode
   · obtain ⟨hk, hs⟩ := hmode hd
-    have hk' : QueryKind.keygen ∈ mode.erase .direct := Finset.mem_erase.mpr ⟨by decide, hk⟩
-    have hs' : QueryKind.signer ∈ (mode.erase .direct).erase .keygen :=
+    have hk' : QueryKind.keygenOthers ∈ mode.erase .direct :=
+      Finset.mem_erase.mpr ⟨by decide, hk⟩
+    have hs' : QueryKind.signerOthers ∈ (mode.erase .direct).erase .keygenOthers :=
       Finset.mem_erase.mpr ⟨by decide, Finset.mem_erase.mpr ⟨by decide, hs⟩⟩
-    have hsplit : ∀ C : QueryCounts, ∑ kind ∈ mode, C kind = C .direct + C .keygen + C .signer +
-        ∑ kind ∈ ((mode.erase .direct).erase .keygen).erase .signer, C kind := fun C ↦ by
-      rw [← Finset.add_sum_erase _ _ hd, ← Finset.add_sum_erase _ _ hk',
-        ← Finset.add_sum_erase _ _ hs']
-      ring
+    have hsplit : ∀ C : QueryCounts, ∑ kind ∈ mode, C kind =
+        C .direct + C .keygenOthers + C .signerOthers +
+          ∑ kind ∈ ((mode.erase .direct).erase .keygenOthers).erase .signerOthers, C kind :=
+      fun C ↦ by
+        rw [← Finset.add_sum_erase _ _ hd, ← Finset.add_sum_erase _ _ hk',
+          ← Finset.add_sum_erase _ _ hs']
+        ring
     rw [hsplit A, hsplit B]
-    have hrest : ∑ kind ∈ ((mode.erase .direct).erase .keygen).erase .signer, A kind ≤
-        ∑ kind ∈ ((mode.erase .direct).erase .keygen).erase .signer, B kind := by
+    have hrest : ∑ kind ∈ ((mode.erase .direct).erase .keygenOthers).erase .signerOthers, A kind ≤
+        ∑ kind ∈ ((mode.erase .direct).erase .keygenOthers).erase .signerOthers, B kind := by
       refine Finset.sum_le_sum fun kind hkind ↦ ?_
       simp only [Finset.mem_erase] at hkind
       cases kind
       · exact hsign
       · exact hsignTarget
       · exact absurd rfl hkind.2.2.1
+      · exact hkeygen
       · exact absurd rfl hkind.2.1
+      · exact hsigner
       · exact absurd rfl hkind.1
       · exact hverifier
     omega
@@ -431,7 +455,9 @@ theorem sum_mode_le {mode : Finset QueryKind}
     · exact hsignTarget
     · exact absurd hkind hd
     · exact hkeygen
+    · exact hkeygenOthers
     · exact hsigner
+    · exact hsignerOthers
     · exact hverifier
 
 /-! ## The two games -/
@@ -444,8 +470,10 @@ variable [DecidableEq M] [DecidableEq Sig] (σ : Equiv.Perm KeccakState)
 reduction within the same bounds. -/
 theorem prEvent_tail_le {n : ℕ} (keys : Fin n → (PK × SK) × ℕ) (i : Fin n) (d : ℕ)
     (hd : d + (keys i).2 = ∑ j, (keys j).2) {mode : Finset QueryKind}
-    (hmode : QueryKind.direct ∈ mode → QueryKind.keygen ∈ mode ∧ QueryKind.signer ∈ mode)
-    (q maxSignings : ℕ) (x : Fin n × M × Sig) (s : QueryLog (SigningOracle n M Sig) × QueryCounts)
+    (hmode : QueryKind.direct ∈ mode →
+      QueryKind.keygenOthers ∈ mode ∧ QueryKind.signerOthers ∈ mode)
+    (q maxSignings : ℕ) (x : Fin n × M × Sig)
+    (s : QueryLog (SigningOracle n M Sig) × QueryCounts × (Fin n → ℕ))
     (s₁ : QueryLog (M →ₒ Option Sig) × QueryCounts) (hs : GuessRel i d s s₁) :
     Pr{let r ← simulateQ (permutationImpl σ) (usersTail scheme keys (x, s))}[
         r.1.won = true ∧ r.1.counts.work mode ≤ q ∧
@@ -461,8 +489,10 @@ theorem prEvent_tail_le {n : ℕ} (keys : Fin n → (PK × SK) × ℕ) (i : Fin 
     simp only [map_pure]
     refine prEvent_pure_mono ?_
     rintro ⟨hw, hq, hN, -⟩
-    obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7⟩ := hs
-    refine ⟨?_, le_trans (sum_mode_le hmode _ _ ?_ ?_ ?_ ?_ ?_ ?_) hq, ?_⟩
+    obtain ⟨h1, h0, h0', h2, h3, h4, h5, h6, h7, h8, h9⟩ := hs
+    have hd' : (keys u).2 + ∑ j ∈ Finset.univ.erase u, (keys j).2 = ∑ j, (keys j).2 :=
+      Finset.add_sum_erase Finset.univ (fun j ↦ (keys j).2) (Finset.mem_univ u)
+    refine ⟨?_, le_trans (sum_mode_le hmode _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) hq, ?_⟩
     · simp only [Bool.and_eq_true, decide_eq_true_eq] at hw ⊢
       rw [h1, exists_guessedEntry_iff]
       exact hw
@@ -506,7 +536,8 @@ theorem forgeryGame_guess [Inhabited SK] {n : ℕ} (adversary : Adversary n PK M
 reduction that guesses `i` wins within the same bounds. -/
 theorem prEvent_users_le_guess [Inhabited SK] {n : ℕ} (adversary : Adversary n PK M Sig)
     (i : Fin n) {mode : Finset QueryKind}
-    (hmode : QueryKind.direct ∈ mode → QueryKind.keygen ∈ mode ∧ QueryKind.signer ∈ mode)
+    (hmode : QueryKind.direct ∈ mode →
+      QueryKind.keygenOthers ∈ mode ∧ QueryKind.signerOthers ∈ mode)
     (q maxSignings : ℕ) :
     Pr{let r ← simulateQ (permutationImpl σ) (usersGame scheme adversary)}[
         r.1.won = true ∧ r.1.counts.work mode ≤ q ∧
@@ -560,11 +591,12 @@ theorem SingleUser.stronglyUnforgeable_mono_mode {maxSignings securityBits : ℕ
 
 /-- Security for one key up to `maxSignings` signatures gives security for up to `maxUsers ≤ 2^k`
 users, under the bound `maxSignings` on the signing requests for the user of the forgery, with `k`
-bits less, in a counting mode that charges key generation and the signer whenever it charges the
-adversary's own calls of `π`. -/
+bits less, in a counting mode that charges the key generation and the signer of the users other
+than the user of the forgery whenever it charges the adversary's own calls of `π`. -/
 theorem stronglyUnforgeable_users [Inhabited SK] {maxSignings securityBits : ℕ}
     {mode : Finset QueryKind}
-    (hmode : QueryKind.direct ∈ mode → QueryKind.keygen ∈ mode ∧ QueryKind.signer ∈ mode)
+    (hmode : QueryKind.direct ∈ mode →
+      QueryKind.keygenOthers ∈ mode ∧ QueryKind.signerOthers ∈ mode)
     (h : SingleUser.StronglyUnforgeable scheme maxSignings mode securityBits) (k maxUsers : ℕ)
     (hk : maxUsers ≤ 2 ^ k) :
     StronglyUnforgeable scheme maxUsers [({.signTarget}, maxSignings)] mode (securityBits - k) := by
@@ -605,6 +637,74 @@ theorem stronglyUnforgeable_users [Inhabited SK] {maxSignings securityBits : ℕ
     _ ≤ (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ (securityBits - k) * ((2 : ℝ≥0∞) ^ k * (2 : ℝ≥0∞)⁻¹ ^ k) := by
         gcongr
     _ = (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ (securityBits - k) := by rw [h2, mul_one]
+
+/-! ## The mode that charges every user -/
+
+omit [DecidableEq M] [DecidableEq Sig] in
+/-- The adversary's phase counts nothing as `keygenOthers` or `signerOthers`, and the signer's calls
+for the users add up to at most the count `signer`. -/
+theorem others_of_mem_support {n : ℕ} {α : Type} (secretKeys : Fin n → SK)
+    (oa : OracleComp (RandomPermutationOracles + SigningOracle n M Sig) α) :
+    ∀ (L : QueryLog (SigningOracle n M Sig)) (C : QueryCounts) (S : Fin n → ℕ),
+      C .keygenOthers = 0 ∧ C .signerOthers = 0 ∧ ∑ j, S j ≤ C .signer →
+      ∀ z ∈ support ((simulateQ (countedOracles scheme secretKeys) oa).run (L, C, S)),
+        z.2.2.1 .keygenOthers = 0 ∧ z.2.2.1 .signerOthers = 0 ∧
+          ∑ j, z.2.2.2 j ≤ z.2.2.1 .signer := by
+  induction oa using OracleComp.inductionOn with
+  | pure a =>
+    intro L C S h z hz
+    simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
+    subst hz
+    exact h
+  | query_bind t k ih =>
+    intro L C S h z hz
+    obtain ⟨h1, h2, h3⟩ := h
+    rcases t with t | ⟨user, message⟩
+    · rw [usersRun_query_bind_inl, mem_support_bind_iff] at hz
+      obtain ⟨u, -, hz⟩ := hz
+      exact ih u _ _ _ (by simpa [QueryCounts.single] using ⟨h1, h2, h3⟩) z hz
+    · rw [usersRun_query_bind_inr, mem_support_bind_iff] at hz
+      obtain ⟨r, -, hz⟩ := hz
+      refine ih r.1 _ _ _ ⟨by simpa [QueryCounts.single] using h1,
+        by simpa [QueryCounts.single] using h2, ?_⟩ z hz
+      simp only [QueryCounts.single, Pi.add_apply, Finset.sum_add_distrib, Finset.sum_pi_single',
+        Finset.mem_univ, ite_true, Pi.single_eq_same, ne_eq, reduceCtorEq, not_false_eq_true,
+        Pi.single_eq_of_ne, add_zero]
+      omega
+
+/-- In a run of the game, the key generation and the signer of the users other than the user of the
+forgery make at most the calls of `π` of the key generation and the signer of all users. -/
+theorem others_le_of_mem_support {n : ℕ} (adversary : Adversary n PK M Sig) (result : GameResult)
+    (h : result ∈ support (forgeryGame scheme adversary)) :
+    result.counts .keygenOthers ≤ result.counts .keygen ∧
+      result.counts .signerOthers ≤ result.counts .signer := by
+  simp only [forgeryGame, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at h
+  obtain ⟨keys, -, z, hz, v, -, rfl⟩ := h
+  obtain ⟨h1, h2, h3⟩ := others_of_mem_support scheme _ _ [] 0 0 (by simp) z hz
+  simp only [QueryCounts.single, Pi.add_apply, ne_eq, reduceCtorEq, not_false_eq_true,
+    Pi.single_eq_of_ne, Pi.single_eq_same, add_zero, h1, h2, zero_add]
+  constructor
+  · exact (Finset.sum_le_sum_of_subset (Finset.erase_subset _ _)).trans (Nat.le_add_left _ _)
+  · exact (Finset.sum_le_sum_of_subset (Finset.erase_subset _ _)).trans h3
+
+/-- Security in the mode that charges the key generation and the signer of the users other than the
+user of the forgery gives security in the mode that charges them for every user: the work in the
+second mode is at least the work in the first. -/
+theorem stronglyUnforgeable_allUsers_of_others {maxUsers securityBits : ℕ}
+    {bounds : List (Finset QueryKind × ℕ)}
+    (h : StronglyUnforgeable scheme maxUsers bounds
+      {.direct, .keygenOthers, .signerOthers, .verifier} securityBits) :
+    StronglyUnforgeable scheme maxUsers bounds {.direct, .keygen, .signer, .verifier}
+      securityBits := by
+  intro n hn1 hn q hq adversary
+  refine le_trans (prEvent_mono_of_support _ _ _ fun r hr hwin ↦ ?_) (h n hn1 hn q hq adversary)
+  obtain ⟨hk, hs⟩ := others_le_of_mem_support scheme adversary r
+    (support_simulateQ_run'_subset _ _ _ hr)
+  refine ⟨hwin.1, le_trans ?_ hwin.2.1, hwin.2.2⟩
+  simp only [QueryCounts.work]
+  rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_pair (by decide),
+    Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
+  omega
 
 end Security
 

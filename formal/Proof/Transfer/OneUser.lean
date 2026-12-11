@@ -54,39 +54,41 @@ theorem usersRun_query_bind_inl {numUsers : ℕ} {α : Type} (secretKeys : Fin n
     (t : RandomPermutationOracles.Domain)
     (k : RandomPermutationOracles.Range t →
       OracleComp (RandomPermutationOracles + SigningOracle numUsers M Sig) α)
-    (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts) :
+    (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts) (S : Fin numUsers → ℕ) :
     (simulateQ (countedOracles scheme secretKeys)
       (liftM ((RandomPermutationOracles + SigningOracle numUsers M Sig).query (.inl t)) >>= k)).run
-        (L, C) =
+        (L, C, S) =
       liftM (RandomPermutationOracles.query t) >>= fun u ↦
         (simulateQ (countedOracles scheme secretKeys) (k u)).run
-          (L, C + QueryCounts.single .direct (permutationCallCost t)) := by
+          (L, C + QueryCounts.single .direct (permutationCallCost t), S) := by
   simp [countedOracles]
 
-/-- A signing request in the counted run: signed under the user's key, logged and counted. -/
+/-- A signing request in the counted run: signed under the user's key, logged and counted, also
+for its user. -/
 theorem usersRun_query_bind_inr {numUsers : ℕ} {α : Type} (secretKeys : Fin numUsers → SK)
     (user : Fin numUsers) (message : M)
     (k : Option Sig → OracleComp (RandomPermutationOracles + SigningOracle numUsers M Sig) α)
-    (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts) :
+    (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts) (S : Fin numUsers → ℕ) :
     (simulateQ (countedOracles scheme secretKeys)
       (liftM ((RandomPermutationOracles + SigningOracle numUsers M Sig).query
-        (.inr (user, message))) >>= k)).run (L, C) =
+        (.inr (user, message))) >>= k)).run (L, C, S) =
       withQueryCost permutationCallCost (scheme.sign (secretKeys user) message) >>= fun r ↦
         (simulateQ (countedOracles scheme secretKeys) (k r.1)).run
           (L ++ [⟨(user, message), r.1⟩],
-            C + QueryCounts.single .sign 1 + QueryCounts.single .signer r.2) := by
+            C + QueryCounts.single .sign 1 + QueryCounts.single .signer r.2,
+            S + Pi.single user r.2) := by
   simp [countedOracles]
 
-/-- The run of an adversary against one user, with the user dropped from the transcript, is the run
-of its queries in the one-key game. -/
+/-- The run of an adversary against one user, with the user dropped from the transcript and without
+the signer's calls for each user, is the run of its queries in the one-key game. -/
 theorem run_countedOracles_one {α : Type} (secretKeys : Fin 1 → SK)
     (oa : OracleComp (RandomPermutationOracles + SigningOracle 1 M Sig) α)
-    (L : QueryLog (SigningOracle 1 M Sig)) (C : QueryCounts) :
-    (fun z ↦ (z.1, z.2.1.map oneKeyEntry, z.2.2)) <$>
-        (simulateQ (countedOracles scheme secretKeys) oa).run (L, C) =
+    (L : QueryLog (SigningOracle 1 M Sig)) (C : QueryCounts) (S : Fin 1 → ℕ) :
+    (fun z ↦ (z.1, z.2.1.map oneKeyEntry, z.2.2.1)) <$>
+        (simulateQ (countedOracles scheme secretKeys) oa).run (L, C, S) =
       (simulateQ (SingleUser.countedOracles scheme (secretKeys 0)) (simulateQ toOneKey oa)).run
         (L.map oneKeyEntry, C) := by
-  induction oa using OracleComp.inductionOn generalizing L C with
+  induction oa using OracleComp.inductionOn generalizing L C S with
   | pure a => simp
   | query_bind t k ih =>
     rcases t with t | ⟨user, message⟩
@@ -101,24 +103,25 @@ theorem run_countedOracles_one {α : Type} (secretKeys : Fin 1 → SK)
 theorem sign_eq_length_of_mem_support {numUsers : ℕ} {α : Type}
     (secretKeys : Fin numUsers → SK)
     (oa : OracleComp (RandomPermutationOracles + SigningOracle numUsers M Sig) α) :
-    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts), C .sign = L.length →
-      ∀ z ∈ support ((simulateQ (countedOracles scheme secretKeys) oa).run (L, C)),
-        z.2.2 .sign = z.2.1.length := by
+    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts) (S : Fin numUsers → ℕ),
+      C .sign = L.length →
+      ∀ z ∈ support ((simulateQ (countedOracles scheme secretKeys) oa).run (L, C, S)),
+        z.2.2.1 .sign = z.2.1.length := by
   induction oa using OracleComp.inductionOn with
   | pure a =>
-    intro L C hLC z hz
+    intro L C S hLC z hz
     simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
     subst hz
     exact hLC
   | query_bind t k ih =>
-    intro L C hLC z hz
+    intro L C S hLC z hz
     rcases t with t | ⟨user, message⟩
     · rw [usersRun_query_bind_inl, mem_support_bind_iff] at hz
       obtain ⟨u, -, hz⟩ := hz
-      exact ih u _ _ (by simpa [QueryCounts.single] using hLC) z hz
+      exact ih u _ _ _ (by simpa [QueryCounts.single] using hLC) z hz
     · rw [usersRun_query_bind_inr, mem_support_bind_iff] at hz
       obtain ⟨r, -, hz⟩ := hz
-      exact ih r.1 _ _ (by simp [QueryCounts.single, hLC]) z hz
+      exact ih r.1 _ _ _ (by simp [QueryCounts.single, hLC]) z hz
 
 /-! ## The two games -/
 
@@ -136,11 +139,16 @@ theorem forgeryGame_one (adversary : Adversary 1 PK M Sig) :
       (Fin.cons keys (Fin.elim0 : Fin 0 → (PK × SK) × ℕ) : Fin 1 → (PK × SK) × ℕ) user = keys :=
     fun user ↦ by rw [Fin.fin_one_eq_zero user]; rfl
   simp only [hkeys, Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton]
-  have hrun := run_countedOracles_one scheme (fun _ ↦ keys.1.2) (adversary fun _ ↦ keys.1.1) [] 0
+  have hrun := run_countedOracles_one scheme (fun _ ↦ keys.1.2) (adversary fun _ ↦ keys.1.1) [] 0 0
   rw [List.map_nil] at hrun
   rw [simulateQ_map, StateT.run_map, ← hrun]
   simp only [bind_map_left, map_pure]
   refine bind_congr fun z ↦ bind_congr fun v ↦ ?_
+  -- with one user there is no other user: `keygenOthers` and `signerOthers` are 0
+  have he : ({0} : Finset (Fin 1)).erase z.1.1 = ∅ := by
+    rw [Subsingleton.elim z.1.1 0, Finset.erase_singleton]
+  have h0 : ∀ kind, QueryCounts.single kind 0 = 0 := fun kind ↦ Pi.single_zero kind
+  simp only [he, Finset.sum_empty, h0, add_zero]
   congr 3
   swap
   · rw [List.length_map, List.countP_eq_length.mpr fun e _ ↦ by
@@ -159,7 +167,7 @@ theorem sign_le_signTarget_of_mem_support (adversary : Adversary 1 PK M Sig)
     mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at h
   obtain ⟨_, _, _, _, z, hz, _, _, hresult⟩ := h
   subst hresult
-  have hlen := sign_eq_length_of_mem_support scheme _ _ [] 0 rfl z hz
+  have hlen := sign_eq_length_of_mem_support scheme _ _ [] 0 0 rfl z hz
   have hcount : z.2.1.countP (fun entry ↦ entry.1.1 = z.1.1) = z.2.1.length :=
     List.countP_eq_length.mpr fun e _ ↦ by simp [Subsingleton.elim e.1.1 z.1.1]
   simp only [QueryCounts.single, Pi.add_apply, ne_eq, reduceCtorEq, not_false_eq_true,

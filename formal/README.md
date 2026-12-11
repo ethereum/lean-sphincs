@@ -19,6 +19,9 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
   permutation model, at 143 bits, for one user. See [`SECURITYMODEL.md`](SECURITYMODEL.md) for nuances on the bit-security notion.
 - `multiUserUnforgeabilityStandardUsers` and `multiUserUnforgeabilityAutomatedUsers` (`Statements/Security.lean`):
   strong unforgeability for up to `2^k` users, at `143 − k` bits (see [`SECURITYMODEL.md`](SECURITYMODEL.md)).
+- `multiUserUnforgeabilityStandardSignMode` and `multiUserUnforgeabilityAutomatedSignMode` (`Statements/Security.lean`):
+  strong unforgeability for up to `2^10`, `2^20`, `2^30` and `2^40` users, at 126 to 139 bits by a tight proof (see
+  [`SECURITYMODEL.md`](SECURITYMODEL.md)).
 - `correctness` (`Statements/Correctness.lean`): for a seed and a message, the signer returns a valid signature, except
   with negligible probability.
 

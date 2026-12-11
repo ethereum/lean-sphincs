@@ -61,8 +61,9 @@ noncomputable def seedRecoveryGame [DecidableEq PublicKey]
   -- of the one user, starting from an empty transcript and zero counts; it returns a candidate
   -- seed, and the oracles leave the signing transcript (unused here) and the counts `sign`,
   -- `direct` and `signer`
-  let (candidate, _log, counts) ←
-    (simulateQ (countedOracles scheme fun _ : Fin 1 ↦ secretKey) (adversary publicKey)).run ([], 0)
+  let (candidate, _log, counts, _signerCalls) ←
+    (simulateQ (countedOracles scheme fun _ : Fin 1 ↦ secretKey) (adversary publicKey)).run
+      ([], 0, 0)
   -- re-derive a public key from the candidate seed, counting its calls of `π` as `verifier`
   let ((derivedKey, _), verifyCalls) ←
     withQueryCost permutationCallCost (scheme.generateKeys candidate)

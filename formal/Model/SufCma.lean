@@ -32,8 +32,13 @@ inductive QueryKind where
   | direct
   /-- `q_Gen`: the calls of `π` of key generation, for all users. -/
   | keygen
+  /-- The calls of `π` of key generation for the users other than the user of the forgery. -/
+  | keygenOthers
   /-- `q_Sign`: the calls of `π` of the signer, over all signing requests. -/
   | signer
+  /-- The calls of `π` of the signer, over the signing requests for the users other than the user of
+  the forgery. -/
+  | signerOthers
   /-- `q_Verify`: the calls of `π` of the verification of the adversary's output. -/
   | verifier
 deriving DecidableEq
@@ -67,23 +72,27 @@ structure GameResult where
   /-- Whether the adversary wins. -/
   won : Bool
   /-- The work of the run, for each kind; `sign`, `keygen` and `signer` are summed over the users,
-  and `signTarget` counts the signing requests for the user of the forgery only. -/
+  `keygenOthers` and `signerOthers` over the users other than the user of the forgery, and
+  `signTarget` counts the signing requests for the user of the forgery only. -/
   counts : QueryCounts
 
-/-- The adversary's oracles in the game, with the transcript of the signing oracle and the counts as
-state. A coin or a call of `π` or `π⁻¹` is passed on, a call counted as `direct`. A signing request
-for a user is counted as `sign` and answered by the signer with that user's secret key, whose calls
-of `π` are counted as `signer`; the user, the message and the answer are added to the transcript. -/
+/-- The adversary's oracles in the game, with the transcript of the signing oracle, the counts and
+the signer's calls of `π` for each user as state. A coin or a call of `π` or `π⁻¹` is passed on, a
+call counted as `direct`. A signing request for a user is counted as `sign` and answered by the
+signer with that user's secret key, whose calls of `π` are counted as `signer` and added to the
+calls for that user; the user, the message and the answer are added to the transcript. -/
 noncomputable def countedOracles {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (secretKeys : Fin numUsers → SecretKey) :
     QueryImpl (RandomPermutationOracles + SigningOracle numUsers Message Signature)
-      (StateT (QueryLog (SigningOracle numUsers Message Signature) × QueryCounts)
+      (StateT
+        (QueryLog (SigningOracle numUsers Message Signature) × QueryCounts × (Fin numUsers → ℕ))
         (OracleComp RandomPermutationOracles))
   -- a coin, or a call of `π` or `π⁻¹`
   | .inl t => do
       -- count the call as `direct` (a coin costs nothing)
-      modify fun state ↦ (state.1, state.2 + QueryCounts.single .direct (permutationCallCost t))
+      modify fun state ↦
+        (state.1, state.2.1 + QueryCounts.single .direct (permutationCallCost t), state.2.2)
       -- pass the query on
       liftM (RandomPermutationOracles.query t)
   -- a signing request for `user`
@@ -92,9 +101,10 @@ noncomputable def countedOracles {numUsers : ℕ}
       let (answer, calls) ←
         liftM (withQueryCost permutationCallCost (scheme.sign (secretKeys user) message))
       -- add the user, the message and the answer to the transcript; count one `sign` and the
-      -- signer's calls
+      -- signer's calls, also for this user
       modify fun state ↦ (state.1 ++ [⟨(user, message), answer⟩],
-        state.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer calls)
+        state.2.1 + QueryCounts.single .sign 1 + QueryCounts.single .signer calls,
+        state.2.2 + Pi.single user calls)
       -- answer the adversary
       return answer
 
@@ -115,9 +125,10 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
   let secretKeys := fun user ↦ (keys user).1.2
   -- run the adversary on the public keys, with access to coins, `π`, `π⁻¹` and the signing oracle,
   -- starting from an empty transcript and zero counts; it returns its forgery, and the oracles
-  -- leave the signing transcript and the counts `sign`, `direct` and `signer`
-  let ((user, message, signature), log, counts) ←
-    (simulateQ (countedOracles scheme secretKeys) (adversary publicKeys)).run ([], 0)
+  -- leave the signing transcript, the counts `sign`, `direct` and `signer`, and the signer's calls
+  -- for each user
+  let ((user, message, signature), log, counts, signerCalls) ←
+    (simulateQ (countedOracles scheme secretKeys) (adversary publicKeys)).run ([], 0, 0)
   -- verify the forgery under the user's public key, counting the verifier's calls of `π`
   let (verified, verifierCalls) ←
     withQueryCost permutationCallCost (scheme.verify (publicKeys user) message signature)
@@ -127,10 +138,13 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
     won := verified &&
       decide (¬∃ entry ∈ log, entry.1 = (user, message) ∧ entry.2 = some signature)
     -- the counts of the adversary's phase, of key generation for all users, of the signing
-    -- requests for the user of the forgery (its entries in the transcript) and of the verification
+    -- requests for the user of the forgery (its entries in the transcript), of the verification,
+    -- and of key generation and the signer for the users other than the user of the forgery
     counts := counts + QueryCounts.single .keygen (∑ user, (keys user).2) +
       QueryCounts.single .signTarget (log.countP fun entry ↦ entry.1.1 = user) +
-      QueryCounts.single .verifier verifierCalls }
+      QueryCounts.single .verifier verifierCalls +
+      QueryCounts.single .keygenOthers (∑ other ∈ Finset.univ.erase user, (keys other).2) +
+      QueryCounts.single .signerOthers (∑ other ∈ Finset.univ.erase user, signerCalls other) }
 
 /-- The probability that the adversary wins the game with work at most `q` in the counting mode
 `mode` and with work at most `b` in the counting mode `m` for each pair `(m, b)` in `bounds`, over

@@ -55,6 +55,7 @@ public import Quantum.CoinValues
 public import Quantum.CoinLabel
 public import Quantum.CoinSchedule
 public import Quantum.CoinConsumers
+public import Quantum.BatchAgreement
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -456,6 +457,15 @@ with the deferred read-mass bound of §3.6.
   once the public inputs at the positions the answer discloses are covered the ideal data's
   answer is the same under the two coins (`agreeOn_positionCoins_of_covered`,
   `answerSignature_coinSeeded_eq_of_covered`, `signAnswerOf_coinData_eq_of_covered`).
+* `Quantum/BatchAgreement.lean` (S3): the agreement of the disclosure batches. Two lists agree
+  up to the first element whose label is not disclosed (`PrefixAgree`: reflexive, closed under
+  append, flat map and map, equality under full coverage); the label of an input is the label of
+  its head block (`inputLabel`, `ownCoins_subset_inputLabel`); the trials of a key in order
+  (`trialList`, `keyTrials_eq_trialList`) and the batch of a request agree up to the first
+  uncovered input under two coins agreeing on a set containing the base
+  (`prefixAgree_trialList`, `prefixAgree_batchInputs`, `prefixAgree_batchInputs_coinData`),
+  and a covered batch leaves the request's answer the same
+  (`signAnswerOf_coinData_eq_of_batch_covered`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

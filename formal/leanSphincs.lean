@@ -497,6 +497,7 @@ public import Quantum.RowsWeight
 public import Quantum.PurifiedHardwired
 public import Quantum.RowsRestricted
 public import Quantum.KeyAveraging
+public import Quantum.PurifiedLazy
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

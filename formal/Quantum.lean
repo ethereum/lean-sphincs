@@ -64,6 +64,7 @@ public import Quantum.RowsWeight
 public import Quantum.PurifiedHardwired
 public import Quantum.RowsRestricted
 public import Quantum.KeyAveraging
+public import Quantum.PurifiedLazy
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -532,6 +533,10 @@ with the deferred read-mass bound of §3.6.
   value, the laws and the query weights (for weights `BlindTo` the key) at the set tables are
   `|Capacity|` times those at the free table (`sum_evalDistMap_tableRuntime_setCell`,
   `sum_queryWeight_tableRuntime_setCell`).
+* `Quantum/PurifiedLazy.lean` (S3): the lazy-sampling property of the purified hardwired
+  runtime, as that of the programmed runtime: its hardwired cells grow under the table of the
+  program along every nonzero entry (`purifiedHardwiredKraus_apply_ne_zero_underTable`,
+  `lazilySampledOn_purifiedHardwiredRuntime`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

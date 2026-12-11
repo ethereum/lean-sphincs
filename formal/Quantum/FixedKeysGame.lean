@@ -35,7 +35,7 @@ over the keys consistent with the honest cells (a later part).
   Keccak-256 query, and every classical computation through the read ports
   (`detValue_readEval`, evaluated at the keys' Keccak-256 `keccakAt`); the program calls
   (`detFrom_programCalls`, folding `programFold`); the signer through the read ports from the
-  honest log (`detFrom_signReads`) and the verifier (`detFrom_verifyReads`).
+  read ports (`detFrom_signReads`) and the verifier (`detFrom_verifyReads`).
 
 **Status.** Toolkit results about the fixed-keys runtime: no security bound about leanSphincs
 is stated. No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.
@@ -871,17 +871,15 @@ theorem consistentKeys_empty :
     fun _ _ h ↦ absurd h (Option.some_ne_none _).symm,
     fun _ _ h ↦ absurd h (Option.some_ne_none _).symm⟩
 
-/-- **The signer through the read ports at fixed keys consistent with the honest log** (hence
-with the signer's cache) returns
-the signer's computation evaluated at the keys' Keccak-256. -/
-theorem detFrom_signReads (θ : DecomposedTable)
-    (hcons : ConsistentKeys keys (honestLog θ).toSpongeDatabases) (message : Message)
+/-- **The signer through the read ports at fixed keys** returns the signer's computation
+evaluated at the keys' Keccak-256. -/
+theorem detFrom_signReads (θ : DecomposedTable) (message : Message)
     (b : FixedRegister RateBits CapacityBits Unit) :
     DetFrom (fixedKeysRuntime keys ()) b (signReads (B := B) θ message)
       (evalWithAnswerFn (keccakAt keys θ.2.1) (signComputation θ message)) b := by
   obtain ⟨leaf, hv, -, hd⟩ :=
-    detValue_readEval keys θ.2.1 () b (keccakLog θ) (signComputation θ message)
-      (consistentKeys_keccakLog_of_honestLog θ hcons)
+    detValue_readEval keys θ.2.1 () b (emptyHardwiredCells RateBits CapacityBits)
+      (signComputation θ message) (consistentKeys_empty keys)
   exact (hd.map _).congr hv
 
 /-- **The verifier through the read ports at fixed keys** returns the verifier evaluated at the

@@ -636,8 +636,7 @@ theorem callsOnly_spongeOrRead_liftedCall (π : Equiv.Perm SpongeState) (p : Per
 theorem callsOnly_spongeOrRead_signReads {B : QReg} (θ : DecomposedTable) (message : Message) :
     CallsOnly spongeOrRead (signReads (B := B) θ message) :=
   (callsOnly_iff_isChargeBound spongeOrRead _).2 (isChargeBound_map _ _
-    (isChargeBound_readEval_zero θ.2.1 _ (fun _ ↦ rfl) true (keccakLog θ)
-      (signComputation θ message)))
+    (isChargeBound_readEval_zero θ.2.1 _ (fun _ ↦ rfl) true _ (signComputation θ message)))
 
 /-- The verifier's reads make no program call. -/
 theorem callsOnly_spongeOrRead_verifyReads [ShakeTable] {B : QReg} (π : Equiv.Perm SpongeState)

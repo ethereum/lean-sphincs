@@ -351,11 +351,12 @@ with the deferred read-mass bound of §3.6.
   initial state, with no table of the hidden values and no restriction on the program calls
   (`leavesLabel_of_setCell_empty`: a cell leaving the label over the empty cells leaves it).
 * `Quantum/SignerSeed.lean` (S3): the signer's one-oracle computation at two seeds.
-  `tableRun L x`, the computation with its SHAKE256 calls answered by the table, with its
-  equations; `SeedAgree L parameter seed seed'`, the table's SHAKE256 answers agree at the
-  derivations of the two seeds; `signAndDigest_seed`: the hardwired game's signer is the same
-  one-oracle computation at the secret key with either seed, the seed entering the signer only
-  as the last bytes of its derivations' inputs (one lemma per function of the signer).
+  `tableRun keccak shake x`, the computation under a split implementation, with its equations;
+  `SeedAgree shake parameter seed seed'`, the SHAKE256 answers agree at the derivations of the
+  two seeds; `signAndDigest_seed`: the signer is the same one-oracle computation at the secret
+  key with either seed, the seed entering the signer only as the last bytes of its derivations'
+  inputs (one lemma per function of the signer); `simulateQ_honestAnswers_unseeded`, the
+  hardwired game's signer at the unseeded key is the signer at the table's key.
 * `Quantum/PathExchange.lean` (S3): the exchange of a table's values along an adaptive path
   with coins, generically. A path rule proposes from the history of visits (kind, index, cell,
   encoding, value found) the next visit at a fresh cell with an unused index and the encoding
@@ -770,11 +771,12 @@ with the deferred read-mass bound of §3.6.
   with every signing request carrying the transcript before it, the answers (`SigningAnswer`)
   carrying the digest at the signature's randomness; `keyLens`, `hardwiredPermutationCall`, a
   permutation call of the adversary simulated by the key tables at the table's inner permutation
-  on the sponge ports; `signReads`, the signer through the read ports from the cache of the
-  honest Keccak-256 cells (`keccakLog`, the part of the honest log `honestLog` without the
-  SHAKE256 rounds' cells, whose addresses carry the seed; `signComputation`, `tableShake`: the
-  structural calls answered off the cache, the digest calls read, the SHAKE256 calls the
-  table's); `programCall`, `programCalls`, the program calls of a
+  on the sponge ports; `signReads`, the signer through the read ports from an empty cache;
+  `signComputation`, the signer at the unseeded secret key (`unseeded`) with the honest answers
+  (`honestAnswers`, a split implementation `splitImpl`: the Keccak-256 calls at the inputs of the
+  honest pool by the table's value, `poolKeccak`, the others read, the SHAKE256 calls by the
+  table's value at its own seed, `reseededShake`, `reseed`); `programCall`, `programCalls`, the
+  program calls of a
   list of cells; `roundPorts`, `inputPorts`, `disclosedAt`, `disclosedLog`, `batchInputs`,
   `batchPorts`, the disclosure batch of an answer, the pool inputs (`honestPool`) newly public
   (`PublicInput`, off `Public` and the positions the answers' landings disclose);

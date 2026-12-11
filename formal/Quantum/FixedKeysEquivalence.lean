@@ -1,6 +1,7 @@
 module
 
 public import Quantum.FixedKeysGame
+public import Quantum.SignerSeed
 public import Quantum.ClassicalAdversary
 
 @[expose] public section
@@ -420,7 +421,6 @@ variable (keys' : SpongeKeys RateBits CapacityBits)
 /-- **The hardwired signing answer at fixed keys**, from the classical state `b`: the table's
 answer at the keys, the batch's cells recorded. -/
 theorem branch_run₂_hardwiredSigningAnswer
-    (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases)
     (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
       answerAt (decomposedTable (tableAt θ keys')) message)
     (log : SigningLog Message SigningAnswer) (r : Message) (E : QReg)
@@ -441,7 +441,7 @@ theorem branch_run₂_hardwiredSigningAnswer
           QuantumComp₂.pure answer)
       (answerAt (decomposedTable (tableAt θ keys')) r)
       (programFold (batchPorts θ log r (answerAt (decomposedTable (tableAt θ keys')) r)) b) :=
-    ((detFrom_signReads keys' θ hcons r b).congr (hsign r)).bind
+    ((detFrom_signReads keys' θ r b).congr (hsign r)).bind
       ((detFrom_programCalls keys' _ b).bind (detFrom_pure _ _))
   have h1 : ((fixedKeysRuntime keys' ()).run₂ .instruments
       (hardwiredSigningAnswer θ (log, r) E ℓ)).branch a =
@@ -461,7 +461,6 @@ theorem branch_run₂_hardwiredSigningAnswer
 
 /-- `branch_run₂_hardwiredSigningAnswer` through the column from the game's register. -/
 theorem branch_run₂_hardwiredSigningAnswer'
-    (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases)
     (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
       answerAt (decomposedTable (tableAt θ keys')) message)
     (log : SigningLog Message SigningAnswer) (r : Message) (E : QReg)
@@ -477,7 +476,7 @@ theorem branch_run₂_hardwiredSigningAnswer'
           ((SubInstrument.relabel ℓ).frame
             (permutationRuntime (spongePerm keys' θ.2.1)).D).branch ()
       else 0 :=
-  branch_run₂_hardwiredSigningAnswer θ keys' hcons hsign log r E ℓ b a
+  branch_run₂_hardwiredSigningAnswer θ keys' hsign log r E ℓ b a
 
 /-- The permutation case of the hardwired challenger, as a sequencing of fixed-register
 programs. -/
@@ -557,7 +556,6 @@ theorem branch_run₂_challenged_eq_zero (φ : Equiv.Perm SpongeState)
 challenger of the game**, from any transcript and any classical state: through the column at the
 state, the two runs intertwine, with the batches of the transcript recorded. -/
 theorem intertwines_hardwiredChallenged
-    (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases)
     (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
       answerAt (decomposedTable (tableAt θ keys')) message) :
     ∀ {A B : QReg} (y : QComp SchemeSpec A B α) (plain : SigningLog Message (Option Signature))
@@ -622,7 +620,7 @@ theorem intertwines_hardwiredChallenged
                 (((SubInstrument.relabel ℓ).frame
                   (permutationRuntime (spongePerm keys' θ.2.1)).D).branch () ρ)
           else 0 := fun i ↦ by
-        have h := LinearMap.congr_fun (branch_run₂_hardwiredSigningAnswer' θ keys' hcons hsign
+        have h := LinearMap.congr_fun (branch_run₂_hardwiredSigningAnswer' θ keys' hsign
           (enrich (decomposedTable (tableAt θ keys')) plain) r E ℓ b i) ρ
         rw [LinearMap.comp_apply] at h
         by_cases hi : i = answerAt (decomposedTable (tableAt θ keys')) r
@@ -795,7 +793,6 @@ theorem trace_re_branch_bind {A : Type} [Fintype A] {ι κ : Type} {B : ι → T
 /-- **The hardwired game at fixed keys consistent with the honest cells is the game of
 `Quantum/Game.lean` at the keys' decomposed permutation.** -/
 theorem evalDistMap_hardwiredGame_fixedKeys
-    (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases)
     (hsign : ∀ message, evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
       answerAt (decomposedTable (tableAt θ keys')) message)
     (hpk : (decomposedTable (tableAt θ keys')).publicKey = (decomposedTable θ).publicKey)
@@ -836,7 +833,7 @@ theorem evalDistMap_hardwiredGame_fixedKeys
               (withSigningLog (A (decomposedTable θ).publicKey)))).branch run
             ((SubState.basis ()).matrix ⊗ₖ
               (permutationRuntime (spongePerm keys' θ.2.1)).init.matrix)) := by
-      have h := LinearMap.congr_fun (intertwines_hardwiredChallenged θ keys' hcons hsign
+      have h := LinearMap.congr_fun (intertwines_hardwiredChallenged θ keys' hsign
         (A (decomposedTable θ).publicKey) [] initialState run)
         ((SubState.basis ()).matrix ⊗ₖ (permutationRuntime (spongePerm keys' θ.2.1)).init.matrix)
       rw [LinearMap.comp_apply, LinearMap.comp_apply] at h
@@ -970,34 +967,43 @@ theorem mem_queries_honestCallsOf_of_signAndDigest_inr (L : HonestTable) (messag
       have := L.mem_queries_messageDigest message sig.randomness ht
       exact absurd this (by simp)
 
-/-- **The signer through the table's SHAKE256 at consistent keys returns the table's answer at
-the keys**: the Keccak-256 calls read at the keys, the SHAKE256 calls from the honest table. -/
+/-- **The signer with the honest answers at consistent keys returns the table's answer at the
+keys**: the Keccak-256 calls outside the honest pool read at the keys, the others from the honest
+table, the same at the keys. -/
 theorem evalWithAnswerFn_signComputation_eq
     (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases) (message : Message) :
     evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation θ message) =
       answerAt (decomposedTable (tableAt θ keys')) message := by
   have hsk := (keys_eq_of_consistent θ keys' hcons).2
-  rw [signComputation, evalWithAnswerFn_simulateQ, ← hsk]
+  rw [signComputation, simulateQ_honestAnswers_unseeded, evalWithAnswerFn_simulateQ, ← hsk]
   have hagree : ∀ t ∈ queries (decomposedTable (tableAt θ keys')).hashes
       (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message),
-      (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1)
-        (tableShake (decomposedTable θ).toSeededHashes t)) t =
+      (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1) (honestAnswers (decomposedTable θ) t)) t =
         (decomposedTable (tableAt θ keys')).hashes t := by
     intro t ht
     cases t with
     | inl input =>
-      show evalWithAnswerFn (keccakAt keys' θ.2.1) (liftM (HashSpec.query input)) = _
-      rw [evalWithAnswerFn_liftM_query, keccakAt_eq]
-      rfl
+      show evalWithAnswerFn (keccakAt keys' θ.2.1) (poolKeccak (decomposedTable θ) input) = _
+      unfold poolKeccak
+      split_ifs with hpool
+      · rw [evalWithAnswerFn_pure,
+          hashes_eq_of_consistent θ keys' hcons
+            (mem_queries_honestCallsOf_of_mem_honestPool (decomposedTable θ) hpool)]
+        rfl
+      · rw [evalWithAnswerFn_liftM_query, keccakAt_eq]
+        rfl
     | inr call =>
-      show pure ((decomposedTable θ).shakeValue call.1 call.2) = _
-      have h := hashes_eq_of_consistent θ keys' hcons
-        (queries_honestCallsOf_eq_of_consistent θ keys' hcons ▸
-          mem_queries_honestCallsOf_of_signAndDigest_inr _ message call ht)
-      rw [h]
+      have hmem := queries_honestCallsOf_eq_of_consistent θ keys' hcons ▸
+        mem_queries_honestCallsOf_of_signAndDigest_inr _ message call ht
+      obtain ⟨parameter, domain, hinput⟩ :=
+        exists_keygenHashInput_of_mem_honestCallsOf (decomposedTable θ).toSeededHashes hmem
+      show evalWithAnswerFn (keccakAt keys' θ.2.1)
+        (pure (reseededShake (decomposedTable θ).toSeededHashes call.1 call.2)) = _
+      rw [evalWithAnswerFn_pure, reseededShake, hinput, reseed_keygenHashInput, ← hinput,
+        hashes_eq_of_consistent θ keys' hcons hmem]
       rfl
   rw [show evalWithAnswerFn (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1)
-      (tableShake (decomposedTable θ).toSeededHashes t))
+      (honestAnswers (decomposedTable θ) t))
       (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message) =
       (decomposedTable (tableAt θ keys')).run
         (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message) from
@@ -1026,7 +1032,7 @@ theorem evalDistMap_hardwiredGame_eq_game
       (permutationRuntime (spongePerm keys' θ.2.1)).evalDistMap .instruments
         (game (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv θ.2.2 A)
         (SubState.basis ()) (fun p ↦ p.2.2) :=
-  evalDistMap_hardwiredGame_fixedKeys θ keys' hcons
+  evalDistMap_hardwiredGame_fixedKeys θ keys'
     (evalWithAnswerFn_signComputation_eq θ keys' hcons) (keys_eq_of_consistent θ keys' hcons).1 A
 
 end SufCma

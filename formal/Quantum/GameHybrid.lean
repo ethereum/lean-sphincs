@@ -153,7 +153,7 @@ the signer's reads and the batch's program calls per signing request, the verifi
 theorem isTotalQueryBound_hardwiredGame {calls num_signatures signBound batchBound : ℕ}
     (hperm : ∀ pk, CallsAtMost (A pk) calls)
     (hrounds : ∀ message f,
-      3 * hashRounds (queries f (signComputation (tableData θ) message)) ≤ signBound)
+      3 * hashRounds (queries f (digestComputation (tableData θ).secretKey message)) ≤ signBound)
     (hbatch : ∀ log message answer, (batchPorts θ log message answer).length ≤ batchBound)
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) :
     (hardwiredGame (tableData θ) A).IsTotalQueryBound

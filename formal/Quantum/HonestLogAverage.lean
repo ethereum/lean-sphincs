@@ -311,8 +311,8 @@ theorem portCharge_tableCharge_le (table : ReadLog) (A : QReg)
       split_ifs <;> omega
 
 /-- **The signer's reads cost nothing under the honest log's charge.** -/
-theorem isChargeBound_signReads_table {B : QReg} (message : Message) :
-    IFreeM.IsChargeBound (signReads (B := B) (tableData θ) message)
+theorem isChargeBound_digestReads_table {B : QReg} (message : Message) :
+    IFreeM.IsChargeBound (digestReads (B := B) (tableData θ) message)
       (portCharge (tableCharge (honestLog θ) (Memory := Unit))) 0 :=
   isChargeBound_map _ _
     (isChargeBound_readEval_zero θ.2.1 (tableCharge (honestLog θ)) (fun _ ↦ rfl) true _ _)
@@ -325,10 +325,10 @@ theorem isChargeBound_hardwiredSigningAnswer_table (lr : LoggedRequest) (E : QRe
       (portCharge (tableCharge (honestLog θ) (Memory := Unit))) 0 := by
   rw [hardwiredSigningAnswer, QComp.act_bind]
   refine (isChargeBound_portCharge_primBind_iff _ _ _ _).2 fun _ ↦ ?_
-  refine FreeM₂.isChargeBound_bind (n₁ := 0) (n₂ := 0) (isChargeBound_signReads_table θ lr.2)
-    fun answer ↦ ?_
+  refine FreeM₂.isChargeBound_bind (n₁ := 0) (n₂ := 0) (isChargeBound_digestReads_table θ lr.2)
+    fun digest ↦ ?_
   exact FreeM₂.isChargeBound_bind (n₁ := 0) (n₂ := 0)
-    (isChargeBound_programCalls_zero _ _ (tableCharge_honestLog_batchPorts θ lr.1 lr.2 answer))
+    (isChargeBound_programCalls_zero _ _ (tableCharge_honestLog_batchPorts θ lr.1 lr.2 _))
     fun _ ↦ IFreeM.isChargeBound_pure _ _
 
 /-- **The challenged adversary costs nothing under the honest log's charge.** -/

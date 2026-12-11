@@ -34,15 +34,24 @@ substitution like `SufCma.challenge`:
   (`batch`). `tableData θ` reads the package off a decomposed table; the ideal game of the later
   parts reads it off the coins of the honest cells instead, so that the two challengers are one
   program of the package.
-* **The signing requests** are answered by the signer run through the read ports
-  (`signReads`, by `readEval` of `Quantum/VerifierReads.lean`) from an empty cache: the signer's
-  computation `signComputation` is the specification's signer with its calls answered off the
-  package (`honestAnswers`): a Keccak-256 call at an input of the pool by the pool's value,
-  without a call (`poolKeccak`), any other Keccak-256 call, the digest calls of the walk's
-  attempts, left as a query that the read ports answer (the design note's §3.3: the searches are
-  classical read ports; decided 2026-12-10, the walk's digest cells stay read cells), and a
-  SHAKE256 call by the list's value at the input without its seed (`listShake`, `unseed`), the
-  signer running at the secret key with the seed `0` (`unseeded`). At `tableData θ` the pool is
+* **The signing requests** are answered in three steps: the signer's digest phase run through
+  the read ports (`digestReads`, by `readEval` of `Quantum/VerifierReads.lean`) from an empty
+  cache, the program calls of the request's disclosure batch, and the answer. The
+  specification's signer is its digest phase, the randomizer and the walk to a kept index with
+  the digest at the landing, then its answer phase at the digest, the FORS opening and the
+  layers' signatures (`digestPhase`, `answerPhase`, `sign_eq_phases`). The digest phase is a
+  function of `SK.prf`, the parameter and the root alone and makes Keccak-256 calls only, left
+  as queries that the read ports answer (`digestComputation`; the design note's §3.3: the
+  searches are classical read ports; decided 2026-12-10, the walk's digest cells stay read
+  cells). The answer is the answer phase at the package's secret key with its calls answered off
+  the package (`answerValue`, `signAnswerOf`, `honestAnswers`): a Keccak-256 call at an input of
+  the pool by the pool's value, without a call (`poolKeccak`), a SHAKE256 call by the list's
+  value at the input without its seed (`listShake`, `unseed`), the signer running at the secret
+  key with the seed `0` (`unseeded`); the honest data answer every call of the answer phase, so
+  the answer is computed from the data without a read, and it comes after the batch of the
+  cells it discloses (decided 2026-12-11: the agreement of the ideal game's runs at hidden coins
+  agreeing on the disclosed coins asks that the leaves of the signer's reads be public). At
+  `tableData θ` the pool is
   the honest pool (`honestPool`, the Keccak-256 inputs of the message-independent computation
   `honestCallsOf` of `Quantum/SignerCalls.lean`) with the table's values (`honestValues`) and the
   list the honest SHAKE256 calls with the table's values (`honestShakes`). Then the **program
@@ -59,8 +68,8 @@ substitution like `SufCma.challenge`:
 
 The budgets: `isChargeBound_logRequests`, the transcript changes no budget;
 `isChargeBound_programCalls`, a batch costs its length in program calls;
-`isChargeBound_signReads_classical`, a signing request costs three read calls per Keccak-256
-round of the signer's run.
+`isChargeBound_digestReads_classical`, a signing request costs three read calls per Keccak-256
+round of the signer's digest phase.
 
 **Status.** This file defines the game and its budgets. The comparison with the game of
 `Quantum/Game.lean` (the decomposition, the compressed oracle, the honest cells hardwired) and
@@ -412,17 +421,116 @@ noncomputable def batchPorts (θ : DecomposedTable) :
 
 /-! ## The signer through the read ports -/
 
-/-- **The signer, then the digest at the signature's randomness**: a second query of a cell the
-signer queried, so no new read; the digest's index and leaves are the landing the batch
-discloses. -/
-def signAndDigest (secretKey : Seeded.SecretKey) (message : Message) :
-    OracleComp SchemeHashSpec SigningAnswer := do
-  match ← (Seeded.sign secretKey message : OracleComp SchemeHashSpec (Option Signature)) with
-  | none => return (none, none)
-  | some sig =>
-    let digest ← (Concrete.messageDigest secretKey.parameter secretKey.root message
-      sig.randomness : OracleComp SchemeHashSpec MessageDigest)
-    return (some sig, some digest)
+/-- **The digest phase of the signer**: the randomizer, the walk to a kept index and the digest
+at the landing (`Seeded.sign` up to its digest). It is a function of `SK.prf`, the parameter and
+the root of the secret key alone, and makes Keccak-256 calls only. -/
+def digestPhase (secretKey : Seeded.SecretKey) (message : Message) :
+    OracleComp SchemeHashSpec (Option (Randomness × MessageDigest)) := do
+  let base ← deriveRandomizer secretKey.prf secretKey.parameter message
+  match ← (Seeded.signDigestLoop secretKey message digestAttemptLimit base :
+      OracleComp SchemeHashSpec _) with
+  | none => return none
+  | some landed =>
+    let digest ← (Concrete.messageDigest secretKey.parameter secretKey.root message landed.1 :
+      OracleComp SchemeHashSpec MessageDigest)
+    return some (landed.1, digest)
+
+/-- **The answer phase of the signer** at a digest: the FORS opening at the digest's leaves and
+the signature of every layer on the path of the digest's index (`Seeded.sign` after its digest);
+its calls are message-independent calls of the honest signer at the index. -/
+def answerPhase (secretKey : Seeded.SecretKey) (digest : Randomness × MessageDigest) :
+    OracleComp SchemeHashSpec (Option Signature) := do
+  let opening ← (Seeded.forsOpen secretKey.parameter (digestIndex digest.2)
+    (digestLeaves digest.2) secretKey.seed : OracleComp SchemeHashSpec _)
+  let some layers ← (Concrete.sequenceLayers fun lay ↦
+      Seeded.signLayer secretKey (digestIndex digest.2) lay : OracleComp SchemeHashSpec _)
+    | return none
+  return some ⟨digest.1, opening, layers⟩
+
+/-- **The signer is its digest phase, then its answer phase at the digest.** -/
+theorem sign_eq_phases (secretKey : Seeded.SecretKey) (message : Message) :
+    (Seeded.sign secretKey message : OracleComp SchemeHashSpec _) =
+      digestPhase secretKey message >>= fun digest ↦
+        match digest with
+        | none => pure none
+        | some digest => answerPhase secretKey digest := by
+  unfold Seeded.sign digestPhase answerPhase
+  simp only [bind_assoc]
+  refine congrArg (_ >>= ·) (funext fun base ↦ ?_)
+  refine congrArg (_ >>= ·) (funext fun landed ↦ ?_)
+  cases landed with
+  | none => simp only [pure_bind]
+  | some landed =>
+    obtain ⟨randomness, index⟩ := landed
+    simp only [bind_assoc, pure_bind]
+    refine congrArg (_ >>= ·) (funext fun digest ↦ congrArg (_ >>= ·) (funext fun opening ↦
+      congrArg (_ >>= ·) (funext fun layers ↦ ?_)))
+    cases layers <;> rfl
+
+/-- The digest phase at a table: its landing, with the digest at it. -/
+theorem run_digestPhase (L : SeededHashes) (message : Message) :
+    L.run (digestPhase L.secretKey message) =
+      (L.landing message).map fun landed ↦ (landed.1, L.messageDigest message landed.1) := by
+  simp only [digestPhase, SeededHashes.secretKey_prf, SeededHashes.secretKey_parameter,
+    SeededHashes.run_bind, SeededHashes.run_deriveRandomizer, SeededHashes.run_signDigestLoop,
+    SeededHashes.landing]
+  cases L.walkSearch message digestAttemptLimit (L.walkStart message) with
+  | none => rfl
+  | some landed =>
+    simp only [SeededHashes.run_bind, SeededHashes.secretKey_root,
+      SeededHashes.run_messageDigest, SeededHashes.run_pure, Option.map_some]
+
+/-- **The signature at a table is its answer phase at its landing.** -/
+theorem signature_eq_run_answerPhase (L : SeededHashes) (message : Message) :
+    L.signature message =
+      match L.landing message with
+      | none => none
+      | some landed =>
+        L.run (answerPhase L.secretKey (landed.1, L.messageDigest message landed.1)) := by
+  rw [← L.run_sign, sign_eq_phases, SeededHashes.run_bind, run_digestPhase]
+  cases L.landing message with
+  | none => rfl
+  | some landed => rfl
+
+/-- A signature of the answer phase carries the digest's randomness. -/
+theorem randomness_of_run_answerPhase (L : SeededHashes) (digest : Randomness × MessageDigest)
+    {sig : Signature} (h : L.run (answerPhase L.secretKey digest) = some sig) :
+    sig.randomness = digest.1 := by
+  simp only [answerPhase, SeededHashes.run_bind, SeededHashes.run_sequenceLayers] at h
+  split_ifs at h with hlayers
+  · simp only [SeededHashes.run_pure, Option.some.injEq] at h
+    rw [← h]
+  · exact absurd h (by simp [SeededHashes.run_pure])
+
+/-- The digest phase makes the randomizer call and digest calls only. -/
+theorem mem_queries_digestPhase (L : SeededHashes) (message : Message)
+    {t : SchemeHashSpec.Domain} (ht : t ∈ queries L.hashes (digestPhase L.secretKey message)) :
+    t = .inl (randomizerHashInput L.prf L.parameter message) ∨
+      ∃ randomness, t = .inl (messageDigestInput L.parameter L.root message randomness) := by
+  simp only [digestPhase, SeededHashes.secretKey_prf, SeededHashes.secretKey_parameter,
+    SeededHashes.secretKey_root, queries_bind, List.mem_append] at ht
+  rcases ht with ht | ht
+  · left
+    simp only [deriveRandomizer, queries_bind, queries_oracleHash, queries_pure, List.append_nil,
+      List.mem_singleton] at ht
+    exact ht
+  right
+  rw [show (simulateQ L.hashes (deriveRandomizer L.prf L.parameter message :
+    OracleComp SchemeHashSpec _)).run = L.walkStart message from L.run_deriveRandomizer message,
+    show (simulateQ L.hashes (Seeded.signDigestLoop L.secretKey message digestAttemptLimit
+      (L.walkStart message) : OracleComp SchemeHashSpec _)).run =
+      L.walkSearch message digestAttemptLimit (L.walkStart message) from
+      L.run_signDigestLoop message _ _] at ht
+  rcases ht with ht | ht
+  · exact L.mem_queries_signDigestLoop message _ _ ht
+  cases hwalk : L.walkSearch message digestAttemptLimit (L.walkStart message) with
+  | none =>
+    rw [hwalk] at ht
+    exact absurd ht (by simp [queries_pure])
+  | some landed =>
+    rw [hwalk] at ht
+    simp only [queries_bind, queries_pure, List.append_nil] at ht
+    exact ⟨landed.1, L.mem_queries_messageDigest message landed.1 ht⟩
 
 /-- **A split implementation**: the Keccak-256 calls answered by `keccak`, as one-oracle
 computations, the SHAKE256 calls by `shake`, without a call. -/
@@ -508,32 +616,53 @@ off the list. -/
 def honestAnswers (Δ : HardwiredData) : QueryImpl SchemeHashSpec (OracleComp HashSpec) :=
   splitImpl (poolKeccak Δ.pool) (listShake Δ.shakes)
 
-/-- **The signer's one-oracle computation** at the data: `signAndDigest` at the data's secret
-key with the honest answers; its remaining calls are the Keccak-256 calls outside the pool. -/
-def signComputation (Δ : HardwiredData) (message : Message) :
-    OracleComp HashSpec SigningAnswer :=
-  simulateQ (honestAnswers Δ) (signAndDigest Δ.secretKey message)
+/-- **The digest phase as a one-oracle computation**: its Keccak-256 calls left as queries, a
+SHAKE256 call (it makes none) answered `0`. It consults no honest data, so the signer's reads are
+the same at any data with the same `SK.prf`, parameter and root. -/
+def digestComputation (secretKey : Seeded.SecretKey) (message : Message) :
+    OracleComp HashSpec (Option (Randomness × MessageDigest)) :=
+  simulateQ (splitImpl (fun input ↦ liftM (HashSpec.query input)) fun _ _ ↦ 0)
+    (digestPhase secretKey message)
 
-/-- **The signer through the read ports** from an empty cache: `readEval` of the signer's
-one-oracle computation at the data's inner permutation, its value. -/
-noncomputable def signReads {B : QReg} (Δ : HardwiredData) (message : Message) :
-    QComp HardwiredSpec B B SigningAnswer :=
+/-- **The signer's digest through the read ports** from an empty cache: `readEval` of the
+digest phase at the data's inner permutation, its value. -/
+noncomputable def digestReads {B : QReg} (Δ : HardwiredData) (message : Message) :
+    QComp HardwiredSpec B B (Option (Randomness × MessageDigest)) :=
   (readEval Δ.inner (B := B) (Memory := Unit) true (emptyHardwiredCells RateBits CapacityBits)
-    (signComputation Δ message)).map fun r ↦ r.1.1
+    (digestComputation Δ.secretKey message)).map fun r ↦ r.1.1
 
-/-- **The signer makes no sponge call.** -/
-theorem isChargeBound_signReads_quantum {B : QReg} (Δ : HardwiredData) (message : Message) :
-    IFreeM.IsChargeBound (signReads (B := B) Δ message) (portCharge quantumCharge) 0 :=
+/-- **The signer's answer at a digest from the data**: the answer phase at the data's secret key
+with the honest answers (`honestAnswers`), a Keccak-256 call outside the pool answered `0`; the
+honest data make none, so the answer is a function of the data alone, computed without a
+read. -/
+def answerValue (Δ : HardwiredData) (digest : Randomness × MessageDigest) : Option Signature :=
+  evalWithAnswerFn (fun _ ↦ pure (0 : HashOutput))
+    (simulateQ (honestAnswers Δ) (answerPhase Δ.secretKey digest))
+
+/-- **The signing answer from the digest**: none when the walk fails or the answer phase does,
+else the signature with the digest. -/
+def signAnswerOf (Δ : HardwiredData) : Option (Randomness × MessageDigest) → SigningAnswer
+  | none => (none, none)
+  | some digest =>
+    match answerValue Δ digest with
+    | none => (none, none)
+    | some sig => (some sig, some digest.2)
+
+/-- **The signer's digest makes no sponge call.** -/
+theorem isChargeBound_digestReads_quantum {B : QReg} (Δ : HardwiredData) (message : Message) :
+    IFreeM.IsChargeBound (digestReads (B := B) Δ message) (portCharge quantumCharge) 0 :=
   isChargeBound_map _ _
     (isChargeBound_readEval_zero Δ.inner quantumCharge
       (fun _ ↦ rfl) true _ _)
 
-/-- **The signer's read calls**: three per Keccak-256 round of its run against any answer
-function, at most `signBound` when `hrounds` bounds those. -/
-theorem isChargeBound_signReads_classical {B : QReg} (Δ : HardwiredData) (message : Message)
+/-- **The signer's read calls**: three per Keccak-256 round of its digest phase against any
+answer function, at most `signBound` when `hrounds` bounds those. -/
+theorem isChargeBound_digestReads_classical {B : QReg} (Δ : HardwiredData) (message : Message)
     {signBound : ℕ}
-    (hrounds : ∀ f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound) :
-    IFreeM.IsChargeBound (signReads (B := B) Δ message) (portCharge classicalCharge) signBound :=
+    (hrounds : ∀ f,
+      3 * hashRounds (queries f (digestComputation Δ.secretKey message)) ≤ signBound) :
+    IFreeM.IsChargeBound (digestReads (B := B) Δ message) (portCharge classicalCharge)
+      signBound :=
   isChargeBound_map _ _
     (isChargeBound_readEval Δ.inner classicalCharge
       (fun _ ↦ le_rfl) _ _ signBound fun f _ ↦ hrounds f)
@@ -630,14 +759,18 @@ noncomputable def honestLog (θ : DecomposedTable) : ReadLog :=
 /-! ## The hardwired challenger -/
 
 /-- **The answer to a signing request** with the adversary's register `A ≃ Unit × E` held:
-relabel the register, run the signer through the read ports, make the program calls of the
-answer's batch, and return the answer. -/
+relabel the register, run the signer's digest phase through the read ports, make the program
+calls of the batch of the answer at the digest, and return the answer (`signAnswerOf`, computed
+from the data without a read). The batch comes between the reads and the answer: the reads are
+a function of the signer's public data and their outcomes, the answer of the data the batch
+discloses. -/
 noncomputable def hardwiredSigningAnswer (Δ : HardwiredData) (lr : LoggedRequest) (E : QReg)
     {A : QReg} (ℓ : A ≃ LoggedSpec.In (.signing lr) × E) :
     QComp HardwiredSpec A (QReg.of (LoggedSpec.Out (.signing lr) × E)) SigningAnswer :=
   (QComp.act (B := QReg.of (LoggedSpec.Out (.signing lr) × E)) (SubInstrument.relabel ℓ)).bind
-    fun _ ↦ (signReads Δ lr.2).bind fun answer ↦
-      (programCalls (Δ.batch lr.1 lr.2 answer)).bind fun _ ↦ QuantumComp₂.pure answer
+    fun _ ↦ (digestReads Δ lr.2).bind fun digest ↦
+      (programCalls (Δ.batch lr.1 lr.2 (signAnswerOf Δ digest))).bind fun _ ↦
+        QuantumComp₂.pure (signAnswerOf Δ digest)
 
 /-- **The hardwired challenger** of the data `Δ`: a local operation is itself, a permutation
 call is simulated by the key tables at the data's inner permutation, a signing request is
@@ -755,11 +888,11 @@ theorem isChargeBound_hardwiredSigningAnswer_quantum (Δ : HardwiredData) (lr : 
   rw [hardwiredSigningAnswer, QComp.act_bind]
   refine (isChargeBound_portCharge_primBind_iff _ _ _ 0).2 fun _ ↦ ?_
   refine (FreeM₂.isChargeBound_bind (n₁ := 0) (n₂ := 0)
-    (isChargeBound_signReads_quantum Δ lr.2) fun answer ↦ ?_).mono le_rfl
+    (isChargeBound_digestReads_quantum Δ lr.2) fun digest ↦ ?_).mono le_rfl
   refine (FreeM₂.isChargeBound_bind (n₁ := 0) (n₂ := 0) ?_ fun _ ↦
     IFreeM.isChargeBound_pure _ _).mono le_rfl
   have h := isChargeBound_programCalls (B := QReg.of (LoggedSpec.Out (.signing lr) × E))
-    quantumCharge (k := 0) (fun _ ↦ le_rfl) (Δ.batch lr.1 lr.2 answer)
+    quantumCharge (k := 0) (fun _ ↦ le_rfl) (Δ.batch lr.1 lr.2 (signAnswerOf Δ digest))
   rw [Nat.mul_zero] at h
   exact h
 
@@ -767,20 +900,21 @@ theorem isChargeBound_hardwiredSigningAnswer_quantum (Δ : HardwiredData) (lr : 
 `signBound + batchBound` classical calls when `hrounds` and `hbatch` bound those. -/
 theorem isChargeBound_hardwiredSigningAnswer_classical (Δ : HardwiredData) (lr : LoggedRequest)
     (E : QReg) {A : QReg} (ℓ : A ≃ LoggedSpec.In (.signing lr) × E) {signBound batchBound : ℕ}
-    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound)
+    (hrounds : ∀ message f,
+      3 * hashRounds (queries f (digestComputation Δ.secretKey message)) ≤ signBound)
     (hbatch : ∀ log message answer, (Δ.batch log message answer).length ≤ batchBound) :
     IFreeM.IsChargeBound (hardwiredSigningAnswer Δ lr E ℓ) (portCharge classicalCharge)
       (signBound + batchBound) := by
   rw [hardwiredSigningAnswer, QComp.act_bind]
   refine (isChargeBound_portCharge_primBind_iff _ _ _ _).2 fun _ ↦ ?_
-  refine FreeM₂.isChargeBound_bind (isChargeBound_signReads_classical Δ lr.2 (hrounds lr.2))
-    fun answer ↦ ?_
+  refine FreeM₂.isChargeBound_bind (isChargeBound_digestReads_classical Δ lr.2 (hrounds lr.2))
+    fun digest ↦ ?_
   refine (FreeM₂.isChargeBound_bind (n₂ := 0) ?_ fun _ ↦
     IFreeM.isChargeBound_pure _ _).mono le_rfl
   have h := isChargeBound_programCalls (B := QReg.of (LoggedSpec.Out (.signing lr) × E))
-    classicalCharge (k := 1) (fun _ ↦ le_rfl) (Δ.batch lr.1 lr.2 answer)
+    classicalCharge (k := 1) (fun _ ↦ le_rfl) (Δ.batch lr.1 lr.2 (signAnswerOf Δ digest))
   rw [Nat.mul_one] at h
-  exact h.mono (hbatch lr.1 lr.2 answer)
+  exact h.mono (hbatch lr.1 lr.2 _)
 
 /-- **The challenged adversary's sponge calls**: six per permutation call of the adversary. -/
 theorem isChargeBound_hardwiredChallenged_quantum (Δ : HardwiredData) {A B : QReg} {α : Type}
@@ -802,7 +936,8 @@ theorem isChargeBound_hardwiredChallenged_quantum (Δ : HardwiredData) {A B : QR
 the batches, at most `signBound + batchBound` per signing request. -/
 theorem isChargeBound_hardwiredChallenged_classical (Δ : HardwiredData) {A B : QReg}
     {α : Type} {x : QComp LoggedSpec A B α} {num_signatures signBound batchBound : ℕ}
-    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound)
+    (hrounds : ∀ message f,
+      3 * hashRounds (queries f (digestComputation Δ.secretKey message)) ≤ signBound)
     (hbatch : ∀ log message answer, (Δ.batch log message answer).length ≤ batchBound)
     (hsign : IFreeM.IsChargeBound x (cmdCharge (loggedCharge signingCharge)) num_signatures) :
     IFreeM.IsChargeBound (hardwiredChallenged Δ x) (portCharge classicalCharge)
@@ -835,7 +970,8 @@ theorem isChargeBound_hardwiredGame_quantum (Δ : HardwiredData) (A : SchemeAdve
 batches and the verifier's reads. -/
 theorem isChargeBound_hardwiredGame_classical (Δ : HardwiredData) (A : SchemeAdversary)
     {num_signatures signBound batchBound : ℕ}
-    (hrounds : ∀ message f, 3 * hashRounds (queries f (signComputation Δ message)) ≤ signBound)
+    (hrounds : ∀ message f,
+      3 * hashRounds (queries f (digestComputation Δ.secretKey message)) ≤ signBound)
     (hbatch : ∀ log message answer, (Δ.batch log message answer).length ≤ batchBound)
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) :
     IFreeM.IsChargeBound (hardwiredGame Δ A) (portCharge classicalCharge)

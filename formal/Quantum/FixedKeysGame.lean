@@ -35,7 +35,7 @@ over the keys consistent with the honest cells (a later part).
   Keccak-256 query, and every classical computation through the read ports
   (`detValue_readEval`, evaluated at the keys' Keccak-256 `keccakAt`); the program calls
   (`detFrom_programCalls`, folding `programFold`); the signer through the read ports from the
-  read ports (`detFrom_signReads`) and the verifier (`detFrom_verifyReads`).
+  read ports (`detFrom_digestReads`) and the verifier (`detFrom_verifyReads`).
 
 **Status.** Toolkit results about the fixed-keys runtime: no security bound about leanSphincs
 is stated. No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.
@@ -873,13 +873,13 @@ theorem consistentKeys_empty :
 
 /-- **The signer through the read ports at fixed keys** returns the signer's computation
 evaluated at the keys' Keccak-256. -/
-theorem detFrom_signReads (Δ : HardwiredData) (message : Message)
+theorem detFrom_digestReads (Δ : HardwiredData) (message : Message)
     (b : FixedRegister RateBits CapacityBits Unit) :
-    DetFrom (fixedKeysRuntime keys ()) b (signReads (B := B) Δ message)
-      (evalWithAnswerFn (keccakAt keys Δ.inner) (signComputation Δ message)) b := by
+    DetFrom (fixedKeysRuntime keys ()) b (digestReads (B := B) Δ message)
+      (evalWithAnswerFn (keccakAt keys Δ.inner) (digestComputation Δ.secretKey message)) b := by
   obtain ⟨leaf, hv, -, hd⟩ :=
     detValue_readEval keys Δ.inner () b (emptyHardwiredCells RateBits CapacityBits)
-      (signComputation Δ message) (consistentKeys_empty keys)
+      (digestComputation Δ.secretKey message) (consistentKeys_empty keys)
   exact (hd.map _).congr hv
 
 /-- **The verifier through the read ports at fixed keys** returns the verifier evaluated at the

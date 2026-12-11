@@ -8,17 +8,19 @@ public import Quantum.HardwiredGame
 # The signer's one-oracle computation at two seeds
 
 Slice S3 of `quantum-security/qrpm-design.md` (§3.4), adaptive part. The hardwired game's
-signer is `signComputation` (`Quantum/HardwiredGame.lean`): the specification's signer at the
-data's secret key with its calls answered by `honestAnswers`, a split implementation
-(`splitImpl`: the Keccak-256 calls by a function to one-oracle computations, the SHAKE256 calls
-by a function without a call). The signer uses the seed in one way only: as the last bytes of the
-inputs of its SHAKE256 derivations (`deriveSecrets`, through `otsSecrets`, `surrogates` and
-`forsSecrets`). This file shows that **a split implementation whose SHAKE256 answers agree at
-the derivations of two seeds gives the same one-oracle computation for the secret key at either
-seed** (`signAndDigest_seed`), hence that the hardwired game's signer at the data of a table,
-whose secret key is unseeded, is the signer at the table's own key (`signComputation_tableData`):
-the later parts make the seed a hidden coordinate of the lazy sampling, and the signer's program
-does not depend on it.
+signer (`Quantum/HardwiredGame.lean`) runs the specification's signer at the data's secret key
+in two phases, the digest phase (`digestPhase`, through the read ports) and the answer phase
+(`answerPhase`, `answerValue`), the latter with its calls answered by `honestAnswers`, a split
+implementation (`splitImpl`: the Keccak-256 calls by a function to one-oracle computations, the
+SHAKE256 calls by a function without a call). The signer uses the seed in one way only: as the
+last bytes of the inputs of its SHAKE256 derivations (`deriveSecrets`, through `otsSecrets`,
+`surrogates` and `forsSecrets`). This file shows that **a split implementation whose SHAKE256
+answers agree at the derivations of two seeds gives the same one-oracle computation for the
+secret key at either seed** (`answerPhase_seed`; the digest phase makes no derivation,
+`digestPhase_unseeded`), hence that the hardwired game's answer phase at the data of a table,
+whose secret key is unseeded, is the answer phase at the table's own key
+(`answerValue_tableData`): the later parts make the seed a hidden coordinate of the lazy
+sampling, and the signer's program does not depend on it.
 
 * `tableRun keccak shake x`: the computation `x` under the split implementation
   (`simulateQ (splitImpl keccak shake)`), with its equations (`tableRun_bind`,
@@ -26,11 +28,12 @@ does not depend on it.
 * `SeedAgree shake parameter seed seed'`: the SHAKE256 answers agree at the derivations of the
   two seeds, for every domain and every read.
 * The signer's functions at two agreeing seeds, one lemma each, from `tableRun_otsSecrets_seed`
-  to `tableRun_sign_seed`; `signAndDigest_seed`: the signer is the same one-oracle computation
-  at the secret key with either seed.
+  to `tableRun_sign_seed`; `answerPhase_seed`: the answer phase is the same one-oracle
+  computation at the secret key with either seed; `digestPhase_unseeded`: the digest phase does
+  not read the seed.
 * `exists_keygenHashInput_of_mem_honestCallsOf`: a SHAKE256 query of the honest calls is a
   derivation at the honest seed; `seedAgree_listShake`, the answers off a list keyed by the
-  inputs without their seeds agree at any two seeds; `signComputation_tableData`.
+  inputs without their seeds agree at any two seeds; `answerValue_tableData`.
 
 **Status.** A structural property of the specification's signer; no security theorem is proved
 here.
@@ -300,16 +303,26 @@ theorem tableRun_sign_seed (message : Message) :
       tableRun_signLayer_seed h root prf kept surrogates]
 
 omit h in
-/-- **The signer at two seeds whose derivations the implementation answers alike** is the same
-one-oracle computation. -/
-theorem signAndDigest_seed (secretKey : Seeded.SecretKey) (seed' : MasterSeed)
-    (h : SeedAgree shake secretKey.parameter secretKey.seed seed') (message : Message) :
-    simulateQ (splitImpl keccak shake) (signAndDigest secretKey message) =
+/-- **The signer's answer phase at two seeds whose derivations the implementation answers
+alike** is the same one-oracle computation. -/
+theorem answerPhase_seed (secretKey : Seeded.SecretKey) (seed' : MasterSeed)
+    (h : SeedAgree shake secretKey.parameter secretKey.seed seed')
+    (digest : Randomness × MessageDigest) :
+    simulateQ (splitImpl keccak shake) (answerPhase secretKey digest) =
       simulateQ (splitImpl keccak shake)
-        (signAndDigest { secretKey with seed := seed' } message) := by
+        (answerPhase { secretKey with seed := seed' } digest) := by
   obtain ⟨seed, parameter, root, prf, kept, surrogates⟩ := secretKey
   change tableRun keccak shake _ = tableRun keccak shake _
-  simp only [signAndDigest, tableRun_bind, tableRun_sign_seed h root prf kept surrogates]
+  simp only [answerPhase, tableRun_bind, tableRun_forsOpen_seed h, tableRun_sequenceLayers,
+    tableRun_signLayer_seed h root prf kept surrogates]
+
+omit h in
+/-- **The digest phase does not read the seed.** -/
+theorem digestPhase_unseeded (secretKey : Seeded.SecretKey) (message : Message) :
+    digestPhase (unseeded secretKey) message = digestPhase secretKey message := by
+  obtain ⟨seed, parameter, root, prf, kept, surrogates⟩ := secretKey
+  simp only [digestPhase, unseeded,
+    signDigestLoop_seed (seed := 0) (seed' := seed) root prf kept surrogates message]
 
 /-! ## The hardwired game's signer -/
 
@@ -379,13 +392,14 @@ theorem seedAgree_listShake (shakes : List ((HashInput × ShakeRead) × ShakeOut
   fun _ _ ↦ by simp only [listShake, unseed_keygenHashInput]
 
 omit h in
-/-- **The hardwired game's signer at the data of a table is the signer at the table's own
+/-- **The hardwired game's answer at the data of a table is the answer phase at the table's own
 key**, with the data's honest answers. -/
-theorem signComputation_tableData (θ : DecomposedTable) (message : Message) :
-    signComputation (tableData θ) message =
-      simulateQ (honestAnswers (tableData θ))
-        (signAndDigest (decomposedTable θ).secretKey message) :=
-  signAndDigest_seed (unseeded (decomposedTable θ).secretKey) (decomposedTable θ).secretKey.seed
-    (seedAgree_listShake _ _ _ _) message
+theorem answerValue_tableData (θ : DecomposedTable) (digest : Randomness × MessageDigest) :
+    answerValue (tableData θ) digest =
+      evalWithAnswerFn (fun _ ↦ pure (0 : HashOutput)) (simulateQ (honestAnswers (tableData θ))
+        (answerPhase (decomposedTable θ).secretKey digest)) :=
+  congrArg (evalWithAnswerFn _)
+    (answerPhase_seed (unseeded (decomposedTable θ).secretKey) (decomposedTable θ).secretKey.seed
+      (seedAgree_listShake _ _ _ _) digest)
 
 end leanSphincs.Quantum.SufCma

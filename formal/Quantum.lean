@@ -355,10 +355,11 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/SignerSeed.lean` (S3): the signer's one-oracle computation at two seeds.
   `tableRun keccak shake x`, the computation under a split implementation, with its equations;
   `SeedAgree shake parameter seed seed'`, the SHAKE256 answers agree at the derivations of the
-  two seeds; `signAndDigest_seed`: the signer is the same one-oracle computation at the secret
-  key with either seed, the seed entering the signer only as the last bytes of its derivations'
-  inputs (one lemma per function of the signer); `signComputation_tableData`, the hardwired
-  game's signer at the data of a table, whose secret key is unseeded, is the signer at the
+  two seeds; `answerPhase_seed`: the signer's answer phase is the same one-oracle computation
+  at the secret key with either seed, the seed entering the signer only as the last bytes of its
+  derivations' inputs (one lemma per function of the signer), `digestPhase_unseeded`, the
+  digest phase does not read the seed; `answerValue_tableData`, the hardwired game's answer
+  phase at the data of a table, whose secret key is unseeded, is the answer phase at the
   table's key; `listShake_honestShakes`, the list of the honest SHAKE256 calls answers an
   honest call by the table's value.
 * `Quantum/PathExchange.lean` (S3): the exchange of a table's values along an adaptive path
@@ -794,14 +795,17 @@ with the deferred read-mass bound of §3.6.
   on the sponge ports; `HardwiredData`, the package of honest data the challenger is a program
   of (the keys, the honest Keccak-256 inputs with their values, the honest SHAKE256 calls with
   their values, the inner permutation, the disclosure batches), `tableData θ`, the package read
-  off a decomposed table (`honestValues`, `honestShakes`, `unseeded`); `signReads`, the signer
-  through the read ports from an empty cache; `signComputation`, the signer at the package's
-  secret key with the honest answers (`honestAnswers`, a split implementation `splitImpl`: the
-  Keccak-256 calls at the inputs of the pool by the pool's value, `poolKeccak`, the others read,
-  the SHAKE256 calls by the list's value at the input without its seed, `listShake`, `unseed`,
-  `reseed`); `programCall`, `programCalls`, the program calls of a list of cells; `roundPorts`,
-  `inputPorts`, `disclosedAt`, `disclosedLog`, `batchInputs`, `batchPortsOf`, the disclosure
-  batch of an answer at two hashes, the pool inputs (`honestPool`) newly public (`PublicInput`,
+  off a decomposed table (`honestValues`, `honestShakes`, `unseeded`); the signer in two phases
+  (`sign_eq_phases`): `digestPhase`, the randomizer, the walk and the digest, run through the
+  read ports from an empty cache (`digestComputation`, `digestReads`), then `answerPhase`, the
+  FORS opening and the layers, run at the package's secret key with the honest answers
+  (`answerValue`; `honestAnswers`, a split implementation `splitImpl`: the Keccak-256 calls
+  at the inputs of the pool by the pool's value, `poolKeccak`, the others read, the SHAKE256
+  calls by the list's value at the input without its seed, `listShake`, `unseed`, `reseed`),
+  the signing answer from the digest (`signAnswerOf`); `programCall`, `programCalls`, the
+  program calls of a list of cells; `roundPorts`, `inputPorts`, `disclosedAt`, `disclosedLog`,
+  `batchInputs`, `batchPortsOf`, the disclosure batch of an answer at two hashes, the pool
+  inputs (`honestPool`) newly public (`PublicInput`,
   off `Public` and the positions the answers' landings disclose); `honestSeeded`, the honest
   answers alone, `disclosureTable`, the table's honest answers alone, which `batchPorts` reads
   the schedule off, so that the schedule is a function of the honest answers alone;
@@ -818,7 +822,7 @@ with the deferred read-mass bound of §3.6.
   cells) and the classical runs against it: `classicalStep`, `partialBasis`, `column`,
   `branch_run₂_classicalCall`; `DetFrom` (a program that runs with certainty from a register
   state), `detValue_stepReads`, `detValue_readEval` (a computation through the read ports
-  evaluates at the keys' Keccak-256, `keccakAt`), `detFrom_programCalls`, `detFrom_signReads`,
+  evaluates at the keys' Keccak-256, `keccakAt`), `detFrom_programCalls`, `detFrom_digestReads`,
   `detFrom_verifyReads`.
 * `Quantum/FixedKeysEquivalence.lean` (S7): `evalDistMap_hardwiredGame_eq_game`, the hardwired
   game against the fixed-keys runtime at keys consistent with the honest cells
@@ -828,7 +832,9 @@ with the deferred read-mass bound of §3.6.
   with the batches of the transcript recorded, `afterBatches`); `liftedCall`,
   `branch_run₂_liftedCall`, the adversary's simulated permutation call as the call of the
   decomposed permutation; `spongePerm_eq_of_consistent`, `keys_eq_of_consistent`,
-  `evalWithAnswerFn_signComputation_eq`, the agreement of the honest values at consistent keys.
+  `signAnswerOf_tableData_eq`, the agreement of the honest values at consistent keys (the digest
+  reads land as the table, `evalWithAnswerFn_digestComputation_eq`, the answer phase runs as at
+  the table, `answerValue_tableData_eq`).
 * `Quantum/FixedTableRuntime.lean` (S7): `fixedTableRuntime`, the runtime whose sponge and read
   ports read a table over the databases and whose program ports only record the programmed cell;
   `purifiedTableRuntime`, the same with the databases replaced by a uniform key register read

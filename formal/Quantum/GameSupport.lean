@@ -37,7 +37,7 @@ support, as a `CallsWithin` triple (`Quantum/CallsWithin.lean`) for the hardwire
   ports that keep a support stays in it (`callsOnly_iff_isChargeBound`).
 * `spongeOrRead`: the sponge and read ports, the ports the adaptive view charges (hidden cells
   are never charged for a program port); `keeps_of_spongeOrRead`: they keep the hardwired cells.
-  `callsOnly_spongeOrRead_liftedCall`, `callsOnly_spongeOrRead_signReads`,
+  `callsOnly_spongeOrRead_liftedCall`, `callsOnly_spongeOrRead_digestReads`,
   `callsOnly_spongeOrRead_verifyReads`: the simulated permutation calls, the signer's reads and
   the verifier's reads make no program call.
 * `publicStates θ`: the register states whose hardwired cells are the public cells of some
@@ -634,10 +634,11 @@ theorem callsOnly_spongeOrRead_liftedCall (π : Equiv.Perm SpongeState) (p : Per
   callsOnly_spongeOrRead_mapLens_keyLens _
 
 /-- The signer's reads make no program call. -/
-theorem callsOnly_spongeOrRead_signReads {B : QReg} (Δ : HardwiredData) (message : Message) :
-    CallsOnly spongeOrRead (signReads (B := B) Δ message) :=
+theorem callsOnly_spongeOrRead_digestReads {B : QReg} (Δ : HardwiredData) (message : Message) :
+    CallsOnly spongeOrRead (digestReads (B := B) Δ message) :=
   (callsOnly_iff_isChargeBound spongeOrRead _).2 (isChargeBound_map _ _
-    (isChargeBound_readEval_zero Δ.inner _ (fun _ ↦ rfl) true _ (signComputation Δ message)))
+    (isChargeBound_readEval_zero Δ.inner _ (fun _ ↦ rfl) true _
+      (digestComputation Δ.secretKey message)))
 
 /-- The verifier's reads make no program call. -/
 theorem callsOnly_spongeOrRead_verifyReads [ShakeTable] {B : QReg} (π : Equiv.Perm SpongeState)
@@ -685,10 +686,11 @@ theorem callsWithin_hardwiredSigningAnswer (lr : LoggedRequest) (E : QReg) {A : 
   refine callsWithin_bind₂ (callsWithin_act _ _) fun _ ↦ ?_
   refine callsWithin_bind₂ (T := fun _ _ ↦ publicAt θ lr.1)
     (callsWithin_spongeOrRead (publicAt θ lr.1) (publicAt_cells θ lr.1)
-      (publicAt_subset_publicStates θ lr.1) (callsOnly_spongeOrRead_signReads (tableData θ) lr.2))
-    fun answer ↦ ?_
+      (publicAt_subset_publicStates θ lr.1)
+      (callsOnly_spongeOrRead_digestReads (tableData θ) lr.2))
+    fun digest ↦ ?_
   refine callsWithin_bind₂ (callsWithin_programCalls _ _) fun _ ↦ ?_
-  exact callsWithin_pure₂ _ _ _ fun s hs ↦ hs.trans (programmed_batchPorts θ lr.1 lr.2 answer)
+  exact callsWithin_pure₂ _ _ _ fun s hs ↦ hs.trans (programmed_batchPorts θ lr.1 lr.2 _)
 
 /-- **The challenged adversary** from the public cells of any transcript: every sponge or read
 call at a public state, ending at one. -/

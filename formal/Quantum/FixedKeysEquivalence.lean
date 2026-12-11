@@ -38,7 +38,8 @@ later part), and at each of those keys the hardwired challenger answers as the h
   decomposed permutation at every honest round (`spongePerm_eq_of_consistent`), hence the same
   honest hashes, queries and keys (`hashes_eq_of_consistent`, `keys_eq_of_consistent`), and the
   signer through the read ports returns the table's answer at the keys
-  (`evalWithAnswerFn_signComputation_eq`).
+  (`signAnswerOf_tableData_eq`: the digest reads land as the table, `answerPhase` runs as at the
+  table).
 
 **Status.** `evalDistMap_hardwiredGame_eq_game` compares two games at fixed keys; it is not a
 security bound. No theorem concludes `QuantumStronglyUnforgeableRpm` at this stage.
@@ -412,7 +413,8 @@ variable (keys' : SpongeKeys RateBits CapacityBits)
 answer at the keys, the batch's cells recorded. -/
 theorem branch_run₂_hardwiredSigningAnswer
     (hsign : ∀ message,
-      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+      signAnswerOf (tableData θ) (evalWithAnswerFn (keccakAt keys' θ.2.1)
+        (digestComputation (tableData θ).secretKey message)) =
         answerAt (decomposedTable (tableAt θ keys')) message)
     (log : SigningLog Message SigningAnswer) (r : Message) (E : QReg)
     (ℓ : A ≃ LoggedSpec.In (AdversaryPort.signing (log, r)) × E)
@@ -427,19 +429,26 @@ theorem branch_run₂_hardwiredSigningAnswer
           ((SubInstrument.relabel ℓ).frame Unit).branch ()
       else 0 := by
   have hdet : DetFrom (fixedKeysRuntime keys' ()) b
-      ((signReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E))
-        (tableData θ) r).bind fun answer ↦ (programCalls (batchPorts θ log r answer)).bind fun _ ↦
-          QuantumComp₂.pure answer)
+      ((digestReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E))
+        (tableData θ) r).bind fun digest ↦
+          (programCalls (batchPorts θ log r (signAnswerOf (tableData θ) digest))).bind fun _ ↦
+            QuantumComp₂.pure (signAnswerOf (tableData θ) digest))
       (answerAt (decomposedTable (tableAt θ keys')) r)
-      (programFold (batchPorts θ log r (answerAt (decomposedTable (tableAt θ keys')) r)) b) :=
-    ((detFrom_signReads keys' (tableData θ) r b).congr (hsign r)).bind
-      ((detFrom_programCalls keys' _ b).bind (detFrom_pure _ _))
+      (programFold (batchPorts θ log r (answerAt (decomposedTable (tableAt θ keys')) r)) b) := by
+    refine (detFrom_digestReads keys' (tableData θ) r b).bind ?_
+    have hd : signAnswerOf (tableData θ) (evalWithAnswerFn (keccakAt keys' (tableData θ).inner)
+        (digestComputation (tableData θ).secretKey r)) =
+        answerAt (decomposedTable (tableAt θ keys')) r := hsign r
+    dsimp only
+    rw [hd]
+    exact (detFrom_programCalls keys' _ b).bind (detFrom_pure _ _)
   have h1 : ((fixedKeysRuntime keys' ()).run₂ .instruments
       (hardwiredSigningAnswer (tableData θ) (log, r) E ℓ)).branch a =
       ((fixedKeysRuntime keys' ()).run₂ .instruments
-        ((signReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E))
-          (tableData θ) r).bind fun answer ↦ (programCalls (batchPorts θ log r answer)).bind fun _ ↦
-            QuantumComp₂.pure answer)).branch a ∘ₗ
+        ((digestReads (B := QReg.of (LoggedSpec.Out (AdversaryPort.signing (log, r)) × E))
+          (tableData θ) r).bind fun digest ↦
+            (programCalls (batchPorts θ log r (signAnswerOf (tableData θ) digest))).bind fun _ ↦
+              QuantumComp₂.pure (signAnswerOf (tableData θ) digest))).branch a ∘ₗ
         ((SubInstrument.relabel ℓ).frame (fixedKeysRuntime keys' ()).D).branch () := by
     rw [hardwiredSigningAnswer, tableData_batch, QuantumRuntime.run₂_act_bind,
       DSubInstrument.branch_bind_unit]
@@ -454,7 +463,8 @@ theorem branch_run₂_hardwiredSigningAnswer
 /-- `branch_run₂_hardwiredSigningAnswer` through the column from the game's register. -/
 theorem branch_run₂_hardwiredSigningAnswer'
     (hsign : ∀ message,
-      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+      signAnswerOf (tableData θ) (evalWithAnswerFn (keccakAt keys' θ.2.1)
+        (digestComputation (tableData θ).secretKey message)) =
         answerAt (decomposedTable (tableAt θ keys')) message)
     (log : SigningLog Message SigningAnswer) (r : Message) (E : QReg)
     (ℓ : A ≃ LoggedSpec.In (AdversaryPort.signing (log, r)) × E)
@@ -552,7 +562,8 @@ challenger of the game**, from any transcript and any classical state: through t
 state, the two runs intertwine, with the batches of the transcript recorded. -/
 theorem intertwines_hardwiredChallenged
     (hsign : ∀ message,
-      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+      signAnswerOf (tableData θ) (evalWithAnswerFn (keccakAt keys' θ.2.1)
+        (digestComputation (tableData θ).secretKey message)) =
         answerAt (decomposedTable (tableAt θ keys')) message) :
     ∀ {A B : QReg} (y : QComp SchemeSpec A B α) (plain : SigningLog Message (Option Signature))
       (b : FixedRegister RateBits CapacityBits Unit),
@@ -790,7 +801,8 @@ theorem trace_re_branch_bind {A : Type} [Fintype A] {ι κ : Type} {B : ι → T
 `Quantum/Game.lean` at the keys' decomposed permutation.** -/
 theorem evalDistMap_hardwiredGame_fixedKeys
     (hsign : ∀ message,
-      evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
+      signAnswerOf (tableData θ) (evalWithAnswerFn (keccakAt keys' θ.2.1)
+        (digestComputation (tableData θ).secretKey message)) =
         answerAt (decomposedTable (tableAt θ keys')) message)
     (hpk : (decomposedTable (tableAt θ keys')).publicKey = (decomposedTable θ).publicKey)
     (A : SchemeAdversary) :
@@ -935,89 +947,113 @@ theorem keys_eq_of_consistent (hcons : ConsistentKeys keys' (honestLog θ).toSpo
       (h.trans (decomposedTable θ).run_keygenFromSeed)
   exact Prod.mk.inj h'
 
-/-- A SHAKE256 query of the signer at the honest key is an honest query. -/
-theorem mem_queries_honestCallsOf_of_sign_inr (L : HonestTable) (message : Message)
-    (call : HashInput × ShakeRead)
-    (ht : .inr call ∈ queries L.hashes (Seeded.sign L.secretKey message :
-      OracleComp SchemeHashSpec _)) :
-    .inr call ∈ queries L.hashes (honestCallsOf L.seed) := by
-  rcases L.mem_queries_sign message ht with h | ⟨_, h⟩ | h
-  · exact absurd h (by simp)
-  · exact absurd h (by simp)
-  · exact mem_queries_honestCallsOf_of_signerCalls L h
-
-/-- A SHAKE256 query of the signer with the digest at the honest key is an honest query. -/
-theorem mem_queries_honestCallsOf_of_signAndDigest_inr (L : HonestTable) (message : Message)
-    (call : HashInput × ShakeRead)
-    (ht : .inr call ∈ queries L.hashes (signAndDigest L.secretKey message)) :
-    .inr call ∈ queries L.hashes (honestCallsOf L.seed) := by
-  unfold signAndDigest at ht
-  rw [queries_bind, List.mem_append] at ht
-  rcases ht with ht | ht
-  · exact mem_queries_honestCallsOf_of_sign_inr L message call ht
+/-- **A query of the answer phase at the honest key is an honest query**, at a landed index: the
+FORS opening and the layers are among the index's calls. -/
+theorem mem_queries_honestCallsOf_of_answerPhase (L : HonestTable)
+    (digest : Randomness × MessageDigest) (hland : Landed (Concrete.digestIndex digest.2))
+    {t : SchemeHashSpec.Domain} (ht : t ∈ queries L.hashes (answerPhase L.secretKey digest)) :
+    t ∈ queries L.hashes (honestCallsOf L.seed) := by
+  refine mem_queries_honestCallsOf_of_signerCalls L
+    (mem_queries_signerCalls_of_landed _ _ hland ?_)
+  simp only [answerPhase, queries_bind, List.mem_append] at ht
+  rcases ht with ht | ht | ht
+  · exact mem_queries_indexCalls_of_forsOpen _ L.secretKey _ _ ht
+  · exact mem_queries_indexCalls_of_layers _ L.secretKey _ ht
   · exfalso
-    rw [show (simulateQ L.hashes (Seeded.sign L.secretKey message :
-      OracleComp SchemeHashSpec _)).run = L.signature message from L.run_sign message] at ht
-    rcases hsig : L.signature message with _ | sig
-    · rw [hsig] at ht
+    rcases hlayers : (simulateQ L.hashes (Concrete.sequenceLayers fun lay ↦
+        Seeded.signLayer L.secretKey (Concrete.digestIndex digest.2) lay :
+      OracleComp SchemeHashSpec _)).run with _ | layers
+    · rw [hlayers] at ht
       exact absurd ht (by simp [queries_pure])
-    · rw [hsig] at ht
-      simp only [queries_bind, queries_pure, List.append_nil] at ht
-      have := L.mem_queries_messageDigest message sig.randomness ht
-      exact absurd this (by simp)
+    · rw [hlayers] at ht
+      exact absurd ht (by simp [queries_pure])
 
-/-- **The signer with the honest answers at consistent keys returns the table's answer at the
-keys**: the Keccak-256 calls outside the honest pool read at the keys, the others from the honest
-table, the same at the keys. -/
-theorem evalWithAnswerFn_signComputation_eq
+/-- **The digest through the keys' Keccak-256 at consistent keys is the table's landing** at the
+keys: the digest phase reads only outside the honest data. -/
+theorem evalWithAnswerFn_digestComputation_eq
     (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases) (message : Message) :
-    evalWithAnswerFn (keccakAt keys' θ.2.1) (signComputation (tableData θ) message) =
-      answerAt (decomposedTable (tableAt θ keys')) message := by
+    evalWithAnswerFn (keccakAt keys' θ.2.1) (digestComputation (tableData θ).secretKey message) =
+      ((decomposedTable (tableAt θ keys')).landing message).map fun landed ↦
+        (landed.1, (decomposedTable (tableAt θ keys')).messageDigest message landed.1) := by
   have hsk := (keys_eq_of_consistent θ keys' hcons).2
-  rw [signComputation_tableData, evalWithAnswerFn_simulateQ, ← hsk]
+  rw [digestComputation, tableData_secretKey, digestPhase_unseeded, ← hsk,
+    evalWithAnswerFn_simulateQ]
   have hagree : ∀ t ∈ queries (decomposedTable (tableAt θ keys')).hashes
-      (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message),
-      (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1) (honestAnswers (tableData θ) t)) t =
+      (digestPhase (decomposedTable (tableAt θ keys')).secretKey message),
+      (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1)
+        (splitImpl (fun input ↦ liftM (HashSpec.query input)) (fun _ _ ↦ 0) t)) t =
         (decomposedTable (tableAt θ keys')).hashes t := by
     intro t ht
+    rcases mem_queries_digestPhase _ message ht with rfl | ⟨randomness, rfl⟩
+    · show evalWithAnswerFn (keccakAt keys' θ.2.1) (liftM (HashSpec.query _)) = _
+      rw [evalWithAnswerFn_liftM_query, keccakAt_eq]
+      rfl
+    · show evalWithAnswerFn (keccakAt keys' θ.2.1) (liftM (HashSpec.query _)) = _
+      rw [evalWithAnswerFn_liftM_query, keccakAt_eq]
+      rfl
+  rw [show evalWithAnswerFn (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1)
+      (splitImpl (fun input ↦ liftM (HashSpec.query input)) (fun _ _ ↦ 0) t))
+      (digestPhase (decomposedTable (tableAt θ keys')).secretKey message) =
+      (decomposedTable (tableAt θ keys')).run
+        (digestPhase (decomposedTable (tableAt θ keys')).secretKey message) from
+    simulateQ_eq_of_forall_mem_queries (decomposedTable (tableAt θ keys')).hashes _ _ hagree,
+    run_digestPhase]
+
+/-- **The answer phase with the honest answers at consistent keys runs as at the table of the
+keys**, at a landed index: every call is an honest call, in the pool or the SHAKE list, with the
+same value at the keys. -/
+theorem answerValue_tableData_eq
+    (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases)
+    (digest : Randomness × MessageDigest) (hland : Landed (Concrete.digestIndex digest.2)) :
+    answerValue (tableData θ) digest =
+      (decomposedTable (tableAt θ keys')).run
+        (answerPhase (decomposedTable (tableAt θ keys')).secretKey digest) := by
+  have hsk := (keys_eq_of_consistent θ keys' hcons).2
+  rw [answerValue_tableData, ← hsk, evalWithAnswerFn_simulateQ]
+  refine simulateQ_eq_of_forall_mem_queries (decomposedTable (tableAt θ keys')).hashes _ _
+    fun t ht ↦ ?_
+  · have hmem := queries_honestCallsOf_eq_of_consistent θ keys' hcons ▸
+      mem_queries_honestCallsOf_of_answerPhase _ digest hland ht
     cases t with
     | inl input =>
-      show evalWithAnswerFn (keccakAt keys' θ.2.1)
+      have hpool : input ∈ honestPool (decomposedTable θ) :=
+        List.mem_filterMap.2 ⟨.inl input, hmem, rfl⟩
+      show evalWithAnswerFn (fun _ : HashSpec.Domain ↦ (pure (0 : HashOutput) : Id _))
         (poolKeccak (honestValues (decomposedTable θ)) input) = _
-      by_cases hpool : input ∈ honestPool (decomposedTable θ)
-      · rw [poolKeccak_honestValues _ hpool, evalWithAnswerFn_pure,
-          hashes_eq_of_consistent θ keys' hcons
-            (mem_queries_honestCallsOf_of_mem_honestPool (decomposedTable θ) hpool)]
-        rfl
-      · rw [poolKeccak_honestValues_of_not_mem _ hpool, evalWithAnswerFn_liftM_query, keccakAt_eq]
-        rfl
+      rw [poolKeccak_honestValues _ hpool, evalWithAnswerFn_pure,
+        hashes_eq_of_consistent θ keys' hcons hmem]
+      rfl
     | inr call =>
-      have hmem := queries_honestCallsOf_eq_of_consistent θ keys' hcons ▸
-        mem_queries_honestCallsOf_of_signAndDigest_inr _ message call ht
-      show evalWithAnswerFn (keccakAt keys' θ.2.1)
+      show evalWithAnswerFn (fun _ : HashSpec.Domain ↦ (pure (0 : HashOutput) : Id _))
         (pure (listShake (honestShakes (decomposedTable θ)) call.1 call.2)) = _
       rw [evalWithAnswerFn_pure, listShake_honestShakes (decomposedTable θ) hmem,
         hashes_eq_of_consistent θ keys' hcons hmem]
       rfl
-  rw [show evalWithAnswerFn (fun t ↦ evalWithAnswerFn (keccakAt keys' θ.2.1)
-      (honestAnswers (tableData θ) t))
-      (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message) =
-      (decomposedTable (tableAt θ keys')).run
-        (signAndDigest (decomposedTable (tableAt θ keys')).secretKey message) from
-    simulateQ_eq_of_forall_mem_queries (decomposedTable (tableAt θ keys')).hashes _ _ hagree]
-  unfold signAndDigest
-  rw [SeededHashes.run_bind, (decomposedTable (tableAt θ keys')).run_sign]
-  rcases hsig : (decomposedTable (tableAt θ keys')).signature message with _ | sig
-  · rw [answerAt, hsig]
-    rfl
-  · rw [answerAt, hsig]
-    show (decomposedTable (tableAt θ keys')).run ((Concrete.messageDigest
-      (decomposedTable (tableAt θ keys')).parameter (decomposedTable (tableAt θ keys')).root
-        message sig.randomness : OracleComp SchemeHashSpec _) >>= fun digest ↦
-          pure (some sig, some digest)) = _
-    rw [SeededHashes.run_bind, (decomposedTable (tableAt θ keys')).run_messageDigest]
-    rfl
 
+/-- **The signing answer of the signer through the read ports at consistent keys is the table's
+answer at the keys**: the digest is the table's landing, the answer phase the table's signature. -/
+theorem signAnswerOf_tableData_eq
+    (hcons : ConsistentKeys keys' (honestLog θ).toSpongeDatabases) (message : Message) :
+    signAnswerOf (tableData θ) (evalWithAnswerFn (keccakAt keys' θ.2.1)
+      (digestComputation (tableData θ).secretKey message)) =
+      answerAt (decomposedTable (tableAt θ keys')) message := by
+  rw [evalWithAnswerFn_digestComputation_eq θ keys' hcons message, answerAt,
+    signature_eq_run_answerPhase]
+  rcases hland : (decomposedTable (tableAt θ keys')).landing message with _ | landed
+  · rfl
+  simp only [Option.map_some]
+  have hlanded : Landed (Concrete.digestIndex
+      ((decomposedTable (tableAt θ keys')).messageDigest message landed.1)) :=
+    (decomposedTable (tableAt θ keys')).landed_of_walkSearch' message digestAttemptLimit _ hland
+  have hans := answerValue_tableData_eq θ keys' hcons
+    (landed.1, (decomposedTable (tableAt θ keys')).messageDigest message landed.1) hlanded
+  rcases hrun : (decomposedTable (tableAt θ keys')).run (answerPhase
+      (decomposedTable (tableAt θ keys')).secretKey
+      (landed.1, (decomposedTable (tableAt θ keys')).messageDigest message landed.1)) with _ | sig
+  · rw [hrun] at hans
+    simp only [signAnswerOf, hans, Option.map_none]
+  · rw [hrun] at hans
+    simp only [signAnswerOf, hans, Option.map_some, randomness_of_run_answerPhase _ _ hrun]
 
 /-- **The hardwired game at keys consistent with the honest cells is the game of
 `Quantum/Game.lean` at the keys' decomposed permutation**: the hypotheses of
@@ -1030,7 +1066,7 @@ theorem evalDistMap_hardwiredGame_eq_game
         (game (Rpm.rpmScheme.withWin signatureLimit) keccakStateEquiv θ.2.2 A)
         (SubState.basis ()) (fun p ↦ p.2.2) :=
   evalDistMap_hardwiredGame_fixedKeys θ keys'
-    (evalWithAnswerFn_signComputation_eq θ keys' hcons) (keys_eq_of_consistent θ keys' hcons).1 A
+    (signAnswerOf_tableData_eq θ keys' hcons) (keys_eq_of_consistent θ keys' hcons).1 A
 
 end SufCma
 

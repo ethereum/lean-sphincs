@@ -75,6 +75,7 @@ public import Quantum.PurifiedDomainLazy
 public import Quantum.IdealProvenance
 public import Quantum.CoinReads
 public import Quantum.SlotUniqueness
+public import Quantum.CellSources
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -619,6 +620,15 @@ with the deferred read-mass bound of §3.6.
   before the read rounds is read by no answer (`unread_of_lt_readStart`); the honest rounds
   (`queryRounds`, at most `honestRoundBound` many) gathered by slot (`roundsAt`,
   `sum_length_roundsAt_le`).
+* `Quantum/CellSources.lean` (S3): the coin-level half of the adaptive bound of the sector
+  weights: a hidden cell of the ideal history at reconstructed coins (`Reconstructed`, the
+  coins with the `capacityKeyIn` coins of the squeeze slots read off the keys at the squeeze
+  cells) that is neither a squeeze cell nor a head cell (`headCells`) names a source coin of its
+  query whose value lies among the source values of the cell (`sourceValues`, `exists_source`);
+  the source values do not change with the source coin (`sourceValues_setKeyIn`,
+  `sourceValues_setKeyOut`, `sourceValues_setRateKey`) and weigh at most `sourceRate K` over all
+  coin names (`sum_card_sourceValues_le`) under fibres of the inner permutation bounded by `K`
+  at the rates of the honest rounds (`GoodHonestFibers`, `FiberBound`, `rateEntering`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

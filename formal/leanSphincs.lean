@@ -484,6 +484,7 @@ public import Quantum.CoinReplay
 public import Quantum.CoinConsistency
 public import Quantum.IdealCoins
 public import Quantum.CoinTable
+public import Quantum.CoinValues
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

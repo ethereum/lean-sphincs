@@ -51,6 +51,7 @@ public import Quantum.CoinReplay
 public import Quantum.CoinConsistency
 public import Quantum.IdealCoins
 public import Quantum.CoinTable
+public import Quantum.CoinValues
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -408,6 +409,13 @@ with the deferred read-mass bound of §3.6.
   `honestValues_coinTable`, `honestShakes_coinTable`, `honestSeeded_coinTable`,
   `inputPorts_coinTable`), so the hardwired data of the coins' table is the ideal data read off
   the ideal answers alone (`coinData`, `tableData_coinTable`).
+* `Quantum/CoinValues.lean` (S3): the honest values under the ideal answers: the names of the
+  coins (`CoinName`), the rate coins a query's answer reads (`answerCoins`,
+  `coinHashes_eq_of_agreeOn`, `run_coinSeeded_eq_of_agreeOn`), the static indices of the honest
+  inputs (fields and occurrence by domain, `slotFields_tweakableHashInput`,
+  `occurrenceOf_encoding`, `outputCoin`, `derivationCoins`, `answerCoins_tweakableHashInput`,
+  `answerCoins_keygenHashInput`) and the values as functions of the coins at them
+  (`hash_coinSeeded`, `encoding_coinSeeded`, `secrets_eq_of_agreeOn`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

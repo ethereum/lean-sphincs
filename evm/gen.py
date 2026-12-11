@@ -652,7 +652,10 @@ def sources():
         sig_top = R + fors
         for layer in range(3):
             tree, leaf = sphincs.position(index, layer)
-            sig_top += sphincs.wots_sign(P_top, S_top, layer, tree, leaf, M)
+            wots = sphincs.wots_sign(P_top, S_top, layer, tree, leaf, M)
+            if wots is None:
+                raise RuntimeError("reference signing failed while generating a test vector")
+            sig_top += wots
             if layer < 2:
                 levels = sphincs.merkle([sphincs.wots_pk(P_top, S_top, layer, tree, j) for j in range(2**LAYERS[layer])],
                                         sphincs.tree_node(P_top, layer, tree))

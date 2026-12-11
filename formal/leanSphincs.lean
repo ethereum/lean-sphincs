@@ -491,6 +491,7 @@ public import Quantum.CoinConsumers
 public import Quantum.BatchAgreement
 public import Quantum.GameAgreement
 public import Quantum.PublicWeight
+public import Quantum.IndexUniqueness
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

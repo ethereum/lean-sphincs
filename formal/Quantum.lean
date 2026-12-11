@@ -58,6 +58,7 @@ public import Quantum.CoinConsumers
 public import Quantum.BatchAgreement
 public import Quantum.GameAgreement
 public import Quantum.PublicWeight
+public import Quantum.IndexUniqueness
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -483,6 +484,15 @@ with the deferred read-mass bound of §3.6.
   the ideal data at any hidden cells is its diagonal mass at the hidden cells not hardwired,
   restricted to the public states of the coins' table (`hiddenWeight_coinTable_eq_public`), so
   that the hidden-source step need only name sources at the public states.
+* `Quantum/IndexUniqueness.lean` (S3): the uniqueness of the honest indices. Every honest
+  Keccak-256 input is short or the honest long input of its domain
+  (`short_or_long_of_mem_honestPool`), a domain with the address of a long domain is long
+  (`LongDomain.of_hashDomainFields_eq`); under clean coins the indices of the ideal history are
+  distinct (`indices_idealHistory_nodup`, `idealRecord_eq_of_index_eq`), the first record of an
+  input is its head block's `capacityKeyIn` cell at round `0` (`headRecord_spec`), so two
+  inputs of the pool with the same address fields and occurrence are equal
+  (`eq_of_slotFields_eq_of_occurrenceOf_eq`) and two that differ have disjoint own coins
+  (`ownCoins_disjoint_of_ne`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -537,6 +537,7 @@ public import Quantum.HonestSources
 public import Quantum.DigestEntryRounds
 public import Quantum.DigestEntryCount
 public import Quantum.HardwiredGame
+public import Quantum.HonestSeededValues
 public import Quantum.FixedKeysGame
 public import Quantum.FixedKeysEquivalence
 public import Quantum.FixedTableRuntime

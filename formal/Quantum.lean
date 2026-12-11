@@ -104,6 +104,7 @@ public import Quantum.DigestEntryCount
 public import Quantum.SlotCoverage
 public import Quantum.StructuralBatch
 public import Quantum.HardwiredGame
+public import Quantum.HonestSeededValues
 public import Quantum.FixedKeysGame
 public import Quantum.FixedKeysEquivalence
 public import Quantum.FixedTableRuntime
@@ -847,6 +848,17 @@ with the deferred read-mass bound of §3.6.
   `isChargeBound_hardwiredGame_quantum` (six sponge calls per permutation call) and
   `isChargeBound_hardwiredGame_classical` (the signer's reads, the batches' program calls and
   the verifier's reads).
+* `Quantum/HonestSeededValues.lean` (S7): the disclosure schedule at the honest answers alone.
+  `honestSeeded L` answers the honest queries as `L` (`hash_honestSeeded`,
+  `secrets_honestSeeded`), the derivations of the kept keys, the surrogates and the landed FORS
+  keys are honest queries (`mem_queries_honestCallsOf_otsSecrets`,
+  `mem_queries_treeRoot_surrogates`, `mem_queries_honestCallsOf_forsSecrets`), so every honest
+  value agrees (`chainValue_honestSeeded`, `treeValue_honestSeeded`, `spineValue_honestSeeded`,
+  `treeRoot_honestSeeded`, `publicKey_honestSeeded`, `forsValue_honestSeeded`,
+  `keyMessage_honestSeeded`, `encoding_honestSeeded`, `trialCount_honestSeeded`,
+  `slotInput_honestSeeded`, `layerSelect_honestSeeded`) and so do the batches and the disclosed
+  positions (`batchInputs_honestSeeded`, `disclosedAt_honestSeeded`, `disclosedOf_honestSeeded`,
+  `disclosedLog_honestSeeded`, `batchPortsOf_honestSeeded`).
 * `Quantum/FixedKeysGame.lean` (S7): the fixed-keys runtime of the hardwired signature
   (`fixedKeysRuntime`: the key gates of fixed keys beside a classical register of the programmed
   cells and the memory, read ports returning the keys' values, program ports recording the

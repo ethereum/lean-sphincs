@@ -46,6 +46,7 @@ public import Quantum.CallsWithin
 public import Quantum.GameSupport
 public import Quantum.DomainLabel
 public import Quantum.SignerSeed
+public import Quantum.PathExchange
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -353,6 +354,13 @@ with the deferred read-mass bound of §3.6.
   derivations of the two seeds; `signAndDigest_seed`: the hardwired game's signer is the same
   one-oracle computation at the secret key with either seed, the seed entering the signer only
   as the last bytes of its derivations' inputs (one lemma per function of the signer).
+* `Quantum/PathExchange.lean` (S3): the exchange of a table's values along an adaptive path
+  with coins, generically. A path rule proposes from the history of visits (kind, index, cell,
+  value found) the next visit at a fresh cell with an unused index; `PathRule.explore` runs it
+  under an answer policy (the table's values at the cells, `tableAnswer`, or the coins at the
+  indices, `coinAnswer`); `PathRule.exchange`: the bijection of pairs (table, coins) writing the
+  coins at the cells of the table's path and the values found at the coins' indices, with the
+  inverse exploring under the coins (`explore_coinAnswer_swap`, `explore_tableAnswer_unswap`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

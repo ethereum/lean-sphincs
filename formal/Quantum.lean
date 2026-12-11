@@ -44,6 +44,7 @@ public import Quantum.AdaptiveView
 public import Quantum.LazyAgreement
 public import Quantum.CallsWithin
 public import Quantum.GameSupport
+public import Quantum.DomainLabel
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -336,6 +337,15 @@ with the deferred read-mass bound of §3.6.
   or read call of the game (`spongeOrRead`, the charged ports) is made at a public state
   (`publicStates`) and the game ends at one; the fixed-register API of `CallsWithin`
   (`callsWithin_bind₂`, `callsWithin_query₂`, `callsWithin_of_callsOnly`).
+* `Quantum/DomainLabel.lean` (S3): labels of the hardwired domain. `DomainWithin W W'`, every
+  cell hardwired in `W` is hardwired in `W'`; the domain only grows along the programmed runtime,
+  whatever values the ports write (`programmedKraus_apply_ne_zero_domainWithin`,
+  `querySupportedOn_programmedRuntime_step_domain`). `lazilySampledOn_of_agreeUntil_base`: the
+  agreement of the programs is only needed at disclosed sets containing a `base` inside every
+  label. `lazilySampledOn_programmedRuntime_domain`: the lazy-sampling property of the programmed
+  runtime for a label monotone in the domain order and containing `base` everywhere, from any
+  initial state, with no table of the hidden values and no restriction on the program calls
+  (`leavesLabel_of_setCell_empty`: a cell leaving the label over the empty cells leaves it).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

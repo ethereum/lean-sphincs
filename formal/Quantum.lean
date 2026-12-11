@@ -81,6 +81,7 @@ public import Quantum.SectorBound
 public import Quantum.AdmissibleHybrid
 public import Quantum.TableSources
 public import Quantum.SeedQueries
+public import Quantum.SeedData
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -674,6 +675,11 @@ with the deferred read-mass bound of §3.6.
   once unseeded (`map_unseedDomain_queries_honestCallsOf`), and so are the honest pools
   (`honestPool_coinSeeded_seed`) and the honest SHAKE256 calls with their values
   (`honestShakes_coinSeeded_seed`).
+* `Quantum/SeedData.lean` (S3, towards the head cells): the ideal data do not look at the
+  seed: the two hashes of the ideal answers at two seeds agree (`agree_coinSeeded_seed`), the
+  agreement carries to the disclosure schedule (`SeededHashes.Agree.valueAt`, `batchInputs`,
+  `disclosedLog`, `batchPortsOf`), so the ideal data at two seeds are equal (`coinData_seed`)
+  and the ideal game is the same program at every seed (`hardwiredGame_coinData_seed`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

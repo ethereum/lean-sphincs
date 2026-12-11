@@ -57,6 +57,7 @@ public import Quantum.CoinSchedule
 public import Quantum.CoinConsumers
 public import Quantum.BatchAgreement
 public import Quantum.GameAgreement
+public import Quantum.PublicWeight
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -476,6 +477,12 @@ with the deferred read-mass bound of §3.6.
   until a program port leaves the disclosed label (`agreeUntil_hardwiredGame`), and the coins
   are lazily sampled by the label of the hardwired cells
   (`lazilySampledOn_hardwiredGame_coinData`).
+* `Quantum/PublicWeight.lean` (S3): the hidden weight at the public states. The diagonal mass
+  on a set of inputs is the mass on the inputs whose register state is in the support
+  (`diagonalMass_inter_of_supportedOn`); under clean coins the hidden weight of the game against
+  the ideal data at any hidden cells is its diagonal mass at the hidden cells not hardwired,
+  restricted to the public states of the coins' table (`hiddenWeight_coinTable_eq_public`), so
+  that the hidden-source step need only name sources at the public states.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

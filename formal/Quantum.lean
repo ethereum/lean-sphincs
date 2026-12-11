@@ -74,6 +74,7 @@ public import Quantum.SqueezeHybrid
 public import Quantum.PurifiedDomainLazy
 public import Quantum.IdealProvenance
 public import Quantum.CoinReads
+public import Quantum.SlotUniqueness
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -609,6 +610,15 @@ with the deferred read-mass bound of §3.6.
   honest query list and the honest slots (`honestSlots`, at most `honestRoundBound` many) do not
   change with the `capacityKeyIn` and `capacityKeyOut` coins nor with the rate coin of a slot no
   answer reads (`Unread`, `queries_coinHashes_setRateKey`, `honestSlots_setRateKey`).
+* `Quantum/SlotUniqueness.lean` (S3): the indices of the ideal history depend on the honest
+  query list alone (`honestIndices`, `indices_idealHistory_eq`), so their distinctness
+  (`IndicesNodup`, from clean coins by `indicesNodup_of_clean`) does not change with the key
+  coins nor with the rate coin of a round no answer reads; under it two honest rounds at one slot
+  are one round (`round_eq_of_coinIndexOf_eq`), two honest queries with one slot's address
+  fields and occurrence are one query (`query_eq_of_fields_eq`), and the rate coin of a round
+  before the read rounds is read by no answer (`unread_of_lt_readStart`); the honest rounds
+  (`queryRounds`, at most `honestRoundBound` many) gathered by slot (`roundsAt`,
+  `sum_length_roundsAt_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

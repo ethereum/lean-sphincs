@@ -8,8 +8,6 @@ public import Scheme.Spec
 Under a fixed permutation `Scheme/Spec.lean` returns its value at the two sponges over that
 permutation (`Proof/Spec/LiftSpec.lean`); the proofs run it with fixed functions. -/
 
-open OracleComp OracleSpec
-
 namespace leanSphincs.Spec
 
 /-- Keccak-256 and SHAKE256 read to a length, as computations of a monad. -/

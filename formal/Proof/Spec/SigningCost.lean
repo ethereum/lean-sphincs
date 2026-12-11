@@ -17,7 +17,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Spec
 
-open Model Rpm
+open VcvModel Rpm
 
 /-- The sponges over a fixed permutation return outputs of the right lengths. -/
 theorem hashesOf_sized (σ : Equiv.Perm KeccakState) : (hashesOf σ).Sized := by

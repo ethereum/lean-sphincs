@@ -13,7 +13,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Spec
 
-open Model
+open VcvModel
 
 /-- The count of an accepting bind, through a property of the first value. -/
 theorem accept_bind {α : Type} (x : Counted α) (f : α → Counted Bool) (Q : α → Prop) (a b : ℕ)
@@ -183,7 +183,7 @@ theorem verifyCalls_eq : verifyCalls = 829 := by decide
 permutation, an accepting run makes exactly 829 calls of `π`. -/
 theorem verify_bytes_accept_calls_eq (σ : Equiv.Perm KeccakState) (pk m sig : Bytes) :
     ∀ out ∈ support (simulateQ (permutationImpl σ)
-        (withQueryCost permutationCallCost (verify pk m sig))),
+        (withQueryCost permutationCallCost (Bridge.toVcvRpm (verify pk m sig)))),
       out.1 = true → out.2 = 829 := by
   intro out hout hacc
   rw [simulateQ_verify_cost, support_pure, Set.mem_singleton_iff] at hout
@@ -195,7 +195,7 @@ of `π`. -/
 theorem verify_accept_calls_eq (p : Profile) (σ : Equiv.Perm KeccakState) (pk : Bytes)
     (message : Vector UInt8 MSG_LEN) (signature : Bytes) :
     ∀ out ∈ support (simulateQ (permutationImpl σ)
-        (withQueryCost permutationCallCost ((scheme p).verify pk message signature))),
+        (withQueryCost permutationCallCost ((vcvScheme p).verify pk message signature))),
       out.1 = true → out.2 = 829 :=
   verify_bytes_accept_calls_eq σ pk message.toList signature
 
@@ -204,7 +204,7 @@ of `π`. -/
 theorem verify_accept_calls (p : Profile) (σ : Equiv.Perm KeccakState) (pk : Bytes)
     (message : Vector UInt8 MSG_LEN) (signature : Bytes) :
     ∀ out ∈ support (simulateQ (permutationImpl σ)
-        (withQueryCost permutationCallCost ((scheme p).verify pk message signature))),
+        (withQueryCost permutationCallCost ((vcvScheme p).verify pk message signature))),
       out.1 = true → 829 ≤ out.2 :=
   fun out hout hacc ↦ (verify_accept_calls_eq p σ pk message signature out hout hacc).ge
 

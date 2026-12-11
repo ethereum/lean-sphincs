@@ -39,9 +39,10 @@ theorem unforgeabilityStandardUsers :
       (bounds := [({.signTarget}, 340_000)])
       (mode := {.direct, .verifier})
       (securityBits := 143) :=
-  Transfer.stronglyUnforgeable_one _ <|
-    stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .standard Rpm.standardUsers)
-      (Spec.verify_accept_calls .standard) le_rfl
+  VcvModel.Bridge.stronglyUnforgeable <|
+    Transfer.stronglyUnforgeable_one _ <|
+      VcvModel.stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .standard Rpm.standardUsers)
+        (Spec.verify_accept_calls .standard) le_rfl
 
 /-- The automated profile has 143 bits of security for one user in the counting mode
 `{direct, verifier}`: for every adversary and every `q ≥ 1`, the probability that the adversary forges
@@ -53,9 +54,10 @@ theorem unforgeabilityAutomatedUsers :
       (bounds := [({.signTarget}, 32_610_000)])
       (mode := {.direct, .verifier})
       (securityBits := 143) :=
-  Transfer.stronglyUnforgeable_one _ <|
-    stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers)
-      (Spec.verify_accept_calls .automated) le_rfl
+  VcvModel.Bridge.stronglyUnforgeable <|
+    Transfer.stronglyUnforgeable_one _ <|
+      VcvModel.stronglyUnforgeable_directVerifier (Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers)
+        (Spec.verify_accept_calls .automated) le_rfl
 
 /-- The standard profile has `143 - k` bits of security for up to `2^k` users in the counting mode
 `{direct, keygen, signer, verifier}`: for every number of users from 1 to `2^k`, every adversary and
@@ -68,12 +70,13 @@ theorem multiUserUnforgeabilityStandardUsers (k : ℕ) :
       (bounds := [({.signTarget}, 340_000)])
       (mode := {.direct, .keygen, .signer, .verifier})
       (securityBits := 143 - k) :=
-  Transfer.stronglyUnforgeable_users _ (by decide)
-    (Transfer.SingleUser.stronglyUnforgeable_mono_mode _ (by decide) <|
-      stronglyUnforgeable_directVerifier
-        (Spec.stronglyUnforgeable_of_rpm .standard Rpm.standardUsers)
-        (Spec.verify_accept_calls .standard) le_rfl)
-    k _ le_rfl
+  VcvModel.Bridge.stronglyUnforgeable <|
+    Transfer.stronglyUnforgeable_users _ (by decide)
+      (Transfer.SingleUser.stronglyUnforgeable_mono_mode _ (by decide) <|
+        VcvModel.stronglyUnforgeable_directVerifier
+          (Spec.stronglyUnforgeable_of_rpm .standard Rpm.standardUsers)
+          (Spec.verify_accept_calls .standard) le_rfl)
+      k _ le_rfl
 
 /-- The automated profile has `143 - k` bits of security for up to `2^k` users in the counting mode
 `{direct, keygen, signer, verifier}`: for every number of users from 1 to `2^k`, every adversary and
@@ -87,12 +90,13 @@ theorem multiUserUnforgeabilityAutomatedUsers (k : ℕ) :
       (bounds := [({.signTarget}, 32_610_000)])
       (mode := {.direct, .keygen, .signer, .verifier})
       (securityBits := 143 - k) :=
-  Transfer.stronglyUnforgeable_users _ (by decide)
-    (Transfer.SingleUser.stronglyUnforgeable_mono_mode _ (by decide) <|
-      stronglyUnforgeable_directVerifier
-        (Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers)
-        (Spec.verify_accept_calls .automated) le_rfl)
-    k _ le_rfl
+  VcvModel.Bridge.stronglyUnforgeable <|
+    Transfer.stronglyUnforgeable_users _ (by decide)
+      (Transfer.SingleUser.stronglyUnforgeable_mono_mode _ (by decide) <|
+        VcvModel.stronglyUnforgeable_directVerifier
+          (Spec.stronglyUnforgeable_of_rpm .automated Rpm.automatedUsers)
+          (Spec.verify_accept_calls .automated) le_rfl)
+      k _ le_rfl
 
 /-- The standard profile has 138, 134, 130 and 126 bits of security for up to `2^10`, `2^20`,
 `2^30` and `2^40` users in the counting mode `{direct, sign, verifier}`: for every number of users
@@ -121,8 +125,10 @@ theorem multiUserUnforgeabilityStandardSignMode :
       (bounds := [({.signTarget}, 340_000)])
       (mode := {.direct, .sign, .verifier})
       (securityBits := 126) :=
-  ⟨MultiUser.stronglyUnforgeable_standard_users10, MultiUser.stronglyUnforgeable_standard_users20,
-    MultiUser.stronglyUnforgeable_standard_users30, MultiUser.stronglyUnforgeable_standard_users40⟩
+  ⟨VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_standard_users10,
+    VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_standard_users20,
+    VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_standard_users30,
+    VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_standard_users40⟩
 
 /-- The automated profile has 139, 136, 133 and 130 bits of security for up to `2^10`, `2^20`,
 `2^30` and `2^40` users in the counting mode `{direct, sign, verifier}`: for every number of users
@@ -151,7 +157,9 @@ theorem multiUserUnforgeabilityAutomatedSignMode :
       (bounds := [({.signTarget}, 32_610_000)])
       (mode := {.direct, .sign, .verifier})
       (securityBits := 130) :=
-  ⟨MultiUser.stronglyUnforgeable_automated_users10, MultiUser.stronglyUnforgeable_automated_users20,
-    MultiUser.stronglyUnforgeable_automated_users30, MultiUser.stronglyUnforgeable_automated_users40⟩
+  ⟨VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_automated_users10,
+    VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_automated_users20,
+    VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_automated_users30,
+    VcvModel.Bridge.stronglyUnforgeable MultiUser.stronglyUnforgeable_automated_users40⟩
 
 end leanSphincs

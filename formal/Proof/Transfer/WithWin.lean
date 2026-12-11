@@ -1,6 +1,6 @@
 module
 
-public import Model.RandomPermutationModel
+public import Proof.VcvModel.RandomPermutationModel
 
 /-!
 # A scheme with a winning condition, a proof device
@@ -20,7 +20,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-- A scheme with a winning condition over the model's oracles: a seed sampler, key generation from a
 seed, the signer answering a request, the verifier of a forgery, and the winning condition on the

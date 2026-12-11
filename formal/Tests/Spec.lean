@@ -11,7 +11,7 @@ the last leaf of the top tree, and parts of key generation and of signing.
 
 namespace Tests.Spec
 
-open leanSphincs leanSphincs.Spec leanSphincs.Model OracleComp OracleSpec
+open leanSphincs leanSphincs.Spec leanSphincs.Model
 
 /-- The model's oracles answered by Keccak-f[1600] (no coin and no inverse call is made). -/
 def keccakF : QueryImpl RandomPermutationOracles Id

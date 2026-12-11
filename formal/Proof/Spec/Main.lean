@@ -17,7 +17,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Spec
 
-open Model Rpm
+open VcvModel Rpm
 
 /-- The verifier accepts only a message of 36 bytes and a signature of `SIG` bytes. -/
 theorem verify_lengths (H : Hashes Id) (pk m sig : Bytes)
@@ -56,13 +56,22 @@ theorem sign_value (p : Profile) (σ : Equiv.Perm KeccakState) (s : Vector UInt8
   rw [hk]
 
 /-- The scheme of a profile as the byte encoding of the proofs' scheme. -/
-noncomputable def encoding (p : Profile) : Model.Encoding (@rpmScheme p.params) (scheme p) where
+noncomputable def encoding (p : Profile) : VcvModel.Encoding (@rpmScheme p.params) (vcvScheme p) where
   seed := decSeed
   publicKey := @encPublicKey p.params
   request := decMessage
   response := Option.map (@encSignature p.params)
   forgery := fun f ↦ (decMessage f.1, decSignature p f.2)
-  seed_uniform := decSeed_uniform
+  seed_uniform := by
+    have hseed : (vcvScheme p).sampleSeed =ᵈ ($ᵗ Vector UInt8 32 : ProbComp _) := by
+      dsimp only [vcvScheme, Bridge.toVcvScheme, scheme]
+      have hirrel : ∀ (f₁ f₂ : Fintype (Vector UInt8 32)),
+          @Model.uniformFintype (Vector UInt8 32) f₁ _ =
+          @Model.uniformFintype (Vector UInt8 32) f₂ _ := by
+        intro f₁ f₂; cases Subsingleton.elim f₁ f₂; rfl
+      rw [hirrel _ inferInstance]
+      exact Bridge.toVcv_uniformFintype_evalDistEq (Vector UInt8 32)
+    exact (hseed.map decSeed).trans decSeed_uniform
   keysOld := fun σ s ↦ @Seeded.keygenFromSeed p.params Id _ (idHash (@keccakOf p.params σ))
     (@idShake p.params (@shakeOf p.params σ)) s
   signOld := fun σ sk m ↦ @Seeded.sign p.params Id _ (idHash (@keccakOf p.params σ))
@@ -84,7 +93,7 @@ noncomputable def encoding (p : Profile) : Model.Encoding (@rpmScheme p.params) 
 /-- Security of the proofs' scheme is security of the scheme of `Scheme/Spec.lean`. -/
 theorem stronglyUnforgeable_of_rpm (p : Profile) {slack securityBits : ℕ}
     (h : StronglyUnforgeableOnPaths (@rpmScheme p.params) (@signatureLimit p.params) slack securityBits) :
-    StronglyUnforgeableOnPaths (scheme p) p.limit slack securityBits := by
+    StronglyUnforgeableOnPaths (vcvScheme p) p.limit slack securityBits := by
   have hlimit : @signatureLimit p.params = p.limit := by cases p <;> rfl
   rw [hlimit] at h
   refine (encoding p).stronglyUnforgeable (fun σ pk f L hv hw ↦ ?_) h
@@ -110,7 +119,7 @@ theorem stronglyUnforgeable_of_rpm (p : Profile) {slack securityBits : ℕ}
 
 /-- Correctness of the proofs' scheme is correctness of the scheme of `Scheme/Spec.lean`. -/
 theorem correct_of_rpm (p : Profile) {failure : ℕ → ℝ≥0∞}
-    (h : Correct (@rpmScheme p.params) failure) : Correct (scheme p) failure := by
+    (h : Correct (@rpmScheme p.params) failure) : Correct (vcvScheme p) failure := by
   refine (encoding p).correct (fun r hr ↦ ?_) (fun σ pk m r signature' hc ↦ ?_) h
   · exact Option.map_eq_none_iff.mp hr
   · dsimp only [encoding] at hc ⊢

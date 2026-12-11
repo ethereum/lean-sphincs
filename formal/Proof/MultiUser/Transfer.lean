@@ -29,7 +29,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.MultiUser
 
-open Model Transfer Rpm Rpm.Cost
+open VcvModel Transfer Rpm Rpm.Cost
 
 /-- A bound on the calls of `π` and `π⁻¹` of the game of `n` users, on every path, with an adversary
 that itself makes at most `q` calls of `π` and `π⁻¹` and at most `q` signing requests: key
@@ -126,7 +126,7 @@ theorem plainUsersGame_spec_le (p : Profile) (n c : ℕ) (ε : ℕ → ℝ≥0�
     (hrom : MuRomBound (@shakePrefix p.params) (@Rpm.scheme p.params) n ε)
     (adversary : Adversary n Bytes (Vector UInt8 MSG_LEN) Bytes) :
     Pr{let b ← runWithRandomPermutation
-        (plainUsersGame (scheme p) n p.limit fun pks ↦ truncate (adversary pks) c c)}[b = true] ≤
+        (plainUsersGame (vcvScheme p) n p.limit fun pks ↦ truncate (adversary pks) c c)}[b = true] ≤
       ε c + ((usersCalls p.params n c : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509 := by
   have hlimit : @signatureLimit p.params = p.limit := by cases p <;> rfl
   let B : Adversary n Bytes (Vector UInt8 MSG_LEN) Bytes := fun pks ↦ truncate (adversary pks) c c
@@ -182,12 +182,12 @@ theorem stronglyUnforgeable_signMode_of_muRom (p : Profile) {maxUsers bits : ℕ
     (harith : ∀ n, 1 ≤ n → n ≤ maxUsers → ∀ q, 1 ≤ q →
       min 1 (ε n q + ((usersCalls p.params n q : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509) ≤
         (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ bits) :
-    Model.StronglyUnforgeable (scheme p) maxUsers [({.signTarget}, p.limit)] {.direct, .sign, .verifier}
+    VcvModel.StronglyUnforgeable (vcvScheme p) maxUsers [({.signTarget}, p.limit)] {.direct, .sign, .verifier}
       bits := by
   intro n hn1 hn2 q hq adversary
   refine (le_min (prEvent_le_one _) ?_).trans (harith n hn1 hn2 q hq)
-  calc advantage (scheme p) [({.signTarget}, p.limit)] {.direct, .sign, .verifier} q adversary
-      ≤ Pr{let r ← runWithRandomPermutation (forgeryGame (scheme p) adversary)}[
+  calc advantage (vcvScheme p) [({.signTarget}, p.limit)] {.direct, .sign, .verifier} q adversary
+      ≤ Pr{let r ← runWithRandomPermutation (forgeryGame (vcvScheme p) adversary)}[
           r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ q ∧
             r.counts .signTarget ≤ p.limit] :=
         prEvent_mono_of_support _ _ _ fun r _ hr ↦ by
@@ -196,10 +196,10 @@ theorem stronglyUnforgeable_signMode_of_muRom (p : Profile) {maxUsers bits : ℕ
           simp only [QueryCounts.work, Finset.sum_singleton] at ht hwork
           rw [sum_signMode] at hwork
           exact ⟨hw, by omega, by omega, ht⟩
-    _ ≤ Pr{let b ← runWithRandomPermutation (plainUsersGame (scheme p) n p.limit
+    _ ≤ Pr{let b ← runWithRandomPermutation (plainUsersGame (vcvScheme p) n p.limit
           fun pks ↦ truncate (adversary pks) q q)}[b = true] :=
         prEvent_runWithRandomPermutation_le _ _ _ _ fun σ ↦
-          prEvent_forgeryGame_le_plain (scheme p) adversary q q p.limit σ
+          prEvent_forgeryGame_le_plain (vcvScheme p) adversary q q p.limit σ
     _ ≤ ε n q + ((usersCalls p.params n q : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509 :=
         plainUsersGame_spec_le p n q (ε n) (hrom n hn1 hn2) adversary
 
@@ -218,16 +218,16 @@ theorem stronglyUnforgeable_signMode_of_muRom_accept (p : Profile) {maxUsers bit
     (harith : ∀ n, 1 ≤ n → n ≤ maxUsers → ∀ q, 829 ≤ q →
       min 1 (ε n (q - 829) + ((usersCalls p.params n (q - 829) : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509) ≤
         (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ bits) :
-    Model.StronglyUnforgeable (scheme p) maxUsers [({.signTarget}, p.limit)] {.direct, .sign, .verifier}
+    VcvModel.StronglyUnforgeable (vcvScheme p) maxUsers [({.signTarget}, p.limit)] {.direct, .sign, .verifier}
       bits := by
   intro n hn1 hn2 q _ adversary
-  have hV : AcceptCost (scheme p) 829 := fun σ pk m sig ↦ verify_accept_calls p σ pk m sig
+  have hV : AcceptCost (vcvScheme p) 829 := fun σ pk m sig ↦ verify_accept_calls p σ pk m sig
   unfold advantage
   by_cases hq : 829 ≤ q
   · refine (le_min (prEvent_le_one _) ?_).trans (harith n hn1 hn2 q hq)
     refine le_trans (prEvent_runWithRandomPermutation_le _ _ _ (fun b ↦ b = true) fun σ ↦
       (prEvent_mono_of_support _ _ _ fun r hr hw ↦ ?_).trans
-        (prEvent_forgeryGame_le_plain (scheme p) adversary (q - 829) (q - 829) p.limit σ))
+        (prEvent_forgeryGame_le_plain (vcvScheme p) adversary (q - 829) (q - 829) p.limit σ))
       (plainUsersGame_spec_le p n (q - 829) (ε n) (hrom n hn1 hn2) adversary)
     have := le_verifier_of_users_win hV σ adversary r hr hw.1
     obtain ⟨hwon, hs, hb⟩ := hw
@@ -235,7 +235,7 @@ theorem stronglyUnforgeable_signMode_of_muRom_accept (p : Profile) {maxUsers bit
     simp only [QueryCounts.work, Finset.sum_singleton] at ht hs
     rw [sum_signMode] at hs
     exact ⟨hwon, by omega, by omega, ht⟩
-  · refine le_trans (prEvent_runWithRandomPermutation_le _ (forgeryGame (scheme p) adversary) _
+  · refine le_trans (prEvent_runWithRandomPermutation_le _ (forgeryGame (vcvScheme p) adversary) _
       (fun _ ↦ False) fun σ ↦ prEvent_mono_of_support _ _ _ fun r hr hw ↦ ?_) (le_trans ?_ bot_le)
     · have := le_verifier_of_users_win hV σ adversary r hr hw.1
       have hs := hw.2.1

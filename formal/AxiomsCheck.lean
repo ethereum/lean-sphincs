@@ -80,3 +80,32 @@ run_cmd do
         unless allowed.contains axiomName do bad := bad.push (name, axiomName)
   unless bad.isEmpty do
     throwError m!"declarations with axioms outside propext, Classical.choice, Quot.sound: {bad.toList}"
+
+-- Verify that `Model.*` and `Scheme.*` have zero transitive imports from VCVio (or its dependencies
+-- `PolyFun`, `ToMathlib`, `ToCslib`, `QuantumFoundations`, `cslib`).
+open Lean in
+run_cmd do
+  let env ← getEnv
+  let mut idxOf : Std.HashMap Name Nat := {}
+  for h : i in [0:env.header.moduleNames.size] do
+    idxOf := idxOf.insert env.header.moduleNames[i] i
+  let mut visited : Std.HashSet Name := {}
+  let mut stack : Array Name := #[]
+  for m in env.header.moduleNames do
+    if m.getRoot == `Model || m.getRoot == `Scheme then
+      stack := stack.push m
+  let forbidden := [`VCVio, `ToMathlib, `ToCslib, `PolyFun, `QuantumFoundations, `cslib]
+  let mut badImports : Array Name := #[]
+  while !stack.isEmpty do
+    let m := stack.back!
+    stack := stack.pop
+    if visited.contains m then continue
+    visited := visited.insert m
+    if forbidden.contains m.getRoot then
+      badImports := badImports.push m
+    if let some i := idxOf[m]? then
+      for imp in env.header.moduleData[i]!.imports do
+        if !visited.contains imp.module then
+          stack := stack.push imp.module
+  unless badImports.isEmpty do
+    throwError m!"Model/ or Scheme/ transitively imports VCVio dependencies: {badImports.toList}"

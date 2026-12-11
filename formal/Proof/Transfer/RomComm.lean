@@ -13,7 +13,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι}
   [∀ t : hs.Domain, SampleableType (hs.Range t)] {α : Type}
@@ -126,7 +126,7 @@ end leanSphincs.Transfer
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι}
   [∀ t : hs.Domain, SampleableType (hs.Range t)]

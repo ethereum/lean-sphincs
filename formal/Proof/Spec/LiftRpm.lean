@@ -13,7 +13,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Spec
 
-open Model Rpm
+open VcvModel Rpm
 
 /-! ## Bytes read as a little-endian number, and back -/
 

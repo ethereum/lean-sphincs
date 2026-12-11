@@ -2,7 +2,7 @@ module
 
 public import Proof.Generic.SignedMessage
 public import Proof.Scheme.Basic
-public import Model.RandomPermutationModel
+public import Proof.VcvModel.RandomPermutationModel
 public import VCVio.OracleComp.QueryTracking.WriterCost
 
 @[expose] public section
@@ -82,7 +82,7 @@ def ownHashCost : (HashWorld + SigningSpec).Domain → ℕ
 
 /-- On every path the adversary itself makes at most `q` hash queries. -/
 def HasOwnQueryBound (adversary : Adversary) (q : Nat) : Prop :=
-  ∀ pk, Model.QueryCostAtMost (adversary.main pk) ownHashCost q
+  ∀ pk, VcvModel.QueryCostAtMost (adversary.main pk) ownHashCost q
 
 /-- `bits` bits of classical security: an adversary that itself makes at most `q` hash queries, in a game of at
 most `q + 2^70` hash queries in all (the honest parties' included), wins with probability at most

@@ -1,6 +1,6 @@
 module
 
-public import Model.Costs
+public import Proof.VcvModel.Costs
 
 /-!
 # Strong unforgeability with bounds on every path, a proof device
@@ -17,7 +17,7 @@ path of its computation instead, and their game returns the winning bit alone (`
 open OracleComp OracleSpec MeasureTheory
 open scoped ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
@@ -56,6 +56,6 @@ def StronglyUnforgeableOnPaths [DecidableEq Message] [DecidableEq Signature]
       Pr{let b ← runWithRandomPermutation (plainForgeryGame scheme adversary)}[b = true] ≤
         ((q : ℝ≥0∞) + slack) * (2 : ℝ≥0∞)⁻¹ ^ securityBits
 
-end leanSphincs.Model
+end leanSphincs.VcvModel
 
 end

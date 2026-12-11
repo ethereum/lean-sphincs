@@ -19,7 +19,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model Keccak
+open VcvModel Keccak
 
 /-- The two hashes of a signature scheme: `.inl msg` is Keccak-256 of `msg`, answered in `R₁`;
 `.inr (msg, k)` is SHAKE256 of `msg` read as a call of kind `k` reads it, answered in `R₂`. -/

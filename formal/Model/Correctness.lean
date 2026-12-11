@@ -13,7 +13,6 @@ rejects the signature it returns. The adversary chooses the seed and the message
 
 @[expose] public section
 
-open OracleComp OracleSpec
 open scoped ENNReal
 
 namespace leanSphincs.Model
@@ -41,8 +40,8 @@ def Correct (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature
     (failure : ℕ → ℝ≥0∞) : Prop :=
   ∀ q : ℕ, 1 ≤ q → ∀ adversary : OracleComp RandomPermutationOracles (Seed × Message),
     QueryCostAtMost adversary permutationCallCost q →
-      Pr{let accepted ← runWithRandomPermutation (correctnessGame scheme adversary)}[
-        accepted = false] ≤ failure q
+      prEvent (runWithRandomPermutation (correctnessGame scheme adversary))
+        (fun accepted ↦ accepted = false) ≤ failure q
 
 end leanSphincs.Model
 

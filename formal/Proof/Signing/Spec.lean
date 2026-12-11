@@ -10,12 +10,12 @@ assembly `Spec.signsWithin_of_certificateN`. -/
 
 namespace leanSphincs.Signing
 
-open Model Rpm.Cost
+open VcvModel Rpm.Cost
 open scoped ENNReal
 
 /-- The standard profile signs a message of the adversary's choice within 289,468 calls of `π`. -/
 theorem specScheme_signsWithin_standard :
-    SignsWithin (Spec.scheme .standard) (maxSignings := 340_000) (calls := 289_468)
+    SignsWithin (Spec.vcvScheme .standard) (maxSignings := 340_000) (calls := 289_468)
       (failure := fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144) := by
   obtain ⟨z, Mg, Mc, hz, hzt, hg, hg1, hc, hc1, hmain⟩ := certificateN_standard
   have h := Spec.signsWithin_of_certificateN .standard 218_175 hz hzt ?_ hg1 ?_ hc1 ?_
@@ -34,7 +34,7 @@ theorem specScheme_signsWithin_standard :
 
 /-- The automated profile signs a message of the adversary's choice within 297,222 calls of `π`. -/
 theorem specScheme_signsWithin_automated :
-    SignsWithin (Spec.scheme .automated) (maxSignings := 32_610_000) (calls := 297_222)
+    SignsWithin (Spec.vcvScheme .automated) (maxSignings := 32_610_000) (calls := 297_222)
       (failure := fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144) := by
   obtain ⟨z, Mg, Mc, hz, hzt, hg, hg1, hc, hc1, hmain⟩ := certificateN_automated
   have h := Spec.signsWithin_of_certificateN .automated 225_929 hz hzt ?_ hg1 ?_ hc1 ?_

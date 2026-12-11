@@ -1,6 +1,6 @@
 module
 
-public import Model.SufCma
+public import Proof.VcvModel.SufCma
 
 /-!
 # Strong unforgeability with one key, a proof device
@@ -16,7 +16,7 @@ users, and its definitions keep their names, in the namespace `leanSphincs.Model
 open OracleComp OracleSpec MeasureTheory
 open scoped ENNReal
 
-namespace leanSphincs.Model.SingleUser
+namespace leanSphincs.VcvModel.SingleUser
 
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
@@ -98,6 +98,6 @@ def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
       OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) (Message × Signature),
     advantage scheme maxSignings mode q adversary ≤ (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ securityBits
 
-end leanSphincs.Model.SingleUser
+end leanSphincs.VcvModel.SingleUser
 
 end

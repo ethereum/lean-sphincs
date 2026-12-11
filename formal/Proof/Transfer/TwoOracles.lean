@@ -22,7 +22,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-! ## Discarded random-oracle queries -/
 

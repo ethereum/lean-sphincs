@@ -13,8 +13,6 @@ the sponges of `Scheme/Keccak.lean` and `Scheme/Shake.lean` over `π`. Keys, mes
 are byte strings.
 -/
 
-open OracleComp OracleSpec
-
 namespace leanSphincs.Spec
 
 open Model
@@ -298,7 +296,10 @@ def verify (pk m sig : Bytes) : Perm Bool := do
 signatures as bytes. -/
 noncomputable def scheme (profile : Profile) :
     SignatureScheme (Vector UInt8 32) Bytes SecretKey (Vector UInt8 MSG_LEN) Bytes where
-  sampleSeed := $ᵗ Vector UInt8 32
+  sampleSeed :=
+    letI : Fintype UInt8 := fintypeUInt8
+    letI : Fintype (Vector UInt8 32) := Fintype.ofEquiv (Fin 32 → UInt8) (vectorEquivFin UInt8 32).symm
+    uniformFintype (Vector UInt8 32)
   generateKeys seed := keygen seed.toList profile.b
   sign secretKey message := sign secretKey message.toList
   verify publicKey message signature := verify publicKey message.toList signature

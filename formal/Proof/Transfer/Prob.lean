@@ -19,7 +19,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {ι : Type} {spec : OracleSpec.{0, 0} ι} {σ α : Type}
 

@@ -12,7 +12,7 @@ public import Proof.Transfer.AdvBudget
 experiment for `scheme` (`experiment_eq`), so `bits` bits of security at the adversary's own count are its
 hypothesis (`romBoundOwn_of_bits`). `shakeXofReading` states how SHAKE256 is read in the two models. -/
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer
 
 namespace leanSphincs.Rpm
 

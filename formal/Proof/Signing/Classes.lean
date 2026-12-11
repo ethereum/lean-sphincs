@@ -10,7 +10,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Signing
 
-open Model Transfer Rpm Rpm.Cost Concrete
+open VcvModel Transfer Rpm Rpm.Cost Concrete
 
 variable [Params] {α β : Type}
 

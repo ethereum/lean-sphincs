@@ -2,7 +2,7 @@ module
 
 public import Proof.Transfer.Sponge
 public import Proof.Transfer.RomComm
-public import Model.RandomPermutationModel
+public import Proof.VcvModel.RandomPermutationModel
 
 section
 
@@ -16,7 +16,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-- The cost of a query: a hash query costs its padded length in blocks, `π` or `π⁻¹` one. -/
 def queryCost {Msg Dg Blk St : Type} (P : Padding Msg Blk) :
@@ -109,7 +109,7 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 /-- The random oracle on block paths that supplies the simulator's rooted values. -/
 abbrev tSpec (Dg E C : Type) : OracleSpec (List (Dg × E)) := List (Dg × E) →ₒ SpState Dg E C

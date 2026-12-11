@@ -23,7 +23,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model Signing
+open VcvModel Signing
 
 variable {Seed PK SK M Sig : Type}
 

@@ -12,7 +12,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Correctness
 
-open Model Transfer Rpm Rpm.Cost Signing
+open VcvModel Transfer Rpm Rpm.Cost Signing
 
 variable [Params]
 

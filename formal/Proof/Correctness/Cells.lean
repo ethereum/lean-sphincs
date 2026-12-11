@@ -15,7 +15,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.Correctness
 
-open Model Transfer
+open VcvModel Transfer
 
 section Cells
 

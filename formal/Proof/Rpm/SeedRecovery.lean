@@ -16,7 +16,7 @@ bound (`SeedGame.seedAdvantage_le_seedFree`, `SeedGame.probEvent_seedFree_le`) t
 permutation model via `Transfer.rpm_bound` (`plainSeedRecoveryGame_rpm_le`).
 -/
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer
 
 namespace leanSphincs.Rpm
 

@@ -10,7 +10,7 @@ public import Proof.Transfer.Defs
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 theorem toBlocks_length (bs : List UInt8) (h : bs.length % 136 = 0) :
     (toBlocks bs).length = bs.length / 136 := by

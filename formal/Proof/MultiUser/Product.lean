@@ -24,7 +24,7 @@ open OracleComp OracleSpec ENNReal
 
 namespace leanSphincs.MultiUser
 
-open Model Transfer
+open VcvModel Transfer
 
 variable {R₁ R₂ K Seed PK SK Req Resp F : Type}
 

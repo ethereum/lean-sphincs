@@ -10,7 +10,7 @@ scheme (`Proof/Generic/Definitions.lean`); `Proof/Spec/Main.lean` carries it to 
 
 namespace leanSphincs
 
-open OracleComp OracleSpec ENNReal Model
+open OracleComp OracleSpec ENNReal VcvModel
 
 /-- The proofs' scheme with the standard users' key has 143 bits of security. The slack 829 is the
 permutation calls of a verification; the proof needs 815. -/

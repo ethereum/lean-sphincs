@@ -16,7 +16,7 @@ over `π` (`rpmScheme_generateKeys`, `rpmScheme_sign`, `rpmScheme_verify`), and 
 of `rpmScheme` is the game of `scheme` over `π` (`plainForgeryGame_rpmScheme`).
 -/
 
-open OracleComp OracleSpec ENNReal leanSphincs.Model leanSphincs.Transfer
+open OracleComp OracleSpec ENNReal leanSphincs.VcvModel leanSphincs.Transfer
 
 namespace leanSphincs.Security.Natural.SchemeHom
 

@@ -15,7 +15,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Transfer
 
-open Model
+open VcvModel
 
 variable {R₁ R₂ K Seed PK SK Req Resp F : Type}
 

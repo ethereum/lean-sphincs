@@ -14,7 +14,7 @@ the transfer to the two random oracles at the adversary's own count, with `Q² /
 
 open OracleComp OracleSpec ENNReal
 
-namespace leanSphincs.Model
+namespace leanSphincs.VcvModel
 
 variable {Req Resp : Type}
 
@@ -35,11 +35,11 @@ theorem simulateQ_eq_fst_phase {α : Type} (sign : Req → OracleComp RandomPerm
       simp only [ih, Functor.map_map]
       rfl
 
-end leanSphincs.Model
+end leanSphincs.VcvModel
 
 namespace leanSphincs.Spec
 
-open Model Transfer Rpm Rpm.Cost
+open VcvModel Transfer Rpm Rpm.Cost
 
 /-- The honest calls of the game: key generation and `limit + 1` signatures of the proofs' scheme. -/
 def honestCalls (p : Profile) : ℕ := @keygenCost p.params + (p.limit + 1) * @signCost p.params
@@ -64,7 +64,7 @@ theorem signingCostGame_le (p : Profile) (T : ℕ)
       OracleComp (RandomPermutationOracles + (Vector UInt8 MSG_LEN →ₒ Option Bytes))
         (Vector UInt8 MSG_LEN)) (σ : Equiv.Perm KeccakState) :
     letI := p.params
-    Pr{let out ← simulateQ (permutationImpl σ) (signingCostGame (scheme p) adversary)}[
+    Pr{let out ← simulateQ (permutationImpl σ) (signingCostGame (vcvScheme p) adversary)}[
         out.1 = none ∨ signFixed + T < out.2] ≤
       Pr{let b ← simulateQ (permutationImpl σ) (forgeryGameWithWin
         ((Signing.adaptiveScheme T).overPermutation keccakReading ShakeRead.bytes
@@ -74,16 +74,16 @@ theorem signingCostGame_le (p : Profile) (T : ℕ)
   let A : Vector UInt8 32 → ProbComp (Option Bytes × ℕ) := fun s ↦
     (fun z ↦ (Gen.sign (counted (hashesOf σ)) (e.keysNew σ s).2 z.1.toList).run) <$>
       simulateQ (permutationImpl σ)
-        (phase ((scheme p).sign (e.keysNew σ s).2) (adversary (e.keysNew σ s).1))
+        (phase ((vcvScheme p).sign (e.keysNew σ s).2) (adversary (e.keysNew σ s).1))
   let B : MasterSeed → ProbComp Bool := fun s ↦
     (fun z ↦ Signing.slowFlag T (oldSearches (keccakOf σ) (shakeOf σ) (e.keysOld σ s).2 z.1)) <$>
       simulateQ (permutationImpl σ) (phase (fun r ↦ simulateQ Signing.overPi
         (Seeded.sign (e.keysOld σ s).2 r : OracleComp TwoHash (Option Signature)))
         (costAdversary p adversary (e.keysOld σ s)))
-  have hN : simulateQ (permutationImpl σ) (signingCostGame (scheme p) adversary) =
-      (scheme p).sampleSeed >>= A := by
+  have hN : simulateQ (permutationImpl σ) (signingCostGame (vcvScheme p) adversary) =
+      (vcvScheme p).sampleSeed >>= A := by
     have hsc : ∀ sk (m : Vector UInt8 MSG_LEN), simulateQ (permutationImpl σ)
-        (withQueryCost permutationCallCost ((scheme p).sign sk m)) =
+        (withQueryCost permutationCallCost ((vcvScheme p).sign sk m)) =
         pure (Gen.sign (counted (hashesOf σ)) sk m.toList).run :=
       fun sk m ↦ simulateQ_sign_cost σ sk m.toList
     simp only [signingCostGame, simulateQ_bind, simulateQ_permutationImpl_liftM, e.keysNew_eq,
@@ -129,8 +129,8 @@ theorem signingCostGame_le (p : Profile) (T : ℕ)
       (fun (a : Vector UInt8 MSG_LEN) _ ↦ Signing.slowFlag T
         (oldSearches (keccakOf σ) (shakeOf σ) (e.keysOld σ (e.seed s)).2 (e.request a)) = true)
       fun a _ h ↦ (Signing.slowFlag_eq_true _ _).mpr (slow_of_counted p σ T s a h)
-  calc Pr{let out ← (scheme p).sampleSeed >>= A}[out.1 = none ∨ signFixed + T < out.2]
-      ≤ Pr{let b ← (scheme p).sampleSeed >>= fun s ↦ B (e.seed s)}[b = true] :=
+  calc Pr{let out ← (vcvScheme p).sampleSeed >>= A}[out.1 = none ∨ signFixed + T < out.2]
+      ≤ Pr{let b ← (vcvScheme p).sampleSeed >>= fun s ↦ B (e.seed s)}[b = true] :=
         prEvent_bind_mono_of_forall_le _ _ _ _ _ hstep
     _ = Pr{let b ← rpmScheme.sampleSeed >>= B}[b = true] := by
         rw [← (e.seed_uniform.bind_left _).prEvent_eq, bind_map_left]
@@ -146,7 +146,7 @@ theorem signsWithin_of_rom (p : Profile) (T : ℕ) (f : ℕ → ℝ≥0∞) :
       (∀ pk, QueryCostAtMost (main pk) requestCalls p.limit) →
         Pr{let r ← romExperiment shakeXofReading.cut (Signing.adaptiveScheme T) main}[
           r.1 = true] ≤ f q) →
-    SignsWithin (scheme p) p.limit (signFixed + T)
+    SignsWithin (vcvScheme p) p.limit (signFixed + T)
       fun q ↦ f q + ((q + honestCalls p : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509 := by
   let _ : Params := p.params
   intro hrom q adversary hq hn

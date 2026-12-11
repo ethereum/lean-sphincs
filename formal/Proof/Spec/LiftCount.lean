@@ -2,6 +2,7 @@ module
 
 public import Proof.Spec.Counted
 public import Proof.Signing.Costed
+public import Proof.VcvModel.Bridge
 
 @[expose] public section
 
@@ -12,12 +13,12 @@ open OracleComp OracleSpec
 
 namespace leanSphincs.Spec
 
-open Model Signing
+open VcvModel Signing
 
-/-- The computation `x` of the model, its calls of `π` answered by `σ` and counted, returns the
-value and the count of `y`. -/
+/-- The computation `x` of the standalone model, lifted to VCVio, its calls of `π` answered by `σ`
+and counted, returns the value and the count of `y`. -/
 def LiftsC (σ : Equiv.Perm KeccakState) {α : Type} (x : Perm α) (y : Counted α) : Prop :=
-  simulateQ (permutationImpl σ) (withQueryCost permutationCallCost x) = pure y.run
+  simulateQ (permutationImpl σ) (withQueryCost permutationCallCost (Bridge.toVcvRpm x)) = pure y.run
 
 section LiftsC
 
@@ -25,7 +26,7 @@ variable {σ : Equiv.Perm KeccakState} {α β γ : Type}
 
 /-- A value lifts to itself, with no call. -/
 theorem LiftsC.of_pure (a : α) : LiftsC σ (Pure.pure a) (Pure.pure a) := by
-  simp only [LiftsC, withQueryCost_pure, simulateQ_pure]
+  simp only [LiftsC, Bridge.toVcvRpm_pure, withQueryCost_pure, simulateQ_pure]
   rfl
 
 /-- A lifted computation, its value and count rewritten. -/
@@ -36,15 +37,15 @@ theorem LiftsC.of_eq {x : Perm α} {y y' : Counted α} (h : LiftsC σ x y) (e : 
 theorem LiftsC.bind {x : Perm α} {y : Counted α} {f : α → Perm β} {g : α → Counted β}
     (hx : LiftsC σ x y) (hf : ∀ a, LiftsC σ (f a) (g a)) : LiftsC σ (x >>= f) (y >>= g) := by
   unfold LiftsC at *
-  rw [withQueryCost_bind, simulateQ_bind, hx, pure_bind, simulateQ_bind, hf, pure_bind,
-    simulateQ_pure]
+  rw [Bridge.toVcvRpm_bind, withQueryCost_bind, simulateQ_bind, hx, pure_bind, simulateQ_bind, hf,
+    pure_bind, simulateQ_pure]
   rfl
 
 /-- The image of a lifted computation by a function. -/
 theorem LiftsC.map {x : Perm α} {y : Counted α} (hx : LiftsC σ x y) (f : α → β) :
     LiftsC σ (f <$> x) (f <$> y) := by
   unfold LiftsC at *
-  rw [withQueryCost_map, simulateQ_map, hx, map_pure]
+  rw [Bridge.toVcvRpm_map, withQueryCost_map, simulateQ_map, hx, map_pure]
   rfl
 
 /-- A conditional lifts when its two branches do. -/
@@ -80,9 +81,12 @@ theorem LiftsC.foldlM {f : β → γ → Perm β} {g : β → γ → Counted β}
 
 /-- A call `π x` returns `σ x` and counts for one. -/
 theorem LiftsC.queryPermutation (x : KeccakState) :
-    LiftsC σ (queryPermutation x) ((σ x, 1) : KeccakState × ℕ) := by
+    LiftsC σ (Model.queryPermutation x) ((σ x, 1) : KeccakState × ℕ) := by
   unfold LiftsC
-  rw [← bind_pure (Model.queryPermutation x), Model.queryPermutation, withQueryCost_query_bind]
+  have hq : Bridge.toVcvRpm (Model.queryPermutation x) = VcvModel.queryPermutation x :=
+    Bridge.toVcv_doQuery (spec := Model.RandomPermutationOracles) (.inr (.forward x))
+  rw [hq, ← bind_pure (VcvModel.queryPermutation x), VcvModel.queryPermutation,
+    withQueryCost_query_bind]
   simp only [withQueryCost_pure, pure_bind, simulateQ_bind, simulateQ_spec_query, simulateQ_pure]
   rfl
 
@@ -314,17 +318,17 @@ end Scheme
 /-! ### The three algorithms -/
 
 theorem simulateQ_keygen_cost (σ : Equiv.Perm KeccakState) (S : Bytes) (b : ℕ) :
-    simulateQ (permutationImpl σ) (withQueryCost permutationCallCost (keygen S b)) =
+    simulateQ (permutationImpl σ) (withQueryCost permutationCallCost (Bridge.toVcvRpm (keygen S b))) =
       pure (Gen.keygen (counted (hashesOf σ)) S b).run :=
   liftsC_keygen σ S b
 
 theorem simulateQ_sign_cost (σ : Equiv.Perm KeccakState) (sk : SecretKey) (m : Bytes) :
-    simulateQ (permutationImpl σ) (withQueryCost permutationCallCost (sign sk m)) =
+    simulateQ (permutationImpl σ) (withQueryCost permutationCallCost (Bridge.toVcvRpm (sign sk m))) =
       pure (Gen.sign (counted (hashesOf σ)) sk m).run :=
   liftsC_sign σ sk m
 
 theorem simulateQ_verify_cost (σ : Equiv.Perm KeccakState) (pk m sig : Bytes) :
-    simulateQ (permutationImpl σ) (withQueryCost permutationCallCost (verify pk m sig)) =
+    simulateQ (permutationImpl σ) (withQueryCost permutationCallCost (Bridge.toVcvRpm (verify pk m sig))) =
       pure (Gen.verify (counted (hashesOf σ)) pk m sig).run :=
   liftsC_verify σ pk m sig
 

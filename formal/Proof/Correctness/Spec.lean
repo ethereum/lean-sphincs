@@ -13,12 +13,12 @@ proofs' scheme (`rpmScheme_correct`) with the numbers of each key, carried to `S
 
 namespace leanSphincs.Correctness
 
-open Model Signing Rpm.Cost
+open VcvModel Signing Rpm.Cost
 open scoped ENNReal
 
 /-- The signer of `Scheme/Spec.lean` fails with probability at most `q² / 2^436`. -/
 theorem specScheme_correct (profile : Spec.Profile) :
-    Correct (Spec.scheme profile) fun q ↦ (q : ℝ≥0∞) ^ 2 / 2 ^ 436 := by
+    Correct (Spec.vcvScheme profile) fun q ↦ (q : ℝ≥0∞) ^ 2 / 2 ^ 436 := by
   cases profile
   · let : Params := standardUsersKey
     -- key generation and one signature make fewer than `2^35` calls

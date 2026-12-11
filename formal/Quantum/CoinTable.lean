@@ -145,7 +145,7 @@ theorem batchPortsOf_congr (L : SeededHashes)
   funext log message answer
   unfold batchPortsOf
   exact List.flatMap_congr fun input hin ↦
-    h input (by unfold batchInputs at hin; exact List.mem_of_mem_filter hin)
+    h input (batchInputs_subset_honestPool L _ _ hin)
 
 /-! ## Clean coins -/
 

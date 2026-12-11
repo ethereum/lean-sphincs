@@ -26,9 +26,10 @@ support, as a `CallsWithin` triple (`Quantum/CallsWithin.lean`) for the hardwire
   `programmed_hardwiredOfInputs`: programming the ports of a list of inputs over the cells of a
   set of inputs gives the cells of the union.
 * `publicCells θ D`: the hardwired cells of the pool inputs public at the disclosed positions
-  `D` (`PublicInput`, `Quantum/HardwiredGame.lean`). `programmed_batchPorts`: the disclosure
-  batch of a request programs the public cells of the transcript into those of the transcript
-  extended by the request (`publicInput_mono`: public inputs stay public). `publicCells_nil`:
+  `D` (`SeededHashes.PublicInput`, `Quantum/StructuralBatch.lean`). `programmed_batchPorts`:
+  the disclosure batch of a request programs the public cells of the transcript into those of
+  the transcript extended by the request (`publicInput_mono` of `Quantum/StructuralBatch.lean`:
+  public inputs stay public). `publicCells_nil`:
   at the start only the root is disclosed, and from the root alone nothing is computable
   (`known_root`, `not_payloadIn_root`) nor public (`not_publicInput_root`), so the public cells
   are the empty cells the hybrid starts from.
@@ -431,40 +432,32 @@ theorem hardwiredOfInputs_empty :
 
 end cells
 
-/-- Public inputs stay public as more positions are disclosed. -/
-theorem publicInput_mono (L : SeededHashes) {D D' : Set ValuePosition} (h : D ⊆ D')
-    {input : HashInput} (hin : PublicInput L D input) : PublicInput L D' input := by
-  rcases hin with ⟨s, hs, hinput⟩ | ⟨lay, tree, leaf, counter, heq, hknown⟩
-  · exact Or.inl ⟨s, public_mono h hs, hinput⟩
-  · exact Or.inr ⟨lay, tree, leaf, counter, heq, known_mono h hknown⟩
-
 /-- **The public cells at the disclosed positions `D`**: the hardwired cells of the pool inputs
 public at `D`, the cells the hybrid has programmed once `D` is disclosed. -/
 noncomputable def publicCells (θ : DecomposedTable) (D : Set ValuePosition) :
     HardwiredCells RateBits CapacityBits :=
   hardwiredOfInputs θ.1 θ.2.1
-    {input | input ∈ honestPool (disclosureTable θ) ∧ PublicInput (disclosureTable θ) D input}
+    {input | input ∈ honestPool (disclosureTable θ) ∧ (disclosureTable θ).PublicInput D input}
 
 /-- The pool inputs public at `D'` are those public at `D` and the batch from `D` to `D'`. -/
 theorem mem_batchInputs_cover (L : SeededHashes) {D D' : Set ValuePosition} (h : D ⊆ D')
     (input : HashInput) :
-    input ∈ {input | input ∈ honestPool L ∧ PublicInput L D' input} ↔
-      input ∈ {input | input ∈ honestPool L ∧ PublicInput L D input} ∨
-        input ∈ batchInputs L D D' := by
-  simp only [Set.mem_ofPred_eq, batchInputs, List.mem_filter, decide_eq_true_eq]
+    input ∈ {input | input ∈ honestPool L ∧ L.PublicInput D' input} ↔
+      input ∈ {input | input ∈ honestPool L ∧ L.PublicInput D input} ∨
+        input ∈ L.batchInputs D D' := by
+  simp only [Set.mem_ofPred_eq, L.publicInput_iff_of_subset h]
   constructor
-  · rintro ⟨hpool, hpub⟩
-    by_cases hD : PublicInput L D input
+  · rintro ⟨hpool, hD | hbatch⟩
     · exact Or.inl ⟨hpool, hD⟩
-    · exact Or.inr ⟨hpool, hpub, hD⟩
-  · rintro (⟨hpool, hpub⟩ | ⟨hpool, hpub, -⟩)
-    · exact ⟨hpool, publicInput_mono L h hpub⟩
-    · exact ⟨hpool, hpub⟩
+    · exact Or.inr hbatch
+  · rintro (⟨hpool, hD⟩ | hbatch)
+    · exact ⟨hpool, Or.inl hD⟩
+    · exact ⟨batchInputs_subset_honestPool L D D' hbatch, Or.inr hbatch⟩
 
 /-- **The batch from `D` to `D'` programs the public cells at `D` into those at `D'`.** -/
 theorem programmed_publicCells (θ : DecomposedTable) {D D' : Set ValuePosition} (h : D ⊆ D') :
     programmed (publicCells θ D)
-      ((batchInputs (disclosureTable θ) D D').flatMap (inputPorts θ.1 θ.2.1)) =
+      (((disclosureTable θ).batchInputs D D').flatMap (inputPorts θ.1 θ.2.1)) =
       publicCells θ D' :=
   programmed_hardwiredOfInputs θ.1 θ.2.1 (mem_batchInputs_cover (disclosureTable θ) h)
 
@@ -543,14 +536,10 @@ theorem known_rootPosition {p : ValuePosition} (h : Known {rootPosition} p) : p 
 
 /-- **No input is public from the root alone.** -/
 theorem not_publicInput_rootPosition (L : SeededHashes) (input : HashInput) :
-    ¬ PublicInput L {rootPosition} input := by
-  rintro (⟨s, ⟨hs, hp⟩, -⟩ | ⟨lay, tree, leaf, counter, -, hknown⟩)
+    ¬ L.PublicInput {rootPosition} input := by
+  rintro (⟨s, ⟨hs, hp⟩, -⟩ | ⟨lay, tree, leaf, -, -, hpos, -⟩)
   · exact not_payloadIn_rootPosition s hs (hp.mono fun _ hq ↦ known_rootPosition hq)
-  · have h := known_rootPosition hknown
-    unfold keyMessagePosition at h
-    split_ifs at h with hbelow
-    · simp [treePosition, rootPosition, topLayer] at h
-    · simp [rootPosition, treePosition] at h
+  · exact keyMessagePosition_ne_rootPosition lay tree leaf (Set.mem_singleton_iff.1 hpos)
 
 /-- **At the empty transcript the public cells are the empty cells** the hybrid starts from. -/
 theorem publicCells_nil (θ : DecomposedTable) :
@@ -558,7 +547,7 @@ theorem publicCells_nil (θ : DecomposedTable) :
       emptyHardwiredCells RateBits CapacityBits := by
   rw [disclosedLog_nil]
   have h : {input | input ∈ honestPool (disclosureTable θ) ∧
-      PublicInput (disclosureTable θ) {rootPosition} input} = ∅ :=
+      (disclosureTable θ).PublicInput {rootPosition} input} = ∅ :=
     Set.eq_empty_of_forall_notMem fun input hin ↦
       not_publicInput_rootPosition (disclosureTable θ) input hin.2
   rw [publicCells, h, hardwiredOfInputs_empty]

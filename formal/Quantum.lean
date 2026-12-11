@@ -100,6 +100,8 @@ public import Quantum.HitPairs
 public import Quantum.HonestSources
 public import Quantum.DigestEntryRounds
 public import Quantum.DigestEntryCount
+public import Quantum.SlotCoverage
+public import Quantum.StructuralBatch
 public import Quantum.HardwiredGame
 public import Quantum.FixedKeysGame
 public import Quantum.FixedKeysEquivalence
@@ -787,6 +789,25 @@ with the deferred read-mass bound of §3.6.
   are at most a `n' (n' + 1) / 2^511 + n' · honestRounds / 2^367 + n'² / 2^286` fraction,
   `n' = entrySteps`; `fraction_notDigestGood_numeric`, the assembly of
   `Quantum/DigestGoodFraction.lean` with every term counted.
+* `Quantum/SlotCoverage.lean` (S7): the honest calls cover the structural slots. At any
+  answering `L`, every structural slot of the table is a Keccak-256 call of the honest calls
+  with its honest payload (`mem_queries_honestCallsOf_of_inTable`: the chain, leaf and node
+  slots through the root of their tree, `mem_queries_treeRoot_chain`, `_leaf`, `_node`, the
+  root through key generation at the top layer and through the message of the key above
+  elsewhere, `mem_queries_honestCallsOf_of_treeRoot`, with `exists_landed_path`, a reachable key
+  lies on the path of a landed index; the FORS slots through the FORS roots and key of a landed
+  index); and every trial of the counter search of a reachable key, `L.trialCount`,
+  `L.trialInput`, is one (`mem_queries_honestCallsOf_trial`, `mem_queries_otsSignFrom`).
+* `Quantum/StructuralBatch.lean` (S7): the structural disclosure batch. `keyMessagePosition`,
+  the position of the value a key signs, `pathPositions`, those of the keys on the path of an
+  index; `L.TrialInput D`, the trials of the reachable keys whose message position is in `D`,
+  `L.PublicInput D`, the honest inputs of the public slots and the trial inputs
+  (`publicInput_mono`); `L.batchInputs D D'`, the batch from the positions `D` to `D'`: the
+  trials of the keys whose message position is in `D'` and not in `D`, from the bottom layer
+  up, then the honest inputs of the slots public at `D'` and not at `D` in the canonical order
+  of `allSlots` (`mem_allSlots_of_inTable`); `mem_batchInputs_iff`, the membership;
+  `publicInput_iff_of_subset`, the inputs public at `D'` are those public at `D` and the batch;
+  `mem_queries_honestCallsOf_of_mem_batchInputs`, every batch input is an honest call.
 * `Quantum/HardwiredGame.lean` (S7): the SUF-CMA game against the hardwired challenger, built
   directly over the adversary of `Quantum/Game.lean`. `logRequests`, the adversary's program
   with every signing request carrying the transcript before it, the answers (`SigningAnswer`)
@@ -803,10 +824,12 @@ with the deferred read-mass bound of §3.6.
   at the inputs of the pool by the pool's value, `poolKeccak`, the others read, the SHAKE256
   calls by the list's value at the input without its seed, `listShake`, `unseed`, `reseed`),
   the signing answer from the digest (`signAnswerOf`); `programCall`, `programCalls`, the
-  program calls of a list of cells; `roundPorts`, `inputPorts`, `disclosedAt`, `disclosedLog`,
-  `batchInputs`, `batchPortsOf`, the disclosure batch of an answer at two hashes, the pool
-  inputs (`honestPool`) newly public (`PublicInput`,
-  off `Public` and the positions the answers' landings disclose); `honestSeeded`, the honest
+  program calls of a list of cells; `roundPorts`, `inputPorts`, `disclosedAt`, `disclosedOf`
+  (an answer that lands discloses the key messages of its path, with its landing's positions
+  when it carries a signature), `disclosedLog`, `batchPortsOf`, the disclosure batch of an
+  answer at two hashes, the structural batch of `Quantum/StructuralBatch.lean` between the
+  positions disclosed before and after the answer, whose inputs are in the honest pool
+  (`honestPool`, `batchInputs_subset_honestPool`); `honestSeeded`, the honest
   answers alone, `disclosureTable`, the table's honest answers alone, which `batchPorts` reads
   the schedule off, so that the schedule is a function of the honest answers alone;
   `hardwiredSigningAnswer`,

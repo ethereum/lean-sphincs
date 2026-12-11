@@ -356,10 +356,10 @@ theorem challenged_signing (r : Message) (E : QReg)
 def tableAt (θ : DecomposedTable) (keys : SpongeKeys RateBits CapacityBits) : DecomposedTable :=
   (keys, θ.2.1, θ.2.2)
 
-/-- **The honest answer to a request** at a table: the signature and the digest at its
-randomness. -/
+/-- **The honest answer to a request** at a table: the signature and, when the walk lands, the
+digest at its randomness. -/
 def answerAt (L : HonestTable) (message : Message) : SigningAnswer :=
-  (L.signature message, (L.signature message).map fun sig ↦ L.messageDigest message sig.randomness)
+  (L.signature message, (L.landing message).map fun landed ↦ L.messageDigest message landed.1)
 
 /-- The transcript with the table's answers beside the signatures. -/
 def enrich (L : HonestTable) (plain : SigningLog Message (Option Signature)) :
@@ -1045,15 +1045,8 @@ theorem signAnswerOf_tableData_eq
   have hlanded : Landed (Concrete.digestIndex
       ((decomposedTable (tableAt θ keys')).messageDigest message landed.1)) :=
     (decomposedTable (tableAt θ keys')).landed_of_walkSearch' message digestAttemptLimit _ hland
-  have hans := answerValue_tableData_eq θ keys' hcons
-    (landed.1, (decomposedTable (tableAt θ keys')).messageDigest message landed.1) hlanded
-  rcases hrun : (decomposedTable (tableAt θ keys')).run (answerPhase
-      (decomposedTable (tableAt θ keys')).secretKey
-      (landed.1, (decomposedTable (tableAt θ keys')).messageDigest message landed.1)) with _ | sig
-  · rw [hrun] at hans
-    simp only [signAnswerOf, hans, Option.map_none]
-  · rw [hrun] at hans
-    simp only [signAnswerOf, hans, Option.map_some, randomness_of_run_answerPhase _ _ hrun]
+  rw [signAnswerOf, answerValue_tableData_eq θ keys' hcons
+    (landed.1, (decomposedTable (tableAt θ keys')).messageDigest message landed.1) hlanded]
 
 /-- **The hardwired game at keys consistent with the honest cells is the game of
 `Quantum/Game.lean` at the keys' decomposed permutation**: the hypotheses of

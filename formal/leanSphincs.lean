@@ -500,6 +500,8 @@ public import Quantum.KeygenLazy
 public import Quantum.KeygenPrfFraction
 public import Quantum.SeedFibers
 public import Quantum.SignerCalls
+public import Quantum.SlotCoverage
+public import Quantum.StructuralBatch
 public import Quantum.HitCounts
 public import Quantum.PublicChains
 public import Quantum.SeedExploration

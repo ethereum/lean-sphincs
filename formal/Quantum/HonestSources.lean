@@ -698,8 +698,8 @@ theorem sourced_signLayer (index : Index) (lay : Layer) :
 
 theorem sourced_indexCalls (index : Index) : L.Sourced K (indexCalls L.secretKey index) :=
   sourced_bind (sourced_sequenceFin fun κ ↦ L.sourced_forsRoot index κ) fun _ ↦
-    sourced_bind (sourced_sequenceLayers fun lay ↦ L.sourced_signLayer index lay) fun _ ↦
-      sourced_pure _
+    sourced_bind (sourced_sequenceFin fun lay ↦ sourced_map _ (L.sourced_signLayer index lay))
+      fun _ ↦ sourced_pure _
 
 theorem sourced_signerCalls : L.Sourced K (signerCalls L.secretKey) :=
   sourced_bind (sourced_sequenceFin fun j ↦ L.sourced_indexCalls (landedIndex j)) fun _ ↦

@@ -14,7 +14,11 @@ what the layer's one-time key signs (the root of the tree below, the FORS key at
 a counter search that is a function of the key and the index alone. So all the tweakable calls
 that signing any message can make are the calls of one **message-independent computation**:
 for every landed index, the roots of its FORS trees (which make every call an opening makes)
-and the signatures of the layers on its path (`indexCalls`, `signerCalls`). Key generation
+and the signatures of every layer on its path, each layer whether or not the layers above it
+succeed, so that the computation covers every structural slot of the kept subtree and every
+trial of every reachable key, whatever the counter searches return (`indexCalls`,
+`signerCalls`; the signer itself stops at the first failing layer, whose calls are among these,
+`mem_queries_indexCalls_of_layers`). Key generation
 followed by it (`honestCallsOf`) is a family of computations over the seed in the sense of
 `Quantum/ComputationFraction.lean`, so its bad tables are at most an `n'² / 2^511` fraction,
 `n'` its rounds added to the chain steps (`fraction_badTable_honest`), and on every other
@@ -42,6 +46,32 @@ variable [Params]
 section queries
 
 variable (impl : QueryImpl SchemeHashSpec Id)
+
+/-- A query of a dependent sequence is a query of one of its computations. -/
+theorem mem_queries_sequenceDep :
+    ∀ {n : ℕ} {α : Fin n → Type}
+      (computation : (i : Fin n) → OracleComp SchemeHashSpec (Option (α i)))
+      {t : SchemeHashSpec.Domain}, t ∈ queries impl (Concrete.sequenceDep computation) →
+        ∃ i, t ∈ queries impl (computation i)
+  | 0, _, _, _, h => absurd h List.not_mem_nil
+  | n + 1, α, computation, t, h => by
+    simp only [Concrete.sequenceDep, queries_bind, List.mem_append] at h
+    rcases h with h | h
+    · exact ⟨0, h⟩
+    · rcases hhead : (simulateQ impl (computation 0)).run with _ | head
+      · rw [hhead] at h
+        simp only [queries_pure, List.not_mem_nil] at h
+      · rw [hhead] at h
+        simp only [queries_bind, List.mem_append] at h
+        rcases h with h | h
+        · obtain ⟨i, hi⟩ := mem_queries_sequenceDep (fun i ↦ computation i.succ) h
+          exact ⟨i.succ, hi⟩
+        · rcases htail : (simulateQ impl (Concrete.sequenceDep fun i ↦ computation i.succ)).run
+            with _ | tail
+          · rw [htail] at h
+            simp only [queries_pure, List.not_mem_nil] at h
+          · rw [htail] at h
+            simp only [queries_pure, List.not_mem_nil] at h
 
 /-- A query of a sequence of computations is a query of one of them, and conversely. -/
 theorem mem_queries_sequenceFin_iff {α : Type} :
@@ -132,12 +162,15 @@ theorem landedIndex_of_landed {index : Index} (hland : Landed index) :
   Fin.ext rfl
 
 /-- **The signer's calls at a landed index**, message-independent: the roots of the index's FORS
-trees (making every call of an opening) and the signatures of the layers on its path, each with
-its counter search and its path. -/
+trees (making every call of an opening) and the signatures of every layer on its path, each with
+its counter search and its path, every layer run whether or not the layers above it succeed
+(the signer stops at the first failing layer, `Concrete.sequenceLayers`; its calls are among
+these). -/
 def indexCalls (secretKey : Seeded.SecretKey) (index : Index) : OracleComp SchemeHashSpec Unit := do
   let _ ← Concrete.sequenceFin fun κ : FTree ↦
     Seeded.forsRoot secretKey.parameter index κ secretKey.seed
-  let _ ← Concrete.sequenceLayers fun lay ↦ Seeded.signLayer secretKey index lay
+  let _ ← Concrete.sequenceFin fun lay : Layer ↦
+    (fun _ ↦ ()) <$> (Seeded.signLayer secretKey index lay : OracleComp SchemeHashSpec _)
   return ()
 
 /-- **The signer's calls**: those at every landed index. -/
@@ -175,13 +208,23 @@ theorem mem_queries_indexCalls_of_forsOpen (secretKey : Seeded.SecretKey) (index
   obtain ⟨κ, ht⟩ := ht
   exact ⟨κ, mem_queries_treeOpen impl _ _ _ _ _ ht⟩
 
+/-- A query of a layer's signature at an index is a query of the index's calls. -/
+theorem mem_queries_indexCalls_of_signLayer (secretKey : Seeded.SecretKey) (index : Index)
+    (lay : Layer) {t : SchemeHashSpec.Domain}
+    (ht : t ∈ queries impl (Seeded.signLayer secretKey index lay : OracleComp SchemeHashSpec _)) :
+    t ∈ queries impl (indexCalls secretKey index) := by
+  simp only [indexCalls, queries_bind, queries_pure, List.append_nil, List.mem_append]
+  right
+  rw [mem_queries_sequenceFin_iff]
+  exact ⟨lay, by rwa [queries_map]⟩
+
 theorem mem_queries_indexCalls_of_layers (secretKey : Seeded.SecretKey) (index : Index)
     {t : SchemeHashSpec.Domain}
     (ht : t ∈ queries impl (Concrete.sequenceLayers fun lay ↦ Seeded.signLayer secretKey index lay :
       OracleComp SchemeHashSpec _)) :
     t ∈ queries impl (indexCalls secretKey index) := by
-  simp only [indexCalls, queries_bind, queries_pure, List.append_nil, List.mem_append]
-  exact Or.inr ht
+  obtain ⟨lay, hlay⟩ := mem_queries_sequenceDep impl _ ht
+  exact mem_queries_indexCalls_of_signLayer impl secretKey index lay hlay
 
 end membership
 
@@ -277,8 +320,8 @@ theorem queries_honestCallsOf :
 theorem shaped_indexCalls (index : Index) (hland : Landed index) :
     L.ShapedQueries m (indexCalls L.secretKey index) :=
   shaped_bind (shaped_sequenceFin fun κ ↦ L.shaped_forsRoot m index hland κ) fun _ ↦
-    shaped_bind (shaped_sequenceLayers fun lay ↦ L.shaped_signLayer m index hland lay) fun _ ↦
-      shaped_pure _
+    shaped_bind (shaped_sequenceFin fun lay ↦ shaped_map _ (L.shaped_signLayer m index hland lay))
+      fun _ ↦ shaped_pure _
 
 theorem shaped_signerCalls : L.ShapedQueries m (signerCalls L.secretKey) :=
   shaped_bind (shaped_sequenceFin fun j ↦ L.shaped_indexCalls m _ (landed_landedIndex j))

@@ -255,7 +255,8 @@ theorem roundsLE_indexCalls (secretKey : Seeded.SecretKey) (index : Index) :
   simp only [indexCalls]
   refine (roundsLE_bind (roundsLE_sequenceFin fun κ ↦
       roundsLE_forsRoot φ impl _ _ index κ) fun _ ↦
-    roundsLE_bind (roundsLE_sequenceDep fun lay ↦ roundsLE_signLayer φ impl secretKey index lay)
+    roundsLE_bind (roundsLE_sequenceFin fun lay ↦
+        roundsLE_map _ (roundsLE_signLayer φ impl secretKey index lay))
       fun _ ↦ roundsLE_pure _ 0).mono ?_
   rw [indexCallsCost]
   omega

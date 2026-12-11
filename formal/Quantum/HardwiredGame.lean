@@ -6,6 +6,7 @@ public import Quantum.SpongeSimulation
 public import Quantum.HardwiredRounds
 public import Quantum.HonestDisclosure
 public import Quantum.SignerCalls
+public import Quantum.StructuralBatch
 public import Proof.Transfer.StatementGame
 
 @[expose] public section
@@ -56,11 +57,15 @@ substitution like `SufCma.challenge`:
   `honestCallsOf` of `Quantum/SignerCalls.lean`) with the table's values (`honestValues`) and the
   list the honest SHAKE256 calls with the table's values (`honestShakes`). Then the **program
   calls** of the request's disclosure batch (`programCalls`), at `tableData θ` the cells of the
-  rounds of every honest input that the transcript so far did not make public and the transcript
-  with this answer does (`batchInputs`, read off `Public` and the positions the answers' landings
-  disclose, `disclosedAt`, `disclosedLog`, the schedule of §3.4; the encoding calls of a key at
-  every counter it tried are public once its message is, `EncodingInput`,
-  `keyMessagePosition`). Nothing is programmed at key generation.
+  rounds of every input of the structural batch (`SeededHashes.batchInputs`,
+  `Quantum/StructuralBatch.lean`) from the positions the transcript so far disclosed to the
+  positions the transcript with this answer discloses (`disclosedAt`, `disclosedOf`,
+  `disclosedLog`, the schedule of §3.4): the trials of the counter searches of the keys on the
+  landing's path, then the honest inputs of the slots the answer makes public. An answer that
+  lands keeps its digest whether or not the answer phase succeeds, so that the key messages of
+  the path are disclosed and the trials the answer depends on are programmed before it (decided
+  2026-12-11). Every batch input is an honest input (`batchInputs_subset_honestPool`). Nothing is
+  programmed at key generation.
 * **The game** (`hardwiredGame Δ A`): the public key of the package, the adversary against the
   hardwired challenger with its transcript kept, the verification of the forgery through the
   read ports (`verifyReads`, `Quantum/VerifierReads.lean`) at the package's inner permutation,
@@ -356,10 +361,14 @@ theorem disclosedBy_eq_disclosedAt (L : SeededHashes) (message : Message) :
   unfold SeededHashes.disclosedBy disclosedAt
   rcases L.landing message with _ | ⟨randomness, index⟩ <;> rfl
 
-/-- The positions an answer discloses: its landing's, when it carries a signature and a digest. -/
+/-- **The positions an answer discloses**: when it carries a digest, the key messages of the
+landing's path (`pathPositions`, `Quantum/StructuralBatch.lean`) and, when it carries a
+signature, its landing's positions; nothing without a digest. -/
 def disclosedOf (L : SeededHashes) : SigningAnswer → Set ValuePosition
-  | (some _, some digest) => disclosedAt L (digestIndex digest) (digestLeaves digest)
-  | _ => ∅
+  | (sig, some digest) =>
+    pathPositions (digestIndex digest) ∪
+      if sig.isSome then disclosedAt L (digestIndex digest) (digestLeaves digest) else ∅
+  | (_, none) => ∅
 
 /-- **The positions disclosed after a transcript**: the root, which the public key gives, and
 each answer's. -/
@@ -367,36 +376,10 @@ def disclosedLog (L : SeededHashes) (log : SigningLog Message SigningAnswer) :
     Set ValuePosition :=
   {rootPosition} ∪ ⋃ entry ∈ log, disclosedOf L entry.2
 
-/-- **The position of the value a one-time key signs**: the root of the tree below, the FORS key
-of its instance at the bottom layer (`SeededHashes.keyMessage`). -/
-def keyMessagePosition (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) : ValuePosition :=
-  if hbelow : lay.val + 1 < numLayers then
-    treePosition ⟨lay.val + 1, hbelow⟩ (Concrete.childTree lay tree leaf)
-      (layerHeight ⟨lay.val + 1, hbelow⟩) 0
-  else .forsKey (Concrete.childTree lay tree leaf)
-
-/-- **The encoding inputs public at `D`**: the WOTS+C encoding calls of a key at any counter
-whose message is computable from `D`. The counter search's calls at the counters it tried are
-honest calls (in `honestPool`); once the message is public, every one of them is computable, and
-the hiding hybrid must program them all (a cell computable from the transcript that stays an
-ordinary random cell would carry the adversary's whole mass). -/
-def EncodingInput (L : SeededHashes) (D : Set ValuePosition) (input : HashInput) : Prop :=
-  ∃ (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (counter : Counter),
-    input = tweakableHashInput L.parameter (.encoding lay tree leaf)
-      (L.keyMessage lay tree leaf ++ bytesBE 4 counter) ∧
-      Known D (keyMessagePosition lay tree leaf)
-
-/-- **The public inputs at the disclosed positions `D`**: the honest inputs of the public slots
-(`Public`, `Quantum/HonestDisclosure.lean`) and the encoding inputs of the keys whose message is
-computable (`EncodingInput`). -/
-def PublicInput (L : SeededHashes) (D : Set ValuePosition) (input : HashInput) : Prop :=
-  (∃ s ∈ Public D, L.honestInput s = some input) ∨ EncodingInput L D input
-
-/-- **The disclosure batch** from the positions `D` to the positions `D'`: the pool inputs public
-at `D'` that were not public at `D`. -/
-noncomputable def batchInputs (L : SeededHashes) (D D' : Set ValuePosition) : List HashInput :=
-  open scoped Classical in
-  (honestPool L).filter fun input ↦ PublicInput L D' input ∧ ¬ PublicInput L D input
+/-- **Every input of a batch is in the honest pool.** -/
+theorem batchInputs_subset_honestPool (L : SeededHashes) (D D' : Set ValuePosition)
+    {input : HashInput} (hin : input ∈ L.batchInputs D D') : input ∈ honestPool L :=
+  List.mem_filterMap.2 ⟨.inl input, L.mem_queries_honestCallsOf_of_mem_batchInputs hin, rfl⟩
 
 /-- **The program ports of a batch** at the two hashes `L` with the ports of an input given by
 `ports`: the batch of a request answered `answer` after the transcript `log`. -/
@@ -404,7 +387,7 @@ noncomputable def batchPortsOf (L : SeededHashes)
     (ports : HashInput → List (ProgramPort RateBits CapacityBits))
     (log : SigningLog Message SigningAnswer) (message : Message) (answer : SigningAnswer) :
     List (ProgramPort RateBits CapacityBits) :=
-  (batchInputs L (disclosedLog L log) (disclosedLog L (log ++ [⟨message, answer⟩]))).flatMap ports
+  (L.batchInputs (disclosedLog L log) (disclosedLog L (log ++ [⟨message, answer⟩]))).flatMap ports
 
 /-- **The table the disclosure schedule is read off**: the honest answers of the decomposed
 table alone. -/
@@ -639,14 +622,11 @@ def answerValue (Δ : HardwiredData) (digest : Randomness × MessageDigest) : Op
   evalWithAnswerFn (fun _ ↦ pure (0 : HashOutput))
     (simulateQ (honestAnswers Δ) (answerPhase Δ.secretKey digest))
 
-/-- **The signing answer from the digest**: none when the walk fails or the answer phase does,
-else the signature with the digest. -/
+/-- **The signing answer from the digest**: none when the walk fails, else the answer phase's
+signature, when it succeeds, with the digest. -/
 def signAnswerOf (Δ : HardwiredData) : Option (Randomness × MessageDigest) → SigningAnswer
   | none => (none, none)
-  | some digest =>
-    match answerValue Δ digest with
-    | none => (none, none)
-    | some sig => (some sig, some digest.2)
+  | some digest => (answerValue Δ digest, some digest.2)
 
 /-- **The signer's digest makes no sponge call.** -/
 theorem isChargeBound_digestReads_quantum {B : QReg} (Δ : HardwiredData) (message : Message) :

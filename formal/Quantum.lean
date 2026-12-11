@@ -79,6 +79,7 @@ public import Quantum.CellSources
 public import Quantum.IdealPublic
 public import Quantum.SectorBound
 public import Quantum.AdmissibleHybrid
+public import Quantum.TableSources
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -657,6 +658,12 @@ with the deferred read-mass bound of §3.6.
   (`rpow_inv_two_sum_tableLaw_coinTable_le_admissible`), and with the sector weights replaced by
   `N · sourceRate K · |Coins|` plus the head weights
   (`rpow_inv_two_sum_tableLaw_coinTable_le_sources`).
+* `Quantum/TableSources.lean` (S3): the hybrid over the decomposed tables, the sources
+  counted: `|Coins|` times the sum over the decomposed tables of the laws of the game is at
+  most the laws at the pairs of a table and coins that are not clean and admissible, plus the
+  laws of the ideal game at the admissible pairs, plus
+  `2 √(N (|DecomposedTable| · N · sourceRate K · |Coins| + head weights))`
+  (`rpow_inv_two_card_nsmul_sum_gameLaw_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

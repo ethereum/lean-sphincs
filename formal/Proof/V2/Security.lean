@@ -7,16 +7,16 @@ public import Proof.V2.Cert.Sound
 @[expose] public section
 
 /-!
-# The two keys in the random-oracle model, by the second proof (BLUEPRINT §0, §8; PHASE1B-v2 §8.1; SELECTION §5)
+# Security in the random-oracle model for the two kept-instance shapes (BLUEPRINT §0, §8; PHASE1B-v2 §8.1)
 
-The same headline statements as `Proof/Rom/Security.lean`: an adversary that itself makes at most `q` hash calls,
-in a game of at most `q + 2^70` hash calls in all, forges with probability at most `(q + 814)/2^143`.
+`automated_bits` and `standard_bits` hold for every `Params` with a key's fields: an adversary that itself makes
+at most `q` hash calls, in a game of at most `q + 2^70` hash calls in all, forges with probability at most
+`(q + 814)/2^143`. `Proof/Rom/Security.lean` instantiates them at the two keys.
 
-The second proof composes the front end (`frontEnd`, `Proof/V2/Front/Assembly.lean`), the supersolutions of the
-core (`supersolutionAuto`, `supersolutionStd`, `Proof/V2/Core/Lift.lean`), Theorem C (`theoremC_auto`,
-`theoremC_std`, `Proof/V2/Core/Closing.lean`) and the numeric obligation from the certificates (`obl_auto`,
-`obl_std`, `Proof/V2/Cert/Sound.lean`). The generic theorems hold for every `Params` with the key's fields, as
-`LifetimesH28.kept28_bits` and `kept20_bits` do.
+The proof composes the front end (`frontEnd`, `Proof/V2/Front/Assembly.lean`), the supersolutions of the core
+(`supersolutionAuto`, `supersolutionStd`, `Proof/V2/Core/Lift.lean`), Theorem C (`theoremC_auto`, `theoremC_std`,
+`Proof/V2/Core/Closing.lean`) and the numeric obligation from the certificates (`obl_auto`, `obl_std`,
+`Proof/V2/Cert/Sound.lean`).
 -/
 
 namespace leanSphincs.V2
@@ -42,19 +42,3 @@ theorem standard_bits (P : Params) (hH : totalHeight = 28) (hb : subtreeHeight =
   exact theoremC_std F hV hN hb hH hk ha (obl_std hb hN hH hk ha)
 
 end leanSphincs.V2
-
-namespace leanSphincs
-
-/-- The standard users' key has 143 bits of security in the random-oracle model, at the adversary's own count
-(second proof). -/
-theorem standardUsers_rom_v2 : SecurityBits standardUsersKey 143 814 :=
-  V2.standard_bits _ (by decide) (by decide) (by decide) (by decide)
-    (@Security.verifierHashCalls_h28 standardUsersKey rfl rfl rfl rfl) (by decide)
-
-/-- The automated users' key has 143 bits of security in the random-oracle model, at the adversary's own count
-(second proof). -/
-theorem automatedUsers_rom_v2 : SecurityBits automatedUsersKey 143 814 :=
-  V2.automated_bits _ (by decide) (by decide) (by decide) (by decide)
-    (@Security.verifierHashCalls_h28 automatedUsersKey rfl rfl rfl rfl) (by decide)
-
-end leanSphincs

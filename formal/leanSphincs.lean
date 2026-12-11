@@ -510,6 +510,7 @@ public import Quantum.CoinReads
 public import Quantum.SlotUniqueness
 public import Quantum.CellSources
 public import Quantum.IdealPublic
+public import Quantum.SectorBound
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

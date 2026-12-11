@@ -77,6 +77,7 @@ public import Quantum.CoinReads
 public import Quantum.SlotUniqueness
 public import Quantum.CellSources
 public import Quantum.IdealPublic
+public import Quantum.SectorBound
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -638,6 +639,15 @@ with the deferred read-mass bound of §3.6.
   the game against the ideal data within them (`callsWithin_purified_hardwiredGame`), and the
   weight of a set of inputs along the game as its weight at the ideal public states
   (`queryWeight_purified_coinData_eq_public`).
+* `Quantum/SectorBound.lean` (S3): the adaptive bound of the sector weights of the free-key
+  route: at admissible coins (`Admissible`: separated, distinct indices, good fibres of the inner
+  permutation bounded by `K`, good labels `GoodLabels`), the sector set of a call splits into the
+  inputs at a head cell (`headSet`, `headWeight`: the first blocks of the honest queries, whose
+  sources lie outside the coins) and the rest at an ideal public state (`sourcedSet`,
+  `sectorWeight_le_sourced_add_head`); the adaptive view lemma at the purified programmed
+  runtime, with the sources of `Quantum/CellSources.lean` (`candidates`,
+  `exists_source_of_mem_sourcedSet`), bounds the latter summed over the coins by `sourceRate K`
+  per coin (`sum_sourcedWeight_le`, `sum_sectorWeight_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

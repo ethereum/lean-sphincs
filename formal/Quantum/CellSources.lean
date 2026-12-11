@@ -549,6 +549,18 @@ theorem exists_source {record : Record CoinIndex SpongeKind.Cell SpongeKind.Val}
       else {_}
     rw [ite_eq_right hne, Finset.mem_singleton, add_comm, neg_add_cancel_right, hc.capacityKeyOut]
 
+/-- `exists_source` at the cell the record's cell is, as a sponge cell. -/
+theorem exists_source' {record : Record CoinIndex SpongeKind.Cell SpongeKind.Val}
+    (hrec : record ∈ idealHistory π seed c)
+    (hsq : ∀ s ∈ squeezeSlots seed coins, record.1.cell ≠ ⟨.capacityKeyIn, squeezeCell coins s⟩)
+    (hhead : ∀ b ∈ headCells seed coins, record.1.cell ≠ ⟨.capacityKeyIn, b⟩)
+    {cell : SpongeCell RateBits CapacityBits} (hcell : spongeCellOf record.1.cell = cell) :
+    ∃ t ∈ queries (coinHashes coins) (honestCallsOf seed), record ∈ idealRecords π c t ∧
+      ∃ name ∈ ownCoins (slotFields (inputOf' t)) (occurrenceOf (inputOf' t)),
+        coins name ∈ sourceValues π seed coins keys K cell name := by
+  subst hcell
+  exact exists_source π hnodup hc hfib hrec hsq hhead
+
 end source
 
 end leanSphincs.Quantum

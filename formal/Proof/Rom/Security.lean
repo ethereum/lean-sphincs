@@ -1,6 +1,6 @@
 module
 
-public import Proof.V2.Security
+public import Proof.Rom.Bound
 
 @[expose] public section
 
@@ -17,12 +17,12 @@ namespace leanSphincs
 
 /-- The standard users' key has 143 bits of security in the random-oracle model, at the adversary's own count. -/
 theorem standardUsers_rom : SecurityBits standardUsersKey 143 814 :=
-  V2.standard_bits _ (by decide) (by decide) (by decide) (by decide)
+  Rom.standard_bits _ (by decide) (by decide) (by decide) (by decide)
     (@Security.verifierHashCalls_h28 standardUsersKey rfl rfl rfl rfl) (by decide)
 
 /-- The automated users' key has 143 bits of security in the random-oracle model, at the adversary's own count. -/
 theorem automatedUsers_rom : SecurityBits automatedUsersKey 143 814 :=
-  V2.automated_bits _ (by decide) (by decide) (by decide) (by decide)
+  Rom.automated_bits _ (by decide) (by decide) (by decide) (by decide)
     (@Security.verifierHashCalls_h28 automatedUsersKey rfl rfl rfl rfl) (by decide)
 
 end leanSphincs

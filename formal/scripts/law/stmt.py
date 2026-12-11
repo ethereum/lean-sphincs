@@ -1,4 +1,4 @@
-"""The statement that a certificate is checked against (`Statement` of `Proof/V2/Cert/Basic.lean`).
+"""The statement that a certificate is checked against (`Statement` of `Proof/Rom/LoadLaw/Basic.lean`).
 
 Everything in `Statement` is fixed by the claim being proved: the profile (L = 2^b kept instances), the signature
 limit, the Poissonization shift, the grids, the law settings, the potential and the target.  A certificate never

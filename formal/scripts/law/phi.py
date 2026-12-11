@@ -1,4 +1,4 @@
-"""The potential Phi+ of the obligation OBL (`Proof/V2/Core/Obl.lean`), with directed-rounding enclosures.
+"""The potential Phi+ of the obligation OBL (`Proof/Rom/Potential/Obl.lean`), with directed-rounding enclosures.
 
   Phi+_nu(c, ch, u) = 1 - min(P, D) (1 + g),
      P = (1-u) e^{-(1+nu)u},  D = e^{-c(1+c nu)u},  g = m (1 - e^{-rho u}),
@@ -119,7 +119,7 @@ def phi_lo_obl(par, c, U):
 def phi0_lo(par, U):
     """phi0_lo(u) <= phi0(u) := phi_nu(0, u) = 1 - P(u)(1 + (1/1261)(1 - e^{-1261 (1/2 - nu) u})),
     the floor of the de-Poissonization.  Nondecreasing in u on [0, 1] (`PhiPlusAt_zero_mono_u`); the cover
-    uses phi0_lo(u0) as a floor on all of [u0, u1].  The Lean form is `phi0Lo` (`Proof/V2/Cert/Defs.lean`)."""
+    uses phi0_lo(u0) as a floor on all of [u0, u1].  The Lean form is `phi0Lo` (`Proof/Rom/LoadLaw/Defs.lean`)."""
     return phi_lo_obl(par, Fraction(0), U)
 
 

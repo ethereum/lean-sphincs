@@ -1,4 +1,4 @@
-"""Certificate generator and Python checker for the numeric obligation OBL (`Proof/V2/Core/Obl.lean`):
+"""Certificate generator and Python checker for the numeric obligation OBL (`Proof/Rom/Potential/Obl.lean`):
 
   for all u in [812 nu, 1/2):  E_{V ~ Lambda^{N+64}}[ Phi+(c(V), ch(V), u) ] <= 2u (1 - 2^-110).
 
@@ -15,7 +15,7 @@ The statement (stmt.Statement: b, N, Nsig = N + 64, dP, G, law settings, target)
   thetas (Chernoff parameters), kmax and windows (per class; recomputed and compared), tau and T1 (recomputed and
   compared), cells (top, mass) and the u-intervals,
 recomputes everything derivable, and raises fx.CertError on any disagreement or failed check.  It is the Python form
-of `check` (`Proof/V2/Cert/Defs.lean`).  The generator `run` is deterministic: the same statement gives the same
+of `check` (`Proof/Rom/LoadLaw/Defs.lean`).  The generator `run` is deterministic: the same statement gives the same
 certificate, byte for byte.
 
 Usage (z = Poissonization parameter, '-' or omitted for stmt.default_z(b); key=value tokens set statement fields,

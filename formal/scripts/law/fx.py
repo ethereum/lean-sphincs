@@ -1,7 +1,7 @@
 """Fixed-point arithmetic with directed rounding on naturals: the value X stands for X / 2^P, P = 128.
 
 Every function transcribes literally into the structurally recursive Lean functions of
-`Proof/V2/Cert/Basic.lean` (`mulUp`, `divDn`, `expUp`, `expNegDn`, ...): only +, -, *, // by a power of two or by a
+`Proof/Rom/LoadLaw/Basic.lean` (`mulUp`, `divDn`, `expUp`, `expNegDn`, ...): only +, -, *, // by a power of two or by a
 small natural, comparisons and bit shifts, never rational normalisation.  `_up` results are upper bounds and `_dn`
 results lower bounds of the exact real value, given inputs that are bounds in the stated direction.
 """

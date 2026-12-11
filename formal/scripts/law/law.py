@@ -1,12 +1,12 @@
 """The dominating law of the coverage C of one key, recomputed from the statement and the Chernoff thetas.
 
-`Law` is the Python form of `lawOk` (`Proof/V2/Cert/Law.lean`), which recomputes the same law bit for bit.  C is in
+`Law` is the Python form of `lawOk` (`Proof/Rom/LoadLaw/Law.lean`), which recomputes the same law bit for bit.  C is in
 units of nu per digest query:
 
   C = sum over kept instances i of c_i,  c_i = 2^-44 * prod_{kappa<16} d_{i,kappa},
   d_{i,kappa} = number of distinct opened leaves (of 1024) in tree kappa of instance i.
 
-Pipeline (each step is an inequality proved in `Proof/V2/Cert/`):
+Pipeline (each step is an inequality proved in `Proof/Rom/LoadLaw/`):
   (P) monotone Poissonization, Lam = Nsig + dP with dP = ceil(z sqrt N) (statement):
       tau = p_up >= Pr[Pois(Lam) <= Nsig-1] (Robbins' Stirling bound and a geometric tail; checked 0 <= p_up < 1),
       and E_mult(Nsig)[phi(C)] <= (E_Pois(Lam)[phi(C)] - p_up phi(0)) / (1 - p_up) ('floor', the Lean checker's
@@ -21,7 +21,7 @@ Pipeline (each step is an inequality proved in `Proof/V2/Cert/`):
       p_low >= Pr[load > RL]), giving Q_low on the fine grid 2^-GF.
       EXACT: the one-hot class vector X over loads RL+1..RX (total probability s <= sE given load <= RX)
       is dominated by independent Poisson counts with intensities c L p_j / (1 - p_H),
-      c = 1 + sE/(2(1 - sE)) >= -ln(1 - s)/s (`Proof/V2/Cert/LawSubset.lean`);
+      c = 1 + sE/(2(1 - sE)) >= -ln(1 - s)/s (`Proof/Rom/LoadLaw/LawSubset.lean`);
       each count gets a windowed Poisson table (ratio method, normalisation anchor), the tables are
       summed onto fine-grid shifts and convolved with Q_low on the fine grid, then the result is
       rounded up to the 2^-G grid.

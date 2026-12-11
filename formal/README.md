@@ -56,7 +56,7 @@ are stated with are the ones written there) and the known answers of `Tests/`.
 
 The numeric obligation of each key is proved from a certificate that the kernel checks: the JSON certificates
 `scripts/law/certs/std_340000.json` (340,000 signatures) and `scripts/law/certs/auto_32610000.json` (32,610,000
-signatures), turned into the Lean files of `Proof/V2/Cert/Data/` and `Proof/V2/Cert/Check/`.
+signatures), turned into the Lean files of `Proof/Rom/LoadLaw/Data/` and `Proof/Rom/LoadLaw/Check/`.
 `python3 -I scripts/law/regen.py` regenerates all of those Lean files from the two certificates, byte for byte,
 and removes the generated files it no longer writes (`--check` only reports differences; accepts `[ROOT]`).
 `python3 -I scripts/law/cert.py run 20 340000 5/2 OUT.json` and `python3 -I scripts/law/cert.py run 28 32610000 3

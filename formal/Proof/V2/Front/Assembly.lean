@@ -17,6 +17,8 @@ public import Proof.V2.Front.RowChainFrontier
 public import Proof.V2.Front.RowChainTicket
 public import Proof.V2.Front.RowChainDeep
 public import Proof.V2.Front.RowChainContact
+public import Proof.V2.Front.RowLeafProbe
+public import Proof.V2.Front.RowPairProbe
 
 @[expose] public section
 
@@ -230,14 +232,14 @@ theorem kernelRow_encoding (s : World) (a : Act) (ℓ : Key) (x : Encoding) (hb 
 /-- **FORS leaf row** (P1A L3.6, Erratum 6). -/
 theorem kernelRow_leafProbe (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .leafProbe t) :
-    KernelRow s.ghost (.leafProbe t) ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost (.leafProbe t) ((s.step a).map World.ghost) :=
+  kernelRow_leafProbe_of s a t hb hp hc
 
 /-- **FORS pair row** (P1A L3.6 with Erratum 3: the joint exclusion law, `pair² ≤ 2a_p²`). -/
 theorem kernelRow_pairProbe (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.ghost.IsBad)
     (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .pairProbe t) :
-    KernelRow s.ghost (.pairProbe t) ((s.step a).map World.ghost) := by
-  sorry
+    KernelRow s.ghost (.pairProbe t) ((s.step a).map World.ghost) :=
+  kernelRow_pairProbe_of s a t hb hp hc
 
 /-- **Fresh digest row** (P1A §3.7; `Scheme.evalDist_fullDigestView_uniform`): exactly `digestLaw`. -/
 theorem kernelRow_digest (s : World) (a : Act) (m : Message) (R : Randomness) (_hb : ¬ s.ghost.IsBad)

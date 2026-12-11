@@ -8,6 +8,8 @@ public import Proof.V2.Front.Swap
 public import Proof.V2.Front.Interface
 public import Proof.Reduction.SeedElimination
 public import Proof.V2.Front.RowHitOnly
+public import Proof.V2.Front.RowDigest
+public import Proof.V2.Front.RowSign
 
 @[expose] public section
 
@@ -228,16 +230,16 @@ theorem kernelRow_pairProbe (s : World) (a : Act) (t : LeafAt) (hb : ¬ s.ghost.
   sorry
 
 /-- **Fresh digest row** (P1A §3.7; `Scheme.evalDist_fullDigestView_uniform`): exactly `digestLaw`. -/
-theorem kernelRow_digest (s : World) (a : Act) (m : Message) (R : Randomness) (hb : ¬ s.ghost.IsBad)
-    (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .digest m R) :
-    KernelRow s.ghost (.digest m R) ((s.step a).map World.ghost) := by
-  sorry
+theorem kernelRow_digest (s : World) (a : Act) (m : Message) (R : Randomness) (_hb : ¬ s.ghost.IsBad)
+    (_hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .digest m R) :
+    KernelRow s.ghost (.digest m R) ((s.step a).map World.ghost) :=
+  kernelRow_digest_of s a m R hc
 
 /-- **Sign row** (P1A §3.7 with Errata 1 and 2): exactly `signLaw`. -/
-theorem kernelRow_sign (s : World) (a : Act) (m : Message) (hb : ¬ s.ghost.IsBad)
-    (hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .sign m) :
-    KernelRow s.ghost (.sign m) ((s.step a).map World.ghost) := by
-  sorry
+theorem kernelRow_sign (s : World) (a : Act) (m : Message) (_hb : ¬ s.ghost.IsBad)
+    (_hp : s.ghost.probes < 2 ^ 143) (hc : classify s a = .sign m) :
+    KernelRow s.ghost (.sign m) ((s.step a).map World.ghost) :=
+  kernelRow_sign_of s a m hc
 
 /-- **P1A Theorem 4.1** for the game: at a non-bad hazard state, each step's projected kernel is its class's
 row. -/

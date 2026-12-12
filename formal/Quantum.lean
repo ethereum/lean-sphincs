@@ -82,6 +82,7 @@ public import Quantum.AdmissibleHybrid
 public import Quantum.TableSources
 public import Quantum.SeedQueries
 public import Quantum.SeedData
+public import Quantum.SeedHeads
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -680,6 +681,12 @@ with the deferred read-mass bound of §3.6.
   agreement carries to the disclosure schedule (`SeededHashes.Agree.valueAt`, `batchInputs`,
   `disclosedLog`, `batchPortsOf`), so the ideal data at two seeds are equal (`coinData_seed`)
   and the ideal game is the same program at every seed (`hardwiredGame_coinData_seed`).
+* `Quantum/SeedHeads.lean` (S3, the seed-keyed cells): the head cells at a seed are the
+  Keccak-256 head cells of the pool, the same at every seed (`keccakHeads`), and the heads of the
+  seed derivations (`shakeHead`), a cell being the head of a derivation at one seed at most
+  (`shakeHead_injective`, `sum_indicator_shakeHeadSet_le`); the head weights summed over the
+  seeds are at most `|MasterSeed|` times the Keccak-256 head weight (`keccakHeadWeight`, left to
+  the payload argument) plus one (`sum_headWeight_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -83,6 +83,7 @@ public import Quantum.TableSources
 public import Quantum.SeedQueries
 public import Quantum.SeedData
 public import Quantum.SeedHeads
+public import Quantum.TableHeads
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -687,6 +688,11 @@ with the deferred read-mass bound of §3.6.
   (`shakeHead_injective`, `sum_indicator_shakeHeadSet_le`); the head weights summed over the
   seeds are at most `|MasterSeed|` times the Keccak-256 head weight (`keccakHeadWeight`, left to
   the payload argument) plus one (`sum_headWeight_le`).
+* `Quantum/TableHeads.lean` (S3): the hybrid over the decomposed tables with the seed-keyed
+  cells averaged: the head weights over the decomposed tables are at most `|SpongeKeys|` times,
+  over the inner permutations, the coins and the calls, `|MasterSeed|` times the Keccak-256 head
+  weight plus one (`sum_headWeight_decomposedTable_le`,
+  `rpow_inv_two_card_nsmul_sum_gameLaw_le_heads`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -516,6 +516,7 @@ public import Quantum.TableSources
 public import Quantum.SeedQueries
 public import Quantum.SeedData
 public import Quantum.SeedHeads
+public import Quantum.TableHeads
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

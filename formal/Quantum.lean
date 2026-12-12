@@ -103,6 +103,7 @@ public import Quantum.HeadBadFraction
 public import Quantum.HeadAssembly
 public import Quantum.HeadNumbers
 public import Quantum.HybridNumbers
+public import Quantum.HybridAverage
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -853,6 +854,11 @@ with the deferred read-mass bound of §3.6.
   of the hybrid are `|DecomposedTable| · |Coins| · N² · ((K + 1) 2^-422 + 2^-55 + 2^-256)`
   (`rpow_inv_two_card_nsmul_sum_gameLaw_le_numeric`); uncounted remain the laws at the coins
   that are not clean or not admissible and the ideal laws of the admissible coins.
+* `Quantum/HybridAverage.lean` (S3): the hybrid as an average: the average game law over the
+  decomposed tables is at most the average, over the decomposed tables and the coins, of the
+  laws at the coins that are not clean or not admissible and of the ideal laws of the
+  admissible coins, plus `2 √(N² ((K + 1) 2^-422 + 2^-55 + 2^-256))`
+  (`rpow_inv_two_avg_gameLaw_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

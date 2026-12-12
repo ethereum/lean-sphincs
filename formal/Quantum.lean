@@ -101,6 +101,7 @@ public import Quantum.BitSoundness
 public import Quantum.HeadSources
 public import Quantum.HeadBadFraction
 public import Quantum.HeadAssembly
+public import Quantum.HeadNumbers
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -841,6 +842,11 @@ with the deferred read-mass bound of §3.6.
   (`rpow_inv_two_card_nsmul_sum_gameLaw_le_headRate`), and in closed form `|MasterSeed| ·
   |Coins| · (headRate + honestRoundBound / 2^(8 · hashBytes)) + |Coins|`
   (`rpow_inv_two_card_nsmul_sum_gameLaw_le_headRate'`).
+* `Quantum/HeadNumbers.lean` (S3, towards the payload-keyed head cells): the head term at
+  Keccak's sizes: the head rate is `10 · 2^-144` (`headRate_eq`), with the non-head fraction
+  under `honestRoundBound ≤ 2^88` at most `2^-55` (`headRate_add_nonHead_le`), so the hybrid
+  carries the head term `|DecomposedTable| · |Coins| · N · (2^-55 + 2^-256)`
+  (`rpow_inv_two_card_nsmul_sum_gameLaw_le_headNumeric`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

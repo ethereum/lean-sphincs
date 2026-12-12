@@ -206,8 +206,8 @@ theorem agreeBits_positionBits_of_coveredBits {index : Index} (hland : Landed in
     Or.inl ⟨.hash domain, hpub', (coinSeeded seed coins).honestInput_of_inTable hpub'.1⟩
   have hlabel := hcov _ hinput
   exact hagree.mono (hbits.trans ((payloadBits_subset_slotBits domain _).trans
-    ((slotBits_subset_cellBits_headBlock (coinSeeded seed coins).parameter domain
-      (length_slotPayloadFrom _ hd)).trans hlabel)))
+    ((slotBits_subset_cellBits_headBlock (coinSeeded seed coins).parameter
+      (SeededHashes.inRange_of_inTable hpub'.1) (length_slotPayloadFrom _ hd)).trans hlabel)))
 
 /-- **The answer at a landing agrees once the public inputs at a superset of its positions are
 covered.** -/

@@ -717,11 +717,13 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/BitLabel.lean` (S3): the bit labels, the bit-level refinement of the coin labels
   of `Quantum/CoinLabel.lean`: the bits of a value position (`positionBits`, a chain start or a
   FORS secret has the bits of its own window only), of a payload (`payloadBits`), of a hash slot
-  (`slotBits`), of a hardwired cell (`cellBits`) and of the hardwired cells (`coinBits`), with
-  the agreement lemmas of the values, inputs and program ports
+  (`slotBits`) and of a hardwired cell (`cellBits`, the slots of the hash domain in range whose
+  fields the cell carries; `cellBitsAt parameter` only when the cell carries the parameter,
+  `CarriesParameter`), the label of the hardwired cells under any cell label (`cellsLabel`,
+  `coinBits`, `coinBitsAt`), with the agreement lemmas of the values, inputs and program ports
   (`valueAt_coinSeeded_eq_of_agreeBits`, `slotInput_coinSeeded_eq_of_agreeBits`,
   `idealPorts_eq_of_agreeBits`) and the label of a leaving program port
-  (`leavesLabel_coinBits_iff`).
+  (`leavesLabel_cellsLabel_iff`).
 * `Quantum/BitSchedule.lean` (S3): the disclosure schedule under the bit labels: a signature
   is the same under two coins agreeing on the bits of its disclosed positions
   (`answerSignature_coinSeeded_eq_of_agreeBits`), and the disclosed positions of a transcript
@@ -737,14 +739,20 @@ with the deferred read-mass bound of §3.6.
   and the answer once the batch is covered (`signAnswerOf_coinData_eq_of_batch_coveredBits`).
 * `Quantum/BitGame.lean` (S3): the SUF-CMA game against the hardwired challenger of the ideal
   data agrees under two coins agreeing on a disclosed set of bits containing the bits of the
-  base, until a program port leaves the bit label (`agreeUntil_hardwiredGame_bits`), and the
-  bits of the coins are lazily sampled by the bit label of the hardwired cells at the purified
-  programmed runtime (`bitsGame`, `lazilySampledOn_purified_coinBits`).
+  base, until a program port leaves the label of the hardwired cells under any cell label that
+  is the bit label at the head blocks of the inputs at the key's parameter (`HeadLabel`,
+  `agreeUntil_hardwiredGame_bits`); the bits of the coins are lazily sampled by the bit label
+  of the hardwired cells at the purified programmed runtime (`bitsGame`,
+  `lazilySampledOn_purified_coinBits`), and at a fixed assignment of the bits of the base by
+  the parameter-aware label at the assignment's parameter (`bitsGameAt`, `baseParameter`,
+  `lazilySampledOn_purified_coinBitsAt`).
 * `Quantum/TupleSources.lean` (S3, towards the payload-keyed head cells): the adaptive view
   lemma with sources that are finite sets of undisclosed coordinates whose tuple of values lies
   in a set not depending on them (`updateOn`, `restrictOn`, `card_mul_sum_agreeOn_mem_tuple`,
   `sum_agreeOn_and_le_tuple`, `sum_queryWeight_adaptive_le_of_count`,
-  `sum_queryWeight_adaptive_le_tuple`): a tuple over `S` counts as `|G| / ∏_{s ∈ S} |Value s|`.
+  `sum_queryWeight_adaptive_le_tuple`): a tuple over `S` counts as `|G| / ∏_{s ∈ S} |Value s|`;
+  the restricted families (`sum_queryWeight_adaptive_le_tuple_on`): the bound over the values
+  satisfying a predicate decided by the base, without a loss in the base's assignments.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

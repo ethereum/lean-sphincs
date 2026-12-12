@@ -22,10 +22,15 @@ window alone and the other secrets of the derivation stay undisclosed.
   (`payloadBits`); the slot's input and a key's trial input are read off the bits of the base
   and the payload bits (`slotInput_coinSeeded_eq_of_agreeBits`,
   `trialInput_coinSeeded_eq_of_agreeBits`).
-* **The bit label of the hardwired cells** (`coinBits`): the bits of the base and the bit
-  labels (`cellBits`) of the programmed `capacityKeyIn` cells, with the same bookkeeping as the
-  coin label (`coinBits_mono`, `coinBits_setCell_capacityKeyIn`, `leavesLabel_coinBits_iff`,
-  `slotBits_subset_cellBits_headBlock`).
+* **The bit label of a `capacityKeyIn` cell** (`cellBits`): the bits of the in-range domains
+  with the cell's address fields at the cell's occurrence; the label of the head block of a
+  domain's input is the domain's slot's (`cellBits_headBlock_eq`). The parameter-aware label
+  `cellBitsAt parameter` is the same at the blocks carrying the parameter (`CarriesParameter`,
+  `cellBitsAt_headBlock`) and empty elsewhere.
+* **The bit label of the hardwired cells** (`cellsLabel`, for any cell label: `coinBits` with
+  `cellBits`, `coinBitsAt parameter` with `cellBitsAt parameter`): the bits of the base and the
+  cell labels of the programmed `capacityKeyIn` cells, with the same bookkeeping as the coin
+  label (`cellsLabel_mono`, `cellsLabel_setCell_capacityKeyIn`, `leavesLabel_cellsLabel_iff`).
 
 Status: no security theorem is proved here.
 -/
@@ -276,64 +281,150 @@ end inputs
 /-! ## The bit label of the hardwired cells -/
 
 /-- **The bit label of a `capacityKeyIn` cell**: the bits at the cell's occurrence of the
-domains with the cell's address fields. -/
+in-range domains with the cell's address fields. -/
 @[irreducible] noncomputable def cellBits (block : RateBits) : Finset BitSlot :=
   open scoped Classical in
-  univ.filter fun slot ↦ ∃ domain : HashDomain,
+  univ.filter fun slot ↦ ∃ domain : HashDomain, domain.InRange ∧
     hashDomainFields domain = cellFields block ∧ slot ∈ slotBits domain (cellOccurrence block)
 
 theorem mem_cellBits (block : RateBits) (slot : BitSlot) :
-    slot ∈ cellBits block ↔ ∃ domain : HashDomain,
+    slot ∈ cellBits block ↔ ∃ domain : HashDomain, domain.InRange ∧
       hashDomainFields domain = cellFields block ∧
         slot ∈ slotBits domain (cellOccurrence block) := by
   unfold cellBits
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
 
-/-- **The bit label of the hardwired cells**: the bits of the base and the bit labels of the
-programmed `capacityKeyIn` cells. -/
-@[irreducible] noncomputable def coinBits (W : HardwiredCells RateBits CapacityBits) :
+/-- **The bit label of the head block of an in-range domain's input is its slot's bits.** -/
+theorem cellBits_headBlock_eq (parameter : PublicParameter) {domain : HashDomain}
+    (hrange : domain.InRange) {payload : HashInput}
+    (hpayload : payload.length = payloadLength domain) :
+    cellBits (headBlock (tweakableHashInput parameter domain payload)) =
+      slotBits domain (occurrenceOf (tweakableHashInput parameter domain payload)) := by
+  ext slot
+  rw [mem_cellBits, cellFields_headBlock, cellOccurrence_headBlock parameter domain hpayload]
+  constructor
+  · rintro ⟨domain', hrange', hfields, hslot⟩
+    rwa [Security.hashFields_injective hrange' hrange hfields] at hslot
+  · exact fun h ↦ ⟨domain, hrange, rfl, h⟩
+
+/-- **The bits of a slot are in the bit label of the cell its first port programs.** -/
+theorem slotBits_subset_cellBits_headBlock (parameter : PublicParameter) {domain : HashDomain}
+    (hrange : domain.InRange) {payload : HashInput}
+    (hpayload : payload.length = payloadLength domain) :
+    slotBits domain (occurrenceOf (tweakableHashInput parameter domain payload)) ⊆
+      cellBits (headBlock (tweakableHashInput parameter domain payload)) :=
+  (cellBits_headBlock_eq parameter hrange hpayload).symm.subset
+
+/-- **A block carries a parameter**: its first `hashBytes` bytes are the parameter's. -/
+def CarriesParameter (parameter : PublicParameter) (block : RateBits) : Prop :=
+  (blockBytes block).take hashBytes = bytesLE hashBytes parameter
+
+instance (parameter : PublicParameter) : DecidablePred (CarriesParameter parameter) :=
+  fun _ ↦ inferInstanceAs (Decidable (_ = _))
+
+/-- The head block of a tweakable hash input carries its parameter. -/
+theorem carriesParameter_headBlock (parameter : PublicParameter) (domain : HashDomain)
+    (payload : HashInput) :
+    CarriesParameter parameter (headBlock (tweakableHashInput parameter domain payload)) := by
+  unfold CarriesParameter
+  rw [blockBytes_headBlock]
+  split_ifs with h
+  · simp only [tweakableHashInput, List.append_assoc]
+    exact List.take_left' (length_bytesLE_parameter parameter)
+  · rw [List.take_take, show min hashBytes rate = hashBytes by rw [hashBytes_eq]; rfl]
+    simp only [tweakableHashInput, List.append_assoc]
+    exact List.take_left' (length_bytesLE_parameter parameter)
+
+/-- **The parameter-aware bit label of a cell**: its bit label when it carries the parameter,
+nothing otherwise. -/
+@[irreducible] noncomputable def cellBitsAt (parameter : PublicParameter) (block : RateBits) :
+    Finset BitSlot :=
+  if CarriesParameter parameter block then cellBits block else ∅
+
+theorem cellBitsAt_of_carries {parameter : PublicParameter} {block : RateBits}
+    (h : CarriesParameter parameter block) : cellBitsAt parameter block = cellBits block := by
+  unfold cellBitsAt
+  rw [ite_eq_left h]
+
+theorem cellBitsAt_of_not_carries {parameter : PublicParameter} {block : RateBits}
+    (h : ¬ CarriesParameter parameter block) : cellBitsAt parameter block = ∅ := by
+  unfold cellBitsAt
+  rw [ite_eq_right h]
+
+theorem cellBitsAt_subset_cellBits (parameter : PublicParameter) (block : RateBits) :
+    cellBitsAt parameter block ⊆ cellBits block := by
+  unfold cellBitsAt
+  split_ifs
+  · exact subset_rfl
+  · exact Finset.empty_subset _
+
+/-- The parameter-aware label of the head block of a tweakable hash input is its bit label. -/
+theorem cellBitsAt_headBlock (parameter : PublicParameter) (domain : HashDomain)
+    (payload : HashInput) :
+    cellBitsAt parameter (headBlock (tweakableHashInput parameter domain payload)) =
+      cellBits (headBlock (tweakableHashInput parameter domain payload)) :=
+  cellBitsAt_of_carries (carriesParameter_headBlock parameter domain payload)
+
+section label
+
+variable (cellLabel : RateBits → Finset BitSlot)
+
+/-- **The bit label of the hardwired cells under a cell label**: the bits of the base and the
+labels of the programmed `capacityKeyIn` cells. -/
+@[irreducible] noncomputable def cellsLabel (W : HardwiredCells RateBits CapacityBits) :
     Finset BitSlot :=
   open scoped Classical in
   bitsOf base ∪ univ.filter fun slot ↦ ∃ block,
-    W.cell (.capacityKeyIn block) ≠ none ∧ slot ∈ cellBits block
+    W.cell (.capacityKeyIn block) ≠ none ∧ slot ∈ cellLabel block
 
-theorem mem_coinBits (W : HardwiredCells RateBits CapacityBits) (slot : BitSlot) :
-    slot ∈ coinBits W ↔
+theorem mem_cellsLabel (W : HardwiredCells RateBits CapacityBits) (slot : BitSlot) :
+    slot ∈ cellsLabel cellLabel W ↔
       slot ∈ bitsOf base ∨
-        ∃ block, W.cell (.capacityKeyIn block) ≠ none ∧ slot ∈ cellBits block := by
-  unfold coinBits
+        ∃ block, W.cell (.capacityKeyIn block) ≠ none ∧ slot ∈ cellLabel block := by
+  unfold cellsLabel
   simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
 
-theorem bitsOf_base_subset_coinBits (W : HardwiredCells RateBits CapacityBits) :
-    bitsOf base ⊆ coinBits W := by
-  unfold coinBits
+theorem bitsOf_base_subset_cellsLabel (W : HardwiredCells RateBits CapacityBits) :
+    bitsOf base ⊆ cellsLabel cellLabel W := by
+  unfold cellsLabel
   exact Finset.subset_union_left
 
 /-- **The bit label is monotone in the domain order.** -/
-theorem coinBits_mono {W W' : HardwiredCells RateBits CapacityBits} (hW : DomainWithin W W') :
-    coinBits W ⊆ coinBits W' := by
+theorem cellsLabel_mono {W W' : HardwiredCells RateBits CapacityBits} (hW : DomainWithin W W') :
+    cellsLabel cellLabel W ⊆ cellsLabel cellLabel W' := by
   intro slot hslot
-  rw [mem_coinBits] at hslot ⊢
+  rw [mem_cellsLabel] at hslot ⊢
   rcases hslot with hbase | ⟨block, hblock, hslot⟩
   · exact Or.inl hbase
   · exact Or.inr ⟨block, hW (.capacityKeyIn block) hblock, hslot⟩
 
-theorem coinBits_emptyHardwiredCells :
-    coinBits (emptyHardwiredCells RateBits CapacityBits) = bitsOf base := by
+/-- A finer cell label gives a finer bit label. -/
+theorem cellsLabel_subset {cellLabel' : RateBits → Finset BitSlot}
+    (h : ∀ block, cellLabel block ⊆ cellLabel' block) (W : HardwiredCells RateBits CapacityBits) :
+    cellsLabel cellLabel W ⊆ cellsLabel cellLabel' W := by
+  intro slot hslot
+  rw [mem_cellsLabel] at hslot ⊢
+  rcases hslot with hbase | ⟨block, hblock, hslot⟩
+  · exact Or.inl hbase
+  · exact Or.inr ⟨block, hblock, h block hslot⟩
+
+theorem cellsLabel_emptyHardwiredCells :
+    cellsLabel cellLabel (emptyHardwiredCells RateBits CapacityBits) = bitsOf base := by
   ext slot
-  rw [mem_coinBits]
+  rw [mem_cellsLabel]
   constructor
   · rintro (hbase | ⟨block, hblock, _⟩)
     · exact hbase
     · exact absurd (cell_emptyHardwiredCells _) hblock
   · exact Or.inl
 
-/-- **Programming a `capacityKeyIn` cell adds its bit label.** -/
-theorem coinBits_setCell_capacityKeyIn (W : HardwiredCells RateBits CapacityBits)
+/-- **Programming a `capacityKeyIn` cell adds its label.** -/
+theorem cellsLabel_setCell_capacityKeyIn (W : HardwiredCells RateBits CapacityBits)
     (block : RateBits) (value : CapacityBits) :
-    coinBits (W.setCell (.capacityKeyIn block) (some value)) = coinBits W ∪ cellBits block := by
+    cellsLabel cellLabel (W.setCell (.capacityKeyIn block) (some value)) =
+      cellsLabel cellLabel W ∪ cellLabel block := by
   ext slot
-  rw [Finset.mem_union, mem_coinBits, mem_coinBits]
+  rw [Finset.mem_union, mem_cellsLabel, mem_cellsLabel]
   constructor
   · rintro (hbase | ⟨b, hb, hslot⟩)
     · exact Or.inl (Or.inl hbase)
@@ -356,65 +447,73 @@ theorem coinBits_setCell_capacityKeyIn (W : HardwiredCells RateBits CapacityBits
       exact Option.some_ne_none _
 
 /-- Programming a cell that is not a `capacityKeyIn` cell leaves the bit label. -/
-theorem coinBits_setCell_of_ne (W : HardwiredCells RateBits CapacityBits)
+theorem cellsLabel_setCell_of_ne (W : HardwiredCells RateBits CapacityBits)
     (cell : SpongeCell RateBits CapacityBits) (hcell : ∀ block, cell ≠ .capacityKeyIn block)
-    (value : Option cell.Value) : coinBits (W.setCell cell value) = coinBits W := by
+    (value : Option cell.Value) :
+    cellsLabel cellLabel (W.setCell cell value) = cellsLabel cellLabel W := by
   ext slot
-  rw [mem_coinBits, mem_coinBits]
+  rw [mem_cellsLabel, mem_cellsLabel]
   refine or_congr_right (exists_congr fun block ↦ and_congr_left' ?_)
   rw [SpongeDatabaseRegister.cell_setCell_of_ne _ (hcell block).symm]
 
-theorem coinBits_setCell_capacityKeyOut (W : HardwiredCells RateBits CapacityBits)
+theorem cellsLabel_setCell_capacityKeyOut (W : HardwiredCells RateBits CapacityBits)
     (rateMid : RateBits) (value : Option CapacityBits) :
-    coinBits (W.setCell (.capacityKeyOut rateMid) value) = coinBits W :=
-  coinBits_setCell_of_ne W (.capacityKeyOut rateMid) (fun _ h ↦ by cases h) value
+    cellsLabel cellLabel (W.setCell (.capacityKeyOut rateMid) value) = cellsLabel cellLabel W :=
+  cellsLabel_setCell_of_ne cellLabel W (.capacityKeyOut rateMid) (fun _ h ↦ by cases h) value
 
-theorem coinBits_setCell_rateKey (W : HardwiredCells RateBits CapacityBits)
+theorem cellsLabel_setCell_rateKey (W : HardwiredCells RateBits CapacityBits)
     (capacity : CapacityBits) (value : Option RateBits) :
-    coinBits (W.setCell (.rateKey capacity) value) = coinBits W :=
-  coinBits_setCell_of_ne W (.rateKey capacity) (fun _ h ↦ by cases h) value
+    cellsLabel cellLabel (W.setCell (.rateKey capacity) value) = cellsLabel cellLabel W :=
+  cellsLabel_setCell_of_ne cellLabel W (.rateKey capacity) (fun _ h ↦ by cases h) value
 
 /-- **A program port leaves the bit label exactly when it is a `capacityKeyIn` port at a cell
-whose bit label is not disclosed**, once the bits of the base are disclosed. -/
-theorem leavesLabel_coinBits_iff {disclosed : Finset BitSlot} (hbase : bitsOf base ⊆ disclosed)
-    (port : ProgramPort RateBits CapacityBits) :
-    LeavesLabel coinBits disclosed (.inr port : HardwiredSpec.Port) ↔
-      ∃ block value, port = .programCapacityKeyIn block value ∧ ¬ cellBits block ⊆ disclosed := by
+whose label is not disclosed**, once the bits of the base are disclosed. -/
+theorem leavesLabel_cellsLabel_iff {disclosed : Finset BitSlot}
+    (hbase : bitsOf base ⊆ disclosed) (port : ProgramPort RateBits CapacityBits) :
+    LeavesLabel (cellsLabel cellLabel) disclosed (.inr port : HardwiredSpec.Port) ↔
+      ∃ block value, port = .programCapacityKeyIn block value ∧
+        ¬ cellLabel block ⊆ disclosed := by
   constructor
   · intro h
     cases port with
     | programCapacityKeyIn block value =>
       refine ⟨block, value, rfl, fun hsub ↦ h (emptyHardwiredCells _ _) ?_⟩
-      show coinBits ((emptyHardwiredCells RateBits CapacityBits).setCell (.capacityKeyIn block)
-        (some value)) ⊆ disclosed
-      rw [coinBits_setCell_capacityKeyIn, coinBits_emptyHardwiredCells]
+      show cellsLabel cellLabel ((emptyHardwiredCells RateBits CapacityBits).setCell
+        (.capacityKeyIn block) (some value)) ⊆ disclosed
+      rw [cellsLabel_setCell_capacityKeyIn, cellsLabel_emptyHardwiredCells]
       exact Finset.union_subset hbase hsub
     | programCapacityKeyOut rateMid value =>
       refine absurd ?_ (h (emptyHardwiredCells _ _))
-      show coinBits ((emptyHardwiredCells RateBits CapacityBits).setCell (.capacityKeyOut rateMid)
-        (some value)) ⊆ disclosed
-      rw [coinBits_setCell_capacityKeyOut, coinBits_emptyHardwiredCells]
+      show cellsLabel cellLabel ((emptyHardwiredCells RateBits CapacityBits).setCell
+        (.capacityKeyOut rateMid) (some value)) ⊆ disclosed
+      rw [cellsLabel_setCell_capacityKeyOut, cellsLabel_emptyHardwiredCells]
       exact hbase
     | programRateKey capacity value =>
       refine absurd ?_ (h (emptyHardwiredCells _ _))
-      show coinBits ((emptyHardwiredCells RateBits CapacityBits).setCell (.rateKey capacity)
-        (some value)) ⊆ disclosed
-      rw [coinBits_setCell_rateKey, coinBits_emptyHardwiredCells]
+      show cellsLabel cellLabel ((emptyHardwiredCells RateBits CapacityBits).setCell
+        (.rateKey capacity) (some value)) ⊆ disclosed
+      rw [cellsLabel_setCell_rateKey, cellsLabel_emptyHardwiredCells]
       exact hbase
   · rintro ⟨block, value, rfl, hsub⟩ W
-    show ¬ coinBits (W.setCell (.capacityKeyIn block) (some value)) ⊆ disclosed
-    rw [coinBits_setCell_capacityKeyIn]
+    show ¬ cellsLabel cellLabel (W.setCell (.capacityKeyIn block) (some value)) ⊆ disclosed
+    rw [cellsLabel_setCell_capacityKeyIn]
     exact fun h ↦ hsub (Finset.subset_union_right.trans h)
 
-/-- **The bits of a slot are in the bit label of the cell its first port programs.** -/
-theorem slotBits_subset_cellBits_headBlock (parameter : PublicParameter) (domain : HashDomain)
-    {payload : HashInput} (hpayload : payload.length = payloadLength domain) :
-    slotBits domain (occurrenceOf (tweakableHashInput parameter domain payload)) ⊆
-      cellBits (headBlock (tweakableHashInput parameter domain payload)) := by
-  intro slot hslot
-  rw [mem_cellBits]
-  refine ⟨domain, (cellFields_headBlock parameter domain payload).symm, ?_⟩
-  rwa [cellOccurrence_headBlock parameter domain hpayload]
+end label
+
+/-- **The bit label of the hardwired cells**: under the bit labels of the cells. -/
+noncomputable abbrev coinBits : HardwiredCells RateBits CapacityBits → Finset BitSlot :=
+  cellsLabel cellBits
+
+/-- **The parameter-aware bit label of the hardwired cells**: under the parameter-aware labels
+of the cells. -/
+noncomputable abbrev coinBitsAt (parameter : PublicParameter) :
+    HardwiredCells RateBits CapacityBits → Finset BitSlot :=
+  cellsLabel (cellBitsAt parameter)
+
+theorem coinBitsAt_subset_coinBits (parameter : PublicParameter)
+    (W : HardwiredCells RateBits CapacityBits) : coinBitsAt parameter W ⊆ coinBits W :=
+  cellsLabel_subset _ (cellBitsAt_subset_cellBits parameter) W
 
 end leanSphincs.Quantum
 

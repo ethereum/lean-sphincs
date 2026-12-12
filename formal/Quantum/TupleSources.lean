@@ -16,7 +16,10 @@ that are finite sets of undisclosed coordinates, the tuple of their values lying
 depending on them (`sum_queryWeight_adaptive_le_tuple`): a tuple over `S` counts as
 `|G| / |∏_{s ∈ S} Value s|` (`card_mul_sum_agreeOn_mem_tuple`, `sum_agreeOn_and_le_tuple`).
 The view lemma is first factored through a pointwise count
-(`sum_queryWeight_adaptive_le_of_count`).
+(`sum_queryWeight_adaptive_le_of_count`). The variants `_on` restrict the family to the values
+satisfying a predicate closed under agreement on the labels containing a base
+(`sum_queryWeight_adaptive_le_tuple_on`): the traces on the right are summed over those values
+alone.
 
 Status: no security theorem is proved here.
 -/
@@ -66,6 +69,22 @@ theorem updateOn_apply_of_notMem (S : Finset Slot) (other : (slot : Slot) → Va
     (tuple : (s : S) → Value s.1) {slot : Slot} (h : slot ∉ S) :
     updateOn S other tuple slot = other slot := by
   simp only [updateOn, h, dite_false]
+
+theorem updateOn_apply_of_mem (S : Finset Slot) (other : (slot : Slot) → Value slot)
+    (tuple : (s : S) → Value s.1) {slot : Slot} (h : slot ∈ S) :
+    updateOn S other tuple slot = tuple ⟨slot, h⟩ := by
+  simp only [updateOn, h, dite_true]
+
+/-- Two families agreeing on a set agree on it after the same update. -/
+theorem agreeOn_updateOn_updateOn {disclosed : Finset Slot} (S : Finset Slot)
+    {other other' : (slot : Slot) → Value slot} (h : AgreeOn disclosed other other')
+    (tuple : (s : S) → Value s.1) :
+    AgreeOn disclosed (updateOn S other tuple) (updateOn S other' tuple) := by
+  intro slot hslot
+  by_cases hS : slot ∈ S
+  · rw [updateOn_apply_of_mem S other tuple hS, updateOn_apply_of_mem S other' tuple hS]
+  · rw [updateOn_apply_of_notMem S other tuple hS, updateOn_apply_of_notMem S other' tuple hS]
+    exact h slot hslot
 
 /-- Agreement on a set disjoint from `S` passes through an update on `S`. -/
 theorem agreeOn_updateOn_iff {disclosed S : Finset Slot} (hS : ∀ s ∈ S, s ∉ disclosed)
@@ -449,6 +468,244 @@ theorem sum_queryWeight_adaptive_le_tuple [∀ slot, Nonempty (Value slot)]
   classical
   refine sum_queryWeight_adaptive_le_of_count R I disclosedOf x ρ hρ j charged hlazy C hC κ
     fun disclosed values port p hp ↦ ?_
+  exact sum_agreeOn_and_le_tuple disclosed values (fun other ↦ p ∈ C other port) (sources port p)
+    (G port p) (hG port p)
+    (fun other hmem ↦ by
+      obtain ⟨S, hS, hundisclosed, hvalue⟩ := hsource other port p hmem
+      exact ⟨S, hS, fun s hs ↦ hp ▸ hundisclosed s hs, hvalue⟩) κ (hκ port p)
+
+/-! ## The restricted families -/
+
+open scoped Classical in
+/-- The view lemma at one label, from a pointwise count, for the values satisfying `Q`: the
+predicate is closed under agreement on a label containing `base`, and the charged sets are
+empty off it. -/
+theorem sum_queryWeight_label_le_of_count_on [∀ slot, Nonempty (Value slot)]
+    (disclosedOf : R.D → Finset Slot) (base : Finset Slot)
+    (hbase : ∀ s, base ⊆ disclosedOf s) (Q : ((slot : Slot) → Value slot) → Prop)
+    (hQ : ∀ (disclosed : Finset Slot), base ⊆ disclosed →
+      ∀ values other, AgreeOn disclosed values other → Q values → Q other)
+    (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
+    (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
+    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ) (charged : spec.Port → Prop)
+    (hlazy : LazilySampledOn R I charged disclosedOf x ρ j)
+    (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
+    (hC : ∀ values port, ¬ charged port → C values port = ∅)
+    (hCQ : ∀ values, ¬ Q values → ∀ port, C values port = ∅) (κ : ℝ≥0∞)
+    (hcount : ∀ (disclosed : Finset Slot) values port (p : spec.In port × R.D),
+      disclosedOf p.2 = disclosed →
+      ∑ other, (if AgreeOn disclosed values other ∧ p ∈ C other port then (1 : ℝ≥0∞) else 0) ≤
+        κ * ∑ other, if AgreeOn disclosed values other then 1 else 0)
+    (disclosed : Finset Slot) :
+    ∑ values, R.queryWeight I
+        (fun port ↦ diagonalMass (C values port ∩ {p | disclosedOf p.2 = disclosed}))
+        (x values) (ρ values) j ≤
+      κ * ∑ values, if Q values then R.queryWeight I
+        (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+        (x values) (ρ values) j else 0 := by
+  by_cases hb : base ⊆ disclosed
+  swap
+  · refine le_trans (le_of_eq (Finset.sum_eq_zero fun values _ ↦ ?_)) zero_le
+    have hempty : ∀ port, C values port ∩ {p : spec.In port × R.D | disclosedOf p.2 = disclosed} =
+        ∅ := fun port ↦
+      Set.eq_empty_of_forall_notMem fun p hp ↦ by
+        have h2 : disclosedOf p.2 = disclosed := ((Set.mem_inter_iff ..).1 hp).2
+        exact hb (h2 ▸ hbase p.2)
+    rw [← queryWeight_zero_weight R I (x values) (ρ values) j]
+    exact congrArg (fun w ↦ R.queryWeight I w (x values) (ρ values) j)
+      (funext fun port ↦ funext fun σ ↦ by
+        rw [hempty port]
+        exact Finset.sum_eq_zero fun _ _ ↦ Set.indicator_of_notMem (Set.notMem_empty _) _)
+  obtain ⟨values₀⟩ : Nonempty ((slot : Slot) → Value slot) := inferInstance
+  set N : ℝ≥0∞ := ∑ other, if AgreeOn disclosed values₀ other then 1 else 0 with hN
+  have hNvalues : ∀ values,
+      ∑ other, (if AgreeOn disclosed values other then (1 : ℝ≥0∞) else 0) = N :=
+    fun values ↦ sum_agreeOn_eq disclosed values values₀
+  have hN1 : 1 ≤ N := by
+    have h := Finset.single_le_sum
+      (f := fun other ↦ if AgreeOn disclosed values₀ other then (1 : ℝ≥0∞) else 0)
+      (fun _ _ ↦ by simp) (Finset.mem_univ values₀)
+    simp only [agreeOn_refl, ↓reduceIte] at h
+    exact h
+  have hN0 : N ≠ 0 := (zero_lt_one.trans_le hN1).ne'
+  have hNtop : N ≠ ⊤ := by
+    rw [hN, Finset.sum_boole]
+    exact ENNReal.natCast_ne_top _
+  have hvalues : ∀ values, ∑ other, (if AgreeOn disclosed values other then
+      R.queryWeight I
+        (fun port ↦ diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}))
+        (x other) (ρ other) j else 0) ≤
+        κ * N * (if Q values then R.queryWeight I
+          (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+          (x values) (ρ values) j else 0) := by
+    intro values
+    by_cases hQv : Q values
+    swap
+    · simp only [hQv, ↓reduceIte, mul_zero]
+      refine le_of_eq (Finset.sum_eq_zero fun other _ ↦ ?_)
+      split_ifs with h
+      · have hother : ¬ Q other := fun hQo ↦ hQv (hQ disclosed hb other values h.symm hQo)
+        rw [← queryWeight_zero_weight R I (x other) (ρ other) j]
+        exact congrArg (fun w ↦ R.queryWeight I w (x other) (ρ other) j)
+          (funext fun port ↦ funext fun σ ↦ by
+            rw [hCQ other hother port, Set.empty_inter]
+            exact Finset.sum_eq_zero fun _ _ ↦ Set.indicator_of_notMem (Set.notMem_empty _) _)
+      · rfl
+    simp only [hQv, ↓reduceIte]
+    have hstep : ∀ other, (if AgreeOn disclosed values other then
+        R.queryWeight I
+          (fun port ↦ diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}))
+          (x other) (ρ other) j else 0) =
+          R.queryWeight I (fun port σ ↦ if AgreeOn disclosed values other then
+            diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}) σ else 0)
+            (x values) (ρ values) j := by
+      intro other
+      by_cases h : AgreeOn disclosed values other
+      · simp only [h, ↓reduceIte]
+        exact (hlazy disclosed values other h
+          (fun port ↦ C other port ∩ {p | disclosedOf p.2 = disclosed}) (fun port p hp ↦ hp.2)
+          fun port hport ↦ by rw [hC other port hport, Set.empty_inter]).symm
+      · simp only [h, ↓reduceIte]
+        exact (queryWeight_zero_weight R I (x values) (ρ values) j).symm
+    simp only [hstep]
+    rw [← queryWeight_fintype_sum, ← R.queryWeight_const_mul]
+    refine R.queryWeight_mono I (fun port σ _ ↦ ?_) (x values) (hρ values) j
+    have h := sum_agreeOn_diagonalMass_le_of_count (fun p : spec.In port × R.D ↦ disclosedOf p.2)
+      disclosed values (fun other ↦ C other port) κ (fun p hp ↦ hcount disclosed values port p hp) σ
+    rwa [hNvalues values] at h
+  have h₁ : N * ∑ other, R.queryWeight I
+      (fun port ↦ diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}))
+      (x other) (ρ other) j =
+        ∑ values, ∑ other, (if AgreeOn disclosed values other then
+          R.queryWeight I
+            (fun port ↦ diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}))
+            (x other) (ρ other) j else 0) := by
+    rw [Finset.sum_comm, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun other _ ↦ ?_
+    rw [← hNvalues other, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun values _ ↦ ?_
+    have hsymm : AgreeOn disclosed other values ↔ AgreeOn disclosed values other :=
+      ⟨AgreeOn.symm, AgreeOn.symm⟩
+    by_cases h : AgreeOn disclosed values other <;> simp [h, hsymm]
+  have h₂ : N * ∑ other, R.queryWeight I
+      (fun port ↦ diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}))
+      (x other) (ρ other) j ≤
+        N * (κ * ∑ values, if Q values then R.queryWeight I
+          (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+          (x values) (ρ values) j else 0) := by
+    rw [h₁, Finset.mul_sum, Finset.mul_sum]
+    exact Finset.sum_le_sum fun values _ ↦ (hvalues values).trans_eq (by ring)
+  calc ∑ other, R.queryWeight I
+        (fun port ↦ diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}))
+        (x other) (ρ other) j
+      = N⁻¹ * (N * ∑ other, R.queryWeight I
+          (fun port ↦ diagonalMass (C other port ∩ {p | disclosedOf p.2 = disclosed}))
+          (x other) (ρ other) j) := by
+        rw [← mul_assoc, ENNReal.inv_mul_cancel hN0 hNtop, one_mul]
+    _ ≤ N⁻¹ * (N * (κ * ∑ values, if Q values then R.queryWeight I
+          (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+          (x values) (ρ values) j else 0)) := by gcongr
+    _ = κ * ∑ values, if Q values then R.queryWeight I
+          (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+          (x values) (ρ values) j else 0 := by
+        rw [← mul_assoc, ENNReal.inv_mul_cancel hN0 hNtop, one_mul]
+
+open scoped Classical in
+/-- **The adaptive view lemma from a pointwise count, on a restricted family**: the traces on
+the right are those of the values satisfying `Q`. -/
+theorem sum_queryWeight_adaptive_le_of_count_on [∀ slot, Nonempty (Value slot)]
+    (disclosedOf : R.D → Finset Slot) (base : Finset Slot)
+    (hbase : ∀ s, base ⊆ disclosedOf s) (Q : ((slot : Slot) → Value slot) → Prop)
+    (hQ : ∀ (disclosed : Finset Slot), base ⊆ disclosed →
+      ∀ values other, AgreeOn disclosed values other → Q values → Q other)
+    (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
+    (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
+    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ) (charged : spec.Port → Prop)
+    (hlazy : LazilySampledOn R I charged disclosedOf x ρ j)
+    (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
+    (hC : ∀ values port, ¬ charged port → C values port = ∅)
+    (hCQ : ∀ values, ¬ Q values → ∀ port, C values port = ∅) (κ : ℝ≥0∞)
+    (hcount : ∀ (disclosed : Finset Slot) values port (p : spec.In port × R.D),
+      disclosedOf p.2 = disclosed →
+      ∑ other, (if AgreeOn disclosed values other ∧ p ∈ C other port then (1 : ℝ≥0∞) else 0) ≤
+        κ * ∑ other, if AgreeOn disclosed values other then 1 else 0) :
+    ∑ values, R.queryWeight I (fun port ↦ diagonalMass (C values port)) (x values) (ρ values) j ≤
+      κ * ∑ values, if Q values then ENNReal.ofReal (ρ values).trace.re else 0 := by
+  have hsplit : ∀ values,
+      R.queryWeight I (fun port ↦ diagonalMass (C values port)) (x values) (ρ values) j =
+        ∑ disclosed, R.queryWeight I
+          (fun port ↦ diagonalMass (C values port ∩ {p | disclosedOf p.2 = disclosed}))
+          (x values) (ρ values) j :=
+    fun values ↦ by
+      rw [← queryWeight_fintype_sum]
+      refine congrArg (fun w ↦ R.queryWeight I w (x values) (ρ values) j)
+        (funext fun port ↦ funext fun σ ↦ ?_)
+      exact diagonalMass_eq_sum_label (fun p ↦ disclosedOf p.2) (C values port) σ
+  have hlabel : ∀ disclosed, ∑ values, R.queryWeight I
+      (fun port ↦ diagonalMass (C values port ∩ {p | disclosedOf p.2 = disclosed}))
+      (x values) (ρ values) j ≤
+        κ * ∑ values, if Q values then R.queryWeight I
+          (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+          (x values) (ρ values) j else 0 :=
+    fun disclosed ↦ sum_queryWeight_label_le_of_count_on R I disclosedOf base hbase Q hQ x ρ hρ j
+      charged hlazy C hC hCQ κ hcount disclosed
+  have htrace : ∀ values, ∑ disclosed, R.queryWeight I
+      (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+      (x values) (ρ values) j ≤ ENNReal.ofReal (ρ values).trace.re := fun values ↦ by
+    rw [← queryWeight_fintype_sum]
+    refine R.queryWeight_le_ofReal_trace I (fun port σ hσ ↦ ?_) (x values) (hρ values) j
+    have h := diagonalMass_eq_sum_label (fun p : spec.In port × R.D ↦ disclosedOf p.2) Set.univ σ
+    simp only [Set.univ_inter] at h
+    rw [← h]
+    exact diagonalMass_le _ hσ
+  calc ∑ values, R.queryWeight I (fun port ↦ diagonalMass (C values port)) (x values) (ρ values) j
+      = ∑ disclosed, ∑ values, R.queryWeight I
+          (fun port ↦ diagonalMass (C values port ∩ {p | disclosedOf p.2 = disclosed}))
+          (x values) (ρ values) j := by
+        simp only [hsplit]
+        exact Finset.sum_comm
+    _ ≤ ∑ disclosed, κ * ∑ values, if Q values then R.queryWeight I
+          (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+          (x values) (ρ values) j else 0 :=
+        Finset.sum_le_sum fun disclosed _ ↦ hlabel disclosed
+    _ = κ * ∑ values, ∑ disclosed, if Q values then R.queryWeight I
+          (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+          (x values) (ρ values) j else 0 := by
+        rw [← Finset.mul_sum, Finset.sum_comm]
+    _ ≤ κ * ∑ values, if Q values then ENNReal.ofReal (ρ values).trace.re else 0 := by
+        gcongr with values
+        split_ifs
+        · exact htrace values
+        · simp
+
+open scoped Classical in
+/-- **The adaptive view lemma with tuple sources, on a restricted family.** -/
+theorem sum_queryWeight_adaptive_le_tuple_on [∀ slot, Nonempty (Value slot)]
+    (disclosedOf : R.D → Finset Slot) (base : Finset Slot)
+    (hbase : ∀ s, base ⊆ disclosedOf s) (Q : ((slot : Slot) → Value slot) → Prop)
+    (hQ : ∀ (disclosed : Finset Slot), base ⊆ disclosed →
+      ∀ values other, AgreeOn disclosed values other → Q values → Q other)
+    (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
+    (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
+    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ) (charged : spec.Port → Prop)
+    (hlazy : LazilySampledOn R I charged disclosedOf x ρ j)
+    (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
+    (hC : ∀ values port, ¬ charged port → C values port = ∅)
+    (hCQ : ∀ values, ¬ Q values → ∀ port, C values port = ∅)
+    (sources : ∀ port, spec.In port × R.D → Finset (Finset Slot))
+    (G : ∀ port, spec.In port × R.D → (S : Finset Slot) → ((slot : Slot) → Value slot) →
+      Finset ((s : S) → Value s.1))
+    (hG : ∀ port p S values tuple, G port p S (updateOn S values tuple) = G port p S values)
+    (hsource : ∀ values port p, p ∈ C values port →
+      ∃ S ∈ sources port p, (∀ s ∈ S, s ∉ disclosedOf p.2) ∧
+        restrictOn S values ∈ G port p S values)
+    (κ : ℝ≥0∞)
+    (hκ : ∀ port p values, ∑ S ∈ sources port p,
+      ((G port p S values).card : ℝ≥0∞) * (Fintype.card ((s : S) → Value s.1) : ℝ≥0∞)⁻¹ ≤ κ) :
+    ∑ values, R.queryWeight I (fun port ↦ diagonalMass (C values port)) (x values) (ρ values) j ≤
+      κ * ∑ values, if Q values then ENNReal.ofReal (ρ values).trace.re else 0 := by
+  refine sum_queryWeight_adaptive_le_of_count_on R I disclosedOf base hbase Q hQ x ρ hρ j charged
+    hlazy C hC hCQ κ fun disclosed values port p hp ↦ ?_
   exact sum_agreeOn_and_le_tuple disclosed values (fun other ↦ p ∈ C other port) (sources port p)
     (G port p) (hG port p)
     (fun other hmem ↦ by

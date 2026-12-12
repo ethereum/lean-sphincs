@@ -159,7 +159,7 @@ theorem nameBits_trialCoin_subset_cellBits_headBlock (L : SeededHashes) (lay : L
       cellBits (headBlock (L.trialInput lay tree leaf counter)) := by
   unfold SeededHashes.trialInput
   refine (nameBits_outputCoin_subset_slotBits (.encoding lay tree leaf) _).trans ?_
-  refine slotBits_subset_cellBits_headBlock L.parameter (.encoding lay tree leaf)
+  refine slotBits_subset_cellBits_headBlock L.parameter (domain := .encoding lay tree leaf) trivial
     (payload := L.keyMessage lay tree leaf ++ bytesBE 4 (BitVec.ofNat counterBits counter)) ?_
     |>.trans' (le_of_eq ?_)
   · have h4 : (bytesBE 4 (BitVec.ofNat counterBits counter)).length = 4 := bytesBE_length 4 _

@@ -148,12 +148,14 @@ theorem ownBits_subset_inputBits (L : SeededHashes) {D D' : Set ValuePosition}
   · unfold SeededHashes.trialInput
     rw [slotFields_tweakableHashInput]
     exact (ownBits_subset_slotBits _ _).trans
-      (slotBits_subset_cellBits_headBlock _ _ (length_trialPayload L lay tree leaf counter))
+      (slotBits_subset_cellBits_headBlock _ (by trivial)
+        (length_trialPayload L lay tree leaf counter))
   · obtain ⟨domain, rfl, hd⟩ := exists_domain_of_mem_public hs
     simp only [slotInput]
     rw [slotFields_tweakableHashInput]
     exact (ownBits_subset_slotBits _ _).trans
-      (slotBits_subset_cellBits_headBlock _ _ (length_slotPayloadFrom _ hd))
+      (slotBits_subset_cellBits_headBlock _ (SeededHashes.inRange_of_inTable hs.1)
+        (length_slotPayloadFrom _ hd))
 
 /-! ## The batch inputs under two coins -/
 
@@ -176,7 +178,7 @@ theorem prefixAgree_trialList_bits (lay : Layer) (tree : TreeIndex) (leaf : Leaf
       (fun hcov ↦ ?_) (fun hcov ↦ ?_)
     · exact trialInput_coinSeeded_eq_of_agreeBits seed lay tree leaf counter (hagree.mono hbase)
         (hagree.mono ((payloadBits_subset_slotBits _ _).trans
-          ((slotBits_subset_cellBits_headBlock _ _
+          ((slotBits_subset_cellBits_headBlock _ (by trivial)
             (length_trialPayload (coinSeeded seed coins) lay tree leaf counter)).trans hcov)))
     · have hcoin : coins (trialCoin lay tree leaf counter) =
           coins' (trialCoin lay tree leaf counter) :=
@@ -221,7 +223,8 @@ theorem prefixAgree_slotInputs_bits (D D' : Set ValuePosition) :
   refine ⟨cellBits_headBlock_slotInput _ _ hd, fun hcov ↦ ?_⟩
   exact slotInput_coinSeeded_eq_of_agreeBits seed domain (hagree.mono hbase)
     (hagree.mono ((payloadBits_subset_slotBits _ _).trans
-      ((slotBits_subset_cellBits_headBlock _ _ (length_slotPayloadFrom _ hd)).trans hcov)))
+      ((slotBits_subset_cellBits_headBlock _ (SeededHashes.inRange_of_inTable hs.2.1.1)
+        (length_slotPayloadFrom _ hd)).trans hcov)))
 
 /-- **A batch agrees up to the first uncovered input**: the trials when the key messages
 disclosed are the same, the slots when the positions disclosed are the same once every trial

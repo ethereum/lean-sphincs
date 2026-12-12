@@ -5,6 +5,16 @@ public import Proof.Rom.LoadLaw.Check.Auto.Ivs00
 public import Proof.Rom.LoadLaw.Check.Auto.Ivs01
 public import Proof.Rom.LoadLaw.Check.Auto.Ivs02
 public import Proof.Rom.LoadLaw.Check.Auto.Ivs03
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs04
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs05
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs06
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs07
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs08
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs09
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs10
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs11
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs12
+public import Proof.Rom.LoadLaw.Check.Auto.Ivs13
 
 @[expose] public section
 
@@ -16,7 +26,7 @@ public import Proof.Rom.LoadLaw.Check.Auto.Ivs03
 (`decide +kernel`) of the parts of `check autoStatement autoCert` other than the chunks of the law pipeline:
 `lawPrefixOk` (coefficients, the Chernoff walk and `Q_low`, the window and `kmax` hints against their stop rules,
 `T₁`, the first and last marks), `p_up < 1` and its echo, the cells, and the interval checks: their endpoint
-conditions here, the walk over the intervals in 4 blocks (`Proof/Rom/LoadLaw/Check/Auto/IvsNN.lean`).
+conditions here, the walk over the intervals in 14 blocks (`Proof/Rom/LoadLaw/Check/Auto/IvsNN.lean`).
 `Proof/Rom/LoadLaw/Check/Auto.lean` assembles them with the chunks.
 -/
 
@@ -55,7 +65,9 @@ theorem autoIvsFrame_ok : ivsFrameOk autoStatement.G autoCells autoIvs = true :=
 
 /-- The automated endpoints: the blocks of `Check/Auto/IvsNN.lean`, joined at their shared end points. -/
 theorem autoIvs_blocks :
-    autoIvs = ivsJoin [autoIvsBlock00, autoIvsBlock01, autoIvsBlock02, autoIvsBlock03] := by
+    autoIvs = ivsJoin [autoIvsBlock00, autoIvsBlock01, autoIvsBlock02, autoIvsBlock03, autoIvsBlock04, autoIvsBlock05,
+      autoIvsBlock06, autoIvsBlock07, autoIvsBlock08, autoIvsBlock09, autoIvsBlock10, autoIvsBlock11, autoIvsBlock12,
+      autoIvsBlock13] := by
   decide +kernel
 
 /-- The interval checks, automated profile: the endpoint conditions and the walk over the blocks. -/
@@ -63,6 +75,7 @@ theorem autoIvs_ok : intervalsOk autoStatement.G autoCells (pUp autoStatement) a
   rw [intervalsOk_eq_frame, autoIvsFrame_ok, Bool.true_and, ← autoTau_ok, autoIvs_blocks,
     intervalsWalk_ivsJoin _ _ _ _ _ (by decide +kernel)]
   simp only [List.all_cons, List.all_nil, autoIvsBlock00_ok, autoIvsBlock01_ok, autoIvsBlock02_ok, autoIvsBlock03_ok,
-    Bool.and_true]
+    autoIvsBlock04_ok, autoIvsBlock05_ok, autoIvsBlock06_ok, autoIvsBlock07_ok, autoIvsBlock08_ok, autoIvsBlock09_ok,
+    autoIvsBlock10_ok, autoIvsBlock11_ok, autoIvsBlock12_ok, autoIvsBlock13_ok, Bool.and_true]
 
 end leanSphincs.Rom.LoadLaw

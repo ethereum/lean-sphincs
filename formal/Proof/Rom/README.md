@@ -60,8 +60,8 @@ calls per verification, and the signature limit.
 | `FrontEnd/Forgery/` | 4,685 | A won run passes a bad hazard state. |
 | `Potential/` | 7,873 | Constants, padded cover functionals, the base survival `Ψ₀`, completion operators, the risk `R`, the lift, the cap, the closing. |
 | `Lib/` | 1,308 | Expectations, the stochastic order and Poisson laws, Poisson tails, the Bellman bound, exponential inequalities. |
-| `LoadLaw/` (top level) | 8,461 | The statement, the checker, its directed roundings, the load law and its soundness, the kernel-tuned interval checks. |
-| `LoadLaw/Data/`, `LoadLaw/Check/` | 3,323 | The two certificates and their kernel checks (generated). |
+| `LoadLaw/` (top level) | 8,467 | The statement, the checker, its directed roundings, the load law and its soundness, the kernel-tuned interval checks. |
+| `LoadLaw/Data/`, `LoadLaw/Check/` | 4,016 | The two certificates and their kernel checks (generated). |
 
 ## The certificates
 
@@ -69,6 +69,7 @@ calls per verification, and the signature limit.
 `formal/scripts/law/certs/` (see `formal/README.md`); `python3 -I scripts/law/regen.py --check` verifies that the
 committed files are what the generator writes. The certificates are `std_348900.json` (1,800 cells, 94 intervals,
 law in 18 chunks) and `auto_34845500.json` (4,017 cells, 28 intervals, law in 27 chunks). Their modules take about
-24 minutes of a full build, about 50 minutes of module time in all: 22 minutes of kernel checks of the law's chunks,
-which import one another so that they build one after another; 8 to 12 minutes of interval checks in 9 blocks
-(`LoadLaw/IntervalKernel.lean`), alongside them; and 14 minutes to elaborate the law states.
+24 minutes of a full build, about 45 minutes of module time in all: 22 minutes of kernel checks of the law's chunks,
+which import one another so that they build one after another; about 6 minutes of interval checks in 33 blocks
+(`LoadLaw/IntervalKernel.lean`) of at most 10,000 (interval, cell) pairs and about 2.3 GB each, also one after
+another and alongside the chunks; and 14 minutes to elaborate the law states.

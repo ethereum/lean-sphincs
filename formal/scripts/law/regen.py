@@ -23,7 +23,8 @@ A chunk is a run of whole classes of at most `BUDGET` units of kernel work (add:
 merge steps; carry and compact: |Y|; regrid: |X|); a class above the budget is split inside into balanced pieces.
 The first `Auto` chunk imports the last `Std` chunk, so that the chunk checks of both profiles build one after
 another.  The interval checks run the kernel-tuned walk of `Proof/Rom/LoadLaw/IntervalKernel.lean` over consecutive
-blocks of the endpoints that share their end points, at most `IV_BUDGET` (interval, cell) pairs per block.  A state
+blocks of the endpoints that share their end points, at most `IV_BUDGET` (interval, cell) pairs per block; the
+blocks of both profiles also build one after another (the first `Auto` block imports the last `Std` block).  A state
 file with more than 20,000 entries elaborates under `set_option maxHeartbeats` (200,000 per 5,000 entries).  The
 Lean statement `<p>Statement` (`Proof/Rom/LoadLaw/Basic.lean`) must carry the certificate's parameters; the generated
 `<p>Statement_matches` checks that it does.
@@ -42,7 +43,7 @@ import law as LW  # noqa: E402
 import stmt as SM  # noqa: E402
 
 BUDGET = 500000
-IV_BUDGET = 40000
+IV_BUDGET = 10000
 PROFILES = [('Std', 'standard', 'std_348900.json'), ('Auto', 'automated', 'auto_34845500.json')]
 GEN = 'scripts/law/regen.py'
 
@@ -102,7 +103,7 @@ def heartbeats(entries):
     return f'set_option maxHeartbeats {200000 * -(-entries // 5000)} in\n'
 
 
-def export(cpath, P, prof, budget=BUDGET, prev_chain='', iv_budget=IV_BUDGET):
+def export(cpath, P, prof, budget=BUDGET, prev_chain='', iv_budget=IV_BUDGET, prev_iv=''):
     """The generated files of one profile, as {path relative to ROOT: text}, and the module of its last chunk."""
     p = P[0].lower() + P[1:]
     name = p
@@ -398,9 +399,12 @@ end leanSphincs.Rom.LoadLaw
     nb = len(blocks)
     for j, (first, bl) in enumerate(blocks):
         last = first + len(bl) - 1
-        ser = f'import Proof.Rom.LoadLaw.Check.{P}.Ivs{j - 1:02d}\n' if j > 0 else ''
-        sernote = (' The file imports the previous block only so that the interval checks build one after another.'
-                   if ser else '')
+        if j == 0:
+            ser = f'import {prev_iv}\n' if prev_iv else ''
+        else:
+            ser = f'import Proof.Rom.LoadLaw.Check.{P}.Ivs{j - 1:02d}\n'
+        sernote = (' The file imports the previous block only so that the interval checks build one after another '
+                   '(each needs a few GB).' if ser else '')
         lst = wrap_list(bl, 120 - len(f'def {p}IvsBlock{j:02d} : List ℕ := '))
         out[f'{cdir}/Ivs{j:02d}.lean'] = f"""module
 
@@ -567,7 +571,7 @@ theorem {p}Cert_ok : check {stname} {p}Cert = true :=
 end leanSphincs.Rom.LoadLaw
 """
     print(f"{name}: {len(ops)} operations, {sum(costs):,} units, {nch} chunks, {nb} interval blocks")
-    return out, last_chunk
+    return out, last_chunk, f'Proof.Rom.LoadLaw.Check.{P}.Ivs{nb - 1:02d}'
 
 
 def stale(root, out):
@@ -590,9 +594,9 @@ def main(argv):
     check = '--check' in flags
     root = os.path.abspath(args[0]) if args else os.path.dirname(os.path.dirname(HERE))
     out = {}
-    prev = ''
+    prev = prev_iv = ''
     for P, prof, cname in PROFILES:
-        files, prev = export(os.path.join(HERE, 'certs', cname), P, prof, BUDGET, prev)
+        files, prev, prev_iv = export(os.path.join(HERE, 'certs', cname), P, prof, BUDGET, prev, prev_iv=prev_iv)
         out.update(files)
     old = stale(root, out)
     differ = []

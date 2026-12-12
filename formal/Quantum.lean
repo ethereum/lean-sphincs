@@ -91,6 +91,7 @@ public import Quantum.BitSchedule
 public import Quantum.BitConsumers
 public import Quantum.BitBatch
 public import Quantum.BitGame
+public import Quantum.TupleSources
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -739,6 +740,11 @@ with the deferred read-mass bound of §3.6.
   base, until a program port leaves the bit label (`agreeUntil_hardwiredGame_bits`), and the
   bits of the coins are lazily sampled by the bit label of the hardwired cells at the purified
   programmed runtime (`bitsGame`, `lazilySampledOn_purified_coinBits`).
+* `Quantum/TupleSources.lean` (S3, towards the payload-keyed head cells): the adaptive view
+  lemma with sources that are finite sets of undisclosed coordinates whose tuple of values lies
+  in a set not depending on them (`updateOn`, `restrictOn`, `card_mul_sum_agreeOn_mem_tuple`,
+  `sum_agreeOn_and_le_tuple`, `sum_queryWeight_adaptive_le_of_count`,
+  `sum_queryWeight_adaptive_le_tuple`): a tuple over `S` counts as `|G| / ∏_{s ∈ S} |Value s|`.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

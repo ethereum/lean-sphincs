@@ -94,6 +94,7 @@ public import Quantum.BitGame
 public import Quantum.TupleSources
 public import Quantum.PoolShape
 public import Quantum.DigestSlots
+public import Quantum.PositionOwner
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -765,6 +766,13 @@ with the deferred read-mass bound of §3.6.
   slots (`outputSlot` of a hashed value, `windowSlot` of a derived secret) among the position's
   bits whose coins spell the value at the position under the ideal answers
   (`valueAt_coinSeeded_eq_ofBits`), for the positions in range (`PositionInRange`).
+* `Quantum/PositionOwner.lean` (S3, towards the payload-keyed head cells): the owner of a bit
+  slot (`ownerOf`: the output position of the domain its address names at the output round,
+  the position whose derivation window holds it): every bit of a position in range is owned by
+  it (`ownerOf_of_mem_positionBits`), so the bits of distinct positions in range are disjoint
+  (`disjoint_positionBits`, `disjoint_positionSlots_positionBits`); the own bits of a slot are
+  owned by nothing or its output (`ownerOf_of_mem_ownBits`), the bits of the base by nothing or
+  the root (`ownerOf_of_mem_bitsOf_base`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -92,6 +92,7 @@ public import Quantum.BitConsumers
 public import Quantum.BitBatch
 public import Quantum.BitGame
 public import Quantum.TupleSources
+public import Quantum.PoolShape
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -753,6 +754,11 @@ with the deferred read-mass bound of §3.6.
   `sum_queryWeight_adaptive_le_tuple`): a tuple over `S` counts as `|G| / ∏_{s ∈ S} |Value s|`;
   the restricted families (`sum_queryWeight_adaptive_le_tuple_on`): the bound over the values
   satisfying a predicate decided by the base, without a loss in the base's assignments.
+* `Quantum/PoolShape.lean` (S3, towards the payload-keyed head cells): the shape of the honest
+  pool: every query of the honest calls is the honest input of a structural slot of the table,
+  a trial of the counter search of a reachable key, or a SHAKE256 derivation (`PoolShape`,
+  `poolShape_of_mem_honestCallsOf`), so the honest pool consists of the slot inputs and the
+  trials alone (`poolInput_of_mem_honestPool`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

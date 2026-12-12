@@ -107,6 +107,7 @@ public import Quantum.HybridAverage
 public import Quantum.SqueezeSeparation
 public import Quantum.FreshReads
 public import Quantum.SqueezeCellsFraction
+public import Quantum.CellCollisions
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -889,6 +890,18 @@ with the deferred read-mass bound of §3.6.
   coins with distinct indices that are not separated are at most a `2^-772 + honestRoundBound
   / 2^144 + honestRoundBound² / 2^1088` fraction (`fraction_not_separated_le'`), at most
   `2^-55` under the parameter admits (`fraction_not_separated_le`).
+* `Quantum/CellCollisions.lean` (S3, towards the fraction of the coins that are not clean): the
+  three cells of an honest round are explicit in the coins (`cells_of_mem_idealRecords`: the
+  rate entering, the rate the permutation leaves at it and the round's `capacityKeyIn` coin,
+  the round's `capacityKeyOut` coin), so under distinct indices an ideal history whose cells
+  repeat has two distinct honest rounds with equal cells of one kind (`CellCollision`,
+  `cellCollision_of_not_nodup`); equal `capacityKeyOut` coins are a `honestRoundBound² /
+  2^capacityBits` event (`card_filter_keyOutCollision_mul_le`), equal rates the permutation
+  leaves a `honestRoundBound² K / 2^capacityBits` event under the fibre condition
+  (`card_filter_permCollision_mul_le`, by resetting the round's `capacityKeyIn` coin); the
+  collisions of the rates entering are left as the event `RateCollision`
+  (`card_filter_not_cellsNodup_le`). The bridge from distinct cells to clean coins is not
+  written.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

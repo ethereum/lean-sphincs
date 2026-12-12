@@ -93,6 +93,7 @@ public import Quantum.BitBatch
 public import Quantum.BitGame
 public import Quantum.TupleSources
 public import Quantum.PoolShape
+public import Quantum.DigestSlots
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -759,6 +760,11 @@ with the deferred read-mass bound of §3.6.
   a trial of the counter search of a reachable key, or a SHAKE256 derivation (`PoolShape`,
   `poolShape_of_mem_honestCallsOf`), so the honest pool consists of the slot inputs and the
   trials alone (`poolInput_of_mem_honestPool`).
+* `Quantum/DigestSlots.lean` (S3, towards the payload-keyed head cells): the digest slots of a
+  position of the honest table (`positionSlot`, `positionSlots`): the `digestBits` distinct bit
+  slots (`outputSlot` of a hashed value, `windowSlot` of a derived secret) among the position's
+  bits whose coins spell the value at the position under the ideal answers
+  (`valueAt_coinSeeded_eq_ofBits`), for the positions in range (`PositionInRange`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

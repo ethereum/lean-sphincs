@@ -526,6 +526,7 @@ public import Quantum.BitBatch
 public import Quantum.BitGame
 public import Quantum.TupleSources
 public import Quantum.PoolShape
+public import Quantum.DigestSlots
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

@@ -84,6 +84,7 @@ public import Quantum.SeedQueries
 public import Quantum.SeedData
 public import Quantum.SeedHeads
 public import Quantum.TableHeads
+public import Quantum.PairSources
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -693,6 +694,13 @@ with the deferred read-mass bound of §3.6.
   over the inner permutations, the coins and the calls, `|MasterSeed|` times the Keccak-256 head
   weight plus one (`sum_headWeight_decomposedTable_le`,
   `rpow_inv_two_card_nsmul_sum_gameLaw_le_heads`).
+* `Quantum/PairSources.lean` (S3, towards the payload-keyed head cells): the adaptive view
+  lemma with sources that are single undisclosed coordinates or pairs of distinct undisclosed
+  coordinates whose value pair lies in a set not depending on either
+  (`sum_sum_update₂`, `card_mul_sum_agreeOn_mem₂`, `sum_agreeOn_and_le₂`,
+  `sum_agreeOn_diagonalMass_le₂`, `sum_queryWeight_label_le₂`,
+  `sum_queryWeight_adaptive_le₂`): a digest spread over two coins counts as
+  `|G| / (|Value s₁| · |Value s₂|)`.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

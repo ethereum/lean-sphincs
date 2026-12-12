@@ -29,7 +29,7 @@ most `2^28` permutation calls, a signature at most `2^35`, a verification at mos
 
 The bits for the two profiles at `2^10, 2^20, 2^30, 2^40` users, from the certificates of
 `Parameters/H28.lean`, are `harith_standard_users{10,20,30,40}` (138, 134, 130, 126 bits) and
-`harith_automated_users{10,20,30,40}` (139, 136, 133, 130 bits); the bounds on `coverMax` for
+`harith_automated_users{10,20,30,40}` (139, 136, 132, 129 bits); the bounds on `coverMax` for
 every number of users up to `2^ν` are `coverMax_standard_users{…}` and `coverMax_automated_users{…}`.
 The term `6 / 2^144 ≈ 2^-141.4` per hash call of `forgeryBound` caps the bits even for one user.
 -/

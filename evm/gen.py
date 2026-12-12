@@ -26,6 +26,8 @@ verifier does not depend on the profile), so bits 10 to 17 of their top leaf are
 fixed top-tree leaves (0x3ffff, 0x2a555, 0x15aaa, 0x20000) using single-leaf keys so every bit of the top leaf is
 exercised as both 0 and 1. Each valid call is also made in the other encodings that the ABI decoder takes, and is
 accepted: the signature 32 bytes further on (the offset word 0xc0), a padding byte set, a byte after the padding.
+One more valid signature, of the second key, takes the first randomizer that the signer tries: the others take a
+later one, so a signer whose search skips the first makes them all.
 
 The gas of the verifier is that of a call to it from a contract, the account warm (a cold account adds 2,500):
 a call whose three digit sums are T has constant cost plus a per-digit branch cost in `chain()`, so `--measure` runs
@@ -640,6 +642,22 @@ def sources():
         forged = sign_vector((S, P, prf, other, b, kept, surrogates), m)
         assert not sphincs.verify(P + other, m, forged)
         rejected.append(("python_root_bit%d" % bit, P + other, m, forged))
+
+    # Accepted, of the second key: a message whose first randomizer R0 lands in the kept leaves, so the signer takes
+    # it. One try in 2^8 lands, and each other vector takes a later one: a search that starts at R0 + 1 signs them all
+    # as this signer does, and not this one.
+    j = 0
+    while True:
+        m_first = message(b"first", j.to_bytes(4, "big"))
+        R0 = H(prf + P + sphincs.FRAME + m_first)[:N]
+        if sphincs.position(sphincs.digest(R0, P, root, m_first)[0], 2)[1] < 2**b:
+            break
+        j += 1
+    first = sign_vector(sk, m_first)
+    before = calls
+    assert first[:N] == R0                      # the signer takes the first randomizer that lands
+    assert sphincs.verify(pk, m_first, first) and calls - before == scheme.VERIFY_CALLS
+    vectors.append(("python_first_randomizer", pk, m_first, first))
 
     # Accepted: single-leaf top-tree keys at fixed top-tree leaves >= 2^10 (standard keys only use leaves < 2^10,
     # leaving bits 10-17 always 0). Together these exercise every bit 10-17 as both 0 and 1.

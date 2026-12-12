@@ -12,20 +12,17 @@ set_option Elab.async false
 
 theorem tabch_h28_b20_0_ok : checkPT tabch_h28_b20_0 = true := checkPT_poisOf (by decide +kernel)
 
-theorem largeh_h28_b20_0_0_ok : checkOptBD 144 28 20 16 10 tabch_h28_b20_0 largeh_h28_b20_0_0 largeh_h28_b20_0_0_cB = true :=
+theorem largeh_h28_b20_0_0_ok : checkOptBD 160 28 20 17 10 tabch_h28_b20_0 largeh_h28_b20_0_0 largeh_h28_b20_0_0_cB = true :=
     by decide +kernel
 
-theorem largeh_h28_b20_0_1_ok : checkOptBD 144 28 20 16 10 tabch_h28_b20_0 largeh_h28_b20_0_1 largeh_h28_b20_0_1_cB = true :=
-    by decide +kernel
-
-theorem coverh_h28_b20_0_ok : checkCoverHD 144 28 20 16 10 1 340000 5553492967727470354312102768816222653927345 coverh_h28_b20_0 = true :=
-  checkCoverHD_of_pt [largeh_h28_b20_0_0_cB, largeh_h28_b20_0_1_cB]
-    (.cons largeh_h28_b20_0_0_ok <| .cons largeh_h28_b20_0_1_ok <| .nil)
+theorem coverh_h28_b20_0_ok : checkCoverHD 160 28 20 17 10 1 89600 361721655239398469010226459513012779533283098625 coverh_h28_b20_0 = true :=
+  checkCoverHD_of_pt [largeh_h28_b20_0_0_cB]
+    (.cons largeh_h28_b20_0_0_ok <| .nil)
     tabch_h28_b20_0_ok
     (by decide +kernel)
 
-/-- The heavy cover reaches every budget below `2^143` starting at `5553492967727470354312102768816222653927345`. -/
-theorem covers_h28_b20_ok : ForsPotential.checkCoversHD 144 28 20 16 10 1 340000 5553492967727470354312102768816222653927345 [] [coverh_h28_b20_0] = true := by
+/-- The heavy cover reaches every budget below `2^159` starting at `361721655239398469010226459513012779533283098625`. -/
+theorem covers_h28_b20_ok : ForsPotential.checkCoversHD 160 28 20 17 10 1 89600 361721655239398469010226459513012779533283098625 [] [coverh_h28_b20_0] = true := by
   simp only [ForsPotential.checkCoversHD, ForsPotential.checkCoversHeavyD, Bool.and_eq_true]
   exact ⟨coverh_h28_b20_0_ok, by decide +kernel⟩
 

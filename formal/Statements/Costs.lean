@@ -19,30 +19,30 @@ namespace leanSphincs
 open Model
 open scoped ENNReal
 
-/-- The standard profile: key generation makes at most 565,258 calls of `π` and a verification at
-most 829. -/
-theorem fixedCostsStandardUsers : CostsAtMost (Spec.scheme .standard) 565_258 829 :=
+/-- The standard profile: key generation makes at most 628,746 calls of `π` and a verification at
+most 918. -/
+theorem fixedCostsStandardUsers : CostsAtMost (Spec.scheme .standard) 628_746 918 :=
   Spec.costsAtMost .standard
 
-/-- The automated profile: key generation makes at most 144,703,488 calls of `π` and a verification
-at most 829. -/
-theorem fixedCostsAutomatedUsers : CostsAtMost (Spec.scheme .automated) 144_703_488 829 :=
+/-- The automated profile: key generation makes at most 160,956,416 calls of `π` and a verification
+at most 918. -/
+theorem fixedCostsAutomatedUsers : CostsAtMost (Spec.scheme .automated) 160_956_416 918 :=
   Spec.costsAtMost .automated
 
 /-- The standard profile: for a message an adversary chooses after at most `q` calls of `π` and
-`π⁻¹` and at most 340,000 signatures, the signer returns a signature within 289,468 calls of `π`,
-except with probability `(q + 1) · 2^-144`. -/
+`π⁻¹` and at most 89,600 signing requests, the signer returns a signature within 353,936 calls of `π`,
+except with probability `(q + 1) · 2^-160`. -/
 theorem signingCostStandardUsers :
-    SignsWithin (Spec.scheme .standard) (maxSignings := 340_000) (calls := 289_468)
-      (failure := fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144) :=
+    SignsWithin (Spec.scheme .standard) (maxSignings := 89_600) (calls := 353_936)
+      (failure := fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 160) :=
   Signing.specScheme_signsWithin_standard
 
 /-- The automated profile: for a message an adversary chooses after at most `q` calls of `π` and
-`π⁻¹` and at most 32,610,000 signatures, the signer returns a signature within 297,222 calls of `π`,
-except with probability `(q + 1) · 2^-144`. -/
+`π⁻¹` and at most 6,930,000 signing requests, the signer returns a signature within 362,628 calls of `π`,
+except with probability `(q + 1) · 2^-160`. -/
 theorem signingCostAutomatedUsers :
-    SignsWithin (Spec.scheme .automated) (maxSignings := 32_610_000) (calls := 297_222)
-      (failure := fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 144) :=
+    SignsWithin (Spec.scheme .automated) (maxSignings := 6_930_000) (calls := 362_628)
+      (failure := fun q ↦ ((q : ℝ≥0∞) + 1) * (2 : ℝ≥0∞)⁻¹ ^ 160) :=
   Signing.specScheme_signsWithin_automated
 
 end leanSphincs

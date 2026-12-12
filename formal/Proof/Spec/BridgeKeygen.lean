@@ -491,7 +491,7 @@ omit [Params] in
 /-- Key generation of the spec, as a value. -/
 theorem keygen_id (S : Bytes) (b : ℕ) :
     Gen.keygen H S b =
-      (let o := H.shake256 (TAG ++ List.replicate 6 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
+      (let o := H.shake256 (TAG ++ List.replicate 8 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
        let P := o.take N
        let kept := Gen.merkle (Gen.treeNode H P 2 0) b
          ((List.range (2 ^ b)).map fun j ↦ Gen.wotsPk H P S 2 0 j)
@@ -507,7 +507,7 @@ spec's top layer: three layers, height 18, the first `2^b` leaves kept. -/
 theorem keygen_value (hH : HashesAgree H f T) (seed : MasterSeed) (b : ℕ)
     (hL : layerAddress topLayer = 2) (hb : keptHeight topLayer = b)
     (hh : layerHeight topLayer = 18) (hsur : totalHeight - subtreeHeight = 18 - b)
-    (htag : TAG ++ List.replicate 6 0 ++ be 1 b = bytesLE hashBytes keyTag) :
+    (htag : TAG ++ List.replicate 8 0 ++ be 1 b = bytesLE hashBytes keyTag) :
     Gen.keygen H (encSeed seed) b =
       (encPublicKey (@Seeded.keygenFromSeed _ Id _ (idHash f) (idShake T) seed).1,
         encSecretKey b (@Seeded.keygenFromSeed _ Id _ (idHash f) (idShake T) seed).2) := by
@@ -519,7 +519,7 @@ theorem keygen_value (hH : HashesAgree H f T) (seed : MasterSeed) (b : ℕ)
   have hbmax : b ≤ maxLayerHeight := by
     have := layerHeight_le topLayer
     omega
-  have ho : H.shake256 (TAG ++ List.replicate 6 0 ++ be 1 b ++ adrs 0 0 KEYS ++ bytesLE 32 seed)
+  have ho : H.shake256 (TAG ++ List.replicate 8 0 ++ be 1 b ++ adrs 0 0 KEYS ++ bytesLE 32 seed)
       (N + 32) =
       (bytesLE shakeBytes (T (keygenHashInput keyTag .keys seed))).take (hashBytes + 32) := by
     rw [htag, adrs_keys, hN]

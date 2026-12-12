@@ -31,23 +31,23 @@ variable [Params]
 
 abbrev Idx := Fin (2 ^ subtreeHeight)
 
-/-- A big-count cell `(n6, n7, n8, n9)` specifying exact counts of indices with `k l = 6, 7, 8, 9`
-and zero indices with `k l ≥ 10`. -/
+/-- A big-count cell `(n5, n6, n7, n8)` specifying exact counts of indices with `k l = 5, 6, 7, 8`
+and zero indices with `k l ≥ 9`. -/
 abbrev Cell := ℕ × ℕ × ℕ × ℕ
 
 def cellSum (c : Cell) : ℕ := c.1 + c.2.1 + c.2.2.1 + c.2.2.2
 
-/-- Total Poisson weight of small counts `{0, 1, 2, 3, 4, 5}`. -/
+/-- Total Poisson weight of small counts `{0, 1, 2, 3, 4}`. -/
 noncomputable def pSm (μ : ℝ≥0) : ℝ≥0∞ :=
-  ∑ n ∈ Finset.range 6, poisW μ n
+  ∑ n ∈ Finset.range 5, poisW μ n
 
-/-- Conditional Poisson weight of `n ∈ {0..5}` given `n ≤ 5`. -/
+/-- Conditional Poisson weight of `n ∈ {0..4}` given `n ≤ 4`. -/
 noncomputable def pCond (μ : ℝ≥0) (n : ℕ) : ℝ≥0∞ :=
   poisW μ n / pSm μ
 
 theorem pSm_pos (μ : ℝ≥0) : 0 < pSm μ := by
   unfold pSm
-  have h0 : poisW μ 0 ≤ ∑ n ∈ Finset.range 6, poisW μ n :=
+  have h0 : poisW μ 0 ≤ ∑ n ∈ Finset.range 5, poisW μ n :=
     Finset.single_le_sum (fun _ _ => bot_le) (Finset.mem_range.2 (by omega))
   refine lt_of_lt_of_le ?_ h0
   unfold poisW; simp only [pow_zero, mul_one, Nat.factorial_zero, Nat.cast_one, div_one]
@@ -55,19 +55,19 @@ theorem pSm_pos (μ : ℝ≥0) : 0 < pSm μ := by
 
 theorem pSm_le_one (μ : ℝ≥0) : pSm μ ≤ 1 := by
   unfold pSm
-  calc ∑ n ∈ Finset.range 6, poisW μ n ≤ ∑' n, poisW μ n := sum_le_tsum _
+  calc ∑ n ∈ Finset.range 5, poisW μ n ≤ ∑' n, poisW μ n := sum_le_tsum _
     _ = 1 := poisW_tsum μ
 
 theorem pSm_ne_top (μ : ℝ≥0) : pSm μ ≠ ⊤ :=
   ne_top_of_le_ne_top ENNReal.one_ne_top (pSm_le_one μ)
 
-theorem sum_pCond (μ : ℝ≥0) : ∑ n ∈ Finset.range 6, pCond μ n = 1 := by
+theorem sum_pCond (μ : ℝ≥0) : ∑ n ∈ Finset.range 5, pCond μ n = 1 := by
   unfold pCond
   simp only [div_eq_mul_inv]
   rw [← Finset.sum_mul]
   exact ENNReal.mul_inv_cancel (pSm_pos μ).ne' (pSm_ne_top μ)
 
-/-- Number of ordered disjoint 4-tuples of subsets of `Fin M` of sizes `(n6, n7, n8, n9)`. -/
+/-- Number of ordered disjoint 4-tuples of subsets of `Fin M` of sizes `(n5, n6, n7, n8)`. -/
 def cellCount (M : ℕ) (c : Cell) : ℕ :=
   M.choose c.1 * (M - c.1).choose c.2.1 * (M - c.1 - c.2.1).choose c.2.2.1 *
     (M - c.1 - c.2.1 - c.2.2.1).choose c.2.2.2
@@ -75,16 +75,16 @@ def cellCount (M : ℕ) (c : Cell) : ℕ :=
 /-- Exact probability of cell `c` under `Pois(μ)^{⊗ 2^b}`. -/
 noncomputable def cellProb (μ : ℝ≥0) (c : Cell) : ℝ≥0∞ :=
   (cellCount (2 ^ subtreeHeight) c : ℝ≥0∞) *
-    poisW μ 6 ^ c.1 * poisW μ 7 ^ c.2.1 * poisW μ 8 ^ c.2.2.1 * poisW μ 9 ^ c.2.2.2 *
+    poisW μ 5 ^ c.1 * poisW μ 6 ^ c.2.1 * poisW μ 7 ^ c.2.2.1 * poisW μ 8 ^ c.2.2.2 *
     pSm μ ^ (2 ^ subtreeHeight - cellSum c)
 
 /-- Predicate that count vector `k` belongs to cell `c`. -/
 def isCell (c : Cell) (k : Idx → ℕ) : Prop :=
-  (Finset.univ.filter fun l => k l = 6).card = c.1 ∧
-  (Finset.univ.filter fun l => k l = 7).card = c.2.1 ∧
-  (Finset.univ.filter fun l => k l = 8).card = c.2.2.1 ∧
-  (Finset.univ.filter fun l => k l = 9).card = c.2.2.2 ∧
-  ∀ l, k l ≤ 9
+  (Finset.univ.filter fun l => k l = 5).card = c.1 ∧
+  (Finset.univ.filter fun l => k l = 6).card = c.2.1 ∧
+  (Finset.univ.filter fun l => k l = 7).card = c.2.2.1 ∧
+  (Finset.univ.filter fun l => k l = 8).card = c.2.2.2 ∧
+  ∀ l, k l ≤ 8
 
 theorem isCell_disjoint {c₁ c₂ : Cell} (hne : c₁ ≠ c₂) (k : Idx → ℕ) :
     ¬(isCell c₁ k ∧ isCell c₂ k) := by
@@ -101,12 +101,12 @@ noncomputable def avgListFixed (f : Multiset View → ℝ≥0∞) :
   | [], d => f d
   | (l, n) :: rest, d => avgN (fun Xs => avgListFixed f rest (d + Xs.map (l, ·))) n 0
 
-/-- Conditional small-count (`n ∈ 0..5`) i.i.d. expectation over a list of indices. -/
+/-- Conditional small-count (`n ∈ 0..4`) i.i.d. expectation over a list of indices. -/
 noncomputable def avgListSm (μ : ℝ≥0) (f : Multiset View → ℝ≥0∞) :
     List Idx → Multiset View → ℝ≥0∞
   | [], d => f d
   | l :: rest, d =>
-      ∑ n ∈ Finset.range 6, pCond μ n * avgN (fun Xs => avgListSm μ f rest (d + Xs.map (l, ·))) n 0
+      ∑ n ∈ Finset.range 5, pCond μ n * avgN (fun Xs => avgListSm μ f rest (d + Xs.map (l, ·))) n 0
 
 theorem avgN_shift_add {U : Type} [Fintype U] [Nonempty U] (φ : Multiset U → ℝ≥0∞) (Y : Multiset U) :
     ∀ n X, avgN (fun Z => φ (Y + Z)) n X = avgN φ n (Y + X)
@@ -207,12 +207,12 @@ theorem allIdx_nodup : allIdx.Nodup := Finset.nodup_toList _
 theorem allIdx_length : allIdx.length = 2 ^ subtreeHeight := by
   unfold allIdx; rw [Finset.length_toList, Finset.card_univ, Fintype.card_fin]
 
-/-- Canonical fixed-count pairs `(L6, 6) ++ (L7, 7) ++ (L8, 8) ++ (L9, 9)` for cell `c`. -/
+/-- Canonical fixed-count pairs `(L5, 5) ++ (L6, 6) ++ (L7, 7) ++ (L8, 8)` for cell `c`. -/
 noncomputable def cellFixedPairs (c : Cell) : List (Idx × ℕ) :=
-  (allIdx.take c.1).map (·, 6) ++
-  ((allIdx.drop c.1).take c.2.1).map (·, 7) ++
-  ((allIdx.drop (c.1 + c.2.1)).take c.2.2.1).map (·, 8) ++
-  ((allIdx.drop (c.1 + c.2.1 + c.2.2.1)).take c.2.2.2).map (·, 9)
+  (allIdx.take c.1).map (·, 5) ++
+  ((allIdx.drop c.1).take c.2.1).map (·, 6) ++
+  ((allIdx.drop (c.1 + c.2.1)).take c.2.2.1).map (·, 7) ++
+  ((allIdx.drop (c.1 + c.2.1 + c.2.2.1)).take c.2.2.2).map (·, 8)
 
 /-- Canonical small-count indices `allIdx.drop (cellSum c)` for cell `c`. -/
 noncomputable def cellSmIdxs (c : Cell) : List Idx :=
@@ -251,7 +251,7 @@ theorem cellExpect_const (μ : ℝ≥0) (c : Cell) (a : ℝ≥0∞) :
 
 /-- Conditional small-index mean of a single-index function `φ`. -/
 noncomputable def smAvg (μ : ℝ≥0) (φ : Multiset (FTree → FLeaf) → ℝ≥0∞) : ℝ≥0∞ :=
-  ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n 0
+  ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n 0
 
 theorem marksAt_add_map_eq (l l0 : Idx) (d : Multiset View) (Xs : Multiset (FTree → FLeaf)) :
     marksAt l (d + Xs.map (l0, ·)) = marksAt l d + if l0 = l then Xs else 0 := by
@@ -273,7 +273,7 @@ theorem marksAt_add_map_eq (l l0 : Idx) (d : Multiset View) (Xs : Multiset (FTre
 theorem avgListSm_prod_marks (μ : ℝ≥0) (φ : Multiset (FTree → FLeaf) → ℝ≥0∞) :
     ∀ (ls : List Idx), ls.Nodup → ∀ (d : Multiset View),
       avgListSm μ (fun e => ∏ l ∈ ls.toFinset, φ (marksAt l e)) ls d =
-        ∏ l ∈ ls.toFinset, ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n (marksAt l d)
+        ∏ l ∈ ls.toFinset, ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n (marksAt l d)
   | [], _, _ => by simp [avgListSm]
   | l :: ls, hnd, d => by
       obtain ⟨hnot, hnd'⟩ := List.nodup_cons.1 hnd
@@ -281,7 +281,7 @@ theorem avgListSm_prod_marks (μ : ℝ≥0) (φ : Multiset (FTree → FLeaf) →
       simp only [avgListSm, List.toFinset_cons]
       have hpt : ∀ (Xs : Multiset (FTree → FLeaf)),
           avgListSm μ (fun e => ∏ j ∈ insert l ls.toFinset, φ (marksAt j e)) ls (d + Xs.map (l, ·)) =
-          φ (marksAt l d + Xs) * ∏ j ∈ ls.toFinset, ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n (marksAt j d) := fun Xs => by
+          φ (marksAt l d + Xs) * ∏ j ∈ ls.toFinset, ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n (marksAt j d) := fun Xs => by
         have hconst : ∀ e : Multiset View,
             (∀ j ∈ ls.toFinset, j ≠ l) →
             ∏ j ∈ insert l ls.toFinset, φ (marksAt j e) =
@@ -320,12 +320,12 @@ theorem avgListSm_prod_marks (μ : ℝ≥0) (φ : Multiset (FTree → FLeaf) →
       simp_rw [hpt]
       have hmul : ∀ n : ℕ,
           avgN (fun Xs => φ (marksAt l d + Xs) *
-            ∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt j d)) n 0 =
+            ∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt j d)) n 0 =
           avgN φ n (marksAt l d) *
-            ∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt j d) := fun n => by
+            ∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt j d) := fun n => by
         rw [show (fun Xs => φ (marksAt l d + Xs) *
-              ∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt j d)) =
-            fun Xs => (∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt j d)) *
+              ∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt j d)) =
+            fun Xs => (∏ j ∈ ls.toFinset, ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt j d)) *
               φ (marksAt l d + Xs) from funext fun _ => mul_comm _ _,
           avgN_const_mul, avgN_shift_add, add_zero, mul_comm]
       simp_rw [hmul, ← mul_assoc, ← Finset.sum_mul, Finset.prod_insert hnotF]
@@ -337,7 +337,7 @@ theorem avgListFixed_prod_marks (φ : Multiset (FTree → FLeaf) → ℝ≥0∞)
         avgListFixed (fun e => avgListSm μ (fun e' =>
             ∏ l ∈ (pairs.map Prod.fst ++ rest).toFinset, φ (marksAt l e')) rest e) pairs d =
           (∏ p ∈ pairs.toFinset, avgN φ p.2 (marksAt p.1 d)) *
-            ∏ l ∈ rest.toFinset, ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n (marksAt l d) := by
+            ∏ l ∈ rest.toFinset, ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n (marksAt l d) := by
   intro pairs
   induction pairs with
   | nil =>
@@ -408,7 +408,7 @@ theorem avgListFixed_prod_marks (φ : Multiset (FTree → FLeaf) → ℝ≥0∞)
           avgListFixed (fun e => φ (marksAt l e) * avgListSm μ (fun e' =>
               ∏ j ∈ (pairs.map Prod.fst ++ rest).toFinset, φ (marksAt j e')) rest e) pairs (d + Xs.map (l, ·)) =
           φ (marksAt l d + Xs) * ((∏ q ∈ pairs.toFinset, avgN φ q.2 (marksAt q.1 d)) *
-            ∏ j ∈ rest.toFinset, ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt j d)) := fun Xs => by
+            ∏ j ∈ rest.toFinset, ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt j d)) := fun Xs => by
         rw [hl_fix pairs hnot_p, marksAt_add_map_eq, ite_eq_left rfl, ih rest μ hnd']
         congr 1
         congr 1
@@ -420,7 +420,7 @@ theorem avgListFixed_prod_marks (φ : Multiset (FTree → FLeaf) → ℝ≥0∞)
           rw [marksAt_add_map_eq, ite_eq_right hne, add_zero]
       simp_rw [hpt]
       set R := (∏ q ∈ pairs.toFinset, avgN φ q.2 (marksAt q.1 d)) *
-        ∏ j ∈ rest.toFinset, ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt j d)
+        ∏ j ∈ rest.toFinset, ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt j d)
       rw [show (fun Xs => φ (marksAt l d + Xs) * R) = fun Xs => R * φ (marksAt l d + Xs) from
         funext fun _ => mul_comm _ _, avgN_const_mul, avgN_shift_add, add_zero,
         List.toFinset_cons, Finset.prod_insert hp_not]; ring
@@ -438,7 +438,7 @@ theorem cell_allIdx_split (c : Cell) (_hc : cellSum c ≤ 2 ^ subtreeHeight) :
 theorem cellExpect_prod_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ subtreeHeight)
     (φ : Multiset (FTree → FLeaf) → ℝ≥0∞) :
     cellExpect μ c (fun d => ∏ l : Idx, φ (marksAt l d)) =
-      avgN φ 6 0 ^ c.1 * avgN φ 7 0 ^ c.2.1 * avgN φ 8 0 ^ c.2.2.1 * avgN φ 9 0 ^ c.2.2.2 *
+      avgN φ 5 0 ^ c.1 * avgN φ 6 0 ^ c.2.1 * avgN φ 7 0 ^ c.2.2.1 * avgN φ 8 0 ^ c.2.2.2 *
         smAvg μ φ ^ (2 ^ subtreeHeight - cellSum c) := by
   have hsplit := cell_allIdx_split c hc
   have hnd : ((cellFixedPairs c).map Prod.fst ++ cellSmIdxs c).Nodup := by
@@ -451,7 +451,7 @@ theorem cellExpect_prod_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ 
     rw [huniv]
   rw [hrew, avgListFixed_prod_marks φ (cellFixedPairs c) (cellSmIdxs c) μ hnd 0]
   simp only [marksAt_zero]
-  have hsm : ∏ _l ∈ (cellSmIdxs c).toFinset, ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n 0 =
+  have hsm : ∏ _l ∈ (cellSmIdxs c).toFinset, ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n 0 =
       smAvg μ φ ^ (2 ^ subtreeHeight - cellSum c) := by
     rw [Finset.prod_const, List.toFinset_card_of_nodup (List.nodup_append.1 hnd).2.1]
     unfold cellSmIdxs smAvg
@@ -478,8 +478,8 @@ theorem cellExpect_prod_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ 
 theorem cellExpect_sum_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ subtreeHeight)
     (φ : Multiset (FTree → FLeaf) → ℝ≥0∞) :
     cellExpect μ c (fun d => ∑ l : Idx, φ (marksAt l d)) =
-      (c.1 : ℝ≥0∞) * avgN φ 6 0 + (c.2.1 : ℝ≥0∞) * avgN φ 7 0 +
-      (c.2.2.1 : ℝ≥0∞) * avgN φ 8 0 + (c.2.2.2 : ℝ≥0∞) * avgN φ 9 0 +
+      (c.1 : ℝ≥0∞) * avgN φ 5 0 + (c.2.1 : ℝ≥0∞) * avgN φ 6 0 +
+      (c.2.2.1 : ℝ≥0∞) * avgN φ 7 0 + (c.2.2.2 : ℝ≥0∞) * avgN φ 8 0 +
       ((2 ^ subtreeHeight - cellSum c : ℕ) : ℝ≥0∞) * smAvg μ φ := by
   have hsplit := cell_allIdx_split c hc
   have hnd : ((cellFixedPairs c).map Prod.fst ++ cellSmIdxs c).Nodup := by
@@ -496,15 +496,15 @@ theorem cellExpect_sum_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ s
   -- Evaluate `cellExpect μ c (fun d => φ (marksAt l0 d))` for a single index `l0`!
   have hone : ∀ l0 : Idx,
       cellExpect μ c (fun d => φ (marksAt l0 d)) =
-        if l0 ∈ allIdx.take c.1 then avgN φ 6 0
-        else if l0 ∈ (allIdx.drop c.1).take c.2.1 then avgN φ 7 0
-        else if l0 ∈ (allIdx.drop (c.1 + c.2.1)).take c.2.2.1 then avgN φ 8 0
-        else if l0 ∈ (allIdx.drop (c.1 + c.2.1 + c.2.2.1)).take c.2.2.2 then avgN φ 9 0
+        if l0 ∈ allIdx.take c.1 then avgN φ 5 0
+        else if l0 ∈ (allIdx.drop c.1).take c.2.1 then avgN φ 6 0
+        else if l0 ∈ (allIdx.drop (c.1 + c.2.1)).take c.2.2.1 then avgN φ 7 0
+        else if l0 ∈ (allIdx.drop (c.1 + c.2.1 + c.2.2.1)).take c.2.2.2 then avgN φ 8 0
         else smAvg μ φ := fun l0 => by
     -- Use `cellExpect_prod_marks`? No, even cleaner: direct induction on `avgListSm` and `avgListFixed`!
     have hsm1 : ∀ (t : List Idx), t.Nodup → ∀ (d : Multiset View),
         avgListSm μ (fun e => φ (marksAt l0 e)) t d =
-          if l0 ∈ t then ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n (marksAt l0 d)
+          if l0 ∈ t then ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n (marksAt l0 d)
           else φ (marksAt l0 d) := by
       intro t
       induction t with
@@ -526,11 +526,11 @@ theorem cellExpect_sum_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ s
           · have hmem : (l0 ∈ b :: t') ↔ (l0 ∈ t') := by simp [Ne.symm hbl]
             simp only [hmem]
             have hf : ∀ n, avgN (fun Xs => avgListSm μ (fun e => φ (marksAt l0 e)) t' (d + Xs.map (b, ·))) n 0 =
-                if l0 ∈ t' then ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt l0 d)
+                if l0 ∈ t' then ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt l0 d)
                 else φ (marksAt l0 d) := fun n => by
               have hfun : (fun Xs : Multiset (FTree → FLeaf) =>
                     avgListSm μ (fun e => φ (marksAt l0 e)) t' (d + Xs.map (b, ·))) =
-                  fun _ => if l0 ∈ t' then ∑ m ∈ Finset.range 6, pCond μ m * avgN φ m (marksAt l0 d)
+                  fun _ => if l0 ∈ t' then ∑ m ∈ Finset.range 5, pCond μ m * avgN φ m (marksAt l0 d)
                     else φ (marksAt l0 d) := funext fun Xs => by
                 rw [iht hnt', marksAt_add_map_eq, ite_eq_right hbl, add_zero]
               rw [hfun, avgN_const]
@@ -576,10 +576,10 @@ theorem cellExpect_sum_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ s
     have hfix_nd : ((cellFixedPairs c).map Prod.fst).Nodup := (List.nodup_append.1 hnd).1
     have hdisj := (List.nodup_append.1 hnd).2.2
     have hsm_eq : (fun d : Multiset View => avgListSm μ (fun e => φ (marksAt l0 e)) (cellSmIdxs c) d) =
-        fun d => (fun Xs => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n Xs else φ Xs)
+        fun d => (fun Xs => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n Xs else φ Xs)
           (marksAt l0 d) := funext fun d => hsm1 (cellSmIdxs c) hsm_nd d
     rw [hsm_eq, hfix1 (cellFixedPairs c) hfix_nd
-      (fun Xs => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n Xs else φ Xs) 0, marksAt_zero]
+      (fun Xs => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n Xs else φ Xs) 0, marksAt_zero]
     -- Case split on which slice `l0` belongs to!
     set L6 := allIdx.take c.1
     set L7 := (allIdx.drop c.1).take c.2.1
@@ -622,15 +622,15 @@ theorem cellExpect_sum_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ s
     change (match
       match
         match
-          match if l0 ∈ L6 then some (l0, 6) else none with
+          match if l0 ∈ L6 then some (l0, 5) else none with
           | some x => some x
-          | none => if l0 ∈ L7 then some (l0, 7) else none with
+          | none => if l0 ∈ L7 then some (l0, 6) else none with
         | some x => some x
-        | none => if l0 ∈ L8 then some (l0, 8) else none with
+        | none => if l0 ∈ L8 then some (l0, 7) else none with
       | some x => some x
-      | none => if l0 ∈ L9 then some (l0, 9) else none with
-    | some (_, n) => avgN (fun Xs => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n Xs else φ Xs) n 0
-    | none => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 6, pCond μ n * avgN φ n 0 else φ 0) = _
+      | none => if l0 ∈ L9 then some (l0, 8) else none with
+    | some (_, n) => avgN (fun Xs => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n Xs else φ Xs) n 0
+    | none => if l0 ∈ cellSmIdxs c then ∑ n ∈ Finset.range 5, pCond μ n * avgN φ n 0 else φ 0) = _
     by_cases h6 : l0 ∈ L6
     · simp [h6, hmem_fix (Or.inl h6)]
     · by_cases h7 : l0 ∈ L7
@@ -670,38 +670,38 @@ theorem cellExpect_sum_marks (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ s
   have hd_9 := (List.nodup_append.1 hnd6789).2.2
   have hd_8 := (List.nodup_append.1 hnd678).2.2
   have hd_7 := (List.nodup_append.1 hnd67).2.2
-  have hs6 : (L6.map fun l0 => if l0 ∈ L6 then avgN φ 6 0
-      else if l0 ∈ L7 then avgN φ 7 0 else if l0 ∈ L8 then avgN φ 8 0
-      else if l0 ∈ L9 then avgN φ 9 0 else smAvg μ φ).sum = (c.1 : ℝ≥0∞) * avgN φ 6 0 := by
-    rw [List.map_congr_left (g := fun _ => avgN φ 6 0) (fun l hl => by simp [hl]),
+  have hs6 : (L6.map fun l0 => if l0 ∈ L6 then avgN φ 5 0
+      else if l0 ∈ L7 then avgN φ 6 0 else if l0 ∈ L8 then avgN φ 7 0
+      else if l0 ∈ L9 then avgN φ 8 0 else smAvg μ φ).sum = (c.1 : ℝ≥0∞) * avgN φ 5 0 := by
+    rw [List.map_congr_left (g := fun _ => avgN φ 5 0) (fun l hl => by simp [hl]),
       List.map_const', List.sum_replicate, nsmul_eq_mul, hl6]
-  have hs7 : (L7.map fun l0 => if l0 ∈ L6 then avgN φ 6 0
-      else if l0 ∈ L7 then avgN φ 7 0 else if l0 ∈ L8 then avgN φ 8 0
-      else if l0 ∈ L9 then avgN φ 9 0 else smAvg μ φ).sum = (c.2.1 : ℝ≥0∞) * avgN φ 7 0 := by
-    rw [List.map_congr_left (g := fun _ => avgN φ 7 0) (fun l hl => by
+  have hs7 : (L7.map fun l0 => if l0 ∈ L6 then avgN φ 5 0
+      else if l0 ∈ L7 then avgN φ 6 0 else if l0 ∈ L8 then avgN φ 7 0
+      else if l0 ∈ L9 then avgN φ 8 0 else smAvg μ φ).sum = (c.2.1 : ℝ≥0∞) * avgN φ 6 0 := by
+    rw [List.map_congr_left (g := fun _ => avgN φ 6 0) (fun l hl => by
         have hnot6 : l ∉ L6 := fun h6 => hd_7 l h6 l hl rfl
         simp [hnot6, hl]),
       List.map_const', List.sum_replicate, nsmul_eq_mul, hl7]
-  have hs8 : (L8.map fun l0 => if l0 ∈ L6 then avgN φ 6 0
-      else if l0 ∈ L7 then avgN φ 7 0 else if l0 ∈ L8 then avgN φ 8 0
-      else if l0 ∈ L9 then avgN φ 9 0 else smAvg μ φ).sum = (c.2.2.1 : ℝ≥0∞) * avgN φ 8 0 := by
-    rw [List.map_congr_left (g := fun _ => avgN φ 8 0) (fun l hl => by
+  have hs8 : (L8.map fun l0 => if l0 ∈ L6 then avgN φ 5 0
+      else if l0 ∈ L7 then avgN φ 6 0 else if l0 ∈ L8 then avgN φ 7 0
+      else if l0 ∈ L9 then avgN φ 8 0 else smAvg μ φ).sum = (c.2.2.1 : ℝ≥0∞) * avgN φ 7 0 := by
+    rw [List.map_congr_left (g := fun _ => avgN φ 7 0) (fun l hl => by
         have hnot6 : l ∉ L6 := fun h6 => hd_8 l (List.mem_append_left L7 h6) l hl rfl
         have hnot7 : l ∉ L7 := fun h7 => hd_8 l (List.mem_append_right L6 h7) l hl rfl
         simp [hnot6, hnot7, hl]),
       List.map_const', List.sum_replicate, nsmul_eq_mul, hl8]
-  have hs9 : (L9.map fun l0 => if l0 ∈ L6 then avgN φ 6 0
-      else if l0 ∈ L7 then avgN φ 7 0 else if l0 ∈ L8 then avgN φ 8 0
-      else if l0 ∈ L9 then avgN φ 9 0 else smAvg μ φ).sum = (c.2.2.2 : ℝ≥0∞) * avgN φ 9 0 := by
-    rw [List.map_congr_left (g := fun _ => avgN φ 9 0) (fun l hl => by
+  have hs9 : (L9.map fun l0 => if l0 ∈ L6 then avgN φ 5 0
+      else if l0 ∈ L7 then avgN φ 6 0 else if l0 ∈ L8 then avgN φ 7 0
+      else if l0 ∈ L9 then avgN φ 8 0 else smAvg μ φ).sum = (c.2.2.2 : ℝ≥0∞) * avgN φ 8 0 := by
+    rw [List.map_congr_left (g := fun _ => avgN φ 8 0) (fun l hl => by
         have hnot6 : l ∉ L6 := fun h6 => hd_9 l (List.mem_append_left L8 (List.mem_append_left L7 h6)) l hl rfl
         have hnot7 : l ∉ L7 := fun h7 => hd_9 l (List.mem_append_left L8 (List.mem_append_right L6 h7)) l hl rfl
         have hnot8 : l ∉ L8 := fun h8 => hd_9 l (List.mem_append_right _ h8) l hl rfl
         simp [hnot6, hnot7, hnot8, hl]),
       List.map_const', List.sum_replicate, nsmul_eq_mul, hl9]
-  have hssm : ((cellSmIdxs c).map fun l0 => if l0 ∈ L6 then avgN φ 6 0
-      else if l0 ∈ L7 then avgN φ 7 0 else if l0 ∈ L8 then avgN φ 8 0
-      else if l0 ∈ L9 then avgN φ 9 0 else smAvg μ φ).sum =
+  have hssm : ((cellSmIdxs c).map fun l0 => if l0 ∈ L6 then avgN φ 5 0
+      else if l0 ∈ L7 then avgN φ 6 0 else if l0 ∈ L8 then avgN φ 7 0
+      else if l0 ∈ L9 then avgN φ 8 0 else smAvg μ φ).sum =
       ((2 ^ subtreeHeight - cellSum c : ℕ) : ℝ≥0∞) * smAvg μ φ := by
     rw [List.map_congr_left (g := fun _ => smAvg μ φ) (fun l hl => by
         have hnot6 : l ∉ L6 := fun h6 => hd_sm l (List.mem_append_left L9 (List.mem_append_left L8 (List.mem_append_left L7 h6))) l hl rfl
@@ -793,12 +793,12 @@ theorem cellExpect_jensen_one_sub_pow (μ : ℝ≥0) (c : Cell) {h : Multiset Vi
     | cons l ls ih =>
         intro d
         simp only [avgListSm]
-        have h1 : ∑ n ∈ Finset.range 6, pCond μ n * avgN (fun Xs => avgListSm μ (fun e => 1 - (1 - h e) ^ x) ls (d + Xs.map (l, ·))) n 0 ≤
-            ∑ n ∈ Finset.range 6, pCond μ n * (1 - (1 - avgN (fun Xs => avgListSm μ h ls (d + Xs.map (l, ·))) n 0) ^ x) :=
+        have h1 : ∑ n ∈ Finset.range 5, pCond μ n * avgN (fun Xs => avgListSm μ (fun e => 1 - (1 - h e) ^ x) ls (d + Xs.map (l, ·))) n 0 ≤
+            ∑ n ∈ Finset.range 5, pCond μ n * (1 - (1 - avgN (fun Xs => avgListSm μ h ls (d + Xs.map (l, ·))) n 0) ^ x) :=
           Finset.sum_le_sum fun n _ => mul_le_mul_right
             ((avgN_mono (fun Xs => ih _) n 0).trans (havgN (fun Xs => avgListSm μ h ls (d + Xs.map (l, ·)))
               (fun Xs => (avgListSm_mono μ hh ls _).trans (le_of_eq (avgListSm_const μ 1 ls _))) n 0)) _
-        refine h1.trans (one_sub_pow_jensen (Finset.range 6) (pCond μ) _ (sum_pCond μ) (fun n _ => ?_) x)
+        refine h1.trans (one_sub_pow_jensen (Finset.range 5) (pCond μ) _ (sum_pCond μ) (fun n _ => ?_) x)
         exact (avgN_mono (fun Xs => (avgListSm_mono μ hh ls _).trans (le_of_eq (avgListSm_const μ 1 ls _))) n 0).trans
           (le_of_eq (avgN_const 1 n 0))
   have hfix : ∀ (ps : List (Idx × ℕ)) (g : Multiset View → ℝ≥0∞), (∀ e, g e ≤ 1) →
@@ -1027,7 +1027,7 @@ theorem bellmanDelta_ge_exp {x : ℕ} {s_cap B_min P C M0 r_eff : ℝ≥0∞}
           have h1 := hrec (s_cap * ν) 0 bot_le (r - 1) hMα_le_s (by simp)
           simp only [tsub_zero, one_mul] at h1
           exact h1.trans (by rw [add_comm]; exact add_le_add hih le_rfl)
-        · -- Branch 2 (WOTS): `g(k+1) ≤ B_min*ν + (1 - 1261*ν)*g(k)`
+        · -- Branch 2 (WOTS): `g(k+1) ≤ B_min*ν + (1 - 1561*ν)*g(k)`
           have h2 := hrec (B_min * ν) (((neighborBound + 1 : ℕ) : ℝ≥0∞) * ν)
             neighborBound_succ_mul_nu_le_one (r - 1) hMα_le_B
             (by calc ((neighborBound + 1 : ℕ) : ℝ≥0∞) * ν * M0 = ((neighborBound + 1 : ℕ) : ℝ≥0∞) * M0 * ν := by ring
@@ -1223,10 +1223,10 @@ theorem poisIID_finset_sum {β : Type} (μ : ℝ≥0) (s : Finset β) (F : β �
         funext fun k => Finset.sum_insert hb
       rw [h1]; unfold poisIID at ih ⊢; rw [poisList_add, ih, Finset.sum_insert hb]
 
-/-- Predicate that count vector `k` places its `6, 7, 8, 9` indices on the exact sets `S6, S7, S8, S9`. -/
+/-- Predicate that count vector `k` places its `5, 6, 7, 8` indices on the exact sets `S6, S7, S8, S9`. -/
 def isFixedCell (S6 S7 S8 S9 : Finset Idx) (k : Idx → ℕ) : Prop :=
-  (∀ l ∈ S6, k l = 6) ∧ (∀ l ∈ S7, k l = 7) ∧ (∀ l ∈ S8, k l = 8) ∧ (∀ l ∈ S9, k l = 9) ∧
-  (∀ l, l ∉ S6 → l ∉ S7 → l ∉ S8 → l ∉ S9 → k l ≤ 5)
+  (∀ l ∈ S6, k l = 5) ∧ (∀ l ∈ S7, k l = 6) ∧ (∀ l ∈ S8, k l = 7) ∧ (∀ l ∈ S9, k l = 8) ∧
+  (∀ l, l ∉ S6 → l ∉ S7 → l ∉ S8 → l ∉ S9 → k l ≤ 4)
 
 /-- The finite set of all disjoint `(S6, S7, S8, S9)` placements for cell `c`. -/
 noncomputable def cellTuples (c : Cell) :
@@ -1319,8 +1319,8 @@ theorem isCell_indicator_eq_sum (c : Cell) (k : Idx → ℕ) (v : ℝ≥0∞) :
   by_cases hc : isCell c k
   · rw [ite_eq_left hc]
     set t0 : Finset Idx × Finset Idx × Finset Idx × Finset Idx :=
-      (Finset.univ.filter (k · = 6), Finset.univ.filter (k · = 7),
-       Finset.univ.filter (k · = 8), Finset.univ.filter (k · = 9))
+      (Finset.univ.filter (k · = 5), Finset.univ.filter (k · = 6),
+       Finset.univ.filter (k · = 7), Finset.univ.filter (k · = 8))
     have ht0_mem : t0 ∈ cellTuples c := by
       unfold cellTuples
       simp only [Finset.mem_biUnion, Finset.mem_map, Function.Embedding.coeFn_mk,
@@ -1386,7 +1386,7 @@ theorem isCell_indicator_eq_sum (c : Cell) (k : Idx → ℕ) (v : ℝ≥0∞) :
   · rw [ite_eq_right hc]
     symm; refine Finset.sum_eq_zero fun t ht => ite_eq_right fun hfix => hc ?_
     have hd := hmem_tuple t ht
-    have h6 : Finset.univ.filter (k · = 6) = t.1 := by
+    have h6 : Finset.univ.filter (k · = 5) = t.1 := by
       ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro hk6; by_contra hnot6
@@ -1395,7 +1395,7 @@ theorem isCell_indicator_eq_sum (c : Cell) (k : Idx → ℕ) (v : ℝ≥0∞) :
         have h9 : l ∉ t.2.2.2 := fun h => by have := hfix.2.2.2.1 l h; omega
         have := hfix.2.2.2.2 l hnot6 h7 h8 h9; omega
       · exact hfix.1 l
-    have h7 : Finset.univ.filter (k · = 7) = t.2.1 := by
+    have h7 : Finset.univ.filter (k · = 6) = t.2.1 := by
       ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro hk7; by_contra hnot7
@@ -1404,7 +1404,7 @@ theorem isCell_indicator_eq_sum (c : Cell) (k : Idx → ℕ) (v : ℝ≥0∞) :
         have h9 : l ∉ t.2.2.2 := fun h => by have := hfix.2.2.2.1 l h; omega
         have := hfix.2.2.2.2 l h6' hnot7 h8 h9; omega
       · exact hfix.2.1 l
-    have h8 : Finset.univ.filter (k · = 8) = t.2.2.1 := by
+    have h8 : Finset.univ.filter (k · = 7) = t.2.2.1 := by
       ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro hk8; by_contra hnot8
@@ -1413,7 +1413,7 @@ theorem isCell_indicator_eq_sum (c : Cell) (k : Idx → ℕ) (v : ℝ≥0∞) :
         have h9 : l ∉ t.2.2.2 := fun h => by have := hfix.2.2.2.1 l h; omega
         have := hfix.2.2.2.2 l h6' h7' hnot8 h9; omega
       · exact hfix.2.2.1 l
-    have h9 : Finset.univ.filter (k · = 9) = t.2.2.2 := by
+    have h9 : Finset.univ.filter (k · = 8) = t.2.2.2 := by
       ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro hk9; by_contra hnot9
@@ -1643,11 +1643,11 @@ theorem poisList_fixed_pairs (μ : ℝ≥0) :
       · have hne : x ≠ l := Ne.symm hxl
         simp [hxl, Pi.single_eq_of_ne hne]
 
-/-- Helper: collapsing `poisList` on a list of small-count (`≤ 5`) indices into `avgListSm`. -/
+/-- Helper: collapsing `poisList` on a list of small-count (`≤ 4`) indices into `avgListSm`. -/
 theorem poisList_small_avgL (μ : ℝ≥0) (f : Multiset View → ℝ≥0∞) :
     ∀ (ls : List Idx), ls.Nodup →
       ∀ (k : Idx → ℕ) (d : Multiset View), (∀ l ∈ ls, k l = 0) →
-        poisList μ ls (fun x => if ∀ l ∈ ls, x l ≤ 5 then
+        poisList μ ls (fun x => if ∀ l ∈ ls, x l ≤ 4 then
             avgL f (ls.flatMap fun l => List.replicate (x l) l) d else 0) k =
           pSm μ ^ ls.length * avgListSm μ f ls d
   | [], _, k, d, _ => by simp [poisList, avgL, avgListSm]
@@ -1668,25 +1668,25 @@ theorem poisList_small_avgL (μ : ℝ≥0) (f : Multiset View → ℝ≥0∞) :
         | nil => intro _; rfl
         | cons a A ih => intro e; simp only [List.cons_append, avgL]; congr 1; funext m; exact ih _
       have h1 : ∀ x : Idx → ℕ, (∀ j, j ∉ ls → x j = k j) →
-          pois μ l (fun y => if ∀ a ∈ l :: ls, y a ≤ 5 then
+          pois μ l (fun y => if ∀ a ∈ l :: ls, y a ≤ 4 then
               avgL f ((l :: ls).flatMap fun a => List.replicate (y a) a) d else 0) x =
-            pSm μ * ∑ n ∈ Finset.range 6, pCond μ n *
-              avgN (fun Xs => if ∀ a ∈ ls, x a ≤ 5 then
+            pSm μ * ∑ n ∈ Finset.range 5, pCond μ n *
+              avgN (fun Xs => if ∀ a ∈ ls, x a ≤ 4 then
                 avgL f (ls.flatMap fun a => List.replicate (x a) a) (d + Xs.map (l, ·)) else 0) n 0 := by
         intro x hx
         have hxl : x l = 0 := (hx l hl_not).trans (hk0 l List.mem_cons_self)
         unfold pois
-        rw [tsum_eq_sum (s := Finset.range 6)]
+        rw [tsum_eq_sum (s := Finset.range 5)]
         · rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun n hn => ?_
           dsimp only
-          have hn5 : n ≤ 5 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)
+          have hn5 : n ≤ 4 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)
           have hp_eq : pSm μ * pCond μ n = poisW μ n := by
             unfold pCond
             exact ENNReal.mul_div_cancel (pSm_pos μ).ne' (ne_top_of_le_ne_top ENNReal.one_ne_top (pSm_le_one μ))
           rw [← mul_assoc, hp_eq]
           congr 1
-          have hcond : (∀ a ∈ l :: ls, (x + (Pi.single l n : Idx → ℕ)) a ≤ 5) ↔ (∀ a ∈ ls, x a ≤ 5) := by
+          have hcond : (∀ a ∈ l :: ls, (x + (Pi.single l n : Idx → ℕ)) a ≤ 4) ↔ (∀ a ∈ ls, x a ≤ 4) := by
             constructor
             · intro h a ha
               have hne : a ≠ l := fun he => hl_not (he ▸ ha)
@@ -1696,21 +1696,21 @@ theorem poisList_small_avgL (μ : ℝ≥0) (f : Multiset View → ℝ≥0∞) :
               · simpa [Pi.add_apply, hxl] using hn5
               · have hne : a ≠ l := fun he => hl_not (he ▸ ha')
                 simpa [Pi.add_apply, Pi.single_eq_of_ne hne] using h a ha'
-          by_cases hc : ∀ a ∈ ls, x a ≤ 5
+          by_cases hc : ∀ a ∈ ls, x a ≤ 4
           · rw [ite_eq_left (hcond.2 hc), hflat, hxl, zero_add, havg_app,
               ← avgN_eq_avgL_replicate]
             congr 1; funext Xs; exact (ite_eq_left hc).symm
           · rw [ite_eq_right (fun h => hc (hcond.1 h))]
-            have h0 : (fun Xs : Multiset (FTree → FLeaf) => if ∀ a ∈ ls, x a ≤ 5 then
+            have h0 : (fun Xs : Multiset (FTree → FLeaf) => if ∀ a ∈ ls, x a ≤ 4 then
                 avgL f (ls.flatMap fun a => List.replicate (x a) a) (d + Xs.map (l, ·)) else 0) = fun _ => 0 :=
               funext fun _ => ite_eq_right hc
             rw [h0, avgN_const]
         · intro n hn
           dsimp only
-          have hgt : ¬ n ≤ 5 := by simp [Finset.mem_range] at hn; omega
+          have hgt : ¬ n ≤ 4 := by simp [Finset.mem_range] at hn; omega
           rw [ite_eq_right (fun h => hgt (by simpa [Pi.add_apply, hxl] using h l List.mem_cons_self)), mul_zero]
       rw [poisList_congr_off μ ls k h1, poisList_const_mul]
-      -- Push `poisList` inside `∑ n ∈ Finset.range 6` and `avgN`!
+      -- Push `poisList` inside `∑ n ∈ Finset.range 5` and `avgN`!
       have hcomm_sum : ∀ (S : Finset ℕ) (G : ℕ → (Idx → ℕ) → ℝ≥0∞),
           poisList μ ls (fun x => ∑ n ∈ S, G n x) k = ∑ n ∈ S, poisList μ ls (G n) k := by
         intro S G
@@ -1753,7 +1753,7 @@ theorem poisList_small_avgL (μ : ℝ≥0) (f : Multiset View → ℝ≥0∞) :
       refine Finset.sum_congr rfl fun n _ => ?_
       rw [poisList_const_mul, hcomm_avgN]
       have hrec : (fun Xs : Multiset (FTree → FLeaf) =>
-          poisList μ ls (fun x => if ∀ a ∈ ls, x a ≤ 5 then
+          poisList μ ls (fun x => if ∀ a ∈ ls, x a ≤ 4 then
             avgL f (ls.flatMap fun a => List.replicate (x a) a) (d + Xs.map (l, ·)) else 0) k) =
           fun Xs => pSm μ ^ ls.length * avgListSm μ f ls (d + Xs.map (l, ·)) :=
         funext fun Xs => poisList_small_avgL μ f ls hls_nd k (d + Xs.map (l, ·))
@@ -1768,7 +1768,7 @@ theorem poisIID_isFixedCell_canon (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 
     let L8 := ((allIdx.drop (c.1 + c.2.1)).take c.2.2.1).toFinset
     let L9 := ((allIdx.drop (c.1 + c.2.1 + c.2.2.1)).take c.2.2.2).toFinset
     poisIID μ (fun k => if isFixedCell L6 L7 L8 L9 k then avgK f k else 0) 0 =
-      poisW μ 6 ^ c.1 * poisW μ 7 ^ c.2.1 * poisW μ 8 ^ c.2.2.1 * poisW μ 9 ^ c.2.2.2 *
+      poisW μ 5 ^ c.1 * poisW μ 6 ^ c.2.1 * poisW μ 7 ^ c.2.2.1 * poisW μ 8 ^ c.2.2.2 *
         pSm μ ^ (2 ^ subtreeHeight - cellSum c) * cellExpect μ c f := by
   intro L6 L7 L8 L9
   have hsplit := cell_allIdx_split c hc
@@ -1787,7 +1787,7 @@ theorem poisIID_isFixedCell_canon (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 
   -- First rewrite `if isFixedCell L6 L7 L8 L9 x then avgK f x else 0` as a nested condition on `cellFixedPairs c` and `cellSmIdxs c`!
   have hcond_eq : ∀ x : Idx → ℕ,
       isFixedCell L6 L7 L8 L9 x ↔
-        (∀ p ∈ cellFixedPairs c, x p.1 = p.2) ∧ (∀ l ∈ cellSmIdxs c, x l ≤ 5) := by
+        (∀ p ∈ cellFixedPairs c, x p.1 = p.2) ∧ (∀ l ∈ cellSmIdxs c, x l ≤ 4) := by
     intro x
     have hmem_all : ∀ l : Idx, l ∈ (cellFixedPairs c).map Prod.fst ++ cellSmIdxs c := fun l => by
       rw [hsplit]; unfold allIdx; exact Finset.mem_toList.2 (Finset.mem_univ l)
@@ -1812,10 +1812,10 @@ theorem poisIID_isFixedCell_canon (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 
       have hget : ∀ (L : List Idx) (j : ℕ), (∀ p ∈ L.map (·, j), x p.1 = p.2) → ∀ l ∈ L.toFinset, x l = j :=
         fun L j h l hl => h (l, j) (List.mem_map_of_mem (List.mem_toFinset.1 hl))
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · exact hget (allIdx.take c.1) 6 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
-      · exact hget ((allIdx.drop c.1).take c.2.1) 7 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
-      · exact hget ((allIdx.drop (c.1 + c.2.1)).take c.2.2.1) 8 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
-      · exact hget ((allIdx.drop (c.1 + c.2.1 + c.2.2.1)).take c.2.2.2) 9 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
+      · exact hget (allIdx.take c.1) 5 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
+      · exact hget ((allIdx.drop c.1).take c.2.1) 6 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
+      · exact hget ((allIdx.drop (c.1 + c.2.1)).take c.2.2.1) 7 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
+      · exact hget ((allIdx.drop (c.1 + c.2.1 + c.2.2.1)).take c.2.2.2) 8 fun p hp => hfix p (by unfold cellFixedPairs; simp only [List.mem_append]; tauto)
       · intro l h6 h7 h8 h9
         rcases List.mem_append.1 (hmem_all l) with h | h
         · unfold cellFixedPairs at h
@@ -1828,24 +1828,24 @@ theorem poisIID_isFixedCell_canon (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 
       poisList μ ((cellFixedPairs c).map Prod.fst)
         (fun x => if isFixedCell L6 L7 L8 L9 x then avgK f x else 0) k =
         ((cellFixedPairs c).map fun p => poisW μ p.2).prod *
-          (if ∀ l ∈ cellSmIdxs c, k l ≤ 5 then
+          (if ∀ l ∈ cellSmIdxs c, k l ≤ 4 then
             avgListFixed (fun d => avgL f ((cellSmIdxs c).flatMap fun l => List.replicate (k l) l) d)
               (cellFixedPairs c) 0 else 0) := by
     intro k hk
     have hcongr : ∀ x : Idx → ℕ, (∀ j, j ∉ (cellFixedPairs c).map Prod.fst → x j = k j) →
         (if isFixedCell L6 L7 L8 L9 x then avgK f x else 0) =
           (if ∀ p ∈ cellFixedPairs c, x p.1 = p.2 then
-            (if ∀ l ∈ cellSmIdxs c, k l ≤ 5 then avgK f x else 0) else 0) := by
+            (if ∀ l ∈ cellSmIdxs c, k l ≤ 4 then avgK f x else 0) else 0) := by
       intro x hx
       rw [hcond_eq]
-      have hsm_eq : (∀ l ∈ cellSmIdxs c, x l ≤ 5) ↔ (∀ l ∈ cellSmIdxs c, k l ≤ 5) :=
+      have hsm_eq : (∀ l ∈ cellSmIdxs c, x l ≤ 4) ↔ (∀ l ∈ cellSmIdxs c, k l ≤ 4) :=
         forall₂_congr fun l hl => by rw [hx l (fun h => hdisj l h l hl rfl)]
       rw [hsm_eq]; split_ifs <;> tauto
     rw [poisList_congr_off μ ((cellFixedPairs c).map Prod.fst) k hcongr]
     rw [poisList_fixed_pairs μ (cellFixedPairs c) hfix_nd _ k (fun p hp =>
       hk p.1 (fun hsm => hdisj p.1 (List.mem_map_of_mem hp) p.1 hsm rfl))]
     congr 1
-    by_cases hsm : ∀ l ∈ cellSmIdxs c, k l ≤ 5
+    by_cases hsm : ∀ l ∈ cellSmIdxs c, k l ≤ 4
     · rw [ite_eq_left hsm, ite_eq_left hsm]
       set k' : Idx → ℕ := k + fun l => match (cellFixedPairs c).find? (fun p => decide (p.1 = l)) with
         | some (_, j) => j | none => 0
@@ -1943,29 +1943,29 @@ theorem poisIID_isFixedCell_canon (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 
             fun x => avgN (fun Xs => avgListFixed (fun e => G e x) ps (d + Xs.map (l, ·))) n 0 := rfl
         rw [hcomm_avgN]
         congr 1; funext Xs; exact ih G (d + Xs.map (l, ·))
-  have hpush_if : (fun x : Idx → ℕ => if ∀ l ∈ cellSmIdxs c, x l ≤ 5 then
+  have hpush_if : (fun x : Idx → ℕ => if ∀ l ∈ cellSmIdxs c, x l ≤ 4 then
       avgListFixed (fun d => avgL f ((cellSmIdxs c).flatMap fun l => List.replicate (x l) l) d)
         (cellFixedPairs c) 0 else 0) =
-      fun x => avgListFixed (fun d => if ∀ l ∈ cellSmIdxs c, x l ≤ 5 then
+      fun x => avgListFixed (fun d => if ∀ l ∈ cellSmIdxs c, x l ≤ 4 then
         avgL f ((cellSmIdxs c).flatMap fun l => List.replicate (x l) l) d else 0) (cellFixedPairs c) 0 := by
     funext x
-    by_cases h : ∀ l ∈ cellSmIdxs c, x l ≤ 5
+    by_cases h : ∀ l ∈ cellSmIdxs c, x l ≤ 4
     · rw [ite_eq_left h]; congr 1; funext d; exact (ite_eq_left h).symm
     · rw [ite_eq_right h]
-      have h0 : (fun d => if ∀ l ∈ cellSmIdxs c, x l ≤ 5 then
+      have h0 : (fun d => if ∀ l ∈ cellSmIdxs c, x l ≤ 4 then
           avgL f ((cellSmIdxs c).flatMap fun l => List.replicate (x l) l) d else 0) = fun _ => 0 :=
         funext fun _ => ite_eq_right h
       rw [h0, avgListFixed_const]
   rw [hpush_if, hcomm_fix]
   have hsm_eval : (fun e : Multiset View => poisList μ (cellSmIdxs c) (fun x =>
-      if ∀ l ∈ cellSmIdxs c, x l ≤ 5 then
+      if ∀ l ∈ cellSmIdxs c, x l ≤ 4 then
         avgL f ((cellSmIdxs c).flatMap fun l => List.replicate (x l) l) e else 0) 0) =
       fun e => pSm μ ^ (2 ^ subtreeHeight - cellSum c) * avgListSm μ f (cellSmIdxs c) e :=
     funext fun e => by rw [poisList_small_avgL μ f (cellSmIdxs c) hsm_nd 0 e (fun _ _ => rfl), hlsm]
   rw [hsm_eval, avgListFixed_const_mul]
   -- Finally simplify `((cellFixedPairs c).map fun p => poisW μ p.2).prod`!
   have hprod_eq : ((cellFixedPairs c).map fun p => poisW μ p.2).prod =
-      poisW μ 6 ^ c.1 * poisW μ 7 ^ c.2.1 * poisW μ 8 ^ c.2.2.1 * poisW μ 9 ^ c.2.2.2 := by
+      poisW μ 5 ^ c.1 * poisW μ 6 ^ c.2.1 * poisW μ 7 ^ c.2.2.1 * poisW μ 8 ^ c.2.2.2 := by
     unfold cellSum at hc
     unfold cellFixedPairs
     simp only [List.map_append, List.prod_append, List.map_map, Function.comp_def, List.map_const',
@@ -3169,10 +3169,10 @@ theorem cellExpect_hinge_pos (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ s
     {t : ℝ} (ht : 0 < t) {thr : ℝ} (hthr : 0 ≤ thr) :
     cellExpect μ c (fun d => (∑ l : Idx, ψ (marksAt l d)) - ENNReal.ofReal thr) ≤
       ENNReal.ofReal (Real.exp (-t * thr - 1) / t) *
-        (avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 6 0 ^ c.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 7 0 ^ c.2.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 8 0 ^ c.2.2.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 9 0 ^ c.2.2.2 *
+        (avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 5 0 ^ c.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 6 0 ^ c.2.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 7 0 ^ c.2.2.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 8 0 ^ c.2.2.2 *
          smAvg μ (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) ^ (2 ^ subtreeHeight - cellSum c)) := by
   rw [← cellExpect_prod_marks μ c hc (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))),
     ← cellExpect_const_mul]
@@ -3199,10 +3199,10 @@ theorem cellExpect_prob_pos (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ su
     {t : ℝ} (ht : 0 < t) {thr : ℝ} (hthr : 0 ≤ thr) :
     cellExpect μ c (fun d => if ENNReal.ofReal thr < ∑ l : Idx, ψ (marksAt l d) then 1 else 0) ≤
       ENNReal.ofReal (Real.exp (-t * thr)) *
-        (avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 6 0 ^ c.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 7 0 ^ c.2.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 8 0 ^ c.2.2.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 9 0 ^ c.2.2.2 *
+        (avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 5 0 ^ c.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 6 0 ^ c.2.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 7 0 ^ c.2.2.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) 8 0 ^ c.2.2.2 *
          smAvg μ (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))) ^ (2 ^ subtreeHeight - cellSum c)) := by
   rw [← cellExpect_prod_marks μ c hc (fun Xs => ENNReal.ofReal (Real.exp (t * (ψ Xs).toReal))),
     ← cellExpect_const_mul]
@@ -3229,17 +3229,17 @@ theorem cellExpect_hinge_neg (μ : ℝ≥0) (c : Cell) (hc : cellSum c ≤ 2 ^ s
     cellExpect μ c (fun d => (∑ l : Idx, ψ (marksAt l d)) - ENNReal.ofReal thr) ≤
       (cellExpect μ c (fun d => ∑ l : Idx, ψ (marksAt l d)) - ENNReal.ofReal thr) +
         ENNReal.ofReal (Real.exp (t * thr - 1) / t) *
-          (avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 6 0 ^ c.1 *
-           avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 7 0 ^ c.2.1 *
-           avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 8 0 ^ c.2.2.1 *
-           avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 9 0 ^ c.2.2.2 *
+          (avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 5 0 ^ c.1 *
+           avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 6 0 ^ c.2.1 *
+           avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 7 0 ^ c.2.2.1 *
+           avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 8 0 ^ c.2.2.2 *
            smAvg μ (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) ^ (2 ^ subtreeHeight - cellSum c)) := by
   have hneg : cellExpect μ c (fun d => ENNReal.ofReal thr - ∑ l : Idx, ψ (marksAt l d)) ≤
       ENNReal.ofReal (Real.exp (t * thr - 1) / t) *
-        (avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 6 0 ^ c.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 7 0 ^ c.2.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 8 0 ^ c.2.2.1 *
-         avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 9 0 ^ c.2.2.2 *
+        (avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 5 0 ^ c.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 6 0 ^ c.2.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 7 0 ^ c.2.2.1 *
+         avgN (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) 8 0 ^ c.2.2.2 *
          smAvg μ (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))) ^ (2 ^ subtreeHeight - cellSum c)) := by
     rw [← cellExpect_prod_marks μ c hc (fun Xs => ENNReal.ofReal (Real.exp (-t * (ψ Xs).toReal))),
       ← cellExpect_const_mul]

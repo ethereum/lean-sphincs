@@ -37,25 +37,19 @@ How the limits are searched (and what fails just above them)
 ------------------------------------------------------------
 The limits are searched per kept subtree `b` (`subtreeHeight`, 28 for automated users and 20 for standard
 users) by sweeping `N` with `probe` at fixed Poissonization margins `(d_exc, d_del)` and cell cutoff
-`min_pcell = 5e-8`, keeping the largest round `N` whose intervals all satisfy the Bellman / linear-survival
+`min_pcell = 1e-7`, keeping the largest round `N` whose intervals all satisfy the Bellman / linear-survival
 inequality (`margin <= 0`, i.e., `loss - delta_lb + exc + cov + h + gNew + p2 <= 1`):
 
-  * `b = 28` (`automated`, 10,000-signature grid, `qCut = 2^143 - 1`, `d_exc = 2.9`, `d_del = 3.3`):
-      - `N = 32,610,000` passes all 89 intervals (`worst_margin = -0.000002` at
-        `x in [2.309e41, 2.359e41] ≈ 2^137.4`), covering `1 .. 2^143 - 1` with no heavy cover needed
-        (`det_bitsUnifiedFull`).
-      - Just above at `N = 32,620,000`, 8 Bellman intervals fail (`worst_margin = +0.00001` at
-        `x in [2.518e41, 2.545e41] ≈ 2^137.53`), where the FORS excess and survival-weight loss exceed the
-        Bellman free-roll credit `delta_lb`.
+  * `b = 28` (`automated`, 10,000-signature grid, `qCut = 2^159 - 1`, `d_exc = 3.2`, `d_del = 3.8`):
+      - `N = 6,930,000` passes all intervals (`worst_margin = -0.000038`), covering `1 .. 2^159 - 1`
+        with no heavy cover needed (`det_bitsUnifiedFull`).
+      - Just above at `N = 6,940,000`, the Bellman intervals fail (`worst_margin = +0.000030`).
 
-  * `b = 20` (`standard`, 100-signature grid, `qCut = 5553492967727470354312102768816222653927344 ≈ 2^141.994`,
-    `d_exc = 2.8`, `d_del = 3.2`):
-      - `N = 340,000` passes all 92 unified intervals (`worst_margin = -0.000019` at
-        `x in [5.860e41, 5.989e41] ≈ 2^138.7`) and the single tail heavy cover on `[qCut + 1, 2^143]`
-        (`det_bitsUnified`). For `x > qCut`, the Bellman survival factor decays past half of `2^143`, so the
-        single heavy cover (`HeavyCoverData` / `HeavyCover`, two `.J` options) closes the top half-octave.
-      - Just above at `N = 340,100`, 15 Bellman intervals fail (`worst_margin = +0.00008` at
-        `x in [5.551e41, 5.612e41] ≈ 2^138.68`); at `N = 341,000`, 52 intervals fail (`worst_margin = +0.00091`).
+  * `b = 20` (`standard`, 100-signature grid, `qCut = 361721655239398469010226459513012779533283098624 ≈ 0.99 · 2^158`,
+    `d_exc = 2.5`, `d_del = 3.1`):
+      - `N = 89,600` passes all unified intervals (`worst_margin = -0.000004`) and the single tail heavy cover
+        on `[qCut + 1, 2^159]` (`det_bitsUnified`).
+      - Just above at `N = 89,700`, the Bellman intervals fail (`worst_margin = +0.000180`).
 """
 
 import math
@@ -82,7 +76,7 @@ from heavy_cover import (
     emit_heavy_cover,
 )
 
-# Pinned parameters for both profiles at 143 bits:
+# Pinned parameters for both profiles at 159 bits:
 #   (b, N, qCut, d_exc, d_del, min_pcell, has_heavy_cover)
 # Peak memory of the certificate modules: cells of a hinge table per declaration, intervals per declaration,
 # interval declarations per module (`emit_unified_lean`).
@@ -91,15 +85,16 @@ IV_PER_DECL = 4
 IV_DECLS_PER_MODULE = 2
 
 PROFILES = (
-    (28, 32610000, (1 << 143) - 1, 2.9, 3.3, 5e-8, False),
-    (20, 340000, 5553492967727470354312102768816222653927344, 2.8, 3.2, 5e-8, True),
+    (28, 6930000, (1 << 159) - 1, 3.2, 3.8, 1e-7, False),
+    (20, 89600, 361721655239398469010226459513012779533283098624, 2.5, 3.1, 1e-7, True),
 )
 
 # ---- Scheme constants (leanSPHINCS H=28) ----
-D = 144
-V = 36
+D = 160
+V = 40
+NB = V * (V - 1) + 1
 H = 28
-K = 16
+K = 17
 A = 10
 TWO_A = 1 << A
 S_INT = 1 << D
@@ -239,7 +234,7 @@ SC_LAW_FLT = float(SC_LAW_Q)
 
 LAW_POS_DATA = {}
 LAW_NEG_DATA = {}
-for _n in [6, 7, 8, 9]:
+for _n in [5, 6, 7, 8]:
     den_int = TWO_A ** (_n * K)
     wt_list = [(law_wt(_n, w, v), law_y(_n, w, v)) for w, v in LAW_STATES_4]
     mass = sum(wt for wt, _ in wt_list)
@@ -274,15 +269,15 @@ def lmax_b(b, q):
 # ---- Exact rational checker functions ----
 
 def cell_mean_hi_q(b, var, env, c):
-    sm = sum((env['pW'][n] / env['pSmLo']) * VAR_M1_HI[var][n] for n in range(6))
-    return (c[0] * VAR_M1_HI[var][6] + c[1] * VAR_M1_HI[var][7] +
-            c[2] * VAR_M1_HI[var][8] + c[3] * VAR_M1_HI[var][9] +
+    sm = sum((env['pW'][n] / env['pSmLo']) * VAR_M1_HI[var][n] for n in range(5))
+    return (c[0] * VAR_M1_HI[var][5] + c[1] * VAR_M1_HI[var][6] +
+            c[2] * VAR_M1_HI[var][7] + c[3] * VAR_M1_HI[var][8] +
             ((1 << b) - cell_sum(c)) * sm)
 
 def cell_mean_lo_q(b, var, env, c):
-    sm = sum((env['pWLo'][n] / env['pSmHi']) * VAR_M1_LO[var][n] for n in range(6))
-    return (c[0] * VAR_M1_LO[var][6] + c[1] * VAR_M1_LO[var][7] +
-            c[2] * VAR_M1_LO[var][8] + c[3] * VAR_M1_LO[var][9] +
+    sm = sum((env['pWLo'][n] / env['pSmHi']) * VAR_M1_LO[var][n] for n in range(5))
+    return (c[0] * VAR_M1_LO[var][5] + c[1] * VAR_M1_LO[var][6] +
+            c[2] * VAR_M1_LO[var][7] + c[3] * VAR_M1_LO[var][8] +
             ((1 << b) - cell_sum(c)) * sm)
 
 def check_pois_env_q(b, N, env):
@@ -314,7 +309,7 @@ def check_pois_env_q(b, N, env):
     for n in range(9):
         if not ((n + 1) * pWLo[n + 1] <= pWLo[n] * mu):
             return False, f"pWLo[{n}]"
-    if not (sum(pW[:6]) <= env['pSmHi'] and env['pSmLo'] <= sum(pWLo[:6]) and
+    if not (sum(pW[:5]) <= env['pSmHi'] and env['pSmLo'] <= sum(pWLo[:5]) and
             env['pSmLo'] > 0 and env['pSmHi'] <= 1):
         return False, "pSm"
     cells = env['cells']; cellP = env['cellP']; cellPLo = env['cellPLo']
@@ -325,8 +320,8 @@ def check_pois_env_q(b, N, env):
         if cs > M or cellPLo[i] < 0:
             return False, f"cell[{i}] basic"
         cnt = Fraction(cell_count(M, c))
-        pHi = cnt * (pW[6] ** c[0]) * (pW[7] ** c[1]) * (pW[8] ** c[2]) * (pW[9] ** c[3]) * pow_up_q(128, env['pSmHi'], M - cs)
-        pLo = cnt * (pWLo[6] ** c[0]) * (pWLo[7] ** c[1]) * (pWLo[8] ** c[2]) * (pWLo[9] ** c[3]) * pow_lo_q(128, env['pSmLo'], M - cs)
+        pHi = cnt * (pW[5] ** c[0]) * (pW[6] ** c[1]) * (pW[7] ** c[2]) * (pW[8] ** c[3]) * pow_up_q(128, env['pSmHi'], M - cs)
+        pLo = cnt * (pWLo[5] ** c[0]) * (pWLo[6] ** c[1]) * (pWLo[7] ** c[2]) * (pWLo[8] ** c[3]) * pow_lo_q(128, env['pSmLo'], M - cs)
         if not (cellPLo[i] <= pLo and pHi <= cellP[i]):
             return False, f"cell[{i}] pLo/pHi"
     if not (env['restProb'] >= 0 and 1 - sum(cellPLo) <= env['restProb']):
@@ -383,9 +378,9 @@ def check_chernoff_q(b, var, env, c, thr, is_hinge, ch):
         lim = Fraction(1 << sM)
         if not (t > 0 and thr >= 0):
             return False
-        if any(t * VAR_MAX_Q[var][n] >= lim for n in range(6)):
+        if any(t * VAR_MAX_Q[var][n] >= lim for n in range(5)):
             return False
-        for n, cnt in [(6, c[0]), (7, c[1]), (8, c[2]), (9, c[3])]:
+        for n, cnt in [(5, c[0]), (6, c[1]), (7, c[2]), (8, c[3])]:
             if cnt > 0:
                 if var == 0:
                     if t * Fraction(law_y(n, 0, 0)) * SC_LAW_Q >= lim:
@@ -393,11 +388,11 @@ def check_chernoff_q(b, var, env, c, thr, is_hinge, ch):
                 else:
                     if t * VAR_MAX_Q[var][n] >= lim:
                         return False
-        smEx = sum((env['pW'][n] / env['pSmLo']) * quad_pos_excess_q(var, n, sM, t) for n in range(6))
+        smEx = sum((env['pW'][n] / env['pSmLo']) * quad_pos_excess_q(var, n, sM, t) for n in range(5))
         if not (ch['mSm'] >= 0 and 1 + smEx <= ch['mSm']):
             return False
         ms = [ch['m6'], ch['m7'], ch['m8'], ch['m9']]
-        for idx, (n, cnt) in enumerate([(6, c[0]), (7, c[1]), (8, c[2]), (9, c[3])]):
+        for idx, (n, cnt) in enumerate([(5, c[0]), (6, c[1]), (7, c[2]), (8, c[3])]):
             if cnt > 0:
                 bn = classlaw_pos_mgf_q(n, sM, t) if var == 0 else (1 + quad_pos_excess_q(var, n, sM, t))
                 if not (ms[idx] >= 0 and bn <= ms[idx]):
@@ -415,11 +410,11 @@ def check_chernoff_q(b, var, env, c, thr, is_hinge, ch):
         t = ch['t']; sM = ch['sM']; jE = ch['jE']
         if not (t > 0 and thr >= 0):
             return False
-        smDef = sum((env['pWLo'][n] / env['pSmHi']) * quad_neg_deficit_q(var, n, t) for n in range(6))
+        smDef = sum((env['pWLo'][n] / env['pSmHi']) * quad_neg_deficit_q(var, n, t) for n in range(5))
         if not (ch['mSm'] >= 0 and 1 - smDef <= ch['mSm']):
             return False
         ms = [ch['m6'], ch['m7'], ch['m8'], ch['m9']]
-        for idx, (n, cnt) in enumerate([(6, c[0]), (7, c[1]), (8, c[2]), (9, c[3])]):
+        for idx, (n, cnt) in enumerate([(5, c[0]), (6, c[1]), (7, c[2]), (8, c[3])]):
             if cnt > 0:
                 bn = classlaw_neg_mgf_q(n, jE, t) if var == 0 else (1 - quad_neg_deficit_q(var, n, t))
                 if not (ms[idx] >= 0 and bn <= ms[idx]):
@@ -444,7 +439,7 @@ def check_delta_cand_q(b, envD, dc):
     c = envD['cells'][dc['cellIdx']]
     wLo = 2 - dc['pLo']
     pZ1 = cell_mean_hi_q(b, 2, envD, c) / S_Q
-    if not (dc['pLo'] >= 0 and wLo > 0 and 1261 * wLo <= dc['z0'] and dc['z0'] > 0 and
+    if not (dc['pLo'] >= 0 and wLo > 0 and NB * wLo <= dc['z0'] and dc['z0'] > 0 and
             Fraction(1, 1 << 100) <= dc['rEff'] <= 1 and dc['m0'] > 0 and
             dc['m0'] == wLo / dc['z0'] and dc['rEff'] / dc['m0'] <= S_Q and dc['mNet'] >= 0):
         return False
@@ -489,7 +484,7 @@ def check_interval_q(b, N, envE, envD, excTabs, nearTabs, p1Tabs, deltaCands, iv
     lossRat = (1 - iv['bLo']) / (2 * uLo)
     meanP_mul = envE['meanPTot'] / (1 - envE['tail']) + S_Q * binE
     meanC_mul = envE['meanCTot'] / (1 - envE['tail']) + K * S_Q * binE
-    gNewRat = (lwHi / 2) * (meanP_mul + meanC_mul * (iv['bHi'] / 1261 if iv['useBellman'] else 0))
+    gNewRat = (lwHi / 2) * (meanP_mul + meanC_mul * (iv['bHi'] / NB if iv['useBellman'] else 0))
     price2Rat = (uHi * lwHi / 2) * meanP_mul
     pfLo = 1 - Fraction(1) / (S_Q - Fraction(iv['xHi']))
     wMinArg = Fraction(2 * iv['xHi']) / (S_Q - Fraction(iv['xHi']) - 1)
@@ -528,7 +523,7 @@ def check_interval_q(b, N, envE, envD, excTabs, nearTabs, p1Tabs, deltaCands, iv
         return (okCommon and tot <= targetRat), tot - targetRat
     ccArg = Fraction(iv['xHi'] * (V + 1)) / (S_Q - Fraction(V + 1))
     ccLo = Fraction(1) / exp_up(ccArg, 4, 64)
-    dcap = iv['bHi'] / 1261
+    dcap = iv['bHi'] / NB
     sCap = iv['rCap'] * iv['bHi']
     if len(iv['candChoices']) != len(envD['cells']):
         return False, Fraction(999)
@@ -633,8 +628,8 @@ def build_pois_env_exact(b: int, N: int, kMax: int, d_sig: float, min_pcell: flo
     for n in range(9):
         pWLo.append(rdown_rel(pWLo[-1] * mu / Fraction(n + 1), 84))
 
-    pSmHi = min(Fraction(1, 1), rup(sum(pW[:6]), 84))
-    pSmLo = rdown(sum(pWLo[:6]), 84)
+    pSmHi = min(Fraction(1, 1), rup(sum(pW[:5]), 84))
+    pSmLo = rdown(sum(pWLo[:5]), 84)
 
     # Select cells using float estimate
     mu_f = float(mu)
@@ -642,7 +637,7 @@ def build_pois_env_exact(b: int, N: int, kMax: int, d_sig: float, min_pcell: flo
     pSm_f = float(pSmHi)
     logM = flgamma(M + 1)
     lpsm = flog(pSm_f)
-    lp = [flog(pW_f[n]) for n in [6, 7, 8, 9]]
+    lp = [flog(pW_f[n]) for n in [5, 6, 7, 8]]
     cells = []
     for n6 in range(14):
         for n7 in range(6):
@@ -661,8 +656,8 @@ def build_pois_env_exact(b: int, N: int, kMax: int, d_sig: float, min_pcell: flo
     for c in cells:
         cs = cell_sum(c)
         cnt = Fraction(cell_count(M, c))
-        pHi = cnt * (pW[6] ** c[0]) * (pW[7] ** c[1]) * (pW[8] ** c[2]) * (pW[9] ** c[3]) * pow_up_q(128, pSmHi, M - cs)
-        pLo = cnt * (pWLo[6] ** c[0]) * (pWLo[7] ** c[1]) * (pWLo[8] ** c[2]) * (pWLo[9] ** c[3]) * pow_lo_q(128, pSmLo, M - cs)
+        pHi = cnt * (pW[5] ** c[0]) * (pW[6] ** c[1]) * (pW[7] ** c[2]) * (pW[8] ** c[3]) * pow_up_q(128, pSmHi, M - cs)
+        pLo = cnt * (pWLo[5] ** c[0]) * (pWLo[6] ** c[1]) * (pWLo[7] ** c[2]) * (pWLo[8] ** c[3]) * pow_lo_q(128, pSmLo, M - cs)
         cellP.append(rup_rel(pHi, 44))
         cellPLo.append(rdown_rel(pLo, 44))
 
@@ -714,14 +709,14 @@ def build_chernoff_exact(b: int, env, c, var: int, thr: Fraction, is_hinge: bool
 
     def eval_mode1_flt(t_f):
         sm_ex = 0.0
-        for n in range(1, 6):
+        for n in range(1, 5):
             ym = VAR_MAX_FLT[var][n]
             u = t_f * ym
             if u > 400: return float('inf')
             a2 = 0.5 * t_f * t_f * (1.0 + u / 3.0 + u * u / 12.0) if u < 1e-4 else (fexp(u) - 1.0 - u) / (ym * ym)
             sm_ex += (pW_f[n] / pSmLo_f) * (t_f * VAR_M1_FLT[var][n] + a2 * VAR_M2_FLT[var][n])
         lv = M_sm * flog1p(sm_ex) - t_f * thr_f + (-1.0 - flog(t_f) if is_hinge else 0.0)
-        for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)]:
+        for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)]:
             if cnt > 0:
                 if var == 0:
                     _, _, _, _, terms, rem, yT = LAW_POS_DATA[n]
@@ -737,13 +732,13 @@ def build_chernoff_exact(b: int, env, c, var: int, thr: Fraction, is_hinge: bool
 
     def eval_mode2_flt(t_f):
         sm_def = 0.0
-        for n in range(1, 6):
+        for n in range(1, 5):
             d = t_f * VAR_M1_LO_FLT[var][n] - 0.5 * t_f * t_f * VAR_M2_FLT[var][n]
             if d > 0:
                 sm_def += (pWLo_f[n] / pSmHi_f) * d
         if sm_def >= 1.0: return float('inf')
         lv = M_sm * flog(1.0 - sm_def) + t_f * thr_f - 1.0 - flog(t_f)
-        for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)]:
+        for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)]:
             if cnt > 0:
                 if var == 0:
                     _, _, _, terms, rem0 = LAW_NEG_DATA[n]
@@ -759,9 +754,9 @@ def build_chernoff_exact(b: int, env, c, var: int, thr: Fraction, is_hinge: bool
         t_q = dyadic_near(t_f, 16)
         if t_q <= 0:
             return None
-        max_u = max([float(t_q * VAR_MAX_Q[var][n]) for n in range(6)] +
+        max_u = max([float(t_q * VAR_MAX_Q[var][n]) for n in range(5)] +
                     [(float(t_q * Fraction(law_y(n, 0, 0)) * SC_LAW_Q) if var == 0 else float(t_q * VAR_MAX_Q[var][n]))
-                     for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)] if cnt > 0])
+                     for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)] if cnt > 0])
         # Choose sM compactly so Lean kernel checking is fast (8..15 squarings)
         sM = max(6, min(15, int(math.ceil(flog2(max(1.0, max_u)))) + 7))
         if max_u >= (1 << sM):
@@ -771,10 +766,10 @@ def build_chernoff_exact(b: int, env, c, var: int, thr: Fraction, is_hinge: bool
         if u_e > 24.0:
             return None
         jE = max(8, min(72, int(math.ceil(2.6 * u_e + 10))))
-        smEx = sum((env['pW'][n] / env['pSmLo']) * quad_pos_excess_q(var, n, sM, t_q) for n in range(6))
+        smEx = sum((env['pW'][n] / env['pSmLo']) * quad_pos_excess_q(var, n, sM, t_q) for n in range(5))
         mSm = rup(1 + smEx, 60)
         ms = []
-        for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)]:
+        for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)]:
             if cnt == 0:
                 ms.append(Fraction(0))
             else:
@@ -803,16 +798,16 @@ def build_chernoff_exact(b: int, env, c, var: int, thr: Fraction, is_hinge: bool
         if u_thr >= (1 << sM):
             sM = int(math.ceil(flog2(u_thr + 1.0))) + 4
         max_neg_u = max([0.0] + [float(t_q * Fraction(law_y(n, 0, 0)) * SC_LAW_Q)
-                                 for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)] if cnt > 0 and var == 0])
+                                 for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)] if cnt > 0 and var == 0])
         if max_neg_u > 16.0:
             return None
         jE = max(8, min(52, int(math.ceil(2.6 * max_neg_u + 10))))
-        smDef = sum((env['pWLo'][n] / env['pSmHi']) * quad_neg_deficit_q(var, n, t_q) for n in range(6))
+        smDef = sum((env['pWLo'][n] / env['pSmHi']) * quad_neg_deficit_q(var, n, t_q) for n in range(5))
         if 1 - smDef <= 0:
             return None
         mSm = rup(1 - smDef, 60)
         ms = []
-        for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)]:
+        for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)]:
             if cnt == 0:
                 ms.append(Fraction(0))
             else:
@@ -836,8 +831,8 @@ def build_chernoff_exact(b: int, env, c, var: int, thr: Fraction, is_hinge: bool
         return ch if check_chernoff_q(b, var, env, c, thr, is_hinge, ch) else None
 
     # Grid search + local refinement for mode 1 (cap t*thr <= 22 so jE <= 72 in Lean kernel!)
-    ym_max = max([VAR_MAX_FLT[var][n] for n in range(1, 6)] +
-                 [VAR_MAX_FLT[var][n] for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)] if cnt > 0])
+    ym_max = max([VAR_MAX_FLT[var][n] for n in range(1, 5)] +
+                 [VAR_MAX_FLT[var][n] for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)] if cnt > 0])
     lo = flog(1e-5 / max(1e-9, ym_max))
     t_cap = min(200.0 / max(1e-9, ym_max), 22.0 / max(1e-6, thr_f), 1e5)
     hi = flog(max(fexp(lo) * 2.0, t_cap))
@@ -860,7 +855,7 @@ def build_chernoff_exact(b: int, env, c, var: int, thr: Fraction, is_hinge: bool
     # Grid search + refinement for mode 2 (cap max_neg_u <= 15.5 so jE <= 52 in Lean kernel!)
     if is_hinge and mean_hi_f > thr_f:
         max_law_y = max([1e-6] + [float(Fraction(law_y(n, 0, 0)) * SC_LAW_Q)
-                                  for n, cnt in [(6, n6), (7, n7), (8, n8), (9, n9)] if cnt > 0 and var == 0])
+                                  for n, cnt in [(5, n6), (6, n7), (7, n8), (8, n9)] if cnt > 0 and var == 0])
         t_cap2 = min(30.0 / max(1e-9, ym_max), 15.5 / max_law_y, 22.0 / max(1e-6, thr_f), 1e5)
         hi2 = flog(max(fexp(lo) * 2.0, t_cap2))
         b2_lt, b2_v = None, best_val
@@ -896,17 +891,17 @@ def build_delta_cands_exact(b: int, envD):
         if p_nom >= 1.95:
             continue
         pZ1 = cell_mean_hi_q(b, 2, envD, c) / S_Q
-        for s_off in [-0.14, -0.07, 0.0, 0.06, 0.13]:
+        for s_off in [-0.25, -0.14, -0.05, 0.02, 0.08, 0.16, 0.28]:
             pLo_f = max(0.05, min(1.94, p_nom + s_off))
             pLo = dyadic_near(pLo_f, 12)
             wLo = 2 - pLo
             if wLo <= 0:
                 continue
-            A_cap = 1261 * wLo
+            A_cap = NB * wLo
             eP = build_chernoff_exact(b, envD, c, 0, pLo, True)
             if wLo - eP['val'] <= 0:
                 continue
-            for zm in [0.98, 1.06, 1.16, 1.30]:
+            for zm in [0.88, 0.96, 1.04, 1.14, 1.28]:
                 z0_f = max(float(A_cap), z_nom * zm)
                 z0 = max(A_cap, dyadic_up(z0_f, 12))
                 eZ = build_chernoff_exact(b, envD, c, 2, z0, True)
@@ -914,7 +909,7 @@ def build_delta_cands_exact(b: int, envD):
                 if m_lb <= 0:
                     continue
                 m0 = wLo / z0
-                for rEff_f in [0.497, 0.48, 0.42, 0.34, 0.26, 0.20, 0.14, 0.09, 0.05]:
+                for rEff_f in [0.497, 0.48, 0.42, 0.34, 0.26, 0.20, 0.14, 0.09, 0.05, 0.03, 0.015, 0.008]:
                     rEff = dyadic_near(rEff_f, 10)
                     if rEff / m0 > S_Q:
                         continue
@@ -933,7 +928,7 @@ def build_delta_cands_exact(b: int, envD):
 
 
 def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float = 3.1,
-                   min_pcell: float = 2e-7, kMax: int = 160, verbose: bool = True):
+                   min_pcell: float = 2e-7, kMax: int = 176, verbose: bool = True):
     t0 = time.time()
     envE = build_pois_env_exact(b, N, kMax, d_exc, min_pcell)
     envD = build_pois_env_exact(b, N, kMax, d_del, min_pcell)
@@ -952,9 +947,9 @@ def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float =
     # Build nearTabs & p1Tabs
     meanC_f = float(envE['meanCTot'])
     nearTabs = [build_hinge_table_exact(b, envE, 1, dyadic_near(mult * meanC_f, 10))
-                for mult in [1.2, 1.4, 1.7, 2.2, 3.0, 4.5]]
+                for mult in [1.2, 1.6, 2.5, 4.0, 7.0, 12.0, 20.0, 35.0]]
     p1Tabs = [build_hinge_table_exact(b, envE, 0, Fraction(thr_int))
-              for thr_int in [3, 4, 5, 6, 8, 12, 16]]
+              for thr_int in [3, 4, 6, 8, 12, 20, 36, 64]]
 
     # Build excTabs for bStar values needed across uLo ∈ [1/S, qCut/S]
     # Exact cStar = 1 gives bStar = 2*S / (S + 2) which is valid for ALL xLo >= 1 via cStar <= 1!
@@ -970,7 +965,7 @@ def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float =
             q_val = rdown(dyadic_down(b_safe, 16), 16)
             if q_val > 2 and q_val not in bStar_vals:
                 bStar_vals.append(q_val)
-    for b_f in [2.001, 2.003, 2.007, 2.012, 2.018, 2.025, 2.035, 2.05, 2.075, 2.11, 2.16, 2.23, 2.32, 2.45, 2.65]:
+    for b_f in [2.001, 2.002, 2.003, 2.004, 2.005, 2.006, 2.007, 2.008, 2.009, 2.010, 2.011, 2.012, 2.014, 2.016, 2.018, 2.022, 2.028, 2.035, 2.05, 2.075, 2.11, 2.16, 2.23, 2.32, 2.45, 2.65]:
         q_val = dyadic_near(b_f, 12)
         if q_val not in bStar_vals:
             bStar_vals.append(q_val)
@@ -979,10 +974,7 @@ def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float =
     if verbose:
         print(f"[b={b} N={N}] {len(excTabs)} excTabs, {len(nearTabs)} nearTabs, {len(p1Tabs)} p1Tabs in {time.time()-t0:.1f}s", flush=True)
 
-    # Precompute interval endpoints covering [1, qCut] contiguously!
-    # Find largest xSmall where pure RouteOnlyA passes on [1, xSmall] (usually xSmall=30..80 with bStar=2!)
-    # Then ONE single Bellman interval [xSmall+1, 2^120] (avoids expLow 64-bit underflow!),
-    # then geometric grid from 2^120 + 1 up to qCut!
+    # Find the largest tested x_small where RouteOnlyA passes on [1, x_small].
     x_small = 1
     for xs in [2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128]:
         uLo_s = Fraction(1, S_INT); uHi_s = Fraction(xs, S_INT)
@@ -995,8 +987,9 @@ def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float =
             x_small = xs
         else:
             break
-    grid_pts = [x_small, 1 << 120, 1 << 126, 1 << 129, 1 << 131]
-    x_cur = 1 << 131
+    # Use fixed endpoints before switching to geometric spacing up to qCut.
+    grid_pts = [x_small, 1 << 136, 1 << 142, 1 << 145, 1 << 147]
+    x_cur = grid_pts[-1]
     while x_cur < qCut:
         u_cur = x_cur / S_FLT
         if u_cur < 2 ** -10:
@@ -1108,8 +1101,8 @@ def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float =
             return False, best_iv, best_margin
 
         # Float pre-score all Bellman combinations, then verify top 3 in exact Fraction!
-        dcap = bHi / 1261
-        rCap_bp = min(Fraction(1, 2) * (1 - Fraction(1, S_INT)) * pfLo, pfLo * ccLo) - Fraction(3, 1261)
+        dcap = bHi / NB
+        rCap_bp = min(Fraction(1, 2) * (1 - Fraction(1, S_INT)) * pfLo, pfLo * ccLo) - Fraction(3, NB)
         rCap_max_global = min(Fraction(1), rCap_bp)
         bLo_f = float(bLo); bHi_f = float(bHi); dcap_f = float(dcap); lwHi_f = float(lwHi)
         loss_f = (1.0 - bLo_f) / (2.0 * uLo_f)
@@ -1119,7 +1112,7 @@ def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float =
         p2_f = (uHi_f * lwHi_f / 2.0) * meanP_E_f
 
         tab_pairs = [(len(nearTabs), len(p1Tabs))] + [(ni, pi) for ni in range(len(nearTabs)) for pi in range(len(p1Tabs))]
-        r_grid = [dyadic_near(r, 10) for r in [0.497, 0.48, 0.42, 0.34, 0.26, 0.20, 0.14, 0.09, 0.05]]
+        r_grid = [dyadic_near(r, 10) for r in [0.497, 0.48, 0.42, 0.34, 0.26, 0.20, 0.14, 0.09, 0.05, 0.03, 0.015, 0.008]]
 
         bell_cands = []
         for ni, pi in tab_pairs:
@@ -1192,7 +1185,7 @@ def build_cert_for(b: int, N: int, qCut: int, d_exc: float = 2.6, d_del: float =
     while stack:
         xLo, xHi, depth = stack.pop()
         ok, iv, margin = solve_interval(xLo, xHi)
-        if not ok and depth < 4 and xLo >= (1 << 100) and (xHi / max(1, xLo)) > 1.015:
+        if not ok and depth < 4 and xLo >= (1 << 116) and (xHi / max(1, xLo)) > 1.015:
             mid = int(math.isqrt(xLo * xHi))
             if xLo < mid < xHi:
                 stack.append((mid + 1, xHi, depth + 1))
@@ -1567,19 +1560,19 @@ H28_TEXT = """module
 public import Proof.Certificates.H28.B28
 public import Proof.Certificates.H28.B20
 
-/-! Certificates for the FORS lifetimes at 143 bits (generated by `scripts/certificates.py`, checked by the
+/-! Certificates for the FORS lifetimes at 159 bits (generated by `scripts/certificates.py`, checked by the
 kernel with `decide +kernel`): total height 28 (layers 18 + 5 + 5, top first; a key keeps the instances
-`idx < 2^r`, `2^(r - 10)` leaves of the top layer), FORS with 16 trees of height 10, hash values of
-18 bytes, WOTS+C of 36 chains of length 16. The levels of the checks count the adversary's own hash calls
+`idx < 2^r`, `2^(r - 10)` leaves of the top layer), FORS with 17 trees of height 10, hash values of
+20 bytes, WOTS+C of 40 chains of length 16. The levels of the checks count the adversary's own hash calls
 and those of the final verification.
 
 Each kept subtree is proved by the unified Monotone-Poissonization + Cell-Thinning + Bellman checker
 (`checkUnifiedCert`, `Checkers/Unified.lean`):
-- `H28/B28.lean` (`r = 28`, 32,610,000 signatures) covers the full budget range `1 ≤ x < 2^143` in a
+- `H28/B28.lean` (`r = 28`, 6,930,000 signatures) covers the full budget range `1 ≤ x < 2^159` in a
   single unified certificate (`UCheck`, importing `UData`, `UEnv`, `UNear*`, `UP1_*`, `UExc*`, `UCands*`,
   `UIvs*`).
-- `H28/B20.lean` (`r = 20`, 340,000 signatures) covers `1 ≤ x ≤ qCut` (`qCut ≈ 2^141.994`) in its unified
-  certificate (`UCheck`) and closes `[qCut + 1, 2^143]` with one heavy cover (`HeavyCoverData`,
+- `H28/B20.lean` (`r = 20`, 89,600 signatures) covers `1 ≤ x ≤ qCut` (`qCut ≈ 0.99 · 2^158`) in its unified
+  certificate (`UCheck`) and closes `[qCut + 1, 2^159]` with one heavy cover (`HeavyCoverData`,
   `HeavyCover`, checked with cushion `K = 1`). -/
 """
 
@@ -1601,9 +1594,9 @@ public import Proof.Certificates.H28
 
 @[expose] public section
 
-/-! Proofs of the lifetimes at 143 bits of the key of height 28, at the adversary's own count: an adversary
-that itself makes at most `q` hash calls forges with probability at most `(q + 814) / 2^143`, where 814 is the
-812 hash calls of one verification and 2 (`SecurityBits`, `Rom/Game.lean`). Each theorem holds for every
+/-! Proofs of the lifetimes at 159 bits of the key of height 28, at the adversary's own count: an adversary
+that itself makes at most `q` hash calls forges with probability at most `(q + 900) / 2^159`, where 900 is the
+898 hash calls of one verification and 2 (`SecurityBits`, `Rom/Game.lean`). Each theorem holds for every
 `Params` with the key's fields and applies the unified Monotone-Poissonization + Cell-Thinning + Bellman
 closing theorem of `Own/Closing.lean` to the certificates of `Certificates/H28.lean`. -/
 
@@ -1611,23 +1604,23 @@ namespace leanSphincs.LifetimesH28
 
 open Security ForsPotential
 
-/-- Every instance kept, 32,610,000 signatures. -/
-theorem kept28_bits (P : Params) (hb0 : 0 < keptHeight topLayer) (hD : digestBits = 144)
-    (hv : numChains ≤ 36) (hnb : EncodingCode.neighborBound + 1 = 1261)
-    (hH : totalHeight = 28) (hb : subtreeHeight = 28) (hk : forsTrees = 16) (ha : forsHeight = 10)
-    (hV : verifierHashCalls = 812) (hN : signatureLimit = 32610000) :
-    SecurityBits P 143 814 := by
-  have h := @det_bitsUnifiedFull P hb0 144 36 28 28 16 10 32610000 hD hv (by decide) hnb hH hb hk ha hN
+/-- Every instance kept, 6,930,000 signatures. -/
+theorem kept28_bits (P : Params) (hb0 : 0 < keptHeight topLayer) (hD : digestBits = 160)
+    (hv : numChains ≤ 40) (hnb : EncodingCode.neighborBound + 1 = 1561)
+    (hH : totalHeight = 28) (hb : subtreeHeight = 28) (hk : forsTrees = 17) (ha : forsHeight = 10)
+    (hV : verifierHashCalls = 898) (hN : signatureLimit = 6930000) :
+    SecurityBits P 159 900 := by
+  have h := @det_bitsUnifiedFull P hb0 160 40 28 28 17 10 6930000 hD hv (by decide) hnb hH hb hk ha hN
     (by omega) Unified.cert_h28_b28 Unified.cert_h28_b28_ok (by decide)
   rwa [hV] at h
 
-/-- The instances below 2^20 (2^10 of the 2^18 leaves of the top layer), 340,000 signatures. -/
-theorem kept20_bits (P : Params) (hb0 : 0 < keptHeight topLayer) (hD : digestBits = 144)
-    (hv : numChains ≤ 36) (hnb : EncodingCode.neighborBound + 1 = 1261)
-    (hH : totalHeight = 28) (hb : subtreeHeight = 20) (hk : forsTrees = 16) (ha : forsHeight = 10)
-    (hV : verifierHashCalls = 812) (hN : signatureLimit = 340000) :
-    SecurityBits P 143 814 := by
-  have h := @det_bitsUnified P hb0 144 36 28 20 16 10 340000 hD hv (by decide) hnb hH hb hk ha hN
+/-- The instances below 2^20 (2^10 of the 2^18 leaves of the top layer), 89,600 signatures. -/
+theorem kept20_bits (P : Params) (hb0 : 0 < keptHeight topLayer) (hD : digestBits = 160)
+    (hv : numChains ≤ 40) (hnb : EncodingCode.neighborBound + 1 = 1561)
+    (hH : totalHeight = 28) (hb : subtreeHeight = 20) (hk : forsTrees = 17) (ha : forsHeight = 10)
+    (hV : verifierHashCalls = 898) (hN : signatureLimit = 89600) :
+    SecurityBits P 159 900 := by
+  have h := @det_bitsUnified P hb0 160 40 28 20 17 10 89600 hD hv (by decide) hnb hH hb hk ha hN
     (by omega) Unified.cert_h28_b20 Unified.cert_h28_b20_ok [] [H0.coverh_h28_b20_0] H0.covers_h28_b20_ok
   rwa [hV] at h
 
@@ -1719,7 +1712,7 @@ if __name__ == "__main__":
     elif cmd == "probe" and len(argv) >= 3:
         b = int(argv[1])
         N = int(argv[2])
-        qCut = int(argv[3]) if len(argv) > 3 else (1 << 140)
+        qCut = int(argv[3]) if len(argv) > 3 else (1 << 156)
         d_exc = float(argv[4]) if len(argv) > 4 else 2.6
         d_del = float(argv[5]) if len(argv) > 5 else 3.1
         min_p = float(argv[6]) if len(argv) > 6 else 2e-7

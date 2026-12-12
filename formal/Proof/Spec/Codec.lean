@@ -27,8 +27,8 @@ def encDigest (d : Digest) : Bytes := bytesLE hashBytes d
 /-- A public key as `P ‖ root`. -/
 def encPublicKey (pk : PublicKey) : Bytes := bytesLE hashBytes pk.parameter ++ bytesLE hashBytes pk.root
 
-/-- A message as its 36 bytes. -/
-def encMessage (m : Message) : Bytes := bytesLE 36 m
+/-- A message as its 40 bytes. -/
+def encMessage (m : Message) : Bytes := bytesLE 40 m
 
 /-- A seed as its 32 bytes. -/
 def encSeed (seed : MasterSeed) : Bytes := bytesLE 32 seed

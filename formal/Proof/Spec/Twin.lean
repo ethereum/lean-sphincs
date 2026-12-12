@@ -103,12 +103,12 @@ def forsPkFromSig (P : Bytes) (tree leaf : ℕ) (indices : List ℕ) (sig : Byte
 
 def digest (R P root m : Bytes) : F (ℕ × List ℕ) := do
   let d ← H.keccak256 (R ++ P ++ root ++ FRAME ++ m)
-  let bits := toNat (d.take 20)
-  let index := toNat ((d.drop 20).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 23 0).toNat % 2 ^ 5
-  pure (index, (List.range K).map fun c ↦ bits / 2 ^ (160 - A * (c + 1)) % 2 ^ A)
+  let bits := toNat (d.take 22)
+  let index := toNat ((d.drop 22).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 25 0).toNat % 2 ^ 5
+  pure (index, (List.range K).map fun c ↦ bits / 2 ^ (176 - A * (c + 1)) % 2 ^ A)
 
 def keygen (S : Bytes) (b : ℕ) : F (Bytes × SecretKey) := do
-  let o ← H.shake256 (TAG ++ List.replicate 6 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
+  let o ← H.shake256 (TAG ++ List.replicate 8 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
   let P := o.take N
   let prf := o.drop N
   let node := treeNode H P 2 0

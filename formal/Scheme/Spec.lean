@@ -27,19 +27,19 @@ abbrev Perm := OracleComp RandomPermutationOracles
 /-! ### Parameters -/
 
 /-- The bytes of a hash value. -/
-def N : ℕ := 18
+def N : ℕ := 20
 /-- The heights of the three layers of trees, the bottom layer first: 28 in all. -/
 def LAYERS : List ℕ := [5, 5, 18]
 /-- FORS: `K` trees of height `A`. -/
-def K : ℕ := 16
+def K : ℕ := 17
 def A : ℕ := 10
 /-- WOTS+C: `V` chains of `W` positions, digits of sum `T`. -/
-def V : ℕ := 36
+def V : ℕ := 40
 def W : ℕ := 16
-def T : ℕ := 340
+def T : ℕ := 375
 /-- The bytes of a message. -/
-def MSG_LEN : ℕ := 36
-/-- The bytes of a signature: 5,646. -/
+def MSG_LEN : ℕ := 40
+/-- The bytes of a signature: 6,732. -/
 def SIG : ℕ := N + K * (A + 1) * N + (LAYERS.map fun h ↦ 4 + V * N + h * N).sum
 /-- Each search of the signer (the randomizer and the counter of each of the three WOTS+C signatures)
 stops after this many attempts. -/
@@ -56,16 +56,16 @@ def Profile.b : Profile → ℕ
   | .standard => 10
   | .automated => 18
 
-/-- The signatures a key may make. -/
+/-- Signing requests per key, including repeats and requests that return no signature. -/
 def Profile.limit : Profile → ℕ
-  | .standard => 340_000
-  | .automated => 32_610_000
+  | .standard => 89_600
+  | .automated => 6_930_000
 
 def TAG : Bytes := "leanSPHINCS".toUTF8.toList
-/-- The context of a message, 40 bytes: the parameter set. -/
-def CONTEXT : Bytes := "leanSPHINCS:n18:h5.5.18:k16a10w16v36T340".toUTF8.toList
+/-- The context of a message, 18 bytes: the parameter set. -/
+def CONTEXT : Bytes := "leanSPHINCS:5+5+18".toUTF8.toList
 /-- FIPS 205's framing of a message under a context: `0x00 ‖ len(CONTEXT) ‖ CONTEXT`. -/
-def FRAME : Bytes := [0x00, 0x28] ++ CONTEXT
+def FRAME : Bytes := [0x00, 0x12] ++ CONTEXT
 
 /-! ### Address types: 0 to 6 are FIPS 205's -/
 
@@ -200,9 +200,9 @@ def forsPkFromSig (P : Bytes) (tree leaf : ℕ) (indices : List ℕ) (sig : Byte
 /-- The leaf of the hypertree (28 bits, the bottom layer lowest) and the `K` FORS indices. -/
 def digest (R P root m : Bytes) : Perm (ℕ × List ℕ) := do
   let d ← keccak256 (R ++ P ++ root ++ FRAME ++ m)
-  let bits := toNat (d.take 20)
-  let index := toNat ((d.drop 20).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 23 0).toNat % 2 ^ 5
-  pure (index, (List.range K).map fun c ↦ bits / 2 ^ (160 - A * (c + 1)) % 2 ^ A)
+  let bits := toNat (d.take 22)
+  let index := toNat ((d.drop 22).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 25 0).toNat % 2 ^ 5
+  pure (index, (List.range K).map fun c ↦ bits / 2 ^ (176 - A * (c + 1)) % 2 ^ A)
 
 /-- `(tree, leaf)` of the index at a layer. -/
 def position (index layer : ℕ) : ℕ × ℕ :=
@@ -225,7 +225,7 @@ structure SecretKey where
 /-- The key of the seed `S` whose signer keeps the first `2^b` leaves of the top tree: the nodes of
 the rest of the top tree are replaced by surrogates, so `b` changes the public key `P ‖ root`. -/
 def keygen (S : Bytes) (b : ℕ) : Perm (Bytes × SecretKey) := do
-  let o ← shake256 (TAG ++ List.replicate 6 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
+  let o ← shake256 (TAG ++ List.replicate 8 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
   let P := o.take N
   let prf := o.drop N
   let node := treeNode P 2 0

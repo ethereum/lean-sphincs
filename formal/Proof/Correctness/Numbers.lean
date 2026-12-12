@@ -39,7 +39,7 @@ theorem ofReal_pow_le {x : ℝ} (hx0 : 0 ≤ x) {n : ℕ} (h : x ^ n ≤ (1 / 2)
 theorem rejectShare_pow_le : rejectShare ^ 2 ^ 32 ≤ (2 : ℝ≥0∞)⁻¹ ^ 509 := by
   rw [rejectShare_eq]
   refine ofReal_pow_le (by norm_num) ?_
-  exact pow_le_half_pow (c := 2 ^ 144 - 12971737023669964696945882972726250491320) (d := 2 ^ 144)
+  exact pow_le_half_pow (c := 2 ^ 160 - 724418366804487518629039186501598504944906880) (d := 2 ^ 160)
     12 20 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)
 
 /-- A randomizer search of the standard profile that rejects `2^31` answers in a row: at most

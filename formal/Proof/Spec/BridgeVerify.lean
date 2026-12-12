@@ -491,8 +491,8 @@ theorem toNat_take_one (l : Bytes) (start : ℕ) (h : start < l.length) :
 theorem Shape.bottomHeight_eq (hs : Shape) : bottomHeight = 5 := by
   simp [bottomHeight, layerHeight, bottomLayer, hs.numLayers_eq, hs.lowerHeight_eq]
 
-/-- The leaf indices take 20 bytes of the digest. -/
-theorem Shape.forsMessageBytes_eq (hs : Shape) : forsMessageBytes = 20 := by
+/-- The leaf indices take 22 bytes of the digest. -/
+theorem Shape.forsMessageBytes_eq (hs : Shape) : forsMessageBytes = 22 := by
   simp [forsMessageBytes, hs.forsTrees_eq, hs.forsHeight_eq, K, A]
 
 /-- The bottom layer's tree takes 3 bytes of the digest. -/
@@ -503,19 +503,19 @@ theorem Shape.treeIndexBytes_eq (hs : Shape) : treeIndexBytes = 3 := by
 theorem Shape.leafIndexBytes_eq (hs : Shape) : leafIndexBytes = 1 := by
   simp [leafIndexBytes, hs.bottomHeight_eq]
 
-/-- The digest has 24 bytes. -/
-theorem Shape.digestBytes_eq (hs : Shape) : digestBytes = 24 := by
+/-- The digest has 26 bytes. -/
+theorem Shape.digestBytes_eq (hs : Shape) : digestBytes = 26 := by
   simp [digestBytes, hs.forsMessageBytes_eq, hs.treeIndexBytes_eq, hs.leafIndexBytes_eq]
 
 /-- `digest` is the index and the leaf indices of the proofs' digest. -/
 theorem digest_bridge (hH : HashesAgree H f sh) (hs : Shape) (P : PublicParameter) (root : Digest)
     (m : Message) (R : Randomness) :
-    Gen.digest H (bytesBE hashBytes R) (bytesLE hashBytes P) (bytesLE hashBytes root) (bytesLE 36 m) =
+    Gen.digest H (bytesBE hashBytes R) (bytesLE hashBytes P) (bytesLE hashBytes root) (bytesLE 40 m) =
       ((Concrete.digestIndex (@Concrete.messageDigest _ Id _ (idHash f) P root m R)).val,
         List.ofFn fun κ : FTree ↦
           (Concrete.digestLeaves (@Concrete.messageDigest _ Id _ (idHash f) P root m R) κ).val) := by
   have hinput : bytesBE hashBytes R ++ bytesLE hashBytes P ++ bytesLE hashBytes root ++ FRAME ++
-      bytesLE 36 m = messageDigestInput P root m R := by
+      bytesLE 40 m = messageDigestInput P root m R := by
     rw [messageDigestInput, framedMessage, FRAME, context_eq]
     simp only [List.append_assoc]
   have hdb := hs.digestBytes_eq
@@ -528,12 +528,12 @@ theorem digest_bridge (hH : HashesAgree H f sh) (hs : Shape) (P : PublicParamete
   refine Prod.ext ?_ ?_
   · simp only [Concrete.digestIndex, Concrete.digestTree, Concrete.digestKeypair]
     rw [hs.forsMessageBytes_eq, hs.treeIndexBytes_eq, hs.leafIndexBytes_eq, hs.bottomHeight_eq,
-      hs.totalHeight_eq, digestInt_truncate u 20 3 (by omega), digestInt_truncate u (20 + 3) 1 (by omega),
+      hs.totalHeight_eq, digestInt_truncate u 22 3 (by omega), digestInt_truncate u (22 + 3) 1 (by omega),
       toNat_take_one _ _ (by omega)]
   · simp only [Concrete.digestLeaves]
     rw [ofFn_eq_map_range fun c ↦ Concrete.digestInt (truncateMessageDigest fun _ ↦ u) 0 forsMessageBytes /
         2 ^ (8 * forsMessageBytes - forsHeight * (c + 1)) % 2 ^ forsHeight,
-      hs.forsTrees_eq, hs.forsMessageBytes_eq, hs.forsHeight_eq, digestInt_truncate u 0 20 (by omega),
+      hs.forsTrees_eq, hs.forsMessageBytes_eq, hs.forsHeight_eq, digestInt_truncate u 0 22 (by omega),
       List.drop_zero]
 
 /-! ### The index -/

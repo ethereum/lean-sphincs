@@ -189,11 +189,11 @@ end GoodBellman
 
 theorem neighborBound_succ_mul_nu_le_one : ((neighborBound + 1 : ℕ) : ℝ≥0∞) * ν ≤ 1 := by
   have hlt : neighborBound + 1 ≤ 2 ^ digestBits := by
-    have hnb : neighborBound = 1260 := by
+    have hnb : neighborBound = 1560 := by
       unfold neighborBound
       have h := Params.code
       rw [h.2.2.1]
-    have hd : digestBits = 144 := by unfold digestBits; have h := Params.code; omega
+    have hd : digestBits = 160 := by unfold digestBits; have h := Params.code; omega
     rw [hnb, hd]; norm_num
   rw [nu_eq_one_div_space, mul_one_div, ENNReal.div_le_iff_le_mul (Or.inl (by unfold space; simp))
     (Or.inl (by unfold space; simp)), one_mul]
@@ -672,7 +672,7 @@ theorem one_sub_probeFactor_le {p x : ℕ} (hpx : p ≤ x) (hx : (2 * x : ℝ) <
         have h1 : (1 : ℝ) ≤ spaceReal / 2 := by
           unfold spaceReal
           have : (2 : ℕ) ≤ 2 ^ digestBits := by
-            have hd : digestBits = 144 := by unfold digestBits; have h := Params.code; omega
+            have hd : digestBits = 160 := by unfold digestBits; have h := Params.code; omega
             rw [hd]; norm_num
           have h2 : (2 : ℝ) ≤ (2 ^ digestBits : ℕ) := by exact_mod_cast this
           have h2' : (2 : ℝ) ≤ (2 : ℝ) ^ digestBits := by simpa using h2

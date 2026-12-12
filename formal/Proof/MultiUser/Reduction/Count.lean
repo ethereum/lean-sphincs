@@ -214,9 +214,9 @@ theorem count_le : 1 + sep.card + 2 * (Fintype.card KeyAt * 2 ^ 32) ≤ 2 * hash
   omega
 
 /-- **The keys of height `28` have at most `2^60 + 2^56` hashes**: `3` layers, the lower two of height
-`5`, and `16` FORS trees of height `10`. -/
+`5`, and `17` FORS trees of height `10`. -/
 theorem hashCount_h28 (hH : totalHeight = 28) (hd : numLayers = 3) (hl : lowerHeight = 5)
-    (hk : forsTrees = 16) (ha : forsHeight = 10) : hashCount ≤ 2 ^ 60 + 2 ^ 56 := by
+    (hk : forsTrees = 17) (ha : forsHeight = 10) : hashCount ≤ 2 ^ 60 + 2 ^ 56 := by
   have hkey : keyCount = 2 ^ 18 + 2 ^ 23 + 2 ^ 28 := by
     rw [keyCount_eq, hd, hl, hH]
     simp [Finset.sum_range_succ]

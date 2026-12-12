@@ -39,6 +39,14 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.fixedCostsAutomatedUsers
 
+/-- info: 'leanSphincs.evm_equivalence' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.evm_equivalence
+
+/-- info: 'leanSphincs.evm_verify' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.evm_verify
+
 /-- info: 'leanSphincs.correctness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.correctness

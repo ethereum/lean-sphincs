@@ -1,0 +1,18 @@
+--- a/EvmYul/FFI/ffi.lean
++++ b/EvmYul/FFI/ffi.lean
+@@ -1,3 +1,5 @@
++import Compiler.Keccak.Sponge
++
+ namespace ffi
+ 
+ @[extern "sha256"]
+@@ -23,7 +25,7 @@
+ def KECCAK256 (d : ByteArray) : Except String ByteArray :=
+   pure <| keccak256 d d.size.toUSize
+ 
+-def KEC (data : ByteArray) : ByteArray :=
+-  ffi.KECCAK256 data |>.toOption.getD .empty
++def KEC : ByteArray → ByteArray :=
++  KeccakEngine.keccak256
+ 
+ end ffi

@@ -1,0 +1,131 @@
+module
+
+public import Proof.Evm.Start
+public import Proof.Evm.PathRun
+import Proof.Evm.Reduction
+import Mathlib.Tactic.IntervalCases
+
+@[expose] public section
+namespace leanSphincs.Evm
+open Spec
+
+namespace ForsRun
+
+private def pc (i : ℕ) : ℕ :=
+  [0x2b15,0x2b2f,0x2b4a,0x2b65,0x2b80,0x2b9b,0x2bb6,0x2bd2,0x2bee,
+   0x2c0a,0x2c26,0x2c42,0x2c5e,0x2c7a,0x2c96,0x2cb2,0x2cc5].getD i 0
+
+private def block (i : ℕ) : Block :=
+  [b2b15,b2b2f,b2b4a,b2b65,b2b80,b2b9b,b2bb6,b2bd2,b2bee,
+   b2c0a,b2c26,b2c42,b2c5e,b2c7a,b2c96].getD i b2cb2
+
+private theorem valid (i : ℕ) (hi : i ≤ 16) : Dest program (BitVec.ofNat 256 (pc i)).toNat := by
+  interval_cases i
+  · exact dest_2b15
+  · exact dest_2b2f
+  · exact dest_2b4a
+  · exact dest_2b65
+  · exact dest_2b80
+  · exact dest_2b9b
+  · exact dest_2bb6
+  · exact dest_2bd2
+  · exact dest_2bee
+  · exact dest_2c0a
+  · exact dest_2c26
+  · exact dest_2c42
+  · exact dest_2c5e
+  · exact dest_2c7a
+  · exact dest_2c96
+  · exact dest_2cb2
+  · exact dest_2cc5
+
+private def extra (p r n d : Wd) := addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d :: lowStack p r n d
+
+private def scratch (p r n d : Wd) (i : ℕ) :=
+  if i < 16 then saved (addr₀ p d ||| (3 <<< 96)) d (forestStack p r n d) else extra p r n d
+
+private def call (p r n d : Wd) (i : ℕ) :=
+  forsIndex d i :: (addr₀ p d ||| (3 <<< 96)) :: ptr (20+220*i) ::
+    BitVec.ofNat 256 (pc i) :: scratch p r n d i
+
+private def deposit (μ : Mem) (v : Wd) (i : ℕ) := store μ (138+20*i) v
+
+private theorem next (H : Hashes Id) (c : Input) (μ : Mem) (v p r n d : Wd) (i : ℕ) (hi : i < 16) :
+    Body program H c 1024 (BitVec.ofNat 256 (pc i)).toNat (v :: scratch p r n d i) μ (block i)
+      (0xa9 :: call p r n d (i+1)) (deposit μ v i) (if i < 15 then 46 else 31) (170+20*i) := by
+  unfold call
+  rw [forsIndex, BitVec.or_comm ((d >>> _) &&& _)]
+  interval_cases i <;>
+    exact ⟨by block_rfl, by change 25 + (block _).ops.length ≤ 1024; decide, by block_rfl, by decide⟩
+
+private theorem exit (i : ℕ) (hi : i < 16) : (block i).exit = 86 := by
+  interval_cases i <;> block_rfl
+
+private def root (H : Hashes Id) (sig : Bytes) (p d : Wd) (i : ℕ) :=
+  opening H sig p (addr₀ p d ||| (3 <<< 96)) (forsIndex d i) (20+220*i)
+
+private def acc (H : Hashes Id) (sig : Bytes) (p d : Wd) (i : ℕ) :=
+  header p (addr₀ p d ||| (4 <<< 96)) ++ (List.range i).flatMap fun j => high (root H sig p d j)
+
+private theorem preserve (μ : Mem) (p v : Wd) (i : ℕ) (hμ : Seed μ p) : Seed (deposit μ v i) p := by
+  simpa only [Seed, deposit, store, write, show 0+10 ≤ 138+20*i by omega,
+    show 96+10 ≤ 138+20*i by omega, decide_true, Bool.true_or, ite_true] using hμ
+
+private theorem append (H : Hashes Id) (sig : Bytes) (μ : Mem) (p d : Wd) (i : ℕ)
+    (h : μ 96 (42+20*i) = acc H sig p d i) :
+    deposit μ (root H sig p d i) i 96 (42+20*(i+1)) = acc H sig p d (i+1) := by
+  unfold deposit store write
+  rw [ite_eq_right (by simp; omega), max_eq_right (by omega), min_eq_left (by omega)]
+  dsimp only
+  rw [ite_eq_left (by omega), ite_eq_right (by omega), show 138+20*i-96 = 42+20*i by omega, h,
+      show 96+(42+20*(i+1))-(138+20*i) = 20 by omega]
+  simp [acc, List.range_succ, high]
+
+private theorem last (H : Hashes Id) (c : Input) (μ : Mem) (v p r n d : Wd) :
+    Body program H c 1024 0x2cc5 (v :: extra p r n d) μ b2cc5
+      (0x19f1 :: hash H (deposit μ v 16 96 382) :: ptr 3760 :: extra p r n d)
+      (deposit μ v 16) 130 490 := by
+  exact ⟨fetch_2cc5, by change 19 + 11 ≤ 1024; decide, by block_rfl, by decide⟩
+
+set_option maxRecDepth 4096 in
+theorem forest_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p r n d : Wd)
+    (g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p)
+    (init : μ 96 42 = header p (addr₀ p d ||| (4 <<< 96)))
+    (k : ∀ ν : Mem, Seed ν p → Run H c out 0x19f1
+      (forest H sig p d :: ptr 3760 :: addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d ::
+        lowStack p r n d) ν g) :
+    Run H c out 0xa9 (forsIndex d 0 :: (addr₀ p d ||| (3 <<< 96)) :: ptr 20 :: 0x2b15 ::
+      saved (addr₀ p d ||| (3 <<< 96)) d (forestStack p r n d)) μ (g+86800) := by
+  suffices loop : ∀ fuel i : ℕ, i + fuel = 16 → ∀ m : Mem, Seed m p →
+      m 96 (42+20*i) = acc H sig p d i →
+      Run H c out 0xa9 (call p r n d i) m (g+5200+5100*fuel) by
+    have base := loop 16 0 rfl μ hμ (by simpa [acc] using init)
+    rw [Nat.add_assoc] at base
+    exact base
+  intro fuel
+  induction fuel using Nat.strong_induction_on with
+  | ind fuel ih =>
+    intro i hi m hs hm
+    have depth : (scratch p r n d i).length ≤ 100 := by
+      unfold scratch
+      split <;> simp [extra, saved, forestStack, lowStack, midStack, topStack, finalStack]
+    have eq : g+5200+5100*fuel = (g+200+5100*fuel)+5000 := by omega
+    rw [eq]
+    refine opening_run H c out sig m p _ _ _ _ (20+220*i) _ hc hs.1 (by omega) depth (valid i (by omega)) ?_
+    intro u hu hv
+    have seed : Seed u p := ⟨hu.trans hs.1, (hv 10).trans hs.2⟩
+    have mem := append H sig u p d i ((hv _).trans hm)
+    have kept := preserve u p (root H sig p d i) i seed
+    by_cases h : i < 16
+    · have recCall := ih (fuel-1) (by omega) (i+1) (by omega) _ kept mem
+      exact .jump (next H c u (root H sig p d i) p r n d i h) (exit i h) dest_a9
+        (by split <;> omega) recCall
+    · have endIndex : i = 16 := by omega
+      subst i
+      have lastBody := last H c u (root H sig p d 16) p r n d
+      change deposit u (root H sig p d 16) 16 96 382 = acc H sig p d 17 at mem
+      rw [mem] at lastBody
+      exact .jump lastBody rfl dest_19f1 (by omega) (k _ kept)
+
+end ForsRun
+end leanSphincs.Evm

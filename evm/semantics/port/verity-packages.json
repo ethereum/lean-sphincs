@@ -1,0 +1,9 @@
+{
+  "version": "1.3.0",
+  "packages": [
+    {"type": "path", "name": "verity", "scope": "", "dir": "port/.lake/verity",
+     "manifestFile": "lake-manifest.json", "configFile": "lakefile.lean", "inherited": false},
+    {"type": "path", "name": "evmyul", "scope": "", "dir": "port/.lake/evmyul",
+     "manifestFile": "lake-manifest.json", "configFile": "lakefile.lean", "inherited": true}
+  ]
+}

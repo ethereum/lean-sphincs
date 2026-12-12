@@ -1,0 +1,38 @@
+name = "evm_comparison"
+defaultTargets = ["Comparison"]
+
+[[require]]
+name = "verity"
+git = "https://github.com/lfglabs-dev/verity.git"
+rev = "0b7156a6eaf00bb3dbfcaa72ae6b162c28b8b67a"
+
+[[require]]
+name = "EthLib"
+git = "https://github.com/ethereum/EthLib.git"
+rev = "b4c391dd1ae932e3ad3aab2e3e001e0b0bd4f518"
+
+[[require]]
+name = "leansphincs"
+path = "../../formal"
+
+[[lean_lib]]
+name = "Comparison"
+roots = ["Comparison", "Witness"]
+globs = ["Comparison", "Comparison.+", "Witness"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "EvmSemantics"
+srcDir = "port/.lake/src"
+globs = ["EvmSemantics.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "VerifierPowdr"
+roots = ["VerifierPowdr", "Powdr"]
+globs = ["VerifierPowdr", "VerifierPowdr.+", "Powdr"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "VerifierVerity"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

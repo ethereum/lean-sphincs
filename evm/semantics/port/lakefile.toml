@@ -1,0 +1,25 @@
+# Proof-only Lean 4.36 compatibility port of the pinned powdr EVM semantics
+# (powdr-labs/evm-semantics @ 2f8714d6ba960a3de67720019b54513f5bc1a2e3).
+#
+# The Lean sources are NOT tracked here. `./materialize.sh` extracts them from
+# the pinned upstream commit into `.lake/src` and applies `patches/*.patch`
+# (proof/instance-search repairs only; no definition is changed).
+name = "evm_semantics_port"
+defaultTargets = ["EvmSemantics"]
+
+# Same Batteries commit the consumer (evm/semantics) resolves through Mathlib,
+# so requiring this package adds no second Batteries.
+[[require]]
+name = "batteries"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/batteries"
+rev = "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
+
+[[lean_lib]]
+name = "EvmSemantics"
+srcDir = ".lake/src"
+# Mirrors upstream: the public `EvmSemantics` root plus every submodule
+# (which includes the proof-only `EvmSemantics.EVM.StepDeterminism`).
+roots = ["EvmSemantics"]
+globs = ["EvmSemantics", "EvmSemantics.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

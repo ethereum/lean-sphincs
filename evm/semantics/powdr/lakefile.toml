@@ -1,0 +1,13 @@
+name = "powdr_comparison"
+defaultTargets = ["Powdr"]
+
+[[require]]
+name = "evm_semantics"
+git = "https://github.com/powdr-labs/evm-semantics.git"
+rev = "2f8714d6ba960a3de67720019b54513f5bc1a2e3"
+
+[[lean_lib]]
+name = "Powdr"
+srcDir = ".."
+roots = ["Powdr", "Witness"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

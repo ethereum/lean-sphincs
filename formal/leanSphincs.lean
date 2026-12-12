@@ -545,6 +545,7 @@ public import Scheme.Shake
 public import Scheme.Spec
 public import Statements.Correctness
 public import Statements.Costs
+public import Statements.Evm
 public import Statements.RandomPermutationModel
 public import Statements.Security
 public import Statements.SeedRecovery

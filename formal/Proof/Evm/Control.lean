@@ -1,0 +1,68 @@
+module
+
+public import Proof.Evm.Start
+import Proof.Evm.Reduction
+
+@[expose] public section
+namespace leanSphincs.Evm
+open Spec
+
+/-- The words kept below each call to the shared WOTS routine. -/
+def saved₀ (p r n d : Wd) : List Wd := (2 <<< 96) :: base₀ p d :: lowStack p r n d
+def saved₁ (p r n d : Wd) := 0x1000000000000000002000000000000000000000000 ::
+  base₁ p d :: midStack p r n d
+def saved₂ (p r n d : Wd) := (topStack p r n d).tail
+
+def tree₀ (p d : Wd) := base₀ p d ||| (2 <<< 96)
+def tree₁ (p d : Wd) := base₁ p d ||| (1 <<< 168) ||| (2 <<< 96)
+def tree₂ (p : Wd) := tail p ||| (2 <<< 168) ||| (2 <<< 96)
+
+variable (H : Hashes Id) (c : Input) (out : Bytes) (μ : Mem) (p r n d v : Wd) (g : ℕ)
+
+theorem to_path₀
+    (k : Run H c out 0x238a (v :: ((d >>> 48) &&& 31) :: ptr 4564 :: tree₀ p d ::
+      lowStack p r n d) μ g) : Run H c out 0x2cda (v :: saved₀ p r n d) μ (g+100) := by
+  have body : Body program H c 1024 0x2cda (v :: saved₀ p r n d) μ b2cda
+      (0x238a :: v :: ((d >>> 48) &&& 31) :: ptr 4564 :: tree₀ p d :: lowStack p r n d) μ 43 0 :=
+    ⟨fetch_2cda, by change 17 + 15 ≤ 1024; decide, by block_rfl, by decide⟩
+  exact .jump body rfl dest_238a (by omega) k
+
+theorem to_layer₁
+    (k : Run H c out 0x19f1 (v :: ptr 4664 :: addr₁ p d :: 0x2d58 :: saved₁ p r n d) μ g) :
+    Run H c out 0x2cf0 (v :: midStack p r n d) μ (g+100) := by
+  have body : Body program H c 1024 0x2cf0 (v :: midStack p r n d) μ b2cf0
+      (0x19f1 :: v :: ptr 4664 :: addr₁ p d :: 0x2d58 :: saved₁ p r n d) μ 76 0 :=
+    ⟨fetch_2cf0, by change 14 + 26 ≤ 1024; decide, by block_rfl, by decide⟩
+  exact .jump body rfl dest_19f1 (by omega) k
+
+theorem to_path₁
+    (k : Run H c out 0x238a (v :: ((d >>> 56) &&& 31) :: ptr 5468 :: tree₁ p d ::
+      midStack p r n d) μ g) : Run H c out 0x2d58 (v :: saved₁ p r n d) μ (g+100) := by
+  have body : Body program H c 1024 0x2d58 (v :: saved₁ p r n d) μ b2d58
+      (0x238a :: v :: ((d >>> 56) &&& 31) :: ptr 5468 ::
+        (base₁ p d ||| 0x1000000000000000002000000000000000000000000) :: midStack p r n d) μ 43 0 :=
+    ⟨fetch_2d58, by change 16 + 15 ≤ 1024; decide, by block_rfl, by decide⟩
+  unfold tree₁ at k
+  rw [BitVec.or_assoc] at k
+  exact .jump body rfl dest_238a (by omega) k
+
+theorem to_layer₂
+    (k : Run H c out 0x19f1 (v :: ptr 5568 :: addr₂ p d :: 0x2da5 :: saved₂ p r n d) μ g) :
+    Run H c out 0x2d6e (v :: topStack p r n d) μ (g+100) := by
+  have body : Body program H c 1024 0x2d6e (v :: topStack p r n d) μ b2d6e
+      (0x19f1 :: v :: ptr 5568 :: addr₂ p d :: 0x2da5 :: saved₂ p r n d) μ 46 0 :=
+    ⟨fetch_2d6e, by change 13 + 16 ≤ 1024; decide, by block_rfl, by decide⟩
+  exact .jump body rfl dest_19f1 (by omega) k
+
+theorem to_path₂
+    (k : Run H c out 0x24e8 (v :: ((d >>> 61) &&& 0x3ffff) :: ptr 6372 :: tree₂ p ::
+      finalStack p r n) μ g) : Run H c out 0x2da5 (v :: saved₂ p r n d) μ (g+100) := by
+  have body : Body program H c 1024 0x2da5 (v :: saved₂ p r n d) μ b2da5
+      (0x24e8 :: v :: ((d >>> 61) &&& 0x3ffff) :: ptr 6372 ::
+        (tail p ||| 0x2000000000000000002000000000000000000000000) :: finalStack p r n) μ 31 0 :=
+    ⟨fetch_2da5, by change 12 + 11 ≤ 1024; decide, by block_rfl, by decide⟩
+  unfold tree₂ at k
+  rw [BitVec.or_assoc] at k
+  exact .jump body rfl dest_24e8 (by omega) k
+
+end leanSphincs.Evm

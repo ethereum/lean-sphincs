@@ -3,7 +3,7 @@
 
     python3 scripts/check.py            (needs pycryptodome, as evm/gen.py does)
     python3 scripts/check.py --write    writes the generated files instead of comparing them
-    python3 scripts/check.py --built    records the Lean sources as built: run it after `lake build` succeeds
+    python3 scripts/check.py --built    checks deployed bytecode (Foundry) and records a successful Lean build
 
 - the generated files are what their generators give now: the EVM verifier and its tests (evm/gen.py) and
   formal/StatementsCheck.lean (below, from the cost model);
@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path[:0] = [HERE, os.path.join(ROOT, "evm")]
 import gen
+import runtime
 import scheme as S
 
 errors = []
@@ -43,12 +44,14 @@ def read(*path):
 
 FORMAL = os.path.join(ROOT, "formal")
 sources = sorted(p for p in glob.glob(os.path.join(FORMAL, "**", "*.lean"), recursive=True) if "/.lake/" not in p)
+sources.extend(os.path.join(ROOT, "evm", p) for p in ("foundry.toml", "src/LeanSphincs.sol"))
 built = hashlib.sha256(b"".join(open(p, "rb").read() for p in sources)).hexdigest() + "\n"
 if "--built" in sys.argv:
+    runtime.check()
     open(os.path.join(FORMAL, "BUILT"), "w").write(built)
     sys.exit(0)
 check(os.path.exists(os.path.join(FORMAL, "BUILT")) and read("formal", "BUILT") == built,
-      "formal/ changed since the build that formal/BUILT records: build it, then `scripts/check.py --built`")
+      "Lean sources or EVM build inputs changed: rebuild, then `scripts/check.py --built`")
 
 # ---------------------------------------------------------------- the generated files
 

@@ -1,0 +1,16 @@
+Bind the opaque hash to exactly the function named by `implemented_by`.
+This is applied only in the separate concrete build, not the upstream proof.
+
+--- a/EvmSemantics/Crypto/Keccak256.lean
++++ b/EvmSemantics/Crypto/Keccak256.lean
+@@ -155,8 +155,4 @@
+-/-- The opaque keccak-256 hash function. The relational `Step` rules see
+-    this only as an arbitrary `ByteArray → UInt256`, so soundness is
+-    independent of any particular hash; the executable evaluator runs
+-    `keccak256Impl` thanks to `@[implemented_by]`. -/
+-@[implemented_by keccak256Impl]
+-opaque keccak256 : ByteArray → UInt256
++/-- Specialization to the implementation used by the evaluator. -/
++def keccak256 : ByteArray → UInt256 := keccak256Impl
+ 
+ end EvmSemantics

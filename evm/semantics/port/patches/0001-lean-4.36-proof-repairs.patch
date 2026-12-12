@@ -1,0 +1,116 @@
+Lean 4.36 proof-only repairs for powdr-labs/evm-semantics@2f8714d6.
+
+* UInt256 LawfulBEq: the 4.36 `deriving BEq` instance is a pattern match
+  (instBEqUInt256.beq), no longer defeq to `decide`; unfold it instead.
+* Storage.get_set_other: same cause; use core `beq_false_of_ne`.
+* Eight `grind` calls: 4.36 grind's lia module emits a kernel-rejected
+  `eq_false_of_decide` certificate for `0 = 0`; `grind -lia` closes the
+  same goals without it.
+
+--- a/EvmSemantics/Data/UInt256.lean
++++ b/EvmSemantics/Data/UInt256.lean
+@@ -39,9 +39,8 @@
+ instance : LawfulBEq UInt256 where
+   eq_of_beq := fun {a b} h => by
+     cases a; cases b
+-    have := of_decide_eq_true h
+-    simp_all
+-  rfl := by intro a; cases a; exact decide_eq_true rfl
++    simp_all [BEq.beq, instBEqUInt256.beq]
++  rfl := by intro a; cases a; simp [BEq.beq, instBEqUInt256.beq]
+ instance : LawfulHashable UInt256 where
+   hash_eq a b h := by
+     have : a = b := LawfulBEq.eq_of_beq h
+--- a/EvmSemantics/EVM/Equiv.lean
++++ b/EvmSemantics/EVM/Equiv.lean
+@@ -1025,7 +1025,7 @@
+                       MachineState.memExpansionDelta2, State.callTargetCode,
+                       State.delegateOf, Substate.addAccessedAccountOpt,
+                       show ∀ (a b : UInt256), a + b = a.add b from fun _ _ => rfl]
+-                grind
++                grind -lia
+               rw [post_eq]
+               have h_afford :
+                   Gas.forwardGas s.executionEnv.fork
+@@ -1187,7 +1187,7 @@
+                       MachineState.memExpansionDelta2, State.callTargetCode,
+                       State.delegateOf, Substate.addAccessedAccountOpt,
+                       show ∀ (a b : UInt256), a + b = a.add b from fun _ _ => rfl]
+-                grind
++                grind -lia
+               rw [post_eq]
+               have h_afford :
+                   Gas.forwardGas s.executionEnv.fork
+@@ -1375,7 +1375,7 @@
+                           State.replaceStackAndIncrPC, State.activeWordsAfterUInt256,
+                           Gas.createCommitted, UInt256.succ, MachineState.memExpansionDelta,
+                           show ∀ (a b : UInt256), a + b = a.add b from fun _ _ => rfl]
+-                    grind
++                    grind -lia
+                   rw [post_eq]
+                   rw [hna_eq] at h_coll'
+                   exact StepRunning.createCollision s value offset size rest _
+@@ -1535,7 +1535,7 @@
+                           Gas.create2Committed, UInt256.succ,
+                           MachineState.memExpansionDelta,
+                           show ∀ (a b : UInt256), a + b = a.add b from fun _ _ => rfl]
+-                    grind
++                    grind -lia
+                   rw [post_eq]
+                   exact StepRunning.create2Collision s value offset size salt rest _
+                     h_dec h_stack h_perm' h_committed h_take' rfl h_coll' h_size h_cap
+@@ -2150,7 +2150,7 @@
+               simp [State.consumeGas, State.replaceStackAndIncrPC, Gas.sstoreTotal,
+                     UInt256.succ,
+                     show ∀ (a b : UInt256), a + b = a.add b from fun _ _ => rfl]
+-              grind
++              grind -lia
+             rw [post_eq]
+             exact StepRunning.sstore s key value rest h_dec h_perm' h_stack h_sentry h_total h_cap
+           · simp [h_dyn] at h
+--- a/EvmSemantics/EVM/StepComplete/Calls.lean
++++ b/EvmSemantics/EVM/StepComplete/Calls.lean
+@@ -437,7 +437,7 @@
+   simp only [State.consumeGas, State.consumeMemExp2,
+     State.enterCallFor, State.activeWordsAfterUInt256_2, State.callTargetCode,
+     State.delegateOf, MachineState.memExpansionDelta2, hC, State.fork, h_fwd]
+-  grind
++  grind -lia
+ 
+ /-- Completeness for `StepRunning.delegatecallFail`. -/
+ theorem complete_delegatecallFail (s : State)
+@@ -579,7 +579,7 @@
+   simp only [State.consumeGas, State.consumeMemExp2,
+     State.enterCallFor, State.activeWordsAfterUInt256_2, State.callTargetCode,
+     State.delegateOf, MachineState.memExpansionDelta2, hC, State.fork, h_fwd]
+-  grind
++  grind -lia
+ 
+ /-- Completeness for `StepRunning.staticcallFail`. -/
+ theorem complete_staticcallFail (s : State)
+--- a/EvmSemantics/EVM/StepComplete/StackMem.lean
++++ b/EvmSemantics/EVM/StepComplete/StackMem.lean
+@@ -301,7 +301,7 @@
+   rw [dif_pos h_cost]
+   simp only [State.consumeGas, State.replaceStackAndIncrPC, Gas.sstoreTotal, UInt256.succ,
+     show ∀ (a b : UInt256), a + b = a.add b from fun _ _ => rfl]
+-  grind
++  grind -lia
+ 
+ /-- Completeness for `StepRunning.tload`. -/
+ theorem complete_tload (s : State) (key : UInt256) (rest : List UInt256)
+--- a/EvmSemantics/State/Account.lean
++++ b/EvmSemantics/State/Account.lean
+@@ -84,11 +84,7 @@
+     (s.set k v) k' = s k' := by
+   show (s.insert k v).getD k' ⟨0⟩ = s.getD k' ⟨0⟩
+   rw [Std.HashMap.getD_insert]
+-  have hbeq : (k == k') = false := by
+-    apply decide_eq_false
+-    intro hval
+-    apply h
+-    cases k; cases k'; exact congrArg UInt256.mk hval.symm
++  have hbeq : (k == k') = false := beq_false_of_ne (Ne.symm h)
+   simp [hbeq]
+ 
+ end Storage

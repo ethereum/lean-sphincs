@@ -518,6 +518,12 @@ public import Quantum.SeedData
 public import Quantum.SeedHeads
 public import Quantum.TableHeads
 public import Quantum.PairSources
+public import Quantum.BitAgreement
+public import Quantum.BitLabel
+public import Quantum.BitSchedule
+public import Quantum.BitConsumers
+public import Quantum.BitBatch
+public import Quantum.BitGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

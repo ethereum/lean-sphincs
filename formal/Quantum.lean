@@ -85,6 +85,12 @@ public import Quantum.SeedData
 public import Quantum.SeedHeads
 public import Quantum.TableHeads
 public import Quantum.PairSources
+public import Quantum.BitAgreement
+public import Quantum.BitLabel
+public import Quantum.BitSchedule
+public import Quantum.BitConsumers
+public import Quantum.BitBatch
+public import Quantum.BitGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -701,6 +707,38 @@ with the deferred read-mass bound of §3.6.
   `sum_agreeOn_diagonalMass_le₂`, `sum_queryWeight_label_le₂`,
   `sum_queryWeight_adaptive_le₂`): a digest spread over two coins counts as
   `|G| / (|Value s₁| · |Value s₂|)`.
+* `Quantum/BitAgreement.lean` (S3, towards the payload-keyed head cells): the coins as a
+  family of bits (`BitSlot`, `coinBit`, `coinsBitsEquiv`), the bit slots of a set of coins
+  (`bitsOf`), agreement on a set of bit slots (`AgreeBits`) and the bit window of the `i`-th
+  secret read off a seed derivation (`windowBits`, `card_windowBits`,
+  `secretOf_eq_of_agreeBits`): a secret read off the SHAKE256 output depends on its own 144 bits
+  only, which straddle the rate blocks.
+* `Quantum/BitLabel.lean` (S3): the bit labels, the bit-level refinement of the coin labels
+  of `Quantum/CoinLabel.lean`: the bits of a value position (`positionBits`, a chain start or a
+  FORS secret has the bits of its own window only), of a payload (`payloadBits`), of a hash slot
+  (`slotBits`), of a hardwired cell (`cellBits`) and of the hardwired cells (`coinBits`), with
+  the agreement lemmas of the values, inputs and program ports
+  (`valueAt_coinSeeded_eq_of_agreeBits`, `slotInput_coinSeeded_eq_of_agreeBits`,
+  `idealPorts_eq_of_agreeBits`) and the label of a leaving program port
+  (`leavesLabel_coinBits_iff`).
+* `Quantum/BitSchedule.lean` (S3): the disclosure schedule under the bit labels: a signature
+  is the same under two coins agreeing on the bits of its disclosed positions
+  (`answerSignature_coinSeeded_eq_of_agreeBits`), and the disclosed positions of a transcript
+  whose public inputs are covered are the same (`InputsCoveredBits`,
+  `disclosedLog_coinSeeded_eq_of_coveredBits`).
+* `Quantum/BitConsumers.lean` (S3): every disclosed position has a public consumer whose
+  payload bits contain the position's bits (`exists_public_consumer_bits`), so the answer of
+  the ideal data is the same under two coins agreeing on the covered bits
+  (`signAnswerOf_coinData_eq_of_coveredBits`).
+* `Quantum/BitBatch.lean` (S3): the batch of a request under the bit labels: the generic
+  prefix agreement `PrefixAgreeOn`, the bits of an input (`inputBits`), the batch inputs of a
+  request agreeing up to the first uncovered input (`prefixAgree_batchInputs_coinData_bits`)
+  and the answer once the batch is covered (`signAnswerOf_coinData_eq_of_batch_coveredBits`).
+* `Quantum/BitGame.lean` (S3): the SUF-CMA game against the hardwired challenger of the ideal
+  data agrees under two coins agreeing on a disclosed set of bits containing the bits of the
+  base, until a program port leaves the bit label (`agreeUntil_hardwiredGame_bits`), and the
+  bits of the coins are lazily sampled by the bit label of the hardwired cells at the purified
+  programmed runtime (`bitsGame`, `lazilySampledOn_purified_coinBits`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

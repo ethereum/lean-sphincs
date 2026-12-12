@@ -111,6 +111,7 @@ public import Quantum.CellCollisions
 public import Quantum.RateCells
 public import Quantum.RateCollisions
 public import Quantum.FibreFraction
+public import Quantum.AdmissibleFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -934,6 +935,14 @@ with the deferred read-mass bound of §3.6.
   rates and the `|RateBits|` targets gives `card_filter_not_goodHonestFibers_mul_le`; at
   Keccak's sizes under the parameter admits the fraction is at most `2^1177 · 2^(-575 (K + 1))`
   (`fraction_not_goodHonestFibers_le`, about `2^-548` at `K = 2`).
+* `Quantum/AdmissibleFraction.lean` (S3, the counted part of the admissibility condition):
+  observed laws are subprobabilities (`evalDistMap_apply_le_one`, `tableLaw_apply_le_one`,
+  `idealLaw_apply_le_one`), the separation and fibre fractions summed over the decomposed
+  tables and the coins (`sum_sum_not_separated_le`, `sum_sum_not_goodHonestFibers_le`), and
+  the average hybrid of `Quantum/HybridAverage.lean` with those two parts peeled off
+  (`rpow_inv_two_avg_gameLaw_le_counted`): the uncounted bad set is now
+  `¬ (Clean ∧ IndicesNodup ∧ GoodLabels)`, at the price of `2^-55 + 2^1177 · 2^(-575 (K + 1))`
+  inside the square root.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

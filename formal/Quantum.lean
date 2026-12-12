@@ -97,6 +97,7 @@ public import Quantum.DigestSlots
 public import Quantum.PositionOwner
 public import Quantum.DisclosureStructure
 public import Quantum.HeadDigests
+public import Quantum.BitSoundness
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -793,6 +794,14 @@ with the deferred read-mass bound of §3.6.
   digest `0` (`headDigest_trialInput`, `valueAt_keyMessagePosition`); both positions are in
   range, and a slot whose payload is not computable has its first or second payload position
   not computable (`not_known_firstPayload_or_secondPayload`).
+* `Quantum/BitSoundness.lean` (S3, towards the payload-keyed head cells): the hidden sources of
+  the head cells: at an ideal public state, an unprogrammed head cell of the pool is the head
+  block of a pool input that is not public and carries the digest of a position in range that is
+  not computable (`exists_payload_of_free_head`); under the non-head condition `GoodNonHeads`
+  (no cell of a pool input other than its head block carries the parameter), the digest slots
+  of a position that is not computable lie outside the bit label of the programmed cells
+  (`disjoint_positionSlots_coinBitsAt`), so the head cell is keyed by `digestBits` coin slots
+  outside the label that spell a digest it carries (`exists_hidden_source`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

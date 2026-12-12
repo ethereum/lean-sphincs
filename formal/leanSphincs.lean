@@ -530,6 +530,7 @@ public import Quantum.DigestSlots
 public import Quantum.PositionOwner
 public import Quantum.DisclosureStructure
 public import Quantum.HeadDigests
+public import Quantum.BitSoundness
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

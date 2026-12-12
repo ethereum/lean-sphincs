@@ -922,7 +922,8 @@ with the deferred read-mass bound of §3.6.
   1 + 2^(rateBits - 8 · hashBytes)) / 2^rateBits`); the reduction `rateCollision_imp`, the
   fraction `fraction_rateCollision_le`, and with `Quantum/CellCollisions.lean` the coins with
   distinct indices and good fibres whose ideal history repeats a cell
-  (`fraction_not_cellsNodup_le`).
+  (`fraction_not_cellsNodup_le`), at most `(K + 1) 2^-336 + 2^-55` at Keccak's sizes
+  (`fraction_not_cellsNodup_numeric`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

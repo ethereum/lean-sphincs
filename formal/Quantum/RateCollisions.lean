@@ -658,6 +658,63 @@ theorem fraction_not_cellsNodup_le (π : Equiv.Perm SpongeState) (seed : MasterS
   push_cast
   ring
 
+/-- The terms of `fraction_not_cellsNodup_le` at Keccak's sizes: at most `(K + 1) 2^-336 +
+2^-55` under `honestRoundBound ≤ 2^88`. -/
+theorem cellsNodup_terms_le (K : ℕ) :
+    (honestRoundBound ^ 2 * (K + 1) : ℕ) * ((2 : ℝ≥0∞) ^ capacityBits)⁻¹ +
+      ((2 * honestRoundBound ^ 2 + honestRoundBound +
+        honestRoundBound * 2 ^ (rateBits - 8 * hashBytes) : ℕ) * ((2 : ℝ≥0∞) ^ rateBits)⁻¹) ≤
+      (K + 1) * ((2 : ℝ≥0∞) ^ 336)⁻¹ + ((2 : ℝ≥0∞) ^ 55)⁻¹ := by
+  have hround : (honestRoundBound : ℝ≥0∞) ≤ 2 ^ 88 := by exact_mod_cast honestRoundBound_le
+  have hcap : (2 : ℝ≥0∞) ^ capacityBits = 2 ^ (336 + 176) := rfl
+  have hrate : (2 : ℝ≥0∞) ^ rateBits = 2 ^ (55 + 1033) := by rw [rateBits_eq]
+  have hpow : ((2 : ℝ≥0∞) ^ (rateBits - 8 * hashBytes) : ℝ≥0∞) = 2 ^ 944 := by
+    rw [rateBits_eq, hashBytes_eq]
+  refine add_le_add ?_ ?_
+  · calc ((honestRoundBound ^ 2 * (K + 1) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ capacityBits)⁻¹
+        = (K + 1) * ((2 : ℝ≥0∞) ^ (336 + 176))⁻¹ * (honestRoundBound : ℝ≥0∞) ^ 2 := by
+          push_cast
+          rw [hcap, mul_right_comm, mul_comm, ← mul_assoc, mul_right_comm]
+      _ ≤ (K + 1) * ((2 : ℝ≥0∞) ^ (336 + 176))⁻¹ * (2 ^ 88) ^ 2 :=
+          mul_le_mul' le_rfl (pow_le_pow_left₀ zero_le hround 2)
+      _ = (K + 1) * ((2 : ℝ≥0∞) ^ 336)⁻¹ := by
+          rw [← pow_mul, show (88 * 2 : ℕ) = 176 from rfl, mul_assoc, two_pow_inv_mul 336 176]
+  · calc ((2 * honestRoundBound ^ 2 + honestRoundBound +
+          honestRoundBound * 2 ^ (rateBits - 8 * hashBytes) : ℕ) : ℝ≥0∞) *
+          ((2 : ℝ≥0∞) ^ rateBits)⁻¹
+        = (2 * (honestRoundBound : ℝ≥0∞) ^ 2 + honestRoundBound + honestRoundBound * 2 ^ 944) *
+          ((2 : ℝ≥0∞) ^ (55 + 1033))⁻¹ := by
+          push_cast
+          rw [hrate, hpow]
+      _ ≤ (2 * ((2 : ℝ≥0∞) ^ 88) ^ 2 + 2 ^ 88 + 2 ^ 88 * 2 ^ 944) *
+          ((2 : ℝ≥0∞) ^ (55 + 1033))⁻¹ :=
+          mul_le_mul' (add_le_add (add_le_add (mul_le_mul' le_rfl
+            (pow_le_pow_left₀ zero_le hround 2)) hround) (mul_le_mul' hround le_rfl)) le_rfl
+      _ ≤ (2 : ℝ≥0∞) ^ 1033 * ((2 : ℝ≥0∞) ^ (55 + 1033))⁻¹ := by
+          refine mul_le_mul' ?_ le_rfl
+          rw [← pow_mul, ← pow_add, show (88 * 2 : ℕ) = 176 from rfl,
+            show (88 + 944 : ℕ) = 1032 from rfl]
+          calc (2 : ℝ≥0∞) * 2 ^ 176 + 2 ^ 88 + 2 ^ 1032
+              ≤ 2 ^ 1031 + 2 ^ 1031 + 2 ^ 1032 :=
+                add_le_add (add_le_add (by
+                  rw [← pow_succ']
+                  exact pow_le_pow_right₀ one_le_two (by norm_num))
+                  (pow_le_pow_right₀ one_le_two (by norm_num))) le_rfl
+            _ = 2 ^ 1032 + 2 ^ 1032 := by rw [← two_mul, ← pow_succ']
+            _ = 2 ^ 1033 := by rw [← two_mul, ← pow_succ']
+      _ = ((2 : ℝ≥0∞) ^ 55)⁻¹ := by rw [mul_comm, two_pow_inv_mul 55 1033]
+
+open scoped Classical in
+/-- **The coins with distinct indices and good fibres whose ideal history repeats a cell, at
+Keccak's sizes**: at most a `(K + 1) 2^-336 + 2^-55` fraction under the parameter admits. -/
+theorem fraction_not_cellsNodup_numeric (π : Equiv.Perm SpongeState) (seed : MasterSeed)
+    (K : ℕ) :
+    (#(univ.filter fun coins : Coins ↦ IndicesNodup seed coins ∧
+        GoodHonestFibers π seed coins K ∧
+        ¬ (History.cells (idealHistory π seed coins)).Nodup) : ℝ≥0∞) ≤
+      Fintype.card Coins * ((K + 1) * ((2 : ℝ≥0∞) ^ 336)⁻¹ + ((2 : ℝ≥0∞) ^ 55)⁻¹) :=
+  (fraction_not_cellsNodup_le π seed K).trans (mul_le_mul' le_rfl (cellsNodup_terms_le K))
+
 end leanSphincs.Quantum
 
 end

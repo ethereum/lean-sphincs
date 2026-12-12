@@ -96,6 +96,7 @@ public import Quantum.PoolShape
 public import Quantum.DigestSlots
 public import Quantum.PositionOwner
 public import Quantum.DisclosureStructure
+public import Quantum.HeadDigests
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -784,6 +785,14 @@ with the deferred read-mass bound of §3.6.
   `0` or the root of FORS tree `0` not computable (`not_known_chainEnd_zero`,
   `not_known_forsRoot_zero`), and a computable key message is disclosed
   (`mem_disclosedLog_of_known_keyMessagePosition`).
+* `Quantum/HeadDigests.lean` (S3, towards the payload-keyed head cells): the digests a head
+  block carries whole (`headDigest`, payload digests `0` to `4`, read off the input by
+  `headDigest_tweakableHashInput`); the first and second payload positions of a domain
+  (`firstPayload`, `secondPayload`) are digests `0` and `1` of the slot's honest input
+  (`headDigest_slotInput_zero`, `headDigest_slotInput_one`), the key message of a trial its
+  digest `0` (`headDigest_trialInput`, `valueAt_keyMessagePosition`); both positions are in
+  range, and a slot whose payload is not computable has its first or second payload position
+  not computable (`not_known_firstPayload_or_secondPayload`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

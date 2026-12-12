@@ -13,7 +13,8 @@ src/LeanSphincs.sol is the verifier, `verify(bytes32 P, bytes32 root, bytes32 m0
 inline assembly, the parameters as literals and the loops unrolled (`verifier_source` explains its memory and its
 code). The public key P || root is two words, P and the root at the start of theirs, whose 14 low bytes must be
 zero; the message is two words, m0 its bytes 0 to 31 and m1 its bytes 32 to 35 at the start of their word, whose 28
-low bytes must be zero: a key and a message have one encoding. A bad signature gives false; bad calldata reverts.
+low bytes must be zero: a key and a message have one encoding as arguments. A bad signature gives false. Calldata that
+the ABI decoder rejects reverts, and the decoder accepts more than one encoding of the same arguments (evm/ABI.md).
 
 test/LeanSphincs.t.sol is a Foundry test. It checks valid signatures, of two keys and two messages each, and one
 whose bottom one-time key signs at the second counter whose digits sum to the target (the signer takes the first; a

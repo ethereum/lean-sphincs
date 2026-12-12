@@ -1,3 +1,5 @@
+[ABI.md](ABI.md) says how to call the verifier and what it returns.
+
 These EVM tools take the parameters from [scripts/scheme.py](../scripts/scheme.py). After a change (Python needs pycryptodome):
 
 ```sh

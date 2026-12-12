@@ -728,13 +728,13 @@ theorem check_sound (s : Statement) (c : Certificate) (h : check s c = true)
     (List.sum_le_sum hF4).trans hcell
   linarith [hstep3, hatoms, hiv]
 
-/-- **The obligation, automated** (`b = 28`, `N = 32,610,000`). -/
-theorem obl_auto (hb : subtreeHeight = 28) (hN : signatureLimit = 32610000) (hH : totalHeight = 28)
+/-- **The obligation, automated** (`b = 28`, `N = 34,845,500`). -/
+theorem obl_auto (hb : subtreeHeight = 28) (hN : signatureLimit = 34845500) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) : OBL signatureLimit :=
   check_sound autoStatement autoCert autoCert_ok hb hN hH hk ha
 
-/-- **The obligation, standard** (`b = 20`, `N = 340,000`). -/
-theorem obl_std (hb : subtreeHeight = 20) (hN : signatureLimit = 340000) (hH : totalHeight = 28)
+/-- **The obligation, standard** (`b = 20`, `N = 348,900`). -/
+theorem obl_std (hb : subtreeHeight = 20) (hN : signatureLimit = 348900) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) : OBL signatureLimit :=
   check_sound stdStatement stdCert stdCert_ok hb hN hH hk ha
 

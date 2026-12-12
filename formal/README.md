@@ -55,12 +55,13 @@ The build also runs `AxiomsCheck.lean` (the theorems, and every module `leanSphi
 are stated with are the ones written there) and the known answers of `Tests/`.
 
 The numeric obligation of each key is proved from a certificate that the kernel checks: the JSON certificates
-`scripts/law/certs/std_340000.json` (340,000 signatures) and `scripts/law/certs/auto_32610000.json` (32,610,000
+`scripts/law/certs/std_348900.json` (348,900 signatures) and `scripts/law/certs/auto_34845500.json` (34,845,500
 signatures), turned into the Lean files of `Proof/Rom/LoadLaw/Data/` and `Proof/Rom/LoadLaw/Check/`.
 `python3 -I scripts/law/regen.py` regenerates all of those Lean files from the two certificates, byte for byte,
 and removes the generated files it no longer writes (`--check` only reports differences; accepts `[ROOT]`).
-`python3 -I scripts/law/cert.py run 20 340000 5/2 OUT.json` and `python3 -I scripts/law/cert.py run 28 32610000 3
-OUT.json` regenerate the two certificates themselves, byte for byte, in about ten seconds each. The scripts need
-Python 3 and its standard library only.
+`python3 -I scripts/law/cert.py run 20 348900 5/2 OUT.json gamma=1025/1024 premerge=2e-8` and
+`python3 -I scripts/law/cert.py run 28 34845500 3 OUT.json G=11 GF=13 gamma=257/256 premerge=5e-9` regenerate the
+two certificates themselves, byte for byte, in a few minutes each. The scripts need Python 3 and its standard
+library only.
 
 Parts of the Keccak and permutation models are adapted from leanVM's `formal/`.

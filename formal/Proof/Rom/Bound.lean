@@ -12,8 +12,8 @@ public import Proof.Rom.LoadLaw.Sound
 `automated_bits` and `standard_bits` prove `SecurityBits P 143 814` for every `Params` with a key's fields
 (`totalHeight = 28`, FORS of `16` trees of height `10`, `812` hash calls per verification): an adversary that itself
 makes at most `q` hash calls, in a game of at most `q + 2^70` hash calls in all, forges with probability at most
-`(q + 814)/2^143`. `automated_bits` keeps every instance (`subtreeHeight = 28`) and allows `32,610,000` signatures;
-`standard_bits` keeps the instances below `2^20` (`subtreeHeight = 20`) and allows `340,000` signatures.
+`(q + 814)/2^143`. `automated_bits` keeps every instance (`subtreeHeight = 28`) and allows `34,845,500` signatures;
+`standard_bits` keeps the instances below `2^20` (`subtreeHeight = 20`) and allows `348,900` signatures.
 `Proof/Rom/Security.lean` instantiates them at the two keys.
 
 Each proof composes four parts:
@@ -37,18 +37,18 @@ theorem landE_eq_one [Params] (h : subtreeHeight = totalHeight) : landE = 1 := b
   rw [h, Nat.sub_self]
   simp
 
-/-- **Every instance kept, 32,610,000 signatures** (automated profile): forgery probability at most
+/-- **Every instance kept, 34,845,500 signatures** (automated profile): forgery probability at most
 `(q + 814)/2^143` for `q` own hash calls. -/
 theorem automated_bits (P : Params) (hH : totalHeight = 28) (hb : subtreeHeight = 28) (hk : forsTrees = 16)
-    (ha : forsHeight = 10) (hV : Security.verifierHashCalls = 812) (hN : signatureLimit = 32610000) :
+    (ha : forsHeight = 10) (hV : Security.verifierHashCalls = 812) (hN : signatureLimit = 34845500) :
     SecurityBits P 143 814 := by
   obtain ⟨F⟩ := frontEnd hH hk ha
   exact theoremC_auto F hV (landE_eq_one (by rw [hH, hb])) hN hb hH hk ha (obl_auto hb hN hH hk ha)
 
-/-- **The instances below `2^20`, 340,000 signatures** (standard profile): forgery probability at most
+/-- **The instances below `2^20`, 348,900 signatures** (standard profile): forgery probability at most
 `(q + 814)/2^143` for `q` own hash calls. -/
 theorem standard_bits (P : Params) (hH : totalHeight = 28) (hb : subtreeHeight = 20) (hk : forsTrees = 16)
-    (ha : forsHeight = 10) (hV : Security.verifierHashCalls = 812) (hN : signatureLimit = 340000) :
+    (ha : forsHeight = 10) (hV : Security.verifierHashCalls = 812) (hN : signatureLimit = 348900) :
     SecurityBits P 143 814 := by
   obtain ⟨F⟩ := frontEnd hH hk ha
   exact theoremC_std F hV hN hb hH hk ha (obl_std hb hN hH hk ha)

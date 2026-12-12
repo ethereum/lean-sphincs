@@ -22,8 +22,11 @@ Usage (z = Poissonization parameter, '-' or omitted for stmt.default_z(b); key=v
 see parse_args):
   python3 -I cert.py run    <b> <N> [z] [outfile.json] [k=v ...]   build, verify, print stats (and save cert)
   python3 -I cert.py check  <b> <N> <cert.json> [z] [k=v ...]      verify a saved certificate
-The shipped certificates are `certs/std_340000.json` (`run 20 340000 5/2`) and `certs/auto_32610000.json`
-(`run 28 32610000 3`).
+The shipped certificates are
+  certs/std_348900.json     run 20 348900 5/2 OUT gamma=1025/1024 premerge=2e-8
+  certs/auto_34845500.json  run 28 34845500 3 OUT G=11 gamma=257/256 GF=13 premerge=5e-9
+(the other settings at their defaults; `premerge=` is the generator's pre-merge tolerance, not part of the
+statement, and `check` ignores it: `check 20 348900 certs/std_348900.json 5/2 gamma=1025/1024`).
 """
 import os, sys, math, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -396,7 +399,8 @@ def run(st, verbose=True, do_verify=True, zetas=ZETAS, premerge=2e-7, outfile=No
 
 def parse_args(argv):
     """Positional tokens: [z] [outfile.json]; key=value tokens set statement fields:
-    mode=floor|plain, G=, GF=, RL=, RX=, RH=, J=a,b,..., isplit_c=, gamma=, ptiny=, mu_min=, low_tail=."""
+    mode=floor|plain, G=, GF=, RL=, RX=, RH=, J=a,b,..., isplit_c=, gamma=, ptiny=, mu_min=, low_tail=;
+    and premerge= sets the generator's pre-merge tolerance (`run` only; not part of the statement)."""
     pos, kw = [], {}
     for t in argv:
         if '=' in t:
@@ -409,6 +413,8 @@ def parse_args(argv):
                 kw[k] = int(v)
             elif k in ('gamma', 'ptiny', 'mu_min', 'low_tail'):
                 kw[k] = Fraction(v)
+            elif k == 'premerge':
+                kw[k] = float(v)
             else:
                 raise SystemExit(f"unknown option {k}")
         else:
@@ -423,10 +429,12 @@ if __name__ == '__main__':
     if cmd == 'run':
         b, N = int(sys.argv[2]), int(sys.argv[3])
         z, out, kw = parse_args(sys.argv[4:])
-        run(SM.Statement.make(b, N, z, **kw), outfile=out)
+        pm = kw.pop('premerge', 2e-7)
+        run(SM.Statement.make(b, N, z, **kw), premerge=pm, outfile=out)
     elif cmd == 'check':
         b, N, path = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
         z, _, kw = parse_args(sys.argv[5:])
+        kw.pop('premerge', None)
         st = SM.Statement.make(b, N, z, **kw)
         with open(path) as f:
             c = cert_from_json(st, json.load(f))

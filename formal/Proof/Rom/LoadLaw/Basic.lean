@@ -93,24 +93,24 @@ def statementOk (s : Statement) : Bool :=
   s.slackExp == 109 && s.epsExp == 120 && s.nuExp == 144 &&
   s.ntc == 16 && s.chatFactor == s.ntc + 1
 
-/-- The statement for a profile: `b`, `N`, `z`, `dP`; the other constants are common: low loads `1..2`, exact loads
-`3..4` on the fine grid `2^-14`, high loads `5..13` on the grid `2^-10`; `J_r = 4` for `r ≤ 6`, `2` for `r ≤ 8`,
-`1` above. -/
-def mkStatement (b N : ℕ) (z : ℕ × ℕ) (dP : ℕ) : Statement where
+/-- The statement for a profile: `b`, `N`, `z`, `dP` and the law settings `G`, `RX`, `GF`, `RH`, `J` and
+`γ = gamma.1/gamma.2` are the profile's; the other constants are common: low loads `1..2`, the uniform part of the
+grid up to `isplit = 4`, `ptiny = low_tail = 10^-20`, `μ_min = 10^-15`, and the target's constants. -/
+def mkStatement (b N : ℕ) (z : ℕ × ℕ) (dP G RX GF RH : ℕ) (J : List ℕ) (gamma : ℕ × ℕ) : Statement where
   b := b
   N := N
   Nsig := N + 64
   z := z
   dP := dP
-  G := 10
+  G := G
   RL := 2
-  RX := 4
-  GF := 14
-  RH := 13
-  J := [4, 4, 4, 4, 2, 2, 1, 1, 1, 1, 1]
+  RX := RX
+  GF := GF
+  RH := RH
+  J := J
   isplit := 4
-  gammaNum := 65
-  gammaDen := 64
+  gammaNum := gamma.1
+  gammaDen := gamma.2
   ptiny := (1, 10 ^ 20)
   muMin := (1, 10 ^ 15)
   lowTail := (1, 10 ^ 20)
@@ -120,11 +120,19 @@ def mkStatement (b N : ℕ) (z : ℕ × ℕ) (dP : ℕ) : Statement where
   ntc := 16
   chatFactor := 17
 
-/-- Automated: `b = 28`, `N = 32,610,000`, `z = 3`, `dP = ⌈3√N⌉ = 17,132`. -/
-def autoStatement : Statement := mkStatement 28 32610000 (3, 1) 17132
+/-- Automated: `b = 28`, `N = 34,845,500`, `z = 3`, `dP = ⌈3√N⌉ = 17,710`; high loads `5..13` on the grid `2^-11`
+(`G`), exact loads `3..4` on the fine grid `2^-13` (`GF`), `J_r = 4` for `r ≤ 6`, `2` for `r ≤ 8`, `1` above, and
+`γ = 257/256`. -/
+def autoStatement : Statement :=
+  mkStatement (b := 28) (N := 34845500) (z := (3, 1)) (dP := 17710) (G := 11) (RX := 4) (GF := 13) (RH := 13)
+    (J := [4, 4, 4, 4, 2, 2, 1, 1, 1, 1, 1]) (gamma := (257, 256))
 
-/-- Standard: `b = 20`, `N = 340,000`, `z = 5/2`, `dP = ⌈(5/2)√N⌉ = 1,458`. -/
-def stdStatement : Statement := mkStatement 20 340000 (5, 2) 1458
+/-- Standard: `b = 20`, `N = 348,900`, `z = 5/2`, `dP = ⌈(5/2)√N⌉ = 1,477`; high loads `5..13` on the grid `2^-10`
+(`G`), exact loads `3..4` on the fine grid `2^-14` (`GF`), `J_r = 4` for `r ≤ 6`, `2` for `r ≤ 8`, `1` above, and
+`γ = 1025/1024`. -/
+def stdStatement : Statement :=
+  mkStatement (b := 20) (N := 348900) (z := (5, 2)) (dP := 1477) (G := 10) (RX := 4) (GF := 14) (RH := 13)
+    (J := [4, 4, 4, 4, 2, 2, 1, 1, 1, 1, 1]) (gamma := (1025, 1024))
 
 theorem autoStatement_ok : statementOk autoStatement = true := by decide
 

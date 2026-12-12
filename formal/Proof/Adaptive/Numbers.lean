@@ -7,7 +7,7 @@ public import Proof.Adaptive.Interface
 /-! The numbers of the adaptive signing bound: a certificate for each key, over `limit + 1`
 signatures (`CertificateN`). Each `T` is the least for which such numbers exist: the main inequality
 asks `(T + 1) log z ≥ log ((N + 1) Mg z Mc³) + 144 log 2` (up to the room `2^-200`), whose right
-side over `log z` is at least 218,175.75 for the standard users and 225,929.84 for the automated
+side over `log z` is at least 218,221.23 for the standard users and 226,046.46 for the automated
 users. -/
 
 open ENNReal
@@ -62,9 +62,9 @@ theorem certificateN_of_real {rg rc z Mg Mc : ℝ} {T N : ℕ} (hrg0 : 0 ≤ rg)
     exact key
 
 set_option exponentiation.threshold 600 in
-/-- The standard users: 218,175 search queries over 340,001 signatures, at `z = 1761 / 1760`. -/
+/-- The standard users: 218,221 search queries over 348,901 signatures, at `z = 1761 / 1760`. -/
 theorem certificateN_standard :
-    CertificateN (1 - ((2 : ℝ≥0∞) ^ 8)⁻¹) rejectShare 218_175 340_000 := by
+    CertificateN (1 - ((2 : ℝ≥0∞) ^ 8)⁻¹) rejectShare 218_221 348_900 := by
   have hg : (1 - ((2 : ℝ≥0∞) ^ 8)⁻¹) = ENNReal.ofReal (1 - (2 ^ 8)⁻¹) := by
     simp (disch := positivity) only [ENNReal.ofReal_sub, ENNReal.ofReal_one,
       ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_pow, ENNReal.ofReal_ofNat]
@@ -74,11 +74,11 @@ theorem certificateN_standard :
       67810462519023086223247705290320701154263)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) ?_
-  refine real_mainN (L := 662879360010235080255508526579605218271638747341548211)
+  refine real_mainN (L := 680427960716283991591515796703305629520839691285482380)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     ?_ ?_ ?_ ?_ (by norm_num)
   · exact le_pow_of_nat (a := 1760) (b := 1761)
-      (c := 662879360010235080255508526579605218271638747341548211) (by norm_num) (by norm_num)
+      (c := 680427960716283991591515796703305629520839691285482380) (by norm_num) (by norm_num)
       (by norm_num) (by decide +kernel)
   · exact pow_le_of_nat (a := 1760) (b := 1761) (by norm_num) (by norm_num) (by decide +kernel)
   · exact pow_le_tiny (c := 89811) (d := 90112) 8 24 (by norm_num) (by norm_num) rfl
@@ -88,9 +88,9 @@ theorem certificateN_standard :
       (by norm_num) (by decide +kernel)
 
 set_option exponentiation.threshold 600 in
-/-- The automated users: 225,929 search queries over 32,610,001 signatures, at `z = 5278 / 5275`. -/
+/-- The automated users: 226,046 search queries over 34,845,501 signatures, at `z = 5278 / 5275`. -/
 theorem certificateN_automated :
-    CertificateN (1 - ((2 : ℝ≥0∞) ^ 0)⁻¹) rejectShare 225_929 32_610_000 := by
+    CertificateN (1 - ((2 : ℝ≥0∞) ^ 0)⁻¹) rejectShare 226_046 34_845_500 := by
   have hg : (1 - ((2 : ℝ≥0∞) ^ 0)⁻¹) = ENNReal.ofReal 0 := by simp
   rw [hg, rejectShare_eq]
   refine certificateN_of_real (z := 5278 / 5275) (Mg := 5278 / 5275)
@@ -98,12 +98,12 @@ theorem certificateN_automated :
       32554008652879255122358656502168032817619)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) ?_
-  refine real_mainN (L := 61244641658620425659224967663985876687610620025008964069)
+  refine real_mainN (L := 65457281078723449253690499377181279010759575348703732786)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     ?_ ?_ ?_ ?_ (by norm_num)
   · exact le_pow_of_nat (a := 5275) (b := 5278)
-      (c := 61244641658620425659224967663985876687610620025008964069) (by norm_num)
-      (by norm_num) (by norm_num) (by decide +kernel)
+      (c := 65457281078723449253690499377181279010759575348703732786) (by norm_num) (by norm_num)
+      (by norm_num) (by decide +kernel)
   · exact pow_le_of_nat (a := 5275) (b := 5278) (by norm_num) (by norm_num) (by decide +kernel)
   · rw [zero_mul, zero_pow (by norm_num)]
     positivity

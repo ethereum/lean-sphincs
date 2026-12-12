@@ -5,7 +5,7 @@ Usage: python3 -I scripts/law/regen.py [ROOT] [--check]
   ROOT     the `formal/` directory (default: the one that contains this script);
   --check  write nothing; report every generated file that differs from the one on disk, and exit 1 if any does.
 
-For each profile (`Std`: `certs/std_340000.json`, then `Auto`: `certs/auto_32610000.json`) it reads the statement
+For each profile (`Std`: `certs/std_348900.json`, then `Auto`: `certs/auto_34845500.json`) it reads the statement
 from the certificate, recomputes the law with `law.py`, replays it operation by operation exactly as `lawOps` and
 `runOps` of `Proof/Rom/LoadLaw/Law.lean` define the pipeline (add / carry / regrid / compact), checks the replay against
 `law.py`'s final law, cuts the operations into chunks, and writes:
@@ -13,15 +13,20 @@ from the certificate, recomputes the law with `law.py`, replays it operation by 
   Data/<P>/StateNN.lean      one noncomputable LawState per mark (chunk boundary)
   Data/<P>.lean              the marks, the law data, the atoms (= the last state's X) and the certificate
   Check/<P>/ChunkNN.lean     one `decide +kernel` per chunk (each imports the previous one, to serialise the builds)
-  Check/<P>/Prefix.lean      statement match, lawPrefixOk, p_up, tau, cells, intervals
+  Check/<P>/IvsNN.lean       one `decide +kernel` per block of intervals (each imports the previous one)
+  Check/<P>/Prefix.lean      statement match, lawPrefixOk, p_up, tau, cells, the intervals' endpoint conditions,
+                             and the assembly of the interval checks from the blocks
   Check/<P>.lean             the assembly: `<p>Cert_ok : check <p>Statement <p>Cert = true`
-`State*.lean` and `Chunk*.lean` files of a profile that it no longer generates are removed.
+`State*.lean`, `Chunk*.lean` and `Ivs*.lean` files of a profile that it no longer generates are removed.
 
 A chunk is a run of whole classes of at most `BUDGET` units of kernel work (add: |X| multiplications plus |Y| + |X|
 merge steps; carry and compact: |Y|; regrid: |X|); a class above the budget is split inside into balanced pieces.
 The first `Auto` chunk imports the last `Std` chunk, so that the chunk checks of both profiles build one after
-another.  The Lean statement `<p>Statement` (`Proof/Rom/LoadLaw/Basic.lean`) must carry the certificate's parameters;
-the generated `<p>Statement_matches` checks that it does.
+another.  The interval checks run the kernel-tuned walk of `Proof/Rom/LoadLaw/IntervalKernel.lean` over consecutive
+blocks of the endpoints that share their end points, at most `IV_BUDGET` (interval, cell) pairs per block.  A state
+file with more than 20,000 entries elaborates under `set_option maxHeartbeats` (200,000 per 5,000 entries).  The
+Lean statement `<p>Statement` (`Proof/Rom/LoadLaw/Basic.lean`) must carry the certificate's parameters; the generated
+`<p>Statement_matches` checks that it does.
 """
 import json
 import os
@@ -37,7 +42,8 @@ import law as LW  # noqa: E402
 import stmt as SM  # noqa: E402
 
 BUDGET = 500000
-PROFILES = [('Std', 'standard', 'std_340000.json'), ('Auto', 'automated', 'auto_32610000.json')]
+IV_BUDGET = 40000
+PROFILES = [('Std', 'standard', 'std_348900.json'), ('Auto', 'automated', 'auto_34845500.json')]
 GEN = 'scripts/law/regen.py'
 
 
@@ -62,7 +68,41 @@ def fr(x):
     return f'({x.numerator}, {x.denominator})'
 
 
-def export(cpath, P, prof, budget=BUDGET, prev_chain=''):
+def wrap_list(xs, first_room, indent=4):
+    """A Lean list literal broken at commas: the first line holds at most `first_room` characters, the others 120."""
+    lines, cur, room = [], '[', first_room
+    for i, x in enumerate(xs):
+        piece = str(x) + (', ' if i < len(xs) - 1 else ']')
+        if len(cur) + len(piece.rstrip()) > room:
+            lines.append(cur.rstrip())
+            cur, room = ' ' * indent, 120
+        cur += piece
+    lines.append(cur)
+    return '\n'.join(lines)
+
+
+def wrap_names(head, names, tail, cont, width=118):
+    """`head name₁, name₂, …tail`, broken at commas to lines of at most `width` characters, continued by `cont`."""
+    lines, cur = [], head
+    for i, nm in enumerate(names):
+        piece = nm + (',' if i < len(names) - 1 else tail)
+        if len(cur) + 1 + len(piece) > width:
+            lines.append(cur)
+            cur = cont + piece
+        else:
+            cur = cur + ('' if cur.endswith('[') else ' ') + piece
+    lines.append(cur)
+    return '\n'.join(lines)
+
+
+def heartbeats(entries):
+    """The `set_option maxHeartbeats` line for a data file of `entries` list entries (none up to 20,000)."""
+    if entries <= 20000:
+        return ''
+    return f'set_option maxHeartbeats {200000 * -(-entries // 5000)} in\n'
+
+
+def export(cpath, P, prof, budget=BUDGET, prev_chain='', iv_budget=IV_BUDGET):
     """The generated files of one profile, as {path relative to ROOT: text}, and the module of its last chunk."""
     p = P[0].lower() + P[1:]
     name = p
@@ -207,7 +247,7 @@ The state `(X, Y)` of the convolution pipeline (`LawState`, `Proof/Rom/LoadLaw/L
 
 namespace leanSphincs.Rom.LoadLaw
 
-/-- The {prof} law state at mark {idx}. -/
+{heartbeats(len(Xs) + len(Ys))}/-- The {prof} law state at mark {idx}. -/
 noncomputable def {p}S{nn} : LawState :=
   ⟨{biglist(Xs)},
    {biglist(Ys)}⟩
@@ -221,8 +261,8 @@ end leanSphincs.Rom.LoadLaw
     ivs = cert['ivs']
     assert all(ivs[i][1] == ivs[i + 1][0] for i in range(len(ivs) - 1))
     ends = [ivs[0][0]] + [x[1] for x in ivs]
-    tau = cert['tau']
-    assert tau[1] == 1 << 128
+    tau = Fraction(*cert['tau']) * (1 << 128)
+    assert tau.denominator == 1, "tau is p_up at scale 2^128"
     T1up = -((-t1.numerator << 128) // t1.denominator)
     out[f'{ddir}/Hints.lean'] = f"""module
 
@@ -251,13 +291,14 @@ def {p}Windows : List (ℕ × ℕ) := {pairs([tuple(x) for x in cert['windows']]
 def {p}Kmax : List ℕ := {cert['kmax']}
 
 /-- The echo of `p_up` at scale `2^128`. -/
-def {p}Tau : ℕ := {tau[0]}
+def {p}Tau : ℕ := {tau.numerator}
 
 /-- `T₁ = {t1.numerator}/{t1.denominator}`, rounded up at scale `2^128`. -/
 def {p}T1 : ℕ := {T1up}
 
-/-- The cells: top at scale `2^{G}`, mass at scale `2^128`. -/
-def {p}Cells : List (ℕ × ℕ) := {pairs([tuple(x) for x in cells])}
+/-- The cells: top at scale `2^{G}`, mass at scale `2^128`. `noncomputable`: the kernel reads the data, nothing runs
+it. -/
+noncomputable def {p}Cells : List (ℕ × ℕ) := {pairs([tuple(x) for x in cells])}
 
 /-- The interval endpoints at scale `2^40`. -/
 def {p}Ivs : List ℕ := {ends}
@@ -345,6 +386,55 @@ end leanSphincs.Rom.LoadLaw
 """
     last_chunk = f'Proof.Rom.LoadLaw.Check.{P}.Chunk{nst - 2:02d}'
 
+    # ---- Check/<P>/IvsNN.lean: the walk over the intervals, in blocks of consecutive endpoints that share their end
+    # points, at most `iv_budget` (interval, cell) pairs per block (at least one interval)
+    per = max(1, iv_budget // max(1, len(cells)))
+    blocks = []
+    i = 0
+    while i < len(ends) - 1:
+        j = min(len(ends) - 1, i + per)
+        blocks.append((i, ends[i:j + 1]))
+        i = j
+    nb = len(blocks)
+    for j, (first, bl) in enumerate(blocks):
+        last = first + len(bl) - 1
+        ser = f'import Proof.Rom.LoadLaw.Check.{P}.Ivs{j - 1:02d}\n' if j > 0 else ''
+        sernote = (' The file imports the previous block only so that the interval checks build one after another.'
+                   if ser else '')
+        lst = wrap_list(bl, 120 - len(f'def {p}IvsBlock{j:02d} : List ℕ := '))
+        out[f'{cdir}/Ivs{j:02d}.lean'] = f"""module
+
+public import Proof.Rom.LoadLaw.IntervalKernel
+public import Proof.Rom.LoadLaw.Data.{P}.Hints
+{ser}
+@[expose] public section
+
+/-!
+# The {prof} interval checks, block {j} of {nb}: intervals {first}..{last - 1}
+
+{para(f'''Endpoints {first}..{last} of `{p}Ivs` ({len(bl) - 1} intervals, {len(cells)} cells). The kernel runs the
+kernel-tuned walk (`intervalsWalkR`, `Proof/Rom/LoadLaw/IntervalKernel.lean`) over the block, at `τ = {p}Tau`
+(`{p}Tau_ok`: `τ = p_up`); `intervalsWalkR_eq` reads the check as `intervalsWalk`.{sernote}''')}
+-/
+
+namespace leanSphincs.Rom.LoadLaw
+
+/-- Endpoints {first}..{last} of the {prof} intervals, at scale `2^40`. -/
+def {p}IvsBlock{j:02d} : List ℕ := {lst}
+
+/-- The {prof} intervals {first}..{last - 1} pass `intervalOk`. -/
+theorem {p}IvsBlock{j:02d}_ok : intervalsWalk {stname}.G {p}Cells {p}Tau {p}T1 {p}IvsBlock{j:02d} = true := by
+  rw [← intervalsWalkR_eq]
+  decide +kernel
+
+end leanSphincs.Rom.LoadLaw
+"""
+    ivimports = '\n'.join(f'public import Proof.Rom.LoadLaw.Check.{P}.Ivs{j:02d}' for j in range(nb))
+    ivjoin = wrap_names(f'    {p}Ivs = ivsJoin [', [f'{p}IvsBlock{j:02d}' for j in range(nb)], '] := by', '      ',
+                        width=120)
+    ivsimp = wrap_names('  simp only [List.all_cons, List.all_nil,',
+                        [f'{p}IvsBlock{j:02d}_ok' for j in range(nb)] + ['Bool.and_true'], ']', '    ')
+
     # ---- Check/<P>/Prefix.lean: the statement match and everything but the chunks
     match = [f'{stname}.b = {st.b}', f'{stname}.N = {st.N}', f'{stname}.Nsig = {st.Nsig}', f'{stname}.z = {fr(st.z)}',
              f'{stname}.dP = {st.dP}', f'{stname}.G = {st.G}', f'{stname}.RL = {st.RL}', f'{stname}.RX = {st.RX}',
@@ -365,6 +455,7 @@ end leanSphincs.Rom.LoadLaw
     out[f'{cdir}/Prefix.lean'] = f"""module
 
 public import Proof.Rom.LoadLaw.Data.{P}
+{ivimports}
 
 @[expose] public section
 
@@ -375,7 +466,9 @@ public import Proof.Rom.LoadLaw.Data.{P}
 (`{cfile}`) from which the data was generated. Then the kernel checks (`decide +kernel`) of the parts of
 `check {stname} {p}Cert` other than the chunks of the law pipeline: `lawPrefixOk` (coefficients, the Chernoff walk and
 `Q_low`, the window and `kmax` hints against their stop rules, `T₁`, the first and last marks), `p_up < 1` and its
-echo, the cells, and the interval checks. `Proof/Rom/LoadLaw/Check/{P}.lean` assembles them with the chunks.''')}
+echo, the cells, and the interval checks: their endpoint conditions here, the walk over the intervals in {nb}
+block{'s' if nb != 1 else ''} (`Proof/Rom/LoadLaw/Check/{P}/IvsNN.lean`). `Proof/Rom/LoadLaw/Check/{P}.lean`
+assembles them with the chunks.''')}
 -/
 
 namespace leanSphincs.Rom.LoadLaw
@@ -401,9 +494,21 @@ theorem {p}Tau_ok : {p}Tau = pUp {stname} := by
 theorem {p}Cells_ok : cellsDominate {stname}.G {p}Atoms {p}Cells = true := by
   decide +kernel
 
-/-- The interval checks, {prof} profile. -/
-theorem {p}Ivs_ok : intervalsOk {stname}.G {p}Cells (pUp {stname}) {p}T1 {p}Ivs = true := by
+/-- The endpoint conditions of the interval checks and `mPos` at every cell top, {prof} profile. -/
+theorem {p}IvsFrame_ok : ivsFrameOk {stname}.G {p}Cells {p}Ivs = true := by
+  rw [← ivsFrameOkR_eq]
   decide +kernel
+
+/-- The {prof} endpoints: the blocks of `Check/{P}/IvsNN.lean`, joined at their shared end points. -/
+theorem {p}Ivs_blocks :
+{ivjoin}
+  decide +kernel
+
+/-- The interval checks, {prof} profile: the endpoint conditions and the walk over the blocks. -/
+theorem {p}Ivs_ok : intervalsOk {stname}.G {p}Cells (pUp {stname}) {p}T1 {p}Ivs = true := by
+  rw [intervalsOk_eq_frame, {p}IvsFrame_ok, Bool.true_and, ← {p}Tau_ok, {p}Ivs_blocks,
+    intervalsWalk_ivsJoin _ _ _ _ _ (by decide +kernel)]
+{ivsimp}
 
 end leanSphincs.Rom.LoadLaw
 """
@@ -461,15 +566,16 @@ theorem {p}Cert_ok : check {stname} {p}Cert = true :=
 
 end leanSphincs.Rom.LoadLaw
 """
-    print(f"{name}: {len(ops)} operations, {sum(costs):,} units, {nch} chunks")
+    print(f"{name}: {len(ops)} operations, {sum(costs):,} units, {nch} chunks, {nb} interval blocks")
     return out, last_chunk
 
 
 def stale(root, out):
-    """Generated-pattern files (`State*.lean`, `Chunk*.lean`) on disk in the profiles' folders that `out` lacks."""
+    """Generated-pattern files (`State*.lean`, `Chunk*.lean`, `Ivs*.lean`) in the profiles' folders that `out` lacks."""
     res = []
     for P, _, _ in PROFILES:
-        for sub, pat in ((f'Proof/Rom/LoadLaw/Data/{P}', r'State\d+\.lean'), (f'Proof/Rom/LoadLaw/Check/{P}', r'Chunk\d+\.lean')):
+        for sub, pat in ((f'Proof/Rom/LoadLaw/Data/{P}', r'State\d+\.lean'),
+                         (f'Proof/Rom/LoadLaw/Check/{P}', r'(Chunk|Ivs)\d+\.lean')):
             d = os.path.join(root, sub)
             if os.path.isdir(d):
                 res += [f'{sub}/{f}' for f in sorted(os.listdir(d)) if re.fullmatch(pat, f) and f'{sub}/{f}' not in out]

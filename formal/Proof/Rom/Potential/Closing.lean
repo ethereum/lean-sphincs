@@ -103,8 +103,8 @@ theorem FrontEnd.badProb_le (F : FrontEnd) {x : ℕ} (hx : x < 2 ^ 143) (S : Sup
 
 /-- **The initial risk, automated**: with `u = xν`, the risk at the initial state is at most `oblExp N u` plus the
 truncation of `Y ∼ Bin(x, 2ν)` at 64 (`P(Y ≥ 65) ≤ 2u·2^-302`, as `2^302 ≤ 65!`) and the phantom term
-(`≤ u·2^-131`: the per-phantom term is at most `17·2^-160·120000` at the mean load `(N + 63)/2^28`). -/
-theorem closing_auto (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) (hH : totalHeight = 28)
+(`≤ u·2^-131`: the per-phantom term is at most `17·2^-160·160000` at the mean load `(N + 63)/2^28`). -/
+theorem closing_auto (hN : signatureLimit = 34845500) (hb : subtreeHeight = 28) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) (x : ℕ) (h812 : 812 ≤ x) (hx : x < 2 ^ 143) :
     risk pAuto HState.init x signatureLimit ≤
       oblExp signatureLimit (x * nu) +
@@ -116,15 +116,15 @@ theorem closing_auto (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) 
   have hp : pAuto ≤ ENNReal.ofReal (2 * nu) := by
     unfold pAuto nuE
     rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-  -- the mean load is at most `μ = (N + 63) 2^-28 ≈ 0.1215`; `R = 6` is past the mode
+  -- the mean load is at most `μ = (N + 63) 2^-28 ≈ 0.1298`; `R = 6` is past the mode
   have hK : ∀ M, M ≤ signatureLimit + 63 →
-      phantomCoef M ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 120000) := by
+      phantomCoef M ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 160000) := by
     intro M hM
     rw [hN] at hM
-    refine phantomCoef_le_ofReal hk ha M 6 (μ := 32610063 / 2 ^ 28) ?_ (by norm_num) (by norm_num) ?_
+    refine phantomCoef_le_ofReal hk ha M 6 (μ := 34845563 / 2 ^ 28) ?_ (by norm_num) (by norm_num) ?_
     · rw [hb]
       gcongr
-      exact_mod_cast (by omega : M ≤ 32610063)
+      exact_mod_cast (by omega : M ≤ 34845563)
     · norm_num [Finset.sum_range_succ, Nat.factorial]
   refine (risk_init_le pAuto pAuto_le_one x signatureLimit hu hN64 _ hK).trans ?_
   have ht : binomAvg x pAuto (fun y => if 65 ≤ y then 1 else 0) ≤
@@ -139,18 +139,18 @@ theorem closing_auto (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) 
     calc ((x : ℝ) * (2 * nu)) ^ 65 / (65 : ℕ).factorial ≤ x * (2 * nu) * (1 / 2) ^ 302 :=
           pow65_div_le (c := 1) (by positivity) (by linarith) hB
       _ = 2 * (x * nu) * (1 / 2) ^ 302 := by rw [show (x : ℝ) * (2 * nu) = 2 * (x * nu) by ring]
-  have hph : ENNReal.ofReal (17 * (1 / 2) ^ 160 * 120000) * (x * pAuto) ≤
+  have hph : ENNReal.ofReal (17 * (1 / 2) ^ 160 * 160000) * (x * pAuto) ≤
       ENNReal.ofReal ((x * nu) * (1 / 2) ^ 131) := by
-    calc ENNReal.ofReal (17 * (1 / 2) ^ 160 * 120000) * (x * pAuto)
-        ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 120000) * ENNReal.ofReal (x * (2 * nu)) := by
+    calc ENNReal.ofReal (17 * (1 / 2) ^ 160 * 160000) * (x * pAuto)
+        ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 160000) * ENNReal.ofReal (x * (2 * nu)) := by
           gcongr
           exact natCast_mul_le_ofReal x hp
-      _ = ENNReal.ofReal (17 * (1 / 2) ^ 160 * 120000 * 2 * (x * nu)) := by
+      _ = ENNReal.ofReal (17 * (1 / 2) ^ 160 * 160000 * 2 * (x * nu)) := by
           rw [← ENNReal.ofReal_mul (by positivity)]
           ring_nf
       _ ≤ ENNReal.ofReal ((x * nu) * (1 / 2) ^ 131) := by
           refine ENNReal.ofReal_le_ofReal ?_
-          have h : 17 * (1 / 2 : ℝ) ^ 160 * 120000 * 2 ≤ (1 / 2) ^ 131 := by norm_num
+          have h : 17 * (1 / 2 : ℝ) ^ 160 * 160000 * 2 ≤ (1 / 2) ^ 131 := by norm_num
           nlinarith
   calc _ ≤ ENNReal.ofReal (2 * (x * nu) * (1 / 2) ^ 302) + oblExp signatureLimit (x * nu) +
         ENNReal.ofReal ((x * nu) * (1 / 2) ^ 131) := add_le_add (add_le_add ht le_rfl) hph
@@ -160,8 +160,8 @@ theorem closing_auto (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) 
 
 /-- **The initial risk, standard**: as on automated, with `Y ∼ Bin(x, p_std(x))` and `p_std(x) ≤ 11ν`.
 `P(Y ≥ 65) ≤ 2u·2^-140` (from `11^65·2^75 ≤ 65!`), and the phantom term is
-`≤ u·2^-128` (the per-phantom term is at most `17·2^-160·15000000` at the mean load `(N + 63)/2^20`). -/
-theorem closing_std (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH : totalHeight = 28)
+`≤ u·2^-128` (the per-phantom term is at most `17·2^-160·17500000` at the mean load `(N + 63)/2^20`). -/
+theorem closing_std (hN : signatureLimit = 348900) (hb : subtreeHeight = 20) (hH : totalHeight = 28)
     (hk : forsTrees = 16) (ha : forsHeight = 10) (x : ℕ) (h812 : 812 ≤ x) (hx : x < 2 ^ 143) :
     risk (pStd x) HState.init x signatureLimit ≤
       oblExp signatureLimit (x * nu) +
@@ -172,15 +172,15 @@ theorem closing_std (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH
   have hN64 : ((signatureLimit + 64 : ℕ) : ℝ) / 2 ^ totalHeight ≤ 1 / 2 := by rw [hN, hH]; norm_num
   have hp1 := pStd_le_one hH hb x h812 hx
   have hp := pStd_le_eleven hH hb x h812 hx
-  -- the mean load is at most `μ = (N + 63) 2^-20 ≈ 0.3243`; `R = 10` is past the mode
+  -- the mean load is at most `μ = (N + 63) 2^-20 ≈ 0.3328`; `R = 10` is past the mode
   have hK : ∀ M, M ≤ signatureLimit + 63 →
-      phantomCoef M ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 15000000) := by
+      phantomCoef M ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 17500000) := by
     intro M hM
     rw [hN] at hM
-    refine phantomCoef_le_ofReal hk ha M 10 (μ := 340063 / 2 ^ 20) ?_ (by norm_num) (by norm_num) ?_
+    refine phantomCoef_le_ofReal hk ha M 10 (μ := 348963 / 2 ^ 20) ?_ (by norm_num) (by norm_num) ?_
     · rw [hb]
       gcongr
-      exact_mod_cast (by omega : M ≤ 340063)
+      exact_mod_cast (by omega : M ≤ 348963)
     · norm_num [Finset.sum_range_succ, Nat.factorial]
   refine (risk_init_le (pStd x) hp1 x signatureLimit hu hN64 _ hK).trans ?_
   have ht : binomAvg x (pStd x) (fun y => if 65 ≤ y then 1 else 0) ≤
@@ -190,18 +190,18 @@ theorem closing_std (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH
     calc ((x : ℝ) * (11 * nu)) ^ 65 / (65 : ℕ).factorial ≤ x * (11 * nu) * (2 * (1 / 2) ^ 140 / 11) :=
           pow65_div_le (c := 11 / 2) (by positivity) (by linarith) (by norm_num [Nat.factorial])
       _ = 2 * (x * nu) * (1 / 2) ^ 140 := by ring
-  have hph : ENNReal.ofReal (17 * (1 / 2) ^ 160 * 15000000) * (x * pStd x) ≤
+  have hph : ENNReal.ofReal (17 * (1 / 2) ^ 160 * 17500000) * (x * pStd x) ≤
       ENNReal.ofReal ((x * nu) * (1 / 2) ^ 128) := by
-    calc ENNReal.ofReal (17 * (1 / 2) ^ 160 * 15000000) * (x * pStd x)
-        ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 15000000) * ENNReal.ofReal (x * (11 * nu)) := by
+    calc ENNReal.ofReal (17 * (1 / 2) ^ 160 * 17500000) * (x * pStd x)
+        ≤ ENNReal.ofReal (17 * (1 / 2) ^ 160 * 17500000) * ENNReal.ofReal (x * (11 * nu)) := by
           gcongr
           exact natCast_mul_le_ofReal x hp
-      _ = ENNReal.ofReal (17 * (1 / 2) ^ 160 * 15000000 * 11 * (x * nu)) := by
+      _ = ENNReal.ofReal (17 * (1 / 2) ^ 160 * 17500000 * 11 * (x * nu)) := by
           rw [← ENNReal.ofReal_mul (by positivity)]
           ring_nf
       _ ≤ ENNReal.ofReal ((x * nu) * (1 / 2) ^ 128) := by
           refine ENNReal.ofReal_le_ofReal ?_
-          have h : 17 * (1 / 2 : ℝ) ^ 160 * 15000000 * 11 ≤ (1 / 2) ^ 128 := by norm_num
+          have h : 17 * (1 / 2 : ℝ) ^ 160 * 17500000 * 11 ≤ (1 / 2) ^ 128 := by norm_num
           nlinarith
   calc _ ≤ ENNReal.ofReal (2 * (x * nu) * (1 / 2) ^ 140) + oblExp signatureLimit (x * nu) +
         ENNReal.ofReal ((x * nu) * (1 / 2) ^ 128) := add_le_add (add_le_add ht le_rfl) hph
@@ -277,7 +277,7 @@ set_option exponentiation.threshold 600 in
 /-- **The closing, automated**: the front end, the automated supersolution (`λ = 1`), the initial risk
 (`closing_auto`) and `OBL` give 143 bits with slack 814. -/
 theorem theoremC_auto (F : FrontEnd) (hV : Security.verifierHashCalls = 812) (hland : landE = 1)
-    (hN : signatureLimit = 32610000) (hb : subtreeHeight = 28) (hH : totalHeight = 28) (hk : forsTrees = 16)
+    (hN : signatureLimit = 34845500) (hb : subtreeHeight = 28) (hH : totalHeight = 28) (hk : forsTrees = 16)
     (ha : forsHeight = 10) (hobl : OBL signatureLimit) :
     Game.HasSecurityBits 143 814 := by
   refine bits_of_bad F hV fun x h812 hx σ hW => ?_
@@ -302,7 +302,7 @@ set_option exponentiation.threshold 600 in
 /-- **The closing, standard**: as on automated, with the potential `P = min(1, R + Λ)` and the cap term
 `Λ(0, x) ≤ 2^-512`. -/
 theorem theoremC_std (F : FrontEnd) (hV : Security.verifierHashCalls = 812)
-    (hN : signatureLimit = 340000) (hb : subtreeHeight = 20) (hH : totalHeight = 28) (hk : forsTrees = 16)
+    (hN : signatureLimit = 348900) (hb : subtreeHeight = 20) (hH : totalHeight = 28) (hk : forsTrees = 16)
     (ha : forsHeight = 10) (hobl : OBL signatureLimit) :
     Game.HasSecurityBits 143 814 := by
   refine bits_of_bad F hV fun x h812 hx σ hW => ?_

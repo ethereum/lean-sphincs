@@ -543,6 +543,7 @@ public import Quantum.SqueezeCellsFraction
 public import Quantum.CellCollisions
 public import Quantum.RateCells
 public import Quantum.RateCollisions
+public import Quantum.FibreFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

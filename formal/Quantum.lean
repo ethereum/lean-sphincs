@@ -110,6 +110,7 @@ public import Quantum.SqueezeCellsFraction
 public import Quantum.CellCollisions
 public import Quantum.RateCells
 public import Quantum.RateCollisions
+public import Quantum.FibreFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -924,6 +925,15 @@ with the deferred read-mass bound of §3.6.
   distinct indices and good fibres whose ideal history repeats a cell
   (`fraction_not_cellsNodup_le`), at most `(K + 1) 2^-336 + 2^-55` at Keccak's sizes
   (`fraction_not_cellsNodup_numeric`).
+* `Quantum/FibreFraction.lean` (S3, the bad fraction of the fibre condition): the inner
+  permutations failing `GoodHonestFibers π seed coins K` at fixed coins: a fibre
+  `{k | (π (x, k)).1 = y}` is the hit count of a non-adaptive exploration of `π`, one capacity
+  per step (`fibreNext`, `rateTarget`, `hitCount_fibreNext`), so the binomial tail of
+  `Quantum/HitCounts.lean` bounds the permutations with a fibre of more than `K` elements
+  (`card_filter_fiber_mul_le`), and a union bound over the at most `2 honestRoundBound` honest
+  rates and the `|RateBits|` targets gives `card_filter_not_goodHonestFibers_mul_le`; at
+  Keccak's sizes under the parameter admits the fraction is at most `2^1177 · 2^(-575 (K + 1))`
+  (`fraction_not_goodHonestFibers_le`, about `2^-548` at `K = 2`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -28,6 +28,11 @@ for the other users are not limited, and in a mode that counts neither `sign` no
 either. The one-user theorems `unforgeabilityStandardUsers` and `unforgeabilityAutomatedUsers` are the case
 `maxUsers = 1`.
 
+`signTarget` counts every signing request for the user of the forgery, including repeated requests and requests
+that return no signature. It does not count distinct messages or returned signatures. The reference signer and
+verifier do not enforce the signing limits. The theorems are for a classical adversary in the random permutation
+model: they give no bound for a quantum adversary or for Keccak-f[1600] itself.
+
 ## Defining bits of security
 
 Bit security of hash-based signatures depends on which calls count as the adversary's work. For this, see Kudinov,

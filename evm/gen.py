@@ -24,7 +24,8 @@ differs in one bit, a bit in each of its bytes. It also checks the verifier's su
 against a plain sum, on edge patterns. The standard-profile keys keep only the first 2^10 leaves of the top tree (a
 verifier does not depend on the profile), so bits 10 to 17 of their top leaf are zero; four additional vectors sign at
 fixed top-tree leaves (0x3ffff, 0x2a555, 0x15aaa, 0x20000) using single-leaf keys so every bit of the top leaf is
-exercised as both 0 and 1.
+exercised as both 0 and 1. Each valid call is also made in the other encodings that the ABI decoder takes, and is
+accepted: the signature 32 bytes further on (the offset word 0xc0), a padding byte set, a byte after the padding.
 
 The gas of the verifier is that of a call to it from a contract, the account warm (a cold account adds 2,500):
 a call whose three digit sums are T has constant cost plus a per-digit branch cost in `chain()`, so `--measure` runs
@@ -380,6 +381,8 @@ def test_source(vectors, rejected):
     """The test of the verifier. `vectors` (accepted) and `rejected`: (label, pk, m, signature), pk being P || root
     and m 36 bytes."""
     at_sig = scheme.CALLDATA_HEAD               # 196: the selector, P, the root, m0, m1, the offset and the length
+    pad = -sphincs.SIG % 32                     # the zero bytes after the signature, to a whole word
+    assert pad > 0
 
     def words(pk, m):                           # P, root, m0, m1: each at the start of its word
         return ", ".join("0x" + x.ljust(32, bytes(1)).hex() for x in (pk[:N], pk[N:], m[:32], m[32:]))
@@ -479,6 +482,17 @@ contract LeanSphincsTest {{
         }}
         (ok,) = run(cd);
         require(ok);
+        // other encodings of the call, which the ABI decoder takes: the signature 32 bytes further on (the offset
+        // word 0xc0, and a word that nothing reads before the length), a padding byte set, a byte after the padding
+        (ok,) = run(bytes.concat(abi.encodeWithSelector(v.verify.selector, P, root, m0, m1, uint256(0xc0),
+            type(uint256).max), abi.encode(sig.length), sig, new bytes({pad})));
+        require(ok, "a valid signature at another offset is rejected");
+        cd[{at_sig} + sig.length] = 0x01;
+        (ok,) = run(cd);
+        require(ok, "a valid signature with a padding byte set is rejected");
+        cd[{at_sig} + sig.length] = 0x00;
+        (ok,) = run(bytes.concat(cd, hex"01"));
+        require(ok, "a valid signature with a byte after the padding is rejected");
         // other lengths, the bytes of the call left as they are: the length word alone, one less and one more
         // (the length is the word before the signature, at {at_sig - 32} of the calldata)
         uint256 len = sig.length;
@@ -550,6 +564,13 @@ def message(tag, j):
     return (H(tag + j) + H(tag + b", end" + j))[:36]
 
 
+def sign_vector(sk, m):
+    sig = sphincs.sign(sk, m)
+    if sig is None:
+        raise RuntimeError("reference signing failed while generating a test vector")
+    return sig
+
+
 def sources():
     """Signs the vectors: the sources of the verifier and of its test."""
     # Accepted: signatures of two keys, two messages each.
@@ -558,7 +579,7 @@ def sources():
         pk, sk = sphincs.keygen(seed, sphincs.STANDARD)
         for j in (2 * key, 2 * key + 1):
             m = message(b"message", bytes([j]))
-            sig = sphincs.sign(sk, m)
+            sig = sign_vector(sk, m)
             before = calls
             assert sphincs.verify(pk, m, sig) and calls - before == scheme.VERIFY_CALLS
             vectors.append(("python_key%d_%d" % (key, j), pk, m, sig))
@@ -616,7 +637,7 @@ def sources():
     # the comparison with the root rejects: a bit in every byte of the root, and its last.
     for bit in sorted({8 * byte + byte % 8 for byte in range(N)} | {8 * N - 1}):
         other = (int.from_bytes(root, "big") ^ (1 << bit)).to_bytes(N, "big")
-        forged = sphincs.sign((S, P, prf, other, b, kept, surrogates), m)
+        forged = sign_vector((S, P, prf, other, b, kept, surrogates), m)
         assert not sphincs.verify(P + other, m, forged)
         rejected.append(("python_root_bit%d" % bit, P + other, m, forged))
 
@@ -645,7 +666,10 @@ def sources():
         sig_top = R + fors
         for layer in range(3):
             tree, leaf = sphincs.position(index, layer)
-            sig_top += sphincs.wots_sign(P_top, S_top, layer, tree, leaf, M)
+            wots = sphincs.wots_sign(P_top, S_top, layer, tree, leaf, M)
+            if wots is None:
+                raise RuntimeError("reference signing failed while generating a test vector")
+            sig_top += wots
             if layer < 2:
                 levels = sphincs.merkle([sphincs.wots_pk(P_top, S_top, layer, tree, j) for j in range(2**LAYERS[layer])],
                                         sphincs.tree_node(P_top, layer, tree))
@@ -801,7 +825,7 @@ def sample_calls(job):
     out, hists = b"", []
     for j in range(first, first + count):
         m = message(b"gas", j.to_bytes(4, "big"))
-        sig = sphincs.sign(sk, m)
+        sig = sign_vector(sk, m)
         hists.append(signature_digit_counts(pk, m, sig))
         out += call(pk, m, sig)
     return out, hists
@@ -817,7 +841,7 @@ def invalid_calls(seed):
     pk, sk = sphincs.keygen(seed, sphincs.STANDARD)
     P, root = pk[:N], pk[N:]
     m = message(b"invalid", bytes(1))
-    sig = sphincs.sign(sk, m)
+    sig = sign_vector(sk, m)
     index, indices = sphincs.digest(sig[:N], P, root, m)
     at = N + K * (A + 1) * N
     M = sphincs.fors_pk_from_sig(P, *sphincs.position(index, 0), indices, sig[N:at])

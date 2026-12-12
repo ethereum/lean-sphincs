@@ -10,13 +10,17 @@ A stateless hash-based signature scheme for Ethereum, with a Lean 4 proof of its
 | Property         | Value                                                                  |
 | ---------------- | ---------------------------------------------------------------------- |
 | Construction     | FORS `k=16, a=10` · hypertree `h=18+5+5` · WOTS+C `v=36, w=16, T=340`  |
-| Security         | 143-bit SUF-CMA (single-user) in the random permutation model          |
-| Signature limits | 348,900 (standard users) / 34,845,500 (automated users)                |
+| Security         | 143-bit SUF-CMA (single-user), classical random permutation model      |
+| Signing limits   | 348,900 (standard) / 34,845,500 (automated) signing requests per key   |
 | Signature        | 5,646 B                                                                |
 | Keys             | 36 B public key, 32 B secret seed                                      |
 | Message          | 36 B                                                                   |
 | EVM execution    | ≤ 82,952 gas, any input (warm call; +2,500 cold; 812 Keccak-256 calls) |
 | EVM calldata     | 390,040 gas floor (after Glamsterdam; absorbs execution)               |
+
+A signing limit counts every signing request for the key of the forgery, including repeated requests and
+requests that return no signature ([formal/SECURITYMODEL.md](formal/SECURITYMODEL.md)). The reference signer and
+verifier do not enforce the limits.
 
 ## Start here
 
@@ -35,9 +39,9 @@ checks that the generated files stay consistent.
 ## Verify
 
 ```sh
-cd evm && forge test                           # EVM verifier tests (Foundry)
-cd formal && lake exe cache get && lake build  # Lean 4 proofs, axioms, and statement checks
-python3 scripts/check.py                       # generated files, gas.json, and formal/BUILT (needs pycryptodome)
+(cd evm && forge test)                           # EVM verifier tests (Foundry)
+(cd formal && lake exe cache get && lake build)  # Lean 4 proofs, axioms, and statement checks
+python3 scripts/check.py                         # generated files, gas.json, and formal/BUILT (needs pycryptodome)
 ```
 
 ## License

@@ -116,6 +116,22 @@ theorem sum_sum_updateOn (S : Finset Slot) (g : ((slot : Slot) → Value slot) �
   rw [Finset.mul_sum]
   exact h
 
+/-- **A sum over all families is bounded by a bound on the sum over the families at every
+tuple of `S`.** -/
+theorem sum_le_of_sum_updateOn_le [∀ slot, Nonempty (Value slot)] (S : Finset Slot)
+    (g : ((slot : Slot) → Value slot) → ℝ≥0∞) (c : ℝ≥0∞)
+    (h : ∀ tuple : (s : S) → Value s.1, ∑ other, g (updateOn S other tuple) ≤ c) :
+    ∑ other, g other ≤ c := by
+  have hne : (Fintype.card ((s : S) → Value s.1) : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast Fintype.card_ne_zero
+  have htop : (Fintype.card ((s : S) → Value s.1) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  refine (ENNReal.mul_le_mul_iff_left hne htop).1 ?_
+  rw [mul_comm, ← sum_sum_updateOn S g, Finset.sum_comm]
+  calc ∑ tuple : (s : S) → Value s.1, ∑ other, g (updateOn S other tuple)
+      ≤ ∑ _tuple : (s : S) → Value s.1, c := Finset.sum_le_sum fun tuple _ ↦ h tuple
+    _ = c * Fintype.card ((s : S) → Value s.1) := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm]
+
 variable [∀ slot, DecidableEq (Value slot)]
 
 /-- **Counting along a tuple of undisclosed coordinates.** For `S` disjoint from `disclosed`

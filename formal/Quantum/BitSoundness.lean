@@ -19,7 +19,8 @@ disclosed positions, or a trial of a key whose message is not disclosed. This fi
 
 * **such a head cell carries the digest of a position in range that is not computable**
   (`exists_payload_of_free_head`): the slot's first or second payload position, the key
-  message of the trial (`Quantum/HeadDigests.lean`, `Quantum/DisclosureStructure.lean`);
+  message of the trial (`Quantum/HeadDigests.lean`, `Quantum/DisclosureStructure.lean`), one
+  of the at most two candidate positions the block's fields spell (`headPositions`);
 * **the digest slots of a position that is not computable lie outside the bit label of the
   programmed cells** (`disjoint_positionSlots_coinBitsAt`), under the non-head condition
   (`GoodNonHeads`: no cell of a pool input other than its head block carries the parameter):
@@ -114,6 +115,30 @@ theorem exists_port_headBlock (input : HashInput) :
   obtain ⟨rest, hrest⟩ := idealPorts_eq_cons π coins input
   exact ⟨_, by rw [hrest]; exact List.mem_cons_self, rfl⟩
 
+/-! ## The candidate positions of a head cell -/
+
+/-- **The candidate positions of a head cell**: the first and second payload positions of the
+domain its fields spell (`Quantum/HeadDigests.lean`); none when the fields spell no domain. -/
+def headPositions (block : RateBits) : Finset ValuePosition :=
+  match domainOfFields (cellFields block) with
+  | some domain => {firstPayload domain, secondPayload domain}
+  | none => ∅
+
+/-- The candidate positions of the head block of a tweakable-hash input of a domain in range. -/
+theorem headPositions_headBlock (parameter : PublicParameter) {domain : HashDomain}
+    (hrange : domain.InRange) (payload : HashInput) :
+    headPositions (headBlock (tweakableHashInput parameter domain payload)) =
+      {firstPayload domain, secondPayload domain} := by
+  unfold headPositions
+  rw [cellFields_headBlock, domainOfFields_hashDomainFields domain hrange]
+
+/-- The candidate positions of a head cell hold at most two positions. -/
+theorem card_headPositions_le (block : RateBits) : (headPositions block).card ≤ 2 := by
+  unfold headPositions
+  split
+  · exact Finset.card_le_two
+  · exact Nat.zero_le _
+
 /-! ## An unprogrammed head cell carries a position that is not computable -/
 
 /-- **An unprogrammed head cell of the pool at an ideal public state carries the digest of a
@@ -122,7 +147,7 @@ theorem exists_payload_of_free_head (log : SigningLog Message SigningAnswer)
     {W : HardwiredCells RateBits CapacityBits}
     (hW : IdealPublic π 0 coins (disclosedLog (coinSeeded 0 coins) log) W) {block : RateBits}
     (hb : block ∈ keccakHeads coins) (hfree : W.cell (.capacityKeyIn block) = none) :
-    ∃ i, ∃ hi : i < 5, ∃ q, PositionInRange q ∧
+    ∃ i, ∃ hi : i < 5, ∃ q ∈ headPositions block, PositionInRange q ∧
       ¬ Known (disclosedLog (coinSeeded 0 coins) log) q ∧
         headDigest block i hi = (coinSeeded 0 coins).valueAt q := by
   obtain ⟨input, hin, rfl⟩ := exists_of_mem_keccakHeads coins hb
@@ -139,16 +164,25 @@ theorem exists_payload_of_free_head (log : SigningLog Message SigningAnswer)
     have hpayload : ¬ PayloadIn (Known (disclosedLog (coinSeeded 0 coins) log)) (.hash domain) :=
       fun h ↦ hnot (Or.inl ⟨.hash domain, ⟨hs, h⟩, by
         simp only [SeededHashes.honestInput, ite_eq_left hs]⟩)
+    have hpositions : headPositions (headBlock (slotInput (coinSeeded 0 coins).parameter
+        (coinSeeded 0 coins).valueAt (.hash domain))) =
+        {firstPayload domain, secondPayload domain} :=
+      headPositions_headBlock _ (SeededHashes.inRange_of_inTable hs) _
     rcases not_known_firstPayload_or_secondPayload (coinSeeded 0 coins) log hs hpayload with
       hfirst | ⟨hbinary, hsecond⟩
-    · exact ⟨0, by omega, firstPayload domain, firstPayload_inRange hs, hfirst,
-        headDigest_slotInput_zero _ _ hd⟩
-    · exact ⟨1, by omega, secondPayload domain, secondPayload_inRange hs, hsecond,
-        headDigest_slotInput_one _ _ hbinary⟩
-  · refine ⟨0, by omega, keyMessagePosition lay tree leaf, keyMessagePosition_inRange lay tree leaf,
+    · exact ⟨0, by omega, firstPayload domain, by rw [hpositions]; exact Finset.mem_insert_self _ _,
+        firstPayload_inRange hs, hfirst, headDigest_slotInput_zero _ _ hd⟩
+    · exact ⟨1, by omega, secondPayload domain,
+        by rw [hpositions]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _),
+        secondPayload_inRange hs, hsecond, headDigest_slotInput_one _ _ hbinary⟩
+  · refine ⟨0, by omega, keyMessagePosition lay tree leaf, ?_,
+      keyMessagePosition_inRange lay tree leaf,
       fun hknown ↦ hnot (Or.inr ⟨lay, tree, leaf, htree, hkept, ?_, counter, hcounter, rfl⟩),
       SeededHashes.headDigest_trialInput _ lay tree leaf counter⟩
-    exact mem_disclosedLog_of_known_keyMessagePosition _ log lay tree leaf hknown
+    · rw [SeededHashes.trialInput,
+        headPositions_headBlock _ (domain := .encoding lay tree leaf) trivial]
+      exact Finset.mem_insert_self _ _
+    · exact mem_disclosedLog_of_known_keyMessagePosition _ log lay tree leaf hknown
 
 /-! ## The digest slots of a position not computable lie outside the label -/
 
@@ -248,11 +282,12 @@ theorem exists_hidden_source (hgood : GoodNonHeads π coins)
     (log : SigningLog Message SigningAnswer) {W : HardwiredCells RateBits CapacityBits}
     (hW : IdealPublic π 0 coins (disclosedLog (coinSeeded 0 coins) log) W) {block : RateBits}
     (hb : block ∈ keccakHeads coins) (hfree : W.cell (.capacityKeyIn block) = none) :
-    ∃ i, ∃ hi : i < 5, ∃ q, PositionInRange q ∧
+    ∃ i, ∃ hi : i < 5, ∃ q ∈ headPositions block, PositionInRange q ∧
       Disjoint (positionSlots q) (coinBitsAt (coinSeeded 0 coins).parameter W) ∧
         headDigest block i hi = ofBits fun j ↦ coinBit coins (positionSlot q j) := by
-  obtain ⟨i, hi, q, hq, hknown, hdigest⟩ := exists_payload_of_free_head π coins log hW hb hfree
-  refine ⟨i, hi, q, hq, disjoint_positionSlots_coinBitsAt π coins hgood log hW hq hknown, ?_⟩
+  obtain ⟨i, hi, q, hmem, hq, hknown, hdigest⟩ :=
+    exists_payload_of_free_head π coins log hW hb hfree
+  refine ⟨i, hi, q, hmem, hq, disjoint_positionSlots_coinBitsAt π coins hgood log hW hq hknown, ?_⟩
   rw [hdigest, valueAt_coinSeeded_eq_ofBits 0 coins hq]
 
 end coins

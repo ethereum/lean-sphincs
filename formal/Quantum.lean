@@ -98,6 +98,7 @@ public import Quantum.PositionOwner
 public import Quantum.DisclosureStructure
 public import Quantum.HeadDigests
 public import Quantum.BitSoundness
+public import Quantum.HeadSources
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -758,7 +759,9 @@ with the deferred read-mass bound of §3.6.
   `sum_agreeOn_and_le_tuple`, `sum_queryWeight_adaptive_le_of_count`,
   `sum_queryWeight_adaptive_le_tuple`): a tuple over `S` counts as `|G| / ∏_{s ∈ S} |Value s|`;
   the restricted families (`sum_queryWeight_adaptive_le_tuple_on`): the bound over the values
-  satisfying a predicate decided by the base, without a loss in the base's assignments.
+  satisfying a predicate decided by the base, without a loss in the base's assignments; a sum
+  over all families is bounded through its sums at the tuples of a set
+  (`sum_le_of_sum_updateOn_le`).
 * `Quantum/PoolShape.lean` (S3, towards the payload-keyed head cells): the shape of the honest
   pool: every query of the honest calls is the honest input of a structural slot of the table,
   a trial of the counter search of a reachable key, or a SHAKE256 derivation (`PoolShape`,
@@ -802,6 +805,19 @@ with the deferred read-mass bound of §3.6.
   of a position that is not computable lie outside the bit label of the programmed cells
   (`disjoint_positionSlots_coinBitsAt`), so the head cell is keyed by `digestBits` coin slots
   outside the label that spell a digest it carries (`exists_hidden_source`).
+* `Quantum/HeadSources.lean` (S3, towards the payload-keyed head cells): the adaptive bound of
+  the head weights: the head sets at the Keccak-256 heads lie in the free head sets, the calls
+  at an unprogrammed head cell of the pool (`freeHeadSet`, `sum_headWeight_le_free`); along the
+  ideal game the free head weight is its weight at the ideal public states under the non-head
+  condition (`sourcedHeadSet`, `freeHeadWeight_le_sourced`), where every call has a source: the
+  digest slots of one of the at most two candidate positions of its cell (`headSources`),
+  spelling one of the five digests the block carries (`headTuples`, `exists_source`,
+  `sum_card_tuplesOf_le`); the tuple lemma under the lazy sampling of the bits at a fixed
+  assignment of the base bounds the sourced head weights summed over the coins by the head rate
+  `headRate = 10 · 2^-digestBits` per coin assignment (`sum_sourcedHeadWeight_le`), so the head
+  weights summed over the seeds and the coins are at most `|MasterSeed|` times the head rate
+  per coin plus the number of coins failing the non-head condition, plus one per coin
+  (`sum_freeHeadWeight_le`, `sum_sum_headWeight_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

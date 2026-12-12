@@ -538,6 +538,7 @@ public import Quantum.HeadNumbers
 public import Quantum.HybridNumbers
 public import Quantum.HybridAverage
 public import Quantum.SqueezeSeparation
+public import Quantum.FreshReads
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

@@ -105,6 +105,7 @@ public import Quantum.HeadNumbers
 public import Quantum.HybridNumbers
 public import Quantum.HybridAverage
 public import Quantum.SqueezeSeparation
+public import Quantum.FreshReads
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -870,6 +871,13 @@ with the deferred read-mass bound of §3.6.
   (`card_filter_squeezeCollides_mul_le`), at most `2^-772` under the parameter admits
   (`fraction_squeezeCollides_le`); the third part (no squeeze cell is a `capacityKeyIn` cell of the
   pool) is not counted.
+* `Quantum/FreshReads.lean` (S3, towards the bad fractions): a counting tool for events at the
+  rate coins the honest calls read: the first `i + 1` queries of a computation depend on the
+  implementation at the first `i` queries alone (`queries_take_eq_of_agree`), so a slot fresh
+  at its query (`FreshAt`: a slot of the `i`-th honest query whose fields and occurrence no
+  earlier query has) stays fresh when its rate coin is reset (`freshAt_setRateKey_iff`), and
+  the coins at which some fresh rate coin outside the base carries the parameter are at most a
+  `honestRoundBound / 2^(8 · hashBytes)` fraction (`card_filter_freshCarries_mul_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

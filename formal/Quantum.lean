@@ -109,6 +109,7 @@ public import Quantum.FreshReads
 public import Quantum.SqueezeCellsFraction
 public import Quantum.CellCollisions
 public import Quantum.RateCells
+public import Quantum.RateCollisions
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -911,6 +912,17 @@ with the deferred read-mass bound of §3.6.
   queries with one head cell are at one slot (`slot_eq_of_head_eq`), the rate coin of a later
   round of a Keccak-256 query is unread (`unread_of_succ_lt`), that of a later round of a
   derivation is fresh at its query and no base coin (`freshAt_of_succ_lt`).
+* `Quantum/RateCollisions.lean` (S3, towards the fraction of the coins that are not clean): the
+  collisions of the rates entering counted: a collision at a later round of a Keccak-256 query
+  is at an unread coin determined by the other cell (`UnreadHit`,
+  `card_filter_unreadHit_mul_le`, `honestRoundBound² / 2^rateBits`); otherwise one side is a
+  later round of a derivation, whose coin is fresh at its query, and the other cell is a cell
+  of a query up to it, the key derivation's head cell, or a later head cell carrying the
+  parameter (`FreshHit`, `card_filter_freshHit_mul_le`, `honestRoundBound (honestRoundBound +
+  1 + 2^(rateBits - 8 · hashBytes)) / 2^rateBits`); the reduction `rateCollision_imp`, the
+  fraction `fraction_rateCollision_le`, and with `Quantum/CellCollisions.lean` the coins with
+  distinct indices and good fibres whose ideal history repeats a cell
+  (`fraction_not_cellsNodup_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

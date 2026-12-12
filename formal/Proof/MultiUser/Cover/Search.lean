@@ -12,7 +12,7 @@ file finds them: `Search.tune` looks for a tuning with a small bound, and `Searc
 prints the certificate as a theorem to paste.
 
     #eval Search.certificate "standard_users40" "table_16_10" table_16_10
-      (h := 28) (b := 20) (ν := 40) (r := 340000)
+      (h := 28) (b := 20) (ν := 40) (r := 348900)
 
 The last level `L` is the last row of the table unless given. No proof uses this file. A poor
 tuning gives a weaker bound and never a wrong one.

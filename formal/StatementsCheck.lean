@@ -10,7 +10,7 @@ one written here. `#check` and `#print` do not show instance arguments (the key)
 
 /--
 info: leanSphincs.unforgeabilityStandardUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 [({leanSphincs.Model.QueryKind.signTarget}, 340000)]
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 [({leanSphincs.Model.QueryKind.signTarget}, 348900)]
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 143
 -/
 #guard_msgs (whitespace := lax) in
@@ -18,7 +18,7 @@ info: leanSphincs.unforgeabilityStandardUsers : leanSphincs.Model.StronglyUnforg
 
 /--
 info: leanSphincs.unforgeabilityAutomatedUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 [({leanSphincs.Model.QueryKind.signTarget}, 32610000)]
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 [({leanSphincs.Model.QueryKind.signTarget}, 34845500)]
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 143
 -/
 #guard_msgs (whitespace := lax) in
@@ -27,7 +27,7 @@ info: leanSphincs.unforgeabilityAutomatedUsers : leanSphincs.Model.StronglyUnfor
 /--
 info: leanSphincs.multiUserUnforgeabilityStandardUsers : ∀ (k : ℕ),
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ k)
-    [({leanSphincs.Model.QueryKind.signTarget}, 340000)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 348900)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.keygen, leanSphincs.Model.QueryKind.signer,
       leanSphincs.Model.QueryKind.verifier}
     (143 - k)
@@ -38,7 +38,7 @@ info: leanSphincs.multiUserUnforgeabilityStandardUsers : ∀ (k : ℕ),
 /--
 info: leanSphincs.multiUserUnforgeabilityAutomatedUsers : ∀ (k : ℕ),
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ k)
-    [({leanSphincs.Model.QueryKind.signTarget}, 32610000)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 34845500)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.keygen, leanSphincs.Model.QueryKind.signer,
       leanSphincs.Model.QueryKind.verifier}
     (143 - k)
@@ -49,17 +49,17 @@ info: leanSphincs.multiUserUnforgeabilityAutomatedUsers : ∀ (k : ℕ),
 /--
 info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.StronglyUnforgeable
     (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 10)
-    [({leanSphincs.Model.QueryKind.signTarget}, 340000)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 348900)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 138 ∧
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 20)
-      [({leanSphincs.Model.QueryKind.signTarget}, 340000)]
+      [({leanSphincs.Model.QueryKind.signTarget}, 348900)]
       {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 134 ∧
     leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 30)
-        [({leanSphincs.Model.QueryKind.signTarget}, 340000)]
+        [({leanSphincs.Model.QueryKind.signTarget}, 348900)]
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
         130 ∧
       leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 40)
-        [({leanSphincs.Model.QueryKind.signTarget}, 340000)]
+        [({leanSphincs.Model.QueryKind.signTarget}, 348900)]
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 126
 -/
 #guard_msgs (whitespace := lax) in
@@ -68,18 +68,18 @@ info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.St
 /--
 info: leanSphincs.multiUserUnforgeabilityAutomatedSignMode : leanSphincs.Model.StronglyUnforgeable
     (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 10)
-    [({leanSphincs.Model.QueryKind.signTarget}, 32610000)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 34845500)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 139 ∧
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 20)
-      [({leanSphincs.Model.QueryKind.signTarget}, 32610000)]
+      [({leanSphincs.Model.QueryKind.signTarget}, 34845500)]
       {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 136 ∧
     leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 30)
-        [({leanSphincs.Model.QueryKind.signTarget}, 32610000)]
+        [({leanSphincs.Model.QueryKind.signTarget}, 34845500)]
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
-        133 ∧
+        132 ∧
       leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40)
-        [({leanSphincs.Model.QueryKind.signTarget}, 32610000)]
-        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 130
+        [({leanSphincs.Model.QueryKind.signTarget}, 34845500)]
+        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 129
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.multiUserUnforgeabilityAutomatedSignMode
@@ -100,14 +100,14 @@ info: leanSphincs.fixedCostsAutomatedUsers : leanSphincs.Model.CostsAtMost
 
 /--
 info: leanSphincs.signingCostStandardUsers : leanSphincs.Model.SignsWithin
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 340000 289468 fun q => (↑q + 1) * 2⁻¹ ^ 144
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 348900 289514 fun q => (↑q + 1) * 2⁻¹ ^ 144
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.signingCostStandardUsers
 
 /--
 info: leanSphincs.signingCostAutomatedUsers : leanSphincs.Model.SignsWithin
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 32610000 297222 fun q => (↑q + 1) * 2⁻¹ ^ 144
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 34845500 297339 fun q => (↑q + 1) * 2⁻¹ ^ 144
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.signingCostAutomatedUsers
@@ -171,11 +171,11 @@ example : leanSphincs.Spec.Profile.standard.b = 10 ∧ leanSphincs.Spec.Profile.
 the signature limit of signing requests, the signer returns a signature within that many permutation
 calls, except with probability `(q + 1) · 2^-144`. -/
 example : leanSphincs.Model.SignsWithin (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
-    (maxSignings := 340000) (calls := 289468) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 144) :=
+    (maxSignings := 348900) (calls := 289514) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 144) :=
   leanSphincs.signingCostStandardUsers
 
 example : leanSphincs.Model.SignsWithin (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated)
-    (maxSignings := 32610000) (calls := 297222) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 144) :=
+    (maxSignings := 34845500) (calls := 297339) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 144) :=
   leanSphincs.signingCostAutomatedUsers
 
 /-! ## The scheme over the permutation
@@ -827,7 +827,7 @@ constructor:
 
 /-! ## The parameters of the two keys -/
 
-example : @leanSphincs.Params.signatureLimit leanSphincs.standardUsersKey = 340000 := rfl
+example : @leanSphincs.Params.signatureLimit leanSphincs.standardUsersKey = 348900 := rfl
 example : @leanSphincs.Params.totalHeight leanSphincs.standardUsersKey = 28 := rfl
 example : @leanSphincs.Params.numLayers leanSphincs.standardUsersKey = 3 := rfl
 example : @leanSphincs.Params.lowerHeight leanSphincs.standardUsersKey = 5 := rfl
@@ -839,7 +839,7 @@ example : @leanSphincs.Params.numChains leanSphincs.standardUsersKey = 36 := rfl
 example : @leanSphincs.Params.winternitzBits leanSphincs.standardUsersKey = 4 := rfl
 example : @leanSphincs.Params.targetSum leanSphincs.standardUsersKey = 340 := rfl
 
-example : @leanSphincs.Params.signatureLimit leanSphincs.automatedUsersKey = 32610000 := rfl
+example : @leanSphincs.Params.signatureLimit leanSphincs.automatedUsersKey = 34845500 := rfl
 example : @leanSphincs.Params.totalHeight leanSphincs.automatedUsersKey = 28 := rfl
 example : @leanSphincs.Params.numLayers leanSphincs.automatedUsersKey = 3 := rfl
 example : @leanSphincs.Params.lowerHeight leanSphincs.automatedUsersKey = 5 := rfl

@@ -31,7 +31,6 @@ theorem xor_one_ne (index : Nat) : Nat.xor index 1 ≠ index := by
     rw [Nat.xor_one_of_odd (Nat.odd_iff.mpr hodd)] at heq
     omega
 
-
 def spineIndex (level : Nat) : Nat :=
   0 / 2 ^ (level - keptHeight topLayer)
 
@@ -71,7 +70,6 @@ variable [Params]
 
 open Concrete Completeness Graph TargetAssignment
 attribute [local instance] Classical.propDecidable
-
 
 /-- The one-time key at leaf `leaf` of tree `tree` of layer `lay` lies on the path of a landed index. -/
 def KeyActive (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) : Prop :=
@@ -261,26 +259,6 @@ theorem boundaryIndex_lt (level : Nat) :
     boundaryIndex level < 2 ^ maxLayerHeight :=
   Nat.xor_lt_two_pow (spineIndex_lt level) (Nat.one_lt_two_pow maxLayerHeight_pos.ne')
 
-/-- A positive-height surrogate is targeted at a node-domain address. -/
-def boundaryPosition (lay : Layer) (tree : TreeIndex)
-    (level : Fin maxLayerHeight) (hpositive : 0 < level.val) : Position :=
-  .node lay tree ⟨level.val - 1, by have := level.isLt; omega⟩
-    ⟨boundaryIndex level.val, boundaryIndex_lt level.val⟩
-
-theorem boundaryPosition_domain (lay : Layer) (tree : TreeIndex)
-    (level : Fin maxLayerHeight) (hpositive : 0 < level.val) :
-    (boundaryPosition lay tree level hpositive).domain =
-      .node lay tree level.val (boundaryIndex level.val) := by
-  simp only [boundaryPosition, Position.domain, Nat.sub_add_cancel hpositive]
-
-theorem boundaryPosition_value (surrogates : Fin maxLayerHeight → Digest)
-    (lay : Layer) (tree : TreeIndex) (level : Fin maxLayerHeight) (hpositive : 0 < level.val)
-    (hlay : lay = topLayer) (htree : tree = rootTree) (hlower : keptHeight topLayer ≤ level.val) :
-    boundary surrogates (boundaryPosition lay tree level hpositive) =
-      some (surrogates level) := by
-  simp only [boundaryPosition, boundary, Nat.sub_add_cancel hpositive, level.isLt,
-    ↓reduceDIte, hlay, htree, hlower, and_self, ↓reduceIte]
-
 /-- The initial labels: full outputs at the boundary whose low `digestBits` bits are the surrogates. -/
 def initialLabels (surrogates : Fin maxLayerHeight → Digest) :
     CanonicalGraphLabels := fun position =>
@@ -296,23 +274,6 @@ theorem initialLabels_boundary (surrogates : Fin maxLayerHeight → Digest)
   simp only [truncateHash, BitVec.extractLsb'_toNat, BitVec.toNat_setWidth, Nat.shiftRight_zero]
   rw [Nat.mod_eq_of_lt (lt_of_lt_of_le value.isLt (Nat.pow_le_pow_right (by decide)
     digestBits_le_output)), Nat.mod_eq_of_lt value.isLt]
-
-/-- The address extracted from an outside-subtree forgery has one surrogate target and no exempt
-canonical input in the retained graph. -/
-theorem referenceTable_surrogate (parameter : PublicParameter)
-    (otsSecret : Layer → TreeIndex → LeafIndex → ChainIndex → Digest)
-    (ftsSecret : ForsSecrets) (surrogates : Fin maxLayerHeight → Digest)
-    (labels : CanonicalGraphLabels) (lay : Layer) (tree : TreeIndex)
-    (level : Fin maxLayerHeight) (hpositive : 0 < level.val) (hlay : lay = topLayer)
-    (htree : tree = rootTree) (hlower : keptHeight topLayer ≤ level.val) :
-    referenceTable parameter otsSecret ftsSecret (active) (boundary surrogates)
-      labels (hashDomainFields (.node lay tree level.val (boundaryIndex level.val))) =
-        some ⟨none, surrogates level⟩ := by
-  rw [← boundaryPosition_domain lay tree level hpositive]
-  have hb := boundaryPosition_value surrogates lay tree level hpositive hlay htree hlower
-  exact referenceTable_boundary parameter otsSecret ftsSecret (active)
-    (boundary surrogates) labels (boundaryPosition lay tree level hpositive)
-    (boundary_inactive surrogates _ _ hb) _ hb
 
 end leanSphincs.Security.PrunedGraph
 

@@ -15,7 +15,7 @@ checks that it lies above the moments (`table_16_10_above`).
 
 A certificate with the last level `L` reads the rows up to `L` and counts an instance with more
 signatures as covered entirely. Both profiles sign less than once per kept instance on average
-(`340000 / 2^20` and `32610000 / 2^28`), so 40 rows reach far enough.
+(`348900 / 2^20` and `34845500 / 2^28`), so 40 rows reach far enough.
 -/
 
 namespace leanSphincs.MultiUser.Cover.Fors

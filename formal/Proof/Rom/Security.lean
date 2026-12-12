@@ -1,6 +1,6 @@
 module
 
-public import Proof.LifetimesH28
+public import Proof.Rom.Bound
 
 @[expose] public section
 
@@ -17,12 +17,12 @@ namespace leanSphincs
 
 /-- The standard users' key has 143 bits of security in the random-oracle model, at the adversary's own count. -/
 theorem standardUsers_rom : SecurityBits standardUsersKey 143 814 :=
-  LifetimesH28.kept20_bits _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (@Security.verifierHashCalls_h28 standardUsersKey rfl rfl rfl rfl) (by decide)
+  Rom.standard_bits _ (by decide) (by decide) (by decide) (by decide)
+    (@Security.verifierHashCalls_h28 standardUsersKey rfl rfl rfl rfl) (by decide)
 
 /-- The automated users' key has 143 bits of security in the random-oracle model, at the adversary's own count. -/
 theorem automatedUsers_rom : SecurityBits automatedUsersKey 143 814 :=
-  LifetimesH28.kept28_bits _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (@Security.verifierHashCalls_h28 automatedUsersKey rfl rfl rfl rfl) (by decide)
+  Rom.automated_bits _ (by decide) (by decide) (by decide) (by decide)
+    (@Security.verifierHashCalls_h28 automatedUsersKey rfl rfl rfl rfl) (by decide)
 
 end leanSphincs

@@ -244,14 +244,6 @@ def stateEquiv : KeccakState ≃ Transfer.KState where
 @[simp] theorem stateEquiv_symm_apply (x : Transfer.KState) :
     stateEquiv.symm x = KState.ofRpm x := rfl
 
-theorem toBytes_toRpm_getElem (s : KeccakState) (j : ℕ) (hj : j < 200) :
-    (KState.toRpm s).toBytes[j]'(by simp; omega) =
-      (wordBytes (s[j / 8]'(by omega))).getD (j % 8) 0 := by
-  have h := getD_lanesBytes s.toList j (by simp; omega)
-  rw [← toBytes_toRpm, List.getD_eq_getElem _ _ (by simp; omega)] at h
-  rw [h]
-  simp
-
 theorem lanesBytes_replicate_zero (n : ℕ) :
     lanesBytes (List.replicate n 0) = List.replicate (8 * n) 0 := by
   induction n with

@@ -414,39 +414,6 @@ example :
     (@outputEncoding (.hyper18 28 3 5 10 16 10 1) 0x5A00000000000000000000000000000040B1#256 ⟨35, by decide⟩).val = 10 := by
   decide +kernel
 
-theorem two_pow_le_card_accepting :
-    2 ^ (256 - 15) ≤ (Finset.univ.filter fun u : HashOutput => (decodeOutput u).isSome).card := by
-  have hle := numChains_mul_winternitzBits_le
-  have hge := numChains_mul_winternitzBits
-  have hD := digestBits_eq
-  have hS : ((Finset.univ.filter fun x : Encoding => TargetSum.sum x = targetSum) ×ˢ
-      (Finset.univ : Finset (Fin (2 ^ (256 - numChains * winternitzBits))))).card =
-      codeCount targetSum * 2 ^ (256 - numChains * winternitzBits) := by
-    rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]
-    rfl
-  have hinj : ((Finset.univ.filter fun x : Encoding => TargetSum.sum x = targetSum) ×ˢ
-      (Finset.univ : Finset (Fin (2 ^ (256 - numChains * winternitzBits))))).card ≤
-      (Finset.univ.filter fun u : HashOutput => (decodeOutput u).isSome).card := by
-    apply Finset.card_le_card_of_injOn (fun p => outputOf p.1 p.2.val)
-    · intro p hp
-      have hvalid : Valid p.1 := (Finset.mem_filter.mp (Finset.mem_product.mp hp).1).2
-      simp [decodeOutput_outputOf p.1 hvalid p.2.isLt]
-    · intro p _ q _ heq
-      have heq' : outputOf p.1 p.2.val = outputOf q.1 q.2.val := heq
-      have e1 := congrArg outputEncoding heq'
-      rw [outputEncoding_outputOf _ p.2.isLt, outputEncoding_outputOf _ q.2.isLt] at e1
-      have e2 := congrArg outputValue heq'
-      rw [outputValue_outputOf _ p.2.isLt, outputValue_outputOf _ q.2.isLt, e1] at e2
-      exact Prod.ext e1 (Fin.ext (Nat.add_left_cancel e2))
-  calc 2 ^ (256 - 15)
-      = 2 ^ (numChains * winternitzBits - 15) * 2 ^ (256 - numChains * winternitzBits) := by
-        rw [← pow_add, show numChains * winternitzBits - 15 + (256 - numChains * winternitzBits) = 256 - 15
-          by omega]
-    _ ≤ codeCount targetSum * 2 ^ (256 - numChains * winternitzBits) :=
-        Nat.mul_le_mul_right _ two_pow_le_codeCount
-    _ = _ := hS.symm
-    _ ≤ _ := hinj
-
 /-- A valid encoding whose digits are all at most those of another valid encoding is that encoding. -/
 theorem encoding_antichain {x y : Encoding} (hx : Valid x) (hy : Valid y)
     (hle : ∀ i, (x i).val ≤ (y i).val) : x = y := by

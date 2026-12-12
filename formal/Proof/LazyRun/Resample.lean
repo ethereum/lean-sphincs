@@ -1,7 +1,6 @@
 module
 
 public import Proof.LazyRun.HiddenOracle
-public import Proof.LazyRun.UntilHidden
 
 @[expose] public section
 
@@ -143,25 +142,11 @@ theorem evalDist_seedFree_completion (adversary : Adversary) (q : Nat) :
     (knownOf fixed) _).symm
   exact EvalDistEq.rfl
 
-theorem probEvent_bind_mono_support {α β γ : Type} (p : ProbComp α) (k₁ : α → ProbComp β)
-    (k₂ : α → ProbComp γ) (event₁ : β → Prop) (event₂ : γ → Prop)
-    (h : ∀ a ∈ support p, Pr{let x ← k₁ a}[event₁ x] ≤ Pr{let x ← k₂ a}[event₂ x]) :
-    Pr{let x ← p >>= k₁}[event₁ x] ≤ Pr{let x ← p >>= k₂}[event₂ x] := by
-  simp only [OracleComp.prEvent_bind_eq_tsum]
-  refine tsum_le_tsum fun a => ?_
-  by_cases ha : a ∈ support p
-  · exact mul_le_mul' le_rfl (h a ha)
-  · rw [(prEvent_eq_zero_of_not_mem_support _) ha]
-    simp
-
 /-- The row model of one sample, with the sampled high parts. -/
 noncomputable def sampleModel (keyOutput : HashOutput) (highs : CoordinateHighs) (remaining : RemainingOutputs) :
     HiddenRows.Model HashInput HashOutput Address Coordinate :=
   rowModel (truncateHash keyOutput) (candidateActive)
     (fun address => highs address.outputCoordinate) (pairLabel remaining)
-
-theorem sampleModel_pair (keyOutput : HashOutput) (highs : CoordinateHighs) (remaining : RemainingOutputs) :
-    (sampleModel keyOutput highs remaining).pair = pairRow (truncateHash keyOutput) (pairLabel remaining) := rfl
 
 /-- The capped graph-view program of one sample. -/
 noncomputable def sampleProgram (adversary : Adversary) (q : Nat) (keyOutput : HashOutput)

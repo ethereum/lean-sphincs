@@ -139,15 +139,6 @@ its sibling. -/
 def treeCoordinate (index : Index) (κ : FTree) (leaf : FLeaf) : Fin 3 → Coordinate :=
   ![.fors index κ leaf 0, .fors index κ leaf 1, .fors index κ (sib leaf) 1]
 
-omit [ShakeTable] in
-theorem treeCoordinate_cases (index : Index) (κ : FTree) (leaf : FLeaf) (k : Fin 3) :
-    treeCoordinate index κ leaf k = .fors index κ leaf 0 ∨ treeCoordinate index κ leaf k = .fors index κ leaf 1 ∨
-      treeCoordinate index κ leaf k = .fors index κ (sib leaf) 1 := by
-  fin_cases k
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr rfl)
-
 /-- One tree's path: the revealed value of the sibling leaf at level 0, the public labels above. -/
 def treePathOf (data : PublicData) (index : Index) (κ : FTree) (leaf : FLeaf) (sibling : Digest) :
     Fin forsHeight → Digest :=

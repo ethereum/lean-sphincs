@@ -115,46 +115,12 @@ theorem walk_le (hp : p ≤ 1) (st : α → St) {item : α → ℝ≥0∞} {fr e
     (hf : fr ≤ B) (he : ex ≤ B) (A : ℕ) (r : α) : walk σ p st item fr ex A r ≤ B :=
   (walk_mono st hi hf he A r).trans (le_of_eq (walk_const hp st B A r))
 
-theorem le_walk (hp : p ≤ 1) (st : α → St) {item : α → ℝ≥0∞} {fr ex c : ℝ≥0∞} (hi : ∀ x, c ≤ item x)
-    (hf : c ≤ fr) (he : c ≤ ex) (A : ℕ) (r : α) : c ≤ walk σ p st item fr ex A r :=
-  (le_of_eq (walk_const hp st c A r).symm).trans (walk_mono st hi hf he A r)
-
-theorem walk_stop_le [DecidableEq α] (hp : p ≤ 1) (st : α → St) {item : α → ℝ≥0∞} {fr ex c : ℝ≥0∞}
-    (hi : ∀ x, c ≤ item x) (hf : c ≤ fr) (he : c ≤ ex) (y : α) :
-    ∀ (A : ℕ) (r : α), walk σ p (Function.update st y .hit) (Function.update item y c) fr ex A r ≤
-      walk σ p st item fr ex A r
-  | 0, _ => le_rfl
-  | A + 1, r => by
-      by_cases hr : r = y
-      · subst hr
-        rw [walk_succ_hit _ _ _ _ (Function.update_self ..), Function.update_self]
-        exact le_walk hp st hi hf he (A + 1) r
-      · have hst : Function.update st y St.hit r = st r := Function.update_of_ne hr _ _
-        have hit : Function.update item y c r = item r := Function.update_of_ne hr _ _
-        have ih := walk_stop_le hp st hi hf he y A (σ r)
-        cases h : st r with
-        | hit => rw [walk_succ_hit _ _ _ _ (hst.trans h), walk_succ_hit _ _ _ _ h, hit]
-        | miss => rw [walk_succ_miss _ _ _ _ (hst.trans h), walk_succ_miss _ _ _ _ h]; exact ih
-        | fresh =>
-            rw [walk_succ_fresh _ _ _ _ (hst.trans h), walk_succ_fresh _ _ _ _ h]
-            gcongr
-
 theorem walk_fr_add (st : α → St) (item : α → ℝ≥0∞) (fr δ ex : ℝ≥0∞) (A : ℕ) (r : α) :
     walk σ p st item (fr + δ) ex A r =
       walk σ p st item fr ex A r + δ * walk σ p st (fun _ => 0) 1 0 A r := by
   have h := walk_add (σ := σ) (p := p) st item (fun _ => δ * 0) fr (δ * 1) ex (δ * 0) A r
   rw [walk_const_mul] at h
   simpa only [mul_zero, add_zero, mul_one] using h
-
-theorem walk_congr_item (st : α → St) {item item' : α → ℝ≥0∞} (fr ex : ℝ≥0∞)
-    (h : ∀ x, st x = .hit → item x = item' x) :
-    ∀ (A : ℕ) (r : α), walk σ p st item fr ex A r = walk σ p st item' fr ex A r
-  | 0, _ => rfl
-  | A + 1, r => by
-      cases h' : st r with
-      | hit => rw [walk_succ_hit _ _ _ _ h', walk_succ_hit _ _ _ _ h', h r h']
-      | miss => rw [walk_succ_miss _ _ _ _ h', walk_succ_miss _ _ _ _ h', walk_congr_item st fr ex h A (σ r)]
-      | fresh => rw [walk_succ_fresh _ _ _ _ h', walk_succ_fresh _ _ _ _ h', walk_congr_item st fr ex h A (σ r)]
 
 theorem walk_update_of_not_visit [DecidableEq α] (st : α → St) (item : α → ℝ≥0∞) (fr ex : ℝ≥0∞) (y : α)
     (s : St) (c : ℝ≥0∞) :
@@ -477,13 +443,6 @@ theorem gv_const (hp : p ≤ 1) (st : α → St) (c : ℝ≥0∞) (A : ℕ) :
   simp only [ite_self, walk_const hp st c A, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 omit [DecidableEq α] in
-theorem gv_congr_item (st : α → St) {item item' : α → ℝ≥0∞} (base favg : ℝ≥0∞)
-    (h : ∀ x, st x = .hit → item x = item' x) (A : ℕ) :
-    gv σ p st item base favg A = gv σ p st item' base favg A := by
-  unfold gv
-  exact Finset.sum_congr rfl fun r _ => walk_congr_item st _ _ h A r
-
-omit [DecidableEq α] in
 theorem gv_zero (st : α → St) (A : ℕ) : gv σ p st (fun _ => 0) 0 0 A = 0 := by
   have h := gv_const_mul (σ := σ) (p := p) st (fun _ => 0) 0 0 0 A
   simpa using h
@@ -512,24 +471,6 @@ theorem gv_fresh (hp : p ≤ 1) (st : α → St) (hst : ∀ r, st r = .fresh) (i
   unfold gv
   simp only [hst, ite_true, hw, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
-theorem gv_stop_le (hp : p ≤ 1) (st : α → St) {item : α → ℝ≥0∞} {base favg : ℝ≥0∞} (hi : ∀ x, base ≤ item x)
-    (hf : base ≤ favg) (y : α) (hy : st y = .fresh) (A : ℕ) :
-    gv σ p (Function.update st y .hit) (Function.update item y base) base favg A ≤ gv σ p st item base favg A := by
-  unfold gv
-  refine Finset.sum_le_sum fun r _ => ?_
-  by_cases hr : r = y
-  · subst hr
-    rw [ite_eq_right (by rw [Function.update_self]; simp), ite_eq_left hy]
-    rcases A with _ | A
-    · exact le_rfl
-    · rw [walk_succ_hit _ _ _ _ (Function.update_self ..), Function.update_self]
-      exact le_walk hp st hi le_rfl le_rfl (A + 1) r
-  · rw [Function.update_of_ne hr]
-    refine walk_stop_le hp st hi ?_ le_rfl y A r
-    split_ifs
-    · exact le_rfl
-    · exact hf
-
 theorem gv_decomp (st : α → St) (item : α → ℝ≥0∞) (base favg : ℝ≥0∞) (A : ℕ) :
     gv σ p st item base favg A =
       ∑ z, item z * gv σ p st (fun x => if x = z then 1 else 0) 0 0 A +
@@ -553,77 +494,6 @@ theorem gv_decomp (st : α → St) (item : α → ℝ≥0∞) (base favg : ℝ�
     _ = _ := by
         rw [gv_add st (fun x => item x + base * 0) (fun _ => favg * 0), gv_add st item (fun _ => base * 0),
           gv_const_mul, gv_const_mul, hitem]
-
-omit [Fintype α] in
-theorem start_le (hp : p ≤ 1) (st : α → St) (item : α → ℝ≥0∞) (base δ : ℝ≥0∞) (hbase : base ≠ ⊤)
-    (hδ : δ ≠ ⊤) (y : α) (hy : st y = .fresh) (A : ℕ) (hA : ∀ j, 0 < j → j < A → (σ ^ j) y ≠ y) (r : α) :
-    p * walk σ p (Function.update st y .hit) (Function.update item y (base + δ))
-          (if Function.update st y St.hit r = .fresh then base else base + δ) base A r +
-        (1 - p) * walk σ p (Function.update st y .miss) item
-          (if Function.update st y St.miss r = .fresh then base else base + δ) base A r ≤
-      walk σ p st item (if st r = .fresh then base else base + δ) base A r +
-        (if r ≠ y ∧ st r = .fresh then p * reach σ p st y A r * δ else 0) + (if r = y then δ else 0) := by
-  by_cases hr : r = y
-  · subst hr
-    rw [Function.update_self, Function.update_self, ite_eq_right (by simp), ite_eq_right (by simp), ite_eq_left hy,
-      ite_eq_right (by simp), ite_eq_left rfl, add_zero]
-    rcases A with _ | A
-    · simp only [walk_zero]
-      rw [← add_mul, add_tsub_cancel_of_le hp, one_mul]
-      exact le_self_add
-    · have hmiss : walk σ p (Function.update st r .miss) item (base + δ) base A (σ r) =
-          walk σ p st item (base + δ) base A (σ r) := by
-        have h := walk_update_of_not_visit (σ := σ) (p := p) st item (base + δ) base r .miss (item r) A (σ r)
-          (fun i hi => by
-            have := hA (i + 1) (Nat.succ_pos i) (Nat.succ_lt_succ hi)
-            rwa [pow_succ, Equiv.Perm.mul_apply] at this)
-        rwa [Function.update_eq_self] at h
-      rw [walk_succ_hit _ _ _ _ (Function.update_self ..), walk_succ_miss _ _ _ _ (Function.update_self ..),
-        walk_succ_fresh _ _ _ _ hy, Function.update_self, hmiss, walk_fr_add]
-      set X := walk σ p st item base base A (σ r)
-      set F := walk σ p st (fun _ => 0) 1 0 A (σ r)
-      have hF : F ≤ 1 := walk_le hp st (fun _ => zero_le_one) le_rfl zero_le_one A (σ r)
-      calc p * (base + δ) + (1 - p) * (X + δ * F)
-          ≤ p * (base + δ) + (1 - p) * (X + δ * 1) := by gcongr
-        _ = p * base + (1 - p) * X + (p + (1 - p)) * δ := by ring
-        _ = p * base + (1 - p) * X + δ := by rw [add_tsub_cancel_of_le hp, one_mul]
-  · have hsth : Function.update st y St.hit r = st r := Function.update_of_ne hr _ _
-    have hstm : Function.update st y St.miss r = st r := Function.update_of_ne hr _ _
-    rw [hsth, hstm, ite_eq_right hr, add_zero]
-    have hρ : p * reach σ p st y A r ≠ ⊤ :=
-      ENNReal.mul_ne_top (ne_top_of_le_ne_top one_ne_top hp) (reach_ne_top st y A r)
-    by_cases hfr : st r = .fresh
-    · rw [ite_eq_left hfr, ite_eq_left ⟨hr, hfr⟩]
-      have h := probe_eq hp st item base base (base + δ) y hy A hA r
-      have h2 : p * walk σ p (Function.update st y .hit) (Function.update item y (base + δ)) base base A r +
-          (1 - p) * walk σ p (Function.update st y .miss) item base base A r + p * reach σ p st y A r * base =
-          (walk σ p st item base base A r + p * reach σ p st y A r * δ) + p * reach σ p st y A r * base := by
-        rw [h]; ring
-      exact le_of_eq ((ENNReal.add_left_inj (ENNReal.mul_ne_top hρ hbase)).1 h2)
-    · rw [ite_eq_right hfr, ite_eq_right (fun h => hfr h.2), add_zero]
-      have h := probe_eq hp st item (base + δ) base (base + δ) y hy A hA r
-      exact le_of_eq ((ENNReal.add_left_inj (ENNReal.mul_ne_top hρ (ENNReal.add_ne_top.2 ⟨hbase, hδ⟩))).1 h)
-
-/-- The creation rate of the scan loop: a query at a fresh position raises the group value by at
-most `(2 − p) δ` in the mean, `δ = favg − base`. -/
-theorem creation_le (hp : p ≤ 1) (st : α → St) (item : α → ℝ≥0∞) (base δ : ℝ≥0∞) (hbase : base ≠ ⊤)
-    (hδ : δ ≠ ⊤) (y : α) (hy : st y = .fresh) (A : ℕ) (hA : ∀ j, 0 < j → j < A → (σ ^ j) y ≠ y) :
-    p * gv σ p (Function.update st y .hit) (Function.update item y (base + δ)) base (base + δ) A +
-        (1 - p) * gv σ p (Function.update st y .miss) item base (base + δ) A ≤
-      gv σ p st item base (base + δ) A + (1 - p) * δ + δ := by
-  unfold gv
-  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine le_trans (Finset.sum_le_sum fun r _ => start_le hp st item base δ hbase hδ y hy A hA r) ?_
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq' Finset.univ y (fun _ => δ),
-    ite_eq_left (Finset.mem_univ y)]
-  gcongr
-  have h := sum_reach_le hp st y A hA
-  calc ∑ r, (if r ≠ y ∧ st r = .fresh then p * reach σ p st y A r * δ else 0)
-      = (p * ∑ r, (if r ≠ y ∧ st r = .fresh then reach σ p st y A r else 0)) * δ := by
-        rw [Finset.mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun r _ => ?_
-        split_ifs <;> simp
-    _ ≤ (1 - p) * δ := mul_le_mul' h le_rfl
 
 /-! ### The mass that stays on the identity -/
 
@@ -651,76 +521,6 @@ theorem hit_le_sum_reach (st : α → St) :
           split_ifs with hx
           · rw [reach_succ_fresh A (fun hrx => by rw [hrx, hx] at h; cases h) h]
           · rw [mul_zero]
-
-theorem sum_fresh_hit_le (hp : p ≤ 1) (st : α → St) (A : ℕ) (hA : ∀ x j, 0 < j → j < A → (σ ^ j) x ≠ x) :
-    p * ∑ r, (if st r = .fresh then walk σ p st (fun _ => 1) 0 0 A r else 0) ≤
-      (Finset.univ.filter fun x => st x = .hit).card * (1 - p) := by
-  calc p * ∑ r, (if st r = .fresh then walk σ p st (fun _ => 1) 0 0 A r else 0)
-      ≤ p * ∑ r, ∑ x, (if st x = .hit then (if r ≠ x ∧ st r = .fresh then reach σ p st x A r else 0) else 0) := by
-        gcongr with r _
-        split_ifs with hr
-        · refine le_trans (hit_le_sum_reach st A r) (Finset.sum_le_sum fun x _ => ?_)
-          split_ifs with hx hrx
-          · exact le_rfl
-          · exact absurd ⟨fun h => (by rw [h, hx] at hr; cases hr), hr⟩ hrx
-          · exact le_rfl
-        · exact bot_le
-    _ = ∑ x, (if st x = .hit then p * ∑ r, (if r ≠ x ∧ st r = .fresh then reach σ p st x A r else 0) else 0) := by
-        rw [Finset.sum_comm, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        split_ifs
-        · rfl
-        · simp
-    _ ≤ ∑ x, (if st x = .hit then (1 - p) else 0) := by
-        refine Finset.sum_le_sum fun x _ => ?_
-        split_ifs
-        · exact sum_reach_le hp st x A (hA x)
-        · exact le_rfl
-    _ = _ := by
-        rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
-
-/-- The starts whose walk leaves the disclosures unchanged weigh at least the number of positions
-minus the cached ones and `(1 − p)/p` per cached hit. -/
-theorem mass_le (hp : p ≤ 1) (st : α → St) (A : ℕ) (hA : ∀ x j, 0 < j → j < A → (σ ^ j) x ≠ x) :
-    p * (Fintype.card α : ℝ≥0∞) ≤
-      p * gv σ p st (fun _ => 0) 1 0 A + p * (Finset.univ.filter fun r => st r ≠ .fresh).card +
-        (Finset.univ.filter fun x => st x = .hit).card * (1 - p) := by
-  have hone : ∀ r, (1 : ℝ≥0∞) = walk σ p st (fun _ => 0) (if st r = .fresh then 1 else 0) 1 A r +
-      walk σ p st (fun _ => 1) (if st r = .fresh then 0 else 1) 0 A r := by
-    intro r
-    rw [← walk_add]
-    have h := walk_const (σ := σ) hp st (1 : ℝ≥0∞) A r
-    convert h.symm using 2
-    · simp
-    · split_ifs <;> simp
-    · simp
-  have hoth : ∀ r, walk σ p st (fun _ => 1) (if st r = .fresh then 0 else 1) 0 A r ≤
-      (if st r = .fresh then walk σ p st (fun _ => 1) 0 0 A r else 0) + (if st r ≠ .fresh then 1 else 0) := by
-    intro r
-    by_cases hr : st r = .fresh
-    · simp [hr]
-    · rw [ite_eq_right hr, ite_eq_right hr, zero_add, ite_eq_left hr]
-      exact walk_le hp st (fun _ => le_rfl) le_rfl zero_le_one A r
-  have hcard : (Fintype.card α : ℝ≥0∞) ≤ gv σ p st (fun _ => 0) 1 0 A +
-      (∑ r, (if st r = .fresh then walk σ p st (fun _ => 1) 0 0 A r else 0) +
-        (Finset.univ.filter fun r => st r ≠ .fresh).card) := by
-    calc (Fintype.card α : ℝ≥0∞) = ∑ _r : α, (1 : ℝ≥0∞) := by simp
-      _ = ∑ r, (walk σ p st (fun _ => 0) (if st r = .fresh then 1 else 0) 1 A r +
-            walk σ p st (fun _ => 1) (if st r = .fresh then 0 else 1) 0 A r) :=
-          Finset.sum_congr rfl fun r _ => hone r
-      _ ≤ ∑ r, (walk σ p st (fun _ => 0) (if st r = .fresh then 1 else 0) 1 A r +
-            ((if st r = .fresh then walk σ p st (fun _ => 1) 0 0 A r else 0) + (if st r ≠ .fresh then 1 else 0))) :=
-          Finset.sum_le_sum fun r _ => add_le_add le_rfl (hoth r)
-      _ = _ := by
-          rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
-          congr 2
-          rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul, mul_one]
-  calc p * (Fintype.card α : ℝ≥0∞) ≤ p * (gv σ p st (fun _ => 0) 1 0 A +
-        (∑ r, (if st r = .fresh then walk σ p st (fun _ => 1) 0 0 A r else 0) +
-          (Finset.univ.filter fun r => st r ≠ .fresh).card)) := mul_le_mul' le_rfl hcard
-    _ = p * gv σ p st (fun _ => 0) 1 0 A + p * (Finset.univ.filter fun r => st r ≠ .fresh).card +
-          p * ∑ r, (if st r = .fresh then walk σ p st (fun _ => 1) 0 0 A r else 0) := by ring
-    _ ≤ _ := add_le_add le_rfl (sum_fresh_hit_le hp st A hA)
 
 end Group
 

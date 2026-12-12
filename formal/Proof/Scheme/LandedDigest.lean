@@ -22,11 +22,6 @@ theorem evalDist_digestBlock_uniform :
       ($ᵗ MessageDigest : ProbComp MessageDigest) :=
   evalDist_truncateMessageDigest_uniform
 
-/-- The input of a digest call (the digest has one call). -/
-abbrev digestInput (parameter : PublicParameter) (root : Digest) (message : Message)
-    (randomness : Randomness) (_call : DigestCall) : HashInput :=
-  messageDigestInput parameter root message randomness
-
 end leanSphincs.Security
 
 end
@@ -42,7 +37,6 @@ variable [Params]
 set_option exponentiation.threshold 512
 
 open OracleComp OracleSpec ENNReal Concrete
-
 
 abbrev KeptDigestView := Fin (2 ^ subtreeHeight) × (FTree → FLeaf)
 

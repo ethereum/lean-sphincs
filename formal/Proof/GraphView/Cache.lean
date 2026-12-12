@@ -9,8 +9,7 @@ public import Proof.Seed.Model
 @[expose] public section
 
 /-! The structural reference table of a canonical graph: active positions exempt their canonical input,
-omitted positions carry their surrogate targets. The empty cache has every structural address free, and
-every final entry of a lazy random-oracle cache existed initially or was queried in the run. -/
+omitted positions carry their surrogate targets. The empty cache has every structural address free. -/
 
 open OracleComp OracleSpec ENNReal
 
@@ -82,52 +81,6 @@ theorem referenceTable_boundary (active : Position → Prop) (boundary : Positio
 def FreshStructural (cache : QueryCache HashSpec) : Prop :=
   ∀ (position : Position) (payload : HashInput),
     cache (tweakableHashInput parameter position.domain payload) = none
-
-omit parameter otsSecret ftsSecret in
-theorem query_cache_origin (queried input : HashInput) (cache : QueryCache HashSpec)
-    (answer : HashOutput) (cache' : QueryCache HashSpec)
-    (hmem : (answer, cache') ∈ support ((randomOracle (spec := HashSpec) queried).run cache))
-    (value : HashOutput) (hentry : cache' input = some value) :
-    cache input = some value ∨ input = queried := by
-  cases hc : cache queried with
-  | some old =>
-      rw [QueryImpl.withCaching_run_some uniformSampleImpl hc, support_pure,
-        Set.mem_singleton_iff] at hmem
-      obtain ⟨rfl, rfl⟩ := hmem
-      exact Or.inl hentry
-  | none =>
-      rw [QueryImpl.withCaching_run_none uniformSampleImpl hc, support_map] at hmem
-      obtain ⟨sample, _, heq⟩ := hmem
-      obtain ⟨rfl, rfl⟩ := heq
-      by_cases hi : input = queried
-      · exact Or.inr hi
-      · exact Or.inl (by rwa [QueryCache.cacheQuery_of_ne _ _ hi] at hentry)
-
-omit parameter otsSecret ftsSecret in
-theorem hash_cache_origin {α : Type} (oa : OracleComp HashSpec α)
-    (cache : QueryCache HashSpec) (result : α) (cache' : QueryCache HashSpec)
-    (hmem : (result, cache') ∈ support ((simulateQ randomOracle oa).run cache))
-    (f : QueryImpl HashSpec Id) (hf : cache'.AgreesWithFn f)
-    (input : HashInput) (value : HashOutput) (hentry : cache' input = some value) :
-    cache input = some value ∨ input ∈ queriedInputs f oa := by
-  induction oa using OracleComp.inductionOn generalizing cache result cache' with
-  | pure x =>
-      simp only [simulateQ_pure, StateT.run_pure, support_pure,
-        Set.mem_singleton_iff, Prod.mk.injEq] at hmem
-      obtain ⟨rfl, rfl⟩ := hmem
-      exact Or.inl hentry
-  | query_bind queried next ih =>
-      simp only [simulateQ_query_bind, StateT.run_bind, mem_support_bind_iff] at hmem
-      obtain ⟨⟨answer, mid⟩, hquery, hnext⟩ := hmem
-      obtain ⟨_, hcached⟩ := query_support_cached queried cache answer mid hquery
-      have hle := hash_support_cache_le _ mid result cache' hnext
-      have hanswer : f queried = answer := hf (hle hcached)
-      rw [queriedInputs_query_bind, hanswer]
-      rcases ih answer mid result cache' hnext hf hentry with hold | htrace
-      · rcases query_cache_origin queried input cache answer mid hquery value hold with hold | rfl
-        · exact Or.inl hold
-        · exact Or.inr (List.mem_cons_self ..)
-      · exact Or.inr (List.mem_cons_of_mem _ htrace)
 
 theorem empty_freshStructural : FreshStructural parameter (∅ : QueryCache HashSpec) :=
   fun _ _ => rfl

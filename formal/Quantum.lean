@@ -99,6 +99,7 @@ public import Quantum.DisclosureStructure
 public import Quantum.HeadDigests
 public import Quantum.BitSoundness
 public import Quantum.HeadSources
+public import Quantum.HeadBadFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -818,6 +819,16 @@ with the deferred read-mass bound of §3.6.
   weights summed over the seeds and the coins are at most `|MasterSeed|` times the head rate
   per coin plus the number of coins failing the non-head condition, plus one per coin
   (`sum_freeHeadWeight_le`, `sum_sum_headWeight_le`).
+* `Quantum/HeadBadFraction.lean` (S3, towards the payload-keyed head cells): the count of the
+  coins failing the non-head condition: a `capacityKeyIn` cell of a pool input other than its
+  head block is the rate coin of the round before shifted by the round's block, a coin no
+  answer reads and no base coin (`exists_resettable_of_not_goodNonHeads`,
+  `rateKey_notMem_base`), and a block carries the parameter for at most
+  `2^(rateBits - 8 · hashBytes)` values of that coin (`card_filter_carriesParameter_le`); a
+  generic count over one coordinate of a family (`card_filter_and_mul_le_update`) and a union
+  bound over the honest slots give `card_filter_not_goodNonHeads_mul_le`: the coins with
+  distinct indices failing the condition are at most a `honestRoundBound / 2^(8 · hashBytes)`
+  fraction (`fraction_not_goodNonHeads_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

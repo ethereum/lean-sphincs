@@ -95,6 +95,7 @@ public import Quantum.TupleSources
 public import Quantum.PoolShape
 public import Quantum.DigestSlots
 public import Quantum.PositionOwner
+public import Quantum.DisclosureStructure
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -773,6 +774,16 @@ with the deferred read-mass bound of §3.6.
   (`disjoint_positionBits`, `disjoint_positionSlots_positionBits`); the own bits of a slot are
   owned by nothing or its output (`ownerOf_of_mem_ownBits`), the bits of the base by nothing or
   the root (`ownerOf_of_mem_bitsOf_base`).
+* `Quantum/DisclosureStructure.lean` (S3, towards the payload-keyed head cells): the structure
+  of the disclosed positions of a transcript: a computable chain, tree or FORS position has a
+  disclosed position of its chain, tree or FORS tree (`exists_mem_of_known_chain`,
+  `exists_mem_of_known_tree`, `exists_mem_of_known_fors`), a disclosed chain position comes with
+  the whole layer signature of its key, a disclosed FORS position with the whole FORS opening,
+  a disclosed tree position below the top layer with the key messages of a path through its
+  tree; hence a one-time leaf or FORS roots compression that is not public has the end of chain
+  `0` or the root of FORS tree `0` not computable (`not_known_chainEnd_zero`,
+  `not_known_forsRoot_zero`), and a computable key message is disclosed
+  (`mem_disclosedLog_of_known_keyMessagePosition`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

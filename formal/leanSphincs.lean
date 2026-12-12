@@ -528,6 +528,7 @@ public import Quantum.TupleSources
 public import Quantum.PoolShape
 public import Quantum.DigestSlots
 public import Quantum.PositionOwner
+public import Quantum.DisclosureStructure
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

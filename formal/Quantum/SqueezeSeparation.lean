@@ -17,12 +17,13 @@ pool round has the fields of a `HashDomain` in range, which `domainOfFields` tel
 the squeeze slots lie in the potential squeeze slots, a set of slots not depending on the coins
 (`potentialSqueezeSlots`, at most `|KeygenDomain| · maxRounds` of them). **The squeeze cells of
 distinct squeeze slots are distinct** unless two distinct rate coins at potential previous
-slots agree (`squeezeCollides_of_not_injOn`), which happens for a `2^-rateBits` fraction of the coins
-per pair (`card_filter_rateKey_eq_mul_le`, by the one-coordinate count of
+slots agree (`squeezeCollides_of_not_injOn`), which happens for a `2^-rateBits` fraction of
+the coins per pair (`card_filter_rateKey_eq_mul_le`, by the one-coordinate count of
 `Quantum/HeadBadFraction.lean`), hence for at most a `(|KeygenDomain| · maxRounds)² /
-2^rateBits` fraction in all (`card_filter_squeezeCollides_mul_le`), at most `2^-772` at Keccak's sizes
-under the parameter admits (`fraction_squeezeCollides_le`). The third part, that no squeeze cell is a
-`capacityKeyIn` cell of the pool, is not counted here (§7 item 7 (a)).
+2^rateBits` fraction in all (`card_filter_squeezeCollides_mul_le`), at most `2^-772` at
+Keccak's sizes under the parameter admits (`fraction_squeezeCollides_le`). The third part,
+that no squeeze cell is a `capacityKeyIn` cell of the pool, is not counted here (§7 item 7
+(a)).
 
 Status: no security theorem is proved here.
 -/
@@ -219,7 +220,8 @@ theorem fraction_squeezeCollides_le :
         ≤ (2 ^ 69 * 2 ^ 89) ^ 2 :=
           Nat.pow_le_pow_left (Nat.mul_le_mul card_keygenDomain_le maxRounds_le) 2
       _ = 2 ^ 316 := by rw [← pow_add, ← pow_mul]
-  have h : (#(univ.filter SqueezeCollides) : ℝ≥0∞) * 2 ^ rateBits ≤ 2 ^ 316 * Fintype.card Coins := by
+  have h : (#(univ.filter SqueezeCollides) : ℝ≥0∞) * 2 ^ rateBits ≤
+      2 ^ 316 * Fintype.card Coins := by
     have h := (Nat.cast_le (α := ℝ≥0∞)).2
       (card_filter_squeezeCollides_mul_le.trans (Nat.mul_le_mul_right _ hKD))
     rwa [Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat] at h

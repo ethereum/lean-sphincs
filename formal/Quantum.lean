@@ -104,6 +104,7 @@ public import Quantum.HeadAssembly
 public import Quantum.HeadNumbers
 public import Quantum.HybridNumbers
 public import Quantum.HybridAverage
+public import Quantum.SqueezeSeparation
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -859,6 +860,16 @@ with the deferred read-mass bound of §3.6.
   laws at the coins that are not clean or not admissible and of the ideal laws of the
   admissible coins, plus `2 √(N² ((K + 1) 2^-422 + 2^-55 + 2^-256))`
   (`rpow_inv_two_avg_gameLaw_le`).
+* `Quantum/SqueezeSeparation.lean` (S3, towards the bad fractions): two of the three parts of
+  the separation condition: a squeeze slot has the fields of a `KeygenDomain`, the first
+  occurrence and a round at least one (`exists_keygenDomain_of_mem_squeezeSlots`), so no
+  squeeze slot is a slot of a pool round (`separated_slots`, at every coins), and the squeeze
+  cells of distinct squeeze slots are distinct unless two rate coins at the potential previous
+  slots collide (`SqueezeCollides`, `squeezeCollides_of_not_injOn`), a `2^-rateBits` event per pair
+  (`card_filter_rateKey_eq_mul_le`) over at most `(|KeygenDomain| · maxRounds)²` pairs
+  (`card_filter_squeezeCollides_mul_le`), at most `2^-772` under the parameter admits
+  (`fraction_squeezeCollides_le`); the third part (no squeeze cell is a `capacityKeyIn` cell of the
+  pool) is not counted.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -533,6 +533,7 @@ public import Quantum.HeadDigests
 public import Quantum.BitSoundness
 public import Quantum.HeadSources
 public import Quantum.HeadBadFraction
+public import Quantum.HeadAssembly
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

@@ -100,6 +100,7 @@ public import Quantum.HeadDigests
 public import Quantum.BitSoundness
 public import Quantum.HeadSources
 public import Quantum.HeadBadFraction
+public import Quantum.HeadAssembly
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -829,6 +830,17 @@ with the deferred read-mass bound of §3.6.
   bound over the honest slots give `card_filter_not_goodNonHeads_mul_le`: the coins with
   distinct indices failing the condition are at most a `honestRoundBound / 2^(8 · hashBytes)`
   fraction (`fraction_not_goodNonHeads_le`).
+* `Quantum/HeadAssembly.lean` (S3, towards the payload-keyed head cells): the head weights in
+  the table-level hybrid: the honest indices are the same at every seed (`honestIndices_seed`,
+  `indicesNodup_seed`), so the head weights of the admissible coins summed over the seeds are
+  bounded through the free head weight at the coins with distinct indices
+  (`sum_headWeight_admissible_le`), and summed over the coins through the head rate and the
+  non-head count (`sum_freeHeadWeight_nodup_le`, `sum_headWeight_decomposedTable_le_headRate`);
+  the hybrid of `Quantum/TableHeads.lean` with the head term `|MasterSeed| · (headRate · |Coins|
+  + bad π) + |Coins|` per inner permutation and call
+  (`rpow_inv_two_card_nsmul_sum_gameLaw_le_headRate`), and in closed form `|MasterSeed| ·
+  |Coins| · (headRate + honestRoundBound / 2^(8 · hashBytes)) + |Coins|`
+  (`rpow_inv_two_card_nsmul_sum_gameLaw_le_headRate'`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

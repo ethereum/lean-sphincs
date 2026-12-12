@@ -535,6 +535,7 @@ public import Quantum.HeadSources
 public import Quantum.HeadBadFraction
 public import Quantum.HeadAssembly
 public import Quantum.HeadNumbers
+public import Quantum.HybridNumbers
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

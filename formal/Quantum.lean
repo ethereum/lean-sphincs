@@ -106,6 +106,7 @@ public import Quantum.HybridNumbers
 public import Quantum.HybridAverage
 public import Quantum.SqueezeSeparation
 public import Quantum.FreshReads
+public import Quantum.SqueezeCellsFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -878,6 +879,16 @@ with the deferred read-mass bound of §3.6.
   earlier query has) stays fresh when its rate coin is reset (`freshAt_setRateKey_iff`), and
   the coins at which some fresh rate coin outside the base carries the parameter are at most a
   `honestRoundBound / 2^(8 · hashBytes)` fraction (`card_filter_freshCarries_mul_le`).
+* `Quantum/SqueezeCellsFraction.lean` (S3, towards the bad fractions): the third part of the
+  separation condition and the fraction: the previous slot of a squeeze slot is fresh at its
+  query and no base coin (`prevSlot_freshAt_of_mem_squeezeSlots`; the honest SHAKE256 calls are
+  seed derivations, the key derivation at the key's domain, which reads one block), so a
+  squeeze cell equal to a head block carries the parameter at a fresh coin, and one equal to
+  a shifted rate coin of a pool round determines that coin, which no answer reads, at a slot
+  (`NonHeadHit`, `card_filter_nonHeadHit_mul_le`, `not_cells_imp`); with the collisions, the
+  coins with distinct indices that are not separated are at most a `2^-772 + honestRoundBound
+  / 2^144 + honestRoundBound² / 2^1088` fraction (`fraction_not_separated_le'`), at most
+  `2^-55` under the parameter admits (`fraction_not_separated_le`).
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

@@ -541,6 +541,7 @@ public import Quantum.SqueezeSeparation
 public import Quantum.FreshReads
 public import Quantum.SqueezeCellsFraction
 public import Quantum.CellCollisions
+public import Quantum.RateCells
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

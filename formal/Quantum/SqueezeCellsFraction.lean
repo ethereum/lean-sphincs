@@ -67,22 +67,6 @@ theorem squeezeSlots_setRateKey {seed : MasterSeed} {coins : Coins} {s : CoinSlo
   unfold squeezeSlots shakeCalls
   rw [queries_coinHashes_setRateKey hs v]
 
-/-- **An honest SHAKE256 call is a seed derivation, the key derivation when its domain is the
-key's.** -/
-theorem exists_keygenHashInput_read_of_mem_queries (coins : Coins) (seed : MasterSeed)
-    {input : HashInput} {read : ShakeRead}
-    (h : (.inr (input, read) : SchemeHashSpec.Domain) ∈
-      queries (coinHashes coins) (honestCallsOf seed)) :
-    ∃ (parameter : PublicParameter) (domain : KeygenDomain),
-      input = keygenHashInput parameter domain seed ∧ (domain = .keys → read = .keys) := by
-  by_cases hkeys : (.inr (input, read) : SchemeHashSpec.Domain) =
-      .inr (keygenHashInput keyTag .keys seed, .keys)
-  · obtain ⟨h1, h2⟩ := Prod.mk.inj (Sum.inr.inj hkeys)
-    exact ⟨keyTag, .keys, h1, fun _ ↦ h2⟩
-  · have hshape := (coinSeeded seed coins).shaped_honestCallsOf_of_ne (m := ∅) h hkeys
-    cases hshape with
-    | derivation read' domain hdomain _ => exact ⟨_, domain, rfl, fun h ↦ absurd h hdomain⟩
-
 /-- The key derivation reads one block. -/
 theorem keys_blocks : (ShakeRead.keys).blocks = 1 := by
   rw [ShakeRead.blocks, ShakeRead.bytes, hashBytes_eq]

@@ -77,6 +77,7 @@ public import Quantum.CoinReads
 public import Quantum.SlotUniqueness
 public import Quantum.CellSources
 public import Quantum.IdealPublic
+public import Quantum.NonHeads
 public import Quantum.SectorBound
 public import Quantum.AdmissibleHybrid
 public import Quantum.TableSources
@@ -673,15 +674,26 @@ with the deferred read-mass bound of §3.6.
   the game against the ideal data within them (`callsWithin_purified_hardwiredGame`), and the
   weight of a set of inputs along the game as its weight at the ideal public states
   (`queryWeight_purified_coinData_eq_public`).
+* `Quantum/NonHeads.lean` (S3): the facts about the pool, the base coins and the bit labels the
+  sector bound needs: every pool input is a tweakable hash input of a domain in range whose head
+  block spells its fields and occurrence (`exists_tweakable_of_mem_honestPool`,
+  `cellFields_headBlock_of_mem_honestPool`), the base coins are rate coins and the rate coin of
+  a round before the last is none (`kind_eq_rateKey_of_mem_base`, `rateKey_notMem_base`), a
+  payload bit belongs to a position in range (`exists_of_mem_payloadBits`), the non-head
+  condition `GoodNonHeads` (no cell of a pool input other than its head block carries the
+  parameter), and the parameter is the same at every seed (`parameter_coinSeeded_seed`).
 * `Quantum/SectorBound.lean` (S3): the adaptive bound of the sector weights of the free-key
   route: at admissible coins (`Admissible`: separated, distinct indices, good fibres of the inner
-  permutation bounded by `K`, good labels `GoodLabels`), the sector set of a call splits into the
+  permutation bounded by `K`, the non-head condition), the sector set of a call splits into the
   inputs at a head cell (`headSet`, `headWeight`: the first blocks of the honest queries, whose
   sources lie outside the coins) and the rest at an ideal public state (`sourcedSet`,
-  `sectorWeight_le_sourced_add_head`); the adaptive view lemma at the purified programmed
-  runtime, with the sources of `Quantum/CellSources.lean` (`candidates`,
-  `exists_source_of_mem_sourcedSet`), bounds the latter summed over the coins by `sourceRate K`
-  per coin (`sum_sourcedWeight_le`, `sum_sectorWeight_le`).
+  `sectorWeight_le_sourced_add_head`); the adaptive view lemma at the bit level at the purified
+  programmed runtime, lazily sampled by the parameter-aware bit label, with the sources of
+  `Quantum/CellSources.lean` taken bit by bit (`nameSources`, `nameTuples`,
+  `exists_source_of_mem_sourcedSet`: a source coin is no base coin and its bits lie in the label
+  of no programmed cell, by distinct indices, the non-head condition and the owners of the
+  payload bits), bounds the latter summed over the coins by `sourceRate K` per coin
+  (`sum_sourcedWeight_le`, `sum_sectorWeight_le`).
 * `Quantum/AdmissibleHybrid.lean` (S3): the hybrid summed over the coins at the admissible
   coins: the squeeze averaging on any predicate implying separation and blind to the
   `capacityKeyIn` coins of the squeeze slots (`sum_squeezeTable_eq_sum_sectorOn_of`,
@@ -814,7 +826,8 @@ with the deferred read-mass bound of §3.6.
   the head cells: at an ideal public state, an unprogrammed head cell of the pool is the head
   block of a pool input that is not public and carries the digest of a position in range that is
   not computable (`exists_payload_of_free_head`); under the non-head condition `GoodNonHeads`
-  (no cell of a pool input other than its head block carries the parameter), the digest slots
+  of `Quantum/NonHeads.lean` (no cell of a pool input other than its head block carries the
+  parameter), the digest slots
   of a position that is not computable lie outside the bit label of the programmed cells
   (`disjoint_positionSlots_coinBitsAt`), so the head cell is keyed by `digestBits` coin slots
   outside the label that spell a digest it carries (`exists_hidden_source`).
@@ -835,7 +848,7 @@ with the deferred read-mass bound of §3.6.
   coins failing the non-head condition: a `capacityKeyIn` cell of a pool input other than its
   head block is the rate coin of the round before shifted by the round's block, a coin no
   answer reads and no base coin (`exists_resettable_of_not_goodNonHeads`,
-  `rateKey_notMem_base`), and a block carries the parameter for at most
+  `rateKey_notMem_base` of `Quantum/NonHeads.lean`), and a block carries the parameter for at most
   `2^(rateBits - 8 · hashBytes)` values of that coin (`card_filter_carriesParameter_le`); a
   generic count over one coordinate of a family (`card_filter_and_mul_le_update`) and a union
   bound over the honest slots give `card_filter_not_goodNonHeads_mul_le`: the coins with
@@ -939,10 +952,11 @@ with the deferred read-mass bound of §3.6.
   observed laws are subprobabilities (`evalDistMap_apply_le_one`, `tableLaw_apply_le_one`,
   `idealLaw_apply_le_one`), the separation and fibre fractions summed over the decomposed
   tables and the coins (`sum_sum_not_separated_le`, `sum_sum_not_goodHonestFibers_le`), and
-  the average hybrid of `Quantum/HybridAverage.lean` with those two parts peeled off
-  (`rpow_inv_two_avg_gameLaw_le_counted`): the uncounted bad set is now
-  `¬ (Clean ∧ IndicesNodup ∧ GoodLabels)`, at the price of `2^-55 + 2^1177 · 2^(-575 (K + 1))`
-  inside the square root.
+  the average hybrid of `Quantum/HybridAverage.lean` with the counted parts peeled off
+  (`rpow_inv_two_avg_gameLaw_le_counted`), together with the non-head fraction of
+  `Quantum/HeadBadFraction.lean` (`sum_sum_not_goodNonHeads_le`): the uncounted bad set is now
+  `¬ (Clean ∧ IndicesNodup)`, at the price of `2^-55 + 2^1177 · 2^(-575 (K + 1)) + 2^-56` inside
+  the square root.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

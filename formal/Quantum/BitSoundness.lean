@@ -43,56 +43,11 @@ open SufCma
 
 variable [Params]
 
-/-! ## The payload bits of a slot -/
-
-/-- **A payload bit of a slot of the table belongs to a payload position in range**, satisfying
-whatever the slot's payload positions satisfy. -/
-theorem exists_of_mem_payloadBits {K : ValuePosition → Prop} {domain : HashDomain}
-    (hs : InTable (.hash domain)) (hpayload : PayloadIn K (.hash domain)) {slot : BitSlot}
-    (hslot : slot ∈ payloadBits domain) :
-    ∃ p, K p ∧ PositionInRange p ∧ slot ∈ positionBits p := by
-  cases domain with
-  | chain lay tree leaf chain step => exact ⟨_, hpayload, trivial, hslot⟩
-  | leaf lay tree leaf =>
-    obtain ⟨chain, -, hslot⟩ := Finset.mem_biUnion.1 hslot
-    exact ⟨_, hpayload chain, trivial, hslot⟩
-  | node lay tree level nodeIdx =>
-    have h1 := firstPayload_inRange hs
-    have h2 := secondPayload_inRange hs
-    simp only [payloadBits, PayloadIn, firstPayload, secondPayload] at hslot hpayload h1 h2
-    split_ifs at hslot hpayload h1 h2 with hlevel
-    · rcases Finset.mem_union.1 hslot with hslot | hslot
-      · exact ⟨_, hpayload.1, h1, hslot⟩
-      · exact ⟨_, hpayload.2, h2, hslot⟩
-    · rcases Finset.mem_union.1 hslot with hslot | hslot
-      · exact ⟨_, hpayload.1, h1, hslot⟩
-      · exact ⟨_, hpayload.2, h2, hslot⟩
-  | encoding => exact hs.elim
-  | forsLeaf index κ leaf => exact ⟨_, hpayload, trivial, hslot⟩
-  | forsNode index κ level node =>
-    have h1 := firstPayload_inRange hs
-    have h2 := secondPayload_inRange hs
-    simp only [firstPayload, secondPayload] at h1 h2
-    rcases Finset.mem_union.1 hslot with hslot | hslot
-    · exact ⟨_, hpayload.1, h1, hslot⟩
-    · exact ⟨_, hpayload.2, h2, hslot⟩
-  | forsRoots index =>
-    obtain ⟨κ, -, hslot⟩ := Finset.mem_biUnion.1 hslot
-    exact ⟨_, hpayload κ, forsPosition_inRange index κ le_rfl (by simp), hslot⟩
-
 /-! ## The non-head condition -/
 
 section coins
 
 variable (π : Equiv.Perm SpongeState) (coins : Coins)
-
-/-- **The non-head condition**: no `capacityKeyIn` cell of a port of a pool input other than
-the input's head block carries the parameter. The other cells are a rate coin away from the
-input's blocks, so each carries the parameter with probability `2^-digestBits`. -/
-def GoodNonHeads : Prop :=
-  ∀ input ∈ honestPool (coinSeeded 0 coins), ∀ port ∈ idealPorts π coins input, ∀ block,
-    port.cell = .capacityKeyIn block →
-      CarriesParameter (coinSeeded 0 coins).parameter block → block = headBlock input
 
 /-- The head block of a pool input is a Keccak-256 head cell. -/
 theorem headBlock_mem_keccakHeads {input : HashInput}

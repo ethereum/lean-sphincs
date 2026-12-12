@@ -50,15 +50,15 @@ theorem goodHonestFibers_setKeyIn_iff (s : CoinSlot) (v : CapacityBits) (K : ℕ
   unfold GoodHonestFibers
   simp only [queryRounds_setKeyIn, roundsAt_setKeyIn, rateEntering_setKeyIn, setKeyIn_rateKey]
 
-theorem goodLabels_setKeyIn_iff (hsep : Separated π seed coins) {s : CoinSlot}
+theorem goodNonHeads_setKeyIn_iff (hsep : Separated π seed coins) {s : CoinSlot}
     (hs : s ∈ squeezeSlots seed coins) (v : CapacityBits) :
-    GoodLabels π seed (setKeyIn coins s v) ↔ GoodLabels π seed coins := by
-  unfold GoodLabels
-  simp only [queries_coinHashes_setKeyIn, coinSeeded_setKeyIn, unread_setKeyIn_iff]
-  refine forall₂_congr fun t _ ↦ forall_congr' fun name ↦ imp_congr_right fun _ ↦
-    imp_congr_right fun _ ↦ and_congr_right fun _ ↦ forall₂_congr fun input hin ↦
-      imp_congr_right fun _ ↦ ?_
-  rw [idealPorts_setKeyIn π coins s v input (hsep.slots s hs input hin)]
+    GoodNonHeads π (setKeyIn coins s v) ↔ GoodNonHeads π coins := by
+  unfold GoodNonHeads
+  simp only [coinSeeded_setKeyIn]
+  refine forall₂_congr fun input hin ↦ ?_
+  rw [idealPorts_setKeyIn π coins s v input (hsep.slots s hs input ?_)]
+  rw [honestPool_coinSeeded_seed coins seed 0]
+  exact hin
 
 /-- **Admissibility does not look at the `capacityKeyIn` coin of a squeeze slot.** -/
 theorem admissible_setKeyIn_iff {s : CoinSlot} (hs : s ∈ squeezeSlots seed coins)
@@ -72,10 +72,10 @@ theorem admissible_setKeyIn_iff {s : CoinSlot} (hs : s ∈ squeezeSlots seed coi
       have h := separated_setKeyIn π seed _ hsep' (s := s) (by rwa [squeezeSlots_setKeyIn])
         (coins ⟨.capacityKeyIn, s⟩)
       rwa [setKeyIn_setKeyIn_self] at h
-    exact ⟨hsep, hn, hf, (goodLabels_setKeyIn_iff π seed coins hsep hs v).1 hl⟩
+    exact ⟨hsep, hn, hf, (goodNonHeads_setKeyIn_iff π seed coins hsep hs v).1 hl⟩
   · rintro ⟨hsep, hn, hf, hl⟩
     exact ⟨separated_setKeyIn π seed coins hsep hs v, hn, hf,
-      (goodLabels_setKeyIn_iff π seed coins hsep hs v).2 hl⟩
+      (goodNonHeads_setKeyIn_iff π seed coins hsep hs v).2 hl⟩
 
 end invariance
 

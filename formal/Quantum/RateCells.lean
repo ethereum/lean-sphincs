@@ -103,22 +103,6 @@ theorem carriesParameter_shakeHead (parameter : PublicParameter) (domain : Keyge
 
 /-! ## Two queries with one head cell -/
 
-/-- The occurrence of a pool input is read off its head block. -/
-theorem cellOccurrence_headBlock_of_mem_honestPool (L : SeededHashes) {input : HashInput}
-    (hin : input ∈ honestPool L) : cellOccurrence (headBlock input) = occurrenceOf input := by
-  obtain ⟨domain, payload, _, hlen, rfl⟩ := exists_tweakable_of_mem_honestPool L hin
-  by_cases hd : ∀ lay tree leaf, domain ≠ .encoding lay tree leaf
-  · exact cellOccurrence_headBlock_of_ne _ hd _
-  · push Not at hd
-    obtain ⟨lay, tree, leaf, rfl⟩ := hd
-    exact cellOccurrence_headBlock_encoding _ lay tree leaf hlen
-
-/-- The address fields of a pool input are read off its head block. -/
-theorem cellFields_headBlock_of_mem_honestPool (L : SeededHashes) {input : HashInput}
-    (hin : input ∈ honestPool L) : cellFields (headBlock input) = slotFields input := by
-  obtain ⟨domain, payload, _, _, rfl⟩ := exists_tweakable_of_mem_honestPool L hin
-  rw [cellFields_headBlock, slotFields_tweakableHashInput]
-
 /-- **Two honest queries with one head cell are at one slot**, under distinct indices. -/
 theorem slot_eq_of_head_eq {seed : MasterSeed} {coins : Coins} {t t' : SchemeHashSpec.Domain}
     (ht : t ∈ queries (coinHashes coins) (honestCallsOf seed))

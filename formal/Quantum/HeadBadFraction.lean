@@ -170,76 +170,9 @@ theorem card_filter_le_of_le_carriesParameter (parameter : PublicParameter) (blo
 
 end carries
 
-/-! ## The slots of the rounds before the last are no base coins -/
-
-/-- The coins of a node of a tree at a small level are the output coin of a domain in range. -/
-theorem treeCoins_eq (lay : Layer) (tree : TreeIndex) (level node : ℕ) (hlevel : level ≤ 32)
-    (hnode : node < 2 ^ 32) :
-    ∃ domain : HashDomain, domain.InRange ∧
-      treeCoins lay tree level node = {outputCoin domain firstOccurrence} := by
-  cases level with
-  | zero => exact ⟨.leaf lay tree (leafOfNat node), trivial, rfl⟩
-  | succ level =>
-    exact ⟨.node lay tree (level + 1) node,
-      ⟨lt_of_le_of_lt (by omega : level + 1 ≤ 33) (by decide), hnode⟩, rfl⟩
-
-/-- **The rate coin of a round before the last of a domain in range is no base coin.** -/
-theorem rateKey_notMem_base {domain : HashDomain} (hrange : domain.InRange) {r : ℕ}
-    (hr : r < lastRound domain) (hmax : r < maxRounds) (occurrence : Fin maxVisits) :
-    (⟨.rateKey, (hashDomainFields domain, ⟨r, hmax⟩, occurrence)⟩ : CoinName) ∉ base := by
-  unfold base
-  intro h
-  rcases Finset.mem_union.1 h with h | h
-  · simp only [derivationCoins, Finset.mem_image, Finset.mem_filter] at h
-    obtain ⟨round, _, hname⟩ := h
-    have hfields : keygenDomainFields .keys = hashDomainFields domain :=
-      congrArg (fun name : CoinName ↦ name.2.1) hname
-    have := domainOfFields_hashDomainFields domain hrange
-    rw [← hfields, domainOfFields_keygenDomainFields] at this
-    cases this
-  · obtain ⟨domain', hrange', htree⟩ := treeCoins_eq topLayer rootTree (layerHeight topLayer) 0
-      ((layerHeight_le _).trans maxLayerHeight_le_32) (Nat.two_pow_pos _)
-    rw [htree, Finset.mem_singleton] at h
-    have hfields : hashDomainFields domain = hashDomainFields domain' :=
-      congrArg (fun name : CoinName ↦ name.2.1) h
-    have hround : r = lastRound domain' := congrArg (fun name : CoinName ↦ name.2.2.1.val) h
-    have hdomain := domainOfFields_hashDomainFields domain hrange
-    rw [hfields, domainOfFields_hashDomainFields domain' hrange', Option.some.injEq] at hdomain
-    subst hdomain
-    omega
-
 /-! ## The pool inputs -/
 
 open SufCma
-
-/-- **Every pool input is a tweakable hash input of a domain in range with a payload of the
-domain's length.** -/
-theorem exists_tweakable_of_mem_honestPool (L : SeededHashes) {input : HashInput}
-    (hin : input ∈ honestPool L) :
-    ∃ (domain : HashDomain) (payload : HashInput), domain.InRange ∧
-      payload.length = payloadLength domain ∧
-        input = tweakableHashInput L.parameter domain payload := by
-  rcases SeededHashes.poolInput_of_mem_honestPool L hin with
-    ⟨domain, hs, rfl⟩ | ⟨lay, tree, leaf, counter, _, _, _, rfl⟩
-  · have hd : ∀ lay tree leaf, domain ≠ .encoding lay tree leaf := fun lay tree leaf h ↦ by
-      subst h
-      exact hs
-    exact ⟨domain, _, SeededHashes.inRange_of_inTable hs, length_slotPayloadFrom _ hd, rfl⟩
-  · refine ⟨.encoding lay tree leaf, _, trivial, ?_, rfl⟩
-    have h4 : (bytesBE 4 (BitVec.ofNat counterBits counter)).length = 4 := bytesBE_length 4 _
-    rw [List.length_append, SeededHashes.length_keyMessage, h4]
-    rfl
-
-/-- A pool input is a Keccak-256 honest query. -/
-theorem inl_mem_queries_of_mem_honestPool (coins : Coins) {input : HashInput}
-    (hin : input ∈ honestPool (coinSeeded 0 coins)) :
-    (.inl input : SchemeHashSpec.Domain) ∈ queries (coinHashes coins) (honestCallsOf 0) := by
-  have hin' : input ∈ (queries (coinHashes coins) (honestCallsOf 0)).filterMap keccakInputOf := hin
-  obtain ⟨t, ht, hkeccak⟩ := List.mem_filterMap.1 hin'
-  rcases t with input' | call
-  · cases hkeccak
-    exact ht
-  · cases hkeccak
 
 /-- The pool does not change with the rate coin of a slot no answer reads. -/
 theorem honestPool_coinSeeded_setRateKey {coins : Coins} {s : CoinSlot} (hs : Unread 0 coins s)

@@ -2,8 +2,8 @@
 
 How the security theorems of `Statements/Security.lean` are stated: the game of `Model/SufCma.lean`, what counts
 as the adversary's work, and the theorems for one and for many users. The theorems for a quantum adversary
-(`Statements/QuantumSecurity.lean`, one user) are stated in their own game, described under
-[Quantum adversaries](#quantum-adversaries).
+are for one user. See [Quantum adversaries](#quantum-adversaries) for individual queries and
+[Parallel-depth QROM](#parallel-depth-qrom) for simultaneous queries.
 
 ## The game
 
@@ -33,8 +33,8 @@ either. The one-user theorems `unforgeabilityStandardUsers` and `unforgeabilityA
 `signTarget` counts every signing request for the user of the forgery, including repeated requests and requests
 that return no signature. It does not count distinct messages or returned signatures. The reference signer and
 verifier do not enforce the signing limits. The theorems of `Statements/Security.lean` are for a classical
-adversary in the random permutation model: they give no bound for a quantum adversary, which is covered only by the
-one-user theorems of `Statements/QuantumSecurity.lean`. Neither file gives a bound for Keccak-f[1600] itself.
+adversary in the random permutation model. The quantum theorems are separate. None of these idealized models
+gives a bound for Keccak-f[1600] itself.
 
 ## Defining bits of security
 
@@ -209,3 +209,98 @@ whose direct calls are measured; for queries in superposition the QRPM curve app
 
 The quantum theorems are for one user and one profile; they give no multi-user bound and no bits of security in
 the sense of the classical theorems.
+
+## Parallel-depth QROM
+
+`Statements/QuantumParallelSecurity.lean` bounds the one-user forgery probability when the adversary
+can make `P` simultaneous oracle calls per round. The depth `q` counts sequential rounds, not individual
+queries. The work budget `W = P · q` counts available oracle slots, not gates, time, signing requests or
+calls internal to the honest algorithms. For example, **at depth at most `2^40`, both profiles have
+forgery probability at most `1/2` for work at most `2^97`**, even with coherent port choice
+(`parallelRom_depth40_half`, `parallelRomChoice_depth40_half`).
+
+### One round
+
+`Model/Quantum/Parallel/SufCma.lean` uses the same `QuantumGame.Secure` game with a wider direct
+register. In a direct round the adversary selects a classical vector of `P` ports. Slot `j` carries an
+input and response of the type for its own port. `Parallel.act` applies the selected XOR oracle to each
+slot simultaneously. The slots share the **same** sampled `H` and `X` throughout the game. Inputs can
+repeat: two slots querying the same port at the same input receive the same function value.
+
+All slots and the rest of the workspace may be entangled. Between rounds the adversary may communicate
+and compute jointly without restriction. It cannot use one slot's response to choose another input in
+the same round. `Parallel.choiceHashes` instead lets each slot carry its own coherent choice of `H` or
+`X` in the sum of the two register types. The tag is not measured. Both games use the finite input type
+`D` and the encoding `enc` injective on inputs of at most 688 bytes described above.
+
+`Parallel.Bounded` charges one unit of depth for a direct round, regardless of its port vector.
+Classical signing requests may be made adaptively between rounds, including before the first and after
+the last. They cost no depth but count separately on every path: at most 340,000 requests for `standard`
+or 32,610,000 for `automated`, including repetitions and `none`. Acceptance and byte-for-byte freshness
+are unchanged. At `P = 1` the game is equivalent to the scalar game (`parallelSecure_one`,
+`parallelRomAt_one`, `parallelRomChoiceAt_one`). At `P = 0` the direct register has one basis state;
+signing requests and a final forgery remain possible.
+
+### Bounds for arbitrary width and depth
+
+`qromParallelUnforgeability` and `qromParallelChoiceUnforgeability` give the same upper bound
+`Parallel.curve p P q` for every natural `P` and `q`. This does not require simulating coherent choice
+by two rounds. The comparison with private expansion and randomizer functions is made on the whole
+controlled layer. Once the expansion table is independent of the honest expansion material, its public
+queries can be answered locally, leaving at most one layer of digest queries per round.
+
+The curve in `Proof/Qrom/Parallel/Curve.lean` is
+
+    min(1, (q · √P · alpha(p) + √(P · q · L / 2^144) + floorAmp(p))²).
+
+Here `L` is the randomizer search cutoff (`2^17` for `standard`, `1` for `automated`). The scan term
+accounts for prior queries to the search window, including rejected predecessors. `alpha` combines
+the fresh-target and hidden-input costs of a layer. `floorAmp` covers costs independent of the public
+queries, including verification. For repeated inputs, subtracting the representative response from
+the other responses reduces a layer to one lookup per distinct address without measuring the address
+pattern. The squared leading term therefore scales as `P · q²`, not `(P · q)²`.
+
+The following simpler bounds hold for either port interface (`parallelRom_standard_closed`,
+`parallelRom_automated_closed` and their `parallelRomChoice` counterparts):
+
+| Profile | Upper bound on the winning probability |
+|---|---|
+| standard | `(79 · P · q² + 3 · P · q · 2^17) / 2^144 + 2^-84` |
+| automated | `(99 · P · q² + 3 · P · q) / 2^144 + 2^-78` |
+
+### MAXDEPTH and total work
+
+The tables use the sharper curve, not the simplified bounds. For each depth cap `Q` the kernel checks
+that the curve at width `P₀` and depth `Q` is at most `1/2`, and at `P₀ + 1` it exceeds `1/2`
+(`parallelWidth_boundary`). This is a boundary of the **bound**, not an attack. For any `q ≤ Q`,
+`parallelRom_work_half` and `parallelRomChoice_work_half` allow `P · q ≤ W₀ = P₀ · Q`, even when
+`P > P₀`. The integer widths are exact; the base-two logarithms of work are rounded to three decimals.
+
+| MAXDEPTH `Q` | Standard `P₀` | log₂ `W₀` | Automated `P₀` | log₂ `W₀` |
+|---|---:|---:|---:|---:|
+| `2^20` | 338,809,395,761,360,330,144,493,162,203 | 118.096 | 307,432,711,658,161,319,015,700,021,022 | 117.956 |
+| `2^30` | 367,713,028,550,299,244,514,530 | 108.283 | 293,287,292,780,071,791,167,918 | 107.957 |
+| `2^40` | 352,146,811,582,041,086 | 98.289 | 279,703,438,437,946,948 | 97.957 |
+| `2^50` | 335,877,271,395 | 88.289 | 266,746,071,279 | 87.957 |
+| `2^60` | 320,318 | 78.289 | 254,388 | 77.957 |
+| `2^64` | 1,251 | 74.289 | 993 | 73.956 |
+
+For the fixed-width grid, each entry bounds the probability for **all** widths and depths up to its
+column and row, respectively (`parallelRom_grid`, `parallelRomChoice_grid`). A `1` gives only the
+probability cap. `Proof/Qrom/Parallel/Tables/Data.lean` defines the entries and widths;
+`Tables/Work.lean` proves the inequalities.
+
+| Profile | Depth | `P = 1` | `2^10` | `2^20` | `2^30` | `2^40` | `2^50` | `2^60` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| standard | `2^20` | `533/2^95` | `935/2^95` | `572/2^88` | `964/2^79` | `958/2^69` | `958/2^59` | `958/2^49` |
+| standard | `2^30` | `1016/2^89` | `847/2^79` | `842/2^69` | `842/2^59` | `842/2^49` | `842/2^39` | `842/2^29` |
+| standard | `2^40` | `839/2^69` | `839/2^59` | `839/2^49` | `839/2^39` | `839/2^29` | `839/2^19` | 1 |
+| standard | `2^50` | `839/2^49` | `839/2^39` | `839/2^29` | `839/2^19` | 1 | 1 | 1 |
+| standard | `2^60` | `839/2^29` | `839/2^19` | 1 | 1 | 1 | 1 | 1 |
+| standard | `2^64` | `839/2^21` | `839/2^11` | 1 | 1 | 1 | 1 | 1 |
+| automated | `2^20` | `599/2^89` | `648/2^89` | `810/2^87` | `553/2^78` | `529/2^68` | `528/2^58` | `528/2^48` |
+| automated | `2^30` | `810/2^87` | `553/2^78` | `529/2^68` | `528/2^58` | `528/2^48` | `528/2^38` | `528/2^28` |
+| automated | `2^40` | `529/2^68` | `528/2^58` | `528/2^48` | `528/2^38` | `528/2^28` | `528/2^18` | 1 |
+| automated | `2^50` | `528/2^48` | `528/2^38` | `528/2^28` | `528/2^18` | 1 | 1 | 1 |
+| automated | `2^60` | `528/2^28` | `528/2^18` | 1 | 1 | 1 | 1 | 1 |
+| automated | `2^64` | `528/2^20` | `528/2^10` | 1 | 1 | 1 | 1 | 1 |

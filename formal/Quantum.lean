@@ -157,6 +157,9 @@ public import Quantum.HeadWeight
 public import Quantum.HeadSourceLabel
 public import Quantum.CallsWithinAt
 public import Quantum.HeadInvariant
+public import Quantum.HeadSourceBound
+public import Quantum.FlipCount
+public import Quantum.FlipSources
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1737,4 +1740,18 @@ with the deferred read-mass bound of §3.6.
   (`callsWithinAt_hardwiredGameOutcome`), so its head weights equal their restrictions to the
   undisclosed states (`totalWeight_headFamily_eq_disjSet`), for flip sets of states whose cell
   does not hold the value yet.
+* `Quantum/HeadSourceBound.lean` (S5): the head weights restricted to the undisclosed states,
+  summed over the bits at a fixed base assignment, are at most `κ` per bit assignment
+  (`sum_queryWeight_headFamily_le`), for candidate sources inside the capacity part of the label
+  and `κ` bounding the fraction of their values putting a state into a head set.
+* `Quantum/FlipCount.lean` (S5): the values of a `capacityKeyIn` or `capacityKeyOut` cell that
+  flip the event of `TargetBad` of the capped hardwired union, at a state whose databases have
+  grade at most `M`, are at most the per-port counts of `TargetBad` at size `H + M`
+  (`card_programFlipSet_capacityKeyIn_le`, `card_programFlipSet_capacityKeyOut_le`).
+* `Quantum/FlipSources.lean` (S5): changing a capacity coin of a round keeps the ideal ports
+  before that round's port of the coin's kind and shifts that port's value
+  (`idealAbsorb_setKeyIn_shape`, `idealAbsorb_setKeyOut_shape`), so the coin values putting a
+  state into the pulled-back flip set are at most the values of the cell flipping some state
+  (`card_pathSet_setKeyIn_le`, `card_pathSet_setKeyOut_le`); the per-tail target depends on the
+  rate coins only (`coinTailTarget_of_rateAgree`).
 -/

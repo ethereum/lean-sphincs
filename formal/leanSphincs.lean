@@ -590,6 +590,9 @@ public import Quantum.HeadWeight
 public import Quantum.HeadSourceLabel
 public import Quantum.CallsWithinAt
 public import Quantum.HeadInvariant
+public import Quantum.HeadSourceBound
+public import Quantum.FlipCount
+public import Quantum.FlipSources
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

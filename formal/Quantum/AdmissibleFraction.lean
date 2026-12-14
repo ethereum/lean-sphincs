@@ -21,8 +21,8 @@ keys, the seeds and the coins: `sum_sum_not_goodHonestFibers_le`) and the coins 
 indices failing the non-head condition (`fraction_not_goodNonHeads_le` of
 `Quantum/HeadBadFraction.lean`, at most `2^-56` under the parameter admits:
 `sum_sum_not_goodNonHeads_le`). The remaining bad set is `¬ (Clean ∧ IndicesNodup)`
-(**`rpow_inv_two_avg_gameLaw_le_counted`**): the clean coins and their distinct indices (§7
-item 8) are what is left to count.
+(**`rpow_inv_two_avg_gameLaw_le_counted`**); it is counted, up to a structural hypothesis on the
+honest calls, in `Quantum/CleanFraction.lean`.
 
 Status: no security theorem is proved here.
 -/

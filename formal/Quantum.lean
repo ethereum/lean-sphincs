@@ -113,6 +113,8 @@ public import Quantum.RateCells
 public import Quantum.RateCollisions
 public import Quantum.FibreFraction
 public import Quantum.AdmissibleFraction
+public import Quantum.CleanCoins
+public import Quantum.CleanFraction
 public import Quantum.ProfileRounds
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
@@ -965,6 +967,21 @@ with the deferred read-mass bound of §3.6.
   `Quantum/HeadBadFraction.lean` (`sum_sum_not_goodNonHeads_le`): the uncounted bad set is now
   `¬ (Clean ∧ IndicesNodup)`, at the price of `2^-55 + 2^1177 · 2^(-575 (K + 1)) + 2^-56` inside
   the square root.
+* `Quantum/CleanCoins.lean` (S3, the bridge to clean coins): distinct indices, sequential
+  occurrences (`OccurrencesSequential`: the encoding counters of an address come in the order
+  `0, 1, 2, …`) and an ideal history with distinct cells give clean coins
+  (`clean_of_cellsNodup`): the replay at a prefix of the ideal history stops at its next record
+  (`compReplay_eq_error`), the path's step there is that record's proposal
+  (`honestStep_take_idealHistory`), and the coins answer it with the record's value
+  (`coinAnswer_proposal_eq`).
+* `Quantum/CleanFraction.lean` (S3, the coins that are not clean counted): the repeated-cell
+  fraction summed over the decomposed tables at the rate `cellsRate`
+  (`sum_sum_not_cellsNodup_le_of`), and the hybrid with `¬ (Clean ∧ IndicesNodup)` split into the
+  structural conditions, the fibre condition and a repeated cell
+  (`rpow_inv_two_avg_gameLaw_le_of_cells`); under the hypothesis that the honest calls have
+  distinct indices and sequential occurrences under every choice of coins (not proved), only the
+  ideal law term is left (`rpow_inv_two_avg_gameLaw_le_of_structure`,
+  `rpow_inv_two_avg_gameLaw_le_of_structure_counted`).
 * `Quantum/ProfileRounds.lean` (S3): `honestRoundBound` evaluated at the two pruning profiles by
   the kernel (`honestRoundBound_standardUsersKey`, `2^54.43`;
   `honestRoundBound_automatedUsersKey`, `2^62.43`), the non-head and separation rates there
@@ -972,8 +989,10 @@ with the deferred read-mass bound of §3.6.
   `nonHeadRate_le_of_le`, `separationRate_le_of_le`), the hiding step's bound at each profile
   (`rpow_inv_two_avg_gameLaw_le_standardUsersKey`, `rpow_inv_two_avg_gameLaw_le_automatedUsersKey`)
   and its floor at `K = 2` (`2^-87` and `2^-79`: `floor_le_standardUsersKey`,
-  `floor_le_automatedUsersKey`), which the least work `W_min` absorbs when
-  `C_grover² · W_min ≥ 2^57` and `2^65`. `quantum-security/analysis/rounds.py` recomputes these
+  `floor_le_automatedUsersKey`); with the clean coins counted under the structural hypothesis,
+  the cells rate (`cellsRate_le_of_le`), the bound (`rpow_inv_two_avg_gameLaw_le_of_structure_…`)
+  and the floor `2^-86` and `2^-78` (`structureFloor_le_…`), which the least work `W_min` absorbs
+  when `C_grover² · W_min ≥ 2^58` and `2^66`. `quantum-security/analysis/rounds.py` recomputes these
   numbers when the parameters change.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,

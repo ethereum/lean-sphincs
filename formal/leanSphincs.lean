@@ -546,6 +546,8 @@ public import Quantum.RateCells
 public import Quantum.RateCollisions
 public import Quantum.FibreFraction
 public import Quantum.AdmissibleFraction
+public import Quantum.CleanCoins
+public import Quantum.CleanFraction
 public import Quantum.ProfileRounds
 public import Quantum.HiddenCells
 public import Quantum.SeedStage

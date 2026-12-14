@@ -337,8 +337,19 @@ their computation queries only honest calls (`Quantum/CoinTargets.lean`,
 indices, the roots of the trees of the kept subtree, and the nodes of their kept parts and the
 paths of their kept leaves, and the counter and codeword selected for the canonical message of
 a layer, through a two-oracle form of the counter search, the chain secrets and the chain
-values of kept keys, and the FORS roots of landed indices). What is left: reading the cases as events of the read log's databases
-with those targets, and bounding them, which bounds `winFreeMass`.
+values of kept keys, and the FORS roots of landed indices). What is left: reading the cases as
+events of the read log's databases with those targets, and bounding them, which bounds
+`winFreeMass`. The route (2026-12-14): the classical refinement already reads the cases as
+target hits at any answer function consistent with canonical graph labels
+(`Proof/Classification/Accepted.lean`, `WinRefined.lean`: `treeHit_hit`, `forsException_hit`,
+`leafOutput_hit`, `encodingMatch_hit`, …, into `targets parameter (fullTable f parameter seed
+labels) input`, at most one target per input, keyed by its address and never at the canonical
+input), apart from the canonical opening (coverage and the revealed codeword) and the
+second-order chain cases. At the coin view the labels and the table are the coins' (the honest
+values above), so a hit is a trace input, determined by the read log, whose union-view hash value
+is the coins' target at its address: `TargetBad` of the read log's databases with the per-tail
+target read off the coins (`mem_targetBad_of_truncateHash_eq`), then the read error and the
+event bounds of T3.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

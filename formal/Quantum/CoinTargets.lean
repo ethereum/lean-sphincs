@@ -20,18 +20,22 @@ coins' value, which the read log does not change:
   of the coins, to the computation's value against the coins (`(coinSeeded seed coins).run`).
 * The instances: the canonical message of a layer of a landed index
   (`canonicalMessage_coinView`), the canonical FORS key of a landed index
-  (`canonicalFors_coinView`), the root of a tree of the kept subtree (`treeRoot_coinView`), and
-  the nodes of its kept part and the paths of its kept leaves (`treeNode_coinView`,
-  `treePath_coinView`), whose calls the root makes (`mem_queries_treeRoot_of_kept_treeNode`,
-  `mem_queries_treeRoot_of_treePath`).
+  (`canonicalFors_coinView`) and of its FORS trees (`forsRoot_coinView`), the root of a tree
+  of the kept subtree (`treeRoot_coinView`), and the nodes of its kept part and the paths of its
+  kept leaves (`treeNode_coinView`, `treePath_coinView`), whose calls the root makes
+  (`mem_queries_treeRoot_of_kept_treeNode`, `mem_queries_treeRoot_of_treePath`).
 * The counter search: the first encoding of a message is the one-oracle evaluation of a
   two-oracle search (`encodingSearch`, `firstEncoding_eq_evalWithAnswerFn`) whose calls the
   signer's counter search makes, so at the coin view the selection of the canonical message of a
   layer of a landed index, hence its counter and codeword, is the coins' (`selection_coinView`).
+* The chains: the secrets are SHAKE256 answers of the coins (`otsSecret_coinView`), and every
+  walk of a chain of a kept key from its secret is made by the root of its tree
+  (`mem_queries_treeRoot_of_chainWalk`), so the honest chain values are the coins'
+  (`honestChain_coinView`).
 
-**Status.** The generic transfer and its first instances; the instances for the remaining
-honest values of the classification (the chain values) are later parts. No
-security theorem is proved here.
+**Status.** The generic transfer and its instances for the honest values of the
+classification; reading the classified outcomes with these targets is a later part. No security
+theorem is proved here.
 -/
 
 open OracleComp OracleSpec
@@ -339,6 +343,139 @@ theorem selection_coinView (log : ReadLog) {index : Index} (hland : Landed index
       (coinSeeded seed coins).layerMessage index lay from
       (coinSeeded seed coins).run_keyMessage lay _ _]
   exact firstEncoding_coinView π seed coins log hland lay
+
+/-! ## The chains -/
+
+namespace SeededHashes
+
+variable (L : SeededHashes)
+
+/-- A chain walk makes the calls of every shorter walk from the same start. -/
+theorem mem_queries_chainWalk_add (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (chain : ChainIndex) (value : Digest) :
+    ∀ (d p : ℕ) {t : SchemeHashSpec.Domain},
+      t ∈ queries L.hashes (Concrete.chainWalk L.parameter lay tree leaf chain 0 p value :
+        OracleComp SchemeHashSpec Digest) →
+      t ∈ queries L.hashes (Concrete.chainWalk L.parameter lay tree leaf chain 0 (p + d) value :
+        OracleComp SchemeHashSpec Digest)
+  | 0, p, t, ht => ht
+  | d + 1, p, t, ht => by
+    have h := mem_queries_chainWalk_add lay tree leaf chain value d p ht
+    rw [show p + (d + 1) = p + d + 1 by omega]
+    simp only [Concrete.chainWalk, queries_bind, List.mem_append]
+    exact Or.inl h
+
+/-- A one-time public key makes the calls of every walk of its chains from their secrets. -/
+theorem mem_queries_oneTimePublicKey_of_chainWalk (lay : Layer) (tree : TreeIndex)
+    (leaf : LeafIndex) (chain : ChainIndex) {p : ℕ} (hp : p ≤ chainLength - 1)
+    {t : SchemeHashSpec.Domain}
+    (ht : t ∈ queries L.hashes (Concrete.chainWalk L.parameter lay tree leaf chain 0 p
+      (L.run (Seeded.otsStart L.parameter lay tree leaf chain L.seed :
+        OracleComp SchemeHashSpec Digest)) : OracleComp SchemeHashSpec Digest)) :
+    t ∈ queries L.hashes (Seeded.oneTimePublicKey L.parameter lay tree leaf L.seed :
+      OracleComp SchemeHashSpec _) := by
+  simp only [Seeded.oneTimePublicKey, queries_bind, List.mem_append]
+  right
+  rw [mem_queries_sequenceFin_iff]
+  refine ⟨chain, ?_⟩
+  have h := L.mem_queries_chainWalk_add lay tree leaf chain _ (chainLength - 1 - p) p ht
+  rw [Nat.add_sub_cancel' hp] at h
+  exact h
+
+/-- The root of a tree makes the calls of every walk of the chains of its kept keys from their
+secrets. -/
+theorem mem_queries_treeRoot_of_chainWalk (lay : Layer) (tree : TreeIndex) {leaf : LeafIndex}
+    (hkept : Kept lay leaf) (chain : ChainIndex) {p : ℕ} (hp : p ≤ chainLength - 1)
+    {t : SchemeHashSpec.Domain}
+    (ht : t ∈ queries L.hashes (Concrete.chainWalk L.parameter lay tree leaf chain 0 p
+      (L.run (Seeded.otsStart L.parameter lay tree leaf chain L.seed :
+        OracleComp SchemeHashSpec Digest)) : OracleComp SchemeHashSpec Digest)) :
+    t ∈ queries L.hashes (Seeded.treeRoot L.parameter lay tree L.seed :
+      OracleComp SchemeHashSpec _) := by
+  refine L.mem_queries_treeRoot_of_kept_treeNode lay tree (Nat.zero_le _)
+    (by rw [Nat.sub_zero]; exact lt_of_kept lay hkept) ?_
+  simp only [Seeded.treeNode, queries_bind, List.mem_append, Completeness.leafOfNat_val]
+  exact Or.inl (L.mem_queries_oneTimePublicKey_of_chainWalk lay tree leaf chain hp ht)
+
+end SeededHashes
+
+/-- **The secret of a chain at the coin view is the coins'**: one SHAKE256 call, whose answer the
+SHAKE256 table of the coins gives. -/
+theorem otsSecret_coinView (log : ReadLog) (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (chain : ChainIndex) :
+    letI : ShakeTable := coinShakeTable coins
+    Completeness.otsSecret (coinView π coins log) (coinSeeded seed coins).parameter lay tree leaf
+      seed chain =
+      (coinSeeded seed coins).run (Seeded.otsStart (coinSeeded seed coins).parameter lay tree leaf
+        chain seed : OracleComp SchemeHashSpec Digest) := by
+  let _ : ShakeTable := coinShakeTable coins
+  have h := evalWithAnswerFn_coinView_simulateQ π seed coins log
+    (Seeded.otsStart (coinSeeded seed coins).parameter lay tree leaf chain seed :
+      OracleComp SchemeHashSpec Digest) fun input hin ↦ by
+    simp [Seeded.otsStart, map_eq_bind_pure_comp, queries_bind, queries_deriveSecrets,
+      queries_pure] at hin
+  have hmap : simulateQ oneOracleImpl (Seeded.otsStart (coinSeeded seed coins).parameter lay tree
+      leaf chain seed : OracleComp SchemeHashSpec Digest) =
+      (Seeded.otsStart (coinSeeded seed coins).parameter lay tree leaf chain seed :
+        OracleComp HashSpec Digest) := by
+    have hd : simulateQ oneOracleImpl (deriveSecrets .chains (coinSeeded seed coins).parameter
+        (.ots lay tree leaf) seed : OracleComp SchemeHashSpec ShakeOutput) =
+        (deriveSecrets .chains (coinSeeded seed coins).parameter (.ots lay tree leaf) seed :
+          OracleComp HashSpec ShakeOutput) :=
+      oneOracleHom.map_deriveSecrets _ _ _ _
+    simp only [Seeded.otsStart, simulateQ_bind, simulateQ_pure, hd]
+  rw [hmap] at h
+  exact h
+
+/-- **The honest chain values of a kept key of a tree of the kept subtree at the coin view are
+the coins'**, at every position of the chain. -/
+theorem honestChain_coinView (log : ReadLog) (lay : Layer) {tree : TreeIndex}
+    (htree : tree.val < 2 ^ treeBits lay) {leaf : LeafIndex} (hkept : Kept lay leaf)
+    (chain : ChainIndex) {p : ℕ} (hp : p ≤ chainLength - 1) :
+    letI : ShakeTable := coinShakeTable coins
+    Security.Chain.honestChain (coinView π coins log) (coinSeeded seed coins).parameter lay tree
+      leaf chain (Completeness.otsSecret (coinView π coins log) (coinSeeded seed coins).parameter
+        lay tree leaf seed chain) p =
+      (coinSeeded seed coins).run (Concrete.chainWalk (coinSeeded seed coins).parameter lay tree
+        leaf chain 0 p ((coinSeeded seed coins).run (Seeded.otsStart
+          (coinSeeded seed coins).parameter lay tree leaf chain seed :
+          OracleComp SchemeHashSpec Digest)) : OracleComp SchemeHashSpec Digest) := by
+  let _ : ShakeTable := coinShakeTable coins
+  rw [otsSecret_coinView π seed coins log lay tree leaf chain]
+  unfold Security.Chain.honestChain
+  have h := evalWithAnswerFn_coinView_simulateQ π seed coins log
+    (Concrete.chainWalk (coinSeeded seed coins).parameter lay tree leaf chain 0 p
+      ((coinSeeded seed coins).run (Seeded.otsStart (coinSeeded seed coins).parameter lay tree
+        leaf chain seed : OracleComp SchemeHashSpec Digest)) : OracleComp SchemeHashSpec Digest)
+    fun input hin ↦ (coinSeeded seed coins).mem_queries_honestCallsOf_of_treeRoot lay htree
+      ((coinSeeded seed coins).mem_queries_treeRoot_of_chainWalk lay tree hkept chain hp hin)
+  have hmap : simulateQ oneOracleImpl (Concrete.chainWalk (coinSeeded seed coins).parameter lay
+      tree leaf chain 0 p ((coinSeeded seed coins).run (Seeded.otsStart
+        (coinSeeded seed coins).parameter lay tree leaf chain seed :
+        OracleComp SchemeHashSpec Digest)) : OracleComp SchemeHashSpec Digest) =
+      (Concrete.chainWalk (coinSeeded seed coins).parameter lay tree leaf chain 0 p
+        ((coinSeeded seed coins).run (Seeded.otsStart (coinSeeded seed coins).parameter lay tree
+          leaf chain seed : OracleComp SchemeHashSpec Digest)) : OracleComp HashSpec Digest) :=
+    oneOracleHom.map_chainWalk _ _ _ _ _ _ _ _
+  rw [hmap] at h
+  exact h
+
+/-- **The root of a FORS tree of a landed index at the coin view is the coins'.** -/
+theorem forsRoot_coinView (log : ReadLog) {index : Index} (hland : Landed index) (κ : FTree) :
+    evalWithAnswerFn (coinView π coins log) (@Seeded.forsRoot _ (OracleComp HashSpec) _ _
+      (@shakeTableCall _ (coinShakeTable coins)) (coinSeeded seed coins).parameter index κ seed) =
+      (coinSeeded seed coins).run (Seeded.forsRoot (coinSeeded seed coins).parameter index κ seed :
+        OracleComp SchemeHashSpec _) := by
+  let _ : ShakeTable := coinShakeTable coins
+  have h := evalWithAnswerFn_coinView_simulateQ π seed coins log
+    (Seeded.forsRoot (coinSeeded seed coins).parameter index κ seed : OracleComp SchemeHashSpec _)
+    fun input hin ↦ (coinSeeded seed coins).mem_queries_honestCallsOf_of_forsRoot hland κ hin
+  have hmap : simulateQ oneOracleImpl (Seeded.forsRoot (coinSeeded seed coins).parameter index κ
+      seed : OracleComp SchemeHashSpec _) =
+      (Seeded.forsRoot (coinSeeded seed coins).parameter index κ seed : OracleComp HashSpec _) :=
+    oneOracleHom.map_forsRoot _ _ _ _
+  rw [hmap] at h
+  exact h
 
 end leanSphincs.Quantum
 

@@ -2,6 +2,7 @@ module
 
 public import Proof.Quantum.Games.Observe
 public import Proof.Quantum.Stopped.Basic
+public import Statements.QuantumBounds.Scalar
 
 @[expose] public section
 
@@ -117,35 +118,6 @@ theorem avg_flag_mem_base_le (s : Finset Base) :
 
 /-! ### The staged ledger -/
 
-/-- The separately bounded components of the event analysis. -/
-structure CostLedger where
-  /-- Selecting reads, at `1/α`. -/
-  selection : ℝ≥0∞
-  /-- Re-grinding jumps. -/
-  jump : ℝ≥0∞
-  /-- Recorded first meetings with fixed targets and prior records. -/
-  recorded : ℝ≥0∞
-  /-- Programming. -/
-  program : ℝ≥0∞
-  /-- Fresh transitions (amplitude). -/
-  fresh : ℝ≥0∞
-  /-- The final verifier (amplitude). -/
-  verifier : ℝ≥0∞
-  /-- Linear charges. -/
-  linear : ℝ≥0∞
-  /-- Event errors, including output measurement. -/
-  errors : ℝ≥0∞
-  /-- Hidden mass (amplitude). -/
-  hidden : ℝ≥0∞
-  /-- Read errors (amplitude). -/
-  reads : ℝ≥0∞
-  /-- The prior-scan term (amplitude). -/
-  scan : ℝ≥0∞
-  /-- Comparisons (amplitude). -/
-  comparisons : ℝ≥0∞
-  /-- Static bad fractions, paid once. -/
-  bad : ℝ≥0∞
-
 namespace CostLedger
 
 /-- Componentwise order. -/
@@ -154,18 +126,6 @@ def Le (a b : CostLedger) : Prop :=
     a.fresh ≤ b.fresh ∧ a.verifier ≤ b.verifier ∧ a.linear ≤ b.linear ∧ a.errors ≤ b.errors ∧
     a.hidden ≤ b.hidden ∧ a.reads ≤ b.reads ∧ a.scan ≤ b.scan ∧ a.comparisons ≤ b.comparisons ∧
     a.bad ≤ b.bad
-
-/-- The classical cost. -/
-noncomputable def classical (l : CostLedger) : ℝ≥0∞ :=
-  ((l.selection + l.jump) ^ (2⁻¹ : ℝ) + l.recorded ^ (2⁻¹ : ℝ)) ^ 2 + l.program
-
-/-- The event weight. -/
-noncomputable def event (l : CostLedger) : ℝ≥0∞ :=
-  (l.fresh + l.verifier + (l.classical + l.linear) ^ (2⁻¹ : ℝ)) ^ 2 + l.errors
-
-/-- The final bound. -/
-noncomputable def total (l : CostLedger) : ℝ≥0∞ :=
-  (l.event ^ (2⁻¹ : ℝ) + l.hidden + l.reads + l.scan + l.comparisons + l.bad ^ (2⁻¹ : ℝ)) ^ 2
 
 theorem classical_mono {a b : CostLedger} (h : a.Le b) : a.classical ≤ b.classical := by
   obtain ⟨hs, hj, hr, hp, -⟩ := h

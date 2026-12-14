@@ -18,6 +18,7 @@ variable (p : Profile) {q s : ℕ} {a : Adversary Ports}
 theorem shake (ha : Bounded a q s) :
     romWin p a ^ (2⁻¹ : ℝ) ≤ middleWin p a ^ (2⁻¹ : ℝ) + hop q := by
   rw [middleWin_eq]
+  simp only [romWin, romAt, hashScheme_eq]
   refine avg_shift _ _ _ fun H ↦ ?_
   exact hidden (romAct H) (fun k X ↦ honest p k (romHashes address H X))
     (fun v _ ↦ extracted p v H) (fillX p) ha (avg_fillX p)

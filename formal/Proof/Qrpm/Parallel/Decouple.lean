@@ -48,7 +48,7 @@ theorem sampledWin_eq (p : Profile) (a : Adversary P Ports) :
     sampledWin (uniform PermWorld) (fun w ↦ oracle P (rpmAction w.1)) (permHonest p) a =
       originalWin p a := by
   rw [sampledWin, sampledWin_uniform, avg_prod]
-  rfl
+  simp only [permHonest, schemeAt_eq, originalWin, win, oracle]
 
 theorem middleWin_eq (p : Profile) (a : Adversary P Ports) :
     middleWin p a = avg fun r ↦ avg fun π ↦ win (act P (rpmAction π)) (extracted p r π) a := by

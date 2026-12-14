@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Width.Block
+public import Proof.Quantum.Games.HashBridge
 public import Proof.Quantum.Games.Public
 public import Proof.Quantum.Games.Average
 
@@ -138,7 +139,7 @@ def pad (ι : D ↪ Address) : D ↪ Address ⊕ Empty :=
 /-- **Narrow game.** Padding a narrow register into the address register is exact. -/
 theorem narrowWin_eq (ι : D ↪ Address) (p : Spec.Profile) (a : Adversary (romReg D)) :
     narrowWin ι p a = romWin p (widen (pad ι) Empty.elim Empty.elim a) := by
-  simp only [narrowWin, romWin, romAt]
+  simp only [narrowWin, romWin, romAt, hashScheme_eq]
   refine avg_congr fun H ↦ avg_congr fun X ↦ avg_congr fun s ↦ ?_
   have e (Y : Type) (G : Address → Y) (T : Empty → Y) : Sum.elim G T ∘ pad ι = G ∘ ι := rfl
   rw [win_widen, e, e]

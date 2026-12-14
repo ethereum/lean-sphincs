@@ -4,6 +4,7 @@ public import Model.Quantum.SufCma
 public import Proof.Transfer.CountingModes
 public import Proof.Transfer.OneUser
 public import Proof.Spec.VerifyAccept
+public import Proof.Quantum.Budget.Game
 
 @[expose] public section
 
@@ -123,6 +124,7 @@ theorem secure_of_forgeryGame {I Ω : Type} {R : I → _root_.Quantum.QReg} {μ 
         Pr{let r ← runWithRandomPermutation (forgeryGame (scheme p) adv)}[
           r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ limit]) :
     Secure μ O h limit fun q ↦ ((q + 829 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 143 := by
+  apply QuantumGame.Secure.of_bounded
   intro q a ha
   obtain ⟨adv, hle⟩ := hR q a ha
   exact hle.trans ((prEvent_le_advantage p adv q limit).trans

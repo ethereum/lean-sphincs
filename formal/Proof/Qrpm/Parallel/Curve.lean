@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Curves.Static
+public import Statements.QuantumBounds.Parallel
 
 @[expose] public section
 
@@ -9,31 +10,7 @@ namespace leanSphincs.QuantumGame.Parallel.Qrpm
 open Spec Stopped
 open scoped ENNReal
 
-inductive Mode where
-  | direct
-  | coherent
-  deriving DecidableEq
-
-def slots : Mode → ℕ → ℕ
-  | .direct, P => P
-  | .coherent, P => 2 * P
-
-def coeff : Profile → ℕ
-  | .standard => 31
-  | .automated => 35
-
-def floorExp : Profile → ℕ
-  | .standard => 26
-  | .automated => 23
-
 noncomputable section
-
-/-- Depth-amplified search, work-dependent contact and window costs, and the fixed floor. -/
-def raw (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
-  ((q : ℝ≥0∞) * ((P : ℝ≥0∞) * (coeff p : ℝ≥0∞)^2 / 2^144) ^ (2⁻¹ : ℝ) +
-    (((P*q*limit p*17^2 : ℕ) : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ) + (2^floorExp p)⁻¹)^2
-
-def curve (p : Profile) (P q : ℕ) : ℝ≥0∞ := min 1 (raw p P q)
 
 theorem search_sq (p : Profile) (P q : ℕ) :
     ((q : ℝ≥0∞) * ((P : ℝ≥0∞) * (coeff p : ℝ≥0∞)^2 / 2^144) ^ (2⁻¹ : ℝ))^2 =

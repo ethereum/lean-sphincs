@@ -31,7 +31,7 @@ theorem sized_HH (π : Equiv.Perm KeccakState) (P : Word) (k : Seed) (T : Table)
 
 /-- Keccak-256 at `π` reads `π` on its counted blocks. -/
 theorem foot_keccak (π : Equiv.Perm KeccakState) (x : Bytes) :
-    Foot π ((counted (hashesOf π)).keccak256 x) fun τ ↦ (hashesOf τ).keccak256 x := by
+    Foot π ((Spec.counted (hashesOf π)).keccak256 x) fun τ ↦ (hashesOf τ).keccak256 x := by
   obtain ⟨L, hL, h⟩ := basis_footprint π (Spec.keccak256 x)
   have hd : ∀ σ, deterministic σ (Spec.keccak256 x) = (hashesOf σ).keccak256 x := fun σ ↦ by
     have e : simulateQ (permutationImpl σ) (Spec.keccak256 x) =
@@ -39,7 +39,7 @@ theorem foot_keccak (π : Equiv.Perm KeccakState) (x : Bytes) :
     rw [deterministic, e, evalWithAnswerFn_pure]
     rfl
   have ec : simulateQ (permutationImpl π) (withQueryCost permutationCallCost (Spec.keccak256 x)) =
-      pure ((counted (hashesOf π)).keccak256 x).run := liftsC_keccak256 π x
+      pure ((Spec.counted (hashesOf π)).keccak256 x).run := liftsC_keccak256 π x
   refine ⟨rfl, L, ?_, fun τ hτ ↦ (hd τ).symm.trans ((h τ hτ).symm.trans (hd π))⟩
   rw [hL, deterministic, ec, evalWithAnswerFn_pure]
   exact Nat.le_refl _
@@ -152,7 +152,7 @@ theorem sign_footprint (π : Equiv.Perm KeccakState) (P : Word) (k : Seed) (T : 
         (Gen.sign (HH π P k T r) sk m.toList).run = (Gen.sign (HH τ P k T r) sk m.toList).run := by
   obtain ⟨-, L, hL, h⟩ := foot_sign (leaves_HH π P k T r) sk m.toList
   refine ⟨L, ?_, fun τ hτ ↦ (h τ hτ).symm⟩
-  have hc : (Gen.sign (counted (HH π P k T r)) sk m.toList).2 ≤
+  have hc : (Gen.sign (Spec.counted (HH π P k T r)) sk m.toList).2 ≤
       signFixed + signTries (HH π P k T r) sk m.toList :=
     sign_calls_le _ (sized_HH π P k T r) sk hsk m.toList Vector.length_toList
   have ht := signTries_le_attempts (HH π P k T r) sk m.toList

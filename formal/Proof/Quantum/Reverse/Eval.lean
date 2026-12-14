@@ -66,7 +66,7 @@ theorem prEvent_forgeryGame_adversary (p : Profile) (t : PK → Tree) (P : Bool 
   classical
   rw [prEvent_forgeryGame, avg_prod]
   refine avg_congr fun σ ↦ avg_congr fun s ↦ ?_
-  rw [joint_adversary, prEvent_pure]
+  rw [joint_adversary, prEvent_pure, ← schemeAt_eq]
   by_cases h : P (won (permHonest p (σ,s)) ((t (permHonest p (σ,s)).pk).run p (σ,s) []))
       ((t (permHonest p (σ,s)).pk).directs p (σ,s)) ((t (permHonest p (σ,s)).pk).signs p (σ,s))
   · rw [flag_true h]; simp only [ite_eq_left_iff, zero_ne_one, imp_false, not_not]; exact h

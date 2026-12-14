@@ -35,6 +35,6 @@ theorem secure {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
     (hi : Set.InjOn enc {m | m.length ≤ 688}) (p : Profile) :
     Secure P (choiceReg D) (uniform (HashWorld D)) (choiceHashes P) (hashHonest enc p)
       p.limit (curve p P) :=
-  fun _ _ ha ↦ public_bound p enc hi (private_bound p) ha
+  QuantumGame.Secure.of_bounded fun _ _ ha ↦ public_bound p enc hi (private_bound p) ha
 
 end leanSphincs.QuantumGame.Parallel.Qrom

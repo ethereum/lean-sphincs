@@ -3,6 +3,7 @@ module
 public import Proof.Quantum.Stopped.Bridge
 public import Proof.Quantum.Games.Observe
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
+public import Statements.QuantumBounds.Common
 
 @[expose] public section
 
@@ -92,10 +93,5 @@ theorem avg_lt {T : Type} [Fintype T] [Nonempty T] {f : T → ℝ≥0∞} {c : �
     (h : ∀ t, f t < c) : avg f < c := by
   obtain ⟨t, ht⟩ := Finite.exists_max f
   exact (avg_le ht).trans_lt (h t)
-
-/-- The window loss of each profile. -/
-noncomputable def windowLoss : Profile → ℝ≥0∞
-  | .standard => (2 ^ 164)⁻¹
-  | .automated => 0
 
 end leanSphincs.QuantumGame.StaticWave

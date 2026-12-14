@@ -1,6 +1,7 @@
 module
 
 public import Model.Quantum.SufCma
+public import Proof.Quantum.Budget.Game
 public import VCVio.Quantum.Comp.Lift
 public import VCVio.Quantum.Comp.TotalQueryBound
 public import PolyFun.IPFunctor.Free.Bound.Substitution
@@ -27,7 +28,8 @@ keeps every signing request and local operation.
   source adversary against that oracle (`Compiler.lawOf_compile`, `Compiler.winOf_compile`), and
   at most `k * q` direct calls and the same signing requests (`Compiler.bounded`). Hence security
   of the target game at `k * q` calls gives security of the source game at `q` calls
-  (`Compiler.secure_of_compile`).
+  (`Compiler.secure_of_compile`): a source adversary is first stopped at its budgets
+  (`Secure.of_bounded`), then compiled.
 * Local operations are free: `localPerm σ` applies a permutation of the block register, for
   example a private table simulated by the reduction, at no direct cost. `callBlock i` calls the
   port `i` on its whole register (`run₂_callBlock`).
@@ -598,8 +600,8 @@ theorem secure_of_compile {Ω : Type} {μ : Distribution Ω}
     {O' : Ω → QuantumRuntime (directSpec R')} {O : Ω → QuantumRuntime (directSpec R)}
     {h : Ω → Honest} {limit : ℕ} {bound : ℕ → ℝ≥0∞} (hs : Secure μ O' h limit bound)
     (hO : ∀ ω, c.oracle (O' ω) = O ω) : Secure μ O h limit fun q ↦ bound (k * q) :=
-  fun q a ha ↦ by
-    have hb := hs (k * q) (c.compile a) (c.bounded ha)
+  Secure.of_bounded fun q a ha ↦ by
+    have hb := hs.apply_bounded (k * q) (c.compile a) (c.bounded ha)
     rwa [c.sampledWin_compile, show (fun ω ↦ c.oracle (O' ω)) = O from funext hO] at hb
 
 end Compiler

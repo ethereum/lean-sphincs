@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Curves.Budget
+public import Statements.QuantumBounds.Common
 
 @[expose] public section
 
@@ -30,11 +31,6 @@ open scoped ENNReal
 namespace leanSphincs.QuantumGame.Curves
 
 open Spec Stopped
-
-/-- The certified expected FORS price of a key (`Proof.Quantum.Expectation.Certified`). -/
-noncomputable def priceBound : Profile → ℝ≥0∞
-  | .automated => ENNReal.ofReal (13343 / 10000 / 2 ^ 144)
-  | .standard => ENNReal.ofReal (12395 / 10000 / 2 ^ 145)
 
 theorem mul_rate_le {r c : ℝ≥0∞} (q : ℕ) (h : r ≤ c / 2 ^ 72) : (q : ℝ≥0∞) * r ≤ c * q / 2 ^ 72 :=
   calc (q : ℝ≥0∞) * r ≤ q * (c / 2 ^ 72) := by gcongr

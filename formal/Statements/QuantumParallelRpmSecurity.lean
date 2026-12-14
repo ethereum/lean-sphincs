@@ -1,7 +1,11 @@
 module
 
-public import Proof.Qrpm.Parallel.Security
-public import Proof.Qrpm.Parallel.Tables.Work
+public import Model.Quantum.Parallel.Instances
+public import Model.Quantum.Parallel.One
+public import Statements.QuantumBounds.QrpmTables
+import Proof.Quantum.Parallel.Within
+import Proof.Qrpm.Parallel.Security
+import Proof.Qrpm.Parallel.Tables.Work
 
 @[expose] public section
 
@@ -18,18 +22,16 @@ namespace leanSphincs
 open QuantumGame QuantumBridge Spec Model
 open scoped ENNReal
 
-variable {P q : ℕ}
-
 /-! ## Width one -/
 
-theorem parallelPermutationWin_one (p : Profile) (a : Parallel.Adversary 1 Parallel.Rpm) :
-  Parallel.permutationWin keccakStateEquiv p a =
-    QuantumGame.permutationWin keccakStateEquiv p (Parallel.toScalar a) :=
-  Parallel.permutationWin_one p a
+theorem parallelPermutationWin_one (p : Profile) (q s : ℕ) (a : Parallel.Adversary 1 Parallel.Rpm) :
+  Parallel.permutationWinWithin keccakStateEquiv p q s a =
+    QuantumGame.permutationWinWithin keccakStateEquiv p q s (Parallel.toScalar a) :=
+  Parallel.permutationWinWithin_one p q s a
 
-theorem parallelRpmChoiceWin_one (p : Profile) (a : Parallel.Adversary 1 Parallel.RpmC) :
-  Parallel.rpmChoiceWin p a = QuantumGame.Choice.rpmChoiceWin p (Parallel.toScalar a) :=
-  Parallel.rpmChoiceWin_one p a
+theorem parallelRpmChoiceWin_one (p : Profile) (q s : ℕ) (a : Parallel.Adversary 1 Parallel.RpmC) :
+  Parallel.rpmChoiceWinWithin p q s a = QuantumGame.Choice.rpmChoiceWinWithin p q s (Parallel.toScalar a) :=
+  Parallel.rpmChoiceWinWithin_one p q s a
 
 theorem parallelQrpmSecure_one (p : Profile) (b : ℕ → ℝ≥0∞) :
   Parallel.Secure 1 Parallel.Rpm (uniform PermWorld) (Parallel.permutations 1)
@@ -80,61 +82,55 @@ theorem parallelQrpmChoiceUnforgeabilityAutomated (P : ℕ) :
 
 /-! ## Winning probabilities for the concrete scheme -/
 
-theorem parallelRpmWin_eq (p : Profile) (a : Parallel.Adversary P Parallel.Rpm) :
-  Parallel.rpmWin p a = Parallel.permutationWin keccakStateEquiv p a :=
-  Parallel.rpmWin_eq p a
+theorem parallelRpmWin_eq (p : Profile) (P q s : ℕ) (a : Parallel.Adversary P Parallel.Rpm) :
+  Parallel.rpmWinWithin p q s a = Parallel.permutationWinWithin keccakStateEquiv p q s a :=
+  Parallel.rpmWinWithin_eq p q s a
 
-theorem parallelPermutationWin_le (p : Profile) {a : Parallel.Adversary P Parallel.Rpm}
-    (ha : Parallel.Bounded a q p.limit) :
-  Parallel.permutationWin keccakStateEquiv p a ≤ Parallel.Qrpm.curve p P q := by
+theorem parallelPermutationWin_le (p : Profile) (P q : ℕ) (a : Parallel.Adversary P Parallel.Rpm) :
+  Parallel.permutationWinWithin keccakStateEquiv p q p.limit a ≤ Parallel.Qrpm.curve p P q := by
   rw [← parallelRpmWin_eq]
-  exact parallelQrpmUnforgeability p P q a ha
+  exact parallelQrpmUnforgeability p P q a
 
-theorem parallelRpmChoiceWin_le (p : Profile) {a : Parallel.Adversary P Parallel.RpmC}
-    (ha : Parallel.Bounded a q p.limit) :
-  Parallel.rpmChoiceWin p a ≤ Parallel.Qrpm.curve p (2 * P) q :=
-  parallelQrpmChoiceUnforgeability p P q a ha
+theorem parallelRpmChoiceWin_le (p : Profile) (P q : ℕ) (a : Parallel.Adversary P Parallel.RpmC) :
+  Parallel.rpmChoiceWinWithin p q p.limit a ≤ Parallel.Qrpm.curve p (2 * P) q :=
+  parallelQrpmChoiceUnforgeability p P q a
 
 /-! ## Closed polynomial bounds -/
 
-theorem parallelPermutationWin_standard_closed {a : Parallel.Adversary P Parallel.Rpm}
-    (ha : Parallel.Bounded a q 340_000) :
-  Parallel.permutationWin keccakStateEquiv .standard a ≤
+theorem parallelPermutationWin_standard_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.Rpm) :
+  Parallel.permutationWinWithin keccakStateEquiv .standard q 340_000 a ≤
     (2883 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 867 * P * q * 2^17) / 2^144 + 3 / 2^52 :=
-  (parallelPermutationWin_le .standard ha).trans (Parallel.Qrpm.standard_closed P q)
+  (parallelPermutationWin_le .standard P q a).trans (Parallel.Qrpm.standard_closed P q)
 
-theorem parallelPermutationWin_automated_closed {a : Parallel.Adversary P Parallel.Rpm}
-    (ha : Parallel.Bounded a q 32_610_000) :
-  Parallel.permutationWin keccakStateEquiv .automated a ≤
+theorem parallelPermutationWin_automated_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.Rpm) :
+  Parallel.permutationWinWithin keccakStateEquiv .automated q 32_610_000 a ≤
     (3675 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 867 * P * q) / 2^144 + 3 / 2^46 :=
-  (parallelPermutationWin_le .automated ha).trans (Parallel.Qrpm.automated_closed P q)
+  (parallelPermutationWin_le .automated P q a).trans (Parallel.Qrpm.automated_closed P q)
 
-theorem parallelRpmChoiceWin_standard_closed {a : Parallel.Adversary P Parallel.RpmC}
-    (ha : Parallel.Bounded a q 340_000) :
-  Parallel.rpmChoiceWin .standard a ≤
+theorem parallelRpmChoiceWin_standard_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.RpmC) :
+  Parallel.rpmChoiceWinWithin .standard q 340_000 a ≤
     (5766 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1734 * P * q * 2^17) / 2^144 + 3 / 2^52 :=
-  (parallelRpmChoiceWin_le .standard ha).trans (Parallel.Qrpm.standard_choice_closed P q)
+  (parallelRpmChoiceWin_le .standard P q a).trans (Parallel.Qrpm.standard_choice_closed P q)
 
-theorem parallelRpmChoiceWin_automated_closed {a : Parallel.Adversary P Parallel.RpmC}
-    (ha : Parallel.Bounded a q 32_610_000) :
-  Parallel.rpmChoiceWin .automated a ≤
+theorem parallelRpmChoiceWin_automated_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.RpmC) :
+  Parallel.rpmChoiceWinWithin .automated q 32_610_000 a ≤
     (7350 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1734 * P * q) / 2^144 + 3 / 2^46 :=
-  (parallelRpmChoiceWin_le .automated ha).trans (Parallel.Qrpm.automated_choice_closed P q)
+  (parallelRpmChoiceWin_le .automated P q a).trans (Parallel.Qrpm.automated_choice_closed P q)
 
 /-! ## Depth and width grid -/
 
-theorem parallelPermutationWin_grid (p : Profile) (i : Fin 6) (j : Fin 7)
+theorem parallelPermutationWin_grid (p : Profile) (i : Fin 6) (j : Fin 7) (P q : ℕ)
     (hw : P ≤ Parallel.width j) (hq : q ≤ Parallel.depth i)
-    {a : Parallel.Adversary P Parallel.Rpm} (ha : Parallel.Bounded a q p.limit) :
-  Parallel.permutationWin keccakStateEquiv p a ≤ Parallel.Qrpm.upper p .direct i j :=
-  (parallelPermutationWin_le p ha).trans
+    (a : Parallel.Adversary P Parallel.Rpm) :
+  Parallel.permutationWinWithin keccakStateEquiv p q p.limit a ≤ Parallel.Qrpm.upper p .direct i j :=
+  (parallelPermutationWin_le p P q a).trans
     (Parallel.Qrpm.curve_grid p .direct i j hw hq)
 
-theorem parallelRpmChoiceWin_grid (p : Profile) (i : Fin 6) (j : Fin 7)
+theorem parallelRpmChoiceWin_grid (p : Profile) (i : Fin 6) (j : Fin 7) (P q : ℕ)
     (hw : P ≤ Parallel.width j) (hq : q ≤ Parallel.depth i)
-    {a : Parallel.Adversary P Parallel.RpmC} (ha : Parallel.Bounded a q p.limit) :
-  Parallel.rpmChoiceWin p a ≤ Parallel.Qrpm.upper p .coherent i j :=
-  (parallelRpmChoiceWin_le p ha).trans
+    (a : Parallel.Adversary P Parallel.RpmC) :
+  Parallel.rpmChoiceWinWithin p q p.limit a ≤ Parallel.Qrpm.upper p .coherent i j :=
+  (parallelRpmChoiceWin_le p P q a).trans
     (Parallel.Qrpm.curve_grid p .coherent i j hw hq)
 
 /-! ## Half-success work thresholds -/
@@ -144,32 +140,31 @@ theorem parallelRpmWidth_boundary (p : Profile) (m : Parallel.Qrpm.Mode) (i : Fi
   2⁻¹ < Parallel.Qrpm.raw p (Parallel.Qrpm.slots m (Parallel.Qrpm.lastWidth p m i + 1)) (Parallel.depth i) :=
   Parallel.Qrpm.width_boundary p m i
 
-theorem parallelPermutationWin_work_half (p : Profile) (i : Fin 6)
+theorem parallelPermutationWin_work_half (p : Profile) (i : Fin 6) (P q : ℕ)
     (hq : q ≤ Parallel.depth i) (hw : P * q ≤ Parallel.Qrpm.work p .direct i)
-    {a : Parallel.Adversary P Parallel.Rpm} (ha : Parallel.Bounded a q p.limit) :
-  Parallel.permutationWin keccakStateEquiv p a ≤ 2⁻¹ :=
-  (parallelPermutationWin_le p ha).trans
+    (a : Parallel.Adversary P Parallel.Rpm) :
+  Parallel.permutationWinWithin keccakStateEquiv p q p.limit a ≤ 2⁻¹ :=
+  (parallelPermutationWin_le p P q a).trans
     (Parallel.Qrpm.work_half p .direct i hq hw)
 
-theorem parallelRpmChoiceWin_work_half (p : Profile) (i : Fin 6)
+theorem parallelRpmChoiceWin_work_half (p : Profile) (i : Fin 6) (P q : ℕ)
     (hq : q ≤ Parallel.depth i) (hw : P * q ≤ Parallel.Qrpm.work p .coherent i)
-    {a : Parallel.Adversary P Parallel.RpmC} (ha : Parallel.Bounded a q p.limit) :
-  Parallel.rpmChoiceWin p a ≤ 2⁻¹ :=
-  (parallelRpmChoiceWin_le p ha).trans
+    (a : Parallel.Adversary P Parallel.RpmC) :
+  Parallel.rpmChoiceWinWithin p q p.limit a ≤ 2⁻¹ :=
+  (parallelRpmChoiceWin_le p P q a).trans
     (Parallel.Qrpm.work_half p .coherent i hq hw)
 
-theorem parallelPermutationWin_depth40_half (p : Profile)
+theorem parallelPermutationWin_depth40_half (p : Profile) (P q : ℕ)
     (hq : q ≤ 2^40) (hw : P * q ≤ 2^92)
-    {a : Parallel.Adversary P Parallel.Rpm} (ha : Parallel.Bounded a q p.limit) :
-  Parallel.permutationWin keccakStateEquiv p a ≤ 2⁻¹ :=
-  (parallelPermutationWin_le p ha).trans
+    (a : Parallel.Adversary P Parallel.Rpm) :
+  Parallel.permutationWinWithin keccakStateEquiv p q p.limit a ≤ 2⁻¹ :=
+  (parallelPermutationWin_le p P q a).trans
     (Parallel.Qrpm.depth40_half_direct p hq hw)
 
-theorem parallelRpmChoiceWin_depth40_half (p : Profile)
+theorem parallelRpmChoiceWin_depth40_half (p : Profile) (P q : ℕ)
     (hq : q ≤ 2^40) (hw : P * q ≤ 2^91)
-    {a : Parallel.Adversary P Parallel.RpmC} (ha : Parallel.Bounded a q p.limit) :
-  Parallel.rpmChoiceWin p a ≤ 2⁻¹ :=
-  (parallelRpmChoiceWin_le p ha).trans
+    (a : Parallel.Adversary P Parallel.RpmC) :
+  Parallel.rpmChoiceWinWithin p q p.limit a ≤ 2⁻¹ :=
+  (parallelRpmChoiceWin_le p P q a).trans
     (Parallel.Qrpm.depth40_half_coherent p hq hw)
-
 end leanSphincs

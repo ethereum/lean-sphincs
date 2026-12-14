@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Stopped.Basic
+public import Statements.QuantumBounds.Common
 
 @[expose] public section
 
@@ -30,12 +31,6 @@ namespace leanSphincs.QuantumGame.Stopped
 open Spec
 
 namespace Grades
-
-/-- The bad window mass of one fresh request against `T` eligible labels: `T L / 2^144`. -/
-noncomputable def priorRate (T L : ℕ) : ℝ≥0∞ := (T * L / 2 ^ 144 : ℝ≥0∞)
-
-/-- The prior-record amplitude over `s` fresh requests: `s (4 T L / 2^144)^(1/2)`. -/
-noncomputable def priorBudget (s T L : ℕ) : ℝ≥0∞ := s * (4 * priorRate T L) ^ (2⁻¹ : ℝ)
 
 theorem priorRate_mono {T T' L L' : ℕ} (hT : T ≤ T') (hL : L ≤ L') :
     priorRate T L ≤ priorRate T' L' := by

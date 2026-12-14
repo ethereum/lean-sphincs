@@ -119,8 +119,9 @@ classical port vector, at the same width, depth, signing limit and bound. -/
 theorem secure_of_choice (e : C ≃ R false ⊕ R true) {μ : Distribution Ω}
     {A : Ω → QuantumGame.Action R} {h : Ω → Honest} {s : ℕ} {bound : ℕ → ℝ≥0∞}
     (hs : Secure P (choiceFam C) μ (fun ω ↦ oracle P (Choice.choiceAct e (A ω))) h s bound) :
-    Secure P R μ (fun ω ↦ oracle P (A ω)) h s bound := fun q a ha ↦
-  (sampledWin_directToChoice e μ A h a).symm.trans_le
-    (hs q (directToChoice e a) (bounded_directToChoice e ha))
+    Secure P R μ (fun ω ↦ oracle P (A ω)) h s bound :=
+  QuantumGame.Secure.of_bounded fun q a ha ↦
+    (sampledWin_directToChoice e μ A h a).symm.trans_le
+      (QuantumGame.Secure.apply_bounded hs q (directToChoice e a) (bounded_directToChoice e ha))
 
 end leanSphincs.QuantumGame.Parallel

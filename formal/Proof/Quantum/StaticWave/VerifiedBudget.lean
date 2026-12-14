@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.StaticWave.Reduce
+public import Proof.Quantum.Budget.Game
 
 @[expose] public section
 
@@ -45,6 +46,7 @@ theorem rpmReduction_le (h : FrozenEstimate p) {q : ℕ} (hq : q ≤ 2^65)
 theorem secure_of_ranked {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
     (hinj : Set.InjOn enc {m | m.length ≤ 688}) (h : RankedEstimate p) :
     Secure (uniform (HashWorld D)) quantumHashes (hashHonest enc p) p.limit (Curves.Qrom.curve p) := by
+  apply QuantumGame.Secure.of_bounded
   intro q a ha
   rw [sampledWin_qrom]
   by_cases hq : q ≤ 2^65
@@ -55,6 +57,7 @@ theorem secure_of_ranked {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes →
 
 theorem secure_of_frozen (h : FrozenEstimate p) :
     Secure (uniform PermWorld) quantumPermutation (permHonest p) p.limit (Curves.Qrpm.curve p) := by
+  apply QuantumGame.Secure.of_bounded
   intro q a ha
   rw [sampledWin_qrpm, permutationWin_eq]
   by_cases hq : q ≤ 2^65

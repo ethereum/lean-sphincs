@@ -49,20 +49,7 @@ theorem rpmDummies_fixed [AddCommGroup S] (x0 : S) (π : Equiv.Perm S) :
   rintro (_ | _) t
   exacts [plus_oracleEquiv x0 π t, plus_oracleEquiv x0 π.symm t]
 
-/-- The QRPM coherent-choice register: a direction bit and the `S × S` register. -/
-abbrev rpmChoiceReg (S : Type) [Fintype S] [DecidableEq S] : QReg := QReg.of (Bool × (S × S))
-
-/-- `(false, p)` is a forward call on `p`, `(true, p)` an inverse call. -/
-def rpmSplit (S : Type) [Fintype S] [DecidableEq S] :
-    rpmChoiceReg S ≃ rpmReg S false ⊕ rpmReg S true :=
-  Equiv.boolProdEquivSum (S × S)
-
 end rpm
-
-/-- The QRPM game with coherently chosen direction. -/
-noncomputable def rpmChoiceWin (p : Profile) (a : Adversary (fun _ : Unit ↦ rpmChoiceReg (X × Z))) :
-    ℝ≥0∞ :=
-  avg fun σ ↦ avg fun s ↦ win (choiceAct (rpmSplit _) (rpmAction σ)) (rpmHonest p s σ) a
 
 /-- The coherent-choice QRPM game is the public game at the compiled adversary. -/
 theorem rpmChoiceWin_eq (p : Profile) (a : Adversary (fun _ : Unit ↦ rpmChoiceReg (X × Z))) :
@@ -90,20 +77,6 @@ theorem romDummies_fixed (x0 : D) (H : D → DigestResponse) (Xp : D → Expansi
   rintro (_ | _) t
   exacts [plus_oracleEquiv x0 H t, plus_oracleEquiv x0 Xp t]
 
-/-- The QROM coherent-choice register: the typed sum of the digest and expansion registers. -/
-abbrev romChoiceReg (D : Type) [Fintype D] [DecidableEq D] : QReg :=
-  QReg.of ((D × DigestResponse) ⊕ (D × ExpansionResponse))
-
-def romSplit (D : Type) [Fintype D] [DecidableEq D] :
-    romChoiceReg D ≃ romReg D false ⊕ romReg D true :=
-  Equiv.refl _
-
-/-- The QROM game at the address map `enc` with coherently chosen port. -/
-noncomputable def romChoiceAt (enc : Bytes → D) (p : Profile)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg D)) : ℝ≥0∞ :=
-  avg fun H ↦ avg fun Xp ↦ avg fun s ↦
-    win (choiceAct (romSplit D) (romAct H Xp)) (honest p s (romHashes enc H Xp)) a
-
 /-- The coherent-choice QROM game is the public game at the compiled adversary, for any dummy
 input `x0`. -/
 theorem romChoiceAt_eq (enc : Bytes → D) (x0 : D) (p : Profile)
@@ -112,11 +85,6 @@ theorem romChoiceAt_eq (enc : Bytes → D) (x0 : D) (p : Profile)
   simp only [romChoiceAt, romAt, win_compile _ _ (romDummies_fixed x0 _ _)]
 
 end rom
-
-/-- The headline QROM game with coherently chosen port. -/
-noncomputable def romChoiceWin (p : Profile) (a : Adversary (fun _ : Unit ↦ romChoiceReg Address)) :
-    ℝ≥0∞ :=
-  romChoiceAt address p a
 
 theorem romChoiceWin_eq (x0 : Address) (p : Profile)
     (a : Adversary (fun _ : Unit ↦ romChoiceReg Address)) :

@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Curves.Root
+public import Statements.QuantumBounds.Scalar
 
 @[expose] public section
 
@@ -55,37 +56,6 @@ theorem root_inv_pow' (k m : ℕ) (h : m = 2 * k) :
 /-! ## QRPM -/
 
 namespace Qrpm
-
-/-- The fresh coefficient in units of `q / 2^72`. -/
-def freshCoeff : Profile → ℕ
-  | .automated => 32
-  | .standard => 27
-
-/-- **The QRPM budget** at direct query count `q`. -/
-noncomputable def budget (p : Profile) (q : ℕ) : CostLedger where
-  selection := (2 ^ 56)⁻¹
-  jump := (2 ^ 96)⁻¹
-  recorded := (2 ^ 64)⁻¹
-  program := (2 ^ 180)⁻¹
-  fresh := freshCoeff p * q / 2 ^ 72
-  verifier := (2 ^ 50)⁻¹
-  linear := (2 ^ 120)⁻¹
-  errors := (2 ^ 60)⁻¹
-  hidden := 37 * q / 2 ^ 72
-  reads := (2 ^ 40)⁻¹
-  scan := Grades.priorBudget p.limit (48 * q + 2 ^ 50) (limit p)
-  comparisons := (q + 2 ^ 60) / 2 ^ 124
-  bad := (2 ^ 46)⁻¹
-
-/-- The parent's bound on the P1 decoupling loss `Qrpm.loss q p.limit`. -/
-noncomputable def lossBound (q : ℕ) : ℝ≥0∞ := (8 * q + 2 ^ 34) / 2 ^ 128
-
-/-- The bound before capping: `(√total + loss)^2`. -/
-noncomputable def raw (p : Profile) (q : ℕ) : ℝ≥0∞ :=
-  ((budget p q).total ^ (2⁻¹ : ℝ) + lossBound q) ^ 2
-
-/-- **The QRPM curve**, capped at one above `q = 2^65`. -/
-noncomputable def curve (p : Profile) (q : ℕ) : ℝ≥0∞ := if q ≤ 2 ^ 65 then raw p q else 1
 
 /-- The explicit amplitude envelope with scan bound `σ`. -/
 noncomputable def envelope (p : Profile) (q : ℕ) (σ : ℝ≥0∞) : ℝ≥0∞ :=
@@ -176,32 +146,6 @@ end Qrpm
 /-! ## QROM -/
 
 namespace Qrom
-
-/-- **The QROM budget** at direct query count `q`. -/
-noncomputable def budget (p : Profile) (q : ℕ) : CostLedger where
-  selection := (2 ^ 58)⁻¹
-  jump := 0
-  recorded := (2 ^ 70)⁻¹
-  program := 0
-  fresh := 4 * q / 2 ^ 72
-  verifier := (2 ^ 52)⁻¹
-  linear := (2 ^ 120)⁻¹
-  errors := (2 ^ 70)⁻¹
-  hidden := 3 * q / 2 ^ 72
-  reads := (2 ^ 42)⁻¹
-  scan := Grades.priorBudget p.limit (q + 2 ^ 46) (limit p)
-  comparisons := (q + 2 ^ 60) / 2 ^ 124
-  bad := (2 ^ 70)⁻¹
-
-/-- The parent's Q1 decoupling loss `4 q / 2^128` (`Qrom.decouple`). -/
-noncomputable def lossBound (q : ℕ) : ℝ≥0∞ := 4 * q / 2 ^ 128
-
-/-- The bound before capping: `(√total + loss)^2`. -/
-noncomputable def raw (p : Profile) (q : ℕ) : ℝ≥0∞ :=
-  ((budget p q).total ^ (2⁻¹ : ℝ) + lossBound q) ^ 2
-
-/-- **The QROM curve**, capped at one above `q = 2^65`. -/
-noncomputable def curve (p : Profile) (q : ℕ) : ℝ≥0∞ := if q ≤ 2 ^ 65 then raw p q else 1
 
 /-- The explicit amplitude envelope with scan bound `σ`. -/
 noncomputable def envelope (q : ℕ) (σ : ℝ≥0∞) : ℝ≥0∞ :=

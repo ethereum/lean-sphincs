@@ -29,4 +29,10 @@ noncomputable def permutationWin (e : KeccakState ≃ S) (p : Profile)
   avg fun σ : Equiv.Perm KeccakState ↦ avg fun s : Seed ↦
     win (rpmAct (e.symm.trans (σ.trans e))) (schemeAt p s σ) a
 
+/-- The same experiment, counting only winning runs within both budgets. -/
+noncomputable def permutationWinWithin (e : KeccakState ≃ S) (p : Profile) (q s : ℕ)
+    (a : Adversary (rpmReg S)) : ℝ≥0∞ :=
+  avg fun σ : Equiv.Perm KeccakState ↦ avg fun seed : Seed ↦
+    winWithin (unitaryOracle (rpmAct (e.symm.trans (σ.trans e)))) (schemeAt p seed σ) q s a
+
 end leanSphincs.QuantumGame

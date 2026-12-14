@@ -22,6 +22,7 @@ theorem shake (ha : Bounded a q s) :
     rpmWin p a ^ (2⁻¹ : ℝ) ≤ middleWin p a ^ (2⁻¹ : ℝ) + cost q s shakeHit +
       shakeBad ^ (2⁻¹ : ℝ) := by
   rw [rpmWin, avg_comm, middleWin_eq]
+  simp only [schemeAt_eq]
   exact reprogram rateEquiv (shakeSource p) (rpmHonest p) (extracted p) ha
     (β := shakeBad) (δ := shakeHit) (shake_unique p) (shake_agree p) (shake_collision p)
     (shake_support p) (fun r ↦ histories p (keyP (r none)) (keyK (r none)) (streams r) none)

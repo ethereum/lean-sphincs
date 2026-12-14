@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.HashBridge
 public import Proof.Quantum.Games.Restriction
 public import Proof.Quantum.Games.Range
 
@@ -31,7 +32,7 @@ theorem romAt_route (enc : Bytes → D) (r : D ↪ Address ⊕ E)
       avg fun H : Address → DigestResponse ↦ avg fun X : Address → ExpansionResponse ↦
       avg fun s ↦ win (romAct (Sum.elim H h ∘ r) (Sum.elim X x ∘ r))
         (honest p s (romHashes address H X)) a := by
-  unfold romAt
+  simp only [romAt, hashScheme_eq]
   rw [avg_route r]
   apply avg_congr
   intro h

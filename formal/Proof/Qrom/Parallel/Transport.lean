@@ -20,7 +20,7 @@ theorem romAt_one (a : Adversary 1 (romReg D)) :
 
 theorem romChoiceAt_one (a : Adversary 1 (choiceReg D)) :
     romChoiceAt enc p a = Choice.romChoiceAt enc p (toScalar a) := by
-  rw [romChoiceAt_eq, Choice.romChoiceAt]
+  simp only [romChoiceAt_eq, Choice.romChoiceAt, hashScheme_eq]
   exact avg_congr fun _ ↦ avg_congr fun _ ↦ avg_congr fun _ ↦ (win_toScalar _ _ a).symm
 
 theorem direct_secure {P s : ℕ} {bound : ℕ → ℝ≥0∞}

@@ -2,8 +2,15 @@ module
 
 public import Model.Correctness
 public import Model.Costs
+public import Model.Quantum.Choice
+public import Model.Quantum.Counting
 public import Model.Quantum.Encoding
+public import Model.Quantum.HashScheme
+public import Model.Quantum.Instances
+public import Model.Quantum.Keccak
 public import Model.Quantum.Model
+public import Model.Quantum.Parallel.Instances
+public import Model.Quantum.Parallel.One
 public import Model.Quantum.Parallel.SufCma
 public import Model.Quantum.Permutation
 public import Model.Quantum.SufCma
@@ -874,6 +881,7 @@ public import Proof.Quantum.Codec.Rom
 public import Proof.Quantum.Codec.Signature
 public import Proof.Quantum.Compile.Basic
 public import Proof.Quantum.Curves.Budget
+public import Proof.Quantum.Curves.Monotone
 public import Proof.Quantum.Curves.Rates
 public import Proof.Quantum.Curves.Root
 public import Proof.Quantum.Curves.Static
@@ -891,6 +899,8 @@ public import Proof.Quantum.Fibers.Rate
 public import Proof.Quantum.Games.Average
 public import Proof.Quantum.Games.Compare
 public import Proof.Quantum.Games.Direct
+public import Proof.Quantum.Games.HashBridge
+public import Proof.Quantum.Games.Honest
 public import Proof.Quantum.Games.Hybrid
 public import Proof.Quantum.Games.Instances
 public import Proof.Quantum.Games.NoDirect
@@ -905,6 +915,7 @@ public import Proof.Quantum.Games.Restriction
 public import Proof.Quantum.Games.Total
 public import Proof.Quantum.Games.Verifier
 public import Proof.Quantum.Games.Wide
+public import Proof.Quantum.Games.Within
 public import Proof.Quantum.Hybrid.Disclose
 public import Proof.Quantum.Hybrid.Empty
 public import Proof.Quantum.Hybrid.Grade.Average
@@ -951,6 +962,7 @@ public import Proof.Quantum.Parallel.Transfer
 public import Proof.Quantum.Parallel.TwinCut
 public import Proof.Quantum.Parallel.Weights
 public import Proof.Quantum.Parallel.Width
+public import Proof.Quantum.Parallel.Within
 public import Proof.Quantum.Private.Agreement
 public import Proof.Quantum.Private.Keys
 public import Proof.Quantum.Private.Lazy
@@ -1355,6 +1367,12 @@ public import Scheme.Shake
 public import Scheme.Spec
 public import Statements.Correctness
 public import Statements.Costs
+public import Statements.QuantumBounds.Common
+public import Statements.QuantumBounds.Grid
+public import Statements.QuantumBounds.Parallel
+public import Statements.QuantumBounds.QromTables
+public import Statements.QuantumBounds.QrpmTables
+public import Statements.QuantumBounds.Scalar
 public import Statements.QuantumParallelRpmSecurity
 public import Statements.QuantumParallelSecurity
 public import Statements.QuantumSecurity

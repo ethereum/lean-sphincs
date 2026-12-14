@@ -39,6 +39,12 @@ noncomputable def sampledWin (μ : Distribution Ω)
     (h : Ω → Honest) (a : Adversary P R) : ℝ≥0∞ :=
   QuantumGame.sampledWin μ O h a
 
+/-- The winning mass within `q` direct layers and `s` signing requests. -/
+noncomputable def sampledWinWithin (μ : Distribution Ω)
+    (O : Ω → QuantumRuntime (directSpec (reg P R)))
+    (h : Ω → Honest) (q s : ℕ) (a : Adversary P R) : ℝ≥0∞ :=
+  QuantumGame.sampledWinWithin μ O h q s a
+
 def Secure (P : ℕ) (R : I → QReg) (μ : Distribution Ω)
     (O : Ω → QuantumRuntime (directSpec (reg P R)))
     (h : Ω → Honest) (s : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=

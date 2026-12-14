@@ -20,7 +20,7 @@ theorem secure :
 include hinj in
 theorem romAt_le {q : ℕ} {a : Adversary (romReg D)} (ha : Bounded a q p.limit) :
     romAt enc p a ≤ Curves.Qrom.curve p q := by
-  have h := secure p enc hinj q a ha
+  have h := (secure p enc hinj).apply_bounded q a ha
   rwa [sampledWin_qrom] at h
 
 theorem romWin_le {q : ℕ} {a : Adversary Ports} (ha : Bounded a q p.limit) :

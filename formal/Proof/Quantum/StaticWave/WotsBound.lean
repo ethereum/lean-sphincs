@@ -7,6 +7,7 @@ public import Proof.Qrom.Simulate
 public import Proof.Qrpm.Material
 public import Proof.Quantum.Games.Observe
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
+public import Statements.QuantumBounds.Common
 
 @[expose] public section
 
@@ -86,11 +87,6 @@ theorem prob_bad_qrom (p : Profile) (P : Word) (T : Table) [SampleableType Qrom.
   have h := Selection.prob_not_wotsGood_xor (Truncation.fixedParameter privSeed) privSeed
   simp only [Bad, keccakTable_qrom]
   exact h
-
-/-- The WOTS+C loss of a profile in the QROM. -/
-noncomputable def qromWotsLoss : Profile → ℝ≥0∞
-  | .standard => (2 ^ 199)⁻¹
-  | .automated => (2 ^ 191)⁻¹
 
 theorem qrom_avg_bad_le (p : Profile) (P : Word) (T : Table) :
     avg (fun H : Qrom.Digests ↦ flag (Bad p (Qrom.publicH H) P T)) ≤ qromWotsLoss p := by

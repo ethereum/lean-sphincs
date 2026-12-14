@@ -2,16 +2,13 @@ module
 
 public import Proof.Quantum.Games.Compare
 public import Proof.Quantum.Games.Private
+public import Statements.QuantumBounds.Common
 
 @[expose] public section
 
 namespace leanSphincs.QuantumGame.Stopped
 
 open Spec
-
-def limit : Profile → ℕ
-  | .standard => 2^17
-  | .automated => 1
 
 abbrev Base := BitVec 144
 

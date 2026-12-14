@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.HashBridge
 public import Proof.Quantum.RomClassical.Calls
 public import Proof.Quantum.RomAverage.Game
 public import Proof.Quantum.RomAverage.Cost
@@ -101,7 +102,7 @@ theorem romWin_embed (adv : @Game.Adversary p.params) :
     romWin p (embed p adv) = @Game.forgeAdvantage p.params adv := by
   rw [romWin, romAt, @Quantum.RomAverage.forgeAdvantage_eq p.params digestEquiv (expansionEquiv p) (bound_le p) adv]
   refine avg_congr fun H ↦ avg_congr fun X ↦ avg_congr fun s ↦ ?_
-  rw [embed_win]
+  rw [hashScheme_eq, embed_win]
   rfl
 
 /-- **The transcript law of the embedded adversary, averaged**: over uniform tables and seed, the

@@ -17,7 +17,7 @@ theorem secure :
 
 theorem rpmWin_le {q : ℕ} {a : Adversary Ports} (ha : Bounded a q p.limit) :
     rpmWin p a ≤ Curves.Qrpm.curve p q := by
-  have h := secure p q a ha
+  have h := (secure p).apply_bounded q a ha
   rwa [sampledWin_qrpm, permutationWin_eq] at h
 
 theorem rpmChoiceWin_le {q : ℕ} {a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))}

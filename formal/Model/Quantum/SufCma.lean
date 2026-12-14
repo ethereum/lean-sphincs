@@ -1,5 +1,6 @@
 module
 
+public import Model.Quantum.Counting
 public import Model.Quantum.Model
 public import Model.Quantum.Encoding
 public import Scheme.Spec
@@ -53,6 +54,8 @@ def charge (cost : Port I → ℕ) (A : QReg) : QuantumComp.Cmd .instruments (sp
   | .prim _ => 0
   | .query i _ _ => cost i
 
+/-- Syntactic budgets on every path of the program tree, an invariant used by reductions. The
+security notion `Secure` counts the paths instead. -/
 def Bounded (a : Adversary R) (q s : ℕ) : Prop :=
   ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q ∧
     IFreeM.IsChargeBound (a pk) (charge signing) s
@@ -69,6 +72,11 @@ def logSigns {X Y : QReg → Type} (leaf : ∀ u, X u → Log → Y u) :
 
 def logged {A B : QReg} {α : Type} (x : QComp (spec R) A B α) : QComp (spec R) A B (α × Log) :=
   logSigns (fun _ l log ↦ ⟨l.1, (l.2, log)⟩) x []
+
+/-- The program that also returns its numbers of direct calls and signing requests. -/
+def counted {A B : QReg} {α : Type} (x : QComp (spec R) A B α) :
+    QComp (spec R) A B (α × ℕ × ℕ) :=
+  countBy (charge direct) (charge signing) x
 
 structure Honest where
   pk : PK
@@ -96,6 +104,28 @@ noncomputable def lawOf (O : QuantumRuntime (directSpec R)) (h : Honest) (a : Ad
 noncomputable def winOf (O : QuantumRuntime (directSpec R)) (h : Honest) (a : Adversary R) : ℝ≥0∞ :=
   lawOf O h a {o | wins h o}
 
+/-- An output with the numbers of direct calls and signing requests on its path. -/
+abbrev CountedOutput := Output × ℕ × ℕ
+
+def directCount (o : CountedOutput) : ℕ := o.2.1
+def signCount (o : CountedOutput) : ℕ := o.2.2
+
+/-- The joint law of the output and the numbers of direct calls and signing requests on its path,
+from the same run as `lawOf`. -/
+noncomputable def countLawOf (O : QuantumRuntime (directSpec R)) (h : Honest) (a : Adversary R) :
+    @MeasureTheory.Measure CountedOutput ⊤ :=
+  letI : MeasurableSpace CountedOutput := ⊤
+  (runtimeOf O h.sign).evalDist₂ .instruments (counted (logged (a h.pk))) (SubState.basis ())
+
+/-- A fresh verifying forgery after at most `q` direct calls and `s` signing requests. -/
+def winsWithin (h : Honest) (q s : ℕ) (o : CountedOutput) : Prop :=
+  wins h o.1 ∧ directCount o ≤ q ∧ signCount o ≤ s
+
+/-- The unconditional mass of the paths that win within the budgets. -/
+noncomputable def winWithin (O : QuantumRuntime (directSpec R)) (h : Honest) (q s : ℕ)
+    (a : Adversary R) : ℝ≥0∞ :=
+  countLawOf O h a {o | winsWithin h q s o}
+
 /-- Sample once. Indexing the distribution by a latent world lets the honest algorithms
 use the very same primitive without giving that index to the adversary. -/
 abbrev Distribution (Ω : Type) := {w : Ω → ℝ≥0∞ // ∑' ω, w ω = 1}
@@ -104,9 +134,16 @@ noncomputable def sampledWin {Ω : Type} (μ : Distribution Ω)
     (O : Ω → QuantumRuntime (directSpec R)) (h : Ω → Honest) (a : Adversary R) : ℝ≥0∞ :=
   ∑' ω, μ.val ω * winOf (O ω) (h ω) a
 
+noncomputable def sampledWinWithin {Ω : Type} (μ : Distribution Ω)
+    (O : Ω → QuantumRuntime (directSpec R)) (h : Ω → Honest) (q s : ℕ) (a : Adversary R) :
+    ℝ≥0∞ :=
+  ∑' ω, μ.val ω * winWithin (O ω) (h ω) q s a
+
+/-- For every budget `q` of direct calls and every adversary, the mass of its winning paths with at
+most `q` direct calls and at most `limit` signing requests is at most `bound q`. -/
 def Secure {Ω : Type} (μ : Distribution Ω) (O : Ω → QuantumRuntime (directSpec R))
     (h : Ω → Honest) (limit : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
-  ∀ (q : ℕ) (a : Adversary R), Bounded a q limit → sampledWin μ O h a ≤ bound q
+  ∀ (q : ℕ) (a : Adversary R), sampledWinWithin μ O h q limit a ≤ bound q
 
 noncomputable def unitaryOracle (act : Action R) : QuantumRuntime (directSpec R) where
   D := U
@@ -116,6 +153,7 @@ noncomputable def unitaryOracle (act : Action R) : QuantumRuntime (directSpec R)
 noncomputable def runtime (act : Action R) := runtimeOf (unitaryOracle act)
 noncomputable def law (act : Action R) := lawOf (unitaryOracle act)
 noncomputable def win (act : Action R) := winOf (unitaryOracle act)
+noncomputable def countLaw (act : Action R) := countLawOf (unitaryOracle act)
 
 noncomputable def avg {T : Type} [Fintype T] (f : T → ℝ≥0∞) : ℝ≥0∞ :=
   (Fintype.card T : ℝ≥0∞)⁻¹ * ∑ t, f t

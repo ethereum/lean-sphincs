@@ -5,6 +5,7 @@ public import Proof.Quantum.Games.Instances
 public import Proof.Quantum.Parallel.DirectToChoice
 public import Proof.Quantum.Parallel.Double
 public import Proof.Quantum.Parallel.One
+public import Model.Quantum.Parallel.Instances
 
 @[expose] public section
 
@@ -13,32 +14,11 @@ namespace leanSphincs.QuantumGame.Parallel
 open _root_.Quantum QuantumBridge Model Spec
 open scoped ENNReal
 
-abbrev Rpm := rpmReg (X × Z)
-abbrev RpmC : Unit → QReg := fun _ => QuantumGame.Choice.rpmChoiceReg (X × Z)
-
 variable {P : ℕ}
-
-noncomputable def permutations (P : ℕ) (w : PermWorld) := oracle P (rpmAction w.1)
-
-noncomputable def choicePermutations (P : ℕ) (w : PermWorld) :=
-  oracle P (QuantumGame.Choice.choiceAct (QuantumGame.Choice.rpmSplit (X × Z)) (rpmAction w.1))
-
-noncomputable def rpmWin (p : Profile) (a : Adversary P Rpm) : ℝ≥0∞ :=
-  sampledWin (uniform PermWorld) (permutations P) (permHonest p) a
-
-noncomputable def rpmChoiceWin (p : Profile) (a : Adversary P RpmC) : ℝ≥0∞ :=
-  sampledWin (uniform PermWorld) (choicePermutations P) (permHonest p) a
-
-/-- The permutation is sampled once for the scheme, every lane and both directions. -/
-noncomputable def permutationWin {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]
-    (e : KeccakState ≃ S) (p : Profile) (a : Adversary P (rpmReg S)) : ℝ≥0∞ :=
-  avg fun σ : Equiv.Perm KeccakState => avg fun s : Seed =>
-    win (act P (rpmAct (e.symm.trans (σ.trans e)))) (schemeAt p s σ) a
 
 theorem rpmWin_eq (p : Profile) (a : Adversary P Rpm) :
     rpmWin p a = permutationWin keccakStateEquiv p a := by
   rw [rpmWin, sampledWin, sampledWin_uniform, avg_prod]
-  simp only [permutationWin, schemeAt_eq]
   rfl
 
 theorem permutationWin_one (p : Profile) (a : Adversary 1 Rpm) :

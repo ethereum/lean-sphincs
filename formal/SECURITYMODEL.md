@@ -116,7 +116,7 @@ the random permutation model with measured queries (RPM). Each has a theorem for
 
 ### The game
 
-`Model/Quantum/SufCma.lean` defines the game. A world is sampled once, uniformly (`uniform`, `sampledWin`): the
+[`Model/Quantum/SufCma.lean`](Model/Quantum/SufCma.lean) defines the game. A world is sampled once, uniformly: the
 primitive and the 32-byte seed of the key. Key generation, the signer, the verifier of the forgery and the
 adversary all use this one primitive. The adversary (`Adversary`) gets the public key and runs a quantum program
 with arbitrary finite workspace, local unitaries and measurements, and two kinds of calls (`Port`):
@@ -128,59 +128,64 @@ with arbitrary finite workspace, local unitaries and measurements, and two kinds
   with `none` if the signer gives up. The reference signer is deterministic, so a repeated request gets the same
   answer.
 
-The adversary outputs a message and arbitrary signature bytes. It wins (`wins`) if the reference verifier accepts
-them and the forgery is fresh (`fresh`): the log of signing requests and answers has no entry of this message
-answered with `some` of exactly these bytes. So a different signature of a signed message wins, and a request
-answered with `none` blocks no forgery. The winning probability is the mass of the winning outputs in the
-distribution of the run (`winOf`).
+The adversary outputs a message and arbitrary signature bytes. `winsWithin h q s` checks three conditions
+on the same run:
 
-`Bounded a q s` says that for every public key, every path of the program makes at most `q` direct calls, on all
-ports together, and at most `s` signing requests, repeated requests and those answered with `none` included. The
-calls of key generation, the signer and the verifier are not charged. `Secure μ O h limit bound` says: every
-adversary with `Bounded a q limit` wins with probability at most `bound q`. Unlike the classical definition, the
-budgets bound every path, not only the winning runs, and `q` does not include the 829 calls of verification. All
-theorems use the signing limit of the profile (`Profile.limit`): 340,000 for `standard`, 32,610,000 for
-`automated`.
+1. The verifier accepts a fresh forgery. The log has no entry for this message answered with `some` of
+   exactly these signature bytes. A different valid signature on a signed message is fresh.
+2. `directCount ≤ q`, across all ports together.
+3. `signCount ≤ s`. This count is the length of the signing log. Repeated requests and `none` answers
+   each cost one request; `none` does not block a forgery.
+
+[`Counting.lean`](Model/Quantum/Counting.lean) counts calls without measuring the query registers.
+`winWithin` is the probability mass of the joint event at a fixed world. `sampledWinWithin` averages it
+over worlds. `Secure μ O h limit bound` requires this mass to be at most `bound q` for **every** adversary
+and every `q`, with `s = limit` (340,000 for `standard`, 32,610,000 for `automated`). An over-budget
+run contributes zero; it neither disqualifies the adversary nor changes the weight of other runs. There is
+no conditioning on staying within budget. Calls internal to key generation, signing and verification do
+not count toward `q`.
 
 ### The three models
 
-The worlds and oracles are in `Proof/Quantum/Games/Instances.lean`; all oracle calls add the answer into the
+The worlds and oracles are in [`Model/Quantum/Instances.lean`](Model/Quantum/Instances.lean); all oracle calls add the answer into the
 response register, `|x, y⟩ ↦ |x, y + f x⟩`, with XOR on bits.
 
 * **QROM** (`quantumHashes`, theorems `qromUnforgeabilityStandard` and `qromUnforgeabilityAutomated`). The world
   is two independent uniform functions `H : D → 256 bits` and `X : D → 147,456 bits`, and the seed. Port `false`
-  is `H`, port `true` is `X`. The honest algorithms (`hashHonest enc`, `romHashes`) compute Keccak-256 of `m` as
+  is `H`, port `true` is `X`. The [honest algorithms](Model/Quantum/HashScheme.lean) compute Keccak-256 of `m` as
   the bytes of `H (enc m)` and SHAKE256 of `m` with `l` output bytes as the first `l` of the 18,432 bytes of
   `X (enc m)`; the adversary gets the full answer of `X`. The theorems hold for every finite input type `D` and
   every encoding `enc : Bytes → D` that is injective on strings of at most 688 bytes, the longest input of the
   signer and of the verifier; longer strings may share points with others. `Model/Quantum/Encoding.lean` gives one
-  such encoding, `address` (the length and the bytes padded with zeros to 688), used by `romWin`.
+  such encoding, `address` (the length and the bytes padded with zeros to 688), used by `romWinWithin`.
 * **QRPM** (`quantumPermutation`, theorems `qrpmUnforgeabilityStandard` and `qrpmUnforgeabilityAutomated`). The
   world is a uniform permutation `π` of the Keccak state and the seed. The register is the state as 1,088 rate and
   512 capacity bits (`X × Z`, `keccakStateEquiv`); port `false` adds `π x`, port `true` adds `π⁻¹ x`. The honest
-  algorithms (`permHonest`) run the scheme with the same `π` as Keccak-f.
+  algorithms ([`permHonest`](Model/Quantum/Instances.lean) via [`schemeAt`](Model/Quantum/Permutation.lean))
+  run [`Spec.scheme`](Scheme/Spec.lean) with the same `π` as Keccak-f.
+  [`Keccak.lean`](Model/Quantum/Keccak.lean) defines the change of register encoding.
 * **Measured RPM** (`classicalPermutation`, theorems `rpmMeasuredUnforgeabilityStandard` and
   `rpmMeasuredUnforgeabilityAutomated`). The world, registers and honest algorithms are those of the QRPM, but each
   direct call first measures its query input and then adds the answer. The outcome is not given to the
-  adversary, whose other quantum state is unchanged. Such an adversary is no better than a deterministic classical
-  query strategy within the same budgets (`Reverse.derandomize`), so the classical one-user theorems in the mode
-  `{direct, verifier}` bound its winning probability by `(q + 829) / 2^143`.
+  adversary. Stopping before the first excess call preserves the in-budget winning mass. The resulting
+  strategy is no better than a deterministic classical query strategy within the same budgets. The classical
+  `{direct, verifier}` bound is `(q + 829) / 2^143`: the extra 829 pays for final verification in that
+  bound, not additional queries available to the adversary.
 
 ### Coherent choice of port
 
-The ports of `Port` are classical labels. An adversary that chooses the QROM port or the QRPM direction in
-superposition calls a single port on a register with the choice: `Bool × (X × Z)` for the QRPM (`Choice.rpmChoiceReg`,
+The ports of `Port` are classical labels. For [coherent choice](Model/Quantum/Choice.lean) the adversary
+calls a single port on a register carrying the choice: `Bool × ((X × Z) × (X × Z))` for QRPM (`Choice.rpmChoiceReg`,
 `false` is `π`), the typed sum of the digest and expansion registers for the QROM (`Choice.romChoiceReg`). A
 compiler routes the register by controlled swaps to the chosen port and a dummy `|x₀⟩ ⊗ |+⟩`, which every oracle
 fixes, to the other, calls both ports once and undoes the routing. It does not measure the choice and makes no
-setup call. The game is the same (`Choice.rpmChoiceWin_eq`, `Choice.romChoiceAt_eq`) at `2q` direct calls, so
-`leanSphincs.romChoiceWin_le` (with `address`) and `leanSphincs.rpmChoiceWin_le` bound it by the curve at `2q`;
-`QuantumGame.Qrom.romChoiceAt_le` holds for every encoding `enc` as above.
+setup call. The winning event counts `q` coherent calls. The scalar bounds `romChoiceWin_le` and
+`rpmChoiceWin_le` evaluate the direct curve at `2q` to pay for the simulation.
 
 ### The bounds
 
 The QROM and QRPM bounds are the curves `Curves.Qrom.curve p q` and `Curves.Qrpm.curve p q`
-(`Proof/Quantum/Curves/Budget.lean`): `(√total + loss)²`, where `total` sums the costs of the proof at `q` direct
+([scalar curves](Statements/QuantumBounds/Scalar.lean)): `(√total + loss)²`, where `total` sums the costs of the proof at `q` direct
 calls and `loss` is the decoupling of SHAKE256 and the randomizer PRF, capped at 1 above `q = 2^65`.
 `curve_le_half` proves `curve p q ≤ 1/2` for `q ≤ 2^65`, so through `2^64` coherent-choice calls. The curves are
 not linear in `q`, and they do not vanish at `q = 0`: the constant terms (static bad keys, the scan of the
@@ -233,13 +238,13 @@ the same round. `Parallel.choiceHashes` instead lets each slot carry its own coh
 `X` in the sum of the two register types. The tag is not measured. Both games use the finite input type
 `D` and the encoding `enc` injective on inputs of at most 688 bytes described above.
 
-`Parallel.Bounded` charges one unit of depth for a direct round, regardless of its port vector.
-Classical signing requests may be made adaptively between rounds, including before the first and after
-the last. They cost no depth but count separately on every path: at most 340,000 requests for `standard`
-or 32,610,000 for `automated`, including repetitions and `none`. Acceptance and byte-for-byte freshness
-are unchanged. At `P = 1` the game is equivalent to the scalar game (`parallelSecure_one`,
-`parallelRomAt_one`, `parallelRomChoiceAt_one`). At `P = 0` the direct register has one basis state;
-signing requests and a final forgery remain possible.
+In the [parallel games](Model/Quantum/Parallel/Instances.lean) each direct round costs one unit of depth,
+regardless of its port vector. Signing requests may be made adaptively before, between or after rounds.
+They cost no depth. Only runs within both the depth and signing limits contribute to the bound, with the
+same acceptance and exact-byte freshness tests. At `P = 1` the [register conversion](Model/Quantum/Parallel/One.lean)
+preserves this event for every pair of budgets (`parallelSecure_one`, `parallelRomAt_one`,
+`parallelRomChoiceAt_one`). At `P = 0` the direct register has one basis state; a direct command still
+costs one round. Signing requests and a final forgery remain possible at depth zero.
 
 ### Bounds for arbitrary width and depth
 
@@ -249,7 +254,7 @@ by two rounds. The comparison with private expansion and randomizer functions is
 controlled layer. Once the expansion table is independent of the honest expansion material, its public
 queries can be answered locally, leaving at most one layer of digest queries per round.
 
-The curve in `Proof/Qrom/Parallel/Curve.lean` is
+The curve in [`Statements/QuantumBounds/Parallel.lean`](Statements/QuantumBounds/Parallel.lean) is
 
     min(1, (q · √P · alpha(p) + √(P · q · L / 2^144) + floorAmp(p))²).
 
@@ -287,8 +292,8 @@ that the curve at width `P₀` and depth `Q` is at most `1/2`, and at `P₀ + 1`
 
 For the fixed-width grid, each entry bounds the probability for **all** widths and depths up to its
 column and row, respectively (`parallelRom_grid`, `parallelRomChoice_grid`). A `1` gives only the
-probability cap. `Proof/Qrom/Parallel/Tables/Data.lean` defines the entries and widths;
-`Tables/Work.lean` proves the inequalities.
+probability cap. [`Grid.lean`](Statements/QuantumBounds/Grid.lean) defines the grid;
+[`QromTables.lean`](Statements/QuantumBounds/QromTables.lean) gives the entries and work thresholds.
 
 | Profile | Depth | `P = 1` | `2^10` | `2^20` | `2^30` | `2^40` | `2^50` | `2^60` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -315,12 +320,12 @@ or `2^91` coherent-direction queries** (`parallelPermutationWin_depth40_half` an
 
 ### Permutation access
 
-`Parallel.permutationWin` samples one permutation of the 25 Keccak lanes. The honest scheme and every
+`Parallel.permutationWinWithin` samples one permutation of the 25 Keccak lanes. The honest scheme and every
 adversary slot use that same permutation throughout the game. `parallelRpmWin_eq` identifies this game
-with `Parallel.rpmWin` via `keccakStateEquiv`, which splits a state into its rate and capacity. The
+with `Parallel.rpmWinWithin` via `keccakStateEquiv`, which splits a state into its rate and capacity. The
 assumption is an ideal permutation, not a claim about the fixed Keccak permutation.
 
-Each of at most `q` rounds has `P` simultaneous slots. A slot leaves its input `x` unchanged and XORs
+Each round has `P` simultaneous slots. A slot leaves its input `x` unchanged and XORs
 `π(x)` or `π⁻¹(x)` into its response. Inputs can repeat and directions can differ in one round. All
 slots may be entangled with each other and with the workspace. Joint computation and communication are
 unrestricted between rounds, but a slot cannot depend on another response from the same round.
@@ -331,8 +336,8 @@ unrestricted between rounds, but a slot cannot depend on another response from t
   uniform superposition of responses, which XOR leaves invariant. The direction is not measured.
   The bound therefore uses twice the width, not twice the depth.
 
-`Parallel.Bounded` separately caps classical signing requests on every path at 340,000 for `standard`
-and 32,610,000 for `automated`. Requests can be interleaved with rounds, cost no permutation depth,
+A win requires at most `q` logical rounds and at most 340,000 signing requests for `standard`
+or 32,610,000 for `automated`. Requests can be interleaved with rounds, cost no permutation depth,
 and count even if repeated or unsuccessful. A forgery must verify and its exact message and signature
 bytes must not have been returned together by the signer. Width one recovers the corresponding scalar
 games (`parallelQrpmSecure_one`, `parallelQrpmChoiceSecure_one`). Width zero still permits signing
@@ -341,7 +346,7 @@ requests and a forgery attempt.
 ### Bounds for arbitrary width and depth
 
 `parallelQrpmUnforgeability` and `parallelQrpmChoiceUnforgeability` use the same
-[probability bound](Proof/Qrpm/Parallel/Curve.lean) for all natural `P` and `q`. Write `B = P` for
+[probability bound](Statements/QuantumBounds/Parallel.lean) for all natural `P` and `q`. Write `B = P` for
 direct access and `B = 2P` for coherent direction choice. The bound is
 
     min(1, (c · q · √B / 2^72 + 17 · √(B · q · L) / 2^72 + 2^(-f))²).
@@ -376,5 +381,5 @@ even when `P > P₀`. Work counts logical oracle slots, not the extra slots in t
 
 For fixed width caps `1, 2^10, 2^20, 2^30, 2^40, 2^50, 2^60`, `parallelPermutationWin_grid` and
 `parallelRpmChoiceWin_grid` bound all widths and depths up to the selected column and row. The
-[168 kernel-checked entries](Proof/Qrpm/Parallel/Tables/Data.lean) use `(n, e)` for `n / 2^e`;
+[168 kernel-checked entries](Statements/QuantumBounds/QrpmTables.lean) use `(n, e)` for `n / 2^e`;
 `(1, 0)` gives only the probability cap.

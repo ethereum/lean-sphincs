@@ -1,17 +1,18 @@
 module
 
+public import Model.Quantum.Counting
 public import Model.Quantum.SufCma
 
 @[expose] public section
 
 /-!
-# Counting and stopping programs
+# Stopping programs
 
 Two charges `c` and `d` on the commands of programs over instruments, such as the direct calls and
-the signing requests of `Model/Quantum/SufCma.lean`. `countFrom` records along every path the
-totals of both charges at its leaf; `stopFrom c d q s` runs a program until the first command whose
-charge would exceed the remaining budget `q` of `c` or `s` of `d`, and fails there with no mass
-(`abort`), keeping every branch whose totals fit.
+the signing requests of `Model/Quantum/SufCma.lean`. `countFrom` (`Model/Quantum/Counting.lean`)
+records along every path the totals of both charges at its leaf; `stopFrom c d q s` runs a program
+until the first command whose charge would exceed the remaining budget `q` of `c` or `s` of `d`,
+and fails there with no mass (`abort`), keeping every branch whose totals fit.
 
 Against every runtime the counted run of the stopped program is the counted run of the original
 restricted to the leaves within budget (`branch_run_countFrom_stopFrom`,
@@ -30,14 +31,6 @@ open _root_.Quantum
 
 variable {spec : QuantumOracleSpec.{0, 0}}
 
-/-- The command functor of programs over instruments. -/
-abbrev Cmds (spec : QuantumOracleSpec.{0, 0}) :=
-  QuantumComp.toIPFunctor LocalSig.instruments.{0} spec
-
-/-- A charge on the commands of programs over instruments. -/
-abbrev Charge (spec : QuantumOracleSpec.{0, 0}) :=
-  (A : QReg) → (Cmds spec).A A → ℕ
-
 /-- A charge that does not count local operations. -/
 def Charge.OnQueries (c : Charge spec) : Prop :=
   ∀ (A : QReg) (o : LocalSig.instruments.{0}.Op A), c A (.prim o) = 0
@@ -45,13 +38,6 @@ def Charge.OnQueries (c : Charge spec) : Prop :=
 /-- The program that fails at once: a local operation with no outcome. -/
 noncomputable def abort {X : QReg → Type} {A : QReg} : IFreeM (Cmds spec) X A :=
   .liftBind (.prim ⟨PEmpty, fun _ ↦ A, DSubInstrument.fail⟩) fun b ↦ b.down.elim
-
-/-- Count both charges from `n` along every path, and pass the totals to the leaf. -/
-def countFrom (c d : Charge spec) {X Y : QReg → Type} (leaf : ∀ u, X u → ℕ × ℕ → Y u) :
-    {A : QReg} → IFreeM (Cmds spec) X A → ℕ × ℕ → IFreeM (Cmds spec) Y A
-  | _, .pure x, n => .pure (leaf _ x n)
-  | _, .liftBind a k, n =>
-      .liftBind a fun b ↦ countFrom c d leaf (k b) (n.1 + c _ a, n.2 + d _ a)
 
 /-- Run until the first command whose charges exceed the remaining budgets `q` of `c` and `s` of
 `d`, and fail there. -/
@@ -62,16 +48,6 @@ noncomputable def stopFrom (c d : Charge spec) {X : QReg → Type} :
       if c _ a ≤ q ∧ d _ a ≤ s then
         .liftBind a fun b ↦ stopFrom c d (q - c _ a) (s - d _ a) (k b)
       else abort
-
-/-- The leaf of a counted program on a fixed final register. -/
-abbrev countLeaf {B : QReg} {α : Type} (u : QReg) (l : QuantumComp₂.Leaf B α u) (n : ℕ × ℕ) :
-    QuantumComp₂.Leaf B (α × ℕ × ℕ) u :=
-  ⟨l.1, (l.2, n)⟩
-
-/-- A program on a fixed final register that also returns the totals of `c` and `d` on its path. -/
-def countBy (c d : Charge spec) {A B : QReg} {α : Type} (x : QComp spec A B α) :
-    QComp spec A B (α × ℕ × ℕ) :=
-  countFrom c d countLeaf x (0, 0)
 
 /-- A program on a fixed final register, stopped before the first command beyond `q` of `c` or `s`
 of `d`. -/

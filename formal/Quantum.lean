@@ -197,8 +197,8 @@ sequential one, which covers the classical adversaries of the classical game). I
   (`Quantum/ParallelGame.lean`) and the agreement of the quantum oracle with the lazily sampled
   permutation on classical programs (`Quantum/Classical.lean`). None of them bounds a forging
   probability.
-* The constants `C_grover`, `C_encoding`, `C_floor`, `C_capacity` are free parameters of the
-  statement. The values the design note expects (§0) are targets of the later slices, not
+* The constants `C_grover`, `C_encoding`, `C_floor`, `C_capacity` and the least work `W_min` are
+  free parameters of the statement. The values the design note expects (§0) are targets of the later slices, not
   results.
 
 The remaining slices (design note §5: the toolkit T1 to T4, the scheme layer S1 to S7) are what
@@ -229,7 +229,11 @@ specification is not formally established.
   adversary with the same winning probability and the same budgets (`winProb_classicalAdversary`).
 * `Quantum/Statement.lean`: the headline statement `QuantumStronglyUnforgeableRpm P shape`, with the
   bound `qrpmBound` in `queries`, `attacker_depth` and the constants `C_grover`, `C_encoding`,
-  `C_floor`, `C_capacity`, and its consequences for the classical adversaries: in the form with
+  `C_floor`, `C_capacity`, stated for budgets of work `queries · effective_depth ≥ W_min`. The
+  least work excludes no adversary: every adversary is bounded by the bound at its budgets
+  rounded up to `workRoot W_min` (`winProb_le_of_quantumStronglyUnforgeableRpm`), and it absorbs
+  a floor `ε` with `ε · 2^144 ≤ C_grover² · W_min` into the `C_grover` term (`floor_absorbed`).
+  Its consequences for the classical adversaries, at the rounded-up budget: in the form with
   bounds on every path (`prEvent_plainForgeryGame_le_of_quantumStronglyUnforgeableRpm`) and in
   the classical statement's counted game, mode `{direct}`
   (`advantage_le_of_quantumStronglyUnforgeableRpm`). The quantum statement keeps the kinds of
@@ -954,16 +958,23 @@ with the deferred read-mass bound of §3.6.
   observed laws are subprobabilities (`evalDistMap_apply_le_one`, `tableLaw_apply_le_one`,
   `idealLaw_apply_le_one`), the separation and fibre fractions summed over the decomposed
   tables and the coins (`sum_sum_not_separated_le`, `sum_sum_not_goodHonestFibers_le`), and
-  the average hybrid of `Quantum/HybridAverage.lean` with the counted parts peeled off
-  (`rpow_inv_two_avg_gameLaw_le_counted`), together with the non-head fraction of
+  the average hybrid of `Quantum/HybridAverage.lean` with the counted parts peeled off at any
+  bounds on the separation and non-head rates, expressions in `honestRoundBound`
+  (`separationRate`, `nonHeadRate`, `rpow_inv_two_avg_gameLaw_le_of_rates`; under the parameter
+  admits `rpow_inv_two_avg_gameLaw_le_counted`), together with the non-head fraction of
   `Quantum/HeadBadFraction.lean` (`sum_sum_not_goodNonHeads_le`): the uncounted bad set is now
   `¬ (Clean ∧ IndicesNodup)`, at the price of `2^-55 + 2^1177 · 2^(-575 (K + 1)) + 2^-56` inside
   the square root.
-* `Quantum/ProfileRounds.lean` (S3): `honestRoundBound` evaluated at the two pruning profiles
-  (`honestRoundBound_standardUsersKey`, `2^54.43`; `honestRoundBound_automatedUsersKey`,
-  `2^62.43`), and the non-head and non-separated fractions there (`2^-89` and `2^-88` for the
-  standard profile, `2^-81` and `2^-80` for the automated one; `nonHead_le_of_le`,
-  `separation_terms_le_of_le`). The hiding step's bound still uses the uniform `2^88`.
+* `Quantum/ProfileRounds.lean` (S3): `honestRoundBound` evaluated at the two pruning profiles by
+  the kernel (`honestRoundBound_standardUsersKey`, `2^54.43`;
+  `honestRoundBound_automatedUsersKey`, `2^62.43`), the non-head and separation rates there
+  (`2^-89` and `2^-88` for the standard profile, `2^-81` and `2^-80` for the automated one;
+  `nonHeadRate_le_of_le`, `separationRate_le_of_le`), the hiding step's bound at each profile
+  (`rpow_inv_two_avg_gameLaw_le_standardUsersKey`, `rpow_inv_two_avg_gameLaw_le_automatedUsersKey`)
+  and its floor at `K = 2` (`2^-87` and `2^-79`: `floor_le_standardUsersKey`,
+  `floor_le_automatedUsersKey`), which the least work `W_min` absorbs when
+  `C_grover² · W_min ≥ 2^57` and `2^65`. `quantum-security/analysis/rounds.py` recomputes these
+  numbers when the parameters change.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

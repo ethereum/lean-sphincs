@@ -82,20 +82,45 @@ theorem idealLaw_apply_le_one (π : Equiv.Perm SpongeState) (seed : MasterSeed) 
 
 /-! ## The counted parts summed over the decomposed tables -/
 
+/-- **The rate of the coins with distinct indices that are not separated**, as an expression in
+the honest rounds (`fraction_not_separated_le'`): `2^-772 + honestRoundBound / 2^(8 · hashBytes)
++ honestRoundBound² / 2^rateBits`. -/
+noncomputable def separationRate : ℝ≥0∞ :=
+  ((2 : ℝ≥0∞) ^ 772)⁻¹ + honestRoundBound * ((2 : ℝ≥0∞) ^ (8 * hashBytes))⁻¹ +
+    honestRoundBound ^ 2 * ((2 : ℝ≥0∞) ^ rateBits)⁻¹
+
+/-- **The rate of the coins with distinct indices failing the non-head condition**, as an
+expression in the honest rounds (`fraction_not_goodNonHeads_le`): `honestRoundBound /
+2^(8 · hashBytes)`. -/
+noncomputable def nonHeadRate : ℝ≥0∞ :=
+  honestRoundBound * ((2 : ℝ≥0∞) ^ (8 * hashBytes))⁻¹
+
+/-- Under the parameter admits the separation rate is at most `2^-55`. -/
+theorem separationRate_le : separationRate ≤ ((2 : ℝ≥0∞) ^ 55)⁻¹ := separation_terms_le
+
+open scoped Classical in
+/-- The coins with distinct indices that are not separated, summed over the decomposed tables:
+at most a `s` fraction of the pairs for any bound `s` on the separation rate. -/
+theorem sum_sum_not_separated_le_of {s : ℝ≥0∞} (hs : separationRate ≤ s) :
+    ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
+      (if IndicesNodup θ₀.2.2 coins ∧ ¬ Separated θ₀.2.1 θ₀.2.2 coins then (1 : ℝ≥0∞) else 0) ≤
+      Fintype.card DecomposedTable * (Fintype.card Coins * s) := by
+  calc ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
+        (if IndicesNodup θ₀.2.2 coins ∧ ¬ Separated θ₀.2.1 θ₀.2.2 coins then (1 : ℝ≥0∞) else 0)
+      ≤ ∑ _θ₀ : DecomposedTable, (Fintype.card Coins * s) := by
+        refine Finset.sum_le_sum fun θ₀ _ ↦ ?_
+        rw [Finset.sum_boole]
+        exact (fraction_not_separated_le' θ₀.2.1 θ₀.2.2).trans (mul_le_mul' le_rfl hs)
+    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
 open scoped Classical in
 /-- The coins with distinct indices that are not separated, summed over the decomposed tables:
 at most a `2^-55` fraction of the pairs. -/
 theorem sum_sum_not_separated_le :
     ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
       (if IndicesNodup θ₀.2.2 coins ∧ ¬ Separated θ₀.2.1 θ₀.2.2 coins then (1 : ℝ≥0∞) else 0) ≤
-      Fintype.card DecomposedTable * (Fintype.card Coins * ((2 : ℝ≥0∞) ^ 55)⁻¹) := by
-  calc ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
-        (if IndicesNodup θ₀.2.2 coins ∧ ¬ Separated θ₀.2.1 θ₀.2.2 coins then (1 : ℝ≥0∞) else 0)
-      ≤ ∑ _θ₀ : DecomposedTable, (Fintype.card Coins * ((2 : ℝ≥0∞) ^ 55)⁻¹) := by
-        refine Finset.sum_le_sum fun θ₀ _ ↦ ?_
-        rw [Finset.sum_boole]
-        exact fraction_not_separated_le θ₀.2.1 θ₀.2.2
-    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      Fintype.card DecomposedTable * (Fintype.card Coins * ((2 : ℝ≥0∞) ^ 55)⁻¹) :=
+  sum_sum_not_separated_le_of separationRate_le
 
 open scoped Classical in
 /-- The pairs of a decomposed table and coins failing the fibre condition: at most a
@@ -134,8 +159,8 @@ theorem sum_sum_not_goodHonestFibers_le :
         ring
 
 /-- The non-head fraction at Keccak's sizes under the parameter admits: at most `2^-56`. -/
-theorem nonHead_le :
-    (honestRoundBound : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ (8 * hashBytes))⁻¹ ≤ ((2 : ℝ≥0∞) ^ 56)⁻¹ := by
+theorem nonHead_le : nonHeadRate ≤ ((2 : ℝ≥0∞) ^ 56)⁻¹ := by
+  unfold nonHeadRate
   have hround : (honestRoundBound : ℝ≥0∞) ≤ 2 ^ 88 := by exact_mod_cast honestRoundBound_le
   have hexp : (2 : ℝ≥0∞) ^ (8 * hashBytes) = 2 ^ 144 := by rw [hashBytes_eq]
   calc (honestRoundBound : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ (8 * hashBytes))⁻¹
@@ -149,14 +174,14 @@ theorem nonHead_le :
 
 open scoped Classical in
 /-- The coins with distinct indices failing the non-head condition, summed over the decomposed
-tables: at most a `2^-56` fraction of the pairs. -/
-theorem sum_sum_not_goodNonHeads_le :
+tables: at most a `n` fraction of the pairs for any bound `n` on the non-head rate. -/
+theorem sum_sum_not_goodNonHeads_le_of {n : ℝ≥0∞} (hn : nonHeadRate ≤ n) :
     ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
       (if IndicesNodup θ₀.2.2 coins ∧ ¬ GoodNonHeads θ₀.2.1 coins then (1 : ℝ≥0∞) else 0) ≤
-      Fintype.card DecomposedTable * (Fintype.card Coins * ((2 : ℝ≥0∞) ^ 56)⁻¹) := by
+      Fintype.card DecomposedTable * (Fintype.card Coins * n) := by
   calc ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
         (if IndicesNodup θ₀.2.2 coins ∧ ¬ GoodNonHeads θ₀.2.1 coins then (1 : ℝ≥0∞) else 0)
-      ≤ ∑ _θ₀ : DecomposedTable, (Fintype.card Coins * ((2 : ℝ≥0∞) ^ 56)⁻¹) := by
+      ≤ ∑ _θ₀ : DecomposedTable, (Fintype.card Coins * n) := by
         refine Finset.sum_le_sum fun θ₀ _ ↦ ?_
         rw [Finset.sum_boole]
         have hfilt : (univ.filter fun coins : Coins ↦
@@ -164,8 +189,17 @@ theorem sum_sum_not_goodNonHeads_le :
             univ.filter fun coins : Coins ↦ IndicesNodup 0 coins ∧ ¬ GoodNonHeads θ₀.2.1 coins :=
           Finset.filter_congr fun coins _ ↦ by rw [indicesNodup_seed coins θ₀.2.2 0]
         rw [hfilt]
-        exact (fraction_not_goodNonHeads_le θ₀.2.1).trans (mul_le_mul' le_rfl nonHead_le)
+        exact (fraction_not_goodNonHeads_le θ₀.2.1).trans (mul_le_mul' le_rfl hn)
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+open scoped Classical in
+/-- The coins with distinct indices failing the non-head condition, summed over the decomposed
+tables: at most a `2^-56` fraction of the pairs. -/
+theorem sum_sum_not_goodNonHeads_le :
+    ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
+      (if IndicesNodup θ₀.2.2 coins ∧ ¬ GoodNonHeads θ₀.2.1 coins then (1 : ℝ≥0∞) else 0) ≤
+      Fintype.card DecomposedTable * (Fintype.card Coins * ((2 : ℝ≥0∞) ^ 56)⁻¹) :=
+  sum_sum_not_goodNonHeads_le_of nonHead_le
 
 /-! ## The hybrid with the counted parts peeled off -/
 
@@ -206,12 +240,16 @@ theorem ite_tableLaw_le (θ₀ : DecomposedTable) (coins : Coins) :
     exact le_add_right le_rfl
 
 open scoped Classical in
-/-- **The average hybrid with the separation, fibre and non-head parts counted**: the average
-game law is at most the square root of the average, over the decomposed tables and the coins,
-of the laws at the coins that are not clean or without distinct indices, plus the ideal laws of
-the admissible coins, plus `2^-55 + 2^1177 · 2^(-575 (K + 1)) + 2^-56`, plus the counted term of
-`Quantum/HybridAverage.lean`. -/
-theorem rpow_inv_two_avg_gameLaw_le_counted {num_signatures : ℕ}
+/-- **The average hybrid with the separation, fibre and non-head parts counted, at any bounds
+`s` and `n` on their rates**: the average game law is at most the square root of the average,
+over the decomposed tables and the coins, of the laws at the coins that are not clean or without
+distinct indices, plus the ideal laws of the admissible coins, plus
+`s + 2^1177 · 2^(-575 (K + 1)) + n`, plus the counted term of `Quantum/HybridAverage.lean`. The
+rates are expressions in `honestRoundBound` (`separationRate`, `nonHeadRate`); bounds for the
+parameter admits are `rpow_inv_two_avg_gameLaw_le_counted`, for the pruning profiles those of
+`Quantum/ProfileRounds.lean`. -/
+theorem rpow_inv_two_avg_gameLaw_le_of_rates {s n : ℝ≥0∞} (hs : separationRate ≤ s)
+    (hn : nonHeadRate ≤ n) {num_signatures : ℕ}
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) {N : ℕ}
     (hN : ∀ (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins),
       (hardwiredGame (coinData π seed coins) A).IsTotalQueryBound N) :
@@ -222,8 +260,7 @@ theorem rpow_inv_two_avg_gameLaw_le_counted {num_signatures : ℕ}
         ∑ θ₀ : DecomposedTable, ∑ coins, (if Admissible θ₀.2.1 θ₀.2.2 coins K then
           idealLaw θ₀.2.1 θ₀.2.2 A coins (emptyHardwiredCells RateBits CapacityBits) {true}
           else 0)) / (Fintype.card DecomposedTable * Fintype.card Coins) +
-        (((2 : ℝ≥0∞) ^ 55)⁻¹ + ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (K + 1))⁻¹ +
-          ((2 : ℝ≥0∞) ^ 56)⁻¹))) ^ (2⁻¹ : ℝ) +
+        (s + ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (K + 1))⁻¹ + n))) ^ (2⁻¹ : ℝ) +
       2 * (N * (N * ((K + 1) * ((2 : ℝ≥0∞) ^ 422)⁻¹ +
         (10 * ((2 : ℝ≥0∞) ^ 144)⁻¹ + ((2 : ℝ≥0∞) ^ 256)⁻¹)))) ^ (2⁻¹ : ℝ) := by
   refine (rpow_inv_two_avg_gameLaw_le A K hsign hN).trans
@@ -232,8 +269,8 @@ theorem rpow_inv_two_avg_gameLaw_le_counted {num_signatures : ℕ}
   have hD0 : D ≠ 0 :=
     mul_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
   have hDtop : D ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.natCast_ne_top _)
-  set cst : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 55)⁻¹ +
-    ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (K + 1))⁻¹ + ((2 : ℝ≥0∞) ^ 56)⁻¹) with hcst
+  set cst : ℝ≥0∞ := s +
+    ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (K + 1))⁻¹ + n) with hcst
   set bad := ∑ θ₀ : DecomposedTable, ∑ coins : Coins,
     (if Clean θ₀.2.1 θ₀.2.2 coins ∧ IndicesNodup θ₀.2.2 coins then 0 else
       tableLaw (coinTable θ₀.1 θ₀.2.1 θ₀.2.2 coins) A {true}) with hbad
@@ -257,8 +294,8 @@ theorem rpow_inv_two_avg_gameLaw_le_counted {num_signatures : ℕ}
     exact Finset.sum_le_sum fun coins _ ↦ ite_tableLaw_le A K θ₀ coins
   have hcount : sep + (fib + nh) ≤ D * cst := by
     rw [hcst, hD, mul_add, mul_add, mul_assoc, mul_assoc, mul_assoc]
-    exact add_le_add sum_sum_not_separated_le
-      (add_le_add (sum_sum_not_goodHonestFibers_le K) sum_sum_not_goodNonHeads_le)
+    exact add_le_add (sum_sum_not_separated_le_of hs)
+      (add_le_add (sum_sum_not_goodHonestFibers_le K) (sum_sum_not_goodNonHeads_le_of hn))
   calc (∑ θ₀ : DecomposedTable, ∑ coins : Coins,
         (if Clean θ₀.2.1 θ₀.2.2 coins ∧ Admissible θ₀.2.1 θ₀.2.2 coins K then 0 else
           tableLaw (coinTable θ₀.1 θ₀.2.1 θ₀.2.2 coins) A {true}) + ideal) / D
@@ -269,6 +306,29 @@ theorem rpow_inv_two_avg_gameLaw_le_counted {num_signatures : ℕ}
           _ ≤ _ := add_le_add le_rfl hcount
     _ = (bad + ideal) / D + cst := by
         rw [ENNReal.add_div, ENNReal.mul_div_right_comm, ENNReal.div_self hD0 hDtop, one_mul]
+
+open scoped Classical in
+/-- **The average hybrid with the separation, fibre and non-head parts counted**: the average
+game law is at most the square root of the average, over the decomposed tables and the coins,
+of the laws at the coins that are not clean or without distinct indices, plus the ideal laws of
+the admissible coins, plus `2^-55 + 2^1177 · 2^(-575 (K + 1)) + 2^-56`, plus the counted term of
+`Quantum/HybridAverage.lean`. -/
+theorem rpow_inv_two_avg_gameLaw_le_counted {num_signatures : ℕ}
+    (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) {N : ℕ}
+    (hN : ∀ (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins),
+      (hardwiredGame (coinData π seed coins) A).IsTotalQueryBound N) :
+    ((∑ θ, gameLaw θ A {true}) / Fintype.card DecomposedTable) ^ (2⁻¹ : ℝ) ≤
+      ((∑ θ₀ : DecomposedTable, ∑ coins,
+          (if Clean θ₀.2.1 θ₀.2.2 coins ∧ IndicesNodup θ₀.2.2 coins then 0 else
+            tableLaw (coinTable θ₀.1 θ₀.2.1 θ₀.2.2 coins) A {true}) +
+        ∑ θ₀ : DecomposedTable, ∑ coins, (if Admissible θ₀.2.1 θ₀.2.2 coins K then
+          idealLaw θ₀.2.1 θ₀.2.2 A coins (emptyHardwiredCells RateBits CapacityBits) {true}
+          else 0)) / (Fintype.card DecomposedTable * Fintype.card Coins) +
+        (((2 : ℝ≥0∞) ^ 55)⁻¹ + ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (K + 1))⁻¹ +
+          ((2 : ℝ≥0∞) ^ 56)⁻¹))) ^ (2⁻¹ : ℝ) +
+      2 * (N * (N * ((K + 1) * ((2 : ℝ≥0∞) ^ 422)⁻¹ +
+        (10 * ((2 : ℝ≥0∞) ^ 144)⁻¹ + ((2 : ℝ≥0∞) ^ 256)⁻¹)))) ^ (2⁻¹ : ℝ) :=
+  rpow_inv_two_avg_gameLaw_le_of_rates A K separationRate_le nonHead_le hsign hN
 
 end SufCma
 

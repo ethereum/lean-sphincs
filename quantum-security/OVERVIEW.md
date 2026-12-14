@@ -259,8 +259,11 @@ repeats some queries (fixed; design note §7, item 8).
    hybrid now sums the head weights only over coins satisfying the non-head condition, and its
    per-call term is the expected Grover-type `≈ 6.3 · calls · 2^(-λ/2)` (`calls` being the total
    number of oracle calls, which grows like `queries`). What remains is the floor, which a count
-   of `R` at the actual parameters should make small (roughly `2^-100` or below); that count is
-   not done yet.
+   of `R` at the actual parameters is to make small. Lean's `R` at the two pruning profiles is
+   `2^54.4` and `2^62.4` (`Quantum/ProfileRounds.lean`), a floor of about `2^-87` and `2^-79`:
+   it charges the counter search's limit of `2^32` attempts and the top tree's path at every
+   landed index. Capping the search at `2^18` and counting the top tree once would bring the
+   floor to about `2^-103` and `2^-95` (`OPEN-DECISIONS.md` §1.4); neither is done.
 3. **Worst-case versus expected search cost** (`C_floor`). This decides whether the bound has a floor
    for attackers that make few queries.
 4. **Moving to `λ = 160`.** The Lean development is not written for a general `λ`: the parameter

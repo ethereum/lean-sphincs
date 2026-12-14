@@ -113,6 +113,7 @@ public import Quantum.RateCells
 public import Quantum.RateCollisions
 public import Quantum.FibreFraction
 public import Quantum.AdmissibleFraction
+public import Quantum.ProfileRounds
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -958,6 +959,11 @@ with the deferred read-mass bound of §3.6.
   `Quantum/HeadBadFraction.lean` (`sum_sum_not_goodNonHeads_le`): the uncounted bad set is now
   `¬ (Clean ∧ IndicesNodup)`, at the price of `2^-55 + 2^1177 · 2^(-575 (K + 1)) + 2^-56` inside
   the square root.
+* `Quantum/ProfileRounds.lean` (S3): `honestRoundBound` evaluated at the two pruning profiles
+  (`honestRoundBound_standardUsersKey`, `2^54.43`; `honestRoundBound_automatedUsersKey`,
+  `2^62.43`), and the non-head and non-separated fractions there (`2^-89` and `2^-88` for the
+  standard profile, `2^-81` and `2^-80` for the automated one; `nonHead_le_of_le`,
+  `separation_terms_le_of_le`). The hiding step's bound still uses the uniform `2^88`.
 * `Quantum/HiddenCells.lean` (S3): leanSphincs's hidden cells: the finite honest table and its
   decomposed form `DecomposedTable` (keys, inner permutation, seed; `decomposedTableEquiv`,
   `inv_card_mul_sum_decomposedTable`), the inner rate and hidden capacity of a one-block call

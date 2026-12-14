@@ -97,13 +97,49 @@ With (b) fixed, `ε_bad` still contains `R · 2^-λ`, a floor on the forging pro
 for every attacker, including one that makes no query. With `R ≤ 2^88` the floor is `2^-56` at
 `λ = 144` (`2^-72` at `λ = 160`), far above everything else in the bound for small attackers.
 
-At the actual parameters `R` is much smaller. A rough estimate (to be replaced by a count from
-`quantum-security/analysis/`): the honest table covers every landed index, `2^20` for the
-standard and `2^28` for the automated pruning profile at `λ = 144`. Per index, FORS dominates with
-about `k · 2^(a+1) ≈ 2^15` single-block rounds, and the lower layers add a similar amount. So
-`R ≈ 2^36` (standard) and `2^44` (automated), and the floor becomes about `2^-108` and `2^-100` at
-`λ = 144`, `2^-124` and `2^-116` at `λ = 160`. That is harmless next to the main term at any budget
-that matters, though it should be stated in the headline bound as its own term.
+**The count (2026-12-14, `Quantum/ProfileRounds.lean`).** Lean's `honestRoundBound`, evaluated
+at the two pruning profiles by the kernel:
+
+| | landed indices | `R = honestRoundBound` | non-head | not separated | floor `ε_bad` |
+|---|---|---|---|---|---|
+| standard | `2^20` | `24212220221762839 ≈ 2^54.43` | `≤ 2^-89` | `≤ 2^-88` | `≈ 2^-87.4` |
+| automated | `2^28` | `6198328376771215631 ≈ 2^62.43` | `≤ 2^-81` | `≤ 2^-80` | `≈ 2^-79.4` |
+
+(the fibre term, about `2^-548`, does not matter). An earlier estimate here, `R ≈ 2^36` and `2^44`,
+was wrong: it counted the typical work per landed index, while `honestRoundBound` counts two worst
+cases at every landed index (`R ≈ 2^34.43` per index):
+
+* every layer's counter search at its limit of `2^32` encoding calls (`otsSignCost`), where the
+  expected number is about `1719` (`1 / Pr[sum = 340]` for 36 uniform 4-bit digits,
+  `Pr ≈ 2^-10.75`);
+* every layer's tree path as if it were the top layer's, recomputed at every index
+  (`treePathBound = derivationBlocks + h_top · 2^h_top · (leafCost + 1) ≈ 2^31.6`), although the
+  top tree is the same for all indices and the lower layers have height 5.
+
+**Is the floor acceptable?** Not as a clean `λ/2`-bit statement. In amplitude the floor is
+`√ε_bad ≈ 2^-43.7` (standard) and `2^-39.7` (automated). The hybrid's per-call term
+`6.3 · N · 2^-72` reaches it only at `N ≈ 2^26` and `2^30` oracle calls. So for every attacker
+below that size the theorem can certify no forging probability below `2^-87` (standard) or `2^-79`
+(automated), whatever the attacker does. That is negligible in absolute terms, and an attacker
+with more calls is dominated by the Grover term anyway. But it is the same kind of floor as PR
+760's `2^-56` from worst-case searches (§3), and much larger than the `2^-144`-scale floor the
+headline shape suggests. It is also only part of the floor: the uncounted `¬ (Clean ∧
+IndicesNodup)` fraction is a union over honest rounds too and will carry `R` as well.
+
+**What a sharper count gives** (estimates, from the same formulas):
+
+| | `R` as in Lean | counter search capped at `2^18` | and the top tree counted once |
+|---|---|---|---|
+| standard | `2^54.4` | `2^51.7` | `2^40.1` (floor `≈ 2^-103`) |
+| automated | `2^62.4` | `2^59.7` | `2^48.1` (floor `≈ 2^-95`) |
+
+Capping the search costs little: a search runs past `2^18` attempts with probability
+`(1 - 2^-10.75)^(2^18) ≈ 2^-220`, so over the at most `3 · 2^28` searches of the honest table the
+cap fails with probability below `2^-190`, a new bad event. Counting the top tree once needs the
+bad fractions to be unions over distinct honest cells (the honest slots are already a set,
+`honestSlots`) rather than over the rounds of every landed index's computation. Both change the
+round count, not the hybrid. With both, the floor is far below anything else in the bound for any
+attacker that matters, as the earlier estimate assumed.
 
 ### 1.5 The decision
 
@@ -111,10 +147,11 @@ that matters, though it should be stated in the headline bound as its own term.
   2026-12-14. Without it, no count of `R` would have closed the gap (at `R = 2^44`, (b) would
   still have been `N · 2^-50` at `λ = 144`).
 * **Count `R` at the actual parameters, not through the parameter class's limits** (§1.4). The
-  options are a per-parameter-set bound in Lean (the round counts are already expressions in the
-  parameters; the crude step is `honestRoundBound_le`), or a tighter class of admissible
-  parameters. Since the parameters are moving to `λ = 160` (§4), this is best done together
-  with that move.
+  per-parameter-set count is done (`Quantum/ProfileRounds.lean`, 2026-12-14) and is not enough
+  on its own: `R` itself counts worst cases (`2^54.4` and `2^62.4`). What would make the floor
+  small is to sharpen `honestRoundBound`: cap the counter search at `2^18` (a new bad event of
+  probability below `2^-190`) and count the top tree's cells once. Since the parameters are
+  moving to `λ = 160` (§4), the final numbers are best redone with that move.
 * **Put the floor `ε_bad` into the headline statement** as an explicit term, next to `C_floor`
   (§3), rather than hiding it in a constant.
 
@@ -166,7 +203,8 @@ probabilities of S5 and the assembly.
 **The problem.** The signer's two searches (the randomizer walk and the WOTS+C counter) read cells
 during the game, and each read can disturb a cell the attacker has touched. The proof pays for
 the total weight of these reads. The searches stop after at most `2^32` attempts each, but
-typically take far fewer: `2^(h_top - b)` walk attempts and about 70 counter attempts per layer.
+typically take far fewer: `2^(h_top - b)` walk attempts and about `1719` counter attempts per
+layer (`1 / Pr[sum = 340]`, `Pr ≈ 2^-10.75`; an earlier figure of 70 here was wrong).
 
 **The options.** Charge the worst case: simple, and what PR 760 did, but it puts a floor of about
 `2^-56` (PR 760's figure) on the forging probability for every attacker. Or charge the expected

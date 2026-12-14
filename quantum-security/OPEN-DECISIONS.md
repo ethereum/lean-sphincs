@@ -123,8 +123,25 @@ below that size the theorem can certify no forging probability below `2^-87` (st
 (automated), whatever the attacker does. That is negligible in absolute terms, and an attacker
 with more calls is dominated by the Grover term anyway. But it is the same kind of floor as PR
 760's `2^-56` from worst-case searches (§3), and much larger than the `2^-144`-scale floor the
-headline shape suggests. It is also only part of the floor: the uncounted `¬ (Clean ∧
-IndicesNodup)` fraction is a union over honest rounds too and will carry `R` as well.
+headline shape suggests. It is also only part of the floor: the `¬ (Clean ∧ IndicesNodup)`
+fraction is a union over honest rounds too and carries `R` as well (counted below).
+
+**The clean coins counted (2026-12-14, `Quantum/CleanCoins.lean`, `Quantum/CleanFraction.lean`).**
+Coins with distinct indices, sequential occurrences and an ideal history with distinct cells are
+clean (`clean_of_cellsNodup`). So `¬ (Clean ∧ IndicesNodup)` lies in the coins failing the two
+structural conditions, the fibre condition again, and the coins whose ideal history repeats a cell
+(`fraction_not_cellsNodup_le`, the cells rate `cellsRate`:
+`R²(K+1) / 2^512 + (2R² + R + R · 2^944) / 2^1088`, dominated by `R / 2^144`)
+(`rpow_inv_two_avg_gameLaw_le_of_cells`). The structural conditions, `IndicesNodup` and
+`OccurrencesSequential` (the encoding counters of an address are tried in the order `0, 1, 2, …`),
+are deterministic properties of the honest signer under every choice of coins, not probabilistic
+events; they are **not proved** and enter as the hypothesis `hstruct` of
+`rpow_inv_two_avg_gameLaw_le_of_structure`, which has no law term left except the ideal one. At
+the profiles the cells rate is at most `(K+1) 2^-402 + 2^-88` and `(K+1) 2^-386 + 2^-80`
+(`cellsRate_le_…`), and the floor at `K = 2`, now with every bad fraction counted, is at most
+`2^-86` and `2^-78` (`structureFloor_le_standardUsersKey`, `structureFloor_le_automatedUsersKey`):
+one bit more than before.
+
 
 **What a sharper count gives** (estimates, from the same formulas):
 
@@ -164,8 +181,10 @@ absorption step: a floor `ε` with `ε · 2^144 ≤ C_grover² · W_min` is at m
 term at work `W_min`, in amplitude. The hiding step's bound at each profile is
 `rpow_inv_two_avg_gameLaw_le_standardUsersKey` and `…_automatedUsersKey`
 (`Quantum/ProfileRounds.lean`), with the floor at `K = 2` at most `2^-87` and `2^-79`
-(`floor_le_standardUsersKey`, `floor_le_automatedUsersKey`). So the condition is
-`C_grover² · W_min ≥ 2^57` (standard) and `2^65` (automated).
+(`floor_le_standardUsersKey`, `floor_le_automatedUsersKey`); with the clean coins counted under
+the structural hypothesis (`rpow_inv_two_avg_gameLaw_le_of_structure_…`) the floor is at most
+`2^-86` and `2^-78` (`structureFloor_le_…`). So the condition is `C_grover² · W_min ≥ 2^58`
+(standard) and `2^66` (automated).
 
 The lower bound has to be on `queries · effective_depth`, not on `queries` alone: the main term is
 `√(queries · effective_depth)`, so a one-round attacker would otherwise need `queries ≈ W_min`. With
@@ -173,8 +192,8 @@ The lower bound has to be on `queries · effective_depth`, not on `queries` alon
 
 | | floor (`K = 2`) | `C_grover² · W_min` | `W_min` | a sequential attacker (`depth = queries`) |
 |---|---|---|---|---|
-| standard | `≤ 2^-87` | `≥ 2^57` | `≈ 2^45.7` | `queries ≳ 2^23` |
-| automated | `≤ 2^-79` | `≥ 2^65` | `≈ 2^53.7` | `queries ≳ 2^27` |
+| standard | `≤ 2^-86` | `≥ 2^58` | `≈ 2^46.7` | `queries ≳ 2^23.4` |
+| automated | `≤ 2^-78` | `≥ 2^66` | `≈ 2^54.7` | `queries ≳ 2^27.4` |
 
 **When the parameters change, these numbers have to be recomputed.**
 `quantum-security/analysis/rounds.py` mirrors `honestRoundBound` and prints `R`, the rates, the
@@ -182,9 +201,10 @@ floor and the needed `C_grover² · W_min` per profile; the kernel evaluations o
 `Quantum/ProfileRounds.lean` fail until its exponents are updated to match. For `λ = 160` the
 formulas of the rates change too (they are written for 18-byte hash values).
 
-The final `W_min` follows from the proved constants, and from the uncounted
-`¬ (Clean ∧ IndicesNodup)` fraction, which has to be checked to be of the same order
-`R · 2^-144` once it is counted. If a tighter statement is wanted later (a smaller `W_min`, or none),
+The final `W_min` follows from the proved constants; the `¬ (Clean ∧ IndicesNodup)` fraction is
+now counted and is of the same order `R · 2^-144`, up to the unproved structural hypothesis
+(distinct indices and sequential occurrences of the honest calls under every choice of coins),
+which carries no probability. If a tighter statement is wanted later (a smaller `W_min`, or none),
 the sharper count above is the route; it is not needed for this one.
 
 ### 1.5 The decision
@@ -194,11 +214,11 @@ the sharper count above is the route; it is not needed for this one.
   still have been `N · 2^-50` at `λ = 144`).
 * **Count `R` at the actual parameters, not through the parameter class's limits** (§1.4). Done
   (`Quantum/ProfileRounds.lean`, 2026-12-14): `R` counts worst cases (`2^54.4` and `2^62.4`), a
-  floor of about `2^-87` and `2^-79`.
+  floor of about `2^-87` and `2^-79`, and `2^-86` and `2^-78` with the clean coins counted.
 * **Absorb the floor by a lower bound on the budget** (§1.4). Decided and done 2026-12-14: the
   headline statement holds for `queries · effective_depth ≥ W_min`, which provably excludes no
-  attacker; it needs `C_grover² · W_min ≥ 2^57` (standard) and `2^65` (automated), `W_min ≈ 2^46`
-  and `2^54` with the estimated `C_grover`. This replaces the earlier idea of stating `ε_bad` as
+  attacker; it needs `C_grover² · W_min ≥ 2^58` (standard) and `2^66` (automated), `W_min ≈ 2^47`
+  and `2^55` with the estimated `C_grover`. This replaces the earlier idea of stating `ε_bad` as
   its own term of the headline bound.
 * **Deferred: sharpen `honestRoundBound`** (cap the counter search at `2^18`, a new bad event of
   probability below `2^-190`; count the top tree's cells once). Only needed for a tighter
@@ -206,8 +226,9 @@ the sharper count above is the route; it is not needed for this one.
   are best redone with that move.
 
 With (b) fixed and the floor absorbed, the hybrid is sound at the intended size. What is left of
-this item is to fix `W_min` from the proved constants (and to check the `¬ (Clean ∧
-IndicesNodup)` fraction against it once that is counted).
+this item is to fix `W_min` from the proved constants. The `¬ (Clean ∧ IndicesNodup)` fraction is
+counted (one bit on the floor), up to the structural hypothesis `hstruct`, which is still to be
+proved about the signer.
 
 ## 2. How to state the win in the idealized game (design note §7.7 (e))
 

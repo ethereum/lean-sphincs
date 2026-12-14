@@ -259,10 +259,10 @@ repeats some queries (fixed; design note §7, item 8).
    expected Grover-type `≈ 6.3 · calls · 2^(-λ/2)` (`calls` being the total number of oracle calls,
    which grows like `queries`). What remains is the floor. Lean's `R` at the two pruning profiles is
    `2^54.4` and `2^62.4` (`Quantum/ProfileRounds.lean`; it charges the counter search's limit of
-   `2^32` attempts and the top tree's path at every landed index), a floor of about `2^-87` and
-   `2^-79`. **Decided (2026-12-14):** the floor is a modelling issue, not a security one, and is
-   absorbed by stating the headline bound for budgets with `queries · depth ≥ W_min`, about `2^46`
-   (standard) and `2^54` (automated) with the estimated `C_grover` (`BoundShape.W_min`,
+   `2^32` attempts and the top tree's path at every landed index), a floor of about `2^-86` and
+   `2^-78` with every bad fraction counted, the "not clean" one included. **Decided (2026-12-14):** the floor is a modelling issue, not a security one, and is
+   absorbed by stating the headline bound for budgets with `queries · depth ≥ W_min`, about `2^47`
+   (standard) and `2^55` (automated) with the estimated `C_grover` (`BoundShape.W_min`,
    `Quantum/Statement.lean`). That excludes no attacker, since the budgets are upper bounds and a
    smaller attacker fits rounded-up ones; like the cap on non-target queries in `main`'s statement,
    it does not enter the bits of security. It is in the statement, with the proof that it excludes
@@ -297,7 +297,7 @@ All modules are in `formal/Quantum/`. Slice names are the design note's (§5).
 | parallel rounds | T4 | `Parallel*`, `Lockstep*` | done except the lockstep mass |
 | Keccak view, slot parser | S1 | `KeccakSponge`, `KeccakSlots`, `KeccakBounds` | done |
 | honest table | S2 | `HonestTable`, `HonestValues`, `HonestDisclosure` | done |
-| hiding hybrid (G3 → G4) | S3 | `HiddenHybrid`, `GameHybrid`, `Coin*`, `IdealCoins`, `SqueezeHybrid`, `AdmissibleHybrid`, `HybridAverage`, `*Fraction` | mostly done; "not clean" fraction open |
+| hiding hybrid (G3 → G4) | S3 | `HiddenHybrid`, `GameHybrid`, `Coin*`, `IdealCoins`, `SqueezeHybrid`, `AdmissibleHybrid`, `HybridAverage`, `*Fraction` | mostly done; "not clean" fraction counted up to a structural hypothesis on the signer (distinct indices, counters tried in order) |
 | classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads` | begun; blocked on §5 item 1 |
 | event probabilities, coverage | S5 | `CoverageCertificate`, `CoverageCount`, `WalkLanding`, `Digest*` | coverage certified; events open |
 | assembly and the sequential headline theorem (the first milestone) | S6 | `HardwiredGame`, `FixedKeys*` (game-level start) | not started beyond the game |

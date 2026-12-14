@@ -310,10 +310,19 @@ read of the purified runtime returns the value of its cell at the state, the har
 a hardwired cell, and reads keep the keys and the hardwired cells; so the outcome ends at ideal
 public states at which every logged cell holds that value (`winFreeMass_eq_agree`), and there
 the verifier read the hardwired value at every logged cell of the ideal records of a pool input
-of its trace (`cell_eq_of_mem_winAgreeSet`). What is left: the bound on `winFreeMass`, by the
-classification of `win ∧ ¬H`. Its next steps: the hardwired values are the coin table's records
-(`IdealPublic` tracks which cells are hardwired, not their values), and then the union view's
-answer at a pool input of the trace is the coin hash.
+of its trace (`cell_eq_of_mem_winAgreeSet`); since no read returns the empty outcome, the
+verifier ends still reading, so its log determines its trace (`readStates`). The hardwired
+values are the coin records' values (`Quantum/IdealValues.lean`, 2026-12-14): every hardwired
+cell holds the value of an ideal port of a pool input, and when the ideal history's cells are
+distinct (the condition `fraction_not_cellsNodup_le` already counts) two such ports at one cell
+are equal, so at the final states every cell of an ideal port of a pool input of the trace holds
+the port's value (`cell_eq_value_of_mem_winValuedSet`). There the union view of the read log
+answers every pool input of the trace with the coin hash (`Quantum/TraceAnswers.lean`,
+`unionKeccak_eq_coinHashes_of_mem_winValuedSet`): a determined absorption at a log agreeing with
+the ideal records follows the ideal states. What is left: the bound on `winFreeMass`, by the
+classification of `win ∧ ¬H` at `f` (the coin hash on the pool, the union view elsewhere): the
+verification at `f` is then the verification at the union view, and the root at `f` needs a
+SHAKE256 table of the coin answers for the one-oracle world.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

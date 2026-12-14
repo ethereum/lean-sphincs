@@ -3,6 +3,7 @@ module
 public import Quantum.CleanCoins
 public import Quantum.RateCollisions
 public import Quantum.AdmissibleFraction
+public import Quantum.HonestStructure
 
 @[expose] public section
 
@@ -12,27 +13,25 @@ public import Quantum.AdmissibleFraction
 Slice S3 of `quantum-security/qrpm-design.md` (§3.4, §7 item 7 (a)). The hybrid with the counted
 parts of the admissibility condition peeled off (`rpow_inv_two_avg_gameLaw_le_of_rates`,
 `Quantum/AdmissibleFraction.lean`) keeps the laws at the coins that are not clean or without
-distinct indices. This file counts them, up to the two structural conditions of
-`Quantum/CleanCoins.lean`.
+distinct indices. This file counts them.
 
 By the bridge `clean_of_cellsNodup`, coins with distinct indices, sequential occurrences and an
 ideal history with distinct cells are clean. So the coins that are not clean or without distinct
 indices are among
 
-* the coins without distinct indices or without sequential occurrences (kept as a law term:
-  `ite_clean_le`),
+* the coins without distinct indices or without sequential occurrences (a law term, `ite_clean_le`;
+  there are none: `indicesNodup_and_occurrencesSequential`, `Quantum/HonestStructure.lean`),
 * the coins failing the fibre condition (`sum_sum_not_goodHonestFibers_le`, a second time), and
 * the coins with distinct indices and good fibres whose ideal history repeats a cell
   (`fraction_not_cellsNodup_le` of `Quantum/RateCollisions.lean`, summed over the decomposed
   tables: `sum_sum_not_cellsNodup_le_of`, at the rate `cellsRate`).
 
 **`rpow_inv_two_avg_gameLaw_le_of_cells`** is the hybrid with that split, at any bounds on the
-three rates. **`rpow_inv_two_avg_gameLaw_le_of_structure`** drops the structural law term under
-the hypothesis that the honest calls have distinct indices and sequential occurrences under
-every choice of coins: then the only law term left is the ideal one, and the bad set of the
-hiding step is counted completely. That hypothesis is a deterministic property of the signer
-(every address is computed with one payload, the SHAKE inputs are read at one length, the
-counter search tries `0, 1, 2, …`); it is not proved here.
+three rates. The honest calls have distinct indices and sequential occurrences under every choice
+of coins (`Quantum/HonestStructure.lean`), so the structural law term vanishes:
+**`rpow_inv_two_avg_gameLaw_le_ideal`** leaves the ideal law term alone, and the bad set of the
+hiding step is counted completely (`rpow_inv_two_avg_gameLaw_le_ideal_counted` under the
+parameter admits).
 
 Status: no security theorem is proved here.
 -/
@@ -183,14 +182,13 @@ theorem rpow_inv_two_avg_gameLaw_le_of_cells {s n c : ℝ≥0∞} (hs : separati
           add_assoc, add_comm (F + c) cst]
 
 open scoped Classical in
-/-- **The average hybrid with the bad set counted, under the structural hypothesis** that the
-honest calls have distinct indices and sequential occurrences under every choice of coins: the
-average game law is at most the square root of the average ideal law of the admissible coins,
-plus `s + F + n + F + c`, plus the counted term of `Quantum/HybridAverage.lean`. -/
-theorem rpow_inv_two_avg_gameLaw_le_of_structure {s n c : ℝ≥0∞} (hs : separationRate ≤ s)
-    (hn : nonHeadRate ≤ n) (hc : cellsRate K ≤ c)
-    (hstruct : ∀ (seed : MasterSeed) (coins : Coins),
-      IndicesNodup seed coins ∧ OccurrencesSequential seed coins) {num_signatures : ℕ}
+/-- **The average hybrid with the bad set counted**: the average game law is at most the square
+root of the average ideal law of the admissible coins, plus `s + F + n + F + c`, plus the counted
+term of `Quantum/HybridAverage.lean`. The honest calls have distinct indices and sequential
+occurrences under every choice of coins (`indicesNodup_and_occurrencesSequential`), so no coins
+fail the structural conditions. -/
+theorem rpow_inv_two_avg_gameLaw_le_ideal {s n c : ℝ≥0∞} (hs : separationRate ≤ s)
+    (hn : nonHeadRate ≤ n) (hc : cellsRate K ≤ c) {num_signatures : ℕ}
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) {N : ℕ}
     (hN : ∀ (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins),
       (hardwiredGame (coinData π seed coins) A).IsTotalQueryBound N) :
@@ -206,17 +204,15 @@ theorem rpow_inv_two_avg_gameLaw_le_of_structure {s n c : ℝ≥0∞} (hs : sepa
       (if IndicesNodup θ₀.2.2 coins ∧ OccurrencesSequential θ₀.2.2 coins then 0 else
         tableLaw (coinTable θ₀.1 θ₀.2.1 θ₀.2.2 coins) A {true}) = 0 :=
     Finset.sum_eq_zero fun θ₀ _ ↦ Finset.sum_eq_zero fun coins _ ↦
-      ite_eq_left (hstruct θ₀.2.2 coins)
+      ite_eq_left (indicesNodup_and_occurrencesSequential θ₀.2.2 coins)
   refine (rpow_inv_two_avg_gameLaw_le_of_cells A K hs hn hc hsign hN).trans_eq ?_
   rw [hzero, zero_add]
 
 open scoped Classical in
-/-- **The hiding step's bad set under the parameter admits**, under the structural hypothesis:
-`rpow_inv_two_avg_gameLaw_le_of_structure` at the separation rate `2^-55`, the non-head rate
-`2^-56` and the cells rate `(K + 1) 2^-336 + 2^-55`. -/
-theorem rpow_inv_two_avg_gameLaw_le_of_structure_counted
-    (hstruct : ∀ (seed : MasterSeed) (coins : Coins),
-      IndicesNodup seed coins ∧ OccurrencesSequential seed coins) {num_signatures : ℕ}
+/-- **The hiding step's bound with the bad set counted, under the parameter admits**:
+`rpow_inv_two_avg_gameLaw_le_ideal` at the separation rate `2^-55`, the non-head rate `2^-56` and
+the cells rate `(K + 1) 2^-336 + 2^-55`. -/
+theorem rpow_inv_two_avg_gameLaw_le_ideal_counted {num_signatures : ℕ}
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) {N : ℕ}
     (hN : ∀ (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins),
       (hardwiredGame (coinData π seed coins) A).IsTotalQueryBound N) :
@@ -230,8 +226,7 @@ theorem rpow_inv_two_avg_gameLaw_le_of_structure_counted
             ((K + 1) * ((2 : ℝ≥0∞) ^ 336)⁻¹ + ((2 : ℝ≥0∞) ^ 55)⁻¹)))) ^ (2⁻¹ : ℝ) +
       2 * (N * (N * ((K + 1) * ((2 : ℝ≥0∞) ^ 422)⁻¹ +
         (10 * ((2 : ℝ≥0∞) ^ 144)⁻¹ + ((2 : ℝ≥0∞) ^ 256)⁻¹)))) ^ (2⁻¹ : ℝ) :=
-  rpow_inv_two_avg_gameLaw_le_of_structure A K separationRate_le nonHead_le (cellsRate_le K)
-    hstruct hsign hN
+  rpow_inv_two_avg_gameLaw_le_ideal A K separationRate_le nonHead_le (cellsRate_le K) hsign hN
 
 end SufCma
 

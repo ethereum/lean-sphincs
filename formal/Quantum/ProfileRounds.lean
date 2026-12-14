@@ -17,20 +17,20 @@ make a floor on the forging probability (`quantum-security/OPEN-DECISIONS.md` §
 
 This file evaluates `honestRoundBound` at the standard and the automated pruning profile by the
 kernel, and gives the hiding step's bound there, with the clean coins uncounted
-(`rpow_inv_two_avg_gameLaw_le_of_rates` at the profile's rates) and counted under the structural
-hypothesis (`rpow_inv_two_avg_gameLaw_le_of_structure`):
+(`rpow_inv_two_avg_gameLaw_le_of_rates` at the profile's rates) and counted
+(`rpow_inv_two_avg_gameLaw_le_ideal`):
 
 * standard: `honestRoundBound = 24212220221762839 ≤ 2^55` (about `2^54.43`), non-head rate at
   most `2^-89`, separation rate at most `2^-88`, cells rate at most `(K + 1) 2^-402 + 2^-88`;
   the floor at `K = 2` at most `2^-87` with the clean coins uncounted and `2^-86` with them
   counted (`rpow_inv_two_avg_gameLaw_le_standardUsersKey`, `floor_le_standardUsersKey`,
-  `rpow_inv_two_avg_gameLaw_le_of_structure_standardUsersKey`,
-  `structureFloor_le_standardUsersKey`);
+  `rpow_inv_two_avg_gameLaw_le_ideal_standardUsersKey`,
+  `countedFloor_le_standardUsersKey`);
 * automated: `honestRoundBound = 6198328376771215631 ≤ 2^63` (about `2^62.43`), non-head rate at
   most `2^-81`, separation rate at most `2^-80`, cells rate at most `(K + 1) 2^-386 + 2^-80`;
   the floor at `K = 2` at most `2^-79` and `2^-78` (`rpow_inv_two_avg_gameLaw_le_automatedUsersKey`,
-  `floor_le_automatedUsersKey`, `rpow_inv_two_avg_gameLaw_le_of_structure_automatedUsersKey`,
-  `structureFloor_le_automatedUsersKey`).
+  `floor_le_automatedUsersKey`, `rpow_inv_two_avg_gameLaw_le_ideal_automatedUsersKey`,
+  `countedFloor_le_automatedUsersKey`).
 
 The floor is absorbed into the `C_grover` term by the least work `W_min` of the statement
 (`Quantum/Statement.lean`, `floor_absorbed`): a floor `2^-e` needs
@@ -180,7 +180,7 @@ theorem two_pow_inv_eq_mul (e : ℕ) {k j : ℕ} (hk : k ≤ j) :
 /-- **The floor at `K = 2` with the clean coins counted**: with the separation rate `2^-(e+2)`,
 the non-head rate `2^-(e+3)` and the cells rate `3 · 2^-m + 2^-(e+2)`, the fibre term `2^-548`
 counted twice, at most `2^-e`. -/
-theorem structureFloor_le_of {e m : ℕ} (he : e + 5 ≤ 548) (hm : e + 7 ≤ m) :
+theorem countedFloor_le_of {e m : ℕ} (he : e + 5 ≤ 548) (hm : e + 7 ≤ m) :
     (((2 : ℝ≥0∞) ^ (e + 2))⁻¹ + ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (2 + 1))⁻¹ +
       ((2 : ℝ≥0∞) ^ (e + 3))⁻¹)) +
       ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (2 + 1))⁻¹ +
@@ -246,13 +246,13 @@ theorem cellsRate_le_standardUsersKey (K : ℕ) :
 
 /-- The floor of the standard pruning profile at `K = 2` with the clean coins counted: at most
 `2^-86`. -/
-theorem structureFloor_le_standardUsersKey :
+theorem countedFloor_le_standardUsersKey :
     (((2 : ℝ≥0∞) ^ 88)⁻¹ + ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (2 + 1))⁻¹ +
       ((2 : ℝ≥0∞) ^ 89)⁻¹)) +
       ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (2 + 1))⁻¹ +
         ((((2 : ℕ) : ℝ≥0∞) + 1) * ((2 : ℝ≥0∞) ^ 402)⁻¹ + ((2 : ℝ≥0∞) ^ 88)⁻¹)) ≤
       ((2 : ℝ≥0∞) ^ 86)⁻¹ :=
-  structureFloor_le_of (e := 86) (by norm_num) (by norm_num)
+  countedFloor_le_of (e := 86) (by norm_num) (by norm_num)
 
 namespace SufCma
 
@@ -280,12 +280,10 @@ theorem rpow_inv_two_avg_gameLaw_le_standardUsersKey {num_signatures : ℕ}
     hsign hN
 
 open scoped Classical in
-/-- **The hiding step's bound for the standard pruning profile with the clean coins counted**,
-under the structural hypothesis: `rpow_inv_two_avg_gameLaw_le_of_structure` at the separation
-rate `2^-88`, the non-head rate `2^-89` and the cells rate `(K + 1) 2^-402 + 2^-88`. -/
-theorem rpow_inv_two_avg_gameLaw_le_of_structure_standardUsersKey
-    (hstruct : ∀ (seed : MasterSeed) (coins : Coins),
-      IndicesNodup seed coins ∧ OccurrencesSequential seed coins) {num_signatures : ℕ}
+/-- **The hiding step's bound for the standard pruning profile with the clean coins counted**:
+`rpow_inv_two_avg_gameLaw_le_ideal` at the separation rate `2^-88`, the non-head rate `2^-89`
+and the cells rate `(K + 1) 2^-402 + 2^-88`. -/
+theorem rpow_inv_two_avg_gameLaw_le_ideal_standardUsersKey {num_signatures : ℕ}
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) {N : ℕ}
     (hN : ∀ (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins),
       (hardwiredGame (coinData π seed coins) A).IsTotalQueryBound N) :
@@ -299,8 +297,8 @@ theorem rpow_inv_two_avg_gameLaw_le_of_structure_standardUsersKey
             ((K + 1) * ((2 : ℝ≥0∞) ^ 402)⁻¹ + ((2 : ℝ≥0∞) ^ 88)⁻¹)))) ^ (2⁻¹ : ℝ) +
       2 * (N * (N * ((K + 1) * ((2 : ℝ≥0∞) ^ 422)⁻¹ +
         (10 * ((2 : ℝ≥0∞) ^ 144)⁻¹ + ((2 : ℝ≥0∞) ^ 256)⁻¹)))) ^ (2⁻¹ : ℝ) :=
-  rpow_inv_two_avg_gameLaw_le_of_structure A K separationRate_le_standardUsersKey
-    nonHeadRate_le_standardUsersKey (cellsRate_le_standardUsersKey K) hstruct hsign hN
+  rpow_inv_two_avg_gameLaw_le_ideal A K separationRate_le_standardUsersKey
+    nonHeadRate_le_standardUsersKey (cellsRate_le_standardUsersKey K) hsign hN
 
 end SufCma
 
@@ -338,13 +336,13 @@ theorem cellsRate_le_automatedUsersKey (K : ℕ) :
 
 /-- The floor of the automated pruning profile at `K = 2` with the clean coins counted: at most
 `2^-78`. -/
-theorem structureFloor_le_automatedUsersKey :
+theorem countedFloor_le_automatedUsersKey :
     (((2 : ℝ≥0∞) ^ 80)⁻¹ + ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (2 + 1))⁻¹ +
       ((2 : ℝ≥0∞) ^ 81)⁻¹)) +
       ((2 : ℝ≥0∞) ^ 1177 * (((2 : ℝ≥0∞) ^ 575) ^ (2 + 1))⁻¹ +
         ((((2 : ℕ) : ℝ≥0∞) + 1) * ((2 : ℝ≥0∞) ^ 386)⁻¹ + ((2 : ℝ≥0∞) ^ 80)⁻¹)) ≤
       ((2 : ℝ≥0∞) ^ 78)⁻¹ :=
-  structureFloor_le_of (e := 78) (by norm_num) (by norm_num)
+  countedFloor_le_of (e := 78) (by norm_num) (by norm_num)
 
 namespace SufCma
 
@@ -372,12 +370,10 @@ theorem rpow_inv_two_avg_gameLaw_le_automatedUsersKey {num_signatures : ℕ}
     hsign hN
 
 open scoped Classical in
-/-- **The hiding step's bound for the automated pruning profile with the clean coins counted**,
-under the structural hypothesis: `rpow_inv_two_avg_gameLaw_le_of_structure` at the separation
-rate `2^-80`, the non-head rate `2^-81` and the cells rate `(K + 1) 2^-386 + 2^-80`. -/
-theorem rpow_inv_two_avg_gameLaw_le_of_structure_automatedUsersKey
-    (hstruct : ∀ (seed : MasterSeed) (coins : Coins),
-      IndicesNodup seed coins ∧ OccurrencesSequential seed coins) {num_signatures : ℕ}
+/-- **The hiding step's bound for the automated pruning profile with the clean coins counted**:
+`rpow_inv_two_avg_gameLaw_le_ideal` at the separation rate `2^-80`, the non-head rate `2^-81`
+and the cells rate `(K + 1) 2^-386 + 2^-80`. -/
+theorem rpow_inv_two_avg_gameLaw_le_ideal_automatedUsersKey {num_signatures : ℕ}
     (hsign : ∀ pk, SigningRequestsAtMost (A pk) num_signatures) {N : ℕ}
     (hN : ∀ (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins),
       (hardwiredGame (coinData π seed coins) A).IsTotalQueryBound N) :
@@ -391,8 +387,8 @@ theorem rpow_inv_two_avg_gameLaw_le_of_structure_automatedUsersKey
             ((K + 1) * ((2 : ℝ≥0∞) ^ 386)⁻¹ + ((2 : ℝ≥0∞) ^ 80)⁻¹)))) ^ (2⁻¹ : ℝ) +
       2 * (N * (N * ((K + 1) * ((2 : ℝ≥0∞) ^ 422)⁻¹ +
         (10 * ((2 : ℝ≥0∞) ^ 144)⁻¹ + ((2 : ℝ≥0∞) ^ 256)⁻¹)))) ^ (2⁻¹ : ℝ) :=
-  rpow_inv_two_avg_gameLaw_le_of_structure A K separationRate_le_automatedUsersKey
-    nonHeadRate_le_automatedUsersKey (cellsRate_le_automatedUsersKey K) hstruct hsign hN
+  rpow_inv_two_avg_gameLaw_le_ideal A K separationRate_le_automatedUsersKey
+    nonHeadRate_le_automatedUsersKey (cellsRate_le_automatedUsersKey K) hsign hN
 
 end SufCma
 

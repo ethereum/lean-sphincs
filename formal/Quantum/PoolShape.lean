@@ -13,12 +13,16 @@ Slice S3 of `quantum-security/qrpm-design.md` (§3.4), towards the payload-keyed
 `Quantum/SignerCalls.lean`) make the call of every structural slot of the table and of every
 trial of the counter search of every reachable key. This file proves the converse: **every query
 of the honest calls is the honest input of a structural slot of the table, a trial of the counter
-search of a reachable key, or a SHAKE256 derivation** (`PoolShape`,
-`poolShape_of_mem_honestCallsOf`), so that the honest pool of the hardwired game
+search of a reachable key, or the SHAKE256 derivation of a domain at its read**
+(`PoolShape`, `poolShape_of_mem_honestCallsOf`), so that the honest pool of the hardwired game
 (`honestPool`, `Quantum/HardwiredGame.lean`) consists of the slot inputs and the trials alone
 (`poolInput_of_mem_honestPool`). The proof follows the honest computations with the shape
 predicate of `Quantum/HonestQueries.lean` (`Shaped`), evaluating every computation whose value
 the next calls use (`Quantum/HonestValues.lean`).
+
+The shape is parametrized by whether trials are allowed (`PoolShapeAt`): every part of the honest
+calls outside the counter searches has the shape without trials, which
+`Quantum/HonestStructure.lean` uses to order the trials.
 
 The characterization serves the sources of the payload-keyed head cells: the payload of a slot
 input or a trial is determined by the value positions of the table, so the head cell of every
@@ -41,46 +45,78 @@ variable (L : SeededHashes)
 
 /-! ## The shape -/
 
+/-- The read of a seed derivation: the chain starts of a one-time key, the secrets of a FORS
+tree, the surrogates, the key derivation. -/
+def derivationRead : KeygenDomain → ShakeRead
+  | .ots _ _ _ => .chains
+  | .fors _ _ => .leaves
+  | .surrogates => .surrogates
+  | .keys => .keys
+
+/-- The parameter of a seed derivation: `T` for the key derivation, `P` for the others. -/
+def derivationParameter : KeygenDomain → PublicParameter
+  | .keys => keyTag
+  | _ => L.parameter
+
 /-- **The shape of a query of the honest calls**: the honest input of a structural slot of the
-table, a trial of the counter search of a reachable key, or a SHAKE256 derivation. -/
-inductive PoolShape : SchemeHashSpec.Domain → Prop
+table, a trial of the counter search of a reachable key (when `allow` holds), or the SHAKE256
+derivation of a domain at its parameter, the seed and its read. -/
+inductive PoolShapeAt (allow : Prop) : SchemeHashSpec.Domain → Prop
   | slot (domain : HashDomain) (hs : InTable (.hash domain)) :
-      PoolShape (.inl (slotInput L.parameter L.valueAt (.hash domain)))
-  | trial (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (counter : ℕ)
+      PoolShapeAt allow (.inl (slotInput L.parameter L.valueAt (.hash domain)))
+  | trial (hallow : allow) (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (counter : ℕ)
       (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf)
       (hcounter : counter < L.trialCount lay tree leaf) :
-      PoolShape (.inl (L.trialInput lay tree leaf counter))
-  | derivation (input : HashInput) (read : ShakeRead) : PoolShape (.inr (input, read))
+      PoolShapeAt allow (.inl (L.trialInput lay tree leaf counter))
+  | derivation (domain : KeygenDomain) :
+      PoolShapeAt allow
+        (.inr (keygenHashInput (L.derivationParameter domain) domain L.seed, derivationRead domain))
+
+/-- The shape of a query of the honest calls, trials allowed. -/
+abbrev PoolShape : SchemeHashSpec.Domain → Prop := L.PoolShapeAt True
+
+/-- **A computation whose queries against the answering all have the pool shape**, trials
+allowed when `allow` holds. -/
+abbrev PoolShapedAt (allow : Prop) {α : Type} (computation : OracleComp SchemeHashSpec α) : Prop :=
+  Shaped L.hashes (L.PoolShapeAt allow) computation
 
 /-- **A computation whose queries against the answering all have the pool shape.** -/
 abbrev PoolShaped {α : Type} (computation : OracleComp SchemeHashSpec α) : Prop :=
-  Shaped L.hashes L.PoolShape computation
+  L.PoolShapedAt True computation
+
+variable {allow : Prop}
 
 /-- The continuation at the value the computation evaluates to. -/
 theorem poolShaped_bind_run {α β : Type} {computation : OracleComp SchemeHashSpec α}
     {continuation : α → OracleComp SchemeHashSpec β} {value : α}
-    (hrun : L.run computation = value) (h : L.PoolShaped computation)
-    (h' : L.PoolShaped (continuation value)) : L.PoolShaped (computation >>= continuation) := by
+    (hrun : L.run computation = value) (h : L.PoolShapedAt allow computation)
+    (h' : L.PoolShapedAt allow (continuation value)) :
+    L.PoolShapedAt allow (computation >>= continuation) := by
   refine shaped_bind_of_run h ?_
   rwa [show (simulateQ L.hashes computation).run = value from hrun]
 
-theorem poolShaped_deriveSecrets (read : ShakeRead) (domain : KeygenDomain) :
-    L.PoolShaped (deriveSecrets read L.parameter domain L.seed : OracleComp SchemeHashSpec _) :=
-  shaped_deriveSecrets (.derivation _ _)
+theorem poolShaped_deriveSecrets (read : ShakeRead) (domain : KeygenDomain)
+    (hread : read = derivationRead domain)
+    (hparameter : L.parameter = L.derivationParameter domain) :
+    L.PoolShapedAt allow
+      (deriveSecrets read L.parameter domain L.seed : OracleComp SchemeHashSpec _) := by
+  subst hread
+  rw [hparameter]
+  exact shaped_deriveSecrets (.derivation domain)
 
 /-! ## The one-time keys -/
 
 theorem poolShaped_otsSecrets (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
-    L.PoolShaped (Seeded.otsSecrets L.parameter lay tree leaf L.seed :
+    L.PoolShapedAt allow (Seeded.otsSecrets L.parameter lay tree leaf L.seed :
       OracleComp SchemeHashSpec _) := by
   simp only [Seeded.otsSecrets]
-  exact shaped_bind (L.poolShaped_deriveSecrets _ _) fun _ ↦ shaped_pure _
+  exact shaped_bind (L.poolShaped_deriveSecrets _ _ rfl rfl) fun _ ↦ shaped_pure _
 
 /-- A chain walk from position `0` of a key of the table queries chain slots of the table. -/
 theorem poolShaped_chainWalk (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
     (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) (chain : ChainIndex) :
     ∀ steps : ℕ,
-      L.PoolShaped (Concrete.chainWalk L.parameter lay tree leaf chain 0 steps
+      L.PoolShapedAt allow (Concrete.chainWalk L.parameter lay tree leaf chain 0 steps
         (L.chainStart lay tree leaf chain) : OracleComp SchemeHashSpec Digest)
   | 0 => shaped_pure _
   | steps + 1 => by
@@ -88,14 +124,15 @@ theorem poolShaped_chainWalk (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
     refine L.poolShaped_bind_run (L.run_chainWalk lay tree leaf chain 0 steps _)
       (poolShaped_chainWalk lay htree hkept chain steps) ?_
     refine shaped_dite _ (fun hstep ↦ ?_) fun _ ↦ shaped_pure _
-    have h := PoolShape.slot (L := L) (.chain lay tree leaf chain ⟨0 + steps, hstep⟩) ⟨htree, hkept⟩
+    have h := PoolShapeAt.slot (L := L) (allow := allow)
+      (.chain lay tree leaf chain ⟨0 + steps, hstep⟩) ⟨htree, hkept⟩
     simp only [slotInput, payload_chain] at h
     refine shaped_tweakableHash ?_
     simpa only [Nat.zero_add, chainValue] using h
 
 theorem poolShaped_oneTimePublicKey (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
     (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
-    L.PoolShaped (Seeded.oneTimePublicKey L.parameter lay tree leaf L.seed :
+    L.PoolShapedAt allow (Seeded.oneTimePublicKey L.parameter lay tree leaf L.seed :
       OracleComp SchemeHashSpec _) := by
   simp only [Seeded.oneTimePublicKey]
   refine L.poolShaped_bind_run (L.run_otsSecrets lay tree leaf)
@@ -126,8 +163,8 @@ theorem poolShaped_otsSignFrom (lay : Layer) {tree : TreeIndex} {leaf : LeafInde
       rwa [Nat.add_zero] at h
     refine L.poolShaped_bind_run (L.run_encode lay tree leaf _ _) ?_ ?_
     · simp only [Concrete.encode]
-      exact shaped_bind (shaped_oracleHash (PoolShape.trial (L := L) lay tree leaf counter htree hkept
-        hcounter)) fun _ ↦ shaped_pure _
+      exact shaped_bind (shaped_oracleHash (PoolShapeAt.trial (L := L) trivial lay tree leaf
+        counter htree hkept hcounter)) fun _ ↦ shaped_pure _
     simp only [trialsFrom] at hinv
     revert hinv
     cases L.encoding lay tree leaf (L.keyMessage lay tree leaf) (BitVec.ofNat counterBits counter)
@@ -158,7 +195,7 @@ theorem poolShaped_otsSign (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
 /-- **A node of the kept part of a tree of the kept subtree queries slots of the table.** -/
 theorem poolShaped_treeNode (lay : Layer) {tree : TreeIndex} (htree : tree.val < 2 ^ treeBits lay) :
     ∀ level nodeIdx : ℕ, level ≤ keptHeight lay → nodeIdx < 2 ^ (keptHeight lay - level) →
-      L.PoolShaped (Seeded.treeNode L.parameter lay tree L.seed level nodeIdx :
+      L.PoolShapedAt allow (Seeded.treeNode L.parameter lay tree L.seed level nodeIdx :
         OracleComp SchemeHashSpec _)
   | 0, nodeIdx, _, hnode => by
     simp only [Seeded.treeNode]
@@ -166,7 +203,8 @@ theorem poolShaped_treeNode (lay : Layer) {tree : TreeIndex} (htree : tree.val <
     have hkept : Kept lay (leafOfNat nodeIdx) := kept_leafOfNat_of_lt lay hnode
     refine L.poolShaped_bind_run (L.run_oneTimePublicKey lay tree _)
       (L.poolShaped_oneTimePublicKey lay htree hkept) ?_
-    have h := PoolShape.slot (L := L) (.leaf lay tree (leafOfNat nodeIdx)) ⟨htree, hkept⟩
+    have h := PoolShapeAt.slot (L := L) (allow := allow)
+      (.leaf lay tree (leafOfNat nodeIdx)) ⟨htree, hkept⟩
     simp only [slotInput, payload_leaf] at h
     simp only [Concrete.leafHash]
     exact shaped_tweakableHash h
@@ -182,7 +220,7 @@ theorem poolShaped_treeNode (lay : Layer) {tree : TreeIndex} (htree : tree.val <
       (poolShaped_treeNode lay htree level (2 * nodeIdx) (by omega) (by omega)) ?_
     refine L.poolShaped_bind_run (L.run_treeNode lay tree level _)
       (poolShaped_treeNode lay htree level (2 * nodeIdx + 1) (by omega) hchild) ?_
-    have h := PoolShape.slot (L := L) (.node lay tree (level + 1) nodeIdx)
+    have h := PoolShapeAt.slot (L := L) (allow := allow) (.node lay tree (level + 1) nodeIdx)
       ⟨htree, by omega, by have := Completeness.keptHeight_le lay; omega, fun _ ↦ hnode,
         fun h ↦ absurd hlevel (Nat.not_le.mpr h)⟩
     simp only [slotInput, L.payload_node_kept lay tree hlevel hnode] at h
@@ -192,22 +230,23 @@ theorem poolShaped_treeNode (lay : Layer) {tree : TreeIndex} (htree : tree.val <
 theorem poolShaped_treeNodes (lay : Layer) {tree : TreeIndex} (htree : tree.val < 2 ^ treeBits lay)
     (level nodeIdx : ℕ) (hlevel : level ≤ keptHeight lay)
     (hnode : nodeIdx < 2 ^ (keptHeight lay - level)) :
-    L.PoolShaped (Seeded.treeNodes L.parameter lay tree L.seed level nodeIdx :
+    L.PoolShapedAt allow (Seeded.treeNodes L.parameter lay tree L.seed level nodeIdx :
       OracleComp SchemeHashSpec _) := fun t ht ↦ by
   rw [L.queries_treeNodes lay tree level nodeIdx] at ht
   exact L.poolShaped_treeNode lay htree level nodeIdx hlevel hnode t ht
 
 theorem poolShaped_surrogates (lay : Layer) :
-    L.PoolShaped (Seeded.surrogates L.parameter L.seed lay : OracleComp SchemeHashSpec _) := by
+    L.PoolShapedAt allow
+      (Seeded.surrogates L.parameter L.seed lay : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.surrogates]
   exact shaped_ite _
-    (fun _ ↦ shaped_bind (L.poolShaped_deriveSecrets _ _) fun _ ↦ shaped_pure _)
+    (fun _ ↦ shaped_bind (L.poolShaped_deriveSecrets _ _ rfl rfl) fun _ ↦ shaped_pure _)
     fun _ ↦ shaped_pure _
 
 /-- **The spine of the top tree queries its node slots.** -/
 theorem poolShaped_spineNode {tree : TreeIndex} (htree : tree.val < 2 ^ treeBits topLayer) :
     ∀ steps : ℕ, keptHeight topLayer + steps ≤ layerHeight topLayer →
-      L.PoolShaped (Seeded.spineNode L.parameter topLayer tree (L.surrogates topLayer)
+      L.PoolShapedAt allow (Seeded.spineNode L.parameter topLayer tree (L.surrogates topLayer)
         (L.treeValue topLayer tree (keptHeight topLayer) 0) steps : OracleComp SchemeHashSpec _)
   | 0, _ => shaped_pure _
   | steps + 1, hsteps => by
@@ -218,14 +257,16 @@ theorem poolShaped_spineNode {tree : TreeIndex} (htree : tree.val < 2 ^ treeBits
     have hpayload := L.payload_node_spine topLayer tree (level := keptHeight topLayer + steps)
       (by omega) (by omega)
     rw [Nat.add_sub_cancel_left] at hpayload
-    have h := PoolShape.slot (L := L) (.node topLayer tree (keptHeight topLayer + steps + 1) 0)
+    have h := PoolShapeAt.slot (L := L) (allow := allow)
+      (.node topLayer tree (keptHeight topLayer + steps + 1) 0)
       ⟨htree, by omega, by omega, fun h ↦ absurd h (by omega), fun _ ↦ rfl⟩
     simp only [slotInput, hpayload] at h
     exact shaped_tweakableHash h
 
 /-- **The root of a tree of the kept subtree queries slots of the table.** -/
 theorem poolShaped_treeRoot (lay : Layer) {tree : TreeIndex} (htree : tree.val < 2 ^ treeBits lay) :
-    L.PoolShaped (Seeded.treeRoot L.parameter lay tree L.seed : OracleComp SchemeHashSpec _) := by
+    L.PoolShapedAt allow
+      (Seeded.treeRoot L.parameter lay tree L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.treeRoot]
   refine L.poolShaped_bind_run (L.run_surrogates lay) (L.poolShaped_surrogates lay) ?_
   refine L.poolShaped_bind_run (L.run_treeNode lay tree _ _)
@@ -240,7 +281,7 @@ theorem poolShaped_treeRoot (lay : Layer) {tree : TreeIndex} (htree : tree.val <
 /-- **The path of a kept leaf of a tree of the kept subtree queries slots of the table.** -/
 theorem poolShaped_treePath (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
     (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
-    L.PoolShaped (Seeded.treePath L.parameter lay tree L.seed leaf :
+    L.PoolShapedAt allow (Seeded.treePath L.parameter lay tree L.seed leaf :
       OracleComp SchemeHashSpec _) := by
   simp only [Seeded.treePath]
   refine L.poolShaped_bind_run (L.run_surrogates lay) (L.poolShaped_surrogates lay) ?_
@@ -254,13 +295,14 @@ theorem poolShaped_treePath (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
 
 theorem poolShaped_layerPath (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
     (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
-    L.PoolShaped (Seeded.layerPath L.secretKey lay tree leaf : OracleComp SchemeHashSpec _) := by
+    L.PoolShapedAt allow
+      (Seeded.layerPath L.secretKey lay tree leaf : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.layerPath]
   exact shaped_ite _ (fun _ ↦ shaped_pure _) fun _ ↦ L.poolShaped_treePath lay htree hkept
 
 /-- **The rest of key generation queries slots of the table**, at any `SK.prf` stored. -/
 theorem poolShaped_keygenRest (prf : HashOutput) :
-    L.PoolShaped (keygenRest L.parameter L.seed prf) := by
+    L.PoolShapedAt allow (keygenRest L.parameter L.seed prf) := by
   simp only [keygenRest]
   refine L.poolShaped_bind_run (L.run_surrogates topLayer) (L.poolShaped_surrogates topLayer) ?_
   refine L.poolShaped_bind_run (L.run_treeNodes topLayer rootTree _ _)
@@ -272,29 +314,29 @@ theorem poolShaped_keygenRest (prf : HashOutput) :
 /-- **Every query of key generation but the key derivation has the pool shape**, and the key
 derivation is a SHAKE256 derivation. -/
 theorem poolShaped_keygenFromSeed :
-    L.PoolShaped (Seeded.keygenFromSeed L.seed : OracleComp SchemeHashSpec _) := by
+    L.PoolShapedAt allow (Seeded.keygenFromSeed L.seed : OracleComp SchemeHashSpec _) := by
   intro t ht
   rw [queries_keygenFromSeed, List.mem_cons] at ht
   rcases ht with rfl | ht
-  · exact .derivation _ _
+  · exact .derivation .keys
   · exact L.poolShaped_keygenRest _ t ht
 
 /-! ## The FORS trees -/
 
 theorem poolShaped_forsSecrets (index : Index) (κ : FTree) :
-    L.PoolShaped (Seeded.forsSecrets L.parameter index κ L.seed :
+    L.PoolShapedAt allow (Seeded.forsSecrets L.parameter index κ L.seed :
       OracleComp SchemeHashSpec _) := by
   simp only [Seeded.forsSecrets]
-  exact shaped_bind (L.poolShaped_deriveSecrets _ _) fun _ ↦ shaped_pure _
+  exact shaped_bind (L.poolShaped_deriveSecrets _ _ rfl rfl) fun _ ↦ shaped_pure _
 
 /-- **A node of a FORS tree of a landed index queries slots of the table.** -/
 theorem poolShaped_forsNode {index : Index} (hland : Landed index) (κ : FTree) :
     ∀ level node : ℕ, level ≤ forsHeight → node < 2 ^ (forsHeight - level) →
-      L.PoolShaped (Seeded.forsNode L.parameter index κ (L.forsSecret index κ) level node :
+      L.PoolShapedAt allow (Seeded.forsNode L.parameter index κ (L.forsSecret index κ) level node :
         OracleComp SchemeHashSpec _)
   | 0, node, _, hnode => by
     simp only [Seeded.forsNode, Concrete.forsLeafHash]
-    have h := PoolShape.slot (L := L) (.forsLeaf index κ ⟨node % 2 ^ forsHeight,
+    have h := PoolShapeAt.slot (L := L) (allow := allow) (.forsLeaf index κ ⟨node % 2 ^ forsHeight,
       Nat.mod_lt _ (Nat.two_pow_pos _)⟩) hland
     simp only [slotInput, payload_forsLeaf] at h
     exact shaped_tweakableHash h
@@ -316,30 +358,33 @@ theorem poolShaped_forsNode {index : Index} (hland : Landed index) (κ : FTree) 
     have hnode' : (⟨node % 2 ^ forsHeight, Nat.mod_lt _ (Nat.two_pow_pos _)⟩ : FLeaf) =
         ⟨node, hlt'⟩ := Fin.ext (Nat.mod_eq_of_lt hlt')
     rw [hnode']
-    have h := PoolShape.slot (L := L) (.forsNode index κ ⟨level, hlt⟩ ⟨node, hlt'⟩) ⟨hland, hnode⟩
+    have h := PoolShapeAt.slot (L := L) (allow := allow)
+      (.forsNode index κ ⟨level, hlt⟩ ⟨node, hlt'⟩) ⟨hland, hnode⟩
     simp only [slotInput, L.payload_forsNode index κ ⟨level, hlt⟩ (node := ⟨node, hlt'⟩) hnode]
       at h
     exact shaped_tweakableHash h
 
 theorem poolShaped_forsRoot {index : Index} (hland : Landed index) (κ : FTree) :
-    L.PoolShaped (Seeded.forsRoot L.parameter index κ L.seed : OracleComp SchemeHashSpec _) := by
+    L.PoolShapedAt allow
+      (Seeded.forsRoot L.parameter index κ L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.forsRoot]
   refine L.poolShaped_bind_run (L.run_forsSecrets index κ) (L.poolShaped_forsSecrets index κ) ?_
   exact L.poolShaped_forsNode hland κ forsHeight 0 le_rfl (Nat.two_pow_pos _)
 
 theorem poolShaped_forsKey {index : Index} (hland : Landed index) :
-    L.PoolShaped (Seeded.forsKey L.parameter index L.seed : OracleComp SchemeHashSpec _) := by
+    L.PoolShapedAt allow
+      (Seeded.forsKey L.parameter index L.seed : OracleComp SchemeHashSpec _) := by
   simp only [Seeded.forsKey]
   refine L.poolShaped_bind_run
     ((L.run_sequenceFin _).trans (funext fun κ ↦ L.run_forsRoot index κ))
     (shaped_sequenceFin fun κ ↦ L.poolShaped_forsRoot hland κ) ?_
-  have h := PoolShape.slot (L := L) (.forsRoots index) hland
+  have h := PoolShapeAt.slot (L := L) (allow := allow) (.forsRoots index) hland
   simp only [slotInput, payload_forsRoots] at h
   simp only [Concrete.forsRootsHash]
   exact shaped_tweakableHash h
 
 theorem poolShaped_treeOpen {index : Index} (hland : Landed index) (κ : FTree) (leaf : FLeaf) :
-    L.PoolShaped (Seeded.treeOpen L.parameter index κ leaf L.seed :
+    L.PoolShapedAt allow (Seeded.treeOpen L.parameter index κ leaf L.seed :
       OracleComp SchemeHashSpec _) := by
   simp only [Seeded.treeOpen]
   refine L.poolShaped_bind_run (L.run_forsSecrets index κ) (L.poolShaped_forsSecrets index κ) ?_
@@ -352,7 +397,7 @@ theorem poolShaped_treeOpen {index : Index} (hland : Landed index) (κ : FTree) 
   exact (Nat.div_eq_zero_iff_lt (Nat.two_pow_pos _)).1 (Completeness.xor_one_div _ _ h0 hdiv)
 
 theorem poolShaped_forsOpen {index : Index} (hland : Landed index) (leaves : FTree → FLeaf) :
-    L.PoolShaped (Seeded.forsOpen L.parameter index leaves L.seed :
+    L.PoolShapedAt allow (Seeded.forsOpen L.parameter index leaves L.seed :
       OracleComp SchemeHashSpec _) :=
   shaped_sequenceFin fun κ ↦ L.poolShaped_treeOpen hland κ (leaves κ)
 
@@ -361,7 +406,7 @@ theorem poolShaped_forsOpen {index : Index} (hland : Landed index) (leaves : FTr
 /-- **What a key of the kept subtree signs queries slots of the table.** -/
 theorem poolShaped_keyMessage (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex}
     (htree : tree.val < 2 ^ treeBits lay) (hkept : Kept lay leaf) :
-    L.PoolShaped (Seeded.keyMessage L.parameter L.seed lay tree leaf :
+    L.PoolShapedAt allow (Seeded.keyMessage L.parameter L.seed lay tree leaf :
       OracleComp SchemeHashSpec _) := by
   simp only [Seeded.keyMessage]
   refine shaped_dite _ (fun hbelow ↦ ?_) fun hbelow ↦ ?_
@@ -373,7 +418,8 @@ theorem poolShaped_keyMessage (lay : Layer) {tree : TreeIndex} {leaf : LeafIndex
       shaped_pure _
 
 theorem poolShaped_layerMessage {index : Index} (hland : Landed index) (lay : Layer) :
-    L.PoolShaped (Seeded.layerMessage L.secretKey index lay : OracleComp SchemeHashSpec _) :=
+    L.PoolShapedAt allow
+      (Seeded.layerMessage L.secretKey index lay : OracleComp SchemeHashSpec _) :=
   L.poolShaped_keyMessage lay (treeIndexAt_lt_of_landed hland lay)
     (Completeness.kept_leafIndexAt index hland lay)
 
@@ -424,9 +470,9 @@ theorem poolInput_of_mem_honestPool {input : HashInput} (hin : input ∈ SufCma.
   cases hshape with
   | slot domain hs =>
     exact Or.inl ⟨domain, hs, (Option.some.inj hkeccak).symm⟩
-  | trial lay tree leaf counter htree hkept hcounter =>
+  | trial _ lay tree leaf counter htree hkept hcounter =>
     exact Or.inr ⟨lay, tree, leaf, counter, htree, hkept, hcounter, (Option.some.inj hkeccak).symm⟩
-  | derivation input' read => exact absurd hkeccak (by simp [SufCma.keccakInputOf])
+  | derivation domain => exact absurd hkeccak (by simp [SufCma.keccakInputOf])
 
 end SeededHashes
 

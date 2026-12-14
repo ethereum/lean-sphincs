@@ -501,7 +501,24 @@ event of `V` at the programmed value.
    sponge and read ports (`isLeft`): a program port carries its value, a coin, so the weights
    per port do not agree between coins that differ there. The program ports need a variant whose
    sets are blind to the port's value (or summed over the ports), with the agreement of the runs
-   up to the input of the first port that leaves the label. The one-call sum over the coins,
+   up to the input of the first port that leaves the label. *Found 2026-12-14:* the label
+   `coinLabel` discloses a pool input's coins all at once, when the `capacityKeyIn` cell of its
+   head block is hardwired (`cellLabel` names the whole slot of the address). So only the head
+   call of a path leaves the label. The program calls of its later cells (`capacityKeyOut`,
+   `rateKey`, the later `capacityKeyIn` cells) find their values already disclosed and cannot be
+   averaged at their own call. Two ways out. (a) Average the whole path at its head call: the
+   signer's program calls of one path follow each other with no adversary call in between, so
+   the state at a later cell is the state at the head with the earlier path cells hardwired. The
+   flip sets of all cells of the path are then events of the state at the head (a coin-tuple
+   event), and the count `κ` covers a fresh cell whose union view already holds the earlier
+   cells of the same path. (b) A finer label disclosing coin by coin as the cells are
+   hardwired. That needs new agreement proofs for the game (`GameAgreement.lean`) and does not
+   remove the earlier cells from the count. (a) reuses the proved agreement. The weight at a head
+   call must also be blind to the port's value (its cell is the head block, which the disclosed
+   data fix), since the runs of two agreeing coin families make the leaving call with different
+   values (`AgreeUntil.leave`). For that `queryWeight_eq_of_agreeUntil` needs a variant whose
+   weights at the two leaving calls agree on agreeing inputs instead of vanishing. The one-call
+   sum over the coins,
    `∑_coins (a + √T)² ≤ 2 |Coins| a² + 2 ∑_coins T`, costs a factor 2 and needs no new idea.
 2. *The count `κ`.* For a fixed union view `V` and fixed other coins, the fraction of values
    `v'` of the slot for which `V[cell := v']` enters `TargetBad` while `V` does not, under the

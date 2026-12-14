@@ -33,7 +33,7 @@ def Good (p : Profile) (H : Hash) (P : Word) (T : Table) : Prop :=
 /-- The stopped-scan value of `Stopped.Digest.detached`. -/
 noncomputable def scanWin {I : Type} {Rg : I → QReg} (p : Profile) (H : Hash) (P : Word)
     (T : Table) (O : QuantumRuntime (directSpec Rg)) (a : Adversary Rg) : ℝ≥0∞ :=
-  let h := Private.detached p H P T (fun _ ↦ Vector.replicate 18 0)
+  let h := Private.detached p H P T (fun _ ↦ Vector.replicate 20 0)
   ∑' o, flag (h.verify o.1 = true ∧ fresh o) * memoWeight O h.pk a o *
     (Stopped.Digest.engine p H P T id).check (Stopped.start (Stopped.Digest.read p H P T)) o.2
 

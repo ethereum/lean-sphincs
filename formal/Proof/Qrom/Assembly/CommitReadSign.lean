@@ -159,7 +159,7 @@ noncomputable def detTailRun (tr : List (Base × HashOutput)) :=
   letI := p.params
   Rt.run₂ .instruments (realizeT w
     ((detTailStage (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (Option.map encSignature)
-      (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^18) H tr).bind fun r ↦
+      (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^19) H tr).bind fun r ↦
         (QComp.act (A := A) (B := QReg.of (U × E)) (SubInstrument.relabel e)).bind fun _ ↦
           QuantumComp₂.pure r))
 
@@ -167,7 +167,7 @@ noncomputable def detTailRun (tr : List (Base × HashOutput)) :=
 noncomputable def answer (tr : List (Base × HashOutput)) : Resp :=
   letI := p.params
   tailAnswer w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (Option.map encSignature)
-    (2^18) H tr
+    (2^19) H tr
 
 /-- The trials of every landed digest read only honest trial addresses of the world. -/
 theorem allCalls_world (tr : List (Base × HashOutput)) :
@@ -175,7 +175,7 @@ theorem allCalls_world (tr : List (Base × HashOutput)) :
     ∀ a, accepted digestLands tr = some a →
       AllCalls (fun x ↦ address x.val ∈ Staged.trialSet p P w)
         (trials (Staged.par p P (tab w)) (((Staged.schedule p P (tab w)).messages (ix a)).get w)
-          a (2^18)) := by
+          a (2^19)) := by
   let _ := p.params
   intro a h
   rw [(Staged.implements_world p P w).words]
@@ -186,7 +186,7 @@ theorem tailRun_eq_bind (tr : List (Base × HashOutput)) :
     tailRun p P w e tr =
       (Rt.run₂ .instruments (realizeT w (tailStage (Staged.schedule p P (tab w))
         (Staged.par p P (tab w)) (Option.map encSignature)
-        (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^18) tr))).bind fun r ↦
+        (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^19) tr))).bind fun r ↦
           Rt.run₂ .instruments (realizeT w ((QComp.act
             (spec := tmplSpec DigestResponse Address Coord Val Selector.Memory (fun _ ↦ True))
             (A := A) (B := QReg.of (U × E))
@@ -201,7 +201,7 @@ theorem detTailRun_eq_bind (tr : List (Base × HashOutput)) :
     detTailRun p P w e H tr =
       (Rt.run₂ .instruments (realizeT w (detTailStage (Staged.schedule p P (tab w))
         (Staged.par p P (tab w)) (Option.map encSignature)
-        (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^18) H tr))).bind fun r ↦
+        (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^19) H tr))).bind fun r ↦
           Rt.run₂ .instruments (realizeT w ((QComp.act
             (spec := tmplSpec DigestResponse Address Coord Val Selector.Memory (fun _ ↦ True))
             (A := A) (B := QReg.of (U × E))
@@ -221,7 +221,7 @@ theorem tailRun_branch_eq :
   intro tr ρ hρ r
   rw [tailRun_eq_bind, detTailRun_eq_bind]
   exact bind_branch_congr_left _ ρ r fun c ↦
-    tailStage_branch_eq w Staged.empty _ _ _ _ (2^18) H _ tr (allCalls_world p P w tr) ρ hρ c
+    tailStage_branch_eq w Staged.empty _ _ _ _ (2^19) H _ tr (allCalls_world p P w tr) ρ hρ c
 
 /-- **The deterministic request continuation has the single outcome `answer`.** -/
 theorem returns_detTailRun (tr : List (Base × HashOutput)) :
@@ -230,10 +230,10 @@ theorem returns_detTailRun (tr : List (Base × HashOutput)) :
   rw [detTailRun_eq_bind]
   have h1 := returnsT_detTailStage w Staged.empty (Staged.schedule p P (tab w))
     (Staged.par p P (tab w)) (Option.map encSignature)
-    (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^18) H tr
+    (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^19) H tr
   have h2 := returnsT_act_relabel (X := DigestResponse) (Z := Address) (good := fun _ ↦ True) (C := QReg.of (U × E)) w Staged.empty e
     (tailAnswer w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (Option.map encSignature)
-      (2^18) H tr)
+      (2^19) H tr)
   unfold ReturnsT at h1
   exact Returns.bind h1 h2
 
@@ -259,15 +259,15 @@ theorem movesE_detTailRun :
         (Staged.install p P (tab w) A (some (a, f))) (G a f)) →
       ∀ tr : List (Base × HashOutput),
         MovesE Staged.empty (Staged.trialSet p P w) (detTailRun p P w e H tr)
-          (tailMove w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^18) H G tr) := by
+          (tailMove w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^19) H G tr) := by
   let _ := p.params
   intro G hrel tr
   rw [detTailRun_eq_bind]
   exact Moves.bind
-    (g := tailMove w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^18) H G tr)
+    (g := tailMove w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^19) H G tr)
     (g' := id)
     (runsE_detTailStage w Staged.empty (Staged.schedule p P (tab w)) (Staged.par p P (tab w))
-      (Option.map encSignature) (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^18) H
+      (Option.map encSignature) (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^19) H
       (Staged.trialSet p P w) G hrel tr (allCalls_world p P w tr))
     fun r ↦ runsE_act_relabel (X := DigestResponse) (Z := Address) (good := fun _ ↦ True) (C := QReg.of (U × E)) w Staged.empty
       (Staged.trialSet p P w) e r
@@ -279,7 +279,7 @@ theorem tailAnswer_committed :
       Commit.Committed (Staged.par p P (tab w)) (Staged.trialData p P w)
         (leanSphincs.Quantum.Selection.xorTable H) →
       ∃ found : Found,
-        encodingsWith (2^18) (leanSphincs.Quantum.Selection.xorTable H) (Staged.par p P (tab w))
+        encodingsWith (2^19) (leanSphincs.Quantum.Selection.xorTable H) (Staged.par p P (tab w))
           (Staged.trialData p P w) (ix a) = some found ∧
         (∀ l, Commit.selection (Staged.par p P (tab w)) (Staged.trialData p P w)
           (leanSphincs.Quantum.Selection.xorTable H) (ix a) l = some (found l)) ∧
@@ -289,11 +289,11 @@ theorem tailAnswer_committed :
   intro tr a h hc
   obtain ⟨found, hf, hs⟩ := Commit.Committed.encodingsWith_spec hc (landed_ix h)
   refine ⟨found, hf, hs, ?_⟩
-  have ht : tailFound w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^18) H a =
+  have ht : tailFound w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^19) H a =
       some found := by
     unfold tailFound
     rw [(Staged.implements_world p P w).words]
-    rw [show (2 : ℕ) ^ 18 = leanSphincs.Quantum.Selection.selectionCutoff from rfl, eval_trials]
+    rw [show (2 : ℕ) ^ 19 = leanSphincs.Quantum.Selection.selectionCutoff from rfl, eval_trials]
     exact hf
   unfold answer tailAnswer
   rw [h]

@@ -31,10 +31,10 @@ theorem avg_restrict [Fintype D] [DecidableEq D] [Fintype E] [DecidableEq E]
 
 /-- Every finite register encoding that distinguishes the short strings can be embedded
 into the internal register plus a disjoint private table. Unused codes go to the right. -/
-theorem exists_route (enc : Bytes → D) (hinj : Set.InjOn enc {x | x.length ≤ 688}) :
-    ∃ r : D ↪ Address ⊕ D, ∀ x : Bytes, x.length ≤ 688 → r (enc x) = .inl (address x) := by
+theorem exists_route (enc : Bytes → D) (hinj : Set.InjOn enc {x | x.length ≤ 842}) :
+    ∃ r : D ↪ Address ⊕ D, ∀ x : Bytes, x.length ≤ 842 → r (enc x) = .inl (address x) := by
   classical
-  let valid (d : D) := ∃ m : Bytes, m.length ≤ 688 ∧ enc m = d
+  let valid (d : D) := ∃ m : Bytes, m.length ≤ 842 ∧ enc m = d
   let f (d : D) : Address ⊕ D := if h : valid d then .inl (address h.choose) else .inr d
   have hf : Function.Injective f := by
     intro d d' he

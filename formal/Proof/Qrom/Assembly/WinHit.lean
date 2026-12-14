@@ -230,11 +230,11 @@ variable (transcript : Transcript) (H : Address → DigestResponse)
   (Sr : Type)
 
 /-- **The win-to-register step.** The four classes of a win, with the verifier's trace held in the
-register at the digest oracle `H` (which answers `f` on short inputs other than `128` bytes), give
+register at the digest oracle `H` (which answers `f` on short inputs other than `112` bytes), give
 `BadE` or a precise remaining case: an unrecorded selection match, a held hidden predecessor or a
 held unrevealed FORS secret. -/
 theorem mem_badE_of_classes
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (s : RomReg Address DigestResponse (Finset Sr × (M × SelMem)))
     (hheld : ∀ x ∈ trace f pk message signature, unionH s (address x) = some (H (address x)))
     (hsel : SelSound f pk.parameter seed s.2.2.2.2)
@@ -292,7 +292,7 @@ theorem mem_badE_of_classes
   · obtain ⟨-, hsigned, hdig, hcov | ⟨i, κ, l, hl, hx⟩⟩ := hfresh
     · left
       let x := messageDigestInput pk.parameter pk.root message signature.randomness
-      have hlen : x.length = 3 * hashBytes + 78 :=
+      have hlen : x.length = 3 * hashBytes + 60 :=
         Security.messageDigestInput_length' pk.parameter pk.root message signature.randomness
       have h18 := hashBytes_eq
       have hout : out (H (address x)) = f x := (hf x (by omega) (by omega)).symm

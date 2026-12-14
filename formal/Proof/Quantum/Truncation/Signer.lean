@@ -12,8 +12,8 @@ An analysis-only copy of `Seeded.sign` whose two searches stop early: the WOTS+C
 every key after `wcut` counters and the randomizer scan after `L` randomizers. The searches are
 really truncated (`otsSignFrom … wcut 0`, `signDigestLoop … L`), not full searches whose late
 results are rejected. With the real attempt limits it is the real signer (`sign_eq_signWith`), and it
-is natural in the hash oracles like the real signer. The analysis cutoffs are `Selection.selectionCutoff = 2^18`
-and, for the randomizer, `L = 2^17` (standard) or `L = 1` (automated). Signing and verification
+is natural in the hash oracles like the real signer. The analysis cutoffs are `Selection.selectionCutoff = 2^19`
+and, for the randomizer, `L = 2^20` (standard) or `L = 1` (automated). Signing and verification
 are unchanged.
 -/
 
@@ -55,7 +55,7 @@ def signWith (wcut L : ℕ) (secretKey : SecretKey) (message : Message) : m (Opt
   let some layers ← sequenceLayers (fun lay => signLayerWith wcut secretKey index lay) | return none
   return some ⟨randomness, opening, layers⟩
 
-/-- The analysis signer with randomizer cutoff `L`: `2^18` counters per WOTS+C key. -/
+/-- The analysis signer with randomizer cutoff `L`: `2^19` counters per WOTS+C key. -/
 def analysisSign (L : ℕ) (secretKey : SecretKey) (message : Message) : m (Option Signature) :=
   signWith Selection.selectionCutoff L secretKey message
 

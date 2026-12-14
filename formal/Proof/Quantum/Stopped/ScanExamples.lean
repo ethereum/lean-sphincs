@@ -36,7 +36,7 @@ example (u : Base → ℕ) :
     ((7 : Base), val 7) ∈ grindR lands val (window id 5 6) ∧ lands (val 7) = false ∧
       program (grindR lands val (window id 5 6)) u 7 = val 7 := by
   have h := window_pred_rejected id lands val 5 (L := 6) (k := 2) (by decide) (by decide) u
-  have e : (5 : Base) + BitVec.ofNat 144 (2 + 1) - 1 = 7 := by decide
+  have e : (5 : Base) + BitVec.ofNat 160 (2 + 1) - 1 = 7 := by decide
   simp only [id, e] at h
   exact h
 

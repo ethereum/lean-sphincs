@@ -14,7 +14,7 @@ public import Proof.Qrpm.Assembly.RoomGrade
 of a terminal event family `B h d` (monotone in `d`, upward closed slices, fresh bound `ε d` below
 `N + 1` entries) and the rate `6 ε d`, with verify coefficient at least `2¹²` and fixed term at least
 `2⁻⁴²`, from held leaves against `B h (seen h) ∪ contactJ`, the support of the invariants and grade
-at most `t`, `t + 3 · 829 ≤ N`; by `paid_le_of` at every forecast extension and `reserve_avg`.
+at most `t`, `t + 3 · 920 ≤ N`; by `paid_le_of` at every forecast extension and `reserve_avg`.
 `leaf_of_held`: the instance at the book account.
 -/
 
@@ -49,7 +49,7 @@ theorem leaf_of_bound {H : Type} (a : Cut.Account (QReg.of (Store p M)) H)
     (hmono : ∀ h {d d' : Multiset (@Security.ForsPrice.View p.params)}, d ≤ d' → B h d ⊆ B h d')
     (hup : ∀ h d W m, UpClosed (slice (B h d) W m))
     (ε : Multiset (@Security.ForsPrice.View p.params) → ℝ≥0∞) {N t : ℕ} (hεtop : ∀ d, ε d ≠ ⊤)
-    (hε : ∀ h d W m, FreshBound (slice (B h d) W m) (N + 1) (ε d)) (htN : t + 3 * 829 ≤ N)
+    (hε : ∀ h d W m, FreshBound (slice (B h d) W m) (N + 1) (ε d)) (htN : t + 3 * 920 ≤ N)
     (hbank : ∀ h s (ρ : SubState (U × Store p M)),
       Cut.predicted (B h) (seen h) s ρ ≤ a.bank h s ρ)
     (hrate : ∀ h s, Cut.forecast (fun d ↦ 6 * ε d) (seen h) s ≤ a.rate h s)
@@ -58,7 +58,7 @@ theorem leaf_of_bound {H : Type} (a : Cut.Account (QReg.of (Store p M)) H)
       ∃ (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
         (I : Store p M → Prop),
         (letI := p.params; Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-          (LeafGoodD (B h (seen h) ∪ contactJ (M := M) π p P T y f) Inv I Won 829 829 829)
+          (LeafGoodD (B h (seen h) ∪ contactJ (M := M) π p P T y f) Inv I Won 920 920 920)
           (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) []) ∧
         QuerySupportedOn (fun m : U × Store p M ↦ m.2)
           {s : Store p M | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
@@ -80,7 +80,7 @@ theorem leaf_of_bound {H : Type} (a : Cut.Account (QReg.of (Store p M)) H)
     intro e
     have hH' : letI := p.params; Held (T := recSpec (@Paths.Joint.Coord p.params) M)
         (LeafGoodD (B h (seen h + (List.ofFn e : Multiset _)) ∪
-          contactJ (M := M) π p P T y f) Inv I Won 829 829 829)
+          contactJ (M := M) π p P T y f) Inv I Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] :=
       Held.mono (fun _ _ ↦ leafGoodD_mono (Set.union_subset_union_left _
         (hmono h (Multiset.le_add_right _ _)))) hH
@@ -106,7 +106,7 @@ theorem leaf_of_held (hπ : PermGood π 18)
       RoomFor π p P T y f q s L ρ → State π p P T y f t j.batches L ρ →
       Held (T := recSpec (@Paths.Joint.Coord p.params) M)
         (LeafGoodD (bad (M := M) π p P T y f t j j.seen ∪ contactJ (M := M) π p P T y f)
-          (Inv j) (I j L) Won 829 829 829)
+          (Inv j) (I j L) Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
     (hsupp : ∀ (o : Output) (j : @Journal p.params) mo q s (L : List Trial.Call)
       (ρ : SubState (U × Store p M)),

@@ -23,6 +23,6 @@ def honest (p : Profile) (s : Seed) (H : Hashes Id) : Honest :=
 def romHashes {D : Type} (enc : Bytes → D) (H : D → DigestResponse)
     (X : D → ExpansionResponse) : Hashes Id where
   keccak256 m := bytesLE 32 ((bitsEquiv 256).symm (H (enc m)))
-  shake256 m l := (bytesLE 18432 ((bitsEquiv (8 * 18432)).symm (X (enc m)))).take l
+  shake256 m l := (bytesLE 20480 ((bitsEquiv (8 * 20480)).symm (X (enc m)))).take l
 
 end leanSphincs.QuantumGame

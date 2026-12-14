@@ -50,7 +50,7 @@ theorem live_cap (c : Z) (hf : QuerySupportedOn Prod.snd {s | Fresh true x s} ρ
 theorem live_amplitude :
     ((p.limit * Stopped.limit p : ℕ) : ℝ≥0∞) *
       (((2 : ℝ≥0∞)^433)⁻¹ ^ (2⁻¹ : ℝ) + ((2 : ℝ≥0∞)^435)⁻¹ ^ (2⁻¹ : ℝ)) ≤ (2^178)⁻¹ := by
-  have ht : p.limit * Stopped.limit p ≤ 2^36 := by cases p <;> decide
+  have ht : p.limit * Stopped.limit p ≤ 2^37 := by cases p <;> decide
   have h : ∀ i : ℕ, ((2 : ℝ≥0∞)^(2*i+1))⁻¹ ^ (2⁻¹ : ℝ) ≤ (2^i)⁻¹ := by
     intro i
     rw [← root_inv_pow i]

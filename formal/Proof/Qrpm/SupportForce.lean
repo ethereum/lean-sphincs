@@ -26,7 +26,7 @@ theorem shake_support (p : Profile) (r : Edge → Rate) (π : Equiv.Perm KeccakS
 theorem prf_support (P : Word) (r : Bases) (π : Equiv.Perm KeccakState) (t : BasisQuery) :
     avg (fun θ : Seed × (Req → Tail) ↦ flag (basisAnswer π t ≠
       basisAnswer (force (prfSource P θ.1 (fillHead r θ.2)) (fillHead r θ.2) π) t)) ≤
-      (2 ^ 256 : ℝ≥0∞)⁻¹ + (2 ^ 288 : ℝ≥0∞) * (2 ^ 1456 : ℝ≥0∞)⁻¹ :=
+      (2 ^ 256 : ℝ≥0∞)⁻¹ + (2 ^ 320 : ℝ≥0∞) * (2 ^ 1440 : ℝ≥0∞)⁻¹ :=
   prf_support_of force_confined P r π t
 
 end leanSphincs.QuantumGame.Qrpm

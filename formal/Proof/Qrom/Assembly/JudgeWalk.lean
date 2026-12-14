@@ -54,7 +54,7 @@ theorem ots_active (s : RomReg Address DigestResponse M) (fA : QueryImpl HashSpe
   obtain ⟨-, hl, -, y, hy, hfy⟩ :=
     hheld _ (Wots.otsLeaf_leaf_query_mem fA P lay tree leaf msg counter values enc henc)
   rw [leafHash, Completeness.eval_tweakableHash, hfy] at heval
-  have hplen : (leafPayload endpoints).length ≠ 2 * hashBytes + 56 := by
+  have hplen : (leafPayload endpoints).length ≠ 2 * hashBytes + 38 := by
     rw [leafPayload, flatMap_digests_length, List.length_ofFn, numChains_eq, hashBytes_eq]; omega
   rcases step_hit (root := root) (S := S) (ex := ex) (sel := sel) (hard := hard)
       (static := static) (ots := ots) (fts := fts) s (.leaf lay tree leaf) _ hplen hl hy heval hab with

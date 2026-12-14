@@ -12,16 +12,16 @@ public import Proof.Qrpm.Assembly.EventVerify
 
 `Pruning.judge π p P T y f uv o` runs the tagged verifier on the forgery `o.1` against the key
 `P ‖ rootBytes p y`. With memory-keeping verifier marks (`keepMark`) all its calls are reads that
-keep the memory, `3 · 829` of them on every path.
+keep the memory, `3 · 920` of them on every path.
 
 * `judge_held`: along every path, every register whose view holds the log of the path runs the
   verifier, answered by that partial view (`heldEval`), to the value of the path. Hence, if every
   register of the invariant `Inv` on which the held verifier accepts the fresh `o` is in `B`
   (`hIncl`), the judge's leaves are held for `B`.
 * `judge_le_eventWeight`: the winning mass of the judge is at most the event weight of `B` plus
-  `readError 829 829 829` times the trace.
+  `readError 920 920 920` times the trace.
 * `judge_le_qrpm`: for the QRPM event `qrpmBad`, the read bound of `EventVerify`:
-  `(n √(ε tr ρ) + √(potential ρ + n keepCost ε tr ρ))² + readError · tr ρ`, `n = 3 · 829`, from the
+  `(n √(ε tr ρ) + √(potential ρ + n keepCost ε tr ρ))² + readError · tr ρ`, `n = 3 · 920`, from the
   state before the verifier.
 -/
 
@@ -51,13 +51,13 @@ theorem judge_held (B : Set (Store p M)) (Inv : Hw X Z × (Finset (@Paths.Joint.
         fresh o → s ∈ B) :
     letI := p.params
     Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-      (LeafGood B Inv Won 829 829 829) (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] := by
+      (LeafGood B Inv Won 920 920 920) (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] := by
   let := p.params
   unfold judge
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine Held.bind ((held_tag (world p T y f) π U keepMark (fun _ _ _ _ ↦ rfl)
-    (verifyProg P T (P.toList ++ rootBytes p y) o.1) _ 829 []
+    (verifyProg P T (P.toList ++ rootBytes p y) o.1) _ 920 []
     (GraphCost.within_verifyProg P T _ o.1) fun _ _ ↦ rfl).mono fun L r ⟨h1, h2, h3, h4⟩ ↦ ?_)
   intro hw
   simp only [readCount, List.countP_nil, zero_add] at h1 h2 h3
@@ -96,15 +96,15 @@ theorem judge_nonKeep :
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine (FreeM₂.isChargeBound_bind (charge_readLift _ _ (isChargeBound_compile _ _
-    (fun x ↦ GraphCost.isChargeBound_map _ (htp _ _ fun _ _ _ ↦ rfl)) _ 829
+    (fun x ↦ GraphCost.isChargeBound_map _ (htp _ _ fun _ _ _ ↦ rfl)) _ 920
       (GraphCost.within_verifyProg P T _ o.1))) fun _ ↦ IFreeM.isChargeBound_pure _ 0).mono
     (by omega)
 
-/-- The tagged verifier makes at most `3 · 829` calls on every path. -/
+/-- The tagged verifier makes at most `3 · 920` calls on every path. -/
 theorem judge_calls :
     letI := p.params
     IFreeM.IsChargeBound (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) (portCharge fun _ ↦ 1)
-      (3 * 829) := by
+      (3 * 920) := by
   let := p.params
   unfold judge
   dsimp only
@@ -130,13 +130,13 @@ theorem judge_le_eventWeight (B : Set (Store p M)) [DecidablePred (· ∈ B)]
         Won ≤
       (oracle p m₀).eventWeight .instruments (hwProjector B)
           (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) ρ.matrix +
-        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
+        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re := by
   let := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   have h1 := judge_held π p P T y f o B Inv hIncl
   have h2 := outcomeMeasure_le_eventWeight (hwEmpty X Z)
     ((∅ : Finset (@Paths.Joint.Coord p.params)), m₀) recStep B Inv
-    (MeasurableSpace.measurableSet_top (s := Won)) 829 829 829 _ h1 ρ hs
+    (MeasurableSpace.measurableSet_top (s := Won)) 920 920 920 _ h1 ρ hs
   exact h2
 
 section record
@@ -152,12 +152,12 @@ theorem stepsKeepNoBot_recStep :
 
 /-- **Held reads against the QRPM event on runtime 2 with record ports.** -/
 theorem runtimeR_le_qrpm (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18) {Nh N t n : ℕ}
-    {structTgt : Hw X Z → Finset S × M' → List X → Option (_root_.Quantum.Qrom.Bits 144)}
+    {structTgt : Hw X Z → Finset S × M' → List X → Option (_root_.Quantum.Qrom.Bits 160)}
     {covTail : Hw X Z → Finset S × M' → List X → Bool} {d : Multiset ForsPrice.View}
     (Inv : Hw X Z × (Finset S × M') → Prop) {α : Type} [MeasurableSpace α] {W : Set α}
     (hW : MeasurableSet W) (m₀ : Finset S × M') {A Bq : QReg}
     (x : QComp (recHwSpec X Z S M') A Bq α)
-    (hx : Held (LeafGood (Event.qrpmBad π Nh structTgt covTail d) Inv W 829 829 829) x [])
+    (hx : Held (LeafGood (Event.qrpmBad π Nh structTgt covTail d) Inv W 920 920 920) x [])
     (hcalls : IFreeM.IsChargeBound x (portCharge fun _ ↦ 1) n)
     (hkeep : IFreeM.IsChargeBound x (portCharge (nonKeep X Z (Finset S × M') (recSpec S M'))) 0)
     (htn : t + n ≤ N) (ρ : SubState (A × HwReg X Z (Finset S × M')))
@@ -171,9 +171,9 @@ theorem runtimeR_le_qrpm (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18) {Nh N
         (QuantumRuntime.potential (hwProjector (Event.qrpmBad π Nh structTgt covTail d))
             ρ.matrix + n * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
               ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
+        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re := by
   have h1 := outcomeMeasure_le_eventWeight (hwEmpty X Z) m₀ recStep
-    (Event.qrpmBad π Nh structTgt covTail d) Inv hW 829 829 829 x hx ρ hs
+    (Event.qrpmBad π Nh structTgt covTail d) Inv hW 920 920 920 x hx ρ hs
   have h2 := Event.rpow_inv_two_eventWeight_qrpmReads_le (Nh := Nh) (structTgt := structTgt)
     (covTail := covTail) (d := d) (T := recSpec S M') hπ (hwEmpty KeccakRate KeccakCapacity) m₀ recStep stepsKeepNoBot_recStep
     (fun T r n σ hσ ↦ querySupportedOn_recStep T r n σ hσ) N .instruments x hcalls hkeep htn
@@ -187,11 +187,11 @@ end record
 /-- **The judge against the QRPM event**: from the state before the verifier, of database grade
 at most `t` with no empty decompressed cell and in the invariant `Inv`, if every register of `Inv`
 on which the held verifier accepts the fresh forgery is in `qrpmBad`, the winning mass is at most
-`(n √(ε tr ρ) + √(potential ρ + n keepCost ε tr ρ))² + readError · tr ρ`, `n = 3 · 829`,
+`(n √(ε tr ρ) + √(potential ρ + n keepCost ε tr ρ))² + readError · tr ρ`, `n = 3 · 920`,
 `ε = qrpmRate (Nh + (N + 1)) d`. -/
 theorem judge_le_qrpm (hπ : PermGood π 18) {Nh N t : ℕ}
     {structTgt : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X →
-      Option (_root_.Quantum.Qrom.Bits 144)}
+      Option (_root_.Quantum.Qrom.Bits 160)}
     {covTail : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X → Bool}
     {d : letI := p.params; Multiset ForsPrice.View}
     (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
@@ -203,17 +203,17 @@ theorem judge_le_qrpm (hπ : PermGood π 18) {Nh N t : ℕ}
       (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ
         compressReg X Z (Finset (@Paths.Joint.Coord p.params) × M)) ρ.matrix))
     (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic t) ρ.matrix)
-    (htn : t + 3 * 829 ≤ N) :
+    (htn : t + 3 * 920 ≤ N) :
     letI := p.params
     letI : MeasurableSpace (Output × Bool) := ⊤
     ((oracle p m₀).run₂ .instruments (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M))
         o)).outcomeMeasure ρ Won ≤
-      ((3 * 829 : ℕ) * (Event.qrpmRate (Nh + (N + 1)) d * ENNReal.ofReal ρ.matrix.trace.re) ^
+      ((3 * 920 : ℕ) * (Event.qrpmRate (Nh + (N + 1)) d * ENNReal.ofReal ρ.matrix.trace.re) ^
           (2⁻¹ : ℝ) +
         (QuantumRuntime.potential (hwProjector (Event.qrpmBad π Nh structTgt covTail d))
-            ρ.matrix + (3 * 829 : ℕ) * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
+            ρ.matrix + (3 * 920 : ℕ) * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
               ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
+        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re := by
   let := p.params
   let : MeasurableSpace (Output × Bool) := ⊤
   have hx := judge_held (M := M) π p P T y f o (Event.qrpmBad π Nh structTgt covTail d) Inv hIncl

@@ -35,7 +35,7 @@ section width
 open Width
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 include hinj
 
 theorem romAt_to_rankedWin {a : Adversary (romReg D)} (ha : Bounded a q p.limit) :

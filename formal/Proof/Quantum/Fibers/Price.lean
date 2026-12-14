@@ -14,7 +14,7 @@ covered outputs are exactly the fraction
 
     coverFraction S = 2^-(h + k a) · Σ_{i kept} Π_κ |S i κ|
 
-of all outputs (`freshFraction_eq_coverFraction`, `2^-188` for both keys): each kept view has
+of all outputs (`freshFraction_eq_coverFraction`, `2^-200` for both keys): each kept view has
 `2^(256 - (h + k a))` landed outputs, and the outputs that do not land contribute nothing. The
 `2^(h - r)` landing factor sits in the denominator once.
 
@@ -23,7 +23,8 @@ For a multiset `d` of disclosed kept views, `keptLeaves d` are its disclosed lea
 already includes landing: the fresh fraction of outputs, of 1088-bit rates, or of the points of
 any space mapping onto outputs with equal fibers, is `price d` itself
 (`freshFraction_eq_price`, `freshRateFraction_eq_price`, `freshFraction_comp_eq_price`,
-`probEvent_fresh_eq_price`), with no further `1/256`.
+`probEvent_fresh_eq_price`), with no further landing factor: a landed kept view still costs
+`2^-200`.
 -/
 
 open Finset ENNReal OracleComp
@@ -61,8 +62,8 @@ theorem card_keptCovered (S : KeptDisclosures) : #(univ.filter (KeptCovered S)) 
 noncomputable def coverFraction (S : KeptDisclosures) : ℝ≥0∞ :=
   (coverMass S : ℝ≥0∞) / 2 ^ viewBits
 
-theorem coverFraction_eq_of_viewBits (hbits : viewBits = 188) (S : KeptDisclosures) :
-    coverFraction S = (∑ i, ∏ κ, (#(S i κ) : ℝ≥0∞)) / 2 ^ 188 := by
+theorem coverFraction_eq_of_viewBits (hbits : viewBits = 200) (S : KeptDisclosures) :
+    coverFraction S = (∑ i, ∏ κ, (#(S i κ) : ℝ≥0∞)) / 2 ^ 200 := by
   rw [coverFraction, hbits, coverMass]
   push_cast
   rfl
@@ -147,9 +148,9 @@ theorem price_eq_coverFraction (disclosed : Multiset ForsPrice.View) :
     ← ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top _)) (Or.inl (ENNReal.natCast_ne_top _)),
     hfactor, div_eq_mul_inv, mul_comm]
 
-theorem price_eq_of_viewBits (hbits : viewBits = 188) (disclosed : Multiset ForsPrice.View) :
+theorem price_eq_of_viewBits (hbits : viewBits = 200) (disclosed : Multiset ForsPrice.View) :
     ForsPrice.price disclosed =
-      (∑ i, ∏ κ, (#(keptLeaves disclosed i κ) : ℝ≥0∞)) / 2 ^ 188 := by
+      (∑ i, ∏ κ, (#(keptLeaves disclosed i κ) : ℝ≥0∞)) / 2 ^ 200 := by
   rw [price_eq_coverFraction, coverFraction_eq_of_viewBits hbits]
 
 /-- **The unconditional fresh fraction is the price**: of all `2^256` outputs, the fraction that

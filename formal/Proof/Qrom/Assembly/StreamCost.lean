@@ -28,31 +28,31 @@ theorem stream_cost (q : ℕ) (hn : n ≤ p.limit) (c : (Fin n → @View p.param
     letI := p.params
     let l := Curves.Qrom.budget p q
     uavg (fun s : Fin n → View ↦
-      (((q : ℝ≥0∞) + 829) * (6 * ((2 ^ 144)⁻¹ + coverFraction
+      (((q : ℝ≥0∞) + 920) * (6 * ((2 ^ 160)⁻¹ + coverFraction
         (keptLeaves (Expectation.disclosedOf s)))) ^ (2⁻¹ : ℝ) + (c s) ^ (2⁻¹ : ℝ)) ^ 2) ≤
       (l.fresh + l.verifier + uavg c ^ (2⁻¹ : ℝ)) ^ 2 := by
   let _ := p.params
-  let r := fun s : Fin n → View ↦ (2 ^ 144 : ℝ≥0∞)⁻¹ +
+  let r := fun s : Fin n → View ↦ (2 ^ 160 : ℝ≥0∞)⁻¹ +
     coverFraction (keptLeaves (Expectation.disclosedOf s))
-  let a : ℝ≥0∞ := q + 829
+  let a : ℝ≥0∞ := q + 920
   have hroot (x : ℝ≥0∞) : (a ^ 2 * x) ^ (2⁻¹ : ℝ) = a * x ^ (2⁻¹ : ℝ) := by
     rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Grades.rpow_inv_two_sq]
   have h := Costs.uavg_sq_add_le (fun s ↦ a ^ 2 * (6 * r s)) c
   rw [uavg_const_mul, uavg_const_mul] at h
   simp only [hroot] at h
   refine h.trans (pow_le_pow_left' (add_le_add ?_ le_rfl) 2)
-  have hr : uavg r ≤ (2 ^ 144)⁻¹ + Curves.priceBound p := by
+  have hr : uavg r ≤ (2 ^ 160)⁻¹ + Curves.priceBound p := by
     unfold r
     rw [uavg_add]
     exact add_le_add (Costs.uavg_const_le _) (cover_average p hn)
   calc
-    a * (6 * uavg r) ^ (2⁻¹ : ℝ) ≤ a * (4 / 2 ^ 72) := by
+    a * (6 * uavg r) ^ (2⁻¹ : ℝ) ≤ a * (4 / 2 ^ 80) := by
       apply mul_le_mul_of_nonneg_left _ zero_le
       exact (Compare.root_mono (mul_le_mul_of_nonneg_left hr zero_le)).trans
         (Curves.Qrom.freshRate_le p le_rfl)
-    _ = 4 * q / 2 ^ 72 + 829 * (4 / 2 ^ 72) := by
+    _ = 4 * q / 2 ^ 80 + 920 * (4 / 2 ^ 80) := by
       unfold a
       rw [add_mul, ← mul_div_assoc, mul_comm (q : ℝ≥0∞) 4]
-    _ ≤ _ := add_le_add le_rfl (show (829 : ℝ≥0∞) * (4 / 2 ^ 72) ≤ (2 ^ 52)⁻¹ by ennreal_num)
+    _ ≤ _ := add_le_add le_rfl (show (920 : ℝ≥0∞) * (4 / 2 ^ 80) ≤ (2 ^ 52)⁻¹ by ennreal_num)
 
 end leanSphincs.QuantumGame.Qrom.Assembly

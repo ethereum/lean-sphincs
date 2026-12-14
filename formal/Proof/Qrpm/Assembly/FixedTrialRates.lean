@@ -10,17 +10,17 @@ public import Proof.Qrpm.Assembly.LoadKeccak
 # The one-block rates of the honest WOTS+C trials (QRPM)
 
 For fixed graph data `data : PublicData` and public parameter `P`, every trial
-`Commit.keyTrial P data key c` of a key on its graph message is a `62`-byte input, hence a single
+`Commit.keyTrial P data key c` of a key on its graph message is a `66`-byte input, hence a single
 Keccak-256 block: its sponge blocks are `[trialRate P data key c]`, the padded block as a rate
 (`blocks_keyTrial`, `blocks_trialInput`).
 
-* **Injective first rates** (`trialRate_inj`): below the cutoff `2^18`, trials of distinct
+* **Injective first rates** (`trialRate_inj`): below the cutoff `2^19`, trials of distinct
   `(key, c)` have distinct rates (the padding is injective on short inputs, `keyTrial_inj`).
 * **Domain separation of the `k` addresses.** No trial rate is the first rate of
-  - an `H_msg` input (`132` bytes, one block): `trialRate_ne_hmsg`, `hmIn_fst_ne_trialRate`
+  - an `H_msg` input (`120` bytes, one block): `trialRate_ne_hmsg`, `hmIn_fst_ne_trialRate`
     (Keccak padding: distinct lengths below `136` give distinct padded blocks);
   - a structural input of any position, any parameter and any payload (`tweak_head_ne_trial`,
-    `slotHead_ne_trial`, `canonical_head_ne_trial`): the first `40` bytes `P ‖ ADRS` carry the
+    `slotHead_ne_trial`, `canonical_head_ne_trial`): the first `42` bytes `P ‖ ADRS` carry the
     position's address, never a `WOTS_ENC` one. In particular, at the coordinates `y`, the entering
     rate of the first round of every position (`xpAt_zero_ne_trialRate`, `xp_ne_trialRate`), so
     every rate of a one-block row (`xp_ne_trialRate_of_nBlk`), whether its position is installed
@@ -29,7 +29,7 @@ Keccak-256 block: its sponge blocks are `[trialRate P data key c]`, the padded b
   `φ = spongePerm (h, k, k') π`, the trial's Keccak-256 is `out256 (ξ + h κ)` with
   `ξ = (π (x, k x)).1` and `κ = (π (x, k x)).2 + k' ξ` at the trial rate `x`
   (`trialXi_eq`, `trialCap_eq`); its truncations are those of that rate (`truncateHash_keyTrial`,
-  `tgt144_keccakOf_keyTrial`).
+  `tgt160_keccakOf_keyTrial`).
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.FixedTrial
@@ -45,7 +45,7 @@ section rates
 
 variable [Params] (P : PublicParameter) (data : PublicData)
 
-theorem keyTrial_length62 (key : OtsKey) (c : ℕ) : (keyTrial P data key c).length = 62 := by
+theorem keyTrial_length66 (key : OtsKey) (c : ℕ) : (keyTrial P data key c).length = 66 := by
   rw [keyTrial_length, encLength_eq]
 
 theorem keyTrial_eq (key : OtsKey) (c : ℕ) :
@@ -61,7 +61,7 @@ def trialRate (key : OtsKey) (c : ℕ) : X :=
 theorem blocks_keyTrial (key : OtsKey) (c : ℕ) :
     blocks (keyTrial P data key c) = [trialRate P data key c] := by
   have h : (keyTrial P data key c).length / Keccak.rate = 0 := by
-    rw [keyTrial_length62]
+    rw [keyTrial_length66]
     rfl
   rw [blocks, h]
   rfl
@@ -79,16 +79,16 @@ theorem blocks_trialInput (i : Index) (l : Layer) (c : ℕ) :
 theorem trialRate_inj {key key' : OtsKey} {c c' : ℕ} (hc : c < selectionCutoff)
     (hc' : c' < selectionCutoff) (h : trialRate P data key c = trialRate P data key' c') :
     key = key' ∧ c = c' :=
-  keyTrial_inj P data hc hc' (blockOf_padBlock_inj (by rw [keyTrial_length62]; norm_num)
-    (by rw [keyTrial_length62]; norm_num) h)
+  keyTrial_inj P data hc hc' (blockOf_padBlock_inj (by rw [keyTrial_length66]; norm_num)
+    (by rw [keyTrial_length66]; norm_num) h)
 
 /-! ### Keccak padding: inputs of other lengths -/
 
 /-- A short input of another length has another padded block. -/
 theorem trialRate_ne_padded (key : OtsKey) (c : ℕ) {a : List UInt8} (ha : a.length < 136)
-    (hne : a.length ≠ 62) : trialRate P data key c ≠ blockOf (Keccak.padBlock Keccak.padFirst a) :=
+    (hne : a.length ≠ 66) : trialRate P data key c ≠ blockOf (Keccak.padBlock Keccak.padFirst a) :=
   fun h ↦ hne (by
-    rw [← blockOf_padBlock_inj (by rw [keyTrial_length62]; norm_num) ha h, keyTrial_length62])
+    rw [← blockOf_padBlock_inj (by rw [keyTrial_length66]; norm_num) ha h, keyTrial_length66])
 
 theorem head_blocks_short {a : List UInt8} (ha : a.length < 136) :
     (blocks a).head? = some (blockOf (Keccak.padBlock Keccak.padFirst a)) := by
@@ -119,7 +119,7 @@ end load
 /-! ### Addresses: structural first blocks -/
 
 /-- **The first block of a structural input is no trial rate**, for every position, parameter and
-payload: the address fields in the first `40` bytes differ. -/
+payload: the address fields in the first `42` bytes differ. -/
 theorem tweak_head_ne_trial (key : OtsKey) (c : ℕ) (P' : PublicParameter) (s : Position)
     (pl : HashInput) :
     (blocks (tweakableHashInput P' s.domain pl)).head? ≠ some (trialRate P data key c) := by
@@ -203,9 +203,9 @@ theorem truncateHash_keyTrial (h : Z → X) (key : OtsKey) (c : ℕ) :
       truncateHash (out256 (trialXi P data π k key c + h (trialCap P data π k k' key c))) := by
   rw [keccakOf_keyTrial]
 
-theorem tgt144_keccakOf_keyTrial (h : Z → X) (key : OtsKey) (c : ℕ) :
-    tgt144 (Spec.keccakOf (Core.toKeccak (spongePerm (h, k, k') π)) (keyTrial P data key c)) =
-      truncate144 (trialXi P data π k key c + h (trialCap P data π k k' key c)) := by
+theorem tgt160_keccakOf_keyTrial (h : Z → X) (key : OtsKey) (c : ℕ) :
+    tgt160 (Spec.keccakOf (Core.toKeccak (spongePerm (h, k, k') π)) (keyTrial P data key c)) =
+      truncate160 (trialXi P data π k key c + h (trialCap P data π k k' key c)) := by
   rw [keccakOf_keyTrial]
   exact truncate_out256 _
 

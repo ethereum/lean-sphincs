@@ -28,19 +28,19 @@ variable [Params]
 
 /-- The joint coordinate a single-block label is missing: the location of a keyed position's
 secret, or the last round of its first child. -/
-noncomputable def src (hsb : shakeBytes = 18432) (l : Single) : Paths.Joint.Coord :=
+noncomputable def src (hsb : shakeBytes = 20480) (l : Single) : Paths.Joint.Coord :=
   match locOf hsb l.1 with
   | some c => .inr c
   | none => .inl (.inl (lastR (l.1.children.headD l.1)))
 
 /-- The missing source of a label is never a key coordinate. -/
-theorem src_not_key (hsb : shakeBytes = 18432) (l : Single) (x : X ⊕ X) :
+theorem src_not_key (hsb : shakeBytes = 20480) (l : Single) (x : X ⊕ X) :
     src hsb l ≠ .inl (.inr x) := by
   unfold src
   split <;> simp
 
 /-- A keyed position has no children. -/
-theorem children_of_locOf (hsb : shakeBytes = 18432) {s : Position} {c : Qrom.Assembly.Chunks.Loc}
+theorem children_of_locOf (hsb : shakeBytes = 20480) {s : Position} {c : Qrom.Assembly.Chunks.Loc}
     (h : locOf hsb s = some c) : s.children = [] := by
   cases s with
   | chain l t a i j =>
@@ -53,7 +53,7 @@ theorem children_of_locOf (hsb : shakeBytes = 18432) {s : Position} {c : Qrom.As
   | _ => simp [locOf] at h
 
 /-- The payload of a keyed position at the proofs' SHAKE table is the word of its location. -/
-theorem slots_keyed (hsb : shakeBytes = 18432) (P : Word) (T : Table) (seed : MasterSeed)
+theorem slots_keyed (hsb : shakeBytes = 20480) (P : Word) (T : Table) (seed : MasterSeed)
     (L : CanonicalGraphLabels) {s : Position} {c : Qrom.Assembly.Chunks.Loc}
     (h : locOf hsb s = some c) :
     canonicalGraphSlots (Qrom.Graph.otsT (Wots.shakeTable P T) seed)
@@ -74,7 +74,7 @@ theorem slots_keyed (hsb : shakeBytes = 18432) (P : Word) (T : Table) (seed : Ma
   | _ => simp [locOf] at h
 
 /-- The payload of an unkeyed position is the truncated labels of its children. -/
-theorem slots_open (hsb : shakeBytes = 18432)
+theorem slots_open (hsb : shakeBytes = 20480)
     (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest) (fts : ForsSecrets)
     (L : CanonicalGraphLabels) {s : Position} (h : locOf hsb s = none) :
     canonicalGraphSlots ots fts L s = s.children.map fun c ↦ truncateHash (L c) := by

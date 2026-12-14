@@ -12,9 +12,9 @@ public import Proof.Quantum.Budget.Game
 # From in-budget wins to the statement's advantage paying the verifier
 
 A one-user adversary of the statement's `Model.forgeryGame` on `Spec.scheme p` that wins with at
-most `q` calls of `π`/`π⁻¹` and at most `b` signing requests wins within work `q + 829` in the
+most `q` calls of `π`/`π⁻¹` and at most `b` signing requests wins within work `q + 920` in the
 counting mode `{direct, verifier}` and with at most `b` signing requests for the user of its forgery:
-an accepting verification makes exactly 829 calls of `π` (`Spec.verify_accept_calls_eq`), the
+an accepting verification makes exactly 920 calls of `π` (`Spec.verify_accept_calls_eq`), the
 adversary's phase never counts `signTarget` or `verifier`, and with one user `signTarget` is the
 number of signing requests (`prEvent_le_advantage`).
 -/
@@ -66,12 +66,12 @@ theorem counts_of_mem_support_countedRun {α : Type}
 end Counted
 
 /-- At a fixed permutation, the one-key game of `Spec.scheme p` counts `signTarget` as `sign`, and
-a winning run counts exactly 829 calls of the verifier. -/
+a winning run counts exactly 920 calls of the verifier. -/
 theorem singleUser_counts_of_mem_support (p : Profile) (σ : Equiv.Perm KeccakState)
     (a : PK → OracleComp (RandomPermutationOracles + (Req →ₒ Resp)) (Req × Bytes))
     (r : Bool × QueryCounts)
     (hr : r ∈ support (simulateQ (permutationImpl σ) (SingleUser.forgeryGame (scheme p) a))) :
-    r.2 .signTarget = r.2 .sign ∧ (r.1 = true → r.2 .verifier = 829) := by
+    r.2 .signTarget = r.2 .sign ∧ (r.1 = true → r.2 .verifier = 920) := by
   rw [forgeryGame_eq] at hr
   simp only [countedTail, simulateQ_bind, simulateQ_pure, support_bind, support_pure,
     Set.mem_iUnion, Set.mem_singleton_iff] at hr
@@ -86,12 +86,12 @@ theorem singleUser_counts_of_mem_support (p : Profile) (σ : Equiv.Perm KeccakSt
 
 /-- **Paying the verifier.** With one user, winning the statement's game with at most `q` calls of
 `π`/`π⁻¹` and at most `b` signing requests is within the statement's advantage in the counting mode
-`{direct, verifier}` at `q + 829`, under the bound `b` on the signing requests for the user of the
+`{direct, verifier}` at `q + 920`, under the bound `b` on the signing requests for the user of the
 forgery. -/
 theorem prEvent_le_advantage (p : Profile) (adv : Model.Adversary 1 PK Req Bytes) (q b : ℕ) :
     Pr{let r ← runWithRandomPermutation (forgeryGame (scheme p) adv)}[
         r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ b] ≤
-      advantage (scheme p) [({.signTarget}, b)] {.direct, .verifier} (q + 829) adv := by
+      advantage (scheme p) [({.signTarget}, b)] {.direct, .verifier} (q + 920) adv := by
   rw [advantage]
   refine prEvent_runWithRandomPermutation_le _ _ _ _ fun σ ↦
     prEvent_mono_of_support _ _ _ fun r hr hw ↦ ?_
@@ -100,7 +100,7 @@ theorem prEvent_le_advantage (p : Profile) (adv : Model.Adversary 1 PK Req Bytes
     rw [← forgeryGame_one, simulateQ_map, support_map]
     exact Set.mem_image_of_mem _ hr
   obtain ⟨hT, hV⟩ := singleUser_counts_of_mem_support p σ _ _ hr'
-  have hv : r.counts .verifier = 829 := hV hw.1
+  have hv : r.counts .verifier = 920 := hV hw.1
   refine ⟨hw.1, ?_, ?_⟩
   · rw [QueryCounts.work, Finset.sum_pair (by decide)]
     omega
@@ -113,22 +113,22 @@ theorem prEvent_le_advantage (p : Profile) (adv : Model.Adversary 1 PK Req Bytes
 /-- **Composition with the statement.** If every adversary of a quantum game with `q` direct calls
 and `limit` signing requests wins at most as often as some one-user adversary of the statement's
 game on `Spec.scheme p` wins within `q` calls of `π`/`π⁻¹` and `limit` signing requests, then
-security of the statement in the counting mode `{direct, verifier}` with 143 bits makes the
-quantum game secure with the bound `(q + 829) · 2^-143`. -/
+security of the statement in the counting mode `{direct, verifier}` with 159 bits makes the
+quantum game secure with the bound `(q + 920) · 2^-159`. -/
 theorem secure_of_forgeryGame {I Ω : Type} {R : I → _root_.Quantum.QReg} {μ : Distribution Ω}
     {O : Ω → _root_.Quantum.QuantumRuntime (directSpec R)} {h : Ω → Honest} (p : Profile)
     {limit : ℕ}
-    (hS : StronglyUnforgeable (scheme p) 1 [({.signTarget}, limit)] {.direct, .verifier} 143)
+    (hS : StronglyUnforgeable (scheme p) 1 [({.signTarget}, limit)] {.direct, .verifier} 159)
     (hR : ∀ (q : ℕ) (a : QuantumGame.Adversary R), Bounded a q limit →
       ∃ adv : Model.Adversary 1 PK Req Bytes, sampledWin μ O h a ≤
         Pr{let r ← runWithRandomPermutation (forgeryGame (scheme p) adv)}[
           r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ limit]) :
-    Secure μ O h limit fun q ↦ ((q + 829 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 143 := by
+    Secure μ O h limit fun q ↦ ((q + 920 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 159 := by
   apply QuantumGame.Secure.of_bounded
   intro q a ha
   obtain ⟨adv, hle⟩ := hR q a ha
   exact hle.trans ((prEvent_le_advantage p adv q limit).trans
-    (hS 1 le_rfl le_rfl (q + 829) (by omega) adv))
+    (hS 1 le_rfl le_rfl (q + 920) (by omega) adv))
 
 end leanSphincs.QuantumGame.Reverse
 

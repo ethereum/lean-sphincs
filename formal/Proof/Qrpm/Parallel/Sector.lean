@@ -25,7 +25,7 @@ open Paths Core GraphLabels Load Spec Private Stopped StaticWave QuantumBridge F
 open scoped ENNReal Classical
 
 /-- The pointwise Book price of a sector, the square of the ledger row `bookRow`,
-`(6 q √P √(6 (u + priceBound p + 2^-160)) + 2^-33)^2`. -/
+`(6 q √P √(6 (u + priceBound p + 2^-168)) + 2^-33)^2`. -/
 noncomputable def bookPrice (p : Profile) (P q : ℕ) : ℝ≥0∞ := bookRow p P q ^ 2
 
 section sector
@@ -41,7 +41,7 @@ def SplitUsable (t : SpongeKeys X Z) : Prop :=
 /-- The full mass of the projections that are not `SplitUsable`, and the static surcharge. -/
 noncomputable def splitExceptional : ℝ≥0∞ :=
   avg (fun k : X → Z ↦ avg fun k' : X → Z ↦ avg fun h : Z → X ↦
-    flag (¬SplitUsable π p Pw T y f (h,k,k'))) + 8 * (limit p * ((2 : ℝ≥0∞)^144)⁻¹)
+    flag (¬SplitUsable π p Pw T y f (h,k,k'))) + 2^55 * (limit p * ((2 : ℝ≥0∞)^160)⁻¹)
 
 /-- **The sector assumption** at price `G`, only on `SplitUsable` projections. The objective
 includes the contact residual, not its square root. -/

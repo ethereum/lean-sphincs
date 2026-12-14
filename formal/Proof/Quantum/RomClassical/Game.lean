@@ -93,7 +93,7 @@ theorem embed_law (adv : @Game.Adversary p.params) (H : Address → DigestRespon
     (romCalls_answer H X) (hashesAgree_rom address H X p) s _ S hS, answerImpl_romAnswer]
   rfl
 
-theorem bound_le (p : Profile) : @Security.Short.bound p.params ≤ 688 := by
+theorem bound_le (p : Profile) : @Security.Short.bound p.params ≤ 842 := by
   cases p <;> decide
 
 /-- **The QROM game of a classical adversary is the classical game**: the embedded adversary wins

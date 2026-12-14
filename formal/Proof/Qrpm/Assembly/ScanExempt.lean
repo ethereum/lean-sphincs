@@ -250,8 +250,8 @@ theorem crossH_scan (m₀ : Finset (@Joint.Coord p.params) × M) {A : QReg}
 
 /-! ## The actual guard of a page -/
 
-/-- **A scanned digest call enters off the static trial rates**: a trial is a 62-byte input, a
-digest input has 132 bytes, and their first blocks differ. -/
+/-- **A scanned digest call enters off the static trial rates**: a trial is a 66-byte input, a
+digest input has 120 bytes, and their first blocks differ. -/
 theorem not_mem_trialRates_dinp (m : Req) (b : Base) :
     letI := p.params
     (Trial.inState (Trial.dinp p P T y f m b)).1 ∉ SkeletonMixed.trialRates (material p P T) y := by
@@ -263,10 +263,10 @@ theorem not_mem_trialRates_dinp (m : Req) (b : Base) :
       (blocks (Trial.dinp p P T y f m b).val).head? := by
     rw [FixedTrial.head_blocks_keyTrial, head_blocks_dinp, hq]
   have e := (Quantum.Layout.firstBlock_inj_of_lt (by decide) (by decide)
-    (by rw [FixedTrial.keyTrial_length62]; omega) (by rw [dinp_val_hmsg, length_hmsg]; omega)
+    (by rw [FixedTrial.keyTrial_length66]; omega) (by rw [dinp_val_hmsg, length_hmsg]; omega)
     (firstBlock_eq_of_head hh)).1
   have := congrArg List.length e
-  rw [FixedTrial.keyTrial_length62, dinp_val_hmsg, length_hmsg] at this
+  rw [FixedTrial.keyTrial_length66, dinp_val_hmsg, length_hmsg] at this
   omega
 
 /-- The shadow `k` cell is empty off the frozen rows and the static trial rates. -/

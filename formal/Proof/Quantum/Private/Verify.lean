@@ -6,22 +6,22 @@ public import Proof.Quantum.Private.SignBlocks
 @[expose] public section
 
 /-!
-# Verification does not read Keccak-256 at 128-byte inputs
+# Verification does not read Keccak-256 at 112-byte inputs
 
 The verifier (`Spec.Gen.verify`, any public key, message and signature, malformed ones included)
 returns the same value under two Keccak-256 functions that agree on every input whose length is not
-`128`, provided the second one returns `32` bytes. Verification makes no SHAKE256 call, so nothing is
+`112`, provided the second one returns `32` bytes. Verification makes no SHAKE256 call, so nothing is
 assumed about SHAKE256.
 
 Malformed lengths are rejected before any hash call. Otherwise every input has an exact length
-different from `128`: a tweakable hash `P ‖ ADRS ‖ x` has `40 + |x|` bytes with `|x|` at most `36`
-or a multiple of `18`, a digit hash `P ‖ ADRS ‖ M ‖ counter` at most `62` bytes, and the message
-digest `R ‖ P ‖ root ‖ FRAME ‖ m` exactly `132` bytes.
+different from `112`: a tweakable hash `P ‖ ADRS ‖ x` has `42 + |x|` bytes with `|x|` at most `40`
+or a multiple of `20` (never `70`), a digit hash `P ‖ ADRS ‖ M ‖ counter` at most `66` bytes, and the
+message digest `R ‖ P ‖ root ‖ FRAME ‖ m` exactly `120` bytes.
 -/
 
 namespace leanSphincs.QuantumGame.Private
 
-namespace Off128
+namespace Off112
 
 open leanSphincs.Spec
 
@@ -42,18 +42,18 @@ theorem climb_same {node node' : ℕ → ℕ → Bytes → Id Bytes}
 section Blocks
 
 variable {H H' : Hashes Id} (hs : ∀ x, (H'.keccak256 x).run.length = 32)
-  (ha : ∀ x : Bytes, x.length ≠ 128 → (H.keccak256 x).run = (H'.keccak256 x).run)
+  (ha : ∀ x : Bytes, x.length ≠ 112 → (H.keccak256 x).run = (H'.keccak256 x).run)
 include hs ha
 
-theorem keccak_same {x : Bytes} (hx : x.length ≠ 128) :
+theorem keccak_same {x : Bytes} (hx : x.length ≠ 112) :
     Same (fun o : Bytes ↦ o.length = 32) (H.keccak256 x) (H'.keccak256 x) :=
   ⟨ha x hx, hs x⟩
 
-theorem th_same {P a x : Bytes} (hP : P.length = N) (ha' : a.length = 22) (hx : x.length ≠ 88) :
+theorem th_same {P a x : Bytes} (hP : P.length = N) (ha' : a.length = 22) (hx : x.length ≠ 70) :
     Same (fun r : Bytes ↦ r.length = N) (Gen.th H P a x) (Gen.th H' P a x) := by
-  have h : (P ++ a ++ x).length ≠ 128 := by
+  have h : (P ++ a ++ x).length ≠ 112 := by
     simp only [List.length_append, hP, ha']
-    have : N = 18 := rfl
+    have : N = 20 := rfl
     omega
   unfold Gen.th
   exact (keccak_same hs ha h).map fun o ho ↦ by rw [List.length_take, ho]; decide
@@ -61,13 +61,13 @@ theorem th_same {P a x : Bytes} (hP : P.length = N) (ha' : a.length = 22) (hx : 
 theorem treeNode_same {P : Bytes} (hP : P.length = N) (l t : ℕ) :
     ∀ z i x, x.length ≤ 2 * N →
       Same (fun r ↦ r.length = N) (Gen.treeNode H P l t z i x) (Gen.treeNode H' P l t z i x) :=
-  fun _ _ _ hx ↦ th_same hs ha hP (adrs_length ..) (by have : N = 18 := rfl; omega)
+  fun _ _ _ hx ↦ th_same hs ha hP (adrs_length ..) (by have : N = 20 := rfl; omega)
 
 theorem forsNode_same {P : Bytes} (hP : P.length = N) (t leaf c : ℕ) :
     ∀ z i x, x.length ≤ 2 * N →
       Same (fun r ↦ r.length = N) (Gen.forsNode H P t leaf c z i x)
         (Gen.forsNode H' P t leaf c z i x) :=
-  fun _ _ _ hx ↦ th_same hs ha hP (adrs_length ..) (by have : N = 18 := rfl; omega)
+  fun _ _ _ hx ↦ th_same hs ha hP (adrs_length ..) (by have : N = 20 := rfl; omega)
 
 theorem chain_same {P v : Bytes} (hP : P.length = N) (hv : v.length = N) (l t leaf i s e : ℕ) :
     Same (fun r ↦ r.length = N) (Gen.chain H P l t leaf i v s e)
@@ -77,9 +77,9 @@ theorem chain_same {P v : Bytes} (hP : P.length = N) (hv : v.length = N) (l t le
 theorem digits_same {P M c : Bytes} (hP : P.length = N) (hM : M.length ≤ N) (hc : c.length ≤ 4)
     (l t leaf : ℕ) :
     Same (fun _ ↦ True) (Gen.digits H P l t leaf M c) (Gen.digits H' P l t leaf M c) := by
-  have h : (P ++ adrs l t ENCODING leaf ++ M ++ c).length ≠ 128 := by
+  have h : (P ++ adrs l t ENCODING leaf ++ M ++ c).length ≠ 112 := by
     simp only [List.length_append, adrs_length, hP]
-    have : N = 18 := rfl
+    have : N = 20 := rfl
     omega
   unfold Gen.digits
   exact ((keccak_same hs ha h).map (R := fun _ ↦ True) fun _ _ ↦ trivial).bind fun _ _ ↦
@@ -101,7 +101,7 @@ theorem wotsPkFromSig_same {P M sig : Bytes} (hP : P.length = N) (hM : M.length 
       (chunks_mem_length V N (by decide) _ hsd v (List.fst_mem_of_mem_zipIdx hp)) _ _ _ _ _ _
   · refine (th_same hs ha hP (adrs_length ..) ?_).map fun a ha' pk h ↦ ?_
     · rw [flatten_length_const N ends he.2]
-      show ends.length * 18 ≠ 88
+      show ends.length * 20 ≠ 70
       omega
     · cases h
       exact ha'
@@ -119,13 +119,13 @@ theorem forsPkFromSig_same {P : Bytes} (hP : P.length = N) (tree leaf : ℕ) (in
       (leanSphincs.Quantum.InputCap.chunks_mem_le (by decide) _)
   · refine th_same hs ha hP (adrs_length ..) ?_
     rw [flatten_length_const N roots hr.2]
-    show roots.length * 18 ≠ 88
+    show roots.length * 20 ≠ 70
     omega
 
 theorem digest_same {R P root m : Bytes} (hR : R.length = N) (hP : P.length = N)
     (hroot : root.length = N) (hm : m.length = MSG_LEN) :
     Same (fun _ ↦ True) (Gen.digest H R P root m) (Gen.digest H' R P root m) := by
-  have h : (R ++ P ++ root ++ FRAME ++ m).length ≠ 128 := by
+  have h : (R ++ P ++ root ++ FRAME ++ m).length ≠ 112 := by
     simp only [List.length_append, FRAME_length, hR, hP, hroot, hm]
     decide
   unfold Gen.digest
@@ -167,7 +167,7 @@ theorem verify_same (pk m sig : Bytes) :
     fun r1 h1 ↦ ?_
   rcases r1 with _ | M2
   · exact Same.pure' trivial
-  refine (verifyLayer_same hs ha hP index 2 (h1 M2 rfl) 18 _
+  refine (verifyLayer_same hs ha hP index 2 (h1 M2 rfl) 20 _
     (by rw [List.length_drop, List.length_drop, List.length_drop, hsig]; decide)).bind
     fun r2 _ ↦ ?_
   rcases r2 with _ | M3
@@ -176,15 +176,15 @@ theorem verify_same (pk m sig : Bytes) :
 
 end Blocks
 
-end Off128
+end Off112
 
 /-- Verification of any public key, message and signature (of any lengths) returns the same value
-under two Keccak-256 functions that agree off 128-byte inputs, the second returning `32` bytes.
+under two Keccak-256 functions that agree off 112-byte inputs, the second returning `32` bytes.
 Verification makes no SHAKE256 call: nothing is assumed about SHAKE256. -/
 theorem verify_eq {H H' : Spec.Hashes Id} (hs : ∀ x, (H'.keccak256 x).run.length = 32)
-    (ha : ∀ x : Spec.Bytes, x.length ≠ 128 → (H.keccak256 x).run = (H'.keccak256 x).run)
+    (ha : ∀ x : Spec.Bytes, x.length ≠ 112 → (H.keccak256 x).run = (H'.keccak256 x).run)
     (pk m sig : Spec.Bytes) :
     (Spec.Gen.verify H pk m sig).run = (Spec.Gen.verify H' pk m sig).run :=
-  (Off128.verify_same hs ha pk m sig).1
+  (Off112.verify_same hs ha pk m sig).1
 
 end leanSphincs.QuantumGame.Private

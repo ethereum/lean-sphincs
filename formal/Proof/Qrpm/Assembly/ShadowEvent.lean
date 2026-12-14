@@ -331,7 +331,7 @@ section Keccak
 variable [Params] {M : Type}
 
 variable (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : ℕ) (F : Hw KeccakRate KeccakCapacity)
-  (structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 144))
+  (structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 160))
   (covTail : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Bool)
   (d : Multiset Security.ForsPrice.View) in
 /-- **The shadow QRPM event**: the QRPM event of the virtual full frozen register `F` beside the
@@ -340,7 +340,7 @@ noncomputable def shadowBad : Set (HwReg KeccakRate KeccakCapacity M) :=
   {x | (x.1, F, x.2.2) ∈ qrpmBad π N structTgt covTail d}
 
 variable {π : Equiv.Perm (KeccakRate × KeccakCapacity)} {N : ℕ} {F : Hw KeccakRate KeccakCapacity}
-  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
@@ -420,7 +420,7 @@ theorem mem_shadowBad_of_mem_qrpmBad {D : DbReg KeccakRate KeccakCapacity}
   mem_shadowBad_iff.2 (mem_qrpmBad_install hs hc hF hst hcov h)
 
 /-- **Uniform transfer** for targets that do not read the hardwired register. -/
-theorem mem_shadowBad_of_mem_qrpmBad_uniform {sT : M → List KeccakRate → Option (Bits 144)}
+theorem mem_shadowBad_of_mem_qrpmBad_uniform {sT : M → List KeccakRate → Option (Bits 160)}
     {cT : M → List KeccakRate → Bool} {D : DbReg KeccakRate KeccakCapacity}
     {W : Hw KeccakRate KeccakCapacity} {m : M} (hs : Sub W F) (hc : NoContact F W D)
     (hF : dbGrade F ≤ N) (h : (D, W, m) ∈ qrpmBad π N (fun _ ↦ sT) (fun _ ↦ cT) d)
@@ -431,7 +431,7 @@ theorem mem_shadowBad_of_mem_qrpmBad_uniform {sT : M → List KeccakRate → Opt
 
 /-- **The physical event on no-contact states lies inside the shadow event**, for targets that do
 not read the hardwired register. -/
-theorem qrpmBad_subset_shadowBad {sT : M → List KeccakRate → Option (Bits 144)}
+theorem qrpmBad_subset_shadowBad {sT : M → List KeccakRate → Option (Bits 160)}
     {cT : M → List KeccakRate → Bool} (hF : dbGrade F ≤ N) :
     {x : HwReg KeccakRate KeccakCapacity M | Sub x.2.1 F ∧ NoContact F x.2.1 x.1} ∩
         qrpmBad π N (fun _ ↦ sT) (fun _ ↦ cT) d ⊆
@@ -443,8 +443,8 @@ theorem qrpmBad_subset_shadowBad {sT : M → List KeccakRate → Option (Bits 14
 `F`. -/
 theorem mem_shadowBad_of_struct {D : DbReg KeccakRate KeccakCapacity}
     {W W' : Hw KeccakRate KeccakCapacity} {m : M} (hs : Sub W F) (hc : NoContact F W D)
-    (hF : dbGrade F ≤ N) {t : List KeccakRate} {y : Bits 144} (ht : structTgt F m t = some y)
-    (hr : Reaches π (union W D) truncate144 t y) :
+    (hF : dbGrade F ≤ N) {t : List KeccakRate} {y : Bits 160} (ht : structTgt F m t = some y)
+    (hr : Reaches π (union W D) truncate160 t y) :
     (D, W', m) ∈ shadowBad π N F structTgt covTail d :=
   mem_shadowBad_iff.2 (mem_qrpmBad_of_struct hF ht (reaches_union_of_sub hs hc hr))
 

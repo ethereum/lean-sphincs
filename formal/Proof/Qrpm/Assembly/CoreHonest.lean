@@ -12,7 +12,7 @@ public import Proof.Quantum.StaticWave.Experiment
 randomizer bases `R`, the bounded stopped scan of the `H_msg` window and the signer after it) is
 computed by adaptive classical calls of `σ` alone: `keyProg`, `signProg`, `verifyProg` evaluate at
 `σ` to its key pair, replies and verifier (`eval_keyProg`, `eval_signProg`, `eval_verifyProg`).
-Only `Keccak-256` inputs other than 128 bytes call the permutation; the 128-byte `PRF_msg` inputs
+Only `Keccak-256` inputs other than 112 bytes call the permutation; the 112-byte `PRF_msg` inputs
 and the SHAKE expansion are answered by the private tables, as in `Private.detached`. -/
 
 namespace leanSphincs.QuantumGame.Qrpm.Core
@@ -21,9 +21,9 @@ open Spec Model Private Stopped StaticWave
 
 /-- The hashes of `Private.detached` as permutation programs. -/
 def hashesP (R : Bases) (P : Word) (T : Table) : Hashes PermProg where
-  keccak256 x := if hx : x.length = 128 then
-      Pure.pure ((R (vec (x.drop 92) (by rw [List.length_drop, hx]; rfl))).toList ++
-        List.replicate 14 0)
+  keccak256 x := if hx : x.length = 112 then
+      Pure.pure ((R (vec (x.drop 72) (by rw [List.length_drop, hx]; rfl))).toList ++
+        List.replicate 12 0)
     else keccakProg x
   shake256 x n := Pure.pure (expansion P zeros T x n)
 

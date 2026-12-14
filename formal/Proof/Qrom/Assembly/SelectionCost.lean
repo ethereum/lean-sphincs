@@ -21,9 +21,9 @@ the memory.
 * **The joint per-call bound** (`potential_trialRead_le`): on a state with no decompressed `⊥` at
   `z`, for every `s > 0`,
   `∑ w' ≤ w + (1 + s) ∑ selA σ + (1 + 1/s) ∑ selP σ`, with, per basis state,
-  - `selA = (2 (2 · 2^112 + C · 2^112) + 2) / 2^256` on an empty unhardwired `z`, where `C` counts
+  - `selA = (2 (2 · 2^96 + C · 2^96) + 2) / 2^256` on an empty unhardwired `z`, where `C` counts
     the other recorded or hardwired encoding cells of `K` **while `K` is unselected** (`0` once
-    selected): the own target (Enc or dummy digest, `2 · 2^112` values) plus the acceptances whose
+    selected): the own target (Enc or dummy digest, `2 · 2^96` values) plus the acceptances whose
     digest a recorded cell of `K` already carries;
   - `2 / 2^256` on a recorded `z`; on a hardwired `z`, `1` only if its value is accepted for an
     unselected `K` and co-hits another cell of `K`;
@@ -32,7 +32,7 @@ the memory.
   No acceptance rate enters per call: the selection cost is paid only on the qualifying reads,
   i.e. the reads of an unselected key (`selA_le_of_selected`: a selected key pays its own target).
 * **The square-root form** (`potential_trialRead_le_sqrt`): `(√w + √(∑ selE σ))² + ∑ selD σ +
-  2 √(∑ selE σ · ∑ selM σ)` with `selE = (2 + C) / 2^144` on the empty read cells (`selE_eq`), the
+  2 √(∑ selE σ · ∑ selM σ)` with `selE = (2 + C) / 2^160` on the empty read cells (`selE_eq`), the
   diagonal `selD` and the recorded co-hits `selM`; a recorded read cell in its own target pays only
   `2 / 2^256`. `SelectionCostMono` carries these `BadS` costs to the forgery event `BadE`.
 -/
@@ -174,7 +174,7 @@ def selR (P : PublicParameter) {Sr M : Type} (K : OtsKey) (m : Finset Sr × (M �
     (x : Address) : Prop :=
   m.2.2 K = none ∧ EncCell P K x
 
-/-- The fingerprint of a value: its 144-bit digest. -/
+/-- The fingerprint of a value: its 160-bit digest. -/
 def digOf (y : DigestResponse) : Digest := truncateHash (out y)
 
 variable (P : PublicParameter) (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest)
@@ -203,9 +203,9 @@ theorem readGrowth_selUpd {Sr : Type} (K : OtsKey) (z : Address) :
     · exact .inl (.inl (.inr h))
     · exact .inl (.inr h)
 
-/-- **The fibers of the digest**: at most `2^112` values per digest. -/
+/-- **The fibers of the digest**: at most `2^96` values per digest. -/
 theorem card_digOf_le (d : Digest) (B : Finset DigestResponse) (hB : ∀ y ∈ B, digOf y = d) :
-    B.card ≤ 2 ^ 112 :=
+    B.card ≤ 2 ^ 96 :=
   (Finset.card_le_card (subset_univ_filter (q := fun y ↦ truncateHash (out y) = d) hB)).trans
     (card_filter_le_of_imp _ d fun _ h ↦ h)
 
@@ -213,7 +213,7 @@ theorem card_digOf_le (d : Digest) (B : Finset DigestResponse) (hB : ∀ y ∈ B
 noncomputable def selA {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintype M] [DecidableEq M]
     (K : OtsKey) (z : Address)
     (q : Unit × RomReg Address DigestResponse (Finset Sr × (M × SelMem))) : ℝ :=
-  growA z selQ (selR P K) digOf (2 * 2 ^ 112) (2 ^ 112) q
+  growA z selQ (selR P K) digOf (2 * 2 ^ 96) (2 ^ 96) q
 
 /-- **The recorded weight of a trial read** of `K` at `z`, per basis state. -/
 noncomputable def selP {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintype M] [DecidableEq M]
@@ -245,13 +245,13 @@ theorem potential_trialRead_le {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintyp
 noncomputable def selE {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintype M] [DecidableEq M]
     (K : OtsKey) (z : Address)
     (q : Unit × RomReg Address DigestResponse (Finset Sr × (M × SelMem))) : ℝ :=
-  growE z (selR P K) (2 * 2 ^ 112) (2 ^ 112) q
+  growE z (selR P K) (2 * 2 ^ 96) (2 ^ 96) q
 
 /-- **The diagonal weight of a trial read** of `K` at `z`, per basis state. -/
 noncomputable def selD {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintype M] [DecidableEq M]
     (K : OtsKey) (z : Address)
     (q : Unit × RomReg Address DigestResponse (Finset Sr × (M × SelMem))) : ℝ :=
-  growD z selQ (selR P K) digOf (2 * 2 ^ 112) (2 ^ 112) q
+  growD z selQ (selR P K) digOf (2 * 2 ^ 96) (2 ^ 96) q
 
 /-- **The moving weight of a trial read** of `K` at `z`: its read cell recorded with an accepted
 value of the unselected key `K` whose digest another encoding cell of `K` carries. -/
@@ -264,8 +264,8 @@ open _root_.Quantum in
 /-- **The joint per-call bound of a trial read, square-root form**: on a state with no
 decompressed `⊥` at the read cell, the `BadS` weight after the read is at most
 `(√w + √(∑ selE σ))² + ∑ selD σ + 2 √(∑ selE σ · ∑ selM σ)`. With `C` the other recorded
-encoding cells of the unselected key, `selE = (2 + C) · 2^-144` on the empty read cells
-(`selE_eq`), so the trial reads are priced like sponge calls at the rate `(2 + C) 2^-144`; a
+encoding cells of the unselected key, `selE = (2 + C) · 2^-160` on the empty read cells
+(`selE_eq`), so the trial reads are priced like sponge calls at the rate `(2 + C) 2^-160`; a
 recorded read cell in its own target costs only `2/2^256`. -/
 theorem potential_trialRead_le_sqrt {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintype M]
     [DecidableEq M] {K : OtsKey} {z : Address} (hz : EncCell P K z)
@@ -288,26 +288,26 @@ theorem card_digestResponse_real : (Fintype.card DigestResponse : ℝ) = 2 ^ 256
   norm_num
 
 open scoped Classical in
-/-- **The rate of a trial read**: on an empty, unhardwired read cell, `selE = (2 + C) / 2^144`,
+/-- **The rate of a trial read**: on an empty, unhardwired read cell, `selE = (2 + C) / 2^160`,
 `C` the other recorded or hardwired encoding cells of `K` while `K` is unselected. -/
 theorem selE_eq {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintype M] [DecidableEq M]
     {K : OtsKey} {z : Address}
     {q : Unit × RomReg Address DigestResponse (Finset Sr × (M × SelMem))}
     (h : q.2.2.1.1 z = none ∧ q.2.1.1 z = none) :
     selE P K z q =
-      (2 + (cellCount (unionH q.2) (fun x ↦ x ≠ z ∧ selR P K q.2.2.2 x) : ℝ)) / 2 ^ 144 := by
+      (2 + (cellCount (unionH q.2) (fun x ↦ x ≠ z ∧ selR P K q.2.2.2 x) : ℝ)) / 2 ^ 160 := by
   unfold selE growE
   rw [ite_eq_left h, card_digestResponse_real, div_eq_div_iff (by positivity) (by positivity)]
   push_cast
   ring
 
 /-- **A selected key pays its own target only**: once `K` is selected the linear weight of its
-trial reads is at most `(2 · 2 · 2^112 + 2) / 2^256` (no co-hit, no acceptance cost). -/
+trial reads is at most `(2 · 2 · 2^96 + 2) / 2^256` (no co-hit, no acceptance cost). -/
 theorem selA_le_of_selected {Sr : Type} [Fintype Sr] [DecidableEq Sr] [Fintype M]
     [DecidableEq M] {K : OtsKey} {z : Address}
     {q : Unit × RomReg Address DigestResponse (Finset Sr × (M × SelMem))}
     (hK : q.2.2.2.2.2 K ≠ none) :
-    selA P K z q ≤ (2 * (2 * 2 ^ 112 : ℝ) + 2) / Fintype.card DigestResponse := by
+    selA P K z q ≤ (2 * (2 * 2 ^ 96 : ℝ) + 2) / Fintype.card DigestResponse := by
   have hN : (0 : ℝ) < Fintype.card DigestResponse := Nat.cast_pos.2 Fintype.card_pos
   have hR : ∀ x, ¬ (fun x ↦ x ≠ z ∧ selR P K q.2.2.2 x) x := fun _ h ↦ hK h.2.1
   unfold selA growA
@@ -365,7 +365,7 @@ theorem eval_encode (f : QueryImpl HashSpec Id) (l : Layer) (t : TreeIndex) (e :
 /-- **The trials compute the first encoding**: from an unselected memory, the trials of `K`
 against the oracle `f = out ∘ H` select the first accepted counter's cell and digest. -/
 theorem selTrials_self (f : QueryImpl HashSpec Id) (H : Address → DigestResponse)
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (K : OtsKey) {msg : HashInput} (hm : msg.length = hashBytes) (n c : ℕ) {sel : SelMem}
     (hsel : sel K = none) :
     selTrials P H K msg n c sel K =
@@ -393,7 +393,7 @@ theorem selTrials_self (f : QueryImpl HashSpec Id) (H : Address → DigestRespon
 
 /-- **The trials of a signed key record the honest selection.** -/
 theorem honestSel_eq_selTrials (f : QueryImpl HashSpec Id) (H : Address → DigestResponse)
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (K : OtsKey) {refMsg : HashInput} (hm : refMsg.length = hashBytes) {sel : SelMem}
     (hsel : sel K = none) :
     honestSel P f K refMsg = selTrials P H K refMsg encodingAttemptLimit 0 sel K := by
@@ -402,7 +402,7 @@ theorem honestSel_eq_selTrials (f : QueryImpl HashSpec Id) (H : Address → Dige
 
 /-- **An encoding match is an Enc hit of the memory after the trials.** -/
 theorem encTgt_of_match_selTrials (f : QueryImpl HashSpec Id) (H : Address → DigestResponse)
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (K : OtsKey) {refMsg : HashInput} (hm : refMsg.length = hashBytes) {sel : SelMem}
     (hsel : sel K = none) (trace : List HashInput)
     (h : ReferenceChoice.EncodingMatch f P K.1 K.2.1 K.2.2 refMsg trace) :

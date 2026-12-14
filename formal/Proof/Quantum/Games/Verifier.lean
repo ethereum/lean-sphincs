@@ -61,7 +61,7 @@ theorem basis_footprint (x : Perm α) :
       exact h τ fun t ht ↦ hτ t (List.mem_cons_of_mem _ ht)
 
 theorem verifier_footprint (pk : PK) (f : F) :
-    ∃ L : List BasisQuery, L.length ≤ 829 ∧
+    ∃ L : List BasisQuery, L.length ≤ 920 ∧
       ∀ τ : Equiv.Perm KeccakState, (∀ t ∈ L, basisAnswer π t = basisAnswer τ t) →
         (Gen.verify (hashesOf π) pk f.1.toList f.2).run =
         (Gen.verify (hashesOf τ) pk f.1.toList f.2).run := by

@@ -62,7 +62,7 @@ def digestEquiv : DigestResponse ≃ BitVec 256 := (bitsEquiv 256).symm
 
 /-- The bit order of `Codec.romShake`: an expansion register as a SHAKE256 output. -/
 def expansionEquiv (p : Profile) : ExpansionResponse ≃ @ShakeOutput p.params :=
-  (bitsEquiv (8 * 18432)).symm.trans
+  (bitsEquiv (8 * 20480)).symm.trans
     { toFun := fun v ↦ v.cast (shakeOutputBits_eq p).symm
       invFun := fun v ↦ v.cast (shakeOutputBits_eq p)
       left_inv := fun v ↦ by simp

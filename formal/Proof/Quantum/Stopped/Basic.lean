@@ -10,10 +10,10 @@ namespace leanSphincs.QuantumGame.Stopped
 
 open Spec
 
-abbrev Base := BitVec 144
+abbrev Base := BitVec 160
 
 def window {D : Type} (addr : Base → D) (b : Base) (L : ℕ) : List D :=
-  (List.range L).map fun i ↦ addr (b + BitVec.ofNat 144 i)
+  (List.range L).map fun i ↦ addr (b + BitVec.ofNat 160 i)
 
 variable {D Y V : Type}
 

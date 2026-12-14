@@ -31,7 +31,7 @@ open scoped Classical
 
 section seen
 
-variable [Params] (hsb : shakeBytes = 18432)
+variable [Params] (hsb : shakeBytes = 20480)
 
 /-- **The seen joint coordinates** after the batches `bs`: all keys, the rounds of installed path
 rows and the last round of exposed retained positions, the surrogates' slot, and the words keyed

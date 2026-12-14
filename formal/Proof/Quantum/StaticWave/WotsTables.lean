@@ -17,11 +17,11 @@ These are the proofs' two fixed functions `keccakTable` (Keccak-256) and `shakeT
 signer itself.
 
 * `Bad p G P T`: some active WOTS+C key (`Selection.activeKeys`) finds no counter among its first
-  `2^18` (`Selection.selectionCutoff`) for its canonical message. It is a property of the public `G`
-  and the material, not of the bases: `bad_withBases` (the bases change only `128`-byte inputs).
+  `2^19` (`Selection.selectionCutoff`) for its canonical message. It is a property of the public `G`
+  and the material, not of the bases: `bad_withBases` (the bases change only `112`-byte inputs).
 * **Truncated agreement** (`detached_sign_eq`): off `Bad`, under the window condition of the actual
   root (the condition of `Stopped.Digest.detached`), the private signer returns the encoded
-  analysis signer (`Truncation.analysisSign`: `2^18` counters per key, `scanCutoff p` randomizers),
+  analysis signer (`Truncation.analysisSign`: `2^19` counters per key, `scanCutoff p` randomizers),
   for every message and every bases `R`. For the automated profile no window condition is needed
   (`detached_sign_eq_automated`).
 -/
@@ -69,14 +69,14 @@ theorem keccakTable_congr {G G' : Hash} {x : HashInput} (h : G x = G' x) :
   show ofBytesLE 32 (G x) = ofBytesLE 32 (G' x)
   rw [h]
 
-theorem keccakTable_withBases (G : Hash) (R : Bases) {x : HashInput} (hx : x.length ≠ 128) :
+theorem keccakTable_withBases (G : Hash) (R : Bases) {x : HashInput} (hx : x.length ≠ 112) :
     keccakTable (withBases G R) x = keccakTable G x :=
   keccakTable_congr (by simp [withBases, hx])
 
 end Tables
 
 /-- **The WOTS+C bad event of a private world.** Some key on the path of a kept instance finds no
-counter among its first `2^18` for what it signs. -/
+counter among its first `2^19` for what it signs. -/
 def Bad (p : Profile) (G : Hash) (P : Word) (T : Table) : Prop :=
   letI := p.params
   letI : ShakeTable := ⟨shakeTable P T⟩
@@ -143,11 +143,11 @@ theorem windowsGood_of_windowHit
   obtain ⟨k, hk, hl⟩ := hw m hm r hr
   refine ⟨k, hk, ?_⟩
   have hlen : (Windows.hmsgInput ((r + k) % 2 ^ (8 * N)) P.toList (Stopped.root p G P T) m).length
-      ≠ 128 := by
+      ≠ 112 := by
     rw [Stopped.Wire.length_hmsgInput, Vector.length_toList, length_root p len P T, hm]
     decide
   change Windows.Lands p.b (withBases G R _)
-  rw [(show ∀ y : Bytes, y.length ≠ 128 → withBases G R y = G y from
+  rw [(show ∀ y : Bytes, y.length ≠ 112 → withBases G R y = G y from
     fun y hy ↦ by simp [withBases, hy]) _ hlen]
   exact hl
 

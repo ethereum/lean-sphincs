@@ -38,7 +38,7 @@ theorem traverse {n : ℕ} {α : Type} (x : Fin n → Calls α) (K : OtsKey) (d 
     split_ifs <;> tauto
 
 variable [ShakeTable] (f : QueryImpl HashSpec Id) (seed : MasterSeed) (data : PublicData)
-  (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+  (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
   (hd : DataCorrect f P seed data) (hg : leanSphincs.Quantum.Selection.WotsGood f P seed)
 
 include hf in
@@ -66,15 +66,15 @@ include hf hd hg
 /-- An accepted randomizer always produces a response on the good counter table. -/
 theorem response (table : HiddenGraph.Table) (cell : Base × HashOutput) (m : Message)
     (hl : digestLands cell.2 = true) (he : cell.2 = hashRead f (digestAddr P data.root m cell.1)) :
-    ∃ σ, (atLanded P data table (2^18) cell).eval (value H) = some σ ∧
+    ∃ σ, (atLanded P data table (2^19) cell).eval (value H) = some σ ∧
       index f ⟨data.root, P⟩ m σ = blockIndex cell.2 := by
   have hi : Landed (blockIndex cell.2) := of_decide_eq_true hl
   have ha (l : Layer) : (Prefix.firstEncoding f P l (treeIndexAt (blockIndex cell.2) l)
       (leafIndexAt (blockIndex cell.2) l) (data.keyMessage l (treeIndexAt (blockIndex cell.2) l)
-        (leafIndexAt (blockIndex cell.2) l)) (2^18) 0).isSome := by
+        (leafIndexAt (blockIndex cell.2) l)) (2^19) 0).isSome := by
     rw [hd.keyMessage _ _ _ ⟨_, hi, rfl, rfl⟩]
     exact hg _ hi l
-  have hw (l : Layer) : ((tryWord P data (blockIndex cell.2) l (2^18) 0).eval (value H)).isSome := by
+  have hw (l : Layer) : ((tryWord P data (blockIndex cell.2) l (2^19) 0).eval (value H)).isSome := by
     rw [value_eq H f hf, eval_tryWord]
     exact ha l
   rw [atLanded, Prog.eval_map, eval_sequence, digestIndex_truncate]
@@ -105,7 +105,7 @@ theorem signedCons (pk : PublicKey) (tr : Transcript) (m : Message) (o : Option 
 In particular neither an exhausted scan nor a repeated request marks a new key. -/
 theorem log_step (table : HiddenGraph.Table) (L : ℕ) (b : Base) (m : Message) (tr : Transcript) :
     let pk : PublicKey := ⟨data.root, P⟩
-    let x := graphCalls P data table (2^18) L b m
+    let x := graphCalls P data table (2^19) L b m
     follow P H x (signedSel f pk seed tr) = signedSel f pk seed ((m, x.eval (value H)) :: tr) := by
   let pk : PublicKey := ⟨data.root, P⟩
   let s := signedSel f pk seed tr
@@ -122,8 +122,8 @@ theorem log_step (table : HiddenGraph.Table) (L : ℕ) (b : Base) (m : Message) 
     obtain ⟨_, _, _, _, _, he⟩ := (accepted_grindR_eq_some_iff _ _ _ _).mp h
     obtain ⟨σ, hσ, hi⟩ := response P H f seed data hf hd hg table cell m hh he
     rw [value_eq H f hf] at hσ
-    change follow P H (atLanded P data table (2^18) cell) s = signedSel f pk seed
-      ((m, (atLanded P data table (2^18) cell).eval (answer f)) :: tr)
+    change follow P H (atLanded P data table (2^19) cell) s = signedSel f pk seed
+      ((m, (atLanded P data table (2^19) cell).eval (answer f)) :: tr)
     rw [hσ, atLanded, follow_map, digestIndex_truncate]
     funext K
     rw [traverse P H _ K (honestSel P f K (keyMessageValue f P seed K))

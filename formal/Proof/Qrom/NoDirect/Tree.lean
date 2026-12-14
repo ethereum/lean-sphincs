@@ -12,6 +12,6 @@ unreachable under `Fits 0 s`; its subtree is never evaluated. -/
 def run : Reverse.Tree → Honest → Log → Output
   | .done f, _, l => (f, l)
   | .sign m k, h, l => run (k (h.sign m)) h (l ++ [(m, h.sign m)])
-  | .direct .., _, l => ((Vector.replicate 36 0, []), l)
+  | .direct .., _, l => ((Vector.replicate 40 0, []), l)
 
 end leanSphincs.QuantumGame.Qrom.NoDirect

@@ -22,9 +22,10 @@ masses (`uavg_mask_spongeMass_union_le`) before the one square root is taken.
 * `hybTermS_add_le`: one square root of a sum is at most the sum of the square roots (the joint
   mass never loses against splitting); `split_load_eq`: the split alternative for `m` occupants
   of weight `u` costs `12 q m √u`, against `12 q √(m u)` jointly.
-* `hybTermS_load`, `hybTermS_load8`: at structural weight `u` and digest weight `m u`, the hidden
-  term is `12 q √((1 + m) u)`, i.e. `36 q √u` at `m = 8`, `36 q / 2^72` at `u = 2^-144`
-  (`sqrt_inv_two_pow_144`); coherent choice evaluates the whole term at `2q` (`hybTermS_two_mul`).
+* `hybTermS_load`, `hybTermS_load18`: at structural weight `u` and digest weight `m u`, the hidden
+  term is `12 q √((1 + m) u)`, i.e. at most `53 q √u` at `m = 18` (`12² · 19 ≤ 53²`), and at most
+  `53 q / 2^80` at `u = 2^-160` (`sqrt_inv_two_pow_160`); coherent choice evaluates the whole term
+  at `2q` (`hybTermS_two_mul`).
 * `uavg_win_le_hybTermS`: the masked hybrid in this form.
 * `uavg_mask_le_mass`: the masked average of a per-datum joint mass bound (masked comparison
   through an injection on the good set, no bad fraction inside the mass).
@@ -95,25 +96,34 @@ theorem hybTermS_load (q m : ℕ) (u ν : ℝ≥0∞) :
   have h : u + m * u = ((1 + m : ℕ) : ℝ≥0∞) * u := by push_cast; ring
   rw [hybTermS_eq, h, sqrt_mul, mul_assoc (12 * (q : ℝ≥0∞))]
 
-/-- **At load eight**: `36 q √u`. -/
-theorem hybTermS_load8 (q : ℕ) (u ν : ℝ≥0∞) :
-    hybTermS q (u + 8 * u) ν = 36 * q * u ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) := by
-  have h := hybTermS_load q 8 u ν
-  have h9 : ((1 + 8 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) = 3 := by
-    rw [show ((1 + 8 : ℕ) : ℝ≥0∞) = 3 ^ 2 by norm_num, sqrt_sq]
+/-- **At load eighteen**: at most `53 q √u`, since `12 √19 ≤ 53`. -/
+theorem hybTermS_load18 (q : ℕ) (u ν : ℝ≥0∞) :
+    hybTermS q (u + 18 * u) ν ≤ 53 * q * u ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) := by
+  have h := hybTermS_load q 18 u ν
+  have h19 : 12 * ((1 + 18 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) ≤ 53 := by
+    have hs : (12 : ℝ≥0∞) ^ 2 * ((1 + 18 : ℕ) : ℝ≥0∞) ≤ 53 ^ 2 := by
+      exact_mod_cast (by norm_num : 12 ^ 2 * (1 + 18) ≤ 53 ^ 2)
+    calc 12 * ((1 + 18 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ)
+        = ((12 : ℝ≥0∞) ^ 2 * ((1 + 18 : ℕ) : ℝ≥0∞)) ^ (2⁻¹ : ℝ) := by rw [sqrt_mul, sqrt_sq]
+      _ ≤ ((53 : ℝ≥0∞) ^ 2) ^ (2⁻¹ : ℝ) := ENNReal.rpow_le_rpow hs (by norm_num)
+      _ = 53 := sqrt_sq _
   rw [Nat.cast_ofNat] at h
-  rw [h, h9]
-  ring
+  rw [h]
+  refine add_le_add ?_ le_rfl
+  calc 12 * (q : ℝ≥0∞) * ((1 + 18 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) * u ^ (2⁻¹ : ℝ)
+      = q * (12 * ((1 + 18 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ)) * u ^ (2⁻¹ : ℝ) := by ring
+    _ ≤ q * 53 * u ^ (2⁻¹ : ℝ) := by gcongr
+    _ = 53 * q * u ^ (2⁻¹ : ℝ) := by ring
 
-/-- `√(2^-144) = 2^-72`. -/
-theorem sqrt_inv_two_pow_144 : (((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ) = ((2 : ℝ≥0∞) ^ 72)⁻¹ := by
-  rw [ENNReal.inv_rpow, show (2 : ℝ≥0∞) ^ 144 = (2 ^ 72) ^ 2 by ring, sqrt_sq]
+/-- `√(2^-160) = 2^-80`. -/
+theorem sqrt_inv_two_pow_160 : (((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ) = ((2 : ℝ≥0∞) ^ 80)⁻¹ := by
+  rw [ENNReal.inv_rpow, show (2 : ℝ≥0∞) ^ 160 = (2 ^ 80) ^ 2 by ring, sqrt_sq]
 
-/-- **The hidden term at load eight and `u = 2^-144`**: `36 q / 2^72`. -/
-theorem hybTermS_load8_keccak (q : ℕ) (ν : ℝ≥0∞) :
-    hybTermS q (((2 : ℝ≥0∞) ^ 144)⁻¹ + 8 * ((2 : ℝ≥0∞) ^ 144)⁻¹) ν =
-      36 * q * ((2 : ℝ≥0∞) ^ 72)⁻¹ + ν ^ (2⁻¹ : ℝ) := by
-  rw [hybTermS_load8, sqrt_inv_two_pow_144]
+/-- **The hidden term at load eighteen and `u = 2^-160`**: at most `53 q / 2^80`. -/
+theorem hybTermS_load18_keccak (q : ℕ) (ν : ℝ≥0∞) :
+    hybTermS q (((2 : ℝ≥0∞) ^ 160)⁻¹ + 18 * ((2 : ℝ≥0∞) ^ 160)⁻¹) ν ≤
+      53 * q * ((2 : ℝ≥0∞) ^ 80)⁻¹ + ν ^ (2⁻¹ : ℝ) :=
+  (hybTermS_load18 q _ ν).trans_eq (by rw [sqrt_inv_two_pow_160])
 
 /-- **Coherent choice**: the whole term at `2q` doubles the hidden part. -/
 theorem hybTermS_two_mul (q : ℕ) (κ ν : ℝ≥0∞) :

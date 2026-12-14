@@ -27,8 +27,8 @@ theorem shake (ha : Bounded a q s) :
     (β := shakeBad) (δ := shakeHit) (shake_unique p) (shake_agree p) (shake_collision p)
     (shake_support p) (fun r ↦ histories p (keyP (r none)) (keyK (r none)) (streams r) none)
 
-/-- Only the first 144 bits of each result are used. Inverse queries must hit one of the
-unexposed 1456-bit tails; the sources have no dependence on any target capacity. -/
+/-- Only the first 160 bits of each result are used. Inverse queries must hit one of the
+unexposed 1440-bit tails; the sources have no dependence on any target capacity. -/
 theorem prf (ha : Bounded a q s) :
     middleWin p a ^ (2⁻¹ : ℝ) ≤ privateWin p a ^ (2⁻¹ : ℝ) +
       (cost q s prfHit + prfBad ^ (2⁻¹ : ℝ)) := by

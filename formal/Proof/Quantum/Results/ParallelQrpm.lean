@@ -62,22 +62,22 @@ theorem parallelQrpmChoiceUnforgeability (p : Profile) (P : ℕ) :
 
 theorem parallelQrpmUnforgeabilityStandard (P : ℕ) :
   Parallel.Secure P Parallel.Rpm (uniform PermWorld) (Parallel.permutations P)
-    (permHonest .standard) 340_000 (Parallel.Qrpm.curve .standard P) :=
+    (permHonest .standard) 130_687 (Parallel.Qrpm.curve .standard P) :=
   parallelQrpmUnforgeability .standard P
 
 theorem parallelQrpmUnforgeabilityAutomated (P : ℕ) :
   Parallel.Secure P Parallel.Rpm (uniform PermWorld) (Parallel.permutations P)
-    (permHonest .automated) 32_610_000 (Parallel.Qrpm.curve .automated P) :=
+    (permHonest .automated) 33_981_680 (Parallel.Qrpm.curve .automated P) :=
   parallelQrpmUnforgeability .automated P
 
 theorem parallelQrpmChoiceUnforgeabilityStandard (P : ℕ) :
   Parallel.Secure P Parallel.RpmC (uniform PermWorld) (Parallel.choicePermutations P)
-    (permHonest .standard) 340_000 (Parallel.Qrpm.curve .standard (2 * P)) :=
+    (permHonest .standard) 130_687 (Parallel.Qrpm.curve .standard (2 * P)) :=
   parallelQrpmChoiceUnforgeability .standard P
 
 theorem parallelQrpmChoiceUnforgeabilityAutomated (P : ℕ) :
   Parallel.Secure P Parallel.RpmC (uniform PermWorld) (Parallel.choicePermutations P)
-    (permHonest .automated) 32_610_000 (Parallel.Qrpm.curve .automated (2 * P)) :=
+    (permHonest .automated) 33_981_680 (Parallel.Qrpm.curve .automated (2 * P)) :=
   parallelQrpmChoiceUnforgeability .automated P
 
 /-! ## Winning probabilities for the concrete scheme -/
@@ -98,23 +98,23 @@ theorem parallelRpmChoiceWin_le (p : Profile) (P q : ℕ) (a : Parallel.Adversar
 /-! ## Closed polynomial bounds -/
 
 theorem parallelPermutationWin_standard_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.Rpm) :
-  Parallel.permutationWinWithin keccakStateEquiv .standard q 340_000 a ≤
-    (2883 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 867 * P * q * 2^17) / 2^144 + 3 / 2^52 :=
+  Parallel.permutationWinWithin keccakStateEquiv .standard q 130_687 a ≤
+    (2700 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1728 * P * q * 2^20) / 2^160 + 3 / 2^56 :=
   (parallelPermutationWin_le .standard P q a).trans (Parallel.Qrpm.standard_closed P q)
 
 theorem parallelPermutationWin_automated_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.Rpm) :
-  Parallel.permutationWinWithin keccakStateEquiv .automated q 32_610_000 a ≤
-    (3675 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 867 * P * q) / 2^144 + 3 / 2^46 :=
+  Parallel.permutationWinWithin keccakStateEquiv .automated q 33_981_680 a ≤
+    (3888 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1728 * P * q) / 2^160 + 3 / 2^56 :=
   (parallelPermutationWin_le .automated P q a).trans (Parallel.Qrpm.automated_closed P q)
 
 theorem parallelRpmChoiceWin_standard_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.RpmC) :
-  Parallel.rpmChoiceWinWithin .standard q 340_000 a ≤
-    (5766 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1734 * P * q * 2^17) / 2^144 + 3 / 2^52 :=
+  Parallel.rpmChoiceWinWithin .standard q 130_687 a ≤
+    (5400 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3456 * P * q * 2^20) / 2^160 + 3 / 2^56 :=
   (parallelRpmChoiceWin_le .standard P q a).trans (Parallel.Qrpm.standard_choice_closed P q)
 
 theorem parallelRpmChoiceWin_automated_closed (P q : ℕ) (a : Parallel.Adversary P Parallel.RpmC) :
-  Parallel.rpmChoiceWinWithin .automated q 32_610_000 a ≤
-    (7350 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1734 * P * q) / 2^144 + 3 / 2^46 :=
+  Parallel.rpmChoiceWinWithin .automated q 33_981_680 a ≤
+    (7776 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3456 * P * q) / 2^160 + 3 / 2^56 :=
   (parallelRpmChoiceWin_le .automated P q a).trans (Parallel.Qrpm.automated_choice_closed P q)
 
 /-! ## Depth and width grid -/
@@ -155,14 +155,14 @@ theorem parallelRpmChoiceWin_work_half (p : Profile) (i : Fin 6) (P q : ℕ)
     (Parallel.Qrpm.work_half p .coherent i hq hw)
 
 theorem parallelPermutationWin_depth40_half (p : Profile) (P q : ℕ)
-    (hq : q ≤ 2^40) (hw : P * q ≤ 2^92)
+    (hq : q ≤ 2^40) (hw : P * q ≤ (if p = .standard then 2^109 else 2^108))
     (a : Parallel.Adversary P Parallel.Rpm) :
   Parallel.permutationWinWithin keccakStateEquiv p q p.limit a ≤ 2⁻¹ :=
   (parallelPermutationWin_le p P q a).trans
     (Parallel.Qrpm.depth40_half_direct p hq hw)
 
 theorem parallelRpmChoiceWin_depth40_half (p : Profile) (P q : ℕ)
-    (hq : q ≤ 2^40) (hw : P * q ≤ 2^91)
+    (hq : q ≤ 2^40) (hw : P * q ≤ (if p = .standard then 2^108 else 2^107))
     (a : Parallel.Adversary P Parallel.RpmC) :
   Parallel.rpmChoiceWinWithin p q p.limit a ≤ 2⁻¹ :=
   (parallelRpmChoiceWin_le p P q a).trans

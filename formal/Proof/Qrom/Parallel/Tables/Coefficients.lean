@@ -21,15 +21,15 @@ structure Radicals where
 
 def coeff : Profile → Radicals
   | .standard =>
-    ⟨271568272587493669336029042896962126918457,
-     48654481927171855000003185883026357116863485998,
-     23757831850615082785269258398849794686933405338022⟩
+    ⟨994719337778608963307640446198162790672,
+     199170769300526876928467793897808852440863198,
+     185608061332930334259914891336429467424166304989⟩
   | .automated =>
-    ⟨326011838183345801857899726066575278647595,
-     441149380981993292232826124912049488664887667047,
-     380125309609841324564305697457007691132372742210389⟩
+    ⟨1335399119337009021707223750688179359983,
+     2487754910569641592944003416479352983070505344,
+     5939457962653770696317276522765742957573321759667⟩
 
-def slope (p : Profile) := (coeff p).fresh + 2^137 + 2^82
+def slope (p : Profile) := (coeff p).fresh + 2^129 + 2^82
 
 def offset (p : Profile) :=
   4096 * (coeff p).fresh + 2^164 + (coeff p).read + (coeff p).static
@@ -40,13 +40,17 @@ private theorem bracket {x : ℝ≥0∞} {k : ℕ} (lo : dyad k 208 ^ 2 ≤ x)
     (hi : x ≤ dyad (k+1) 208 ^ 2) : Bracket (x ^ (2⁻¹ : ℝ)) k :=
   ⟨sq_le_root lo, root_le_of_le_sq hi⟩
 
+set_option maxRecDepth 20000 in
 theorem fresh_bracket (p : Profile) : Bracket (freshRate p) (coeff p).fresh := by
   cases p <;> apply bracket <;> simp only [coeff, priceBound, dyad] <;> ennreal_num
 
 theorem read_bracket (p : Profile) :
-    Bracket (((reads p : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ)) (coeff p).read := by
+    Bracket (((reads p : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ)) (coeff p).read := by
   cases p <;> apply bracket <;> simp only [coeff, reads, Profile.limit, limit, dyad] <;> ennreal_num
 
+set_option exponentiation.threshold 1024 in
+set_option maxRecDepth 20000 in
+/-- The tiny losses `2^-347`, `2^-337` and `2^-800` are evaluated exactly. -/
 theorem static_bracket (p : Profile) :
     Bracket ((commitment p + truncation p) ^ (2⁻¹ : ℝ)) (coeff p).static := by
   cases p <;> apply bracket <;>
@@ -54,9 +58,9 @@ theorem static_bracket (p : Profile) :
     ennreal_num
 
 theorem alpha_bracket (p : Profile) : Bracket (alpha p) (slope p) := by
-  have h (n : ℕ) : dyad n 208 + 2 / 2^72 + 4 / 2^128 = dyad (n + 2^137 + 2^82) 208 := by
+  have h (n : ℕ) : dyad n 208 + 2 / 2^80 + 4 / 2^128 = dyad (n + 2^129 + 2^82) 208 := by
     rw [← dyad_add, ← dyad_add]
-    have h₁ : (2 : ℝ≥0∞)/2^72 = dyad (2^137) 208 := by
+    have h₁ : (2 : ℝ≥0∞)/2^80 = dyad (2^129) 208 := by
       apply le_antisymm <;> unfold dyad <;> ennreal_num
     have h₂ : (4 : ℝ≥0∞)/2^128 = dyad (2^82) 208 := by
       apply le_antisymm <;> unfold dyad <;> ennreal_num
@@ -65,7 +69,7 @@ theorem alpha_bracket (p : Profile) : Bracket (alpha p) (slope p) := by
   constructor
   · rw [slope, ← h, alpha]
     gcongr
-  · rw [slope, show (coeff p).fresh + 2^137 + 2^82 + 1 = (coeff p).fresh+1 + 2^137 + 2^82 by ring,
+  · rw [slope, show (coeff p).fresh + 2^129 + 2^82 + 1 = (coeff p).fresh+1 + 2^129 + 2^82 by ring,
       ← h, alpha]
     gcongr
 

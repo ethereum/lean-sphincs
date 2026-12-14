@@ -20,12 +20,12 @@ yet requested (`t m = none`), with multiplicity (`weights`). The potential `pot`
 grade of `Growth` at these weights: every occupied live cell, and every occupied hardwired cell
 off the structural sets.
 
-* `weights_le`: under `HStatic8` every weight is at most `8` (at most one on `k` and `k'` cells).
+* `weights_le`: under `HStatic18` every weight is at most `18` (at most one on `k` and `k'` cells).
 * `pot_update`: a first request for `m` retires exactly the incidences of `m` (`msgWeights m`),
   even when another message shares the physical cell.
 * `retire_count`: on a basis register, the labels of `m` incident to the live databases, to the
-  actual hardwire or self-aliased are at most the retired incidences plus `18`: two bases for the
-  structural rows (`hload`) and sixteen aliases (`SelfLoad16`).
+  actual hardwire or self-aliased are at most the retired incidences plus `38`: two bases for the
+  structural rows (`hload`) and thirty-six aliases (`SelfLoad36`).
 -/
 
 open Finset
@@ -92,9 +92,9 @@ theorem card_filter_le_one {A B : Type} [Fintype A] [DecidableEq B] {f : A → B
     #(univ.filter fun a ↦ o a ∧ f a = b) ≤ 1 :=
   card_le_one.mpr fun _ ha _ ha' ↦ hf (((mem_filter.mp ha).2.2).trans (mem_filter.mp ha').2.2.symm)
 
-/-- **Every weight is at most eight** under `HStatic8`, for every message predicate. -/
-theorem fiberWeights_le (hp : P.length = N) (hr : root.length = N) (hs : HStatic8 P root k k' π)
-    (o : Req → Prop) [DecidablePred o] : (fiberWeights P root k k' π o).Le 8 := by
+/-- **Every weight is at most eighteen** under `HStatic18`, for every message predicate. -/
+theorem fiberWeights_le (hp : P.length = N) (hr : root.length = N) (hs : HStatic18 P root k k' π)
+    (o : Req → Prop) [DecidablePred o] : (fiberWeights P root k k' π o).Le 18 := by
   refine ⟨fun z ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩ <;> dsimp only [fiberWeights]
   · refine (card_le_card ?_).trans (card_cellLabels_le hs.2 z)
     intro d
@@ -106,8 +106,8 @@ theorem fiberWeights_le (hp : P.length = N) (hr : root.length = N) (hs : HStatic
       (fun d : Lab ↦ o d.1) x
     exact h.trans (Nat.le_of_ble_eq_true rfl)
 
-theorem weights_le (hp : P.length = N) (hr : root.length = N) (hs : HStatic8 P root k k' π)
-    (t : Memo) : (weights P root k k' π t).Le 8 :=
+theorem weights_le (hp : P.length = N) (hr : root.length = N) (hs : HStatic18 P root k k' π)
+    (t : Memo) : (weights P root k k' π t).Le 18 :=
   fiberWeights_le hp hr hs (fun m ↦ t m = none)
 
 /-! ## Retirement of one message -/
@@ -224,14 +224,14 @@ theorem card_touched_hw_le (W : Hw X Z) :
 
 /-- **The retirement count on a basis register.** The labels of `m` incident to the live
 databases, to the actual hardwire or self-aliased are at most the incidences retired by the first
-request for `m` plus `18`. -/
+request for `m` plus `38`. -/
 theorem retire_count (ht : t m = none) (w : Word)
     (hload : ∃ S : Finset Base, #S ≤ 2 ∧ ∀ b, Hit P root k k' π Hh Hk Hk' (m, b) → b ∈ S)
-    (ha : SelfLoad16 P root k k' π) {N : Type} (s : HwReg X Z N) :
+    (ha : SelfLoad36 P root k k' π) {N : Type} (s : HwReg X Z N) :
     #((touched P root k k' π s.1 ∪ touched P root k k' π s.2.1 ∪
         aliasLabels P root k k' π m).filter fun d ↦ d.1 = m) +
       pot P root k k' π Hh Hk Hk' (Function.update t m (some w)) s ≤
-      pot P root k k' π Hh Hk Hk' t s + 18 := by
+      pot P root k k' π Hh Hk Hk' t s + 38 := by
   obtain ⟨S, hS, hSm⟩ := hload
   have hhit : #(univ.filter fun d : Lab ↦ d.1 = m ∧ Hit P root k k' π Hh Hk Hk' d) ≤ 2 := by
     refine (card_le_card (t := S.image (Prod.mk m)) ?_).trans (card_image_le.trans hS)
@@ -239,7 +239,7 @@ theorem retire_count (ht : t m = none) (w : Word)
     simp only [mem_filter, mem_univ, true_and, mem_image]
     rintro ⟨rfl, hd⟩
     exact ⟨b, hSm b hd, rfl⟩
-  have hal : #(aliasLabels P root k k' π m) ≤ 16 := card_image_le.trans (ha m)
+  have hal : #(aliasLabels P root k k' π m) ≤ 36 := card_image_le.trans (ha m)
   have hD := card_touched_le (P := P) (root := root) (k := k) (k' := k') (π := π) (m := m) s.1
   have hW := card_touched_hw_le Hh Hk Hk' (P := P) (root := root) (k := k) (k' := k') (π := π)
     (m := m) s.2.1

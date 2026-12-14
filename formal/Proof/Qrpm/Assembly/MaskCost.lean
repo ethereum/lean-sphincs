@@ -5,6 +5,15 @@ public import Proof.Qrpm.Assembly.PathsBad
 
 @[expose] public section
 
+/-!
+# Structural counts and the mask's cost
+
+* `position_count_tight`: at most `V₀ < 2^61` structural positions; `round_count_tight`: at most
+  `7 V₀ < 2^64` rounds (seven per WOTS+C key, at most seven per position); `round_count`: the
+  weaker `2^76` of the interfaces that allow it.
+* `mask_cost`: the structural mask fails with probability at most `2^-358` for both profiles.
+-/
+
 namespace leanSphincs.QuantumGame.Qrpm.Load
 
 open Spec Private QuantumBridge StaticWave Security Paths Finset
@@ -43,12 +52,25 @@ private theorem position_count [Params] :
     FTree, FLeaf, Fintype.card_fin]
   gcongr
 
-theorem round_count (p : Profile) : Fintype.card (@Round p.params) ≤ 2 ^ 76 := by
+/-- **At most `V₀ = 3·2^50·(600 + 1 + 20) + 2^30·(17·1024·11 + 1) < 2^61` structural positions**
+in both profiles: chain steps, WOTS+C keys and tree nodes of the three layers, FORS leaves and
+nodes, and the FORS roots. -/
+theorem position_count_tight (p : Profile) : Fintype.card (@Position p.params) ≤ 2 ^ 61 := by
+  let _ := p.params
+  refine position_count.trans ?_
+  cases p <;> decide
+
+/-- **At most `7 V₀ < 2^64` structural rounds**: at most seven per position. -/
+theorem round_count_tight (p : Profile) : Fintype.card (@Round p.params) ≤ 2 ^ 64 := by
   let _ := p.params
   refine (Fintype.card_le_of_injective (fun r : Round ↦ r.val) Subtype.val_injective).trans ?_
   rw [Fintype.card_prod, Fintype.card_fin]
-  refine (Nat.mul_le_mul_right 6 position_count).trans ?_
+  refine (Nat.mul_le_mul_right 7 position_count).trans ?_
   cases p <;> decide
+
+/-- The weaker round count `2^76` of the interfaces that allow it. -/
+theorem round_count (p : Profile) : Fintype.card (@Round p.params) ≤ 2 ^ 76 :=
+  (round_count_tight p).trans (Nat.pow_le_pow_right (by decide) (by decide))
 
 theorem mask_cost (p : Profile) (M : @Mat p.params) :
     @maskBad p.params M ≤ ((2 : ℝ≥0∞)^358)⁻¹ := by
@@ -82,20 +104,5 @@ theorem mask_cost (p : Profile) (M : @Mat p.params) :
     gcongr <;> norm_num) le_rfl) ?_
   rw [← two_mul]
   simpa only [pow_one] using (two_pow_mul_inv 1 358).le
-
-/-- After masking, the remaining event estimate may use a completely
-independent array of structural rate outputs. -/
-theorem bound_of_masked (p : Profile) (M : Word × Table → @Mat p.params)
-    (h : ∀ q ≤ 2 ^ 65, ∀ a : Adversary Ports, Bounded a q p.limit →
-      (avg fun w ↦ masked p a w (M w)) ≤ Curves.beforeStatic (Curves.Qrpm.budget p q) ((2 ^ 50)⁻¹)) :
-    RpmEventBound p := by
-  apply event_bound
-  intro q hq a ha
-  refine (loaded_le p a M).trans ((add_le_add (h q hq a ha) (avg_le fun w ↦ mask_cost p (M w))).trans ?_)
-  unfold Curves.beforeStatic
-  rw [add_assoc]
-  refine add_le_add le_rfl (le_trans (add_le_add le_rfl
-    (show ((2 : ℝ≥0∞) ^ 358)⁻¹ ≤ (2 ^ 50)⁻¹ by gcongr <;> norm_num)) ?_)
-  ennreal_num
 
 end leanSphincs.QuantumGame.Qrpm.Load

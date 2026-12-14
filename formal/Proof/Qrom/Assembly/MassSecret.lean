@@ -6,13 +6,13 @@ public import Proof.Qrom.Bytes
 @[expose] public section
 
 /-!
-# Sealed sources: 18 secret bytes of a private stream
+# Sealed sources: 20 secret bytes of a private stream
 
-A sealed structural cell (a chain start, a FORS leaf) carries 18 bytes of a private expansion stream
-(`Private.Stream`, 18,432 bytes per slot) in full. As a hidden coordinate of the graded hybrid, the
-stream is then fixed by the cell on those 18 bytes only: at most `2^(8 (n - 18))` of the `2^(8 n)`
-streams (`card_slice_le`), a fraction `2^-144 = hiddenRate` (`frac_slice_le`,
-`frac_streamSlice_le`), the same rate as a structural dependency (`frac_carry18_le`). With
+A sealed structural cell (a chain start, a FORS leaf) carries 20 bytes of a private expansion stream
+(`Private.Stream`, 20,480 bytes per slot) in full. As a hidden coordinate of the graded hybrid, the
+stream is then fixed by the cell on those 20 bytes only: at most `2^(8 (n - 20))` of the `2^(8 n)`
+streams (`card_slice_le`), a fraction `2^-160 = hiddenRate` (`frac_slice_le`,
+`frac_streamSlice_le`), the same rate as a structural dependency (`frac_carry20_le`). With
 `oneSources` a sealed position reads its stream coordinate, an unsealed one its dependencies, and
 every hidden cell costs one source.
 -/
@@ -51,31 +51,31 @@ theorem card_slice_le {n : ℕ} (o k : ℕ) (h : o + k ≤ n) (w : List UInt8) :
       simp only [skipIdx, show ¬ (i - k < o) by omega, ↓reduceIte] at this
       simpa [show i - k + k = i by omega] using this
 
-/-- The streams with the 18 bytes `w` at offset `o`. -/
+/-- The streams with the 20 bytes `w` at offset `o`. -/
 def sliceSet (n o : ℕ) (w : List UInt8) : Finset (Vector UInt8 n) :=
-  Finset.univ.filter fun x ↦ (x.toList.drop o).take 18 = w
+  Finset.univ.filter fun x ↦ (x.toList.drop o).take 20 = w
 
 theorem mem_sliceSet {n o : ℕ} {w : List UInt8} {x : Vector UInt8 n} :
-    x ∈ sliceSet n o w ↔ (x.toList.drop o).take 18 = w := by
+    x ∈ sliceSet n o w ↔ (x.toList.drop o).take 20 = w := by
   simp [sliceSet]
 
-/-- **A sealed source costs `2^-144`**: 18 bytes carried in full. -/
-theorem frac_slice_le {n o : ℕ} (h : o + 18 ≤ n) (w : List UInt8) :
+/-- **A sealed source costs `2^-160`**: 20 bytes carried in full. -/
+theorem frac_slice_le {n o : ℕ} (h : o + 20 ≤ n) (w : List UInt8) :
     ((sliceSet n o w).card : ℝ≥0∞) * (Fintype.card (Vector UInt8 n) : ℝ≥0∞)⁻¹ ≤ hiddenRate := by
-  have hc : ((sliceSet n o w).card : ℝ≥0∞) ≤ 2 ^ (8 * (n - 18)) := by
-    exact_mod_cast card_slice_le o 18 h w
-  have hn : (Fintype.card (Vector UInt8 n) : ℝ≥0∞) = 2 ^ (8 * (n - 18)) * 2 ^ 144 := by
+  have hc : ((sliceSet n o w).card : ℝ≥0∞) ≤ 2 ^ (8 * (n - 20)) := by
+    exact_mod_cast card_slice_le o 20 h w
+  have hn : (Fintype.card (Vector UInt8 n) : ℝ≥0∞) = 2 ^ (8 * (n - 20)) * 2 ^ 160 := by
     rw [card_bytes, Nat.cast_pow, Nat.cast_ofNat, ← pow_add]
     congr 1
     omega
   rw [hn, hiddenRate, ENNReal.mul_inv (by simp) (by simp), ← mul_assoc]
-  calc ((sliceSet n o w).card : ℝ≥0∞) * (2 ^ (8 * (n - 18)) : ℝ≥0∞)⁻¹ * (2 ^ 144 : ℝ≥0∞)⁻¹
-      ≤ 2 ^ (8 * (n - 18)) * (2 ^ (8 * (n - 18)) : ℝ≥0∞)⁻¹ * (2 ^ 144 : ℝ≥0∞)⁻¹ := by gcongr
-    _ = (2 ^ 144 : ℝ≥0∞)⁻¹ := by rw [ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
+  calc ((sliceSet n o w).card : ℝ≥0∞) * (2 ^ (8 * (n - 20)) : ℝ≥0∞)⁻¹ * (2 ^ 160 : ℝ≥0∞)⁻¹
+      ≤ 2 ^ (8 * (n - 20)) * (2 ^ (8 * (n - 20)) : ℝ≥0∞)⁻¹ * (2 ^ 160 : ℝ≥0∞)⁻¹ := by gcongr
+    _ = (2 ^ 160 : ℝ≥0∞)⁻¹ := by rw [ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
 
-/-- **A secret of a private expansion stream** (18,432 bytes) costs `2^-144` per call. -/
-theorem frac_streamSlice_le {o : ℕ} (h : o + 18 ≤ 18432) (w : List UInt8) :
-    ((sliceSet 18432 o w).card : ℝ≥0∞) * (Fintype.card Private.Stream : ℝ≥0∞)⁻¹ ≤ hiddenRate :=
+/-- **A secret of a private expansion stream** (20,480 bytes) costs `2^-160` per call. -/
+theorem frac_streamSlice_le {o : ℕ} (h : o + 20 ≤ 20480) (w : List UInt8) :
+    ((sliceSet 20480 o w).card : ℝ≥0∞) * (Fintype.card Private.Stream : ℝ≥0∞)⁻¹ ≤ hiddenRate :=
   frac_slice_le h w
 
 end leanSphincs.QuantumGame.Qrom.Mass

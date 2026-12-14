@@ -486,9 +486,9 @@ theorem reads_messageDigest (P : PublicParameter) (root : Digest) (m : Message)
     (R : Randomness) :
     Reads H (Concrete.messageDigest P root m R : OracleComp HashSpec MessageDigest)
       (Gen.digest readHashes (bytesBE hashBytes R) (bytesLE hashBytes P) (bytesLE hashBytes root)
-        (bytesLE 36 m)) := by
+        (bytesLE 40 m)) := by
   have hinput : bytesBE hashBytes R ++ bytesLE hashBytes P ++ bytesLE hashBytes root ++ FRAME ++
-      bytesLE 36 m = messageDigestInput P root m R := by
+      bytesLE 40 m = messageDigestInput P root m R := by
     rw [messageDigestInput, framedMessage, FRAME, context_eq]
     simp only [List.append_assoc]
   unfold Reads Concrete.messageDigest Gen.digest
@@ -623,7 +623,7 @@ theorem reads_verify (hs : Shape) (pk : PublicKey) (m : Message) (σ : Signature
   have hsizes : ¬((encPublicKey pk).length ≠ 2 * N ∨ (encMessage m).length ≠ MSG_LEN ∨
       (encSignature σ).length ≠ SIG) := by
     simp only [encPublicKey, encMessage, encSignature, List.length_append,
-      bytesLE_length hashBytes pk.parameter, bytesLE_length hashBytes pk.root, bytesLE_length 36 m,
+      bytesLE_length hashBytes pk.parameter, bytesLE_length hashBytes pk.root, bytesLE_length 40 m,
       signature_size, hashBytes_eq, numChains_eq, hs.numLayers_eq, hs.totalHeight_eq,
       hs.forsTrees_eq, hs.forsHeight_eq]
     decide
@@ -683,7 +683,7 @@ theorem reads_verify (hs : Shape) (pk : PublicKey) (m : Message) (σ : Signature
   refine reads_bind (reads_messageDigest pk.parameter pk.root m σ.randomness) ?_
   have hD := Eq.trans (Assembly.lifts_digest readHashes (readHashesId H) (lifts_readHashesId H)
       (bytesBE hashBytes σ.randomness) (bytesLE hashBytes pk.parameter)
-      (bytesLE hashBytes pk.root) (bytesLE 36 m))
+      (bytesLE hashBytes pk.root) (bytesLE 40 m))
     (digest_bridge (hashesAgree_readHashesId H) hs pk.parameter pk.root m σ.randomness)
   have hE : evalWithAnswerFn (readFn H) (Concrete.messageDigest pk.parameter pk.root m
       σ.randomness : OracleComp HashSpec MessageDigest) =

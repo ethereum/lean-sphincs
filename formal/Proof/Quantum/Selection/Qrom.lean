@@ -10,13 +10,13 @@ public import Proof.Quantum.Selection.Numeric
 # The WOTS+C selection cutoff in the QROM
 
 A uniform table `H : D → HashOutput` on a finite domain, read by the scheme through an encoding
-`embed` of its inputs, injective on short inputs (at most `Short.bound = 688` bytes). Every key signs a
-message that the honest computation derives without reading a `62`-byte input
-(`keyMessageValue_congr`), and its `2^18` trials are distinct `62`-byte inputs. So the trials of a key
+`embed` of its inputs, injective on short inputs (at most `Short.bound = 842` bytes). Every key signs a
+message that the honest computation derives without reading a `66`-byte input
+(`keyMessageValue_congr`), and its `2^19` trials are distinct `66`-byte inputs. So the trials of a key
 are fresh cells chosen off the encoding cells (`prob_resample`): all of them are rejected with
-probability exactly `(#rejecting / 2^256)^(2^18) ≤ (1719/1720)^(2^18)` (`prob_not_keyGood`).
+probability exactly `(#rejecting / 2^256)^(2^19) ≤ (2047/2048)^(2^19)` (`prob_not_keyGood`).
 A union over the active keys (`prob_not_wotsGood_le`) bounds the bad tables by
-`keyBound · (1719/1720)^(2^18)`: `2^-191` automated, `2^-199` standard. No independence of the
+`keyBound · (2047/2048)^(2^19)`: `2^-337` automated, `2^-347` standard. No independence of the
 messages is assumed: it is proved from the query structure.
 -/
 
@@ -36,20 +36,20 @@ variable {D : Type} [Fintype D] [DecidableEq D]
 def tableOf (embed : HashInput → D) (H : D → HashOutput) : QueryImpl HashSpec Id :=
   QueryImpl.ofFn fun input => H (embed input)
 
-/-- The cells of the short `62`-byte inputs: every encoding trial. -/
+/-- The cells of the short `66`-byte inputs: every encoding trial. -/
 noncomputable def encCells (embed : HashInput → D) : Finset D :=
   @Finset.filter D (fun z => ∃ x, Short.IsShort x ∧ x.length = encLength ∧ embed x = z)
     (Classical.decPred _) univ
 
-/-- The cells of a key's `2^18` trials for its message under the table `H`. -/
+/-- The cells of a key's `2^19` trials for its message under the table `H`. -/
 def trialCells (embed : HashInput → D) (parameter : PublicParameter) (seed : MasterSeed)
     (key : OtsKey) (H : D → HashOutput) : Finset D :=
   (range selectionCutoff).image fun c => embed (trial parameter key.1 key.2.1 key.2.2
     (SignatureWitness.keyMessageValue (tableOf embed H) parameter seed key) c)
 
 omit [ShakeTable] in
-theorem rejecting_div_le : (#rejecting : ℝ≥0∞) / Fintype.card HashOutput ≤ 1719 / 1720 :=
-  failMass_decode_le
+theorem rejecting_div_le : (#rejecting : ℝ≥0∞) / Fintype.card HashOutput ≤ 2047 / 2048 :=
+  failMass_decode_le_uniform
 
 section
 
@@ -100,8 +100,8 @@ theorem not_keyGood_iff_trialCells (H : D → HashOutput) :
 
 variable [SampleableType (D → HashOutput)]
 
-/-- **One key.** Its `2^18` trials are all rejected with probability exactly
-`(#rejecting / 2^256)^(2^18)`. -/
+/-- **One key.** Its `2^19` trials are all rejected with probability exactly
+`(#rejecting / 2^256)^(2^19)`. -/
 theorem prob_not_keyGood :
     Pr{let H ← $ᵗ (D → HashOutput)}[¬KeyGood (tableOf embed H) parameter key.1 key.2.1 key.2.2
         (SignatureWitness.keyMessageValue (tableOf embed H) parameter seed key)] =
@@ -114,11 +114,11 @@ theorem prob_not_keyGood :
   exact h
 
 /-- **The QROM selection cutoff.** For every public parameter, seed and SHAKE table, a uniform table
-is bad (some active key's search fails within `2^18` counters) with probability at most
-`keyBound · (1719/1720)^(2^18)`. -/
+is bad (some active key's search fails within `2^19` counters) with probability at most
+`keyBound · (2047/2048)^(2^19)`. -/
 theorem prob_not_wotsGood_le :
     Pr{let H ← $ᵗ (D → HashOutput)}[¬WotsGood (tableOf embed H) parameter seed] ≤
-      (keyBound : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff := by
+      (keyBound : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff := by
   classical
   have hsub : (univ.filter fun H : D → HashOutput => ¬WotsGood (tableOf embed H) parameter seed) ⊆
       activeKeys.biUnion fun key => univ.filter fun H : D → HashOutput =>
@@ -148,11 +148,11 @@ theorem prob_not_wotsGood_le :
         rw [SampleableType.prEvent_uniformSample, div_eq_mul_inv]
     _ = ∑ _key ∈ activeKeys, ((#rejecting : ℝ≥0∞) / Fintype.card HashOutput) ^ selectionCutoff :=
         sum_congr rfl fun key _ => prob_not_keyGood embed hembed parameter seed key
-    _ ≤ ∑ _key ∈ activeKeys, ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff :=
+    _ ≤ ∑ _key ∈ activeKeys, ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff :=
         sum_le_sum fun _ _ => pow_le_pow_left₀ zero_le rejecting_div_le _
-    _ = (#activeKeys : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff := by
+    _ = (#activeKeys : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff := by
         rw [sum_const, nsmul_eq_mul]
-    _ ≤ (keyBound : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff := by
+    _ ≤ (keyBound : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff := by
         gcongr
         exact_mod_cast card_activeKeys_le
 
@@ -170,12 +170,12 @@ open Security
 
 variable [ShakeTable] {D : Type} [Fintype D] [DecidableEq D] [SampleableType (D → HashOutput)]
 
-/-- The automated key: a uniform table is bad with probability at most `2^-191`. -/
+/-- The automated key: a uniform table is bad with probability at most `2^-337`. -/
 theorem prob_not_wotsGood_automated (embed : HashInput → D)
     (hembed : ∀ x y, Short.IsShort x → Short.IsShort y → embed x = embed y → x = y)
     (parameter : PublicParameter) (seed : MasterSeed) :
     Pr{let H ← $ᵗ (D → HashOutput)}[¬WotsGood (tableOf embed H) parameter seed] ≤
-      ((2 : ℝ≥0∞) ^ 191)⁻¹ :=
+      ((2 : ℝ≥0∞) ^ 337)⁻¹ :=
   (prob_not_wotsGood_le embed hembed parameter seed).trans automated_bound
 
 end Automated
@@ -188,12 +188,12 @@ open Security
 
 variable [ShakeTable] {D : Type} [Fintype D] [DecidableEq D] [SampleableType (D → HashOutput)]
 
-/-- The standard key: a uniform table is bad with probability at most `2^-199`. -/
+/-- The standard key: a uniform table is bad with probability at most `2^-347`. -/
 theorem prob_not_wotsGood_standard (embed : HashInput → D)
     (hembed : ∀ x y, Short.IsShort x → Short.IsShort y → embed x = embed y → x = y)
     (parameter : PublicParameter) (seed : MasterSeed) :
     Pr{let H ← $ᵗ (D → HashOutput)}[¬WotsGood (tableOf embed H) parameter seed] ≤
-      ((2 : ℝ≥0∞) ^ 199)⁻¹ :=
+      ((2 : ℝ≥0∞) ^ 347)⁻¹ :=
   (prob_not_wotsGood_le embed hembed parameter seed).trans standard_bound
 
 end Standard

@@ -16,7 +16,7 @@ memory-keeping verifier marks (`keepMark`):
   every usable static sector gives the sector assumption `Sectors` (via
   `FixedSplit.sectorBound_of_reg` and `prunedWith_le_paid_add`);
 * `pruned_of_play`: hence the root of the pruned game is at most the root of the event budget plus
-  `24 q / 2^72` (`aggregate`);
+  `24 q / 2^80` (`aggregate`);
 * `pruned_of_rules`: the same from the `leaf` and `requestStep` rules of the book account in every
   usable world (`Book.play`), for `q ≤ 2^65`.
 -/
@@ -63,7 +63,7 @@ theorem sectors_of_play (hplay : PlayBound p b q) (π : Equiv.Perm (X × Z)) (P 
 /-- **The QRPM pruned game from the book's per-sector bound.** -/
 theorem pruned_of_play (hb : Bounded b q p.limit) (hplay : PlayBound p b q) :
     prunedWin p keepUs keepUv () b ^ (2⁻¹ : ℝ) ≤
-      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^72 :=
+      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^80 :=
   aggregate p keepUs keepUv () b hb fun π P T y f ↦ sectors_of_play p b hplay π P T y f
 
 /-- **The QRPM pruned game from the rules of the book account** in every usable world. -/
@@ -80,7 +80,7 @@ theorem pruned_of_rules (hq : q ≤ 2^65) (hb : Bounded b q p.limit)
       Cut.IssueRule (oracle p ()) (world p T y f) (issue π p P T keepUs)
         (FixedSplit.clearOff Unit π p P y f (reg π p P T y t)) (Book.bookR π p P T y f t ())) :
     prunedWin p keepUs keepUv () b ^ (2⁻¹ : ℝ) ≤
-      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^72 :=
+      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^80 :=
   pruned_of_play p b hb fun π P T y f t hu ↦
     Book.play π p P T y f t () keepUs b hu.1 hq hb (leaf π P T y f t hu) (req π P T y f t hu)
 

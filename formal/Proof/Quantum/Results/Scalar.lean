@@ -26,16 +26,16 @@ open scoped ENNReal
 
 section
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 include hinj
 
 theorem qromUnforgeabilityStandard :
-    Secure (uniform (QuantumGame.HashWorld D)) quantumHashes (hashHonest enc .standard) 340_000
+    Secure (uniform (QuantumGame.HashWorld D)) quantumHashes (hashHonest enc .standard) 130_687
       (Curves.Qrom.curve .standard) :=
   Qrom.secure_standard enc hinj
 
 theorem qromUnforgeabilityAutomated :
-    Secure (uniform (QuantumGame.HashWorld D)) quantumHashes (hashHonest enc .automated) 32_610_000
+    Secure (uniform (QuantumGame.HashWorld D)) quantumHashes (hashHonest enc .automated) 33_981_680
       (Curves.Qrom.curve .automated) :=
   Qrom.secure_automated enc hinj
 
@@ -63,11 +63,11 @@ theorem romChoiceWin_half (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Cho
 /-! ## A uniform permutation with forward and inverse XOR ports -/
 
 theorem qrpmUnforgeabilityStandard :
-    Secure (uniform PermWorld) quantumPermutation (permHonest .standard) 340_000
+    Secure (uniform PermWorld) quantumPermutation (permHonest .standard) 130_687
       (Curves.Qrpm.curve .standard) := Qrpm.secure_standard
 
 theorem qrpmUnforgeabilityAutomated :
-    Secure (uniform PermWorld) quantumPermutation (permHonest .automated) 32_610_000
+    Secure (uniform PermWorld) quantumPermutation (permHonest .automated) 33_981_680
       (Curves.Qrpm.curve .automated) := Qrpm.secure_automated
 
 /-- `permutationWinWithin` runs `Spec.scheme` over a permutation of the 25 Keccak lanes. -/
@@ -89,35 +89,35 @@ theorem rpmChoiceWin_half (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Cho
 
 /-! ## Uniform numerical bounds through `2^64` direct or coherent queries -/
 
-theorem romWin_standard_le (hq : q ≤ 2^64) (a : Adversary (romReg Address)) : romWinWithin .standard q 340_000 a ≤ 797 / 2^20 :=
+theorem romWin_standard_le (hq : q ≤ 2^64) (a : Adversary (romReg Address)) : romWinWithin .standard q 130_687 a ≤ 799 / 2^36 :=
   (romWin_le .standard q a).trans ((qrom_mono .standard hq (by decide)).trans
     Curves.Qrom.standard_direct_64)
 
-theorem romChoiceWin_standard_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)) : Choice.romChoiceWinWithin .standard q 340_000 a ≤ 794 / 2^18 :=
+theorem romChoiceWin_standard_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)) : Choice.romChoiceWinWithin .standard q 130_687 a ≤ 794 / 2^34 :=
   (romChoiceWin_le .standard q a).trans ((qrom_mono .standard (Nat.mul_le_mul_left 2 hq) (by decide)).trans
     Curves.Qrom.standard_coherent_64)
 
-theorem romWin_automated_le (hq : q ≤ 2^64) (a : Adversary (romReg Address)) : romWinWithin .automated q 32_610_000 a ≤ 788 / 2^20 :=
+theorem romWin_automated_le (hq : q ≤ 2^64) (a : Adversary (romReg Address)) : romWinWithin .automated q 33_981_680 a ≤ 788 / 2^36 :=
   (romWin_le .automated q a).trans ((qrom_mono .automated hq (by decide)).trans
     Curves.Qrom.automated_direct_64)
 
-theorem romChoiceWin_automated_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)) : Choice.romChoiceWinWithin .automated q 32_610_000 a ≤ 787 / 2^18 :=
+theorem romChoiceWin_automated_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)) : Choice.romChoiceWinWithin .automated q 33_981_680 a ≤ 787 / 2^34 :=
   (romChoiceWin_le .automated q a).trans ((qrom_mono .automated (Nat.mul_le_mul_left 2 hq) (by decide)).trans
     Curves.Qrom.automated_coherent_64)
 
-theorem permutationWin_standard_le (hq : q ≤ 2^64) (a : Adversary (rpmReg (X × Z))) : permutationWinWithin keccakStateEquiv .standard q 340_000 a ≤ 519 / 2^13 :=
+theorem permutationWin_standard_le (hq : q ≤ 2^64) (a : Adversary (rpmReg (X × Z))) : permutationWinWithin keccakStateEquiv .standard q 130_687 a ≤ 774 / 2^29 :=
   (permutationWin_le .standard q a).trans ((qrpm_mono .standard hq (by decide)).trans
     Curves.Qrpm.standard_direct_64)
 
-theorem rpmChoiceWin_standard_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))) : Choice.rpmChoiceWinWithin .standard q 340_000 a ≤ 517 / 2^11 :=
+theorem rpmChoiceWin_standard_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))) : Choice.rpmChoiceWinWithin .standard q 130_687 a ≤ 770 / 2^27 :=
   (rpmChoiceWin_le .standard q a).trans ((qrpm_mono .standard (Nat.mul_le_mul_left 2 hq) (by decide)).trans
     Curves.Qrpm.standard_coherent_64)
 
-theorem permutationWin_automated_le (hq : q ≤ 2^64) (a : Adversary (rpmReg (X × Z))) : permutationWinWithin keccakStateEquiv .automated q 32_610_000 a ≤ 597 / 2^13 :=
+theorem permutationWin_automated_le (hq : q ≤ 2^64) (a : Adversary (rpmReg (X × Z))) : permutationWinWithin keccakStateEquiv .automated q 33_981_680 a ≤ 950 / 2^29 :=
   (permutationWin_le .automated q a).trans ((qrpm_mono .automated hq (by decide)).trans
     Curves.Qrpm.automated_direct_64)
 
-theorem rpmChoiceWin_automated_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))) : Choice.rpmChoiceWinWithin .automated q 32_610_000 a ≤ 597 / 2^11 :=
+theorem rpmChoiceWin_automated_le (hq : q ≤ 2^64) (a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))) : Choice.rpmChoiceWinWithin .automated q 33_981_680 a ≤ 949 / 2^27 :=
   (rpmChoiceWin_le .automated q a).trans ((qrpm_mono .automated (Nat.mul_le_mul_left 2 hq) (by decide)).trans
     Curves.Qrpm.automated_coherent_64)
 

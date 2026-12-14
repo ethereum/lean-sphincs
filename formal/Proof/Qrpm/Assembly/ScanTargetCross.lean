@@ -299,7 +299,7 @@ open Shadow
 open _root_.Quantum.Qrom (Bits)
 
 variable [Params] {M : Type} {π : Equiv.Perm (KeccakRate × KeccakCapacity)} {N : ℕ}
-  {F : Hw KeccakRate KeccakCapacity} {str : List KeccakRate → Option (Bits 144)}
+  {F : Hw KeccakRate KeccakCapacity} {str : List KeccakRate → Option (Bits 160)}
   {cov : List KeccakRate → Bool} {d : Multiset Security.ForsPrice.View}
 
 theorem capK_frac : (capK : ℝ≥0∞) / Fintype.card KeccakCapacity ≤ (2 ^ 240 : ℝ≥0∞)⁻¹ :=

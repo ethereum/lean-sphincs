@@ -22,7 +22,7 @@ attribute [local instance] automatedUsersKey
 
 theorem prob_signerBad_keccak_automated [ShakeTable] (seed : MasterSeed) :
     Pr{let σ ← uniformPermutation}[SignerBad (keccakOf σ) (generatedKey seed (keccakOf σ))
-      (scanCutoff .automated)] ≤ ((2 : ℝ≥0∞) ^ 47)⁻¹ :=
+      (scanCutoff .automated)] ≤ ((2 : ℝ≥0∞) ^ 177)⁻¹ :=
   prob_bad_automated uniformPermutation keccakOf seed
     ((prob_not_wotsGood_keccak (fixedParameter seed) seed).trans automated_messages_bound)
 
@@ -34,7 +34,7 @@ attribute [local instance] standardUsersKey
 
 theorem prob_signerBad_keccak_standard [ShakeTable] (seed : MasterSeed) :
     Pr{let σ ← uniformPermutation}[SignerBad (keccakOf σ) (generatedKey seed (keccakOf σ))
-      (scanCutoff .standard)] ≤ ((2 : ℝ≥0∞) ^ 55)⁻¹ + (2 ^ 164)⁻¹ := by
+      (scanCutoff .standard)] ≤ ((2 : ℝ≥0∞) ^ 187)⁻¹ + (2 ^ 800)⁻¹ := by
   refine prob_bad_standard uniformPermutation keccakOf seed
     ((prob_not_wotsGood_keccak (fixedParameter seed) seed).trans standard_messages_bound) ?_
   let rootOf := fun σ ↦ bytesLE hashBytes (generatedKey seed (keccakOf σ)).root

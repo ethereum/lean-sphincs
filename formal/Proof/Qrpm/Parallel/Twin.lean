@@ -12,12 +12,12 @@ public import Proof.Qrpm.Assembly.ShadowResidual
 `Amortized.twin_dir` instantiated on the scalar QRPM program (`WindowCut.user`) with the clear
 family `WindowCut.clear` at the frozen labels, at the charges
 
-* `twinDirect = 8` per direct call (each H cell carries at most eight incident labels),
-* `twinSign p = 24 (L + numLayers 2^18)` per signing program (`ProgrammedCost`, eightfold),
-* `twinSlack = 18` of retirement slack per first request (`L` windows, two exceptional structural
-  bases, sixteen alias bases),
+* `twinDirect = 18` per direct call (each H cell carries at most eighteen incident labels),
+* `twinSign p = 54 (L + numLayers 2^19)` per signing program (`ProgrammedCost`, eighteenfold),
+* `twinSlack = 38` of retirement slack per first request (`L` windows, two exceptional structural
+  bases, thirty-six alias bases),
 
-and the scale `twinScale p = L u` with `u = 2^-144`. The potential `g`, the costs `κ` and their
+and the scale `twinScale p = L u` with `u = 2^-160`. The potential `g`, the costs `κ` and their
 growth, signer and retirement bounds are hypotheses. In both directions the uncut state carries
 the potential; only the terminal comparison is reversed.
 
@@ -35,19 +35,19 @@ open IPFunctor Paths Core GraphLabels Spec Private Stopped StaticWave StaticWave
   GraphRuntime.Staged.Pruning
 open scoped Classical ENNReal
 
-/-- The direct charge of one call: at most eight incident labels per H cell. -/
-abbrev twinDirect : ℕ := 8
+/-- The direct charge of one call: at most eighteen incident labels per H cell. -/
+abbrev twinDirect : ℕ := 18
 
 /-- The retirement slack of a first request. -/
-abbrev twinSlack : ℕ := 18
+abbrev twinSlack : ℕ := 38
 
-/-- The charge of one signing program: eight times its programmed reads. -/
+/-- The charge of one signing program: eighteen times its programmed reads. -/
 abbrev twinSign (p : Profile) : ℕ :=
   letI := p.params
-  24 * (limit p + numLayers * 2^18)
+  54 * (limit p + numLayers * 2^19)
 
 /-- The scale `δ = L u` of the potential. -/
-noncomputable abbrev twinScale (p : Profile) : ℝ≥0∞ := (limit p : ℝ≥0∞) / 2^144
+noncomputable abbrev twinScale (p : Profile) : ℝ≥0∞ := (limit p : ℝ≥0∞) / 2^160
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
   (p : Profile) (P : Word) (T : Table) (y : @Round p.params → X) (f : JointKey)
@@ -56,7 +56,7 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
 
 /-- **The QRPM twin cut**, in either direction. With at most `k` direct calls and `r` signing
 requests on every path the squared discrepancy grows by at most
-`L u (Φ_t(ρ) + (8 k + r (18 + 24 (L + numLayers 2^18))) wt ρ)`, on the uncut `ρ`. -/
+`L u (Φ_t(ρ) + (18 k + r (38 + 54 (L + numLayers 2^19))) wt ρ)`, on the uncut `ρ`. -/
 theorem qrpm_twin {A B : QReg} {α : Type} (dir : Dir)
     (Fe : α → SubState (B × (Pruning.oracle p m₀).D) → ℝ≥0∞)
     (hF : ∀ a ρ σ ε, Twin ρ σ ε → dir.Cmp (Fe a ρ) (Fe a σ) ε)

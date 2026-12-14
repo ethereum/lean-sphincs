@@ -14,12 +14,12 @@ the set of byte calls of the byte-call verifier `Gen.verify byteHashes` answered
 (`byteCalls_of_mem_trace`):
 
 * `byteCalls_short`: every byte call of the verifier, along its run with any answers, is of at
-  most `688` bytes (`InputCap.verify_calls_inRange`, through the calls program `callProgHashes`,
+  most `842` bytes (`InputCap.verify_calls_inRange`, through the calls program `callProgHashes`,
   run once as recorded hash calls and once as byte calls).
 * `verifyOC_eq_readRun`: the digest-oracle verifier `verifyOC` is the byte-call verifier with each
   call read at its address (`readRun`, a map of monads), so its read log is made of the addresses
   of its byte calls (`log_readRun`).
-* `addrDigests G`: a digest oracle that holds `G x` at the address of every input of at most `688`
+* `addrDigests G`: a digest oracle that holds `G x` at the address of every input of at most `842`
   bytes; the typed trace at `G` is the one of the oracle (`trace_addrDigests`), whose reads are the
   trace (`Qrom.Assembly.verifyOC_log`); addresses are injective on short inputs.
 
@@ -93,9 +93,9 @@ theorem verify_logged_eq (ψ : Bytes → Bytes) (pk m sig : Bytes) :
       loggedRun (callAnswer ψ) (Gen.verify callProgHashes pk m sig) :=
   (natural_verify (natural_loggedRun (callAnswer ψ)) callProgHashes pk m sig).symm
 
-/-- **Every byte call of the verifier is of at most `688` bytes**, for any answers. -/
+/-- **Every byte call of the verifier is of at most `842` bytes**, for any answers. -/
 theorem byteCalls_short {ψ : Bytes → Bytes} {pk m sig x : Bytes}
-    (h : ByteCalls ψ (Gen.verify byteHashes pk m sig) x) : x.length ≤ 688 := by
+    (h : ByteCalls ψ (Gen.verify byteHashes pk m sig) x) : x.length ≤ 842 := by
   rw [verify_byteHashes_eq] at h
   have hm := byteCalls_callSub ψ _ x h
   rw [← verify_logged_eq] at hm
@@ -158,17 +158,17 @@ end Read
 
 section Digests
 
-/-- The address of an input of at most `688` bytes. -/
-def shortAddress (x : {x : Bytes // x.length ≤ 688}) : Address := address x.1
+/-- The address of an input of at most `842` bytes. -/
+def shortAddress (x : {x : Bytes // x.length ≤ 842}) : Address := address x.1
 
 theorem shortAddress_injective : Function.Injective shortAddress :=
   fun a b h ↦ Subtype.ext (address_inj a.2 b.2 h)
 
-/-- The digest oracle holding `G x` at the address of each input `x` of at most `688` bytes. -/
+/-- The digest oracle holding `G x` at the address of each input `x` of at most `842` bytes. -/
 noncomputable def addrDigests (G : Hash) : Qrom.Digests := fun a ↦
   bitsEquiv 256 (ofBytesLE 32 (G (@Function.invFun _ _ ⟨⟨[], Nat.zero_le _⟩⟩ shortAddress a).1))
 
-theorem symm_addrDigests (G : Hash) {x : Bytes} (hx : x.length ≤ 688) :
+theorem symm_addrDigests (G : Hash) {x : Bytes} (hx : x.length ≤ 842) :
     (bitsEquiv 256).symm (addrDigests G (address x)) = ofBytesLE 32 (G x) := by
   have hi : @Function.invFun _ _ ⟨⟨[], Nat.zero_le _⟩⟩ shortAddress (address x) = ⟨x, hx⟩ :=
     @Function.leftInverse_invFun _ _ ⟨⟨[], Nat.zero_le _⟩⟩ _ shortAddress_injective ⟨x, hx⟩
@@ -176,7 +176,7 @@ theorem symm_addrDigests (G : Hash) {x : Bytes} (hx : x.length ≤ 688) :
   rw [hi, Equiv.symm_apply_apply]
 
 theorem cellBytes_addrDigests {G : Hash} {x : Bytes} (hG : (G x).length = 32)
-    (hx : x.length ≤ 688) : cellBytes (addrDigests G (address x)) = G x := by
+    (hx : x.length ≤ 842) : cellBytes (addrDigests G (address x)) = G x := by
   unfold cellBytes
   rw [symm_addrDigests G hx]
   exact bytesLE_ofBytesLE hG

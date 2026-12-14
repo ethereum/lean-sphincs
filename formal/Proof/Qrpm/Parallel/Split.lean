@@ -40,7 +40,7 @@ theorem flag_not_splitUsable_le (t : SpongeKeys X Z) :
     · exact Or.inl (Or.inr ha)
   · exact Or.inl (Or.inl hp)
 
-/-- **The exceptional average**: `2^-62` unprepared, `2^-140` surrogate hits and `8 L u`
+/-- **The exceptional average**: `2^-62` unprepared, `2^-140` surrogate hits and `2^55 L u`
 are at most `2^-61`; the dense permutations add `e`. -/
 theorem avg_splitExceptional {e : ℝ≥0∞}
     (hs : avg (fun π : Equiv.Perm (X × Z) ↦ flag (PermGood π 18 ∧ ¬Short.SparseLines π)) ≤ e) :
@@ -48,7 +48,7 @@ theorem avg_splitExceptional {e : ℝ≥0∞}
       splitExceptional π p w.1 w.2 y f) ≤ ((2 : ℝ≥0∞)^61)⁻¹ + e := by
   simp only [splitExceptional, avg_add, avg_const]
   refine (add_le_add ?_ le_rfl).trans (b :=
-    ((2 : ℝ≥0∞)^62)⁻¹ + (2^140)⁻¹ + e + 8 * (limit p * (2^144 : ℝ≥0∞)⁻¹)) ?_
+    ((2 : ℝ≥0∞)^62)⁻¹ + (2^140)⁻¹ + e + 2^55 * (limit p * (2^160 : ℝ≥0∞)⁻¹)) ?_
   · let _ := p.params
     refine (avg_mono fun (w : Word × Table) ↦ avg_mono fun (π : Equiv.Perm (X × Z)) ↦
       avg_mono fun (y : Round → X) ↦ avg_mono fun (f : JointKey) ↦ avg_mono fun (k : X → Z) ↦
@@ -57,10 +57,10 @@ theorem avg_splitExceptional {e : ℝ≥0∞}
     simp only [avg_add, avg_const]
     exact add_le_add (add_le_add (prepared_bad p) (avg_le fun w ↦ apartBoundary_failure p w.1 w.2))
       hs
-  have h : (limit p : ℝ≥0∞) ≤ 2^17 := by
-    exact_mod_cast (show limit p ≤ 2^17 by cases p <;> simp [limit])
+  have h : (limit p : ℝ≥0∞) ≤ 2^20 := by
+    exact_mod_cast (show limit p ≤ 2^20 by cases p <;> simp [limit])
   calc
-    _ = (((2 : ℝ≥0∞)^62)⁻¹ + (2^140)⁻¹ + 8 * (limit p * (2^144 : ℝ≥0∞)⁻¹)) + e := by ring
+    _ = (((2 : ℝ≥0∞)^62)⁻¹ + (2^140)⁻¹ + 2^55 * (limit p * (2^160 : ℝ≥0∞)⁻¹)) + e := by ring
     _ ≤ _ := by
       refine add_le_add ((add_le_add le_rfl (mul_le_mul' le_rfl (mul_le_mul' h le_rfl))).trans ?_)
         le_rfl
@@ -71,7 +71,7 @@ theorem avg_splitExceptional {e : ℝ≥0∞}
 theorem avg_uncutContact_le_work {W : ℕ} (hb : QuantumGame.Bounded b W p.limit) :
     (avg fun w : Word × Table ↦ avg fun π ↦ avg fun y ↦ avg fun f ↦
       uncutContact π p w.1 w.2 y f us uv m₀ b) ≤
-      (6 * W + graphReads p) * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+      (6 * W + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
   let _ := p.params
   refine le_of_eq_of_le ?_ (Joint.avg_contactWeight_le_all p us uv m₀ b hb)
   rw [avg_prod]

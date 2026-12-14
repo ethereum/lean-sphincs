@@ -10,7 +10,7 @@ public import Proof.Qrpm.Assembly.Masked
 
 `Load.masked` averages the test over uniform `(π, k, k')` and structural outputs `y` on the mask
 `(Paths.table M π k k').Inj y`. `masked_le_hwLoad2` inserts the static event `HwLoad2 M P π k k' y`
-(the hypothesis of `prior_window_struct`) beside the mask, at the additive price `2^-149`
+(the hypothesis of `prior_window_struct`) beside the mask, at the additive price `2^-94`
 (`avg_not_hwLoad2_masked_le`) paid once for the whole run, for both profiles. The mask flag is only
 dropped in the bad term (the test is at most one), so nothing is conditioned on `π`.
 -/
@@ -22,7 +22,7 @@ namespace leanSphincs.QuantumGame.Qrpm.Load
 open Spec Private QuantumBridge StaticWave Paths
 
 /-- **The masked hybrid on the eligible load**: at most the masked test restricted to `HwLoad2`
-plus `2^-149`, for any `H_msg` parameter bytes `P` of length `N`. -/
+plus `2^-94`, for any `H_msg` parameter bytes `P` of length `N`. -/
 theorem masked_le_hwLoad2 (p : Profile) (a : Adversary Ports) (w : Word × Table)
     (M : @Mat p.params) {P : Bytes} (hp : P.length = N) :
     masked p a w M ≤
@@ -31,7 +31,7 @@ theorem masked_le_hwLoad2 (p : Profile) (a : Adversary Ports) (w : Word × Table
           flag ((@Paths.table p.params M π k k').Inj y) *
             flag (@HwLoad2 p.params M P π k k' y) *
               avg fun h ↦ test p a (w, ((@Paths.table p.params M π k k').fillV y h, k, k'), π)) +
-        ((2 : ℝ≥0∞) ^ 149)⁻¹ := by
+        ((2 : ℝ≥0∞) ^ 94)⁻¹ := by
   let _ := p.params
   have hpt (π : Equiv.Perm (X × Z)) (k k' : X → Z) (y : Round → X) :
       flag ((Paths.table M π k k').Inj y) *

@@ -26,7 +26,7 @@ theorem avg_route {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [Nonempty
 /-- `r` is a fixed isometry of *addresses*, not a postselection of the quantum program.
 Sample the orthogonal tables once, outside keygen, the adversary and the final verifier. -/
 theorem romAt_route (enc : Bytes → D) (r : D ↪ Address ⊕ E)
-    (hr : ∀ m : Bytes, m.length ≤ 688 → r (enc m) = .inl (address m))
+    (hr : ∀ m : Bytes, m.length ≤ 842 → r (enc m) = .inl (address m))
     (p : Profile) (a : Adversary (romReg D)) :
     romAt enc p a = avg fun h : E → DigestResponse ↦ avg fun x : E → ExpansionResponse ↦
       avg fun H : Address → DigestResponse ↦ avg fun X : Address → ExpansionResponse ↦

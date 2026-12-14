@@ -67,8 +67,8 @@ theorem shake (ha : Bounded a q s) :
     (β := shakeBad) (δ := shakeHit) (shake_unique p) (shake_agree p) (shake_collision p)
     (shake_support p) (fun r ↦ histories p (keyP (r none)) (keyK (r none)) (streams r) none)
 
-/-- The PRF hop: only the first 144 bits of each result are exposed, inverse queries must hit an
-unexposed 1456-bit tail. -/
+/-- The PRF hop: only the first 160 bits of each result are exposed, inverse queries must hit an
+unexposed 1440-bit tail. -/
 theorem prf (ha : Bounded a q s) :
     middleWin p a ^ (2⁻¹ : ℝ) ≤ privateWin p a ^ (2⁻¹ : ℝ) +
       (cost P q s prfHit + prfBad ^ (2⁻¹ : ℝ)) := by

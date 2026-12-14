@@ -18,7 +18,7 @@ indexed by the disclosure `d`, for arbitrary structural targets and coverage tai
   charge `6 · qrpmRate (2^79 + (2^79 - 1)) d` per call, from database grade `N` with
   `N + 1 ≤ 2^79 - 1`; `predicted_access_grade` from the actual grade `Pruning.grade`.
 * `forecast_room_le`: the predicted charge at empty disclosure over `n ≤ p.limit` signatures is
-  at most `6 ((2^-144 + 2^-160) + priceBound p)`, via `Room.qrpmRate_le_wide`;
+  at most `6 ((2^-160 + 2^-168) + priceBound p)`, via `Room.qrpmRate_le_wide`;
   `fresh_room_le`: `6 q √(forecast) ≤ (Curves.Qrpm.budget p q).fresh`.
 -/
 
@@ -42,7 +42,7 @@ theorem covOut_mono {d d' : Multiset Security.ForsPrice.View} (h : d ≤ d') {x 
 
 /-- **Inflation**: more disclosed views, a larger event. -/
 theorem qrpmBad_mono {N : ℕ}
-    {structTgt : Hw KeccakRate KeccakCapacity → M' → List KeccakRate → Option (Bits 144)}
+    {structTgt : Hw KeccakRate KeccakCapacity → M' → List KeccakRate → Option (Bits 160)}
     {covTail : Hw KeccakRate KeccakCapacity → M' → List KeccakRate → Bool}
     {d d' : Multiset Security.ForsPrice.View} (h : d ≤ d') :
     qrpmBad π N structTgt covTail d ⊆ qrpmBad π N structTgt covTail d' := by
@@ -72,7 +72,7 @@ theorem covTgt_mono {c c' : Hw KeccakRate KeccakCapacity → M' → List KeccakR
 /-- **Shrinking**: fewer structural targets, fewer coverage tails and a smaller hardwired cap give
 a smaller event. -/
 theorem qrpmBad_shrink {N N' : ℕ} (hN : N ≤ N')
-    {s s' : Hw KeccakRate KeccakCapacity → M' → List KeccakRate → Option (Bits 144)}
+    {s s' : Hw KeccakRate KeccakCapacity → M' → List KeccakRate → Option (Bits 160)}
     (hs : ∀ W m t y, s' W m t = some y → s W m t = some y)
     {c c' : Hw KeccakRate KeccakCapacity → M' → List KeccakRate → Bool}
     (hc : ∀ W m t, c' W m t = true → c W m t = true) (d : Multiset Security.ForsPrice.View) :
@@ -91,7 +91,7 @@ open scoped Classical
 
 variable [Params] {S M : Type} [Fintype S] [DecidableEq S] [Fintype M] [DecidableEq M]
   {π : Equiv.Perm (KeccakRate × KeccakCapacity)}
-  (structTgt : Hw KeccakRate KeccakCapacity → Finset S × M → List KeccakRate → Option (Bits 144))
+  (structTgt : Hw KeccakRate KeccakCapacity → Finset S × M → List KeccakRate → Option (Bits 160))
   (covTail : Hw KeccakRate KeccakCapacity → Finset S × M → List KeccakRate → Bool)
 
 /-- **`predicted_access` on the actual runtime** at `Nh = 2^79`, charge
@@ -135,33 +135,33 @@ section rate
 
 open Spec
 
-/-- The fixed-target density of the room: `2^-144 + 2 · 2^-265 ≤ 2^-144 + 2^-160`. -/
+/-- The fixed-target density of the room: `2^-160 + 2 · 2^-265 ≤ 2^-160 + 2^-168`. -/
 theorem roomK_le :
-    (2 ^ 144 : ℝ≥0∞)⁻¹ + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ ≤ (2 ^ 144)⁻¹ + (2 ^ 160)⁻¹ := by
+    (2 ^ 160 : ℝ≥0∞)⁻¹ + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ ≤ (2 ^ 160)⁻¹ + (2 ^ 168)⁻¹ := by
   gcongr
-  calc 2 * ((2 : ℝ≥0∞) ^ 265)⁻¹ ≤ 2 * (2 ^ 161)⁻¹ := by
+  calc 2 * ((2 : ℝ≥0∞) ^ 265)⁻¹ ≤ 2 * (2 ^ 169)⁻¹ := by
         gcongr 2 * ?_
         exact ENNReal.inv_le_inv.2 (pow_le_pow_right₀ (by norm_num) (by norm_num))
     _ ≤ _ := by ennreal_num
 
 /-- **The predicted charge**: at empty disclosure over `n ≤ p.limit` signatures and at most
-`2^80` entries, the forecast of `6 · qrpmRate T` is at most `6 (2^-144 + 2^-160 + priceBound p)`. -/
+`2^80` entries, the forecast of `6 · qrpmRate T` is at most `6 (2^-160 + 2^-168 + priceBound p)`. -/
 theorem forecast_room_le (p : Profile) {T n : ℕ} (hT : T ≤ 2^80) (hn : n ≤ p.limit) :
     letI := p.params;
     forecast (fun d ↦ 6 * qrpmRate T d) 0 n ≤
-      6 * (((2 ^ 144 : ℝ≥0∞)⁻¹ + (2 ^ 160)⁻¹) + Curves.priceBound p) := by
+      6 * (((2 ^ 160 : ℝ≥0∞)⁻¹ + (2 ^ 168)⁻¹) + Curves.priceBound p) := by
   let _ := p.params
-  refine le_trans (b := forecast (fun d ↦ 6 * (((2 ^ 144 : ℝ≥0∞)⁻¹ + 2 * (2 ^ 265)⁻¹) +
+  refine le_trans (b := forecast (fun d ↦ 6 * (((2 ^ 160 : ℝ≥0∞)⁻¹ + 2 * (2 ^ 265)⁻¹) +
     Security.ForsPrice.price d)) 0 n) (avg_mono fun _ ↦ ?_) ?_
   · refine mul_le_mul_right ((qrpmRate_le_wide hT _).trans_eq ?_) _
     rw [add_right_comm]
   · rw [forecast_rate]
     exact mul_le_mul_right (add_le_add roomK_le (Curves.stream_le p hn)) _
 
-/-- The root of the predicted charge: at most `4 / 2^72`. -/
+/-- The root of the predicted charge: at most `4 / 2^80`. -/
 theorem forecast_room_root (p : Profile) {T n : ℕ} (hT : T ≤ 2^80) (hn : n ≤ p.limit) :
     letI := p.params;
-    forecast (fun d ↦ 6 * qrpmRate T d) 0 n ^ (2⁻¹ : ℝ) ≤ 4 / 2^72 := by
+    forecast (fun d ↦ 6 * qrpmRate T d) 0 n ^ (2⁻¹ : ℝ) ≤ 4 / 2^80 := by
   refine Curves.root_le_of_le_sq ((forecast_room_le p hT hn).trans ?_)
   cases p <;> (simp only [Curves.priceBound]; ennreal_num)
 
@@ -172,7 +172,7 @@ theorem fresh_room_le (p : Profile) (q : ℕ) {T n : ℕ} (hT : T ≤ 2^80) (hn 
       (Curves.Qrpm.budget p q).fresh := by
   let _ := p.params
   refine le_trans (mul_le_mul_right ?_ _)
-    (Curves.Qrpm.fresh_le' p q (le_refl ((2 ^ 144 : ℝ≥0∞)⁻¹ + (2 ^ 160)⁻¹)) le_rfl)
+    (Curves.Qrpm.fresh_le' p q (le_refl ((2 ^ 160 : ℝ≥0∞)⁻¹ + (2 ^ 168)⁻¹)) le_rfl)
   refine (ENNReal.rpow_le_rpow (forecast_room_le p hT hn) (by norm_num)).trans ?_
   rw [mul_add]
   refine (ENNReal.rpow_add_le_add_rpow _ _ (by norm_num) (by norm_num)).trans ?_

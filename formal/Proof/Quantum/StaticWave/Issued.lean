@@ -139,7 +139,7 @@ theorem exposed_prev_iff (b : Batch) (l : Layer) (t : TreeIndex) (e : LeafIndex)
     omega
   · simp only [exposed, issued, Nat.sub_add_cancel hj]
 
-variable {J : Type} [DecidableEq J] {V : J → Type} (hsb : shakeBytes = 18432)
+variable {J : Type} [DecidableEq J] {V : J → Type} (hsb : shakeBytes = 20480)
   (row : Position → Fetch (Field V) HashOutput)
 
 theorem secretNeed_iff (s : Position) (u : J ⊕ Loc) :

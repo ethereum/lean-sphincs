@@ -90,7 +90,7 @@ theorem repeat_requestWith (hB : Laws (M := M) π p P T y t B)
     refine ⟨fun h ↦ h.elim id fun e ↦ ?_, Or.inl⟩
     rw [e, ← hbatch]
     exact List.mem_append_left _ (List.mem_map_of_mem hr)
-  have hl' : L.length + s * limit p ≤ 2^36 := le_trans (by
+  have hl' : L.length + s * limit p ≤ 2^37 := le_trans (by
     rw [Nat.succ_mul]; omega) hl
   rw [Trial.request_eq π p P T y f us m₀ r.msg r.word e hF ρ]
   refine scanSum_reserveB (π := π) (P := P) (T := T) (y := y) (f := f) (t := t) (m₀ := m₀) us r.msg

@@ -8,12 +8,12 @@ public import Proof.Classification.Signature
 /-!
 # The static WOTS+C selection cutoff: good tables
 
-The analysis cutoff `selectionCutoff = 2^18` counters, not a change to signing: the real search keeps
+The analysis cutoff `selectionCutoff = 2^19` counters, not a change to signing: the real search keeps
 `encodingAttemptLimit = 2^32` attempts. A key is good for a message (`KeyGood`) when its counter
 search succeeds within the cutoff; a table is good (`WotsGood`) when every WOTS+C key on the path of
 every kept instance is good for its canonical message (the FORS key or the root below). On a good
 key the real search returns exactly the truncated search (`firstEncoding_cutoff`), and goodness is a
-statement about the `2^18` encoding trials alone (`keyGood_iff`).
+statement about the `2^19` encoding trials alone (`keyGood_iff`).
 -/
 
 open OracleComp OracleSpec
@@ -25,7 +25,7 @@ variable [Params] [ShakeTable]
 open Concrete Security
 
 /-- The analysis cutoff on the counters of one WOTS+C search. -/
-def selectionCutoff : Nat := 2 ^ 18
+def selectionCutoff : Nat := 2 ^ 19
 
 theorem selectionCutoff_le : selectionCutoff ≤ encodingAttemptLimit := by
   unfold selectionCutoff encodingAttemptLimit
@@ -70,7 +70,7 @@ theorem firstEncoding_mono : ∀ (a b start : Nat), a ≤ b →
         rw [hnone] at h
         exact firstEncoding_mono a b (start + 1) (by omega) h
 
-/-- On a good key the real search (`2^32` attempts) is the truncated search (`2^18`). -/
+/-- On a good key the real search (`2^32` attempts) is the truncated search (`2^19`). -/
 theorem firstEncoding_cutoff (h : KeyGood f parameter lay tree leaf message) :
     Prefix.firstEncoding f parameter lay tree leaf message encodingAttemptLimit 0 =
       Prefix.firstEncoding f parameter lay tree leaf message selectionCutoff 0 :=
@@ -102,7 +102,7 @@ theorem firstEncoding_isSome_iff : ∀ (attempts start : Nat),
             exact absurd h3 (by simp)
           · exact ⟨c, hlt, by omega, h3⟩
 
-/-- A good key: one of its first `2^18` encoding trials decodes. -/
+/-- A good key: one of its first `2^19` encoding trials decodes. -/
 theorem keyGood_iff : KeyGood f parameter lay tree leaf message ↔
     ∃ c < selectionCutoff, (TargetSum.decodeOutput
       (f (Wots.encodingInput parameter lay tree leaf message (BitVec.ofNat counterBits c)))).isSome := by
@@ -113,14 +113,14 @@ theorem keyGood_iff : KeyGood f parameter lay tree leaf message ↔
   · rintro ⟨c, h2, h3⟩
     exact ⟨c, Nat.zero_le _, by omega, h3⟩
 
-/-- A bad key: all of its first `2^18` encoding trials are rejected. -/
+/-- A bad key: all of its first `2^19` encoding trials are rejected. -/
 theorem not_keyGood_iff : ¬KeyGood f parameter lay tree leaf message ↔
     ∀ c < selectionCutoff, TargetSum.decodeOutput
       (f (Wots.encodingInput parameter lay tree leaf message (BitVec.ofNat counterBits c))) = none := by
   rw [keyGood_iff]
   simp only [not_exists, not_and, Option.not_isSome_iff_eq_none]
 
-/-- Goodness reads the table only at the key's `2^18` trials. -/
+/-- Goodness reads the table only at the key's `2^19` trials. -/
 theorem keyGood_congr {f' : QueryImpl HashSpec Id}
     (h : ∀ c < selectionCutoff, f (Wots.encodingInput parameter lay tree leaf message
       (BitVec.ofNat counterBits c)) = f' (Wots.encodingInput parameter lay tree leaf message

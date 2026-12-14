@@ -42,7 +42,7 @@ theorem apartBoundary_failure :
 
 noncomputable def exceptional : ℝ≥0∞ :=
   avg (fun k : X → Z ↦ avg fun k' : X → Z ↦ avg fun h : Z → X ↦
-    flag (¬Usable π p P T y f (h,k,k'))) + 8 * (limit p * ((2 : ℝ≥0∞)^144)⁻¹)
+    flag (¬Usable π p P T y f (h,k,k'))) + 2^55 * (limit p * ((2 : ℝ≥0∞)^160)⁻¹)
 
 /-- The sector objective includes the contact payment, not its square root. -/
 def Sectors (q : ℕ) : Prop :=
@@ -69,7 +69,7 @@ theorem avg_exceptional :
       ((2 : ℝ≥0∞)^61)⁻¹ := by
   simp only [exceptional, avg_add, avg_const]
   refine (add_le_add ?_ le_rfl).trans (b :=
-    ((2 : ℝ≥0∞)^62)⁻¹ + (2^140)⁻¹ + 8 * (limit p * (2^144 : ℝ≥0∞)⁻¹)) ?_
+    ((2 : ℝ≥0∞)^62)⁻¹ + (2^140)⁻¹ + 2^55 * (limit p * (2^160 : ℝ≥0∞)⁻¹)) ?_
   · have he (π : Equiv.Perm (X × Z)) (P : Word) (T : Table) (y : @Round p.params → X)
         (f : JointKey) (k k' : X → Z) (h : Z → X) :
         flag (¬Usable π p P T y f (h,k,k')) ≤
@@ -81,8 +81,8 @@ theorem avg_exceptional :
       avg_mono fun (k' : X → Z) ↦ avg_mono fun (h : Z → X) ↦ he π w.1 w.2 y f k k' h).trans ?_
     simp only [avg_add, avg_const]
     exact add_le_add (prepared_bad p) (avg_le fun w ↦ apartBoundary_failure p w.1 w.2)
-  have h : (limit p : ℝ≥0∞) ≤ 2^17 := by
-    exact_mod_cast (show limit p ≤ 2^17 by cases p <;> simp [limit])
+  have h : (limit p : ℝ≥0∞) ≤ 2^20 := by
+    exact_mod_cast (show limit p ≤ 2^20 by cases p <;> simp [limit])
   refine (add_le_add le_rfl (mul_le_mul' le_rfl (mul_le_mul' h le_rfl))).trans ?_
   ennreal_num
 
@@ -91,7 +91,7 @@ unprojected game, so no hypothesis on the adversary's final state is needed. -/
 theorem at_le (hb : Bounded b q p.limit) (hs : Sectors π p P T y f us uv m₀ b q) :
     prunedAt π p P T y f us uv m₀ b ≤
       (uncutContact π p P T y f us uv m₀ b ^ (2⁻¹ : ℝ) +
-        (p.limit * Grades.priorRate (48*q + 2^50) (limit p)) ^ (2⁻¹ : ℝ))^2 +
+        (p.limit * Grades.priorRate (108*q + 2^53) (limit p)) ^ (2⁻¹ : ℝ))^2 +
       (sectorPrice p q + exceptional π p P T y f) := by
   by_cases h : Ready π p P T y f
   · have hr := residual_gentle π p P T y f us uv m₀ b h.load hb
@@ -108,10 +108,10 @@ theorem at_le (hb : Bounded b q p.limit) (hs : Sectors π p P T y f us uv m₀ b
 theorem aggregate (hb : Bounded b q p.limit)
     (hs : ∀ π P T y f, Sectors π p P T y f us uv m₀ b q) :
     prunedWin p us uv m₀ b ^ (2⁻¹ : ℝ) ≤
-      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^72 := by
+      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^80 := by
   let W (w : Word × Table) π y f := uncutContact π p w.1 w.2 y f us uv m₀ b
   let E (w : Word × Table) π y f := sectorPrice p q + exceptional π p w.1 w.2 y f
-  let δ := (p.limit * Grades.priorRate (48*q + 2^50) (limit p)) ^ (2⁻¹ : ℝ)
+  let δ := (p.limit * Grades.priorRate (108*q + 2^53) (limit p)) ^ (2⁻¹ : ℝ)
   apply Room.shadow_event_root_le
   rw [add_comm]
   have hc := avg_uncutContact_le p us uv m₀ b hb

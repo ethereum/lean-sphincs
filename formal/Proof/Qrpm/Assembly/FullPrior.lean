@@ -338,8 +338,8 @@ theorem prior_window_filtered (p : Profile) {P root : Bytes} {k k' : X → Z}
     {π : Equiv.Perm (X × Z)} {Hh : Finset Z} {Hk Hk' : Finset X}
     {Mem W : Type} [Fintype Mem] [DecidableEq Mem] [Fintype W] (m : W × HwReg X Z Mem → Req)
     (hp : P.length = N) (hr : root.length = N)
-    (hs : HStatic8 P root k k' π) (ha : SelfLoad16 P root k k' π)
-    {q K : ℕ} (hk : K + 8 ≤ 2 ^ 47) {σ : Matrix (W × HwReg X Z Mem) (W × HwReg X Z Mem) ℂ}
+    (hs : HStatic18 P root k k' π) (ha : SelfLoad36 P root k k' π)
+    {q K : ℕ} (hk : K + 38 ≤ 2 ^ 48) {σ : Matrix (W × HwReg X Z Mem) (W × HwReg X Z Mem) ℂ}
     (hσ : σ.PosSemidef)
     (hg : QuerySupportedOn (fun a ↦ fullGrade Hh Hk Hk' a.2) (Set.Iic (6*q + K)) σ)
     (hload : ∀ m : Req, ∃ S : Finset Base, #S ≤ 2 ∧
@@ -347,7 +347,7 @@ theorem prior_window_filtered (p : Profile) {P root : Bytes} {k k' : X → Z}
     avg (fun b ↦ diagMass {a | ∃ d ∈ touched P root k k' π a.2.1 ∪
         touched P root k k' π a.2.2.1 ∪ aliasLabels P root k k' π (m a),
         d ∈ window (Prod.mk (m a)) b (limit p)} σ) ≤
-      priorRate (48*q + 2 ^ 50) (limit p) * ENNReal.ofReal σ.trace.re := by
+      priorRate (108*q + 2 ^ 53) (limit p) * ENNReal.ofReal σ.trace.re := by
   refine prior_window_hw p m (fun a ↦ a.2.1) (fun a ↦ a.2.2.1) (fun a ↦ a.2.1)
     (fun a ↦ hwCut Hh Hk Hk' a.2.2.1) hp hr hs ha hk hσ (fun a ↦ covered_self _ _ _ _)
     (fun a ↦ covered_hwCut _ _ _ _) (fun a ha ↦ ?_) hload
@@ -360,14 +360,14 @@ theorem prior_window_filtered (p : Profile) {P root : Bytes} {k k' : X → Z}
 theorem prior_window_full (p : Profile) {P root : Bytes} {k k' : X → Z} {π : Equiv.Perm (X × Z)}
     {Mem W : Type} [Fintype Mem] [DecidableEq Mem] [Fintype W] (m : W × HwReg X Z Mem → Req)
     (hp : P.length = N) (hr : root.length = N)
-    (hs : HStatic8 P root k k' π) (ha : SelfLoad16 P root k k' π)
-    {q K : ℕ} (hk : K + 8 ≤ 2 ^ 47) {σ : Matrix (W × HwReg X Z Mem) (W × HwReg X Z Mem) ℂ}
+    (hs : HStatic18 P root k k' π) (ha : SelfLoad36 P root k k' π)
+    {q K : ℕ} (hk : K + 38 ≤ 2 ^ 48) {σ : Matrix (W × HwReg X Z Mem) (W × HwReg X Z Mem) ℂ}
     (hσ : σ.PosSemidef)
     (hg : QuerySupportedOn (fun a ↦ fullGrade ∅ ∅ ∅ a.2) (Set.Iic (6*q + K)) σ) :
     avg (fun b ↦ diagMass {a | ∃ d ∈ touched P root k k' π a.2.1 ∪
         touched P root k k' π a.2.2.1 ∪ aliasLabels P root k k' π (m a),
         d ∈ window (Prod.mk (m a)) b (limit p)} σ) ≤
-      priorRate (48*q + 2 ^ 50) (limit p) * ENNReal.ofReal σ.trace.re :=
+      priorRate (108*q + 2 ^ 53) (limit p) * ENNReal.ofReal σ.trace.re :=
   prior_window_filtered p m hp hr hs ha hk hσ hg fun _ ↦
     ⟨∅, by rw [card_empty]; omega, fun _ hb ↦ by simp [Hit] at hb⟩
 

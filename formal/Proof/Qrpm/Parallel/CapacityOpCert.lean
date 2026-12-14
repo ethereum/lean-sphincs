@@ -9,8 +9,8 @@ public import Proof.Qrpm.Parallel.PortBound
 # Port-specific certificates of the hardwired ports
 
 `posSemidef_spongeHardwired_certificate` charges every port with one common fresh rate `ε`. The
-mixed transition of §5.3 must not take a maximum of the `h` fraction and the capacity fraction:
-the `h` port is charged `6 (2^-144 + price d)`, the `k`, `k'` ports only `6 c(T)`. A port's
+mixed transition of §5.1 must not take a maximum of the `h` fraction and the capacity fraction:
+the `h` port is charged `6 (2^-160 + price d)`, the `k`, `k'` ports only `6 c(T)`. A port's
 certificate only reads that port's fresh fraction, so it holds with the port's own rate from a
 `PortBound` (`instability_h_le`, `instability_k_le`, `instability_k'_le`):
 

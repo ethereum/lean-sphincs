@@ -109,18 +109,18 @@ def forsPkFromSig (P : Bytes) (tree leaf : ℕ) (indices : List ℕ) (sig : Byte
 
 def digest (R P root m : Bytes) : Id (ℕ × List ℕ) :=
   let d := H.keccak256 (R ++ P ++ root ++ FRAME ++ m)
-  let bits := toNat (d.take 20)
-  let index := toNat ((d.drop 20).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 23 0).toNat % 2 ^ 5
-  pure (index, (List.range K).map fun c ↦ bits / 2 ^ (160 - A * (c + 1)) % 2 ^ A)
+  let bits := toNat (d.take 22)
+  let index := toNat ((d.drop 22).take 4) % 2 ^ 25 * 2 ^ 5 + (d.getD 26 0).toNat % 2 ^ 5
+  pure (index, (List.range K).map fun c ↦ bits / 2 ^ (176 - A * (c + 1)) % 2 ^ A)
 
 def keygen (S : Bytes) (b : ℕ) : Id (Bytes × SecretKey) := do
-  let o := H.shake256 (TAG ++ List.replicate 6 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
+  let o := H.shake256 (TAG ++ List.replicate 8 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32)
   let P := o.take N
   let prf := o.drop N
   let node := treeNode H P 2 0
   let leaves ← (List.range (2 ^ b)).mapM fun j ↦ wotsPk H P S 2 0 j
   let kept ← merkle node b leaves
-  let surrogates ← if b < 18 then secrets H P S (18 - b) (adrs 2 0 SURROGATE) else pure []
+  let surrogates ← if b < 20 then secrets H P S (20 - b) (adrs 2 0 SURROGATE) else pure []
   let root ← surrogates.zipIdx.foldlM (fun root (surrogate, j) ↦ node (b + j + 1) 0 (root ++ surrogate))
     ((kept.getD b []).getD 0 [])
   pure (P ++ root, ⟨S, P, prf, root, b, kept, surrogates⟩)
@@ -188,10 +188,10 @@ def bytes (count : ℕ) (value : BitVec (8 * count)) : Bytes :=
   List.ofFn fun index : Fin count ↦ UInt8.ofBitVec (value.extractLsb' (8 * index.val) 8)
 
 /-- The digest reads 32 bytes of the response at the encoded input. The SHAKE length is a prefix
-selector of the single 18,432-byte response at the encoded input, not part of the address. -/
+selector of the single 20,480-byte response at the encoded input, not part of the address. -/
 def romHashes {D : Type} (enc : Bytes → D) (H : D → DigestResponse)
     (X : D → ExpansionResponse) : Functions where
   keccak256 m := bytes 32 ((bitsEquiv 256).symm (H (enc m)))
-  shake256 m l := (bytes 18432 ((bitsEquiv (8 * 18432)).symm (X (enc m)))).take l
+  shake256 m l := (bytes 20480 ((bitsEquiv (8 * 20480)).symm (X (enc m)))).take l
 
 end leanSphincs.QuantumGame.HashScheme

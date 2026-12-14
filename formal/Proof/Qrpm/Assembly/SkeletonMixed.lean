@@ -150,7 +150,7 @@ theorem rateCost_le : Skeleton.rateCost X Z ≤ ((2 : ℝ≥0∞) ^ 1087)⁻¹ :
   exact (mul_le_mul' le_rfl (ENNReal.inv_le_inv.2 hc)).trans_eq (Load.two_pow_mul_inv 512 1087)
 
 /-- **The mixed static skeleton is separated** except for at most `2^-300` of `(π, f, T, T')`. -/
-theorem avg_not_separated_le (hkeys : keyBound ≤ 2 ^ 29) (hR : Fintype.card Round ≤ 2 ^ 76)
+theorem avg_not_separated_le (hkeys : keyBound ≤ 2 ^ 31) (hR : Fintype.card Round ≤ 2 ^ 76)
     (hA : Function.Injective (xp M y)) (hK : ¬KHit M y M.P (GraphView.publicData (lab M y))) :
     avg (fun π : Equiv.Perm (X × Z) ↦ avg fun f : JointKey ↦ avg fun T : X → Z ↦
       avg fun T' : X → Z ↦
@@ -188,7 +188,7 @@ theorem avg_not_separated_le (hkeys : keyBound ≤ 2 ^ 29) (hR : Fintype.card Ro
 
 end scheme
 
-/-- **Per profile**: `R ≤ 2^76` rounds and at most `2^47` trials. -/
+/-- **Per profile**: `R ≤ 2^76` rounds and at most `2^50` trials. -/
 theorem avg_not_separated_profile (p : Spec.Profile) :
     letI := p.params
     ∀ (M : Mat) (y : Round → X), Function.Injective (xp M y) →

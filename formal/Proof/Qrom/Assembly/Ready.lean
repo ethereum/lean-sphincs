@@ -18,7 +18,7 @@ variable [Params]
 abbrev Ledger := Book DigestResponse Address Coord
 abbrev World := (s : Coord) → Val s
 
-variable (P : Word) (w : World) (hsb : shakeBytes = 18432)
+variable (P : Word) (w : World) (hsb : shakeBytes = 20480)
 
 def present (d : Ledger) (s : Graph.Act) := d.1.1 (cellOf P w s) ≠ none
 

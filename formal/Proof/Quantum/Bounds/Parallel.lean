@@ -21,28 +21,28 @@ open Spec StaticWave Stopped Curves
 noncomputable section
 
 def freshRate (p : Profile) : ℝ≥0∞ :=
-  (6 * ((2 ^ 144)⁻¹ + priceBound p)) ^ (2⁻¹ : ℝ)
+  (6 * ((2 ^ 160)⁻¹ + priceBound p)) ^ (2⁻¹ : ℝ)
 
-def reads (p : Profile) : ℕ := p.limit * (limit p + 3 * 2^18) + 829
+def reads (p : Profile) : ℕ := p.limit * (limit p + 3 * 2^19) + 920
 
 def keys : Profile → ℕ
   | .standard => 2^20 + 2^15 + 2^10
-  | .automated => 2^28 + 2^23 + 2^18
+  | .automated => 2^30 + 2^25 + 2^20
 
 def commitment (p : Profile) : ℝ≥0∞ :=
-  Wots.qromWotsLoss p + keys p * ((2^18 : ℝ≥0∞)^2 * (2^144)⁻¹)
+  Wots.qromWotsLoss p + keys p * ((2^19 : ℝ≥0∞)^2 * (2^160)⁻¹)
 
 def truncation (p : Profile) : ℝ≥0∞ := Wots.qromWotsLoss p + windowLoss p
 
 def scan (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
-  ((↑(P * q) : ℝ≥0∞) * limit p / 2^144) ^ (2⁻¹ : ℝ)
+  ((↑(P * q) : ℝ≥0∞) * limit p / 2^160) ^ (2⁻¹ : ℝ)
 
 /-- Coefficient of the square root of work times depth. -/
-def alpha (p : Profile) : ℝ≥0∞ := freshRate p + 2 / 2^72 + 4 / 2^128
+def alpha (p : Profile) : ℝ≥0∞ := freshRate p + 2 / 2^80 + 4 / 2^128
 
 /-- Costs independent of both the width and depth, including one final verifier. -/
 def floorAmp (p : Profile) : ℝ≥0∞ :=
-  4096 * freshRate p + (2^44)⁻¹ + ((reads p : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ) +
+  4096 * freshRate p + (2^44)⁻¹ + ((reads p : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ) +
     (commitment p + truncation p) ^ (2⁻¹ : ℝ)
 
 def raw (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
@@ -64,19 +64,19 @@ def slots : Mode → ℕ → ℕ
   | .coherent, P => 2 * P
 
 def coeff : Profile → ℕ
-  | .standard => 31
-  | .automated => 35
+  | .standard => 30
+  | .automated => 36
 
 def floorExp : Profile → ℕ
-  | .standard => 26
-  | .automated => 23
+  | .standard => 28
+  | .automated => 28
 
 noncomputable section
 
 /-- Depth-amplified search, work-dependent contact and window costs, and the fixed floor. -/
 def raw (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
-  ((q : ℝ≥0∞) * ((P : ℝ≥0∞) * (coeff p : ℝ≥0∞)^2 / 2^144) ^ (2⁻¹ : ℝ) +
-    (((P*q*limit p*17^2 : ℕ) : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ) + (2^floorExp p)⁻¹)^2
+  ((q : ℝ≥0∞) * ((P : ℝ≥0∞) * (coeff p : ℝ≥0∞)^2 / 2^160) ^ (2⁻¹ : ℝ) +
+    (((P*q*limit p*24^2 : ℕ) : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ) + (2^floorExp p)⁻¹)^2
 
 def curve (p : Profile) (P q : ℕ) : ℝ≥0∞ := min 1 (raw p P q)
 

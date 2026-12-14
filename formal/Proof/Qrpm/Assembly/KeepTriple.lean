@@ -17,7 +17,7 @@ projections additionally require the sampled cells to miss given finite sets `Kx
 `scanVS`, same shape `keep G (qK …)` as `Trial.t₁ …`).
 
 * **Cost** (`k_next_miss`, `k'_next_miss`, `live_rate_miss`, `live_cap_miss`, `trialS_cut`,
-  `scanS_cut`): with the register enlarged by the missed sites (`#Kx, #Kh ≤ 2^77`, e.g. `2^47`
+  `scanS_cut`): with the register enlarged by the missed sites (`#Kx, #Kh ≤ 2^77`, e.g. `2^50`
   static and `2^76` frozen sites: `card_union_le_77`), the strong projections cost at most
   `2^-432` and `2^-434` in mass, i.e. `2^-216 + 2^-217 ≤ 2^-190` per digest call in amplitude
   (`strong_amplitude_le`), under `Thin π` and actual grade at most `2^72`. At any grade ceiling
@@ -140,8 +140,8 @@ variable (p : Profile) (mat : @Mat p.params) (π : Equiv.Perm (X × Z))
   (m₀ : Finset S × M) (x : X) (u : (Finset S × M) → Option Z → Finset S × M)
   {B : QReg} (E : QReg) (e : B ≃ Unit × E) (ρ : SubState (B × State X Z S M))
 
-/-- Static sites (`2^47`) and frozen sites (`2^76`) are at most `2^77`. -/
-theorem card_union_le_77 {T : Type} [DecidableEq T] {Ks Kf : Finset T} (hs : Ks.card ≤ 2^47)
+/-- Static sites (`2^50`) and frozen sites (`2^76`) are at most `2^77`. -/
+theorem card_union_le_77 {T : Type} [DecidableEq T] {Ks Kf : Finset T} (hs : Ks.card ≤ 2^50)
     (hf : Kf.card ≤ 2^76) : (Ks ∪ Kf).card ≤ 2^77 :=
   (Finset.card_union_le _ _).trans ((Nat.add_le_add hs hf).trans (by norm_num))
 

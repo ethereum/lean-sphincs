@@ -5,14 +5,14 @@ public import Proof.Reduction.ShortInputs
 
 @[expose] public section
 
-/-! # The verifier's queries are short and never 128 bytes
+/-! # The verifier's queries are short and never 112 bytes
 
 Every input the typed verifier (`Concrete.verify`) queries, at any fixed Keccak-256, any public key,
-message and signature, has at most `688` bytes and is not `128` bytes long (`fit_of_mem_trace`): a
-tweakable hash `P ‖ ADRS ‖ x` has `40 + |x|` bytes with `|x| ∈ {18, 36, 288, 648}` or an encoding
-payload of at most `22` bytes, and the message digest `R ‖ P ‖ root ‖ FRAME ‖ m` has `132`. So the
+message and signature, has at most `842` bytes and is not `112` bytes long (`fit_of_mem_trace`): a
+tweakable hash `P ‖ ADRS ‖ x` has `42 + |x|` bytes with `|x| ∈ {20, 40, 340, 800}` or an encoding
+payload of at most `24` bytes, and the message digest `R ‖ P ‖ root ‖ FRAME ‖ m` has `120`. So the
 verifier's trace lies where `address` is injective and where the private game's Keccak-256 is the
-public digest oracle (`PRF_msg`, the only `128`-byte input, is never read).
+public digest oracle (`PRF_msg`, the only `112`-byte input, is never read).
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly
@@ -21,8 +21,8 @@ open leanSphincs.Security leanSphincs.Security.Short Concrete OracleComp
 
 variable [Params]
 
-/-- An input of at most `688` bytes, other than `128`. -/
-def Fit (x : HashInput) : Prop := x.length ≤ 688 ∧ x.length ≠ 128
+/-- An input of at most `842` bytes, other than `112`. -/
+def Fit (x : HashInput) : Prop := x.length ≤ 842 ∧ x.length ≠ 112
 
 variable [ShakeTable]
 
@@ -59,7 +59,7 @@ theorem Avoid.query {x : HashInput} (h : Fit x) :
 
 omit [ShakeTable] in
 theorem Avoid.tweakableHash (parameter : PublicParameter) (domain : HashDomain) (payload : HashInput)
-    (h1 : payload.length ≤ 648) (h2 : payload.length ≠ 88) :
+    (h1 : payload.length ≤ 800) (h2 : payload.length ≠ 70) :
     Avoid (Concrete.tweakableHash parameter domain payload : OracleComp HashSpec Digest) := by
   unfold Concrete.tweakableHash
   refine Avoid.bind (Avoid.query ?_) fun _ ↦ Avoid.pure' _
@@ -218,7 +218,7 @@ theorem Avoid.verify (pk : PublicKey) (message : Message) (signature : Signature
   refine Avoid.bind (Avoid.verifyLayers _ _ _ _ _ (shortMessage_root key)) fun value ↦ ?_
   cases value <;> exact Avoid.pure' _
 
-/-- **Every input of the verifier's trace fits**: at most `688` bytes, never `128`. -/
+/-- **Every input of the verifier's trace fits**: at most `842` bytes, never `112`. -/
 theorem fit_of_mem_trace (f : QueryImpl HashSpec Id) (pk : PublicKey) (message : Message)
     (signature : Signature) {x : HashInput} (hx : x ∈ SignatureWitness.trace f pk message signature) :
     Fit x :=

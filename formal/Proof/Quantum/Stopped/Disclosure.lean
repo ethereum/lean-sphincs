@@ -14,8 +14,8 @@ open scoped ENNReal
 namespace Digest
 
 noncomputable def bound : Profile → ℝ≥0∞
-  | .standard => ENNReal.ofReal (12395 / 10000 / 2 ^ 145)
-  | .automated => ENNReal.ofReal (13343 / 10000 / 2 ^ 144)
+  | .standard => ENNReal.ofReal (4242 / 10000 / 2 ^ 160)
+  | .automated => ENNReal.ofReal (15668 / 10000 / 2 ^ 160)
 
 theorem bound_stream (p : Profile) : @streamPrice p.params p.limit ≤ bound p := by
   cases p

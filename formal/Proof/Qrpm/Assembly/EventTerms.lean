@@ -12,8 +12,8 @@ public import Proof.Quantum.Sponge.Assembly.Collision
 
 The event bound is `event = (fresh + verifier + √(classical + linear))² + errors`. With fewer than
 `2^68` database entries including the hardwired cells, every fresh density is at most
-`freshK + price d` (`qrpmRate_le_freshK`). Here `freshK = 2^-144 + 2 · 2^-302` accounts for the
-fixed 144-bit target and both capacity ports under `PermGood π 18`.
+`freshK + price d` (`qrpmRate_le_freshK`). Here `freshK = 2^-160 + 2 · 2^-302` accounts for the
+fixed 160-bit target and both capacity ports under `PermGood π 18`.
 
 * **Adversary calls** (`sum_sqrt_six_qrpmRate_le`): the `q` sponge calls of the hardwired event bound
   (`ε n = qrpmRate (Nh + (n + K + 1)) d` from `freshBound_slice_qrpmBad`) cost at most
@@ -83,9 +83,9 @@ end avg
 
 variable [Params]
 
-/-- The price-free part of the fresh density at Keccak sizes: `2^-144 + 2 · 2^-302`. -/
+/-- The price-free part of the fresh density at Keccak sizes: `2^-160 + 2 · 2^-302`. -/
 noncomputable def freshK : ℝ≥0∞ :=
-  (2 ^ 144 : ℝ≥0∞)⁻¹ + 2 * (2 ^ 302 : ℝ≥0∞)⁻¹
+  (2 ^ 160 : ℝ≥0∞)⁻¹ + 2 * (2 ^ 302 : ℝ≥0∞)⁻¹
 
 theorem freshK_ne_top : freshK ≠ ⊤ := by
   unfold freshK
@@ -160,7 +160,7 @@ universe u v w
 
 variable {M : Type} [Fintype M] [DecidableEq M] {π : Equiv.Perm (KeccakRate × KeccakCapacity)}
   {Nh : ℕ}
-  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (_root_.Quantum.Qrom.Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (_root_.Quantum.Qrom.Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 

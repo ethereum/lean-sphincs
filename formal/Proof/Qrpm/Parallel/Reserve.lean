@@ -12,7 +12,7 @@ open scoped ENNReal
 
 /-- Per-port squared rate, including both cross-capacity charges. -/
 noncomputable def price6 [Params] (d : Multiset ForsPrice.View) : ℝ≥0∞ :=
-  6 * (((2 : ℝ≥0∞) ^ 144)⁻¹ + ForsPrice.price d + ((2 : ℝ≥0∞) ^ 160)⁻¹)
+  6 * (((2 : ℝ≥0∞) ^ 160)⁻¹ + ForsPrice.price d + ((2 : ℝ≥0∞) ^ 168)⁻¹)
 
 theorem price6_mono [Params] : Monotone' price6 := by
   intro d d' hd
@@ -22,7 +22,7 @@ theorem forecast6 (p : Profile) :
     letI := p.params
     forecast price6 0 p.limit ^ (2⁻¹ : ℝ) ≤ portRate p := by
   let _ := p.params
-  have e : price6 = fun d ↦ 6 * (((2 : ℝ≥0∞)^144)⁻¹ + (2^160)⁻¹ + ForsPrice.price d) := by
+  have e : price6 = fun d ↦ 6 * (((2 : ℝ≥0∞)^160)⁻¹ + (2^168)⁻¹ + ForsPrice.price d) := by
     funext d
     exact congrArg (6 * ·) (add_right_comm _ _ _)
   rw [e, forecast_rate, add_right_comm]

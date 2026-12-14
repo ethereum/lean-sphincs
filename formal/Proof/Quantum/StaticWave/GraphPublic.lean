@@ -23,7 +23,7 @@ theorem digest_public (root : Digest) (m : Message) (r : Randomness) :
   exact keccakTable_withBases G R (by omega)
 
 theorem counter_public (l : Layer) (t : TreeIndex) (a : LeafIndex) {msg : HashInput}
-    (hm : msg.length = 18) : ∀ n c,
+    (hm : msg.length = 20) : ∀ n c,
       Prefix.firstEncoding (keccakTable (withBases G R)) P l t a msg n c =
       Prefix.firstEncoding (keccakTable G) P l t a msg n c
   | 0, _ => rfl
@@ -64,7 +64,7 @@ variable (p : Profile) (P : Word) (T : Table) (R : Bases)
 /-- Both primitive models use the same signer on a table of graph labels. -/
 noncomputable def fromLabels (G : Hash) (Y : @CanonicalGraphLabels p.params) (m : Req) : Resp :=
   letI := p.params
-  (graphSign (2 ^ 18) (Truncation.scanCutoff p) (keccakTable G)
+  (graphSign (2 ^ 19) (Truncation.scanCutoff p) (keccakTable G)
     (Qrom.Graph.parT (shakeTable P T) privSeed) (publicData Y)
     (HiddenGraph.coordinates (Qrom.Graph.otsT (shakeTable P T) privSeed)
       (Qrom.Graph.ftsT (shakeTable P T) privSeed) Y) (base (R m)) (decMessage m)).map encSignature

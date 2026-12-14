@@ -224,7 +224,7 @@ classically selected ports and for coherent port choice in each slot. Any finite
 is allowed if the encoding distinguishes all inputs used by the honest algorithms. -/
 def QromSecure (p : Profile) (P q limit : ℕ) (bound : ℝ≥0∞) : Prop :=
   ∀ {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D),
-    Set.InjOn enc {m | m.length ≤ 688} →
+    Set.InjOn enc {m | m.length ≤ 842} →
       (∀ a : Parallel.Adversary P (romReg D), Parallel.romAtWithin enc p q limit a ≤ bound) ∧
       (∀ a : Parallel.Adversary P (Parallel.choiceReg D),
         Parallel.romChoiceAtWithin enc p q limit a ≤ bound)

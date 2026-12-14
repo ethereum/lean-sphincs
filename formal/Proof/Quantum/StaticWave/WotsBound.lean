@@ -14,23 +14,25 @@ public import Proof.Quantum.Bounds.Common
 /-!
 # The WOTS+C static cutoff in the two private games
 
-The bad event `Bad p G P T` (some active WOTS+C key finds no counter among its first `2^18` for what
+The bad event `Bad p G P T` (some active WOTS+C key finds no counter among its first `2^19` for what
 it signs) is a union over the active keys (`bad_iff`), at most `keyBound` of them.
 
 * **QROM** (`Qrom.privateWin`): the honest Keccak-256 is `Qrom.publicH H` for the uniform digest
   table `H`, i.e. `Selection.xorTable H` (`keccakTable_qrom`). For every private material `P, T`,
-  every key's `2^18` trials are fresh cells off the cells of the message derivations, so
-  `Pr[Bad] ≤ keyBound · (1719/1720)^(2^18)` (`prob_bad_qrom`): `2^-191` automated, `2^-199` standard
+  every key's `2^19` trials are fresh cells off the cells of the message derivations, so
+  `Pr[Bad] ≤ keyBound · (2047/2048)^(2^19)` (`prob_bad_qrom`): `2^-337` automated, `2^-347` standard
   (`qrom_avg_bad_le`).
-* **QRPM** (`Qrpm.privateWin`): the honest Keccak-256 is the sponge `Spec.keccakOf π` of the one
-  uniform permutation (`keccakTable_qrpm`). The messages are computed from `π` itself, and no
-  independence of a signed node from `π` is assumed: every one of the `2^144` possible signed
-  digests is charged, `Pr[Bad] ≤ keyBound · 2^144 · (1719/1720)^(2^18)` (`prob_bad_qrpm`): `2^-47`
-  automated, `2^-55` standard (`qrpm_avg_bad_le`).
+* **QRPM, coarse** (`Qrpm.privateWin`): the honest Keccak-256 is the sponge `Spec.keccakOf π` of the
+  one uniform permutation (`keccakTable_qrpm`). The messages are computed from `π` itself, and no
+  independence of a signed node from `π` is assumed: every one of the `2^160` possible signed
+  digests is charged, `Pr[Bad] ≤ keyBound · 2^160 · (2047/2048)^(2^19)` (`prob_bad_qrpm`):
+  `2^-177` automated, `2^-187` standard (`qrpmWotsBad_le_coarse`, at `qrpmCoarseLoss`).
+* **QRPM, charged** (`qrpmWotsLoss`): the static loss `W₀ + 2^-440` with `W₀ = qromWotsLoss`,
+  proved in `WotsExposed` (`qrpmWotsBad_le_exposed`) by exposing the honest derivations.
 
 The private bases `R` play no role (`bad_withBases`), so the bad event is paid once, outside the
 interaction: `qrom_privateWin_le`, `qrpm_privateWin_le` mask the private win by `¬ Bad` at the
-cost `qromWotsBad p ≤ qromWotsLoss p`, `qrpmWotsBad p ≤ qrpmWotsLoss p`.
+cost `qromWotsBad p`, `qrpmWotsBad p`.
 -/
 
 open OracleComp OracleSpec
@@ -81,7 +83,7 @@ fresh-cell estimate, for every `P, T`. -/
 theorem prob_bad_qrom (p : Profile) (P : Word) (T : Table) [SampleableType Qrom.Digests] :
     Pr{let H ← $ᵗ Qrom.Digests}[Bad p (Qrom.publicH H) P T] ≤
       (letI := p.params;
-        (Selection.keyBound : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ Selection.selectionCutoff) := by
+        (Selection.keyBound : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ Selection.selectionCutoff) := by
   let _ := p.params
   let _ : ShakeTable := ⟨shakeTable P T⟩
   have h := Selection.prob_not_wotsGood_xor (Truncation.fixedParameter privSeed) privSeed
@@ -137,26 +139,32 @@ theorem keccakTable_qrpm [Params] (π : Qrpm.Permutation) :
   rw [(hashesAgree_of' π).1 x]
   exact ofBytesLE_bytesLE (n := 32) _
 
-/-- **The QRPM WOTS+C cutoff at the private material**: a union over the active keys and over every
-signed digest, with the messages computed from the permutation itself. -/
+/-- **The coarse QRPM WOTS+C cutoff at the private material**: a union over the active keys and
+over every signed digest, with the messages computed from the permutation itself. -/
 theorem prob_bad_qrpm (p : Profile) (P : Word) (T : Table) :
     Pr{let π ← Model.uniformPermutation}[Bad p (Qrpm.publicH π) P T] ≤
       (letI := p.params;
-        ((Selection.keyBound * 2 ^ 144 : ℕ) : ℝ≥0∞) *
-          ((1719 : ℝ≥0∞) / 1720) ^ Selection.selectionCutoff) := by
+        ((Selection.keyBound * 2 ^ 160 : ℕ) : ℝ≥0∞) *
+          ((2047 : ℝ≥0∞) / 2048) ^ Selection.selectionCutoff) := by
   let _ := p.params
   let _ : ShakeTable := ⟨shakeTable P T⟩
   have h := Selection.prob_not_wotsGood_keccak (Truncation.fixedParameter privSeed) privSeed
   simp only [Bad, keccakTable_qrpm]
   exact h
 
-/-- The static WOTS+C loss of a profile in the QRPM. -/
-noncomputable def qrpmWotsLoss : Profile → ℝ≥0∞
-  | .standard => (2 ^ 55)⁻¹
-  | .automated => (2 ^ 47)⁻¹
+/-- The coarse static WOTS+C loss of a profile in the QRPM: a union over every signed digest. -/
+noncomputable def qrpmCoarseLoss : Profile → ℝ≥0∞
+  | .standard => (2 ^ 187)⁻¹
+  | .automated => (2 ^ 177)⁻¹
 
-theorem qrpm_avg_bad_le (p : Profile) (P : Word) (T : Table) :
-    avg (fun π : Qrpm.Permutation ↦ flag (Bad p (Qrpm.publicH π) P T)) ≤ qrpmWotsLoss p := by
+/-- The static WOTS+C loss charged in the QRPM: `W₀ + 2^-440` with `W₀ = qromWotsLoss`, proved
+along the exposed honest derivations (`qrpmWotsBad_le_exposed` in `WotsExposed`). -/
+noncomputable def qrpmWotsLoss : Profile → ℝ≥0∞
+  | .standard => (2 ^ 347)⁻¹ + (2 ^ 440)⁻¹
+  | .automated => (2 ^ 337)⁻¹ + (2 ^ 440)⁻¹
+
+theorem qrpm_avg_bad_le_coarse (p : Profile) (P : Word) (T : Table) :
+    avg (fun π : Qrpm.Permutation ↦ flag (Bad p (Qrpm.publicH π) P T)) ≤ qrpmCoarseLoss p := by
   let _ := SampleableType.ofFintype Qrpm.Permutation
   rw [avg_flag_eq_prob]
   refine (prob_bad_qrpm p P T).trans ?_
@@ -169,8 +177,9 @@ noncomputable def qrpmWotsBad (p : Profile) : ℝ≥0∞ :=
   avg fun P : Word ↦ avg fun T : Table ↦ avg fun π : Qrpm.Permutation ↦
     flag (Bad p (Qrpm.publicH π) P T)
 
-theorem qrpmWotsBad_le (p : Profile) : qrpmWotsBad p ≤ qrpmWotsLoss p :=
-  avg_le fun P ↦ avg_le fun T ↦ qrpm_avg_bad_le p P T
+/-- The coarse bound, without exposing the derivations. -/
+theorem qrpmWotsBad_le_coarse (p : Profile) : qrpmWotsBad p ≤ qrpmCoarseLoss p :=
+  avg_le fun P ↦ avg_le fun T ↦ qrpm_avg_bad_le_coarse p P T
 
 /-- **The QRPM private win, masked**: off the WOTS+C bad event, plus its probability. -/
 theorem qrpm_privateWin_le (p : Profile) (a : Adversary Qrpm.Ports) :

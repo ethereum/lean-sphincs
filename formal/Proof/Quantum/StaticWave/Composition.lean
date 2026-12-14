@@ -29,7 +29,7 @@ def RpmEventBound : Prop :=
 section ROM
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688}) (he : RomEventBound p)
+  (hinj : Set.InjOn enc {m | m.length ≤ 842}) (he : RomEventBound p)
 include he
 
 theorem qrom_private_of_events {q : ℕ} (hq : q ≤ 2 ^ 65) (b : Adversary Qrom.OnlyH)

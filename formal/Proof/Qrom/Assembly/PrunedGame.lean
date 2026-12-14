@@ -14,7 +14,7 @@ variable (p : Profile) {q : ℕ}
 
 /-- The remaining game uses only runtime 2 with initially empty databases. -/
 noncomputable def afterCut (q : ℕ) (b : Adversary OnlyH) : ℝ≥0∞ :=
-  (prunedWin p b ^ (2⁻¹ : ℝ) + scanAmp p q + 2 * q / 2^72 + (2^42)⁻¹)^2
+  (prunedWin p b ^ (2⁻¹ : ℝ) + scanAmp p q + 2 * q / 2^80 + (2^42)⁻¹)^2
 
 theorem rankedWin_le_afterCut {b : Adversary OnlyH} (hb : Bounded b q p.limit) :
     Graph.rankedWin p b ≤ afterCut p q b :=
@@ -34,7 +34,7 @@ theorem romWin_to_pruned {a : Adversary Ports} (ha : Bounded a q p.limit) :
 
 section encoding
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 include hinj
 
 theorem romAt_to_pruned {a : Adversary (romReg D)} (ha : Bounded a q p.limit) :
@@ -57,8 +57,8 @@ theorem ranked_of_pruned (h : ∀ q ≤ 2^65, ∀ b : Adversary OnlyH, Bounded b
     prunedWin p b ≤ (Curves.Qrom.budget p q).event) : RankedEstimate p := by
   intro q hq b hb
   let l := Curves.Qrom.budget p q
-  have hh : 2 * (q : ℝ≥0∞) / 2^72 ≤ l.hidden := by
-    change _ ≤ 3 * (q : ℝ≥0∞) / 2^72
+  have hh : 2 * (q : ℝ≥0∞) / 2^80 ≤ l.hidden := by
+    change _ ≤ 3 * (q : ℝ≥0∞) / 2^80
     gcongr; norm_num
   refine (rankedWin_le_afterCut p hb).trans (le_trans ?_ le_self_add)
   apply pow_le_pow_left'

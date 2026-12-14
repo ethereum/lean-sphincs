@@ -28,8 +28,8 @@ and each label weighs `∑ₛ |bad ℓ s| / |Dv s| ≤ β`. Then:
 * `sum_totalWeight_joint_le` (**the joint transformed mass**): the structural and digest hidden
   cells together cost `(u + m β)` per call of the ports `Q`, as one mass.
 * Windows (`windowBases`): a randomizer is visited by the stopped window `Stopped.window` of at
-  most `L` bases, so `β ≤ L / 2^144` (`windowBases_weight_le`); for the automated profile
-  (`Stopped.limit .automated = 1`) `β = 2^-144`.
+  most `L` bases, so `β ≤ L / 2^160` (`windowBases_weight_le`); for the automated profile
+  (`Stopped.limit .automated = 1`) `β = 2^-160`.
 -/
 
 open IPFunctor Matrix
@@ -329,7 +329,7 @@ open Stopped
 
 /-- The bases whose stopped window of length `L` starts at most `L - 1` randomizers before `R`. -/
 def windowBases (R : Base) (L : ℕ) : Finset Base :=
-  (Finset.range L).image fun i ↦ R - BitVec.ofNat 144 i
+  (Finset.range L).image fun i ↦ R - BitVec.ofNat 160 i
 
 theorem card_windowBases_le (R : Base) (L : ℕ) : (windowBases R L).card ≤ L :=
   Finset.card_image_le.trans (Finset.card_range L).le
@@ -348,13 +348,13 @@ theorem mem_window_iff {D : Type} {addr : Base → D} (haddr : Function.Injectiv
   · rintro ⟨i, hi, rfl⟩
     exact ⟨i, hi, by simp⟩
 
-theorem card_base : Fintype.card Base = 2 ^ 144 := by
+theorem card_base : Fintype.card Base = 2 ^ 160 := by
   simp [Base]
 
-/-- **The label weight of a window**: at most `L / 2^144`. -/
+/-- **The label weight of a window**: at most `L / 2^160`. -/
 theorem windowBases_weight_le (R : Base) (L : ℕ) :
     ((windowBases R L).card : ℝ≥0∞) * (Fintype.card Base : ℝ≥0∞)⁻¹ ≤
-      L * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+      L * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
   rw [card_base, Nat.cast_pow, Nat.cast_ofNat]
   gcongr
   exact_mod_cast card_windowBases_le R L

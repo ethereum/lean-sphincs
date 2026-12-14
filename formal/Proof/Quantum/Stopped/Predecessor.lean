@@ -17,7 +17,7 @@ the base lands" (`predLands_iff`), whatever background the transcript is program
 On a fresh uniform table the predecessor of the accepted input therefore lands with probability
 `p²`, not `p`, where `p = 1 - miss hit` is the landing probability of one cell; this is exact for
 every positive window length, exhaustion included (`avg_predLands`, `avg_predLands_program`,
-`Engine.avg_predLands`). With `p = 1/256` this is `1/65536` (`avg_predLands_standard`), in particular for the
+`Engine.avg_predLands`). With `p = 1/1024` this is `1/1024²` (`avg_predLands_standard`), in particular for the
 standard key's landed hit (`avg_predLands_landed_standard`).
 -/
 
@@ -68,7 +68,7 @@ theorem predLands_iff (g : D → Y) {L : ℕ} (hL : 0 < L) :
       obtain ⟨_, hx⟩ := List.getElem?_eq_some_iff.1 hx
       obtain ⟨_, hc'⟩ := List.getElem?_eq_some_iff.1 hc'
       rw [getElem_window] at hx hc'
-      have hcb : c - 1 = b + BitVec.ofNat 144 pre'.length := by
+      have hcb : c - 1 = b + BitVec.ofNat 160 pre'.length := by
         rw [← haddr hc', BitVec.ofNat_add, ← add_assoc]
         exact add_sub_cancel_right _ _
       have hxpre : x ∈ pre'.concat x := by simp
@@ -143,21 +143,20 @@ theorem avg_predLands :
     fun tr f ↦ if PredLands addr hit tr f then 1 else 0]
   exact avg_predLands_program haddr hit b hL
 
-/-- Landing probability `1/256` gives joint predecessor probability `2⁻¹⁶`. -/
-theorem one_sub_sq_standard {m : ℝ≥0∞} (hm : m = 255 / 256) : (1 - m) ^ 2 = 1 / 65536 := by
-  have h : 1 - m = 1 / 256 := by
+/-- Landing probability `1/1024` gives joint predecessor probability `1/1024²`. -/
+theorem one_sub_sq_standard {m : ℝ≥0∞} (hm : m = 1023 / 1024) : (1 - m) ^ 2 = 1 / 1024 ^ 2 := by
+  have h : 1 - m = 1 / 1024 := by
     refine ENNReal.sub_eq_of_eq_add (hm ▸ ENNReal.div_ne_top (by simp) (by simp)) ?_
-    rw [hm, ENNReal.div_add_div_same, show (1 : ℝ≥0∞) + 255 = 256 by norm_num,
+    rw [hm, ENNReal.div_add_div_same, show (1 : ℝ≥0∞) + 1023 = 1024 by norm_num,
       ENNReal.div_self (by norm_num) (by simp)]
-  rw [h, one_div, ← ENNReal.inv_pow]
-  norm_num
+  rw [h, one_div, one_div, ENNReal.inv_pow]
 
 open Classical in
 include haddr hL in
-/-- Standard landing probability `p = 1/256`: the predecessor lands with probability `1/65536`. -/
-theorem avg_predLands_standard (hm : miss hit = 255 / 256) :
+/-- Standard landing probability `p = 1/1024`: the predecessor lands with probability `1/1024²`. -/
+theorem avg_predLands_standard (hm : miss hit = 1023 / 1024) :
     avg (fun f ↦ if PredLands addr hit (grindR hit f (window addr b L)) f then 1 else 0) =
-      1 / 65536 := by
+      1 / 1024 ^ 2 := by
   rw [avg_predLands haddr hit b hL, one_sub_sq_standard hm]
 
 end Law
@@ -169,12 +168,12 @@ open leanSphincs.Security
 attribute [local instance] standardUsersKey
 
 open Classical in
-/-- Standard key: the predecessor of the accepted input lands with probability `1/65536`. -/
+/-- Standard key: the predecessor of the accepted input lands with probability `1/1024²`. -/
 theorem avg_predLands_landed_standard [Fintype D] [DecidableEq D] {addr : Base → D}
     (haddr : Function.Injective addr) (b : Base) {L : ℕ} (hL : 0 < L) :
     avg (fun f : D → HashOutput ↦
       if PredLands addr landedHit (grindR landedHit f (window addr b L)) f then 1 else 0) =
-      1 / 65536 :=
+      1 / 1024 ^ 2 :=
   avg_predLands_standard haddr landedHit b hL miss_landedHit_standard
 
 end Standard

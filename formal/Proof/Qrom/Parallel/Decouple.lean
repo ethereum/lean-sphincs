@@ -44,7 +44,7 @@ noncomputable def detachedWin (p : Profile) (r : D ↪ Address ⊕ E) (hE : E �
 /-- `r` is a fixed injection of addresses. The honest algorithms read only short inputs, which
 it sends to their exact internal addresses; the complements are never conditioned on. -/
 theorem avg_route_honest (enc : Bytes → D) (r : D ↪ Address ⊕ E)
-    (hr : ∀ m : Bytes, m.length ≤ 688 → r (enc m) = .inl (address m)) (p : Profile)
+    (hr : ∀ m : Bytes, m.length ≤ 842 → r (enc m) = .inl (address m)) (p : Profile)
     (f : (D → DigestResponse) → (D → ExpansionResponse) → Honest → ℝ≥0∞) :
     (avg fun H ↦ avg fun X ↦ avg fun s ↦ f H X (honest p s (romHashes enc H X))) =
       avg fun hE : E → DigestResponse ↦ avg fun xE : E → ExpansionResponse ↦
@@ -181,10 +181,10 @@ theorem routed_root (p : Profile) (r : D ↪ Address ⊕ E) (hE : E → DigestRe
 
 /-- **Q1 for coherent product slots, any finite `D`.** A bound on the detached experiment,
 uniform in the fixed expansion table and the complements, bounds the coherent game. -/
-theorem choiceDecouple (p : Profile) (enc : Bytes → D) (hinj : Set.InjOn enc {m | m.length ≤ 688})
+theorem choiceDecouple (p : Profile) (enc : Bytes → D) (hinj : Set.InjOn enc {m | m.length ≤ 842})
     {q s : ℕ} {ε : ℝ≥0∞} {a : Adversary P (choiceReg D)} (ha : Bounded a q s)
     (inner : ∀ r : D ↪ Address ⊕ D,
-      (∀ m : Bytes, m.length ≤ 688 → r (enc m) = .inl (address m)) →
+      (∀ m : Bytes, m.length ≤ 842 → r (enc m) = .inl (address m)) →
       ∀ hE X xE, detachedWin p r hE X xE a ≤ ε) :
     romChoiceAt enc p a ≤ (ε ^ (2⁻¹ : ℝ) + 4 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2 ^ 128) ^ 2 := by
   obtain ⟨r, hr⟩ := exists_route enc hinj

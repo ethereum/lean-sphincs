@@ -10,12 +10,12 @@ public import Proof.Scheme.Bytes
 
 What an active WOTS+C key signs (`SignatureWitness.keyMessageValue`: the FORS key or the root of
 the tree below) is computed (`Seeded.keyMessage`) by tweakable hashes `P ‖ ADRS ‖ payload` with a
-payload of `n k` bytes (`k ≤ 36`) and an address that is never a WOTS+C encoding address, and by SHAKE
+payload of `n k` bytes (`k ≤ 40`) and an address that is never a WOTS+C encoding address, and by SHAKE
 derivations of `n + 54` bytes. `within_keyMessage` is this fact for any property `Q` of these
 inputs (the analogue of `Selection.Within.keyMessage`).
 
-* `Off`: short, not `62` bytes (never an encoding trial), not `128` bytes (never a PRF_msg input).
-  So `Selection.WotsGood` is the same under two Keccak-256 tables agreeing off the `128`-byte inputs
+* `Off`: short, not `66` bytes (never an encoding trial), not `112` bytes (never a PRF_msg input).
+  So `Selection.WotsGood` is the same under two Keccak-256 tables agreeing off the `112`-byte inputs
   (`wotsGood_congr`): the PRF_msg replacement `Private.withBases` of the private game does not change
   it.
 * `Clear`: `Off`, and either one block or with an address prefix `P ‖ ADRS` that no encoding trial
@@ -182,11 +182,11 @@ end Chain
 
 /-! ### Off the PRF inputs -/
 
-/-- A query of the key-message derivations: short, not an encoding trial, not `128` bytes. -/
-def Off (input : HashInput) : Prop := Clean input ∧ input.length ≠ 128
+/-- A query of the key-message derivations: short, not an encoding trial, not `112` bytes. -/
+def Off (input : HashInput) : Prop := Clean input ∧ input.length ≠ 112
 
 instance : DecidablePred Off := fun input =>
-  inferInstanceAs (Decidable (Clean input ∧ input.length ≠ 128))
+  inferInstanceAs (Decidable (Clean input ∧ input.length ≠ 112))
 
 omit [ShakeTable] in
 theorem off_tweakableHashInput (parameter : PublicParameter) (domain : HashDomain)
@@ -214,7 +214,7 @@ theorem off_keygenHashInput (parameter : PublicParameter) (domain : KeygenDomain
   · rw [Short.keygenHashInput_length]
     omega
 
-/-- What a key signs depends on the table only at short, non-trial, non-`128`-byte inputs. -/
+/-- What a key signs depends on the table only at short, non-trial, non-`112`-byte inputs. -/
 theorem keyMessageValue_congr_off {f f' : QueryImpl HashSpec Id} (parameter : PublicParameter)
     (seed : MasterSeed) (key : OtsKey) (hf : ∀ input, Off input → f input = f' input) :
     SignatureWitness.keyMessageValue f parameter seed key =
@@ -222,10 +222,10 @@ theorem keyMessageValue_congr_off {f f' : QueryImpl HashSpec Id} (parameter : Pu
   (within_keyMessage (fun p d pl k hk hkv _ ↦ off_tweakableHashInput p d pl k hk hkv)
     off_keygenHashInput parameter seed key.1 key.2.1 key.2.2).eval_congr hf
 
-/-- **WOTS+C goodness ignores the `128`-byte inputs**: two Keccak-256 tables agreeing on every
+/-- **WOTS+C goodness ignores the `112`-byte inputs**: two Keccak-256 tables agreeing on every
 input of another length have the same good WOTS+C keys. -/
 theorem wotsGood_congr {f f' : QueryImpl HashSpec Id} (parameter : PublicParameter)
-    (seed : MasterSeed) (hf : ∀ input : HashInput, input.length ≠ 128 → f input = f' input) :
+    (seed : MasterSeed) (hf : ∀ input : HashInput, input.length ≠ 112 → f input = f' input) :
     WotsGood f parameter seed ↔ WotsGood f' parameter seed := by
   rw [wotsGood_iff, wotsGood_iff]
   refine forall₂_congr fun key _ => ?_
@@ -234,7 +234,7 @@ theorem wotsGood_congr {f f' : QueryImpl HashSpec Id} (parameter : PublicParamet
   have hl := trial_length parameter key.1 key.2.1 key.2.2
     (keyMessageValue_length f' parameter seed key) c
   rw [encLength_eq] at hl
-  change (trial parameter key.1 key.2.1 key.2.2 _ c).length ≠ 128
+  change (trial parameter key.1 key.2.1 key.2.2 _ c).length ≠ 112
   rw [hl]
   decide
 

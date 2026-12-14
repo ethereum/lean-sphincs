@@ -3,7 +3,7 @@ module
 public import Proof.Quantum.StaticWave.Classified
 public import Proof.Quantum.StaticWave.WindowsQrom
 public import Proof.Quantum.StaticWave.WindowsQrpm
-public import Proof.Quantum.StaticWave.WotsBound
+public import Proof.Quantum.StaticWave.WotsExposed
 
 @[expose] public section
 
@@ -36,7 +36,7 @@ theorem qrom_private_le_events (b : Adversary Qrom.OnlyH) :
 permutation. Neither a fixed-root nor a fixed-WOTS-message assumption is used. -/
 theorem qrpm_private_le_events (a : Adversary Qrpm.Ports) :
     Qrpm.privateWin p a ≤ qrpmEvents p (Surrogates.forget p a) + qrpmWotsLoss p + windowLoss p := by
-  refine le_trans ?_ (add_le_add (add_le_add le_rfl (qrpmWotsBad_le p)) le_rfl)
+  refine le_trans ?_ (add_le_add (add_le_add le_rfl (qrpmWotsBad_le_exposed p)) le_rfl)
   unfold qrpmEvents qrpmWotsBad
   simp only [← avg_add]
   exact qrpm_privateWin_le_of p a fun P T π hg ↦

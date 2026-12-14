@@ -110,7 +110,7 @@ theorem dinp_val (m : Req) (b : Base) :
   show messageDigestInput (material p P T).P (pdata p P T y f).root (decMessage m) (toRand b) = _
   rw [messageDigestInput, Stopped.addr, Quantum.Windows.hmsgInput, pdata_root, bytesBE_toRand,
     framedMessage, show messageContext = CONTEXT by decide +kernel, decMessage,
-    bytesLE_ofBytesLE (show m.toList.length = 36 from Vector.length_toList)]
+    bytesLE_ofBytesLE (show m.toList.length = 40 from Vector.length_toList)]
   have hp : bytesLE hashBytes (material p P T).P = P.toList := par_bytes p P T
   rw [hp]
   simp only [FRAME, List.append_assoc]
@@ -126,7 +126,7 @@ theorem cells_eq (m : Req) (bs : List Base) :
   exact List.map_congr_left fun b _ ↦ cell_dinp p P T y f m b
 
 /-- **The cells of the window are distinct.** -/
-theorem cells_nodup (m : Req) (w : Word) {n : ℕ} (hn : n ≤ 2^144) :
+theorem cells_nodup (m : Req) (w : Word) {n : ℕ} (hn : n ≤ 2^160) :
     (cells (dinp p P T y f m) (window id (base w) n)).Nodup := by
   rw [cells_eq p P T y f]
   refine (window_nodup (addr := id) Function.injective_id (base w) hn).map ?_

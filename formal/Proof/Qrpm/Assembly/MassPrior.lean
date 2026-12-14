@@ -9,20 +9,20 @@ public import Proof.Quantum.Stopped.GradesPrior
 # Structural-only masks: no digest cells in the static hybrid
 
 The standard profile must not hide whole stopped windows in the static hybrid (the window charge
-`8 L / 2^144` per cell is quadratic in `q`). The alternative proved here: the masked hybrid hides
-**only structural cells** (weight `u`), no `H_msg` cell; the digest is read and programmed by the
-stopped scan at each first request, and the records meeting the fresh window are paid separately
-by D's prior-window charge, at capacity load eight.
+`18 L / 2^160` per cell is quadratic in `q`). The alternative proved here: the masked hybrid hides
+**only structural cells** (weight `u`, one compatible secret chunk per cell), no `H_msg` cell; the
+digest is read and programmed by the stopped scan at each first request, and the records meeting
+the fresh window are paid separately by D's prior-window charge, at capacity load eighteen.
 
 * `uavg_win_le_hybTermS_struct`: the masked hybrid with one (structural) source family and the
   first-meeting mass `c`, no digest family: `(√(E P₂) + hybTermS q (κ + c) ν)² + bad`.
-* `hybTermS_struct_keccak`: at `u = 2^-144`, the hidden term is `12 q / 2^72`, independent of `L`
+* `hybTermS_struct_keccak`: at `u = 2^-160`, the hidden term is `12 q / 2^80`, independent of `L`
   (both profiles; `L` is not assumed `1`).
-* `avg_diagMass_prior_load8`: D's prior-window mass with at most eight labels per transformed cell:
-  `priorRate (8 t) L = 8 t L / 2^144` times the trace, for record grade `t`.
-* `priorBudget_load8_eq`, `priorBudget_load8_ledger_lt`: the amplitude over `s = p.limit` fresh
-  requests, `2 s √(8 T L / 2^144)`, with `L = Stopped.limit p` (`2^17` standard, `1` automated),
-  is `< 1/16` for the ledger `T = 6 (2q + 829 + K + P)`, `q ≤ 2^64`, `K + P ≤ 2^70`.
+* `avg_diagMass_prior_load18`: D's prior-window mass with at most eighteen labels per transformed
+  cell: `priorRate (18 t) L = 18 t L / 2^160` times the trace, for record grade `t`.
+* `priorBudget_load18_eq`, `priorBudget_load18_ledger_lt`: the amplitude over `s = p.limit` fresh
+  requests, `2 s √(18 T L / 2^160)`, with `L = Stopped.limit p` (`2^20` standard, `1` automated),
+  is `< 1/16` for the ledger `T = 6 (2q + 920 + K + P)`, `q ≤ 2^64`, `K + P ≤ 2^70`.
 -/
 
 open IPFunctor Matrix MeasureTheory
@@ -126,31 +126,31 @@ theorem uavg_win_le_hybTermS_struct
     c hc ν hν
   rwa [add_zero] at h
 
-/-- **Structural masks only, at `u = 2^-144`**: the hidden term is `12 q / 2^72`, for every
+/-- **Structural masks only, at `u = 2^-160`**: the hidden term is `12 q / 2^80`, for every
 cutoff `L` (no digest cell is hidden). -/
 theorem hybTermS_struct_keccak (q : ℕ) (ν : ℝ≥0∞) :
-    hybTermS q ((2 : ℝ≥0∞) ^ 144)⁻¹ ν = 12 * q * ((2 : ℝ≥0∞) ^ 72)⁻¹ + ν ^ (2⁻¹ : ℝ) := by
-  rw [hybTermS_eq, sqrt_inv_two_pow_144]
+    hybTermS q ((2 : ℝ≥0∞) ^ 160)⁻¹ ν = 12 * q * ((2 : ℝ≥0∞) ^ 80)⁻¹ + ν ^ (2⁻¹ : ℝ) := by
+  rw [hybTermS_eq, sqrt_inv_two_pow_160]
 
-/-- With a first-meeting mass `c` beside the structural weight: `12 q / 2^72 + 12 q √c + √ν`. -/
+/-- With a first-meeting mass `c` beside the structural weight: `12 q / 2^80 + 12 q √c + √ν`. -/
 theorem hybTermS_struct_keccak_le (q : ℕ) (c ν : ℝ≥0∞) :
-    hybTermS q (((2 : ℝ≥0∞) ^ 144)⁻¹ + c) ν ≤
-      12 * q * ((2 : ℝ≥0∞) ^ 72)⁻¹ + 12 * q * c ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) := by
+    hybTermS q (((2 : ℝ≥0∞) ^ 160)⁻¹ + c) ν ≤
+      12 * q * ((2 : ℝ≥0∞) ^ 80)⁻¹ + 12 * q * c ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) := by
   refine (hybTermS_add_le q _ c ν).trans_eq ?_
   rw [hybTermS_struct_keccak]
   ring
 
-/-- **The first-meeting mass under the same square root**: if `c ≤ 8 · 2^-144`, the joint term
-`√(2^-144 + c)` is at most `3 · 2^-72`, so the hidden term is at most `36 q / 2^72`
-(splitting `√u + √c` would only allow `c ≤ (25/12)² · 2^-144`). -/
-theorem hybTermS_struct_le_36 (q : ℕ) {c : ℝ≥0∞} (hc : c ≤ 8 * ((2 : ℝ≥0∞) ^ 144)⁻¹)
+/-- **The first-meeting mass under the same square root**: if `c ≤ 18 · 2^-160`, the joint term
+`√(2^-160 + c)` is at most `√19 · 2^-80`, so the hidden term is at most `53 q / 2^80`
+(splitting `√u + √c` would cost `12 (1 + √18) q / 2^80 > 62 q / 2^80`). -/
+theorem hybTermS_struct_le_53 (q : ℕ) {c : ℝ≥0∞} (hc : c ≤ 18 * ((2 : ℝ≥0∞) ^ 160)⁻¹)
     (ν : ℝ≥0∞) :
-    hybTermS q (((2 : ℝ≥0∞) ^ 144)⁻¹ + c) ν ≤ 36 * q * ((2 : ℝ≥0∞) ^ 72)⁻¹ + ν ^ (2⁻¹ : ℝ) :=
-  (hybTermS_mono (add_le_add le_rfl hc) le_rfl).trans_eq (hybTermS_load8_keccak q ν)
+    hybTermS q (((2 : ℝ≥0∞) ^ 160)⁻¹ + c) ν ≤ 53 * q * ((2 : ℝ≥0∞) ^ 80)⁻¹ + ν ^ (2⁻¹ : ℝ) :=
+  (hybTermS_mono (add_le_add le_rfl hc) le_rfl).trans (hybTermS_load18_keccak q ν)
 
 end struct
 
-/-! ## The separate prior-window charge at load eight -/
+/-! ## The separate prior-window charge at load eighteen -/
 
 section prior
 
@@ -158,52 +158,53 @@ open Stopped Stopped.Grades Spec
 
 variable {X Y Λ : Type} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] [DecidableEq Λ]
 
-/-- **The prior-window mass at capacity load eight**: on record grade at most `t`, with at most
-eight labels per transformed cell, the mass meeting a fresh window of length `L` averages to at
-most `8 t L / 2^144` times the trace. -/
-theorem avg_diagMass_prior_load8 {α : Type} [Fintype α] (db : α → Database X Y) {E : Finset X}
+/-- **The prior-window mass at capacity load eighteen**: on record grade at most `t`, with at
+most eighteen labels per transformed cell, the mass meeting a fresh window of length `L` averages
+to at most `18 t L / 2^160` times the trace. -/
+theorem avg_diagMass_prior_load18 {α : Type} [Fintype α] (db : α → Database X Y) {E : Finset X}
     {t : ℕ} {σ : Matrix α α ℂ} (hpsd : σ.PosSemidef)
     (hσ : QuerySupportedOn (fun a ↦ dbGrade E (db a)) (Set.Iic t) σ) (addr : α → Base → Λ)
     (haddr : ∀ a, Function.Injective (addr a)) (lab : X → Finset Λ)
-    (hnull : ∀ a, Null (addr a) lab E) (h8 : ∀ x, (lab x).card ≤ 8) (L : ℕ) :
+    (hnull : ∀ a, Null (addr a) lab E) (h18 : ∀ x, (lab x).card ≤ 18) (L : ℕ) :
     avg (fun b ↦ diagMass {a | ∃ d ∈ (supp (db a)).biUnion lab, d ∈ window (addr a) b L} σ) ≤
-      priorRate (8 * t) L * ENNReal.ofReal σ.trace.re :=
-  avg_diagMass_prior_le db hpsd hσ addr haddr lab hnull h8 L
+      priorRate (18 * t) L * ENNReal.ofReal σ.trace.re :=
+  avg_diagMass_prior_le db hpsd hσ addr haddr lab hnull h18 L
 
-theorem priorRate_load8 (T L : ℕ) :
-    priorRate (8 * T) L = 8 * T * L / 2 ^ 144 := by
+theorem priorRate_load18 (T L : ℕ) :
+    priorRate (18 * T) L = 18 * T * L / 2 ^ 160 := by
   rw [priorRate]
   push_cast
   ring_nf
 
-/-- The amplitude over `s` fresh requests at load eight: `2 s √(8 T L / 2^144)`. -/
-theorem priorBudget_load8_eq (s T L : ℕ) :
-    priorBudget s (8 * T) L = 2 * s * ((8 * T * L / 2 ^ 144 : ℝ≥0∞)) ^ (2⁻¹ : ℝ) := by
+/-- The amplitude over `s` fresh requests at load eighteen: `2 s √(18 T L / 2^160)`. -/
+theorem priorBudget_load18_eq (s T L : ℕ) :
+    priorBudget s (18 * T) L = 2 * s * ((18 * T * L / 2 ^ 160 : ℝ≥0∞)) ^ (2⁻¹ : ℝ) := by
   rw [priorBudget_eq]
   push_cast
   ring_nf
 
-/-- **Both profiles at load eight**: for `T ≤ 2^74`, `2 s √(8 T L / 2^144) < 1/16` with
+/-- **Both profiles at load eighteen**: for `18 T ≤ 2^77`, `2 s √(18 T L / 2^160) < 1/16` with
 `s = p.limit` and `L = Stopped.limit p`. -/
-theorem priorBudget_load8_lt (p : Profile) {T : ℕ} (hT : T ≤ 2 ^ 74) :
-    priorBudget p.limit (8 * T) (limit p) < 16⁻¹ :=
-  priorBudget_lt p (by omega)
+theorem priorBudget_load18_lt (p : Profile) {T : ℕ} (hT : 18 * T ≤ 2 ^ 77) :
+    priorBudget p.limit (18 * T) (limit p) < 16⁻¹ :=
+  priorBudget_lt p hT
 
-/-- **The ledger at load eight**: `T = 6 (2q + 829 + K + P)` with `q ≤ 2^64` and `K + P ≤ 2^70`
-(coherent choice `2q`, the verifier's `829` calls, honest reads `K`, programmed points `P`). -/
-theorem priorBudget_load8_ledger_lt (p : Profile) {q K P : ℕ} (hq : q ≤ 2 ^ 64)
+/-- **The ledger at load eighteen**: `T = 6 (2q + 920 + K + P)` with `q ≤ 2^64` and
+`K + P ≤ 2^70` (coherent choice `2q`, the verifier's `920` calls, honest reads `K`, programmed
+points `P`). -/
+theorem priorBudget_load18_ledger_lt (p : Profile) {q K P : ℕ} (hq : q ≤ 2 ^ 64)
     (hKP : K + P ≤ 2 ^ 70) :
-    priorBudget p.limit (8 * (6 * (2 * q + 829 + K + P))) (limit p) < 16⁻¹ :=
-  priorBudget_load8_lt p (by norm_num at hq hKP ⊢; omega)
+    priorBudget p.limit (18 * (6 * (2 * q + 920 + K + P))) (limit p) < 16⁻¹ :=
+  priorBudget_load18_lt p (by norm_num at hq hKP ⊢; omega)
 
 /-- **The frozen scan budget**: with `q` the count passed to the budget (`2q` under coherent
-choice), the load-eight ledger `8 · 6 (q + 829 + K + P)` is within `T = 48 q + 2^50` when
-`48 (829 + K + P) ≤ 2^50`, and its amplitude is `< 1/16` for `q ≤ 2^65`. -/
-theorem priorBudget_load8_frozen (p : Profile) {q K P : ℕ} (hq : q ≤ 2 ^ 65)
-    (hKP : 48 * (829 + K + P) ≤ 2 ^ 50) :
-    priorBudget p.limit (8 * (6 * (q + 829 + K + P))) (limit p) ≤
-        priorBudget p.limit (48 * q + 2 ^ 50) (limit p) ∧
-      priorBudget p.limit (48 * q + 2 ^ 50) (limit p) < 16⁻¹ :=
+choice), the load-eighteen ledger `18 · 6 (q + 920 + K + P)` is within `T = 108 q + 2^53` when
+`108 (920 + K + P) ≤ 2^53`, and its amplitude is `< 1/16` for `q ≤ 2^65`. -/
+theorem priorBudget_load18_frozen (p : Profile) {q K P : ℕ} (hq : q ≤ 2 ^ 65)
+    (hKP : 108 * (920 + K + P) ≤ 2 ^ 53) :
+    priorBudget p.limit (18 * (6 * (q + 920 + K + P))) (limit p) ≤
+        priorBudget p.limit (108 * q + 2 ^ 53) (limit p) ∧
+      priorBudget p.limit (108 * q + 2 ^ 53) (limit p) < 16⁻¹ :=
   ⟨priorBudget_mono le_rfl (by omega) le_rfl, priorBudget_lt p (by omega)⟩
 
 end prior

@@ -5,12 +5,12 @@ public import Proof.Spec.CountBlocks
 @[expose] public section
 
 /-!
-# Every hash input of leanSPHINCS has at most 688 bytes
+# Every hash input of leanSPHINCS has at most 842 bytes
 
 Key generation, signing and verification (`Proof/Spec/Twin.lean`, the text of `Scheme/Spec.lean`
 with its two hashes as parameters) are run with hash functions that record every call (`logged`),
 including calls whose answers are discarded. Every recorded call is in the range: Keccak-256 of at
-most `688` bytes, SHAKE256 of at most `72` bytes read to at most `18,432` bytes. This holds for
+most `842` bytes, SHAKE256 of at most `74` bytes read to at most `20,480` bytes. This holds for
 verification of any public key, message and signature, with every rejection branch
 (`verify_calls_inRange`), for key generation (`keygen_calls_inRange`) and for signing with a key it
 produces (`sign_calls_inRange`). The recorded run returns the value of the plain run at any hash
@@ -22,9 +22,9 @@ The only hypothesis on the hashes is that SHAKE256 read to `L` bytes returns at 
 the secrets and the key material derived from it). Verification makes no SHAKE256 call and needs no
 hypothesis. Signing needs a secret key of the lengths that key generation produces (`Capped`).
 
-The longest inputs: Keccak-256 of a WOTS+C public key, `P ‖ ADRS ‖ 36 endpoints` (18 + 22 + 648 =
-688 bytes); SHAKE256 of `P ‖ ADRS ‖ S` or of the key-generation prefix and `S` (72 bytes), read to
-one FORS tree (`2^10 · 18 = 18,432` bytes).
+The longest inputs: Keccak-256 of a WOTS+C public key, `P ‖ ADRS ‖ 40 endpoints` (20 + 22 + 800 =
+842 bytes); SHAKE256 of `P ‖ ADRS ‖ S` or of the key-generation prefix and `S` (74 bytes), read to
+one FORS tree (`2^10 · 20 = 20,480` bytes).
 
 Under a permutation `σ` the algorithms of `Scheme/Spec.lean` run as their twins at `hashesOf σ`
 (`Proof/Spec/LiftSpec.lean`), so the same holds for the actual scheme (`simulateQ_keygen_eq`,
@@ -39,13 +39,13 @@ open leanSphincs.Spec
 /-! ### The range -/
 
 /-- The longest Keccak-256 input: a WOTS+C public-key compression. -/
-def keccakCap : ℕ := 688
+def keccakCap : ℕ := 842
 
 /-- The longest SHAKE256 input: `P ‖ ADRS ‖ S`, or the key-generation prefix and the seed. -/
-def shakeCap : ℕ := 72
+def shakeCap : ℕ := 74
 
 /-- The longest SHAKE256 output: the secrets of one FORS tree. -/
-def shakeOutCap : ℕ := 18432
+def shakeOutCap : ℕ := 20480
 
 /-- Two pairs of hash functions agree on every input in the range. -/
 structure AgreeShort (H H' : Hashes Id) : Prop where
@@ -321,13 +321,13 @@ theorem shake_agrees {x : Bytes} {L : ℕ} (h : x.length ≤ shakeCap) (hL : L �
     rw [List.mem_singleton.mp hc]
     exact ⟨h, hL⟩⟩
 
-/-- A tweakable hash of at most `648` bytes under a parameter and an address. -/
-theorem th_agrees {P a x : Bytes} (hP : P.length ≤ N) (ha : a.length = 22) (hx : x.length ≤ 648) :
+/-- A tweakable hash of at most `800` bytes under a parameter and an address. -/
+theorem th_agrees {P a x : Bytes} (hP : P.length ≤ N) (ha : a.length = 22) (hx : x.length ≤ 800) :
     Agrees (fun r ↦ r.length ≤ N) (Gen.th (logged H) P a x) (Gen.th H' P a x) := by
   have h : (P ++ a ++ x).length ≤ keccakCap := by
     simp only [List.length_append, ha]
-    have : N = 18 := rfl
-    have : keccakCap = 688 := rfl
+    have : N = 20 := rfl
+    have : keccakCap = 842 := rfl
     omega
   unfold Gen.th
   exact (keccak_agrees hA h).map fun _ _ ↦ List.length_take_le _ _
@@ -350,8 +350,8 @@ theorem secrets_agrees {P S a : Bytes} {count : ℕ} (hP : P.length ≤ N) (hS :
       (Gen.secrets (logged H) P S count a) (Gen.secrets H' P S count a) := by
   have hin : (P ++ a ++ S).length ≤ shakeCap := by
     simp only [List.length_append, ha]
-    have : N = 18 := rfl
-    have : shakeCap = 72 := rfl
+    have : N = 20 := rfl
+    have : shakeCap = 74 := rfl
     omega
   unfold Gen.secrets
   exact (shake_agrees hA hH hin hc).map fun _ ho ↦
@@ -367,8 +367,8 @@ theorem digits_agrees {P M c : Bytes} (hP : P.length ≤ N) (hM : M.length ≤ N
     Agrees (fun _ ↦ True) (Gen.digits (logged H) P l t leaf M c) (Gen.digits H' P l t leaf M c) := by
   have h : (P ++ adrs l t ENCODING leaf ++ M ++ c).length ≤ keccakCap := by
     simp only [List.length_append, adrs_length]
-    have : N = 18 := rfl
-    have : keccakCap = 688 := rfl
+    have : N = 20 := rfl
+    have : keccakCap = 842 := rfl
     omega
   unfold Gen.digits
   exact ((keccak_agrees hA h).map (R := fun _ ↦ True) fun _ _ ↦ trivial).bind fun _ _ ↦
@@ -522,9 +522,9 @@ theorem digest_agrees {R P root m : Bytes} (hR : R.length ≤ N) (hP : P.length 
       (Gen.digest H' R P root m) := by
   have h : (R ++ P ++ root ++ FRAME ++ m).length ≤ keccakCap := by
     simp only [List.length_append, FRAME_length]
-    have : N = 18 := rfl
-    have : MSG_LEN = 36 := rfl
-    have : keccakCap = 688 := rfl
+    have : N = 20 := rfl
+    have : MSG_LEN = 40 := rfl
+    have : keccakCap = 842 := rfl
     omega
   unfold Gen.digest
   exact (keccak_agrees hA h).bind fun _ _ ↦ Agrees.pure' (by simp)
@@ -535,7 +535,7 @@ include hH in
 theorem keygen_agrees {S : Bytes} (hS : S.length ≤ 32) (b : ℕ) :
     Agrees (fun r : Bytes × SecretKey ↦ Capped r.2) (Gen.keygen (logged H) S b) (Gen.keygen H' S b) := by
   unfold Gen.keygen
-  have hin : (TAG ++ List.replicate 6 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S).length ≤ shakeCap := by
+  have hin : (TAG ++ List.replicate 8 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S).length ≤ shakeCap := by
     simp only [List.length_append, TAG_length, List.length_replicate, be_length, adrs_length,
       shakeCap]
     omega
@@ -546,7 +546,7 @@ theorem keygen_agrees {S : Bytes} (hS : S.length ≤ 32) (b : ℕ) :
     omega
   refine (Agrees.mapM _ fun j _ ↦ wotsPk_agrees hA hH hP hS 2 0 j).bind fun leaves hl ↦ ?_
   refine (merkle_agrees (treeNode_agrees hA hP 2 0) b leaves hl.2).bind fun kept hk ↦ ?_
-  show Agrees _ (if b < 18 then _ else _) (if b < 18 then _ else _)
+  show Agrees _ (if b < 20 then _ else _) (if b < 20 then _ else _)
   refine Agrees.ite (fun hb ↦ ((secrets_agrees hA hH hP hS (adrs_length ..) ?_).mono
       (Q' := fun s : List Bytes ↦ ∀ x ∈ s, x.length ≤ N) fun _ h ↦ h.2).bind fun sur hsur ↦ ?_)
     (fun _ ↦ (Agrees.pure' (Q := fun s : List Bytes ↦ ∀ x ∈ s, x.length ≤ N) (by simp)).bind
@@ -616,9 +616,9 @@ theorem sign_agrees {sk : SecretKey} (hsk : Capped sk) (m : Bytes) :
     have := hsk.prf
     have := hsk.P
     simp only [List.length_append, FRAME_length, hm']
-    have : N = 18 := rfl
-    have : MSG_LEN = 36 := rfl
-    have : keccakCap = 688 := rfl
+    have : N = 20 := rfl
+    have : MSG_LEN = 40 := rfl
+    have : keccakCap = 842 := rfl
     omega
   refine (keccak_agrees hA hprf).bind fun o _ ↦ ?_
   refine (hr hm'.le _ _).bind fun r hr' ↦ ?_

@@ -7,17 +7,18 @@ public import Proof.Qrom.Assembly.EventVerify
 @[expose] public section
 
 /-!
-# The verifier program makes at most `829` permutation calls on every path
+# The verifier program makes at most `920` permutation calls on every path
 
 `PathCost x n P`: every path of the classical program `x` makes at most `n` calls and ends in a
 value with property `P`, whatever the answers (`PathCost.within`). Keccak-256 of `n` bytes is
 `⌊n / 136⌋ + 1` calls of the permutation (`pathCost_keccakProg`), and the private hashes answer
-128-byte inputs with no call (`pathCost_hashesP`). Along every path of the byte verifier only the
+112-byte inputs with no call (`pathCost_hashesP`). Along every path of the byte verifier only the
 lengths of its inputs matter, and those are bounded through the `take N` of the tweakable hash,
-for any answers, consistent or not: `1` digest call, `179` FORS calls and `207 + 5`, `207 + 5`,
-`207 + 18` calls in the three layers (`200` chain steps, `6` blocks of the WOTS+C key compression).
+for any answers, consistent or not: `1` digest call, `190` FORS calls and `233 + 5`, `233 + 5`,
+`233 + 20` calls in the three layers (one encoding call, `225` chain steps, `7` blocks of the WOTS+C
+key compression).
 
-* `within_verifyProg`: `Within (verifyProg P T pk f) 829`, for every key and every forgery,
+* `within_verifyProg`: `Within (verifyProg P T pk f) 920`, for every key and every forgery,
   malformed bytes included.
 -/
 
@@ -153,7 +154,7 @@ theorem pathCost_keccakProg (data : Bytes) :
   exact PathCost.map (P := fun _ ↦ True) _ (PathCost.bind (P := fun _ ↦ True) (m := 0)
     (pathCost_absorbWith _ _ _ _) fun _ _ ↦ PathCost.pure trivial) fun _ _ ↦ trivial
 
-/-- The private hashes: `128`-byte inputs make no call. -/
+/-- The private hashes: `112`-byte inputs make no call. -/
 theorem pathCost_hashesP (R : Bases) (P : Word) (T : Table) (x : Bytes) :
     PathCost ((hashesP R P T).keccak256 x) (x.length / 136 + 1) fun _ ↦ True := by
   unfold hashesP
@@ -179,7 +180,7 @@ theorem pathCost_th (P a x : Bytes) {L : ℕ} (hL : (P ++ a ++ x).length ≤ L) 
 /-- One call for an input of at most two values. -/
 theorem pathCost_th_short (P a x : Bytes) (hP : P.length ≤ N) (ha : a.length = 22)
     (hx : x.length ≤ 2 * N) : PathCost (Gen.th H P a x) 1 fun y ↦ y.length ≤ N :=
-  (pathCost_th H hk P a x (L := 76) (by
+  (pathCost_th H hk P a x (L := 82) (by
     simp only [List.length_append, ha]
     simp only [N] at hP hx
     omega)).le (by decide)
@@ -226,7 +227,7 @@ theorem pathCost_climb {node : ℕ → ℕ → Bytes → Prog Q O Bytes}
 
 theorem pathCost_wotsPkFromSig (P : Bytes) (layer tree leaf : ℕ) (M sig : Bytes)
     (hP : P.length ≤ N) (hM : M.length ≤ N) (hs : sig.length ≤ 4 + V * N) :
-    PathCost (Gen.wotsPkFromSig H P layer tree leaf M sig) (1 + (200 + 6))
+    PathCost (Gen.wotsPkFromSig H P layer tree leaf M sig) (1 + (225 + 7))
       fun r ↦ ∀ pk, r = some pk → pk.length ≤ N := by
   unfold Gen.wotsPkFromSig
   refine (pathCost_digits H hk _ _ _ _ _ _ hP hM (by
@@ -240,7 +241,7 @@ theorem pathCost_wotsPkFromSig (P : Bytes) (layer tree leaf : ℕ) (M sig : Byte
       (x.getD p.2 0) (W - 1)) (fun p ↦ W - 1 - x.getD p.2 0) (fun y : Bytes ↦ y.length ≤ N)
     (chunks (sig.drop 4) N).zipIdx fun p hp ↦ pathCost_chain H hk _ _ _ _ _ _ _ _ hP
       (leanSphincs.Quantum.InputCap.chunks_mem_le (by decide) _ _ (List.fst_mem_of_mem_zipIdx hp))
-  have hsumle : (((chunks (sig.drop 4) N).zipIdx).map fun p ↦ W - 1 - x.getD p.2 0).sum ≤ 200 := by
+  have hsumle : (((chunks (sig.drop 4) N).zipIdx).map fun p ↦ W - 1 - x.getD p.2 0).sum ≤ 225 := by
     have e := Qrom.Assembly.sum_zipIdx_snd (fun i ↦ W - 1 - x.getD i 0) (chunks (sig.drop 4) N) 0
     rw [List.range'_eq_map_range] at e
     simp only [Nat.zero_add, List.map_id'] at e
@@ -251,12 +252,12 @@ theorem pathCost_wotsPkFromSig (P : Bytes) (layer tree leaf : ℕ) (M sig : Byte
     simp only [hW] at e ⊢
     have : (List.zipIdx (chunks (List.drop 4 sig) N)) = (chunks (List.drop 4 sig) N).zipIdx 0 := rfl
     rw [this, e]
-    have hV : V * 15 = 540 := rfl
-    have hT : T = 340 := rfl
+    have hV : V * 15 = 600 := rfl
+    have hT : T = 375 := rfl
     rw [hxl] at hmono
     omega
   refine (hch.le hsumle).bind fun ends hends ↦ ?_
-  refine (pathCost_th H hk P (adrs layer tree WOTS_PK leaf) ends.flatten (L := 688) ?_).map
+  refine (pathCost_th H hk P (adrs layer tree WOTS_PK leaf) ends.flatten (L := 842) ?_).map
     (R := fun r ↦ ∀ pk, r = some pk → pk.length ≤ N) some fun y hy pk h ↦ by
       cases h
       exact hy
@@ -296,7 +297,7 @@ theorem pathCost_forsPkFromSig (P : Bytes) (tree leaf : ℕ) (indices : List ℕ
     exact Nat.min_le_left _ _
   rw [List.map_const', List.sum_replicate, smul_eq_mul] at hm
   refine (hm.le (Nat.mul_le_mul_right _ hl)).bind fun roots hroots ↦
-    (pathCost_th H hk P _ roots.flatten (L := 328) ?_).le (by decide)
+    (pathCost_th H hk P _ roots.flatten (L := 382) ?_).le (by decide)
   have hf := flatten_length_le N roots hroots.2
   rw [hroots.1] at hf
   have := Nat.mul_le_mul_right N hl
@@ -316,7 +317,7 @@ theorem pathCost_digest (R P root m : Bytes) (hR : R.length ≤ N) (hP : P.lengt
 
 theorem pathCost_verifyLayer (P : Bytes) (index layer : ℕ) (M sig : Bytes) (n : ℕ)
     (hP : P.length ≤ N) (hM : M.length ≤ N) (hs : sig.length ≤ 4 + V * N + n * N) :
-    PathCost (Gen.verifyLayer H P index layer M sig) (1 + (200 + 6) + n)
+    PathCost (Gen.verifyLayer H P index layer M sig) (1 + (225 + 7) + n)
       fun r ↦ ∀ y, r = some y → y.length ≤ N := by
   unfold Gen.verifyLayer
   rcases position index layer with ⟨tree, leaf⟩
@@ -332,37 +333,37 @@ theorem pathCost_verifyLayer (P : Bytes) (index layer : ℕ) (M sig : Bytes) (n 
     exact leanSphincs.Quantum.InputCap.chunks_length_le (by decide) (by
       rw [List.length_drop]; omega)
 
-/-- **Every path of the verifier makes at most `829` permutation calls.** -/
+/-- **Every path of the verifier makes at most `920` permutation calls.** -/
 theorem pathCost_verify (pk m sig : Bytes) :
-    PathCost (Gen.verify H pk m sig) 829 fun _ ↦ True := by
+    PathCost (Gen.verify H pk m sig) 920 fun _ ↦ True := by
   unfold Gen.verify
   refine PathCost.ite (fun _ ↦ PathCost.pure trivial) fun hlen ↦ ?_
   simp only [not_or, not_not] at hlen
   obtain ⟨hpk, hm, hsig⟩ := hlen
-  have hS : SIG = 18 + 16 * 11 * 18 + ((4 + 36 * 18 + 5 * 18) + (4 + 36 * 18 + 5 * 18) +
-      (4 + 36 * 18 + 18 * 18)) := rfl
+  have hS : SIG = 20 + 17 * 11 * 20 + ((4 + 40 * 20 + 5 * 20) + (4 + 40 * 20 + 5 * 20) +
+      (4 + 40 * 20 + 20 * 20)) := rfl
   have hP : (pk.take N).length ≤ N := List.length_take_le _ _
   have hroot : (pk.drop N).length ≤ N := by rw [List.length_drop, hpk]; omega
-  refine PathCost.le (n := 1 + 828) ?_ le_rfl
+  refine PathCost.le (n := 1 + 919) ?_ le_rfl
   refine PathCost.bind (pathCost_digest H hk _ _ _ _ (List.length_take_le _ _) hP hroot hm)
     fun r hi ↦ ?_
   obtain ⟨index, indices⟩ := r
   dsimp only at hi ⊢
   rcases position index 0 with ⟨tree, leaf⟩
-  refine PathCost.le (n := K * (A + 1) + 3 + 649) ?_ (by decide)
+  refine PathCost.le (n := K * (A + 1) + 3 + 729) ?_ (by decide)
   refine PathCost.bind (pathCost_forsPkFromSig H hk _ _ _ _ _ hP hi) fun M0 hM0 ↦ ?_
-  refine PathCost.le (n := 1 + (200 + 6) + 5 + 437) ?_ (by decide)
+  refine PathCost.le (n := 1 + (225 + 7) + 5 + 491) ?_ (by decide)
   refine PathCost.bind (pathCost_verifyLayer H hk _ _ _ _ _ 5 hP hM0 (by
     rw [List.length_take]; exact Nat.min_le_left _ _)) fun r0 h0 ↦ ?_
   rcases r0 with _ | M1
   · exact PathCost.pure trivial
-  refine PathCost.le (n := 1 + (200 + 6) + 5 + 225) ?_ (by decide)
+  refine PathCost.le (n := 1 + (225 + 7) + 5 + 253) ?_ (by decide)
   refine PathCost.bind (pathCost_verifyLayer H hk _ _ _ _ _ 5 hP (h0 M1 rfl) (by
     rw [List.length_take]; exact Nat.min_le_left _ _)) fun r1 h1 ↦ ?_
   rcases r1 with _ | M2
   · exact PathCost.pure trivial
-  refine PathCost.le (n := 1 + (200 + 6) + 18 + 0) ?_ (by decide)
-  refine PathCost.bind (pathCost_verifyLayer H hk _ _ _ _ _ 18 hP (h1 M2 rfl) (by
+  refine PathCost.le (n := 1 + (225 + 7) + 20 + 0) ?_ (by decide)
+  refine PathCost.bind (pathCost_verifyLayer H hk _ _ _ _ _ 20 hP (h1 M2 rfl) (by
     simp only [List.length_drop, hsig, hS]; decide)) fun r2 _ ↦ ?_
   rcases r2 with _ | M3
   · exact PathCost.pure trivial
@@ -370,10 +371,10 @@ theorem pathCost_verify (pk m sig : Bytes) :
 
 end verify
 
-/-- **The verifier program makes at most `829` permutation calls on every path**, for every
+/-- **The verifier program makes at most `920` permutation calls on every path**, for every
 key and every forgery. -/
 theorem within_verifyProg (P : Word) (T : Table) (pk : Bytes) (f : F) :
-    Within (verifyProg P T pk f) 829 :=
+    Within (verifyProg P T pk f) 920 :=
   (pathCost_verify _ (pathCost_hashesP Stopped.zeroBases P T) pk f.1.toList f.2).within
 
 end leanSphincs.QuantumGame.Qrpm.GraphCost

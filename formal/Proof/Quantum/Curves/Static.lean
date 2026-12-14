@@ -39,18 +39,36 @@ theorem add_static (l : CostLedger) {extra w r : ℝ≥0∞} (h : extra + w + r 
   generalize l.event ^ (2⁻¹ : ℝ) + l.hidden + l.reads + l.scan + l.comparisons = x
   exact le_sq_of_root_le (root_sq_add_le x _)
 
+theorem inv_two_pow_le {m n : ℕ} (h : m ≤ n) : ((2 : ℝ≥0∞) ^ n)⁻¹ ≤ (2 ^ m)⁻¹ :=
+  ENNReal.inv_le_inv.2 (pow_le_pow_right₀ (by norm_num) h)
+
+theorem windowLoss_le (p : Profile) : windowLoss p ≤ (2 ^ 73)⁻¹ := by
+  cases p
+  · exact inv_two_pow_le (by norm_num)
+  · exact zero_le
+
+theorem qromWotsLoss_le (p : Profile) : qromWotsLoss p ≤ (2 ^ 73)⁻¹ := by
+  cases p <;> exact inv_two_pow_le (by norm_num)
+
+theorem qrpmWotsLoss_le (p : Profile) : qrpmWotsLoss p ≤ (2 ^ 50)⁻¹ := by
+  cases p <;> simp only [qrpmWotsLoss] <;>
+    exact (add_le_add (inv_two_pow_le (show 51 ≤ _ by norm_num))
+      (inv_two_pow_le (show 51 ≤ 440 by norm_num))).trans (by ennreal_num)
+
 theorem qrom_static (p : Profile) (q : ℕ) :
     beforeStatic (Qrom.budget p q) ((2 ^ 71)⁻¹) + qromWotsLoss p + windowLoss p ≤
       (Qrom.budget p q).total := by
   apply add_static
-  cases p <;> change _ ≤ ((2 : ℝ≥0∞) ^ 70)⁻¹ <;>
-    simp only [qromWotsLoss, windowLoss] <;> ennreal_num
+  change _ ≤ ((2 : ℝ≥0∞) ^ 70)⁻¹
+  exact (add_le_add (add_le_add le_rfl (qromWotsLoss_le p)) (windowLoss_le p)).trans
+    (by ennreal_num)
 
 theorem qrpm_static (p : Profile) (q : ℕ) :
     beforeStatic (Qrpm.budget p q) ((2 ^ 48)⁻¹) + qrpmWotsLoss p + windowLoss p ≤
       (Qrpm.budget p q).total := by
   apply add_static
-  cases p <;> change _ ≤ ((2 : ℝ≥0∞) ^ 46)⁻¹ <;>
-    simp only [qrpmWotsLoss, windowLoss] <;> ennreal_num
+  change _ ≤ ((2 : ℝ≥0∞) ^ 46)⁻¹
+  exact (add_le_add (add_le_add le_rfl (qrpmWotsLoss_le p)) (windowLoss_le p)).trans
+    (by ennreal_num)
 
 end leanSphincs.QuantumGame.Curves

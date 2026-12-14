@@ -85,7 +85,7 @@ off the full frozen register, the book state holds, and the `k` cells of the rem
 are fresh and distinct. -/
 def ScanInv (bs : List (@Batch p.params)) (inp : Base → GraphSigner.Input) (h : Hist)
     (L : List Trial.Call) (rest : List Base) (ρ : SubState (A × Store p M)) : Prop :=
-  h = initialHist π L ∧ L.length + rest.length ≤ 2^37 ∧
+  h = initialHist π L ∧ L.length + rest.length ≤ 2^38 ∧
     OffW (Trial.pageReg π L) (Deploy.full π p P T y f) ∧ State π p P T y f t bs L ρ ∧
     QuerySupportedOn Prod.snd (Trial.FreshAll (S := @Joint.Coord p.params) (M := M)
       (Trial.cells inp rest)) ρ.matrix ∧ (Trial.cells inp rest).Nodup
@@ -128,7 +128,7 @@ theorem scanInv_step (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M) (
       rw [hgood]; exact hst.none_zero m₀ true s (u (inp b)) _ _ _ (.inr (.inr rfl))))
   refine .inr ?_
   -- the history, the page and the guards
-  have hcard : L.length < 2^37 := by simp only [List.length_cons] at hlen; omega
+  have hcard : L.length < 2^38 := by simp only [List.length_cons] at hlen; omega
   have hh1 : cutH h.1 = (Trial.pageReg π L).2.2 := by
     rw [hh, cutH_of_le ((card_initialHist π L).1.trans hcard.le)]
     rfl
@@ -176,7 +176,7 @@ theorem scanInv_step (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M) (
 theorem reached_page (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M) (m : Req)
     (w : Word) (j : @Journal p.params) (L : List Trial.Call) (ρ : SubState (A × Store p M))
     (hs : Saved π p P T y f j L) (hst : letI := p.params; State π p P T y f t j.batches L ρ)
-    (hb0 : letI := p.params; none ∈ j.batches) (hL : L.length ≤ 2^36)
+    (hb0 : letI := p.params; none ∈ j.batches) (hL : L.length ≤ 2^37)
     (hfresh : letI := p.params; QuerySupportedOn Prod.snd (Trial.FreshAll (S := @Joint.Coord p.params) (M := M)
       (Trial.cells (Trial.dinp p P T y f m) (window id (base w) (limit p)))) ρ.matrix)
     {tr : List (Base × HashOutput)} {σ : SubState (A × Store p M)}
@@ -192,7 +192,7 @@ theorem reached_page (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M) (
         OffW (Trial.pageReg π L') (Deploy.full π p P T y f) ∧
         State π p P T y f t j.batches L' σ := by
   let _ := p.params
-  have hlim : limit p ≤ 2^17 := by cases p <;> simp [limit]
+  have hlim : limit p ≤ 2^20 := by cases p <;> simp [limit]
   have hcn := Trial.cells_nodup p P T y f m w (n := limit p) (hlim.trans (by norm_num))
   have hinv : ScanInv π p P T y f t j.batches (Trial.dinp p P T y f m) (initialHist π L) L
       (window id (base w) (limit p)) ρ := by

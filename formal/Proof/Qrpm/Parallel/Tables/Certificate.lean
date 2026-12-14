@@ -11,12 +11,12 @@ namespace leanSphincs.QuantumGame.Parallel.Qrpm
 
 open Spec Stopped Certificate
 
-/-- Search radicand `P a² B²` with `B = 2^208`; its root is the search amplitude in units
+/-- Search radicand `P a² B²` with `B = 2^200`; its root is the search amplitude in units
 of `2^-280`. -/
-def searchRad (p : Profile) (P : ℕ) : ℕ := P * coeff p ^ 2 * 2^416
+def searchRad (p : Profile) (P : ℕ) : ℕ := P * coeff p ^ 2 * 2^400
 
-/-- Window radicand `289 P q L B²`. -/
-def windowRad (p : Profile) (P q : ℕ) : ℕ := P * q * limit p * 17^2 * 2^416
+/-- Window radicand `576 P q L B²`. -/
+def windowRad (p : Profile) (P q : ℕ) : ℕ := P * q * limit p * 24^2 * 2^400
 
 /-- The fixed floor `2^-f` in units of `2^-280`. -/
 def bias (p : Profile) : ℕ := 2^(280 - floorExp p)
@@ -31,12 +31,12 @@ private theorem dyad_scale (n e k : ℕ) : dyad n e = dyad (n * 2^k) (e + k) :=
   le_antisymm (dyad_le.mpr (le_of_eq (by ring))) (dyad_le.mpr (le_of_eq (by ring)))
 
 theorem search_eq (p : Profile) (P : ℕ) :
-    (P : ℝ≥0∞) * (coeff p : ℝ≥0∞)^2 / 2^144 = dyad (searchRad p P) (2*280) := by
+    (P : ℝ≥0∞) * (coeff p : ℝ≥0∞)^2 / 2^160 = dyad (searchRad p P) (2*280) := by
   rw [searchRad, ← dyad_scale]
   simp only [dyad, Nat.cast_mul, Nat.cast_pow]
 
 theorem window_eq (p : Profile) (P q : ℕ) :
-    ((P*q*limit p*17^2 : ℕ) : ℝ≥0∞) / 2^144 = dyad (windowRad p P q) (2*280) := by
+    ((P*q*limit p*24^2 : ℕ) : ℝ≥0∞) / 2^160 = dyad (windowRad p P q) (2*280) := by
   rw [windowRad, ← dyad_scale]
   rfl
 

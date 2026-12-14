@@ -59,47 +59,47 @@ theorem flatVec_toList : (m n : ℕ) → (r : Fin m → Vector UInt8 n) →
     rw [splitVec_symm_toList, flatVec_toList m n, List.ofFn_succ, List.flatMap_cons]
     rfl
 
-/-- The key rate block: `P`, `k` and an unused remainder. -/
-def keySplit : Rate ≃ Word × Seed × Vector UInt8 86 :=
-  (splitVec 18 118).trans ((Equiv.refl Word).prodCongr (splitVec 32 86))
+/-- The key rate block: `P`, `k` and the 84 unused bytes. -/
+def keySplit : Rate ≃ Word × Seed × Vector UInt8 84 :=
+  (splitVec 20 116).trans ((Equiv.refl Word).prodCongr (splitVec 32 84))
 
 theorem keySplit_fst (r : Rate) : (keySplit r).1 = keyP r := rfl
 
 theorem keySplit_snd_fst (r : Rate) : (keySplit r).2.1 = keyK r := rfl
 
-/-- The 136 rate blocks of one slot: its stream and the 64 discarded bytes. -/
-def streamSplit : (Fin 136 → Rate) ≃ Stream × Vector UInt8 64 :=
-  (flatVec 136 136).trans (splitVec 18432 64)
+/-- The 151 rate blocks of one slot: its stream and the 56 discarded bytes. -/
+def streamSplit : (Fin 151 → Rate) ≃ Stream × Vector UInt8 56 :=
+  (flatVec 151 136).trans (splitVec 20480 56)
 
-theorem streamSplit_fst (r : Fin 136 → Rate) : (streamSplit r).1 = rateStream r :=
-  Vector.toList_inj.mp <| (splitVec_fst 18432 64 (flatVec 136 136 r)).trans <| by
+theorem streamSplit_fst (r : Fin 151 → Rate) : (streamSplit r).1 = rateStream r :=
+  Vector.toList_inj.mp <| (splitVec_fst 20480 56 (flatVec 151 136 r)).trans <| by
     rw [flatVec_toList, rateStream, vec_toList]
 
 /-- Separate the key edge from the slot edges. -/
-def edgeSplit : (Edge → Rate) ≃ Rate × (Slot → Fin 136 → Rate) :=
+def edgeSplit : (Edge → Rate) ≃ Rate × (Slot → Fin 151 → Rate) :=
   (Equiv.piOptionEquivProd (β := fun _ ↦ Rate)).trans
-    ((Equiv.refl Rate).prodCongr (Equiv.curry Slot (Fin 136) Rate))
+    ((Equiv.refl Rate).prodCongr (Equiv.curry Slot (Fin 151) Rate))
 
 theorem avg_material (f : Word → Seed → Table → ℝ≥0∞) :
     avg (fun r : Edge → Rate ↦ f (keyP (r none)) (keyK (r none)) (streams r)) =
       avg fun P ↦ avg fun k ↦ avg fun T ↦ f P k T := by
   have hT (P : Word) (k : Seed) :
-      avg (fun y : Slot → Fin 136 → Rate ↦ f P k fun i ↦ rateStream (y i)) =
+      avg (fun y : Slot → Fin 151 → Rate ↦ f P k fun i ↦ rateStream (y i)) =
         avg fun T ↦ f P k T := by
     have h1 := avg_pi_fst (I := Slot) streamSplit (f P k)
-    have h2 : avg (fun y : Slot → Fin 136 → Rate ↦ f P k fun i ↦ rateStream (y i)) =
-        avg (fun y : Slot → Fin 136 → Rate ↦ f P k fun i ↦ (streamSplit (y i)).1) :=
+    have h2 : avg (fun y : Slot → Fin 151 → Rate ↦ f P k fun i ↦ rateStream (y i)) =
+        avg (fun y : Slot → Fin 151 → Rate ↦ f P k fun i ↦ (streamSplit (y i)).1) :=
       avg_congr fun y ↦ congrArg (f P k) (funext fun i ↦ (streamSplit_fst (y i)).symm)
     rw [h2]
     exact h1
-  calc _ = avg (fun x : Rate × (Slot → Fin 136 → Rate) ↦
+  calc _ = avg (fun x : Rate × (Slot → Fin 151 → Rate) ↦
           f (keyP x.1) (keyK x.1) fun i ↦ rateStream (x.2 i)) :=
         avg_equiv edgeSplit fun x ↦ f (keyP x.1) (keyK x.1) fun i ↦ rateStream (x.2 i)
     _ = avg fun a : Rate ↦ avg fun T ↦ f (keyP a) (keyK a) T :=
         (avg_prod _).trans (avg_congr fun a ↦ hT (keyP a) (keyK a))
-    _ = avg fun x : Word × Seed × Vector UInt8 86 ↦ avg fun T ↦ f x.1 x.2.1 T :=
+    _ = avg fun x : Word × Seed × Vector UInt8 84 ↦ avg fun T ↦ f x.1 x.2.1 T :=
         avg_equiv keySplit fun x ↦ avg fun T ↦ f x.1 x.2.1 T
     _ = _ := (avg_prod _).trans (avg_congr fun P ↦ (avg_prod _).trans
-        (avg_congr fun k ↦ avg_const (T := Vector UInt8 86) (avg fun T ↦ f P k T)))
+        (avg_congr fun k ↦ avg_const (T := Vector UInt8 84) (avg fun T ↦ f P k T)))
 
 end leanSphincs.QuantumGame.Qrpm

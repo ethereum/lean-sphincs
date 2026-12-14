@@ -20,15 +20,12 @@ def perm (θ : Sample) := Paths.sigmaOf (spongePerm θ.2.1 θ.2.2)
 
 def sampledRoot (p : Profile) (θ : Sample) := root p (publicH (perm θ)) θ.1.1 θ.1.2
 
+/-- The static loads at the actual root of the sampled key. This root depends on `π`, `k` and
+`k'`, so no union over roots bounds the failure of `HStatic18` here; `LoadConcrete.irregular_le`
+rewrites the root to the structural outputs first. -/
 def regular (p : Profile) (θ : Sample) : Prop :=
-  HStatic8 θ.1.1.toList (sampledRoot p θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2 ∧
-  SelfLoad16 θ.1.1.toList (sampledRoot p θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2
-
-theorem irregular_le (p : Profile) :
-    avg (fun θ ↦ flag (¬regular p θ)) ≤ ((2 : ℝ≥0∞)^79)⁻¹ + ((2 : ℝ≥0∞)^240)⁻¹ :=
-  avg_not_hStatic8_selfLoad16_rootOf_le (W := Word × Table) (fun w ↦ w.1.toList)
-    (fun _ ↦ Vector.length_toList) (sampledRoot p) fun θ ↦
-      (key_spec p (publicH_length (perm θ)) θ.1.1 θ.1.2 zeroBases).2.2.2.2.2
+  HStatic18 θ.1.1.toList (sampledRoot p θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2 ∧
+  SelfLoad36 θ.1.1.toList (sampledRoot p θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2
 
 noncomputable def mass (p : Profile) (a : Adversary Ports) (θ : Sample) : ℝ≥0∞ :=
   avg fun R : Bases ↦ classifiedMass p θ.1.1 θ.1.2 R (unitaryOracle (rpmAction (perm θ))) a
@@ -60,23 +57,5 @@ theorem mass_le (p : Profile) (a : Adversary Ports) (θ : Sample) : mass p a θ 
 resamples `π` conditionally on its root, or assumes the root is independent. -/
 noncomputable def loaded (p : Profile) (a : Adversary Ports) : ℝ≥0∞ :=
   avg fun θ ↦ flag (regular p θ) * mass p a θ
-
-theorem events_le_loaded (p : Profile) (a : Adversary Ports) :
-    qrpmEvents p a ≤ loaded p a + (((2 : ℝ≥0∞)^79)⁻¹ + ((2 : ℝ≥0∞)^240)⁻¹) := by
-  rw [events_eq]
-  refine le_trans ?_ (add_le_add le_rfl (irregular_le p))
-  rw [loaded, ← avg_add]
-  refine avg_mono fun θ ↦ ?_
-  by_cases h : regular p θ
-  · simp [h]
-  simpa only [flag_false h, zero_mul, zero_add, flag_true h] using mass_le p a θ
-
-theorem event_bound (p : Profile) (h : ∀ q ≤ 2 ^ 65, ∀ a : Adversary Ports, Bounded a q p.limit →
-    loaded p a ≤ Curves.beforeStatic (Curves.Qrpm.budget p q) ((2 ^ 49)⁻¹)) : RpmEventBound p := by
-  intro q hq a ha
-  refine (events_le_loaded p a).trans ((add_le_add (h q hq a ha) le_rfl).trans ?_)
-  unfold Curves.beforeStatic
-  rw [add_assoc]
-  exact add_le_add le_rfl (by ennreal_num)
 
 end leanSphincs.QuantumGame.Qrpm.Load

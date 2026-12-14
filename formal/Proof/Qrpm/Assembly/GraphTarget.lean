@@ -13,22 +13,22 @@ leanSPHINCS' structural positions at the coordinates `y` of `Paths.table` (`grap
 
 * **Slots** (`slotOf`): a tail's slot is read off its first entry, which is the first block of the
   hashed input. A first block opens at most one position (`slotHead_unique`, from `tweak_head_inj`:
-  `P ‖ ADRS` fill the first 40 bytes), for every parameter and payload of the position's length.
+  `P ‖ ADRS` fill the first 42 bytes), for every parameter and payload of the position's length.
 * **Targets**: a tail at slot `s` of `s`'s round count `nBlk s`, other than `s`'s honest tail
   `honTail M y s` (the rates entering its rounds, functions of `y` alone), has the target
-  `tgt144 (lab M y s)`: the first 18 bytes of `s`'s label, a coordinate's output for an internal
+  `tgt160 (lab M y s)`: the first 20 bytes of `s`'s label, a coordinate's output for an internal
   position and the announced value for a surrogate (`M.ovr`). Each tail has one slot, hence at most
   one target. The intermediate tails of multi-round positions have none (length). At each slot the
   exempted full-length tails are exactly the singleton of the honest tail (`exempt_eq_singleton`).
 * **Encodings apart** (`graphTgt_hmsg`, `graphTgt_pairTail`, `graphTgt_encoding`): an `H_msg` tail
   has no structural target. One-round positions are separated by their padded first block (a
-  132-byte input is never `40 + 18 c` bytes), multi-round ones by length. So the coverage tails of
+  120-byte input is never `42 + 20 c` bytes), multi-round ones by length. So the coverage tails of
   `EventVerify` never carry structural targets. A WOTS+C encoding tail (`WOTS_ENC` address) has none.
 * **Honest tails** (`absorbTail_bl`): when the rounds of `Paths.table` output `y` at the functions
   `(h, k, k')`, the actual sponge tail of the honest input of `s` is `honTail M y s`.
 * **Verifier hits enter the event** (`reaches_graphTgt`, `mem_qrpmBad_of_graphHit`): an input at the
   address of `s` with a payload of `s`'s length, whose blocks differ from the honest input's, whose
-  18-byte output under the actual permutation is the label's, and all of whose reads (the byte
+  20-byte output under the actual permutation is the label's, and all of whose reads (the byte
   trace) the union of hardwired and database cells holds, gives a tail of the union reaching its own
   target. Distinct bytes suffice (`blocks_inj`: equal-length inputs with equal blocks are equal).
 * **In runtime 1 of `Core.graphWin`** (`mem_qrpmBad_of_frozenHit`,
@@ -125,7 +125,7 @@ variable [Params]
 
 /-- The first block `b` opens a call at the address of `s` with a payload of `s`'s length. -/
 def SlotHead (s : Position) (b : X) : Prop :=
-  ∃ (P : PublicParameter) (pl : HashInput), pl.length = 18 * slotCount s ∧
+  ∃ (P : PublicParameter) (pl : HashInput), pl.length = 20 * slotCount s ∧
     (blocks (tweakableHashInput P s.domain pl)).head? = some b
 
 /-- **A first block opens at most one position.** -/
@@ -205,13 +205,13 @@ theorem absorbTail_bl {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X → Z} 
 
 /-! ## Targets -/
 
-/-- The first 18 bytes of a label, as the 144 bits of `truncate144`. -/
-def tgt144 (v : HashOutput) : Bits 144 := bitsEquiv 144 (v.extractLsb' 0 144)
+/-- The first 20 bytes of a label, as the 160 bits of `truncate160`. -/
+def tgt160 (v : HashOutput) : Bits 160 := bitsEquiv 160 (v.extractLsb' 0 160)
 
-/-- Labels with equal truncated hashes have equal 144-bit values. -/
-theorem tgt144_eq_of_truncateHash {v w : HashOutput} (h : truncateHash v = truncateHash w) :
-    tgt144 v = tgt144 w := by
-  refine congrArg (bitsEquiv 144) (BitVec.eq_of_getLsbD_eq fun i hi ↦ ?_)
+/-- Labels with equal truncated hashes have equal 160-bit values. -/
+theorem tgt160_eq_of_truncateHash {v w : HashOutput} (h : truncateHash v = truncateHash w) :
+    tgt160 v = tgt160 w := by
+  refine congrArg (bitsEquiv 160) (BitVec.eq_of_getLsbD_eq fun i hi ↦ ?_)
   have e := congrArg (fun u ↦ u.getLsbD i) h
   have hd : i < digestBits := by rw [digestBits, hashBytes_eq]; omega
   simp only [truncateHash, BitVec.getLsbD_extractLsb', hd, decide_true, Bool.true_and,
@@ -219,24 +219,24 @@ theorem tgt144_eq_of_truncateHash {v w : HashOutput} (h : truncateHash v = trunc
   simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add]
   exact e
 
-/-- **Equal truncated hashes are equal 144-bit outputs.** -/
-theorem truncate144_eq_tgt144 {x : X} {v : HashOutput}
-    (h : truncateHash (out256 x) = truncateHash v) : truncate144 x = tgt144 v := by
+/-- **Equal truncated hashes are equal 160-bit outputs.** -/
+theorem truncate160_eq_tgt160 {x : X} {v : HashOutput}
+    (h : truncateHash (out256 x) = truncateHash v) : truncate160 x = tgt160 v := by
   rw [← truncate_out256]
-  exact tgt144_eq_of_truncateHash h
+  exact tgt160_eq_of_truncateHash h
 
 /-- **The structural target of a tail**: at its slot `s`, for a tail of `s`'s round count other than
-`s`'s honest tail, the first 18 bytes of `s`'s label. -/
-noncomputable def graphTgt (y : Round → X) (t : List X) : Option (Bits 144) :=
+`s`'s honest tail, the first 20 bytes of `s`'s label. -/
+noncomputable def graphTgt (y : Round → X) (t : List X) : Option (Bits 160) :=
   (slotOf t).bind fun s ↦
     @ite _ (t.length = nBlk s ∧ t ≠ honTail M y s) (Classical.propDecidable _)
-      (some (tgt144 (lab M y s))) none
+      (some (tgt160 (lab M y s))) none
 
 variable {M}
 
-theorem graphTgt_eq_some_iff {y : Round → X} {t : List X} {v : Bits 144} :
+theorem graphTgt_eq_some_iff {y : Round → X} {t : List X} {v : Bits 160} :
     graphTgt M y t = some v ↔ ∃ s, slotOf t = some s ∧ t.length = nBlk s ∧
-      t ≠ honTail M y s ∧ v = tgt144 (lab M y s) := by
+      t ≠ honTail M y s ∧ v = tgt160 (lab M y s) := by
   unfold graphTgt
   rw [Option.bind_eq_some_iff]
   refine exists_congr fun s ↦ and_congr Iff.rfl ?_
@@ -267,7 +267,7 @@ theorem exempt_eq_singleton (y : Round → X) (s : Position) :
     (graphTgt_eq_none_iff (slotOf_honTail M y s) (length_honTail M y s)).2 rfl⟩
 
 /-- A tail of another length than its slot's round count has no target: the intermediate tails of
-the six-round WOTS+C public keys and the three-round FORS roots. -/
+the seven-round WOTS+C public keys and the three-round FORS roots. -/
 theorem graphTgt_of_length {y : Round → X} {t : List X} {s : Position} (hs : slotOf t = some s)
     (hl : t.length ≠ nBlk s) : graphTgt M y t = none := by
   unfold graphTgt
@@ -275,7 +275,7 @@ theorem graphTgt_of_length {y : Round → X} {t : List X} {s : Position} (hs : s
   exact ite_eq_right fun h ↦ hl h.1
 
 /-- **An `H_msg` tail has no structural target.** One-round positions are apart from the padded
-132-byte first block, multi-round ones by length. -/
+120-byte first block, multi-round ones by length. -/
 theorem graphTgt_hmsg (y : Round → X) {t : List X} (P : PublicParameter) (root : Digest)
     (m : Message) (R : Randomness)
     (ht : t.head? = (blocks (messageDigestInput P root m R)).head?) (hl : t.length = 1) :
@@ -325,23 +325,23 @@ theorem graphTgt_pairTail (y : Round → X) {parameter : PublicParameter} {root 
 /-- An input at the address of `s` with a payload of `s`'s length, distinct from the honest input,
 has distinct blocks. -/
 theorem blocks_ne_bl {y : Round → X} {P : PublicParameter} {s : Position} {pl : HashInput}
-    (hpl : pl.length = 18 * slotCount s)
+    (hpl : pl.length = 20 * slotCount s)
     (hne : tweakableHashInput P s.domain pl ≠ canonicalGraphInput M.P M.ots M.fts s (lab M y)) :
     blocks (tweakableHashInput P s.domain pl) ≠ bl M y s :=
   fun e ↦ hne (blocks_inj (by rw [length_tweak, length_cell, hpl]) e)
 
 /-- **A structural verifier hit is a tail reaching its target.** If the rounds of `Paths.table`
 output `y` at `(h, k, k')`, an input at the address of `s` with a payload of `s`'s length, with
-blocks other than the honest input's and with the label's first 18 bytes as output, all of whose
+blocks other than the honest input's and with the label's first 20 bytes as output, all of whose
 reads `U` holds, gives a tail of `U` reaching its own target. -/
 theorem reaches_graphTgt {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X → Z} {y : Round → X}
     (hT : (table M π k k').tab h = y) {U : Dbs X Z} {P : PublicParameter} {s : Position}
-    {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hne : blocks (tweakableHashInput P s.domain pl) ≠ bl M y s)
     (hread : ∀ e ∈ spongeReads π h k k' (blocks (tweakableHashInput P s.domain pl)), e.HeldBy U)
     (hhit : truncateHash (spongeKeccak (spongePerm (h, k, k') π)
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) :
-    ∃ t v, graphTgt M y t = some v ∧ Reaches π U truncate144 t v := by
+    ∃ t v, graphTgt M y t = some v ∧ Reaches π U truncate160 t v := by
   set x := tweakableHashInput P s.domain pl
   have hlen : (blocks x).length = nBlk s := by
     rw [length_blocks, length_tweak, hpl]
@@ -349,7 +349,7 @@ theorem reaches_graphTgt {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X → 
   have hnil : blocks x ≠ [] := List.ne_nil_of_length_pos (by rw [hlen]; exact nBlk_pos s)
   obtain ⟨hag, hh⟩ := agreesRounds_of_heldBy π h k k' hread
   obtain ⟨c, l, hcl⟩ := List.exists_cons_of_ne_nil hnil
-  refine ⟨absorbTail (spongePerm (h, k, k') π) (blocks x), tgt144 (lab M y s),
+  refine ⟨absorbTail (spongePerm (h, k, k') π) (blocks x), tgt160 (lab M y s),
     graphTgt_eq_some_iff.2 ⟨s, ?_, ?_, ?_, rfl⟩, ?_⟩
   · refine slotOf_eq_some (b := c) ?_ ⟨P, pl, hpl, by rw [hcl]; rfl⟩
     rw [head?_absorbTail, hcl]
@@ -357,8 +357,8 @@ theorem reaches_graphTgt {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X → 
   · rw [length_absorbTail, hlen]
   · rw [← absorbTail_bl M hT s]
     exact fun e ↦ hne (absorbTail_injective _ e)
-  · have r := reaches_of_agrees π h k k' (out := truncate144) hnil hag (hh hnil)
-    rwa [truncate144_eq_tgt144 (x := spongeHash (spongePerm (h, k, k') π) (blocks x)) hhit] at r
+  · have r := reaches_of_agrees π h k k' (out := truncate160) hnil hag (hh hnil)
+    rwa [truncate160_eq_tgt160 (x := spongeHash (spongePerm (h, k, k') π) (blocks x)) hhit] at r
 
 variable {Mem : Type} {N : ℕ}
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
@@ -369,7 +369,7 @@ hardwired and database cells. -/
 theorem mem_qrpmBad_of_graphHit {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X → Z}
     {y : Round → X} (hT : (table M π k k').tab h = y) {D : DbReg X Z} {W : Hw X Z} {m : Mem}
     (hN : dbGrade W ≤ N) {P : PublicParameter} {s : Position} {pl : HashInput}
-    (hpl : pl.length = 18 * slotCount s)
+    (hpl : pl.length = 20 * slotCount s)
     (hne : tweakableHashInput P s.domain pl ≠ canonicalGraphInput M.P M.ots M.fts s (lab M y))
     (hread : ∀ e ∈ spongeReads π h k k' (blocks (tweakableHashInput P s.domain pl)),
       e.HeldBy (union W D))
@@ -404,7 +404,7 @@ the honest canonical input, whose truncated Keccak-256 under the permutation the
 see is the label's, and all of whose reads the union holds. -/
 theorem mem_qrpmBad_of_frozenHit {f : JointKey} (hf : Function.Injective (capAt M π y f))
     (t : SpongeKeys X Z) {D : DbReg X Z} {m : Mem} (hN : dbGrade (frozen M π y f) ≤ N)
-    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hne : tweakableHashInput P s.domain pl ≠ canonicalGraphInput M.P M.ots M.fts s (lab M y))
     (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
         (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2
@@ -416,12 +416,12 @@ theorem mem_qrpmBad_of_frozenHit {f : JointKey} (hf : Function.Injective (capAt 
   exact mem_qrpmBad_of_graphHit (GraphLabels.tab_overwrite M π y hf t) hN hpl hne hread hhit
 
 /-- **Every hit at the address of `s` in runtime 1**: the input is in the QRPM event, or it is the
-honest canonical input and the coordinate of `s`'s last round already meets the label's 144 bits.
+honest canonical input and the coordinate of `s`'s last round already meets the label's 160 bits.
 At an internal position the second case is the honest computation; at a surrogate (`M.ovr s = some
-v`) it is the coordinate event `truncate144 (y (lastR s)) = tgt144 v`, of a fixed target. -/
+v`) it is the coordinate event `truncate160 (y (lastR s)) = tgt160 v`, of a fixed target. -/
 theorem frozenHit_cases {f : JointKey} (hf : Function.Injective (capAt M π y f))
     (t : SpongeKeys X Z) {D : DbReg X Z} {m : Mem} (hN : dbGrade (frozen M π y f) ≤ N)
-    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
         (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2
         (blocks (tweakableHashInput P s.domain pl)), e.HeldBy (union (frozen M π y f) D))
@@ -429,14 +429,14 @@ theorem frozenHit_cases {f : JointKey} (hf : Function.Injective (capAt M π y f)
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) :
     (D, frozen M π y f, m) ∈ qrpmBad π N (fun _ _ ↦ graphTgt M y) covTail d ∨
       (tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y) ∧
-        truncate144 (y (lastR s)) = tgt144 (lab M y s)) := by
+        truncate160 (y (lastR s)) = tgt160 (lab M y s)) := by
   by_cases hc : tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y)
   · refine .inr ⟨hc, ?_⟩
     rw [keccakOf_toKeccak, hc] at hhit
     have e := spongeHash_bl M π (overwrite (frozen M π y f) t).2.1
       (overwrite (frozen M π y f) t).2.2 (overwrite (frozen M π y f) t).1 s
     rw [GraphLabels.tab_overwrite M π y hf t] at e
-    exact truncate144_eq_tgt144 (x := y (lastR s)) (by rw [← e]; exact hhit)
+    exact truncate160_eq_tgt160 (x := y (lastR s)) (by rw [← e]; exact hhit)
   · exact .inl (mem_qrpmBad_of_frozenHit hf t hN hpl hc hread hhit)
 
 /-- **The C1 shape**: at an internal position (`M.ovr s = none`), a distinct input reaching the
@@ -444,7 +444,7 @@ truncated Keccak-256 of the canonical input is in the QRPM event. -/
 theorem mem_qrpmBad_of_frozenHit_canonical {f : JointKey}
     (hf : Function.Injective (capAt M π y f)) (t : SpongeKeys X Z) {D : DbReg X Z} {m : Mem}
     (hN : dbGrade (frozen M π y f) ≤ N) {P : PublicParameter} {s : Position} (hs : M.ovr s = none)
-    {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hne : tweakableHashInput P s.domain pl ≠ canonicalGraphInput M.P M.ots M.fts s (lab M y))
     (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
         (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2

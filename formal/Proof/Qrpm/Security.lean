@@ -35,11 +35,11 @@ theorem rpmChoiceWin_half {q : ℕ} (hq : q ≤ 2^64)
   (rpmChoiceWin_le p ha).trans (Curves.Qrpm.curve_le_half p (by omega))
 
 theorem secure_standard :
-    Secure (uniform PermWorld) quantumPermutation (permHonest .standard) 340_000
+    Secure (uniform PermWorld) quantumPermutation (permHonest .standard) 130_687
       (Curves.Qrpm.curve .standard) := secure .standard
 
 theorem secure_automated :
-    Secure (uniform PermWorld) quantumPermutation (permHonest .automated) 32_610_000
+    Secure (uniform PermWorld) quantumPermutation (permHonest .automated) 33_981_680
       (Curves.Qrpm.curve .automated) := secure .automated
 
 end leanSphincs.QuantumGame.Qrpm

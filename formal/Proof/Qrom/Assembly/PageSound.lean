@@ -44,7 +44,7 @@ theorem grindR_congr {D Y : Type} (hit : Y → Bool) {read g : D → Y} :
 variable (p : Profile) (P : Word) (w : @World p.params) (H G : Digests) (R : Bases)
 
 /-- Keccak at the wired oracle reads `G` at an unaddressed input other than the randomizer's. -/
-theorem keccak_wired {x : HashInput} (hx : x.length ≠ 128)
+theorem keccak_wired {x : HashInput} (hx : x.length ≠ 112)
     (hz : @Qrom.Graph.posOf p.params (address x) = none) :
     letI := p.params
     Wots.keccakTable (withBases (publicH (Qrom.Graph.wired p P (tab w) (rows w) G)) R) x =
@@ -82,7 +82,7 @@ theorem agreeTrials_wired (hG : ∀ z ∈ trialSet p P w, G z = H z) :
   have hm : address (trialInput (parameter p P w) (trialData p P w) i l c).val ∈
       trialSet p P w :=
     (Commit.mem_trialCells (parameter p P w) (trialData p P w) address).2 ⟨i, hi, l, c, hc, rfl⟩
-  have hlen : (trialInput (parameter p P w) (trialData p P w) i l c).val.length ≠ 128 := by
+  have hlen : (trialInput (parameter p P w) (trialData p P w) i l c).val.length ≠ 112 := by
     rcases (trialInput (parameter p P w) (trialData p P w) i l c).property with h | h <;>
       omega
   rw [keccak_wired p P w G R hlen

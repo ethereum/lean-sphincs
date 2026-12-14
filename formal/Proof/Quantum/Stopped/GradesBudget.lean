@@ -9,19 +9,19 @@ public import Proof.Quantum.Bounds.Common
 # The prior-record budget
 
 Each fresh request draws its base against at most `T = k t` eligible labels (`Grades`), so its bad
-window mass is at most `priorRate T L = T L / 2^144`, linear in the number of calls. The hybrid pays
+window mass is at most `priorRate T L = T L / 2^160`, linear in the number of calls. The hybrid pays
 `(4 μ)^(1/2) = 2 √μ` per request; over at most `s` fresh requests this is
-`priorBudget s T L = s (4 T L / 2^144)^(1/2) = 2 s √(T L / 2^144)` (`priorBudget_eq`), not
-`√(s T L / 2^144)`, and no `q²` appears.
+`priorBudget s T L = s (4 T L / 2^160)^(1/2) = 2 s √(T L / 2^160)` (`priorBudget_eq`), not
+`√(s T L / 2^160)`, and no `q²` appears.
 
 * `tsum_sqrt_le_priorBudget`: the per-request charges, summed over the hybrid's indices.
 * `sqrt_win_le_prior`, `win_le_prior`: the square-root comparison and its probability form.
-* `priorBudget_lt_of_nat`: one integer inequality `1024 T L (s + 1)^2 ≤ 2^144` gives
+* `priorBudget_lt_of_nat`: one integer inequality `1024 T L (s + 1)^2 ≤ 2^160` gives
   `priorBudget s T L < 1/16`.
 * For both profiles, `s = p.limit` signatures and the scan cutoff `L = limit p`:
   `priorBudget_lt` for any `T ≤ 2^77`; `priorBudget_twelveQ` at `T = 6 · 2q`, `q = 2^64`, i.e.
-  `2 s √(6 · 2q · L / 2^144) < 1/16` (`two_mul_sqrt_twelveQ_lt`); `priorBudget_ledger_lt` at
-  `T = 6 (2q + 829 + K + P)` for `q ≤ 2^64` and `K + P ≤ 2^73`.
+  `2 s √(6 · 2q · L / 2^160) < 1/16` (`two_mul_sqrt_twelveQ_lt`); `priorBudget_ledger_lt` at
+  `T = 6 (2q + 920 + K + P)` for `q ≤ 2^64` and `K + P ≤ 2^73`.
 -/
 
 open scoped ENNReal
@@ -56,9 +56,9 @@ theorem four_mul_rpow_inv_two (μ : ℝ≥0∞) : (4 * μ) ^ (2⁻¹ : ℝ) = 2 
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), show (4 : ℝ≥0∞) = 2 ^ 2 by norm_num,
     rpow_inv_two_sq]
 
-/-- `priorBudget s T L = 2 s √(T L / 2^144)`. -/
+/-- `priorBudget s T L = 2 s √(T L / 2^160)`. -/
 theorem priorBudget_eq (s T L : ℕ) :
-    priorBudget s T L = 2 * s * ((T * L / 2 ^ 144 : ℝ≥0∞)) ^ (2⁻¹ : ℝ) := by
+    priorBudget s T L = 2 * s * ((T * L / 2 ^ 160 : ℝ≥0∞)) ^ (2⁻¹ : ℝ) := by
   rw [priorBudget, four_mul_rpow_inv_two, priorRate, ← mul_assoc, mul_comm (s : ℝ≥0∞) 2]
 
 /-! ## Aggregation over the fresh requests -/
@@ -105,8 +105,8 @@ theorem win_le_prior {P₁ P₂ δ : ℝ≥0∞} (μ : ℕ → ℝ≥0∞) {J : 
 
 /-! ## Numbers -/
 
-/-- **One integer inequality.** `1024 T L (s + 1)^2 ≤ 2^144` gives `priorBudget s T L < 1/16`. -/
-theorem priorBudget_lt_of_nat {s T L : ℕ} (h : 1024 * T * L * (s + 1) ^ 2 ≤ 2 ^ 144) :
+/-- **One integer inequality.** `1024 T L (s + 1)^2 ≤ 2^160` gives `priorBudget s T L < 1/16`. -/
+theorem priorBudget_lt_of_nat {s T L : ℕ} (h : 1024 * T * L * (s + 1) ^ 2 ≤ 2 ^ 160) :
     priorBudget s T L < 16⁻¹ := by
   set y : ℝ≥0∞ := ((16 * (s + 1) : ℕ) : ℝ≥0∞)⁻¹ with hy
   have hc0 : ((16 * (s + 1) : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : 16 * (s + 1) ≠ 0)
@@ -116,7 +116,7 @@ theorem priorBudget_lt_of_nat {s T L : ℕ} (h : 1024 * T * L * (s + 1) ^ 2 ≤ 
       mul_right_comm, ← div_eq_mul_inv]
     refine ENNReal.div_le_of_le_mul ?_
     rw [one_mul]
-    have h' : 4 * (T * L) * (16 * (s + 1)) ^ 2 ≤ 2 ^ 144 := by
+    have h' : 4 * (T * L) * (16 * (s + 1)) ^ 2 ≤ 2 ^ 160 := by
       calc 4 * (T * L) * (16 * (s + 1)) ^ 2 = 1024 * T * L * (s + 1) ^ 2 := by ring
         _ ≤ _ := h
     exact_mod_cast h'
@@ -131,20 +131,20 @@ theorem priorBudget_lt_of_nat {s T L : ℕ} (h : 1024 * T * L * (s + 1) ^ 2 ≤ 
     exact ENNReal.lt_add_right (ENNReal.natCast_ne_top s) one_ne_zero
   exact (mul_le_mul_right hroot _).trans_lt hsy
 
-theorem limit_standard : limit .standard = 2 ^ 17 := rfl
+theorem limit_standard : limit .standard = 2 ^ 20 := rfl
 theorem limit_automated : limit .automated = 1 := rfl
 
-/-- **Both profiles, any `T ≤ 2^77`**: `2 s √(T L / 2^144) < 1/16` with `s = p.limit` signatures
-and the scan cutoff `L = limit p` (`2^17` standard, `1` automated). The standard profile has the
-binding product `s² L`; the room is about `2^3.2` (standard) and `2^7` (automated) in `T`. -/
+/-- **Both profiles, any `T ≤ 2^77`**: `2 s √(T L / 2^160) < 1/16` with `s = p.limit` signatures
+and the scan cutoff `L = limit p` (`2^20` standard, `1` automated). The standard profile has the
+binding product `s² L`; the room is about `2^19` (standard) and `2^23` (automated) in `T`. -/
 theorem priorBudget_lt (p : Profile) {T : ℕ} (hT : T ≤ 2 ^ 77) :
     priorBudget p.limit T (limit p) < 16⁻¹ := by
   refine priorBudget_lt_of_nat ((Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _
     (Nat.mul_le_mul_left 1024 hT))).trans ?_)
   cases p
-  · show 1024 * 2 ^ 77 * 2 ^ 17 * (340000 + 1) ^ 2 ≤ 2 ^ 144
+  · show 1024 * 2 ^ 77 * 2 ^ 20 * (130687 + 1) ^ 2 ≤ 2 ^ 160
     norm_num
-  · show 1024 * 2 ^ 77 * 1 * (32610000 + 1) ^ 2 ≤ 2 ^ 144
+  · show 1024 * 2 ^ 77 * 1 * (33981680 + 1) ^ 2 ≤ 2 ^ 160
     norm_num
 
 /-- **`T = 6 · 2q` at `q = 2^64`**, both profiles. -/
@@ -152,18 +152,18 @@ theorem priorBudget_twelveQ (p : Profile) :
     priorBudget p.limit (6 * (2 * 2 ^ 64)) (limit p) < 16⁻¹ :=
   priorBudget_lt p (by norm_num)
 
-/-- **The stated form**: `2 s √(6 · 2q · L / 2^144) < 1/16` at `q = 2^64`, both profiles. -/
+/-- **The stated form**: `2 s √(6 · 2q · L / 2^160) < 1/16` at `q = 2^64`, both profiles. -/
 theorem two_mul_sqrt_twelveQ_lt (p : Profile) :
-    2 * (p.limit : ℝ≥0∞) * ((6 * (2 * 2 ^ 64) : ℕ) * (limit p : ℕ) / 2 ^ 144 : ℝ≥0∞) ^ (2⁻¹ : ℝ) <
+    2 * (p.limit : ℝ≥0∞) * ((6 * (2 * 2 ^ 64) : ℕ) * (limit p : ℕ) / 2 ^ 160 : ℝ≥0∞) ^ (2⁻¹ : ℝ) <
       16⁻¹ := by
   rw [← priorBudget_eq]
   exact priorBudget_twelveQ p
 
-/-- **The full ledger** `T = 6 (2q + 829 + K + P)`: incidence or ports six, coherent choice `2q`,
-the verifier's `829` calls, honest reads `K` and programmed points `P`, for `q ≤ 2^64` and
+/-- **The full ledger** `T = 6 (2q + 920 + K + P)`: incidence or ports six, coherent choice `2q`,
+the verifier's `920` calls, honest reads `K` and programmed points `P`, for `q ≤ 2^64` and
 `K + P ≤ 2^73`. -/
 theorem priorBudget_ledger_lt (p : Profile) {q K P : ℕ} (hq : q ≤ 2 ^ 64) (hKP : K + P ≤ 2 ^ 73) :
-    priorBudget p.limit (6 * (2 * q + 829 + K + P)) (limit p) < 16⁻¹ :=
+    priorBudget p.limit (6 * (2 * q + 920 + K + P)) (limit p) < 16⁻¹ :=
   priorBudget_lt p (by norm_num at hq hKP ⊢; omega)
 
 end Grades

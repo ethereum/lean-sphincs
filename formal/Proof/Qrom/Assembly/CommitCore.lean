@@ -15,14 +15,14 @@ The key is **bad** (`KeyBad`) when
 
 * all of its first `L` trials reject (`Rejects`), or
 * **co-hit** (`Clash`): an accepted trial `c` with codeword `w` and another trial `c' ≠ c` whose
-  144-bit digest is the selected digest `pack w`. Two accepted trials with one codeword, with one
+  160-bit digest is the selected digest `pack w`. Two accepted trials with one codeword, with one
   digest, or with one output are co-hits (`clash_of_decode`, `clash_of_truncate`, `clash_of_eq`).
 
-A uniform table rejects all `L` trials with probability at most `(1719/1720)^L` (`prob_rejects_le`,
+A uniform table rejects all `L` trials with probability at most `(2047/2048)^L` (`prob_rejects_le`,
 the trials are distinct cells), and a fixed ordered pair of distinct cells co-hits with probability at
-most `2^-144` (`prob_pair_le`: the selected codeword fixes one digest, which at most `F · 2^112` of
+most `2^-160` (`prob_pair_le`: the selected codeword fixes one digest, which at most `F · 2^96` of
 the `F · 2^256` values carry). A union over the keys (`prob_exists_keyBad_le`) charges each key
-`(1719/1720)^L + L² · 2^-144`; with at most `2^29` keys and `L = 2^18` the total is at most `2^-73`
+`(2047/2048)^L + L² · 2^-160`; with at most `2^31` keys and `L = 2^19` the total is at most `2^-73`
 (`budget_le`).
 -/
 
@@ -81,15 +81,15 @@ end events
 
 /-! ### Fibers of the projection -/
 
-/-- At most `2^112` outputs carry a given 144-bit digest. -/
-theorem card_truncate_fiber_le (d : Digest) : #{u : HashOutput | truncateHash u = d} ≤ 2 ^ 112 := by
+/-- At most `2^96` outputs carry a given 160-bit digest. -/
+theorem card_truncate_fiber_le (d : Digest) : #{u : HashOutput | truncateHash u = d} ≤ 2 ^ 96 := by
   rw [← Fintype.card_subtype]
   calc _ ≤ Fintype.card Security.Prefix.High :=
         Fintype.card_le_of_injective (fun u => (splitHashOutput digestBits u.1).2)
           fun u u' e => Subtype.ext (by
             rw [← Security.Prefix.combine_split u.1, ← Security.Prefix.combine_split u'.1, u.2, u'.2]
             exact congrArg (Security.Prefix.combine d) e)
-    _ = 2 ^ 112 := by
+    _ = 2 ^ 96 := by
         rw [Fintype.card_bitVec, digestBits_eq]
         rfl
 
@@ -104,9 +104,9 @@ theorem card_eq_of_fiber : Fintype.card β = 2 ^ 256 * F := by
   rw [← card_univ, card_eq_sum_card_fiberwise (f := proj) (t := univ) (fun _ _ => mem_univ _)]
   simp only [hfib, sum_const, card_univ, card_hashOutput, smul_eq_mul]
 
-/-- At most `F · 2^112` values project to a given 144-bit digest. -/
+/-- At most `F · 2^96` values project to a given 160-bit digest. -/
 theorem card_proj_truncate_le (d : Digest) :
-    #{s : β | truncateHash (proj s) = d} ≤ F * 2 ^ 112 := by
+    #{s : β | truncateHash (proj s) = d} ≤ F * 2 ^ 96 := by
   have hsub : ({s : β | truncateHash (proj s) = d} : Finset β) ⊆
       ({u : HashOutput | truncateHash u = d} : Finset HashOutput).biUnion
         fun u => ({s : β | proj s = u} : Finset β) := by
@@ -119,8 +119,8 @@ theorem card_proj_truncate_le (d : Digest) :
           #({s : β | proj s = u} : Finset β) := card_biUnion_le
     _ = #({u : HashOutput | truncateHash u = d} : Finset HashOutput) * F := by
         rw [sum_congr rfl fun u _ => hfib u, sum_const, smul_eq_mul]
-    _ ≤ 2 ^ 112 * F := Nat.mul_le_mul_right _ (card_truncate_fiber_le d)
-    _ = F * 2 ^ 112 := Nat.mul_comm _ _
+    _ ≤ 2 ^ 96 * F := Nat.mul_le_mul_right _ (card_truncate_fiber_le d)
+    _ = F * 2 ^ 96 := Nat.mul_comm _ _
 
 end fibers
 
@@ -145,17 +145,17 @@ theorem sum_card_accepts_le (proj : β → HashOutput) :
     rw [accepts, mem_filter] at hs hs'
     exact Option.some.inj (hs.2.symm.trans hs'.2)
 
-/-- The co-hit count of a pair: `Σ_w |accepts w| · |hits w| · 2^144 ≤ |β|^2`. -/
+/-- The co-hit count of a pair: `Σ_w |accepts w| · |hits w| · 2^160 ≤ |β|^2`. -/
 theorem sum_accepts_hits_le (proj : β → HashOutput) (F : ℕ) (hfib : ∀ y, #{s | proj s = y} = F) :
-    (∑ w, #(accepts proj w) * #(hits proj w)) * 2 ^ 144 ≤ Fintype.card β ^ 2 := by
-  have h1 : ∑ w, #(accepts proj w) * #(hits proj w) ≤ (∑ w, #(accepts proj w)) * (F * 2 ^ 112) := by
+    (∑ w, #(accepts proj w) * #(hits proj w)) * 2 ^ 160 ≤ Fintype.card β ^ 2 := by
+  have h1 : ∑ w, #(accepts proj w) * #(hits proj w) ≤ (∑ w, #(accepts proj w)) * (F * 2 ^ 96) := by
     rw [sum_mul]
     exact sum_le_sum fun w _ => Nat.mul_le_mul_left _ (card_proj_truncate_le proj F hfib _)
   have h2 := sum_card_accepts_le proj
   have h3 := card_eq_of_fiber proj F hfib
-  calc (∑ w, #(accepts proj w) * #(hits proj w)) * 2 ^ 144
-      ≤ (∑ w, #(accepts proj w)) * (F * 2 ^ 112) * 2 ^ 144 := Nat.mul_le_mul_right _ h1
-    _ ≤ Fintype.card β * (F * 2 ^ 112) * 2 ^ 144 :=
+  calc (∑ w, #(accepts proj w) * #(hits proj w)) * 2 ^ 160
+      ≤ (∑ w, #(accepts proj w)) * (F * 2 ^ 96) * 2 ^ 160 := Nat.mul_le_mul_right _ h1
+    _ ≤ Fintype.card β * (F * 2 ^ 96) * 2 ^ 160 :=
         Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ h2)
     _ = Fintype.card β * (2 ^ 256 * F) := by ring
     _ = Fintype.card β ^ 2 := by rw [← h3, sq]
@@ -231,10 +231,10 @@ variable {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq 
   (hfib : ∀ y, #{s | proj s = y} = F)
 include hfib
 
-/-- **A pair of distinct cells co-hits with probability at most `2^-144`.** -/
+/-- **A pair of distinct cells co-hits with probability at most `2^-160`.** -/
 theorem prob_pair_le {a b : α} (hab : a ≠ b) :
     Pr{let G ← $ᵗ (α → β)}[∃ w, decodeOutput (proj (G a)) = some w ∧
-      truncateHash (proj (G b)) = pack w] ≤ ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+      truncateHash (proj (G b)) = pack w] ≤ ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
   classical
   rw [SampleableType.prEvent_uniformSample, Fintype.card_fun]
   set S := ∑ w, #(accepts proj w) * #(hits proj w)
@@ -255,11 +255,11 @@ theorem prob_pair_le {a b : α} (hab : a ≠ b) :
   have hnum := sum_accepts_hits_le proj F hfib
   have hα := two_le_card hab
   have hβ : 0 < Fintype.card β := Fintype.card_pos
-  have key : S * Fintype.card β ^ (Fintype.card α - 2) * 2 ^ 144 ≤
+  have key : S * Fintype.card β ^ (Fintype.card α - 2) * 2 ^ 160 ≤
       1 * Fintype.card β ^ Fintype.card α := by
     obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_le hα
     rw [hr, Nat.add_sub_cancel_left, one_mul, pow_add]
-    calc S * Fintype.card β ^ r * 2 ^ 144 = S * 2 ^ 144 * Fintype.card β ^ r := by ring
+    calc S * Fintype.card β ^ r * 2 ^ 160 = S * 2 ^ 160 * Fintype.card β ^ r := by ring
       _ ≤ Fintype.card β ^ 2 * Fintype.card β ^ r := Nat.mul_le_mul_right _ hnum
   calc (#({G : α → β | ∃ w, decodeOutput (proj (G a)) = some w ∧
         truncateHash (proj (G b)) = pack w} : Finset (α → β)) : ℝ≥0∞) /
@@ -267,15 +267,15 @@ theorem prob_pair_le {a b : α} (hab : a ≠ b) :
       ≤ ((S * Fintype.card β ^ (Fintype.card α - 2) : ℕ) : ℝ≥0∞) /
           ((Fintype.card β ^ Fintype.card α : ℕ) : ℝ≥0∞) := by
         gcongr
-    _ ≤ ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 144 : ℕ) : ℝ≥0∞) :=
+    _ ≤ ((1 : ℕ) : ℝ≥0∞) / ((2 ^ 160 : ℕ) : ℝ≥0∞) :=
         div_le_div_of_nat (pow_pos hβ _).ne' (by positivity) key
-    _ = ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+    _ = ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
         rw [Nat.cast_one, one_div]
         norm_cast
 
-/-- **All `L` distinct trials reject with probability at most `(1719/1720)^L`.** -/
+/-- **All `L` distinct trials reject with probability at most `(2047/2048)^L`.** -/
 theorem prob_rejects_le {L : ℕ} (x : ℕ → α) (hx : ∀ c < L, ∀ c' < L, x c = x c' → c = c') :
-    Pr{let G ← $ᵗ (α → β)}[Rejects L fun c => proj (G (x c))] ≤ ((1719 : ℝ≥0∞) / 1720) ^ L := by
+    Pr{let G ← $ᵗ (α → β)}[Rejects L fun c => proj (G (x c))] ≤ ((2047 : ℝ≥0∞) / 2048) ^ L := by
   classical
   have hX : #((range L).image x) = L := by
     rw [card_image_of_injOn, card_range]
@@ -289,14 +289,14 @@ theorem prob_rejects_le {L : ℕ} (x : ℕ → α) (hx : ∀ c < L, ∀ c' < L, 
   obtain ⟨c, hc, rfl⟩ := mem_image.1 hz
   exact mem_filter.2 ⟨mem_univ _, hG c (mem_range.1 hc)⟩
 
-/-- **One key**: bad with probability at most `(1719/1720)^L + L² · 2^-144`. -/
+/-- **One key**: bad with probability at most `(2047/2048)^L + L² · 2^-160`. -/
 theorem prob_keyBad_le {L : ℕ} (x : ℕ → α) (hx : ∀ c < L, ∀ c' < L, x c = x c' → c = c') :
     Pr{let G ← $ᵗ (α → β)}[KeyBad L fun c => proj (G (x c))] ≤
-      ((1719 : ℝ≥0∞) / 1720) ^ L + ((L * L : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+      ((2047 : ℝ≥0∞) / 2048) ^ L + ((L * L : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
   refine (prob_or_le _ _).trans (add_le_add (prob_rejects_le proj F hfib x hx) ?_)
   have hpair : ∀ c ∈ range L, ∀ c' ∈ range L,
       Pr{let G ← $ᵗ (α → β)}[c ≠ c' ∧ ∃ w, decodeOutput (proj (G (x c))) = some w ∧
-        truncateHash (proj (G (x c'))) = pack w] ≤ ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+        truncateHash (proj (G (x c'))) = pack w] ≤ ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
     intro c hc c' hc'
     by_cases hne : c = c'
     · exact ((prob_mono_uniform (q := fun _ => False) fun G hG => hG.1 hne).trans_eq
@@ -315,9 +315,9 @@ theorem prob_keyBad_le {L : ℕ} (x : ℕ → α) (hx : ∀ c < L, ∀ c' < L, x
     _ ≤ ∑ c ∈ range L, ∑ c' ∈ range L, Pr{let G ← $ᵗ (α → β)}[c ≠ c' ∧
           ∃ w, decodeOutput (proj (G (x c))) = some w ∧ truncateHash (proj (G (x c'))) = pack w] :=
         sum_le_sum fun c _ => prob_exists_le_sum _ _
-    _ ≤ ∑ _c ∈ range L, ∑ _c' ∈ range L, ((2 : ℝ≥0∞) ^ 144)⁻¹ :=
+    _ ≤ ∑ _c ∈ range L, ∑ _c' ∈ range L, ((2 : ℝ≥0∞) ^ 160)⁻¹ :=
         sum_le_sum fun c hc => sum_le_sum fun c' hc' => hpair c hc c' hc'
-    _ = ((L * L : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+    _ = ((L * L : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
         simp only [sum_const, card_range, nsmul_eq_mul]
         push_cast
         ring
@@ -326,7 +326,7 @@ theorem prob_keyBad_le {L : ℕ} (x : ℕ → α) (hx : ∀ c < L, ∀ c' < L, x
 theorem prob_exists_keyBad_le {L : ℕ} {κ : Type} (K : Finset κ) (x : κ → ℕ → α)
     (hx : ∀ k ∈ K, ∀ c < L, ∀ c' < L, x k c = x k c' → c = c') :
     Pr{let G ← $ᵗ (α → β)}[∃ k ∈ K, KeyBad L fun c => proj (G (x k c))] ≤
-      (#K : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ L + ((L * L : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+      (#K : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ L + ((L * L : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   refine (prob_exists_le_sum K _).trans ?_
   refine (sum_le_sum fun k hk => prob_keyBad_le proj F hfib (x k) (hx k hk)).trans ?_
   rw [sum_const, nsmul_eq_mul]
@@ -335,54 +335,58 @@ end table
 
 /-! ### The numbers at the cutoff -/
 
-/-- `2^29 · (1719/1720)^(2^18) ≤ 2^-75`, from the automated profile's certificate. -/
-theorem rate_le : (2 : ℝ≥0∞) ^ 29 * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff ≤ ((2 : ℝ≥0∞) ^ 75)⁻¹ := by
+/-- `2^31 · (2047/2048)^(2^19) ≤ 2^-75`, from the automated profile's certificate. -/
+theorem rate_le : (2 : ℝ≥0∞) ^ 31 * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff ≤ ((2 : ℝ≥0∞) ^ 75)⁻¹ := by
   have h := automated_nat
-  have hnat : 2 ^ 29 * 1719 ^ (2 ^ 18) * 2 ^ 75 ≤ 1720 ^ (2 ^ 18) := by
-    generalize (1719 : ℕ) ^ 2 ^ 18 = X at h ⊢
-    generalize (1720 : ℕ) ^ 2 ^ 18 = Y at h ⊢
-    calc 2 ^ 29 * X * 2 ^ 75 = X * 2 ^ 104 := by ring
-      _ ≤ X * ((2 ^ 28 + 2 ^ 23 + 2 ^ 18) * 2 ^ 191) := Nat.mul_le_mul_left _ (by norm_num)
-      _ = (2 ^ 28 + 2 ^ 23 + 2 ^ 18) * X * 2 ^ 191 := by ring
+  have hnat : 2 ^ 31 * 2047 ^ (2 ^ 19) * 2 ^ 75 ≤ 2048 ^ (2 ^ 19) := by
+    generalize (2047 : ℕ) ^ 2 ^ 19 = X at h ⊢
+    generalize (2048 : ℕ) ^ 2 ^ 19 = Y at h ⊢
+    have hB' : ∀ e, 106 ≤ e → (2 : ℕ) ^ 106 ≤ 2 ^ e := fun _ he ↦ Nat.pow_le_pow_right (by norm_num) he
+    have hB := hB' 337 (by norm_num)
+    generalize (2 : ℕ) ^ 337 = B at h hB
+    calc 2 ^ 31 * X * 2 ^ 75 = X * 2 ^ 106 := by ring
+      _ ≤ X * ((2 ^ 30 + 2 ^ 25 + 2 ^ 20) * B) :=
+          Nat.mul_le_mul_left _ (hB.trans (Nat.le_mul_of_pos_left _ (by norm_num)))
+      _ = (2 ^ 30 + 2 ^ 25 + 2 ^ 20) * X * B := by ring
       _ ≤ Y := h
   have := mul_div_pow_le_of_nat (by decide) hnat
   unfold selectionCutoff
   exact_mod_cast this
 
-/-- `2^29 · 2^36 · 2^-144 ≤ 2^-75`. -/
+/-- `2^31 · 2^38 · 2^-160 ≤ 2^-75`. -/
 theorem pair_budget_le :
-    (2 : ℝ≥0∞) ^ 29 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ≤
+    (2 : ℝ≥0∞) ^ 31 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ≤
       ((2 : ℝ≥0∞) ^ 75)⁻¹ := by
-  have e : ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) = 2 ^ 36 := by
+  have e : ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) = 2 ^ 38 := by
     unfold selectionCutoff
     rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, ← pow_add]
   have ht : (2 : ℝ≥0∞) * 2⁻¹ = 1 := ENNReal.mul_inv_cancel two_ne_zero ofNat_ne_top
   rw [e, ← mul_assoc, ← pow_add, ENNReal.inv_pow, ENNReal.inv_pow]
-  calc (2 : ℝ≥0∞) ^ (29 + 36) * 2⁻¹ ^ 144 = (2 * 2⁻¹) ^ 65 * 2⁻¹ ^ 79 := by
+  calc (2 : ℝ≥0∞) ^ (31 + 38) * 2⁻¹ ^ 160 = (2 * 2⁻¹) ^ 69 * 2⁻¹ ^ 91 := by
         rw [mul_pow, mul_assoc, ← pow_add]
-    _ = 2⁻¹ ^ 79 := by rw [ht, one_pow, one_mul]
+    _ = 2⁻¹ ^ 91 := by rw [ht, one_pow, one_mul]
     _ ≤ 2⁻¹ ^ 75 := pow_le_pow_of_le_one zero_le (ENNReal.inv_le_one.2 one_le_two) (by norm_num)
 
-/-- **The budget**: at most `2^29` keys, each charged `(1719/1720)^(2^18) + 2^36 · 2^-144`, cost
+/-- **The budget**: at most `2^31` keys, each charged `(2047/2048)^(2^19) + 2^38 · 2^-160`, cost
 at most `2^-73`. -/
-theorem budget_le {k : ℕ} (hk : k ≤ 2 ^ 29) :
-    (k : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-      ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ≤
+theorem budget_le {k : ℕ} (hk : k ≤ 2 ^ 31) :
+    (k : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+      ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ≤
       ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
-  have hk' : (k : ℝ≥0∞) ≤ 2 ^ 29 := by exact_mod_cast hk
+  have hk' : (k : ℝ≥0∞) ≤ 2 ^ 31 := by exact_mod_cast hk
   have ht : (2 : ℝ≥0∞) * 2⁻¹ = 1 := ENNReal.mul_inv_cancel two_ne_zero ofNat_ne_top
   have h2 : 2 * ((2 : ℝ≥0∞) ^ 75)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
     rw [ENNReal.inv_pow, ENNReal.inv_pow]
     calc (2 : ℝ≥0∞) * 2⁻¹ ^ 75 = (2 * 2⁻¹) * 2⁻¹ ^ 74 := by rw [mul_assoc, ← pow_succ']
       _ = 2⁻¹ ^ 74 := by rw [ht, one_mul]
       _ ≤ 2⁻¹ ^ 73 := pow_le_pow_of_le_one zero_le (ENNReal.inv_le_one.2 one_le_two) (by norm_num)
-  calc (k : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-        ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹)
-      ≤ 2 ^ 29 * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-          ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+  calc (k : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+        ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)
+      ≤ 2 ^ 31 * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+          ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
         gcongr
-    _ = 2 ^ 29 * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-          2 ^ 29 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) :=
+    _ = 2 ^ 31 * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+          2 ^ 31 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
         mul_add _ _ _
     _ ≤ ((2 : ℝ≥0∞) ^ 75)⁻¹ + ((2 : ℝ≥0∞) ^ 75)⁻¹ := add_le_add rate_le pair_budget_le
     _ = 2 * ((2 : ℝ≥0∞) ^ 75)⁻¹ := (two_mul _).symm

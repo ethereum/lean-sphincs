@@ -45,7 +45,7 @@ theorem update_digest (data : PublicData) (m : Message) (b : Base) (s : SelMem)
   · rename_i h
     obtain ⟨K, msg, c, hm, h⟩ := h
     have henc := length_encInput P K c hm
-    have hd : (digestInput P data m b).val.length = 132 := by
+    have hd : (digestInput P data m b).val.length = 120 := by
       change (messageDigestInput P data.root m (toRand b)).length = _
       rw [messageDigestInput_length', hashBytes_eq]
     have hlen := congrArg List.length (address_inj (by omega) (by omega) h)
@@ -131,12 +131,12 @@ theorem port_cost (κ : (Rd SelMem).Port → ℕ) (x : Input) :
 end read
 
 variable [ShakeTable] (f : QueryImpl HashSpec Id) (seed : MasterSeed) (data : PublicData)
-  (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+  (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
   (hd : DataCorrect f P seed data) (hg : leanSphincs.Quantum.Selection.WotsGood f P seed)
 include hf hd hg
 
 theorem word_effect {i : Index} (hi : Landed i) (l : Layer) (s : SelMem) (K : OtsKey) :
-    follow P H (tryWord P data i l (2^18) 0) s K =
+    follow P H (tryWord P data i l (2^19) 0) s K =
       if K = keyAt i l ∧ s K = none then honestSel P f K (keyMessageValue f P seed K) else s K := by
   rw [follow_word]
   by_cases h : K = keyAt i l

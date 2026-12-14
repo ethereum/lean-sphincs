@@ -41,46 +41,46 @@ theorem parallelRomChoiceAt_one (enc : Bytes → D) (p : Profile) (q s : ℕ)
 /-! ## Unrestricted width and depth -/
 
 theorem qromParallelChoiceUnforgeability (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (p : Profile) (P : ℕ) :
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (p : Profile) (P : ℕ) :
     Parallel.Secure P (Parallel.choiceReg D) (uniform (QuantumGame.HashWorld D))
       (Parallel.choiceHashes P) (hashHonest enc p) p.limit (Parallel.curve p P) :=
   Parallel.Qrom.secure enc hi p
 
 theorem qromParallelUnforgeability (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (p : Profile) (P : ℕ) :
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (p : Profile) (P : ℕ) :
     Parallel.Secure P (romReg D) (uniform (QuantumGame.HashWorld D))
       (Parallel.hashes P) (hashHonest enc p) p.limit (Parallel.curve p P) :=
   Parallel.direct_secure enc p (qromParallelChoiceUnforgeability enc hi p P)
 
 theorem qromParallelUnforgeabilityStandard (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P : ℕ) :
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P : ℕ) :
     Parallel.Secure P (romReg D) (uniform (QuantumGame.HashWorld D))
-      (Parallel.hashes P) (hashHonest enc .standard) 340_000 (Parallel.curve .standard P) :=
+      (Parallel.hashes P) (hashHonest enc .standard) 130_687 (Parallel.curve .standard P) :=
   qromParallelUnforgeability enc hi .standard P
 
 theorem qromParallelUnforgeabilityAutomated (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P : ℕ) :
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P : ℕ) :
     Parallel.Secure P (romReg D) (uniform (QuantumGame.HashWorld D))
-      (Parallel.hashes P) (hashHonest enc .automated) 32_610_000 (Parallel.curve .automated P) :=
+      (Parallel.hashes P) (hashHonest enc .automated) 33_981_680 (Parallel.curve .automated P) :=
   qromParallelUnforgeability enc hi .automated P
 
 theorem qromParallelChoiceUnforgeabilityStandard (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P : ℕ) :
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P : ℕ) :
     Parallel.Secure P (Parallel.choiceReg D) (uniform (QuantumGame.HashWorld D))
-      (Parallel.choiceHashes P) (hashHonest enc .standard) 340_000 (Parallel.curve .standard P) :=
+      (Parallel.choiceHashes P) (hashHonest enc .standard) 130_687 (Parallel.curve .standard P) :=
   qromParallelChoiceUnforgeability enc hi .standard P
 
 theorem qromParallelChoiceUnforgeabilityAutomated (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P : ℕ) :
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P : ℕ) :
     Parallel.Secure P (Parallel.choiceReg D) (uniform (QuantumGame.HashWorld D))
-      (Parallel.choiceHashes P) (hashHonest enc .automated) 32_610_000 (Parallel.curve .automated P) :=
+      (Parallel.choiceHashes P) (hashHonest enc .automated) 33_981_680 (Parallel.curve .automated P) :=
   qromParallelChoiceUnforgeability enc hi .automated P
 
-theorem parallelRomAt_le (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRomAt_le (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (P q : ℕ) (a : Parallel.Adversary P (romReg D)) : Parallel.romAtWithin enc p q p.limit a ≤ Parallel.curve p P q :=
   qromParallelUnforgeability enc hi p P q a
 
-theorem parallelRomChoiceAt_le (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRomChoiceAt_le (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (P q : ℕ) (a : Parallel.Adversary P (Parallel.choiceReg D)) : Parallel.romChoiceAtWithin enc p q p.limit a ≤ Parallel.curve p P q :=
   qromParallelChoiceUnforgeability enc hi p P q a
 
@@ -97,31 +97,31 @@ theorem parallelRomChoiceWin_le (p : Profile) (P q : ℕ)
 /-! ## Closed forms -/
 
 theorem parallelRom_standard_closed (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P q : ℕ)
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P q : ℕ)
     (a : Parallel.Adversary P (romReg D)) :
-    Parallel.romAtWithin enc .standard q 340_000 a ≤ 79 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^144 +
-      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) * 2^17 / 2^144 + (2 : ℝ≥0∞)⁻¹ ^ 84 :=
+    Parallel.romAtWithin enc .standard q 130_687 a ≤ 73 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^160 +
+      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) * 2^20 / 2^160 + (2 : ℝ≥0∞)⁻¹ ^ 84 :=
   (parallelRomAt_le enc hi .standard P q a).trans (Parallel.standard_closed P q)
 
 theorem parallelRom_automated_closed (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P q : ℕ)
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P q : ℕ)
     (a : Parallel.Adversary P (romReg D)) :
-    Parallel.romAtWithin enc .automated q 32_610_000 a ≤ 99 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^144 +
-      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) / 2^144 + (2 : ℝ≥0∞)⁻¹ ^ 78 :=
+    Parallel.romAtWithin enc .automated q 33_981_680 a ≤ 106 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^160 +
+      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) / 2^160 + (2 : ℝ≥0∞)⁻¹ ^ 84 :=
   (parallelRomAt_le enc hi .automated P q a).trans (Parallel.automated_closed P q)
 
 theorem parallelRomChoice_standard_closed (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P q : ℕ)
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P q : ℕ)
     (a : Parallel.Adversary P (Parallel.choiceReg D)) :
-    Parallel.romChoiceAtWithin enc .standard q 340_000 a ≤ 79 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^144 +
-      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) * 2^17 / 2^144 + (2 : ℝ≥0∞)⁻¹ ^ 84 :=
+    Parallel.romChoiceAtWithin enc .standard q 130_687 a ≤ 73 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^160 +
+      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) * 2^20 / 2^160 + (2 : ℝ≥0∞)⁻¹ ^ 84 :=
   (parallelRomChoiceAt_le enc hi .standard P q a).trans (Parallel.standard_closed P q)
 
 theorem parallelRomChoice_automated_closed (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (P q : ℕ)
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (P q : ℕ)
     (a : Parallel.Adversary P (Parallel.choiceReg D)) :
-    Parallel.romChoiceAtWithin enc .automated q 32_610_000 a ≤ 99 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^144 +
-      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) / 2^144 + (2 : ℝ≥0∞)⁻¹ ^ 78 :=
+    Parallel.romChoiceAtWithin enc .automated q 33_981_680 a ≤ 106 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 / 2^160 +
+      3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) / 2^160 + (2 : ℝ≥0∞)⁻¹ ^ 84 :=
   (parallelRomChoiceAt_le enc hi .automated P q a).trans (Parallel.automated_closed P q)
 
 /-- Combine the two terms with the same denominator in the explicit bounds. -/
@@ -131,42 +131,42 @@ theorem combineBound {w a b d : ℝ≥0∞} {k : ℕ}
 
 /-! ## Depth, width and total-work certificates -/
 
-theorem parallelRom_grid (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRom_grid (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (i : Fin 6) (j : Fin 7) (P q : ℕ)
     (hw : P ≤ Parallel.width j) (hq : q ≤ Parallel.depth i)
     (a : Parallel.Adversary P (romReg D)) :
     Parallel.romAtWithin enc p q p.limit a ≤ Parallel.upper p i j :=
   (parallelRomAt_le enc hi p P q a).trans (Parallel.curve_grid p i j hw hq)
 
-theorem parallelRomChoice_grid (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRomChoice_grid (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (i : Fin 6) (j : Fin 7) (P q : ℕ)
     (hw : P ≤ Parallel.width j) (hq : q ≤ Parallel.depth i)
     (a : Parallel.Adversary P (Parallel.choiceReg D)) :
     Parallel.romChoiceAtWithin enc p q p.limit a ≤ Parallel.upper p i j :=
   (parallelRomChoiceAt_le enc hi p P q a).trans (Parallel.curve_grid p i j hw hq)
 
-theorem parallelRom_work_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRom_work_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (i : Fin 6) (P q : ℕ)
     (hq : q ≤ Parallel.depth i) (hw : P * q ≤ Parallel.work p i)
     (a : Parallel.Adversary P (romReg D)) :
     Parallel.romAtWithin enc p q p.limit a ≤ 2⁻¹ :=
   (parallelRomAt_le enc hi p P q a).trans (Parallel.work_half p i hq hw)
 
-theorem parallelRomChoice_work_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRomChoice_work_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (i : Fin 6) (P q : ℕ)
     (hq : q ≤ Parallel.depth i) (hw : P * q ≤ Parallel.work p i)
     (a : Parallel.Adversary P (Parallel.choiceReg D)) :
     Parallel.romChoiceAtWithin enc p q p.limit a ≤ 2⁻¹ :=
   (parallelRomChoiceAt_le enc hi p P q a).trans (Parallel.work_half p i hq hw)
 
-theorem parallelRom_depth40_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRom_depth40_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (P q : ℕ)
-    (hq : q ≤ 2^40) (hw : P * q ≤ 2^97) (a : Parallel.Adversary P (romReg D)) : Parallel.romAtWithin enc p q p.limit a ≤ 2⁻¹ :=
+    (hq : q ≤ 2^40) (hw : P * q ≤ (if p = .standard then 2^114 else 2^113)) (a : Parallel.Adversary P (romReg D)) : Parallel.romAtWithin enc p q p.limit a ≤ 2⁻¹ :=
   (parallelRomAt_le enc hi p P q a).trans (Parallel.depth40_half p hq hw)
 
-theorem parallelRomChoice_depth40_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem parallelRomChoice_depth40_half (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (p : Profile) (P q : ℕ)
-    (hq : q ≤ 2^40) (hw : P * q ≤ 2^97) (a : Parallel.Adversary P (Parallel.choiceReg D)) : Parallel.romChoiceAtWithin enc p q p.limit a ≤ 2⁻¹ :=
+    (hq : q ≤ 2^40) (hw : P * q ≤ (if p = .standard then 2^114 else 2^113)) (a : Parallel.Adversary P (Parallel.choiceReg D)) : Parallel.romChoiceAtWithin enc p q p.limit a ≤ 2⁻¹ :=
   (parallelRomChoiceAt_le enc hi p P q a).trans (Parallel.depth40_half p hq hw)
 
 theorem parallelWidth_boundary (p : Profile) (i : Fin 6) :

@@ -18,7 +18,7 @@ def publicHit (w : Word × Table) (y : @Round p.params → X) : Prop :=
   SurrogateHit (material p w.1 w.2) (Qrom.Graph.surT (Wots.shakeTable w.1 w.2) Wots.privSeed) y
 
 noncomputable def publicLoss : Profile → ℝ≥0∞
-  | .standard => 8 / 2^144
+  | .standard => 10 / 2^160
   | .automated => 0
 
 theorem publicHit_le (w : Word × Table) : avg (fun y ↦ flag (publicHit p w y)) ≤ publicLoss p := by

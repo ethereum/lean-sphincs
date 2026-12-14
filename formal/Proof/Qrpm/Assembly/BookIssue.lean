@@ -61,7 +61,7 @@ theorem fresh_oneWith (hp : Prepared π p P T y f t)
     {mo : Cut.Memo} {q s : ℕ} {L : List Trial.Call} {n : ℕ} {ρ ρ' : SubState (A × Store p M)}
     (hm : mo m = none)
     (hfit : letI := p.params; Journal.Fits (valid π p P T y t) (reply p P T y) j l mo)
-    (hsav : Saved π p P T y f j L) (hpages : L.length + (s + 1) * limit p ≤ 2^36)
+    (hsav : Saved π p P T y f j L) (hpages : L.length + (s + 1) * limit p ≤ 2^37)
     (hn : n + room q + calls p (s + 1) ≤ C)
     (k : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞) (hk : ∀ r, Cut.Payoff (k r))
     (hcont : ∀ r (j' : @Journal p.params) (τ : SubState (QReg.of (U × E) × Store p M)),
@@ -92,7 +92,7 @@ theorem fresh_one (hp : Prepared π p P T y f t) (hfr : FreshRule (M := M) π p 
     {mo : Cut.Memo} {q s : ℕ} {L : List Trial.Call} {n : ℕ} {ρ ρ' : SubState (A × Store p M)}
     (hm : mo m = none)
     (hfit : letI := p.params; Journal.Fits (valid π p P T y t) (reply p P T y) j l mo)
-    (hsav : Saved π p P T y f j L) (hpages : L.length + (s + 1) * limit p ≤ 2^36)
+    (hsav : Saved π p P T y f j L) (hpages : L.length + (s + 1) * limit p ≤ 2^37)
     (hn : n + q + calls p (s + 1) ≤ 2^72)
     (k : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞) (hk : ∀ r, Cut.Payoff (k r))
     (hcont : ∀ r (j' : @Journal p.params) (τ : SubState (QReg.of (U × E) × Store p M)),

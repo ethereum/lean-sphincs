@@ -9,17 +9,17 @@ public import Proof.Qrpm.Parallel.Twin
 # Retirement of the frozen-label potential at a first request
 
 At a first request for `m` the window of `L` bases starting at a uniform base `w` is cut by
-`WindowCut.clear`. A fixed base belongs to at most `L` of the `2^144` windows, so the mean window
+`WindowCut.clear`. A fixed base belongs to at most `L` of the `2^160` windows, so the mean window
 mass of a basis register is `L u` times the number of labels of `m` it carries: incident to the
 live databases, to the actual hardwire or self-aliased. The request retires the incidences of `m`
-from the potential, and the remaining labels are at most `2 + 16` (`Scan.retire_count`). Summing
+from the potential, and the remaining labels are at most `2 + 36` (`Scan.retire_count`). Summing
 over the input diagonal,
 
-`E_w [mass(¬clear(m, w), σ) + δ Φ_t'(σ)] ≤ δ Φ_t(σ) + 18 δ wt(σ)`,  `δ = L u`.
+`E_w [mass(¬clear(m, w), σ) + δ Φ_t'(σ)] ≤ δ Φ_t(σ) + 38 δ wt(σ)`,  `δ = L u`.
 
 * `Scan.retire_window`: the averaged inequality for any record sets and grades.
 * `scanPot`, `scanCost`: the QRPM potential at the frozen labels of `keys f`, `π` and
-  `rootBytes p y`, off the structural rows, and its port charge (eight times `PrunedBound.cost`).
+  `rootBytes p y`, off the structural rows, and its port charge (eighteen times `PrunedBound.cost`).
 * `retire`: the retirement hypothesis of `qrpm_twin` on `Pruning.Good`.
 -/
 
@@ -39,16 +39,16 @@ theorem window_fst {m : Req} {b : Base} {L : ℕ} {d : Lab} (hd : d ∈ window (
   rfl
 
 /-- **The averaged retirement inequality.** If every record set carries, among the labels of `m`,
-at most the retired grade plus `18`, the mean window mass plus the scaled new potential is at most
-the scaled old potential plus `18 δ` times the weight. -/
+at most the retired grade plus `38`, the mean window mass plus the scaled new potential is at most
+the scaled old potential plus `38 δ` times the weight. -/
 theorem retire_window {α : Type} [Fintype α] (U : α → Finset Lab) (g : α → ℕ)
     (g' : Word → α → ℕ) (L : ℕ) (m : Req) (σ : Matrix α α ℂ)
-    (hc : ∀ w a, #((U a).filter fun d ↦ d.1 = m) + g' w a ≤ g a + 18) :
+    (hc : ∀ w a, #((U a).filter fun d ↦ d.1 = m) + g' w a ≤ g a + 38) :
     avg (fun w ↦ diagMass {a | ∃ d ∈ U a, d ∈ window (Prod.mk m) (base w) L} σ +
-        (L : ℝ≥0∞) / 2^144 * mean (g' w) σ) ≤
-      (L : ℝ≥0∞) / 2^144 * mean g σ +
-        (L : ℝ≥0∞) / 2^144 * (18 * ∑ a, ENNReal.ofReal (σ a a).re) := by
-  set δ : ℝ≥0∞ := (L : ℝ≥0∞) / 2^144
+        (L : ℝ≥0∞) / 2^160 * mean (g' w) σ) ≤
+      (L : ℝ≥0∞) / 2^160 * mean g σ +
+        (L : ℝ≥0∞) / 2^160 * (38 * ∑ a, ENNReal.ofReal (σ a a).re) := by
+  set δ : ℝ≥0∞ := (L : ℝ≥0∞) / 2^160
   let R : α → Finset Lab := fun a ↦ (U a).filter fun d ↦ d.1 = m
   have hwin : avg (fun w ↦ diagMass {a | ∃ d ∈ U a, d ∈ window (Prod.mk m) (base w) L} σ) ≤
       δ * ∑ a, ((R a).card : ℝ≥0∞) * ENNReal.ofReal (σ a a).re := by
@@ -67,14 +67,14 @@ theorem retire_window {α : Type} [Fintype α] (U : α → Finset Lab) (g : α �
   rw [avg_add]
   refine (add_le_add hwin le_rfl).trans ?_
   rw [← avg_const (T := Word) (δ * ∑ a, ((R a).card : ℝ≥0∞) * ENNReal.ofReal (σ a a).re),
-    ← avg_add, ← avg_const (T := Word) (δ * mean g σ + δ * (18 * ∑ a, ENNReal.ofReal (σ a a).re))]
+    ← avg_add, ← avg_const (T := Word) (δ * mean g σ + δ * (38 * ∑ a, ENNReal.ofReal (σ a a).re))]
   refine avg_mono fun w ↦ ?_
   rw [← mul_add, ← mul_add]
   refine mul_le_mul_right ?_ δ
   unfold mean
   rw [← sum_add_distrib, mul_sum, ← sum_add_distrib]
   refine sum_le_sum fun a _ ↦ ?_
-  rw [← add_mul, ← add_mul, ← Nat.cast_ofNat (R := ℝ≥0∞) (n := 18), ← Nat.cast_add,
+  rw [← add_mul, ← add_mul, ← Nat.cast_ofNat (R := ℝ≥0∞) (n := 38), ← Nat.cast_add,
     ← Nat.cast_add]
   exact mul_le_mul_left ((Nat.cast_le (α := ℝ≥0∞)).mpr (hc w a)) _
 
@@ -99,12 +99,12 @@ noncomputable def scanPot (M : Type) (t : Memo) (s : Store p M) : ℕ :=
     (hwH (material p P T) π (keys f).1 (keys f).2 y) (hwK (material p P T) y)
     (hwK' (material p P T) π (keys f).1 (keys f).2 y) t s
 
-/-- **The port charge of the scan potential**: eight on a sponge or read port and on a program
+/-- **The port charge of the scan potential**: eighteen on a sponge or read port and on a program
 off the structural rows, nothing on a structural program or a record. -/
 noncomputable def scanCost (M : Type) (_ : Memo) : (Machine p M).Port → ℕ :=
   letI := p.params
   Scan.wCost (hwH (material p P T) π (keys f).1 (keys f).2 y) (hwK (material p P T) y)
-    (hwK' (material p P T) π (keys f).1 (keys f).2 y) 8
+    (hwK' (material p P T) π (keys f).1 (keys f).2 y) 18
 
 /-- **The retirement hypothesis of the QRPM twin cut** on the static loads `Pruning.Good`. -/
 theorem retire (h : Good π p P T y f) (A : QReg) (t : Memo) (m : Req) (ht : t m = none)

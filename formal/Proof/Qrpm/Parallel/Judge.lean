@@ -12,12 +12,12 @@ history `h` and the disclosure `d`. `Terminal B ε N` collects what the judge's 
 monotone in `d`, upward closed slices and the fresh bound `ε d` below `N + 1` entries.
 
 * `freshBound_rate_mono`: a fresh bound holds at every larger rate, so a port bound
-  `u + price d + 192 c(T)` instantiates the common rate `u + price d + 2⁻¹⁶⁰`.
+  `u + price d + 224 c(T)` instantiates the common rate `u + price d + 2⁻¹⁶⁸`.
 * `paid_le_terminal`: the judge's leaves held against `B h d ∪ contactJ` pay at most
   `reserve (mass (B h d) ρ) (6 ε d · wt ρ) (wt ρ) 2¹² 2⁻⁴²`, from grade at most `t`,
-  `t + 3 · 829 ≤ N`.
+  `t + 3 · 920 ≤ N`.
 * `reserve_zero_eq`: at entry, with no terminal mass, the reserve is `(k √r + e) √w`; with the
-  verify credit `k = 4096`, `r = 6 (u + c + 2⁻¹⁶⁰)` and `e = 2⁻⁴² + s 2⁻⁶⁰` the scalar entry bound
+  verify credit `k = 4096`, `r = 6 (u + c + 2⁻¹⁶⁸)` and `e = 2⁻⁴² + s 2⁻⁶⁰` the scalar entry bound
   makes it at most `2⁻³³ √w`.
 -/
 
@@ -63,13 +63,13 @@ theorem Terminal.weaken {H : Type}
 theorem paid_le_terminal {H : Type}
     {B : H → Multiset (@Security.ForsPrice.View p.params) → Set (Store p M)}
     {ε : Multiset (@Security.ForsPrice.View p.params) → ℝ≥0∞} {N t : ℕ}
-    (hB : Terminal p B ε N) (htN : t + 3 * 829 ≤ N) (h : H)
+    (hB : Terminal p B ε N) (htN : t + 3 * 920 ≤ N) (h : H)
     (d : Multiset (@Security.ForsPrice.View p.params))
     (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop) (I : Store p M → Prop)
     (o : Output)
     (hx : letI := p.params
       Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-        (LeafGoodD (B h d ∪ contactJ (M := M) π p P T y f) Inv I Won 829 829 829)
+        (LeafGoodD (B h d ∪ contactJ (M := M) π p P T y f) Inv I Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
     (ρ : SubState (U × Store p M))
     (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}

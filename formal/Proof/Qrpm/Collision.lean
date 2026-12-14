@@ -100,26 +100,26 @@ theorem avg_zeroCap :
   rw [avg_const, Transfer.card_kCap, Nat.cast_pow, Nat.cast_ofNat]
 
 theorem slotBytes_keyInput (p : Profile) (s : Seed) :
-    ((keyInput p s).drop 18).take 22 = adrs 0 0 KEYS := by
+    ((keyInput p s).drop 20).take 22 = adrs 0 0 KEYS := by
   unfold keyInput
   rw [List.append_assoc, List.drop_left' (by simp [TAG_length, be]),
     List.take_left' (adrs_length ..)]
 
 theorem slotBytes_slotInput (P : Word) (s : Seed) (i : Slot) :
-    ((slotInput P s i).drop 18).take 22 = i.val.toList := by
+    ((slotInput P s i).drop 20).take 22 = i.val.toList := by
   rw [slotInput, List.append_assoc, List.drop_left' (Vector.length_toList ..),
     List.take_left' (Vector.length_toList ..)]
 
 theorem firstShake_key_ne_slot (p : Profile) (s : Seed) (P : Word) (i : Slot) :
     firstShake (keyInput p s) ≠ firstShake (slotInput P s i) := fun h ↦ by
-  have e := congrArg (fun x : Bytes ↦ (x.drop 18).take 22)
+  have e := congrArg (fun x : Bytes ↦ (x.drop 20).take 22)
     (firstShake_inj (by rw [length_keyInput]; decide) (by rw [length_slotInput]; decide) h)
   simp only [slotBytes_keyInput, slotBytes_slotInput] at e
   exact i.property e.symm
 
 theorem firstShake_slot_inj {P : Word} {s : Seed} {i i' : Slot}
     (h : firstShake (slotInput P s i) = firstShake (slotInput P s i')) : i = i' := by
-  have e := congrArg (fun x : Bytes ↦ (x.drop 18).take 22)
+  have e := congrArg (fun x : Bytes ↦ (x.drop 20).take 22)
     (firstShake_inj (by rw [length_slotInput]; decide) (by rw [length_slotInput]; decide) h)
   simp only [slotBytes_slotInput] at e
   exact Subtype.ext (Vector.toList_inj.mp e)
@@ -171,7 +171,7 @@ theorem firstPrf_injective (P : Word) (k : Seed) : Function.Injective (firstPrf 
 
 theorem prf_collision (P : Word) (k : Seed) :
     avg (fun v : Req → KeccakState ↦ flag (¬Good (prfSource P k v) v)) ≤
-      (2 ^ 288 : ℝ≥0∞) ^ 2 * (2 ^ 1600 : ℝ≥0∞)⁻¹ := by
+      (2 ^ 320 : ℝ≥0∞) ^ 2 * (2 ^ 1600 : ℝ≥0∞)⁻¹ := by
   refine (avg_mono (g := fun v : Req → KeccakState ↦ flag (¬Function.Injective v))
     fun v ↦ flag_mono fun hn hv ↦ hn ⟨firstPrf_injective P k, hv⟩).trans
     (avg_not_injective.trans_eq ?_)

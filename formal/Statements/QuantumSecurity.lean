@@ -30,14 +30,14 @@ open scoped ENNReal
 
 /-! ## Independent random functions (QROM) -/
 
-/-- With at most 340,000 signing requests, the standard profile satisfies the same bound for
+/-- With at most 130,687 signing requests, the standard profile satisfies the same bound for
 classical and coherent selection of the two hash oracles in each slot. At depth at most `2^40`,
-up to `2^97` slots give forgery probability at most one half. -/
+up to `2^114` slots give forgery probability at most one half. -/
 theorem qromUnforgeabilityStandard (P q : ℕ) :
-    QromSecure .standard P q (limit := 340_000)
-      ((79 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3 * P * q * 2^17) / 2^144 + 1 / 2^84) ∧
-    (q ≤ 2^40 → P * q ≤ 2^97 →
-      QromSecure .standard P q (limit := 340_000) (1 / 2)) := by
+    QromSecure .standard P q (limit := 130_687)
+      ((73 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3 * P * q * 2^20) / 2^160 + 1 / 2^84) ∧
+    (q ≤ 2^40 → P * q ≤ 2^114 →
+      QromSecure .standard P q (limit := 130_687) (1 / 2)) := by
   constructor
   · intro D _ _ enc hi
     exact ⟨fun a ↦ QuantumEstimates.combineBound
@@ -49,14 +49,14 @@ theorem qromUnforgeabilityStandard (P q : ℕ) :
     exact ⟨QuantumEstimates.parallelRom_depth40_half enc hi .standard P q hq hw,
       QuantumEstimates.parallelRomChoice_depth40_half enc hi .standard P q hq hw⟩
 
-/-- With at most 32,610,000 signing requests, the automated profile satisfies the same bound for
+/-- With at most 33,981,680 signing requests, the automated profile satisfies the same bound for
 classical and coherent selection of the two hash oracles in each slot. At depth at most `2^40`,
-up to `2^97` slots give forgery probability at most one half. -/
+up to `2^113` slots give forgery probability at most one half. -/
 theorem qromUnforgeabilityAutomated (P q : ℕ) :
-    QromSecure .automated P q (limit := 32_610_000)
-      ((99 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3 * P * q) / 2^144 + 1 / 2^78) ∧
-    (q ≤ 2^40 → P * q ≤ 2^97 →
-      QromSecure .automated P q (limit := 32_610_000) (1 / 2)) := by
+    QromSecure .automated P q (limit := 33_981_680)
+      ((106 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3 * P * q) / 2^160 + 1 / 2^84) ∧
+    (q ≤ 2^40 → P * q ≤ 2^113 →
+      QromSecure .automated P q (limit := 33_981_680) (1 / 2)) := by
   constructor
   · intro D _ _ enc hi
     exact ⟨fun a ↦ QuantumEstimates.combineBound
@@ -70,18 +70,18 @@ theorem qromUnforgeabilityAutomated (P q : ℕ) :
 
 /-! ## A uniform permutation of the Keccak state (QRPM) -/
 
-/-- With at most 340,000 signing requests, the standard profile has the following bounds for
+/-- With at most 130,687 signing requests, the standard profile has the following bounds for
 classically chosen directions and for coherent direction choice, respectively. At depth at most
-`2^40`, forgery probability is at most one half for `2^92` direct or `2^91` coherent slots. -/
+`2^40`, forgery probability is at most one half for `2^109` direct or `2^108` coherent slots. -/
 theorem qrpmUnforgeabilityStandard (P q : ℕ) :
-    QrpmDirectSecure .standard P q (limit := 340_000)
-      ((2883 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 867 * P * q * 2^17) / 2^144 + 3 / 2^52) ∧
-    QrpmCoherentSecure .standard P q (limit := 340_000)
-      ((5766 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1734 * P * q * 2^17) / 2^144 + 3 / 2^52) ∧
-    (q ≤ 2^40 → P * q ≤ 2^92 →
-      QrpmDirectSecure .standard P q (limit := 340_000) (1 / 2)) ∧
-    (q ≤ 2^40 → P * q ≤ 2^91 →
-      QrpmCoherentSecure .standard P q (limit := 340_000) (1 / 2)) := by
+    QrpmDirectSecure .standard P q (limit := 130_687)
+      ((2700 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1728 * P * q * 2^20) / 2^160 + 3 / 2^56) ∧
+    QrpmCoherentSecure .standard P q (limit := 130_687)
+      ((5400 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3456 * P * q * 2^20) / 2^160 + 3 / 2^56) ∧
+    (q ≤ 2^40 → P * q ≤ 2^109 →
+      QrpmDirectSecure .standard P q (limit := 130_687) (1 / 2)) ∧
+    (q ≤ 2^40 → P * q ≤ 2^108 →
+      QrpmCoherentSecure .standard P q (limit := 130_687) (1 / 2)) := by
   refine ⟨?_, QuantumEstimates.parallelRpmChoiceWin_standard_closed P q, ?_, ?_⟩
   · intro a
     rw [Parallel.rpmWinWithin_eq]
@@ -93,18 +93,18 @@ theorem qrpmUnforgeabilityStandard (P q : ℕ) :
     rw [one_div]
     exact QuantumEstimates.parallelRpmChoiceWin_depth40_half .standard P q hq hw a
 
-/-- With at most 32,610,000 signing requests, the automated profile has the following bounds for
+/-- With at most 33,981,680 signing requests, the automated profile has the following bounds for
 classically chosen directions and for coherent direction choice, respectively. At depth at most
-`2^40`, forgery probability is at most one half for `2^92` direct or `2^91` coherent slots. -/
+`2^40`, forgery probability is at most one half for `2^108` direct or `2^107` coherent slots. -/
 theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
-    QrpmDirectSecure .automated P q (limit := 32_610_000)
-      ((3675 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 867 * P * q) / 2^144 + 3 / 2^46) ∧
-    QrpmCoherentSecure .automated P q (limit := 32_610_000)
-      ((7350 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1734 * P * q) / 2^144 + 3 / 2^46) ∧
-    (q ≤ 2^40 → P * q ≤ 2^92 →
-      QrpmDirectSecure .automated P q (limit := 32_610_000) (1 / 2)) ∧
-    (q ≤ 2^40 → P * q ≤ 2^91 →
-      QrpmCoherentSecure .automated P q (limit := 32_610_000) (1 / 2)) := by
+    QrpmDirectSecure .automated P q (limit := 33_981_680)
+      ((3888 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1728 * P * q) / 2^160 + 3 / 2^56) ∧
+    QrpmCoherentSecure .automated P q (limit := 33_981_680)
+      ((7776 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3456 * P * q) / 2^160 + 3 / 2^56) ∧
+    (q ≤ 2^40 → P * q ≤ 2^108 →
+      QrpmDirectSecure .automated P q (limit := 33_981_680) (1 / 2)) ∧
+    (q ≤ 2^40 → P * q ≤ 2^107 →
+      QrpmCoherentSecure .automated P q (limit := 33_981_680) (1 / 2)) := by
   refine ⟨?_, QuantumEstimates.parallelRpmChoiceWin_automated_closed P q, ?_, ?_⟩
   · intro a
     rw [Parallel.rpmWinWithin_eq]
@@ -118,20 +118,20 @@ theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
 
 /-! ## Measured permutation queries -/
 
-/-- For the standard profile, with at most 340,000 signing requests and `q` measured forward or
-inverse calls, the probability of a strong forgery is at most `(q + 829) · 2^-143`. The 829 calls
+/-- For the standard profile, with at most 130,687 signing requests and `q` measured forward or
+inverse calls, the probability of a strong forgery is at most `(q + 920) · 2^-159`. The 920 calls
 account for final verification, not additional queries available to the adversary. -/
 theorem rpmMeasuredUnforgeabilityStandard :
-    MeasuredRpmSecure .standard (limit := 340_000)
-      (fun q ↦ ((q + 829 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 143) :=
+    MeasuredRpmSecure .standard (limit := 130_687)
+      (fun q ↦ ((q + 920 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 159) :=
   Reverse.secure_standard
 
-/-- For the automated profile, with at most 32,610,000 signing requests and `q` measured forward or
-inverse calls, the probability of a strong forgery is at most `(q + 829) · 2^-143`. The 829 calls
+/-- For the automated profile, with at most 33,981,680 signing requests and `q` measured forward or
+inverse calls, the probability of a strong forgery is at most `(q + 920) · 2^-159`. The 920 calls
 account for final verification, not additional queries available to the adversary. -/
 theorem rpmMeasuredUnforgeabilityAutomated :
-    MeasuredRpmSecure .automated (limit := 32_610_000)
-      (fun q ↦ ((q + 829 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 143) :=
+    MeasuredRpmSecure .automated (limit := 33_981_680)
+      (fun q ↦ ((q + 920 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 159) :=
   Reverse.secure_automated
 
 /-! ## Sequential access -/

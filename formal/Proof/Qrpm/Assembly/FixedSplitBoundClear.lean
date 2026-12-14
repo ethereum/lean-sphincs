@@ -19,8 +19,9 @@ every message is requested for the first time at most once (`memoBad`, `memoBad_
 For the clear family restricted to clean windows (`clearOff`), the bad words of `m` are those whose
 window meets an exceptional label (frozen cells on the registry). Every exceptional label `(m', R)`
 is in the window of at most `L` bases, and only for `m = m'` (`tsum_avg_window_le`). Hence with at
-most eight exceptional labels **across all messages**, the total surcharge is
-`8 · limit p / 2^144 · wt` (`prunedWith_clear_le`), with no factor of the number of requests.
+most `2^55` exceptional labels **across all messages**, indexed by (message, base), the total
+surcharge is `2^55 · limit p / 2^160 · wt` (`prunedWith_clear_le`; at most `2^55 · 2^20 / 2^160 =
+2^-85` for both profiles), once, with no factor of the number of requests.
 -/
 
 open IPFunctor
@@ -193,19 +194,19 @@ theorem mem_window_lab {m : Req} {b : Base} {L : ℕ} {d : Req × Base}
   exact hd
 
 /-- **The window incidence mass over all messages**: the words whose window meets `E` have total
-mass at most `#E · L / 2^144`. -/
+mass at most `#E · L / 2^160`. -/
 theorem tsum_avg_window_le (E : Finset (Req × Base)) (L : ℕ) :
     ∑' m : Req, avg (fun w : Word ↦ flag (∃ d ∈ window (Prod.mk m) (base w) L, d ∈ E)) ≤
-      E.card * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+      E.card * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   have hb (d : Req × Base) :
-      avg (fun w : Word ↦ flag (base w ∈ Mass.windowBases d.2 L)) ≤ L * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+      avg (fun w : Word ↦ flag (base w ∈ Mass.windowBases d.2 L)) ≤ L * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
     rw [avg_equiv base (fun b ↦ flag (b ∈ Mass.windowBases d.2 L)), avg_flag_mem,
-      show Fintype.card Base = 2 ^ 144 from Fintype.card_bitVec 144, mul_comm, Nat.cast_pow,
+      show Fintype.card Base = 2 ^ 160 from Fintype.card_bitVec 160, mul_comm, Nat.cast_pow,
       Nat.cast_ofNat]
     exact mul_le_mul' (by exact_mod_cast Mass.card_windowBases_le d.2 L) le_rfl
   have hm (m : Req) :
       avg (fun w : Word ↦ flag (∃ d ∈ window (Prod.mk m) (base w) L, d ∈ E)) ≤
-        ∑ d ∈ E, flag (d.1 = m) * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+        ∑ d ∈ E, flag (d.1 = m) * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
     calc _ ≤ avg (fun w : Word ↦ ∑ d ∈ E, flag (d.1 = m ∧ base w ∈ Mass.windowBases d.2 L)) := by
           refine avg_mono fun w ↦ (flag_mono fun h ↦ ?_).trans (flag_exists_finset_le E _)
           obtain ⟨d, hd, hE⟩ := h
@@ -216,11 +217,11 @@ theorem tsum_avg_window_le (E : Finset (Req × Base)) (L : ℕ) :
           simp only [flag_and']
           exact avg_mul _ _
       _ ≤ _ := Finset.sum_le_sum fun d _ ↦ mul_le_mul' le_rfl (hb d)
-  calc _ ≤ ∑' m : Req, ∑ d ∈ E, flag (d.1 = m) * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) :=
+  calc _ ≤ ∑' m : Req, ∑ d ∈ E, flag (d.1 = m) * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
         tsum_le_tsum hm
-    _ = ∑ d ∈ E, ∑' m : Req, flag (d.1 = m) * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) :=
+    _ = ∑ d ∈ E, ∑' m : Req, flag (d.1 = m) * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
         Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable
-    _ = ∑ d ∈ E, (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+    _ = ∑ d ∈ E, (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
         refine Finset.sum_congr rfl fun d _ ↦ ?_
         rw [ENNReal.tsum_mul_right]
         have : ∑' m : Req, flag (d.1 = m) = ∑' m : Req, if m = d.1 then (1 : ℝ≥0∞) else 0 :=
@@ -255,19 +256,19 @@ theorem exc_of_not_clean (B : Registry X Z) (E : Finset Lab)
   obtain ⟨d, hd, hn⟩ := hw'
   exact ⟨d, hd, hE d hn⟩
 
-/-- **Clean windows only, from at most eight exceptional labels** (labels with a frozen cell on
+/-- **Clean windows only, from at most `2^55` exceptional labels** (labels with a frozen cell on
 `B`, all in `E`): the clear family can be replaced by its restriction to clean windows for a global
-surcharge `8 · limit p / 2^144` times the weight. -/
+surcharge `2^55 · limit p / 2^160` times the weight. -/
 theorem prunedWith_clear_le (B : Registry X Z) (E : Finset Lab)
-    (hE : ∀ d, ¬LabOff π p P y f B d → d ∈ E) (hcard : E.card ≤ 8)
+    (hE : ∀ d, ¬LabOff π p P y f B d → d ∈ E) (hcard : E.card ≤ 2 ^ 55)
     (ρ : SubState (U × Store p M)) :
     prunedWith π p P T y f us uv m₀ b (clear π p P y f M) ρ ≤
       prunedWith π p P T y f us uv m₀ b (clearOff M π p P y f B) ρ +
-        8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹) * Cut.wt ρ := by
+        2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹) * Cut.wt ρ := by
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   have hbad : memoBad (fun m ↦ {w | ¬Clean π p P y f B m w}) (fun _ ↦ none) ≤
-      8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+      2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
     refine (memoBad_le _ _).trans ?_
     exact (tsum_le_tsum fun m ↦ avg_mono fun w ↦
       flag_mono (exc_of_not_clean π p P y f B E hE m w)).trans

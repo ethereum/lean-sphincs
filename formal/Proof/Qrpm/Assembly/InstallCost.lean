@@ -18,7 +18,7 @@ Realized at any hidden values `v`, along **every** path:
 * `ask_charge`: a staged permutation query `Staged.ask` costs at most `3 r` when every read port
   costs at most `r` (its three tagged reads);
 * `tag_verify_charge`: the tagged verifier `tag π U (uv g) (verifyProg P T pk g)` costs at most
-  `3 r * 829` (`within_verifyProg`, three reads per permutation call).
+  `3 r * 920` (`within_verifyProg`, three reads per permutation call).
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged
@@ -66,12 +66,12 @@ theorem tag_charge {good : LazyProg X Z S D → Prop} {α : Type} (B : QReg)
   charge_readLift v κ (isChargeBound_compile _ _
     (fun x ↦ isChargeBound_map _ (taggedPerm_charge π _ (readCharge_le κ hr) B _ (u x))) q d hq)
 
-/-- **The tagged verifier makes at most `3 r * 829` read-port calls** on every path, for every
+/-- **The tagged verifier makes at most `3 r * 920` read-port calls** on every path, for every
 key and every forgery. -/
 theorem tag_verify_charge {good : LazyProg X Z S D → Prop} (uv : F → GraphKey.Mark M)
     (P : Word) (T : Table) (pk : Bytes) (g : F) :
     IFreeM.IsChargeBound (realizeT v (tag (good := good) π U (uv g) (verifyProg P T pk g)))
-      (portCharge κ) (3 * r * 829) :=
+      (portCharge κ) (3 * r * 920) :=
   tag_charge v κ hr π U (uv g) _ (GraphCost.within_verifyProg P T pk g)
 
 end tagged

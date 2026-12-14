@@ -46,7 +46,7 @@ theorem decouple (ha : Bounded a q s) :
   norm_num
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 
 include hinj in
 theorem decouple_at {ε : ℝ≥0∞} (inner : ∀ b, Bounded b q s → privateWin p b ≤ ε)

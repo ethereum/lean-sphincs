@@ -383,12 +383,12 @@ variable (addr : Base → D)
   simp [window]
 
 theorem getElem_window (b : Base) (L : ℕ) {i : ℕ} (hi : i < (window addr b L).length) :
-    (window addr b L)[i] = addr (b + BitVec.ofNat 144 i) := by
+    (window addr b L)[i] = addr (b + BitVec.ofNat 160 i) := by
   simp [window]
 
 @[simp] theorem window_zero (b : Base) : window addr b 0 = [] := rfl
 
-/-- Consecutive addresses: the scan advances by one, wrapping modulo `2^144`. -/
+/-- Consecutive addresses: the scan advances by one, wrapping modulo `2^160`. -/
 theorem window_succ (b : Base) (L : ℕ) :
     window addr b (L + 1) = addr b :: window addr (b + 1) L := by
   simp only [window, List.range_succ_eq_map, List.map_cons, List.map_map]
@@ -397,12 +397,12 @@ theorem window_succ (b : Base) (L : ℕ) :
   · refine List.map_congr_left fun i _ ↦ ?_
     simp only [Function.comp_apply, BitVec.ofNat_add, Nat.succ_eq_add_one]
     congr 1
-    rw [add_comm (BitVec.ofNat 144 i), ← add_assoc]
+    rw [add_comm (BitVec.ofNat 160 i), ← add_assoc]
     rfl
 
 /-- Windows shorter than the whole address space have distinct cells. -/
 theorem window_nodup {addr : Base → D} (haddr : Function.Injective addr) (b : Base) {L : ℕ}
-    (hL : L ≤ 2 ^ 144) : (window addr b L).Nodup := by
+    (hL : L ≤ 2 ^ 160) : (window addr b L).Nodup := by
   refine List.Nodup.map_on (fun i hi j hj e ↦ ?_) List.nodup_range
   have e' := congrArg BitVec.toNat (add_left_cancel (haddr e))
   rw [List.mem_range] at hi hj
@@ -421,12 +421,12 @@ theorem grindR_window_one (hit : Y → Bool) (read : D → Y) (b : Base) :
 recorded with its real value and rejected; programming the transcript keeps it rejected. -/
 theorem window_pred_rejected [DecidableEq D] (hit : Y → Bool) (read : D → Y) (b : Base)
     {L k : ℕ} (hk : k < L) (hland : firstHit hit read (window addr b L) = k + 1) (u : D → Y) :
-    (addr (b + BitVec.ofNat 144 (k + 1) - 1), read (addr (b + BitVec.ofNat 144 (k + 1) - 1)))
+    (addr (b + BitVec.ofNat 160 (k + 1) - 1), read (addr (b + BitVec.ofNat 160 (k + 1) - 1)))
         ∈ grindR hit read (window addr b L) ∧
-      hit (read (addr (b + BitVec.ofNat 144 (k + 1) - 1))) = false ∧
-      program (grindR hit read (window addr b L)) u (addr (b + BitVec.ofNat 144 (k + 1) - 1)) =
-        read (addr (b + BitVec.ofNat 144 (k + 1) - 1)) := by
-  have hb : b + BitVec.ofNat 144 (k + 1) - 1 = b + BitVec.ofNat 144 k := by
+      hit (read (addr (b + BitVec.ofNat 160 (k + 1) - 1))) = false ∧
+      program (grindR hit read (window addr b L)) u (addr (b + BitVec.ofNat 160 (k + 1) - 1)) =
+        read (addr (b + BitVec.ofNat 160 (k + 1) - 1)) := by
+  have hb : b + BitVec.ofNat 160 (k + 1) - 1 = b + BitVec.ofNat 160 k := by
     rw [BitVec.ofNat_add, ← add_assoc]
     exact add_sub_cancel_right _ _
   have := pred_rejected hit read (ds := window addr b L) (i := k) (by simpa using hk)

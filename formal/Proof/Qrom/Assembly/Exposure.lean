@@ -24,7 +24,7 @@ theorem no_encoding_at_cell (t : Act) (K : OtsKey) : ¬ EncCell P K (cell P ots 
 
 theorem no_digest_at_cell (t : Act) : ¬ DigestCell P root (cell P ots fts sur t v) := by
   rintro ⟨m,r,hc⟩
-  have hl : (messageDigestInput P root m r).length = 132 := by
+  have hl : (messageDigestInput P root m r).length = 120 := by
     rw [messageDigestInput_length', hashBytes_eq]
   exact cell_ne_address (hl.le.trans (by decide)) (fun k ↦ by omega) t v hc
 
@@ -59,7 +59,7 @@ truncation digest to a structural or encoding target. -/
 theorem card_tgtH_div_le (z : Address)
     {inst : DecidablePred (· ∈ tgtH P ots fts sur v root S ex sel hard static z)} :
     ((Finset.univ.filter fun y ↦ y ∈ tgtH P ots fts sur v root S ex sel hard static z).card : ℝ≥0∞) /
-        Fintype.card DigestResponse ≤ (2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S := by
+        Fintype.card DigestResponse ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S := by
   by_cases hz : ∃ t, z = cell P ots fts sur t v
   · obtain ⟨t,rfl⟩ := hz
     refine le_trans ?_ le_self_add
@@ -85,7 +85,7 @@ variable {M : Type}
 
 theorem freshBound_badH (d : Multiset ForsPrice.View) (W : Hw DigestResponse Address) (m : M) (t : ℕ) :
     FreshBound (slice (BadH P ots fts sur v root (keptLeaves d) ex sel hard static) W m) t
-      ((2 ^ 144 : ℝ≥0∞)⁻¹ + ForsPrice.price d) := by
+      ((2 ^ 160 : ℝ≥0∞)⁻¹ + ForsPrice.price d) := by
   rw [price_eq_coverFraction]
   refine freshBound_slice_cellTargetBad
     (tgt := fun _ _ ↦ tgtH P ots fts sur v root (keptLeaves d) ex sel hard static) W m ?_ t

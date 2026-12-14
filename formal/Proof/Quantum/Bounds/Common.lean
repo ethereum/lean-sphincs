@@ -21,15 +21,15 @@ namespace leanSphincs.QuantumGame.Stopped
 open Spec
 
 def limit : Profile → ℕ
-  | .standard => 2^17
+  | .standard => 2^20
   | .automated => 1
 
 namespace Grades
 
-/-- The bad window mass of one fresh request against `T` eligible labels: `T L / 2^144`. -/
-noncomputable def priorRate (T L : ℕ) : ℝ≥0∞ := (T * L / 2 ^ 144 : ℝ≥0∞)
+/-- The bad window mass of one fresh request against `T` eligible labels: `T L / 2^160`. -/
+noncomputable def priorRate (T L : ℕ) : ℝ≥0∞ := (T * L / 2 ^ 160 : ℝ≥0∞)
 
-/-- The prior-record amplitude over `s` fresh requests: `s (4 T L / 2^144)^(1/2)`. -/
+/-- The prior-record amplitude over `s` fresh requests: `s (4 T L / 2^160)^(1/2)`. -/
 noncomputable def priorBudget (s T L : ℕ) : ℝ≥0∞ := s * (4 * priorRate T L) ^ (2⁻¹ : ℝ)
 
 end Grades
@@ -42,8 +42,8 @@ open Spec
 
 /-- The certified expected FORS price of a key (`Proof.Quantum.Expectation.Certified`). -/
 noncomputable def priceBound : Profile → ℝ≥0∞
-  | .automated => ENNReal.ofReal (13343 / 10000 / 2 ^ 144)
-  | .standard => ENNReal.ofReal (12395 / 10000 / 2 ^ 145)
+  | .automated => ENNReal.ofReal (15668 / 10000 / 2 ^ 160)
+  | .standard => ENNReal.ofReal (4242 / 10000 / 2 ^ 160)
 
 end leanSphincs.QuantumGame.Curves
 
@@ -55,14 +55,14 @@ namespace Wots
 
 /-- The WOTS+C loss of a profile in the QROM. -/
 noncomputable def qromWotsLoss : Profile → ℝ≥0∞
-  | .standard => (2 ^ 199)⁻¹
-  | .automated => (2 ^ 191)⁻¹
+  | .standard => (2 ^ 347)⁻¹
+  | .automated => (2 ^ 337)⁻¹
 
 end Wots
 
 /-- The window loss of each profile. -/
 noncomputable def windowLoss : Profile → ℝ≥0∞
-  | .standard => (2 ^ 164)⁻¹
+  | .standard => (2 ^ 800)⁻¹
   | .automated => 0
 
 end leanSphincs.QuantumGame.StaticWave

@@ -24,7 +24,7 @@ the private answer is XORed into the workspace copy of the response.
   With `romAt_route` (the product law of the tables on `Address ⊕ Extra`) this reduces the game
   on any finite register to the average over private tables of the internal game.
 * `narrowWin_eq`: a register embedded into the address space (`ι : D ↪ Address`, e.g. byte
-  strings of any width up to 688 padded into the address, `padBytes`, `address_ofFn`) is the
+  strings of any width up to 842 padded into the address, `padBytes`, `address_ofFn`) is the
   special case with no extra points.
 -/
 
@@ -125,7 +125,7 @@ theorem bounded_widen (r : D ↪ Address ⊕ Extra) (TH : Extra → DigestRespon
 /-! ## Narrow registers -/
 
 /-- The game whose adversary queries the internal tables through an embedded register
-`ι : D ↪ Address`, e.g. a register of byte strings of some width below 688 padded into the
+`ι : D ↪ Address`, e.g. a register of byte strings of some width below 842 padded into the
 address. The honest scheme reads the full internal tables. -/
 noncomputable def narrowWin (ι : D ↪ Address) (p : Spec.Profile) (a : Adversary (romReg D)) :
     ℝ≥0∞ :=
@@ -144,20 +144,20 @@ theorem narrowWin_eq (ι : D ↪ Address) (p : Spec.Profile) (a : Adversary (rom
   have e (Y : Type) (G : Address → Y) (T : Empty → Y) : Sum.elim G T ∘ pad ι = G ∘ ι := rfl
   rw [win_widen, e, e]
 
-/-- Byte strings of a fixed width `w ≤ 688`, padded with zero bytes into the address register
+/-- Byte strings of a fixed width `w ≤ 842`, padded with zero bytes into the address register
 with their length. -/
-def padBytes (w : ℕ) (hw : w ≤ 688) : (Fin w → ZMod 256) ↪ Address where
-  toFun x := ((w : ZMod 689), fun i ↦ if h : (i : ℕ) < w then x ⟨i, h⟩ else 0)
+def padBytes (w : ℕ) (hw : w ≤ 842) : (Fin w → ZMod 256) ↪ Address where
+  toFun x := ((w : ZMod 843), fun i ↦ if h : (i : ℕ) < w then x ⟨i, h⟩ else 0)
   inj' x y h := by
     funext i
     have := congrFun (congrArg Prod.snd h) ⟨i, by omega⟩
     simpa only [i.isLt, dite_true] using this
 
 /-- The padded register of width `w` addresses exactly the byte strings of length `w`. -/
-theorem address_ofFn {w : ℕ} (hw : w ≤ 688) (b : Fin w → UInt8) :
+theorem address_ofFn {w : ℕ} (hw : w ≤ 842) (b : Fin w → UInt8) :
     address (List.ofFn b) = padBytes w hw fun i ↦ ((b i).toNat : ZMod 256) := by
-  change address _ = ((w : ZMod 689),
-    fun i : Fin 688 ↦ if h : (i : ℕ) < w then (((b ⟨i, h⟩).toNat : ℕ) : ZMod 256) else 0)
+  change address _ = ((w : ZMod 843),
+    fun i : Fin 842 ↦ if h : (i : ℕ) < w then (((b ⟨i, h⟩).toNat : ℕ) : ZMod 256) else 0)
   refine Prod.ext (by simp [address]) (funext fun i ↦ ?_)
   simp only [address, List.getD_eq_getElem?_getD, List.getElem?_ofFn]
   split_ifs <;> simp

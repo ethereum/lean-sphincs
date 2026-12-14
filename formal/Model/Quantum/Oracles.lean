@@ -23,7 +23,7 @@ not the additive group of `BitVec n`. -/
 abbrev Bits (n : ℕ) := Fin n → ZMod 2
 
 abbrev DigestResponse := Bits 256
-abbrev ExpansionResponse := Bits (8 * 18432)
+abbrev ExpansionResponse := Bits (8 * 20480)
 
 theorem card_bits (n : ℕ) : Fintype.card (Bits n) = 2 ^ n := by
   simp only [Bits, Fintype.card_fun, ZMod.card, Fintype.card_fin]

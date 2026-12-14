@@ -34,11 +34,11 @@ private theorem root120 {a : ℝ≥0∞} (ha : a ≤ crossingFee) :
 /-- A window charges two low-probability structural crossings, two cell witnesses
 and two fresh projections. The addressed H read never crosses a non-exempt target. -/
 theorem absorb {a b : ℝ≥0∞} (ha : a ≤ 5 * ((2 : ℝ≥0∞)^120)⁻¹)
-    (hb : b ≤ 2 * ((2 : ℝ≥0∞)^120)⁻¹) {n : ℕ} (hn : n ≤ 2^17)
+    (hb : b ≤ 2 * ((2 : ℝ≥0∞)^120)⁻¹) {n : ℕ} (hn : n ≤ 2^20)
     (s : ℕ) (x r w k : ℝ≥0∞) :
     reserve x r w k (baseFee s + n * a) + n * b * w ^ (2⁻¹ : ℝ) ≤
       reserve x r w k (baseFee (s+1)) := by
-  have hn' : (n : ℝ≥0∞) ≤ 2^17 := by exact_mod_cast hn
+  have hn' : (n : ℝ≥0∞) ≤ 2^20 := by exact_mod_cast hn
   have h : (n:ℝ≥0∞) * a + n * b ≤ (2^60 : ℝ≥0∞)⁻¹ :=
     (add_le_add (mul_le_mul' hn' ha) (mul_le_mul' hn' hb)).trans (by ennreal_num)
   unfold reserve

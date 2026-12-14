@@ -8,9 +8,9 @@ public import Proof.Spec.CountSign
 @[expose] public section
 
 /-! Footprints of honest key generation and signing in the middle (`r = none`) and detached
-(`r = some R`) hash functions: the keccak calls go to the permutation, except the masked 128-byte
+(`r = some R`) hash functions: the keccak calls go to the permutation, except the masked 112-byte
 calls of the detached game; SHAKE is the private expansion. Key generation reads the permutation
-on at most `2^28` basis queries and a signature on at most `2^35`. -/
+on at most `2^30` basis queries and a signature on at most `2^35`. -/
 
 namespace leanSphincs.QuantumGame.Qrpm
 
@@ -44,12 +44,12 @@ theorem foot_keccak (π : Equiv.Perm KeccakState) (x : Bytes) :
   rw [hL, deterministic, ec, evalWithAnswerFn_pure]
   exact Nat.le_refl _
 
-theorem withBases_long {G G' : Hash} (R : Bases) {x : Bytes} (hx : x.length = 128) :
+theorem withBases_long {G G' : Hash} (R : Bases) {x : Bytes} (hx : x.length = 112) :
     withBases G R x = withBases G' R x := by
   unfold withBases
   rw [dite_eq_left hx, dite_eq_left hx]
 
-theorem withBases_short {G : Hash} (R : Bases) {x : Bytes} (hx : x.length ≠ 128) :
+theorem withBases_short {G : Hash} (R : Bases) {x : Bytes} (hx : x.length ≠ 112) :
     withBases G R x = G x := by
   unfold withBases
   rw [dite_eq_right hx]
@@ -60,7 +60,7 @@ theorem leaves_HH (π : Equiv.Perm KeccakState) (P : Word) (k : Seed) (T : Table
     cases r with
     | none => exact foot_keccak π x
     | some R =>
-      by_cases hx : x.length = 128
+      by_cases hx : x.length = 112
       · exact Foot.const (fun τ ↦ withBases_long R hx) rfl
       · exact (foot_keccak π x).weaken (withBases_short R hx) (Nat.le_refl _)
           fun τ ↦ withBases_short R hx
@@ -126,16 +126,16 @@ theorem signTries_le_attempts (H : Hashes Id) (sk : SecretKey) (m : Bytes) :
   generalize ATTEMPTS = A at hr hl ⊢
   exact signTries_shape rt lt rd fs sl o hr hl
 
-theorem keygenCalls_le (p : Profile) : keygenCalls p.b ≤ 2 ^ 28 := by
+theorem keygenCalls_le (p : Profile) : keygenCalls p.b ≤ 2 ^ 30 := by
   cases p <;> decide
 
-theorem profile_b_le (p : Profile) : p.b ≤ 18 := by
+theorem profile_b_le (p : Profile) : p.b ≤ 20 := by
   cases p <;> decide
 
-/-- Key generation at the fixed zero seed reads `π` on at most `2^28` basis queries. -/
+/-- Key generation at the fixed zero seed reads `π` on at most `2^30` basis queries. -/
 theorem key_footprint (π : Equiv.Perm KeccakState) (P : Word) (k : Seed) (T : Table)
     (r : Option Bases) (p : Profile) :
-    ∃ L : List BasisQuery, L.length ≤ 2 ^ 28 ∧ ∀ τ : Equiv.Perm KeccakState,
+    ∃ L : List BasisQuery, L.length ≤ 2 ^ 30 ∧ ∀ τ : Equiv.Perm KeccakState,
       (∀ t ∈ L, basisAnswer π t = basisAnswer τ t) →
         (Gen.keygen (HH π P k T r) zeros.toList p.b).run =
           (Gen.keygen (HH τ P k T r) zeros.toList p.b).run := by
@@ -157,7 +157,7 @@ theorem sign_footprint (π : Equiv.Perm KeccakState) (P : Word) (k : Seed) (T : 
     sign_calls_le _ (sized_HH π P k T r) sk hsk m.toList Vector.length_toList
   have ht := signTries_le_attempts (HH π P k T r) sk m.toList
   have hf := sign_signFixed
-  have hA : 71293 + 4 * ATTEMPTS ≤ 2 ^ 35 := by decide
+  have hA : 77807 + 4 * ATTEMPTS ≤ 2 ^ 35 := by decide
   omega
 
 end leanSphincs.QuantumGame.Qrpm

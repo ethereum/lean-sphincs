@@ -21,7 +21,7 @@ can add their prior masses, even when later choices depend on the entire transcr
 theorem residual_gentle (h : Good π p P T y f) (hb : Bounded b q p.limit) :
     residual π p P T y f us uv m₀ b (clear π p P y f M) (entry π p P T y f m₀) ^ (2⁻¹ : ℝ) ≤
       residual π p P T y f us uv m₀ b (fun _ _ _ ↦ Set.univ) (entry π p P T y f m₀) ^ (2⁻¹ : ℝ) +
-      (p.limit * Grades.priorRate (48*q + 2^50) (limit p)) ^ (2⁻¹ : ℝ) := by
+      (p.limit * Grades.priorRate (108*q + 2^53) (limit p)) ^ (2⁻¹ : ℝ) := by
   let _ := p.params
   let pk := (P.toList ++ rootBytes p y) ++ (Surrogates.nodes p T).flatten
   have hb' := bounded_simulate π hb pk
@@ -29,9 +29,9 @@ theorem residual_gentle (h : Good π p P T y f) (hb : Bounded b q p.limit) :
     charge_logSigns _ [] hb'.1
   have hsign : IFreeM.IsChargeBound (user π p P T y b) (charge signing) p.limit :=
     charge_logSigns _ [] hb'.2
-  have hl : 0 + 1*(6*q) + (3*(limit p + numLayers * 2^18))*p.limit ≤ 6*q + graphReads p := by
+  have hl : 0 + 1*(6*q) + (3*(limit p + numLayers * 2^19))*p.limit ≤ 6*q + graphReads p := by
     rw [Nat.zero_add, one_mul, graphReads, Nat.mul_assoc 3 _ p.limit, Nat.mul_comm _ p.limit]
-    exact Nat.add_le_add_left (Nat.mul_le_mul_left 3 (Nat.le_add_right _ 829)) _
+    exact Nat.add_le_add_left (Nat.mul_le_mul_left 3 (Nat.le_add_right _ 920)) _
   have hz := free_path π (material p P T) y f M
   have hg := FullPrior.growth (hwH (material p P T) π (keys f).1 (keys f).2 y) (hwK (material p P T) y)
       (hwK' (material p P T) π (keys f).1 (keys f).2 y) ((∅ : Finset Paths.Joint.Coord),m₀)
@@ -61,7 +61,7 @@ on the uniform product, with the verifier kept inside the contact measurement. -
 theorem avg_uncutContact_le (hb : Bounded b q p.limit) :
     (avg fun w : Word × Table ↦ avg fun π ↦ avg fun y ↦ avg fun f ↦
       uncutContact π p w.1 w.2 y f us uv m₀ b) ^ (2⁻¹ : ℝ) ≤
-      12 * q / 2^72 + (2^42 : ℝ≥0∞)⁻¹ := by
+      12 * q / 2^80 + (2^42 : ℝ≥0∞)⁻¹ := by
   let _ := p.params
   refine le_trans ?_ (Joint.rpow_inv_two_avg_contactWeight_le p us uv m₀ b hb)
   refine Compare.root_mono (le_of_eq ?_)

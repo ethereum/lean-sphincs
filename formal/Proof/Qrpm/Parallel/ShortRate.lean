@@ -9,26 +9,26 @@ public import Proof.Quantum.Read.Sqrt
 /-!
 # The port rates of the short shadow event
 
-The fresh rates of the short shadow event `shadow6` are port specific:
+The fresh rates of the short shadow event `shadow7` are port specific:
 
-* `shortH d = 2^-144 + price d`: a fresh `h` row, the structural fiber (`u = 2^-144`) and the
+* `shortH d = 2^-160 + price d`: a fresh `h` row, the structural fiber (`u = 2^-160`) and the
   covered rates (`price d`, landing included);
 * `capFrac T = 2^16 (T + 1)^2 / 2^512`: a fresh `k` or `k'` row, with `T` a bound on each table of
   the union `union F D` (frozen rows included).
 
-`shortRate T d = shortH d + capFrac T` is a common rate for all three ports. At enlarged grades,
-`T + 1 ≤ 2^140`:
+`shortRate T d = shortH d + capFrac T` is a common rate for all three ports. At ordinary
+certificate grades, `T + 1 ≤ 2^156`:
 
-* `capFrac_le`: `capFrac T ≤ 2^-216`; `capFrac_le_inv208`, `capFrac_le_inv160` and
-  `mul_capFrac_le`: `192 capFrac T ≤ 2^-160` (the three-group constant of §5.3); with room
-  `T + 1 ≤ 2^142`: `capFrac_le_wide` (`2^-212`), `mul_capFrac_le_wide`, `capFrac_le_inv160_wide`;
-  any ceiling: `capFrac_le_of`, `mul_capFrac_le_of`;
-* `shortRate_le`: `shortRate T d ≤ shortCeil d = 2^-144 + price d + 2^-160`, the common upper
-  fraction of the terminal keep-reads; `keepCost_shortCeil_le`: their keep cost stays below
-  `2^-144 + price d + 2^-159`.
-* `judgeCeil = 2^139 + 3 · 829` with `2^79 + (judgeCeil + 1) + 1 ≤ 2^140` (`judgeCeil_room`): the
-  live grade `2^139` plus the `3 · 829` verifier reads plus the fresh cell, over the `2^79` frozen
-  rows, stays inside the port ceiling.
+* `capFrac_le`: `capFrac T ≤ 2^-184`; `capFrac_le_inv168` and `mul_capFrac_le`:
+  `224 capFrac T ≤ 2^-168` (the three-group constant `2 · 112` of §5.4); for the enlarged
+  interpolation, `T + 1 ≤ 2^158`: `capFrac_le_wide` (`2^-180`), `mul_capFrac_le_wide`,
+  `capFrac_le_inv168_wide`; any ceiling: `capFrac_le_of`, `mul_capFrac_le_of`;
+* `shortRate_le`: `shortRate T d ≤ shortCeil d = 2^-160 + price d + 2^-168`, the common upper
+  fraction of the terminal keep-reads, with the additive fresh slack `2^-168`;
+  `keepCost_shortCeil_le`: their keep cost stays below `2^-160 + price d + 2^-167`.
+* `judgeCeil = 2^155 + 3 · 920` with `2^79 + (judgeCeil + 1) + 1 ≤ 2^156` (`judgeCeil_room`): the
+  budget grade `2^155` plus the `3 · 920` verifier reads plus the fresh cell, over the `2^79`
+  frozen rows, stays inside the port ceiling.
 -/
 
 open scoped ENNReal
@@ -72,58 +72,56 @@ theorem capFrac_le_of {T k e : ℕ} (hT : T + 1 ≤ 2 ^ k) (he : 16 + 2 * k + e 
     ENNReal.le_div_iff_mul_le (by simp) (by simp)]
   exact h
 
-/-- **At enlarged grades** `T + 1 ≤ 2^140`: `c(T) ≤ 2^-216`. -/
-theorem capFrac_le {T : ℕ} (hT : T + 1 ≤ 2 ^ 140) : capFrac T ≤ (2 ^ 216 : ℝ≥0∞)⁻¹ :=
+/-- **At ordinary certificate grades** `T + 1 ≤ 2^156`: `c(T) ≤ 2^-184`. -/
+theorem capFrac_le {T : ℕ} (hT : T + 1 ≤ 2 ^ 156) : capFrac T ≤ (2 ^ 184 : ℝ≥0∞)⁻¹ :=
   capFrac_le_of hT (by norm_num)
 
-/-- With one more doubling of room, `T + 1 ≤ 2^142`: `c(T) ≤ 2^-212`. -/
-theorem capFrac_le_wide {T : ℕ} (hT : T + 1 ≤ 2 ^ 142) : capFrac T ≤ (2 ^ 212 : ℝ≥0∞)⁻¹ :=
+/-- For the enlarged interpolation, `T + 1 ≤ 2^158`: `c(T) ≤ 2^-180`. -/
+theorem capFrac_le_wide {T : ℕ} (hT : T + 1 ≤ 2 ^ 158) : capFrac T ≤ (2 ^ 180 : ℝ≥0∞)⁻¹ :=
   capFrac_le_of hT (by norm_num)
 
 theorem inv_two_pow_le_inv_two_pow {a b : ℕ} (h : a ≤ b) :
     (2 ^ b : ℝ≥0∞)⁻¹ ≤ (2 ^ a : ℝ≥0∞)⁻¹ :=
   ENNReal.inv_le_inv.2 (pow_le_pow_right₀ (by norm_num) h)
 
-theorem capFrac_le_inv208 {T : ℕ} (hT : T + 1 ≤ 2 ^ 140) : capFrac T ≤ (2 ^ 208 : ℝ≥0∞)⁻¹ :=
+theorem capFrac_le_inv168 {T : ℕ} (hT : T + 1 ≤ 2 ^ 156) : capFrac T ≤ (2 ^ 168 : ℝ≥0∞)⁻¹ :=
   (capFrac_le hT).trans (inv_two_pow_le_inv_two_pow (by norm_num))
 
-theorem capFrac_le_inv160 {T : ℕ} (hT : T + 1 ≤ 2 ^ 140) : capFrac T ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ :=
-  (capFrac_le hT).trans (inv_two_pow_le_inv_two_pow (by norm_num))
-
-/-- `c ≤ 2^-e` with `e ≥ 168` gives `192 c ≤ 2^-160`. -/
-theorem mul_capFrac_le_of {T e : ℕ} (hc : capFrac T ≤ (2 ^ e : ℝ≥0∞)⁻¹) (he : 168 ≤ e) :
-    192 * capFrac T ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ := by
-  refine (show 192 * capFrac T ≤ 192 * (2 ^ e : ℝ≥0∞)⁻¹ by gcongr).trans ?_
+/-- `c ≤ 2^-e` with `e ≥ 176` gives `224 c ≤ 2^-168`. -/
+theorem mul_capFrac_le_of {T e : ℕ} (hc : capFrac T ≤ (2 ^ e : ℝ≥0∞)⁻¹) (he : 176 ≤ e) :
+    224 * capFrac T ≤ (2 ^ 168 : ℝ≥0∞)⁻¹ := by
+  refine (show 224 * capFrac T ≤ 224 * (2 ^ e : ℝ≥0∞)⁻¹ by gcongr).trans ?_
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le he
-  rw [show (2 ^ (168 + k) : ℝ≥0∞) = 2 ^ 160 * 2 ^ (8 + k) by rw [← pow_add]; ring_nf,
+  rw [show (2 ^ (176 + k) : ℝ≥0∞) = 2 ^ 168 * 2 ^ (8 + k) by rw [← pow_add]; ring_nf,
     ENNReal.mul_inv (.inl (by positivity)) (.inl (by simp)), mul_left_comm]
   refine mul_le_of_le_one_right bot_le ?_
   rw [← div_eq_mul_inv, ENNReal.div_le_iff (by positivity) (by simp), one_mul, pow_add]
-  calc (192 : ℝ≥0∞) ≤ 2 ^ 8 * 1 := by norm_num
+  calc (224 : ℝ≥0∞) ≤ 2 ^ 8 * 1 := by norm_num
     _ ≤ 2 ^ 8 * 2 ^ k := by gcongr; exact one_le_pow₀ (by norm_num)
 
-/-- `c ≤ 2^-216` gives `192 c ≤ 2^-160`. -/
-theorem mul_capFrac_le {T : ℕ} (hT : T + 1 ≤ 2 ^ 140) :
-    192 * capFrac T ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ :=
+/-- `c ≤ 2^-184` gives `224 c ≤ 2^-168`. -/
+theorem mul_capFrac_le {T : ℕ} (hT : T + 1 ≤ 2 ^ 156) :
+    224 * capFrac T ≤ (2 ^ 168 : ℝ≥0∞)⁻¹ :=
   mul_capFrac_le_of (capFrac_le hT) (by norm_num)
 
-/-- `192 c ≤ 2^-160` also at `T + 1 ≤ 2^142`. -/
-theorem mul_capFrac_le_wide {T : ℕ} (hT : T + 1 ≤ 2 ^ 142) :
-    192 * capFrac T ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ :=
+/-- `224 c ≤ 2^-168` also for the enlarged interpolation, `T + 1 ≤ 2^158`. -/
+theorem mul_capFrac_le_wide {T : ℕ} (hT : T + 1 ≤ 2 ^ 158) :
+    224 * capFrac T ≤ (2 ^ 168 : ℝ≥0∞)⁻¹ :=
   mul_capFrac_le_of (capFrac_le_wide hT) (by norm_num)
 
-/-- `c ≤ 2^-160` at `T + 1 ≤ 2^142`. -/
-theorem capFrac_le_inv160_wide {T : ℕ} (hT : T + 1 ≤ 2 ^ 142) :
-    capFrac T ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ :=
+/-- `c ≤ 2^-168` at `T + 1 ≤ 2^158`. -/
+theorem capFrac_le_inv168_wide {T : ℕ} (hT : T + 1 ≤ 2 ^ 158) :
+    capFrac T ≤ (2 ^ 168 : ℝ≥0∞)⁻¹ :=
   (capFrac_le_wide hT).trans (inv_two_pow_le_inv_two_pow (by norm_num))
 
 /-! ## The judge's ceiling -/
 
-/-- The database grade of the terminal keep-reads: the live grade `2^139` and `3 · 829` reads. -/
-def judgeCeil : ℕ := 2 ^ 139 + 3 * 829
+/-- The database grade of the terminal keep-reads: the budget grade `2^155` and `3 · 920`
+verifier reads. -/
+def judgeCeil : ℕ := 2 ^ 155 + 3 * 920
 
-/-- Over the `2^79` frozen rows, one more fresh cell above `judgeCeil` stays below `2^140`. -/
-theorem judgeCeil_room : 2 ^ 79 + (judgeCeil + 1) + 1 ≤ 2 ^ 140 := by
+/-- Over the `2^79` frozen rows, one more fresh cell above `judgeCeil` stays below `2^156`. -/
+theorem judgeCeil_room : 2 ^ 79 + (judgeCeil + 1) + 1 ≤ 2 ^ 156 := by
   unfold judgeCeil
   norm_num
 
@@ -131,17 +129,18 @@ theorem judgeCeil_room : 2 ^ 79 + (judgeCeil + 1) + 1 ≤ 2 ^ 140 := by
 
 variable [leanSphincs.Params]
 
-/-- **The `h` port fraction** `u + price d`. -/
+/-- **The `h` port fraction** `u + price d`, `u = 2^-160`. -/
 noncomputable def shortH (d : Multiset leanSphincs.Security.ForsPrice.View) : ℝ≥0∞ :=
-  (2 ^ 144 : ℝ≥0∞)⁻¹ + leanSphincs.Security.ForsPrice.price d
+  (2 ^ 160 : ℝ≥0∞)⁻¹ + leanSphincs.Security.ForsPrice.price d
 
 /-- **A common rate of the three ports**: `u + price d + c(T)`. -/
 noncomputable def shortRate (T : ℕ) (d : Multiset leanSphincs.Security.ForsPrice.View) : ℝ≥0∞ :=
   shortH d + capFrac T
 
-/-- **The common upper fraction** at enlarged grades: `u + price d + 2^-160`. -/
+/-- **The common upper fraction** at certificate grades: `u + price d + 2^-168`, the additive
+fresh slack `2^-168`. -/
 noncomputable def shortCeil (d : Multiset leanSphincs.Security.ForsPrice.View) : ℝ≥0∞ :=
-  shortH d + (2 ^ 160 : ℝ≥0∞)⁻¹
+  shortH d + (2 ^ 168 : ℝ≥0∞)⁻¹
 
 variable {d : Multiset leanSphincs.Security.ForsPrice.View}
 
@@ -172,38 +171,38 @@ theorem shortCeil_mono {d' : Multiset leanSphincs.Security.ForsPrice.View} (h : 
 theorem shortRate_mono {T T' : ℕ} (hT : T ≤ T') : shortRate T d ≤ shortRate T' d :=
   add_le_add le_rfl (capFrac_mono hT)
 
-/-- **The common rate at enlarged grades** is below `u + price d + 2^-160`. -/
-theorem shortRate_le {T : ℕ} (hT : T + 1 ≤ 2 ^ 140) : shortRate T d ≤ shortCeil d :=
-  add_le_add le_rfl (capFrac_le_inv160 hT)
+/-- **The common rate at certificate grades** is below `u + price d + 2^-168`. -/
+theorem shortRate_le {T : ℕ} (hT : T + 1 ≤ 2 ^ 156) : shortRate T d ≤ shortCeil d :=
+  add_le_add le_rfl (capFrac_le_inv168 hT)
 
-/-- **The keep cost of the terminal reads**: `keepCost (u + price d + 2^-160)` adds
-`2/2^1088 + 2/2^512`, below a second `2^-160`. -/
+/-- **The keep cost of the terminal reads**: `keepCost (u + price d + 2^-168)` adds
+`2/2^1088 + 2/2^512`, below a second `2^-168`. -/
 theorem keepCost_shortCeil_le (d : Multiset leanSphincs.Security.ForsPrice.View) :
-    keepCost KeccakRate KeccakCapacity (shortCeil d) ≤ shortH d + (2 ^ 159 : ℝ≥0∞)⁻¹ := by
-  have h1 : 2 / (Fintype.card KeccakRate : ℝ≥0∞) ≤ (2 ^ 161 : ℝ≥0∞)⁻¹ := by
+    keepCost KeccakRate KeccakCapacity (shortCeil d) ≤ shortH d + (2 ^ 167 : ℝ≥0∞)⁻¹ := by
+  have h1 : 2 / (Fintype.card KeccakRate : ℝ≥0∞) ≤ (2 ^ 169 : ℝ≥0∞)⁻¹ := by
     rw [card_keccakRate, Nat.cast_pow, Nat.cast_ofNat, ENNReal.div_le_iff (by positivity)
       (by simp), ← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (by simp) (by simp)]
-    calc (2 : ℝ≥0∞) * 2 ^ 161 = 2 ^ 162 := (pow_succ' 2 161).symm
+    calc (2 : ℝ≥0∞) * 2 ^ 169 = 2 ^ 170 := (pow_succ' 2 169).symm
       _ ≤ 2 ^ 1088 := pow_le_pow_right₀ (by norm_num) (by norm_num)
-  have h2 : 2 / (Fintype.card KeccakCapacity : ℝ≥0∞) ≤ (2 ^ 161 : ℝ≥0∞)⁻¹ := by
+  have h2 : 2 / (Fintype.card KeccakCapacity : ℝ≥0∞) ≤ (2 ^ 169 : ℝ≥0∞)⁻¹ := by
     rw [card_keccakCapacity, Nat.cast_pow, Nat.cast_ofNat, ENNReal.div_le_iff (by positivity)
       (by simp), ← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (by simp) (by simp)]
-    calc (2 : ℝ≥0∞) * 2 ^ 161 = 2 ^ 162 := (pow_succ' 2 161).symm
+    calc (2 : ℝ≥0∞) * 2 ^ 169 = 2 ^ 170 := (pow_succ' 2 169).symm
       _ ≤ 2 ^ 512 := pow_le_pow_right₀ (by norm_num) (by norm_num)
-  have e : (2 ^ 160 : ℝ≥0∞)⁻¹ + (2 ^ 161 : ℝ≥0∞)⁻¹ + (2 ^ 161 : ℝ≥0∞)⁻¹ =
-      (2 ^ 159 : ℝ≥0∞)⁻¹ := by
-    rw [add_assoc, ← two_mul, show (2 ^ 161 : ℝ≥0∞) = 2 * 2 ^ 160 by rw [← pow_succ'],
+  have e : (2 ^ 168 : ℝ≥0∞)⁻¹ + (2 ^ 169 : ℝ≥0∞)⁻¹ + (2 ^ 169 : ℝ≥0∞)⁻¹ =
+      (2 ^ 167 : ℝ≥0∞)⁻¹ := by
+    rw [add_assoc, ← two_mul, show (2 ^ 169 : ℝ≥0∞) = 2 * 2 ^ 168 by rw [← pow_succ'],
       ENNReal.mul_inv (.inl (by simp)) (.inl (by simp)), ← mul_assoc,
       ENNReal.mul_inv_cancel (by simp) (by simp), one_mul, ← two_mul,
-      show (2 ^ 160 : ℝ≥0∞) = 2 * 2 ^ 159 by rw [← pow_succ'],
+      show (2 ^ 168 : ℝ≥0∞) = 2 * 2 ^ 167 by rw [← pow_succ'],
       ENNReal.mul_inv (.inl (by simp)) (.inl (by simp)), ← mul_assoc,
       ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
   unfold keepCost shortCeil
-  calc shortH d + (2 ^ 160 : ℝ≥0∞)⁻¹ + 2 / (Fintype.card KeccakRate : ℝ≥0∞) +
+  calc shortH d + (2 ^ 168 : ℝ≥0∞)⁻¹ + 2 / (Fintype.card KeccakRate : ℝ≥0∞) +
         2 / (Fintype.card KeccakCapacity : ℝ≥0∞)
-      ≤ shortH d + (2 ^ 160 : ℝ≥0∞)⁻¹ + (2 ^ 161 : ℝ≥0∞)⁻¹ + (2 ^ 161 : ℝ≥0∞)⁻¹ := by
+      ≤ shortH d + (2 ^ 168 : ℝ≥0∞)⁻¹ + (2 ^ 169 : ℝ≥0∞)⁻¹ + (2 ^ 169 : ℝ≥0∞)⁻¹ := by
         gcongr
-    _ = shortH d + (2 ^ 159 : ℝ≥0∞)⁻¹ := by rw [← e]; ring
+    _ = shortH d + (2 ^ 167 : ℝ≥0∞)⁻¹ := by rw [← e]; ring
 
 end Quantum.Sponge.Short
 

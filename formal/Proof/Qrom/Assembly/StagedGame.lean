@@ -53,7 +53,7 @@ abbrev coords : @HiddenGraph.Table p.params :=
 
 noncomputable def sign (A : @PublicParameter p.params) : Answer (@Circuit S D p.params) :=
   letI := p.params
-  fun m B ↦ staged plan A (ask A B) (Option.map encSignature) (2^18)
+  fun m B ↦ staged plan A (ask A B) (Option.map encSignature) (2^19)
     (leanSphincs.Quantum.Truncation.scanCutoff p) (base (R m)) (decMessage m)
 
 theorem sign_legal (A : @PublicParameter p.params) (m : Req) (B : QReg) :

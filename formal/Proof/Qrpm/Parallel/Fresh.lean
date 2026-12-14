@@ -29,8 +29,8 @@ grades `≤ N`,
 
 `√mass_B(V ρ V†) ≤ √mass_B(ρ) + (√(n_h εh) + (π/2)√(m n_k εk) + (π/2)√(m n_k' εk')) √tr ρ`,
 
-and `V` raises the grade by at most `P` on any input (`growsBy_portOp_layerRead`). With `m = 24`
-and `εh + 96 εk + 96 εk' ≤ r` the amplitude is at most `√(P r)` (`groupStep_portOp_layerRead_le`):
+and `V` raises the grade by at most `P` on any input (`growsBy_portOp_layerRead`). With `m = 28`
+and `εh + 112 εk + 112 εk' ≤ r` the amplitude is at most `√(P r)` (`groupStep_portOp_layerRead_le`):
 Cauchy–Schwarz on the three counts, `π/2 ≤ 2`. No hypothesis on the address tuple: repeated
 addresses, equal numeric keys in different ports, empty groups and `P = 0` are included.
 -/
@@ -227,27 +227,27 @@ theorem groupStep_portOp_layerRead (b : Fin P → SpongePort) {C : Matrix S S �
     ((growsBy_mul gk gh).mono (by omega)) (by positivity)
     (mul_nonneg (by positivity) (Real.sqrt_nonneg _))
 
-/-- **The sublayer bound with combined constant**: with witnesses of at most `24` rows and
-`εh + 96 εk + 96 εk' ≤ r`, the amplitude is at most `√(P r)`. -/
-theorem amplitude_le (b : Fin P → SpongePort) {m : ℕ} (hm : m ≤ 24) {εh εk εk' r : ℝ}
-    (hεh : 0 ≤ εh) (hεk : 0 ≤ εk) (hεk' : 0 ≤ εk') (hr : εh + 96 * εk + 96 * εk' ≤ r) :
+/-- **The sublayer bound with combined constant**: with witnesses of at most `28` rows and
+`εh + 112 εk + 112 εk' ≤ r`, the amplitude is at most `√(P r)`. -/
+theorem amplitude_le (b : Fin P → SpongePort) {m : ℕ} (hm : m ≤ 28) {εh εk εk' r : ℝ}
+    (hεh : 0 ≤ εh) (hεk : 0 ≤ εk) (hεk' : 0 ≤ εk') (hr : εh + 112 * εk + 112 * εk' ≤ r) :
     √(cnt b .h * εh) + Real.pi / 2 * √(m * cnt b .k * εk) +
         Real.pi / 2 * √(m * cnt b .k' * εk') ≤ √(P * r) := by
   have hpi : Real.pi / 2 ≤ 2 := by linarith [Real.pi_le_four]
   have hpi0 : 0 ≤ Real.pi / 2 := by positivity
-  have hm' : (m : ℝ) ≤ 24 := by exact_mod_cast hm
+  have hm' : (m : ℝ) ≤ 28 := by exact_mod_cast hm
   have hone : ∀ (n : ℕ) {ε : ℝ}, 0 ≤ ε →
-      Real.pi / 2 * √(m * n * ε) ≤ √(n : ℝ) * √(96 * ε) := by
+      Real.pi / 2 * √(m * n * ε) ≤ √(n : ℝ) * √(112 * ε) := by
     intro n ε hε
     rw [← Real.sqrt_mul (Nat.cast_nonneg n)]
-    calc Real.pi / 2 * √(m * n * ε) ≤ 2 * √(24 * n * ε) :=
+    calc Real.pi / 2 * √(m * n * ε) ≤ 2 * √(28 * n * ε) :=
           mul_le_mul hpi (Real.sqrt_le_sqrt (by gcongr)) (Real.sqrt_nonneg _) (by norm_num)
-      _ = √(n * (96 * ε)) := by
-          rw [show (n : ℝ) * (96 * ε) = 2 ^ 2 * (24 * n * ε) by ring,
-            Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2 ^ 2) (24 * n * ε),
+      _ = √(n * (112 * ε)) := by
+          rw [show (n : ℝ) * (112 * ε) = 2 ^ 2 * (28 * n * ε) by ring,
+            Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2 ^ 2) (28 * n * ε),
             Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
   have hcs := Real.sum_sqrt_mul_sqrt_le (Finset.univ : Finset (Fin 3))
-    (f := ![(cnt b .h : ℝ), cnt b .k, cnt b .k']) (g := ![εh, 96 * εk, 96 * εk'])
+    (f := ![(cnt b .h : ℝ), cnt b .k, cnt b .k']) (g := ![εh, 112 * εk, 112 * εk'])
     (fun i ↦ by fin_cases i <;> simp) (fun i ↦ by fin_cases i <;> simp <;> positivity)
   simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at hcs
@@ -256,11 +256,11 @@ theorem amplitude_le (b : Fin P → SpongePort) {m : ℕ} (hm : m ≤ 24) {εh �
   rw [hP, ← Real.sqrt_mul (Nat.cast_nonneg P)] at hcs
   calc √(cnt b .h * εh) + Real.pi / 2 * √(m * cnt b .k * εk) +
         Real.pi / 2 * √(m * cnt b .k' * εk')
-      ≤ √(cnt b .h : ℝ) * √εh + √(cnt b .k : ℝ) * √(96 * εk) +
-          √(cnt b .k' : ℝ) * √(96 * εk') := by
+      ≤ √(cnt b .h : ℝ) * √εh + √(cnt b .k : ℝ) * √(112 * εk) +
+          √(cnt b .k' : ℝ) * √(112 * εk') := by
         rw [← Real.sqrt_mul (Nat.cast_nonneg _)]
         exact add_le_add (add_le_add le_rfl (hone _ hεk)) (hone _ hεk')
-    _ ≤ √(P * (εh + 96 * εk + 96 * εk')) := hcs
+    _ ≤ √(P * (εh + 112 * εk + 112 * εk')) := hcs
     _ ≤ √(P * r) := Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hr (Nat.cast_nonneg P))
 
 /-- **The fresh transition of one mixed sublayer, combined constant**: for every positive
@@ -274,13 +274,13 @@ theorem rpow_mass_portOp_layerRead_le (b : Fin P → SpongePort) {C : Matrix S S
     (badH : Z → S → Prop) (hB : ∀ s, B s ↔ ∃ z, badH z s)
     (hloc : CellLocal C (read .h) badH)
     {εh εk εk' r : ℝ} (hεh : 0 ≤ εh) (hεk : 0 ≤ εk) (hεk' : 0 ≤ εk')
-    (hr : εh + 96 * εk + 96 * εk' ≤ r)
+    (hr : εh + 112 * εk + 112 * εk' ≤ r)
     (hsh : ScalarFreshAt C (read .h) B g (N + P) εh)
     (hsk : ScalarFreshAt C (read .k) B g (N + P) εk)
     (hsk' : ScalarFreshAt C (read .k') B g (N + P) εk')
     {wk wk' : S → Finset X}
-    (hwk : PortWitness C (read .k) B wk) (hmk : ∀ s, (wk s).card ≤ 24)
-    (hwk' : PortWitness C (read .k') B wk') (hmk' : ∀ s, (wk' s).card ≤ 24)
+    (hwk : PortWitness C (read .k) B wk) (hmk : ∀ s, (wk s).card ≤ 28)
+    (hwk' : PortWitness C (read .k') B wk') (hmk' : ∀ s, (wk' s).card ≤ 28)
     {ρ : Matrix (Round.Lane X Z b × S) (Round.Lane X Z b × S) ℂ} (hρ : ρ.PosSemidef)
     (hρg : QuerySupportedOn (fun ω : Round.Lane X Z b × S ↦ g ω.2) (Set.Iic N) ρ) :
     mass (fun ω ↦ B ω.2) (MatrixMap.conj (portOp C (layerRead read b)) ρ) ^ (2⁻¹ : ℝ) ≤
@@ -289,7 +289,7 @@ theorem rpow_mass_portOp_layerRead_le (b : Fin P → SpongePort) {C : Matrix S S
   have hs := groupStep_portOp_layerRead b hC hCh read B g N hg h2 badH hB hloc hεh hεk hεk' hsh
     hsk hsk' hwk hmk hwk' hmk' ρ hρ hρg
   have hPr : 0 ≤ (P : ℝ) * r := mul_nonneg (Nat.cast_nonneg P)
-    ((by positivity : (0 : ℝ) ≤ εh + 96 * εk + 96 * εk').trans hr)
+    ((by positivity : (0 : ℝ) ≤ εh + 112 * εk + 112 * εk').trans hr)
   refine hs.trans (add_le_add le_rfl ?_)
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2⁻¹),
     ENNReal.ofReal_rpow_of_nonneg hPr (by norm_num), show (2⁻¹ : ℝ) = 1 / 2 by norm_num,
@@ -329,14 +329,14 @@ theorem rpow_potential_hwPort_layerRead_le (b : Fin P → SpongePort)
     (badH : Z → HwReg X Z M → Prop) (hB : ∀ s, s ∈ B ↔ ∃ z, badH z s)
     (hloc : CellLocal (compressReg X Z M) (read .h) badH)
     {εh εk εk' r : ℝ} (hεh : 0 ≤ εh) (hεk : 0 ≤ εk) (hεk' : 0 ≤ εk')
-    (hr : εh + 96 * εk + 96 * εk' ≤ r)
+    (hr : εh + 112 * εk + 112 * εk' ≤ r)
     (hsh : ScalarFreshAt (compressReg X Z M) (read .h) (· ∈ B) g (N + P) εh)
     (hsk : ScalarFreshAt (compressReg X Z M) (read .k) (· ∈ B) g (N + P) εk)
     (hsk' : ScalarFreshAt (compressReg X Z M) (read .k') (· ∈ B) g (N + P) εk')
     {wk wk' : HwReg X Z M → Finset X}
-    (hwk : PortWitness (compressReg X Z M) (read .k) (· ∈ B) wk) (hmk : ∀ s, (wk s).card ≤ 24)
+    (hwk : PortWitness (compressReg X Z M) (read .k) (· ∈ B) wk) (hmk : ∀ s, (wk s).card ≤ 28)
     (hwk' : PortWitness (compressReg X Z M) (read .k') (· ∈ B) wk')
-    (hmk' : ∀ s, (wk' s).card ≤ 24)
+    (hmk' : ∀ s, (wk' s).card ≤ 28)
     {ρ : Matrix (Round.Lane X Z b × HwReg X Z M) (Round.Lane X Z b × HwReg X Z M) ℂ}
     (hρ : ρ.PosSemidef)
     (hρg : QuerySupportedOn (fun ω : Round.Lane X Z b × HwReg X Z M ↦ g ω.2) (Set.Iic N) ρ) :

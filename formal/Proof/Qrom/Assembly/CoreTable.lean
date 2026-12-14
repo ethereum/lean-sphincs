@@ -15,7 +15,7 @@ runtime 1 started with the cells of `Graph.Tg p P T` hardwired to `v`.
 
 With Q1 (`Qrom.decouple`), for every adversary of the public games there is an `H`-only adversary
 with the same direct budget whose runtime-1 mass bounds the public winning probability:
-`romWin_le_runtime1`, `romAt_le_runtime1` (any finite input register, `enc` injective up to 688
+`romWin_le_runtime1`, `romAt_le_runtime1` (any finite input register, `enc` injective up to 842
 bytes) and `romChoiceAt_le_runtime1` (coherent port choice, budget `2q`). No further hypothesis. -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly
@@ -53,7 +53,7 @@ theorem romWin_le_runtime1 {a : Adversary Ports} (ha : Bounded a q p.limit) :
   exact square_of_root.symm.le.trans (pow_le_pow_left' h 2)
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 include hinj
 
 /-- **Any finite input register.** -/

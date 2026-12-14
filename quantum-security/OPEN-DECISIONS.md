@@ -417,8 +417,13 @@ condition and distinct cells in the ideal history (`Quantum/OffPathBound.lean`):
 
 The mass of a win outside `H` is split accordingly (`Quantum/LogHitSplit.lean`,
 `winFreeMass_le_split`): a bad read log (every database it extends is in `TargetBad`), `OffPath`,
-and the canonical opening and paired WOTS+C cases. Next: the read error to the final hardwired
-union, so that the final hardwired union of a bad read log is in `TargetBad`.
+and the canonical opening and paired WOTS+C cases. The read error is proved at the game
+(`Quantum/ReadErrorGame.lean`): a bad read log is a law of the outcome, the same in the purified
+runtime and in the compressed runtime at the empty cells; there a state holding the read log at
+its hardwired union is in `TargetBad`, and the states that do not hold it weigh at most
+`3 · verifyRoundBound · 2 / 2^512` (`logBadMass_le_eventWeight`). Next: the event bound of
+`TargetBad` of the final hardwired union (`eventWeight_spongeHardwiredRuntime_le`): the fresh-cell
+bound, the read cost and the program cost.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

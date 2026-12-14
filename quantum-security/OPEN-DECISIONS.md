@@ -378,9 +378,12 @@ not honest puts the read log, and every database it extends, into `TargetBad`
 encoding trial, and no boundary position is a structural slot). So a hit with an honest tail, at
 databases that step along the coins' ideal states over its rounds, ends at an intermediate ideal
 rate of a pool input that truncates to the target at the pool input's first block: a condition on
-the coins (`IntermediateHit`, `intermediateHit_of_honestTail`). Left for S4: counting the coins
-with an `IntermediateHit` (about `R · 2^-144`), the databases stepping along the ideal path where
-they hold the honest cells, and the read error to the final hardwired union.
+the coins (`IntermediateHit`, `intermediateHit_of_honestTail`). The target at a pool input's
+first block is its own hash value, so the condition is a collision of a rate coin no answer reads
+with the final one, counted at `honestRoundBound · 2^-144` of the coins with distinct indices
+(`Quantum/IntermediateHits.lean`, `fraction_intermediateCollision_le`). Left for S4: the
+databases stepping along the ideal path where they hold the honest cells, and the read error to
+the final hardwired union.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

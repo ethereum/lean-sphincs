@@ -121,6 +121,7 @@ public import Quantum.FinalView
 public import Quantum.FinalAgreement
 public import Quantum.HiddenTrace
 public import Quantum.IdealSplit
+public import Quantum.TraceCoverage
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1529,4 +1530,11 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/IdealSplit.lean` (S4): the ideal law of a win at the empty cells is at most the mass
   of the final states of the game's outcome that win outside `H` (`winFreeMass`) plus the mass of
   `H` (`idealLaw_true_le`; generically, `evalDistMap_map_true_le`).
+* `Quantum/TraceCoverage.lean` (S4): outside `H` the verifier's trace reaches only programmed
+  honest inputs. At an ideal public state under the non-head condition, a pool input of the
+  trace that is not public is in `H` (`hiddenTrace_of_not_publicInput`), so outside `H` every
+  cell of its ideal records is hardwired (`cells_programmed_of_not_hiddenTrace`); the final
+  states of the outcome are ideal public states (`querySupportedOn_run_branch_of_callsWithin`,
+  `callsWithin_purified_hardwiredGameOutcome`, `winFreeMass_eq_public`,
+  `cells_programmed_of_mem_winFreeSet`).
 -/

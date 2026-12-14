@@ -554,6 +554,7 @@ public import Quantum.FinalView
 public import Quantum.FinalAgreement
 public import Quantum.HiddenTrace
 public import Quantum.IdealSplit
+public import Quantum.TraceCoverage
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

@@ -8,8 +8,9 @@ public import Quantum.CleanFraction
 /-!
 # The intermediate ideal hits as a bad-coin fraction
 
-Slice S4 of `quantum-security/qrpm-design.md` (§3.5, §7.7 (a) and (e)). An honest tail of a log
-hit along the ideal path is an `IntermediateHit` of the coins (`Quantum/TailTargets.lean`), hence
+Slice S4 of `quantum-security/qrpm-design.md` (§3.5, §7.7 (a) and (e)). A proper prefix of an
+honest tail that reaches its target along the ideal path is an `IntermediateHit` of the coins
+(`Quantum/TailTargets.lean`; the case the program cost of S5 must exclude), hence
 an `IntermediateCollision` (`Quantum/IntermediateHits.lean`), counted there at a
 `honestRoundBound · 2^-144` fraction of the coins with distinct indices. The honest calls have
 distinct indices under every choice of coins (`Quantum/HonestStructure.lean`), so:
@@ -23,7 +24,7 @@ distinct indices under every choice of coins (`Quantum/HonestStructure.lean`), s
   intermediate collision, at the cost of the counted rate; `…_counted` under the admits.
 
 **Status.** The ideal laws left are those of the admissible coins without an intermediate
-collision; on them an honest tail of a hit along the ideal path is impossible
+collision; on them no proper prefix of an honest tail reaches its target along the ideal path
 (`intermediateCollision_of_intermediateHit`, `intermediateHit_of_honestTail`). No security bound
 is proved here.
 -/

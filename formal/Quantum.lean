@@ -1608,12 +1608,12 @@ with the deferred read-mass bound of §3.6.
   log, so a win outside `H` is a hit on the coins' targets read off the read log (`LogHit`), the
   canonical opening, or a paired WOTS+C case (`winFreeMass_le_evalDistMap_logCase`).
 * `Quantum/TailTargets.lean` (S4): the coins' per-tail target (`coinTailTarget`: the restricted
-  target at the address of the tail's head, none on a prefix of an ideal tail of a pool input);
-  a log hit with a tail that is not honest puts the read log, and any databases it extends,
-  into `TargetBad` (`mem_targetBad_of_logHit_of_extendsAll`); a hit is no pool input
-  (`not_mem_honestPool_of_mem_targets`), so an honest tail of a hit along the ideal path is a
-  coin condition, an intermediate ideal rate hitting a target (`intermediateHit_of_honestTail`).
-* `Quantum/IntermediateHits.lean` (S4): that coin condition is a collision of a rate coin no
+  target at the address of the tail's head, none on an ideal tail of a pool input); a hit is no
+  pool input (`not_mem_honestPool_of_mem_targets`), so its tail is no honest tail where the read
+  log steps along the ideal path, and the hit puts the read log, and any databases it extends,
+  into `TargetBad` (`mem_targetBad_of_logHit_of_stepsIdeal`); a proper prefix of an honest tail
+  reaching its target along the ideal path is a coin condition (`intermediateHit_of_honestTail`).
+* `Quantum/IntermediateHits.lean` (S4, for S5): that coin condition is a collision of a rate coin no
   answer reads with the query's hash value (`intermediateCollision_of_intermediateHit`), at most
   a `honestRoundBound · 2^-144` fraction of the coins with distinct indices
   (`fraction_intermediateCollision_le`).

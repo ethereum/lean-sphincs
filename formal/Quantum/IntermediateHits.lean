@@ -9,10 +9,11 @@ public import Quantum.RateCollisions
 # The intermediate ideal hits counted
 
 Slice S4 of `quantum-security/qrpm-design.md` (§3.5, §7.7 (e); the per-tail target of
-`quantum-security/OPEN-DECISIONS.md` §2). A hit whose tail is a prefix of the coins' ideal tail of
-a pool input, at databases that step along the ideal path, is an `IntermediateHit`
-(`intermediateHit_of_honestTail`, `Quantum/TailTargets.lean`): an intermediate ideal rate of a
-pool input truncates to the coins' target at its first block. That target is the hash value of the
+`quantum-security/OPEN-DECISIONS.md` §2). Only whole ideal tails of the pool inputs are exempt
+from the target, so an honest path the signer programs could put the event at a proper prefix of
+its tail. Along the ideal path that is an `IntermediateHit` (`intermediateHit_of_honestTail`,
+`Quantum/TailTargets.lean`): an intermediate ideal rate of a pool input truncates to the coins'
+target at its first block. The program cost (S5) excludes it on the good coins. That target is the hash value of the
 pool input itself, so the condition is a collision of two rate coins of one Keccak-256 query: the
 rate coin of a round before the last, which no answer reads, and the final one.
 
@@ -28,9 +29,8 @@ rate coin of a round before the last, which no answer reads, and the final one.
   `honestRoundBound` honest slots, the coins with distinct indices and an intermediate collision
   are at most a `honestRoundBound · 2^944 / 2^rateBits = honestRoundBound · 2^-144` fraction.
 
-**Status.** The count of the coin condition of the honest tails along the ideal path. The case
-that the databases leave the ideal path over an honest tail, the read error to the final
-hardwired union and the program cost are later parts. No security bound is proved here.
+**Status.** The count of the coin condition of the proper prefixes of the honest tails. The
+program cost itself is a later part. No security bound is proved here.
 -/
 
 open Finset OracleComp OracleSpec

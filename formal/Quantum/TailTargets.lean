@@ -12,15 +12,18 @@ Slice S4 of `quantum-security/qrpm-design.md` (§3.5, §7.7 (e); the per-tail ta
 `quantum-security/OPEN-DECISIONS.md` §2). The event `TargetBad π rateDigest target` (T3) takes one
 target per Msponge tail, fixed in advance. A tail's head is the first block of its input, which
 carries the address, so the target is read off the head; the tails the honest calls take with the
-coins' values (the ideal tails of the pool inputs, and their prefixes) have no target, since the
-signing batches program their cells during the run:
+coins' values (the ideal tails of the pool inputs) have no target, since the signing batches
+program their cells during the run. Only whole ideal tails are exempt (revised 2026-12-14,
+`OPEN-DECISIONS.md` §2): an honest path the signer programs reaches its target at a proper prefix
+only on an intermediate collision of the coins (`Quantum/IntermediateHits.lean`), and exempting
+the prefixes would exempt the attacker's own evaluations of them too:
 
 * `idealTail`: the Msponge tail of an input along the coins' ideal states (`idealState`); a
   database that steps along them has that tail (`databaseTailFrom_eq_idealTailFrom`).
 * `headTarget`, `addressTarget`: the target of a tail is the value of the table at the address its
   head names, unless the tail is exempt.
-* `honestTails`, `coinPoolTable`, `coinTailTarget`: the exempt tails are the prefixes of the
-  ideal tails of the pool inputs; the table is the coins' restricted table (`poolTable` of the
+* `honestTails`, `coinPoolTable`, `coinTailTarget`: the exempt tails are the ideal tails of the
+  pool inputs; the table is the coins' restricted table (`poolTable` of the
   coin hash).
 * `mem_targetBad_of_mem_targets`: a determined input whose hash value is a target of the table at
   it, and whose tail is not exempt, puts the databases into `TargetBad`; for the coins' targets
@@ -32,13 +35,16 @@ signing batches program their cells during the run:
   rate after a round before the last).
 * `not_mem_honestPool_of_mem_targets`: a hit on the coins' restricted targets is no pool input
   (a pool input is the canonical input of its address, or an encoding trial at an address
-  without a position; no boundary position is a structural slot). So an honest tail of a hit
-  along the ideal path is an `IntermediateHit` of the coins (`intermediateHit_of_honestTail`):
-  an intermediate ideal rate of a pool input truncates to the target at its first block.
+  without a position; no boundary position is a structural slot). So a hit whose tail is an
+  honest tail is impossible at databases that step along the ideal path of its pool input
+  (`not_mem_honestTails_of_stepsIdeal`, `mem_targetBad_of_logHit_of_stepsIdeal`: equal tails of
+  equal length come from equal blocks). A hit whose tail is a proper prefix of an ideal tail,
+  along the ideal path, is an `IntermediateHit` of the coins (`intermediateHit_of_honestTail`),
+  the condition the program cost needs.
 
-**Status.** Deterministic. The fraction of coins with an `IntermediateHit`, the case that the
-databases leave the ideal path over an honest tail, the read error to the final hardwired union
-and the program cost are later parts. No security bound is proved here.
+**Status.** Deterministic. The case that the databases leave the ideal path over an honest tail,
+the read error to the final hardwired union and the program cost are later parts. No security
+bound is proved here.
 -/
 
 open leanSphincs.Keccak (padFirst padBlock rate)
@@ -284,6 +290,26 @@ theorem idealPrefix_cases {input input' : HashInput} (hdet : Determines π datab
     · rw [databaseOutput, databaseAbsorb, databaseAbsorbFrom_of_stepsIdeal hsteps,
         Nat.zero_add, Option.map_some]
 
+/-- **A determined input whose tail is the ideal tail of `input'`**, at databases that step
+along the ideal states of `input'` over its rounds, is `input'`. -/
+theorem eq_of_databaseTail_eq_idealTail {input input' : HashInput}
+    (hdet : Determines π databases input)
+    (hsteps : StepsIdeal coins input' π databases 0 0
+      ((blocks padFirst input').take (blocks padFirst input).length))
+    (htail : databaseTail π databases (blocks padFirst input) = idealTail coins input') :
+    input = input' := by
+  obtain ⟨rate, hrate⟩ := hdet
+  rw [databaseOutput, Option.map_eq_some_iff] at hrate
+  obtain ⟨state, hstate, -⟩ := hrate
+  have hp : databaseTail π databases (blocks padFirst input) <+: idealTail coins input' := by
+    rw [htail]
+  have hprefix := blocks_prefix_of_idealTail_prefix hstate hsteps hp
+  have hlen := congrArg List.length htail
+  rw [databaseTail, length_databaseTailFrom_of_eq_some hstate, idealTail,
+    length_idealTailFrom] at hlen
+  exact (blocks_injective padFirst_ne_zero padFirst_ne_zero
+    (hprefix.eq_of_length hlen)).2
+
 end honest
 
 /-! ## The coins' target -/
@@ -292,9 +318,9 @@ section coins
 
 variable (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
 
-/-- **The honest tails**: the prefixes of the coins' ideal tails of the pool inputs. -/
+/-- **The honest tails**: the coins' ideal tails of the pool inputs. -/
 def honestTails : Set (List RateBits) :=
-  {tail | ∃ input ∈ honestPool (coinSeeded 0 coins), tail <+: idealTail coins input}
+  {tail | ∃ input ∈ honestPool (coinSeeded 0 coins), tail = idealTail coins input}
 
 /-- **The coins' restricted table**: the table of `poolTargets` of the coin hash. -/
 noncomputable def coinPoolTable : Table :=
@@ -460,6 +486,41 @@ theorem intermediateHit_of_honestTail {databases : SpongeDatabases RateBits Capa
   simp only [Prod.fst_zero, zero_add, Option.some.injEq] at h
   rw [← h]
   exact hhead
+
+/-- **The tail of a hit is no honest tail** where the databases step along the ideal path of the
+pool input whose ideal tail it would be: equal tails come from equal inputs, and a hit is no
+pool input. -/
+theorem not_mem_honestTails_of_stepsIdeal {databases : SpongeDatabases RateBits CapacityBits}
+    {input : HashInput} (hdet : Determines π databases input)
+    (htarget : truncateHash (unionKeccak π databases input).run ∈
+      targets (coinData π seed coins).publicKey.parameter (coinPoolTable π seed coins) input)
+    (hsteps : ∀ input' ∈ honestPool (coinSeeded 0 coins),
+      databaseTail π databases (blocks padFirst input) = idealTail coins input' →
+        StepsIdeal coins input' π databases 0 0
+          ((blocks padFirst input').take (blocks padFirst input).length)) :
+    databaseTail π databases (blocks padFirst input) ∉ honestTails coins := by
+  rintro ⟨input', hin', htail⟩
+  obtain rfl := eq_of_databaseTail_eq_idealTail hdet (hsteps input' hin' htail) htail
+  exact not_mem_honestPool_of_mem_targets htarget hin'
+
+/-- **A log hit puts every database the read log extends into `TargetBad`**, where the read log
+steps along the ideal path of a pool input whose ideal tail is the hit's tail. -/
+theorem mem_targetBad_of_logHit_of_stepsIdeal {o : OutcomeValue} {input : HashInput}
+    {databases : SpongeDatabases RateBits CapacityBits}
+    (hext : ExtendsAll databases o.2.2.1.toSpongeDatabases)
+    (hdet : Determines π o.2.2.1.toSpongeDatabases input)
+    (htarget :
+      letI : ShakeTable := coinShakeTable coins
+      truncateHash (unionKeccak π o.2.2.1.toSpongeDatabases input).run ∈
+        poolTargets (coinSeeded seed coins).keccakAnswer seed (coinData π seed coins).publicKey
+          input)
+    (hsteps : ∀ input' ∈ honestPool (coinSeeded 0 coins),
+      databaseTail π o.2.2.1.toSpongeDatabases (blocks padFirst input) = idealTail coins input' →
+        StepsIdeal coins input' π o.2.2.1.toSpongeDatabases 0 0
+          ((blocks padFirst input').take (blocks padFirst input).length)) :
+    databases ∈ TargetBad π rateDigest (coinTailTarget π seed coins) :=
+  mem_targetBad_of_logHit_of_extendsAll hext hdet htarget
+    (not_mem_honestTails_of_stepsIdeal hdet htarget hsteps)
 
 end coins
 

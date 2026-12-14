@@ -371,13 +371,13 @@ off the log (an input of the trace, determined by the log, whose union-view hash
 coins' target at it), the canonical opening, or a paired WOTS+C case (`Quantum/LogHits.lean`,
 `winFreeMass_le_evalDistMap_logCase`).
 
-**Open: the per-tail target of the hit (proposal 2026-12-14).** `TargetBad π rateDigest target`
+**The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound
 (`eventWeight_spongeHardwiredRuntime_le`) wants an event on the register (databases, hardwired
 cells, memory) that is upward closed, excludes the start, has a fresh-cell bound, and is charged
 per read call and per program call. The log hit's target is keyed by address and exempts the
 canonical input. A tail's head is the input's first block, which carries the parameter and the
-address, so the target can be read off the head. The open point is the exemption. The signing
+address, so the target can be read off the head. The point is the exemption. The signing
 batches program the honest cells of their requests during the run, and an honest input's output
 is the target at its address, so the event must not count the honest tails. Proposal:
 
@@ -392,8 +392,7 @@ honest tail: by tail injectivity where the log holds the honest path with the co
 otherwise by excluding coins where an intermediate ideal rate of a pool input truncates to a
 target, a coin condition of about `R · 2^-144` like `cellsRate`. S5 would add the program cost:
 a programmed honest cell has an exempt tail, but it can also complete an adversarial tail through
-an honest state. That is the flip cost of §3.3 and needs its own count. To decide before the S5
-bound is written.
+an honest state. That is the flip cost of §3.3 and needs its own count.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

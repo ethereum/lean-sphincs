@@ -143,6 +143,7 @@ public import Quantum.OffPathTails
 public import Quantum.OffPathBound
 public import Quantum.OffPathMass
 public import Quantum.LogHitSplit
+public import Quantum.ReadErrorGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1643,4 +1644,9 @@ with the deferred read-mass bound of §3.6.
   `TargetBad`, or the read log is `OffPath` for an input of the trace (`logHit_cases`), so the
   mass of a win outside `H` is at most the masses of a bad read log, of `OffPath` and of the
   canonical opening and paired WOTS+C cases (`winFreeMass_le_split`).
+* `Quantum/ReadErrorGame.lean` (S4): the read error of the ideal game: in the compressed runtime
+  the read logs at the outcomes fail at the final hardwired union with weight at most
+  `3 · verifyRoundBound · 2 / 2^512` (`tsum_potential_failProjector_hardwiredGameOutcome_le`), so
+  the mass of a bad read log is at most the event weight of `TargetBad` of the final hardwired
+  union, at the empty cells, plus that error (`logBadMass_le_eventWeight`).
 -/

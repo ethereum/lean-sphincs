@@ -576,6 +576,7 @@ public import Quantum.OffPathTails
 public import Quantum.OffPathBound
 public import Quantum.OffPathMass
 public import Quantum.LogHitSplit
+public import Quantum.ReadErrorGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

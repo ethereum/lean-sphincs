@@ -120,6 +120,7 @@ public import Quantum.ProfileRounds
 public import Quantum.FinalView
 public import Quantum.FinalAgreement
 public import Quantum.HiddenTrace
+public import Quantum.IdealSplit
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1525,4 +1526,7 @@ with the deferred read-mass bound of §3.6.
   are outside the bit label; summed over the coins its mass (`hiddenTraceMass`) is at most
   `traceCount · 2^-digestBits` per coin assignment (`sum_hiddenTraceMass_le`), and with the
   verifier's round bound at most `2^-117` (`sum_hiddenTraceMass_le_numeric`).
+* `Quantum/IdealSplit.lean` (S4): the ideal law of a win at the empty cells is at most the mass
+  of the final states of the game's outcome that win outside `H` (`winFreeMass`) plus the mass of
+  `H` (`idealLaw_true_le`; generically, `evalDistMap_map_true_le`).
 -/

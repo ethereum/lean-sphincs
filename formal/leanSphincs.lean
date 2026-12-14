@@ -587,6 +587,9 @@ public import Quantum.PathFlip
 public import Quantum.HeadCharge
 public import Quantum.TargetBadGame
 public import Quantum.HeadWeight
+public import Quantum.HeadSourceLabel
+public import Quantum.CallsWithinAt
+public import Quantum.HeadInvariant
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

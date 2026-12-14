@@ -154,6 +154,9 @@ public import Quantum.PathFlip
 public import Quantum.HeadCharge
 public import Quantum.TargetBadGame
 public import Quantum.HeadWeight
+public import Quantum.HeadSourceLabel
+public import Quantum.CallsWithinAt
+public import Quantum.HeadInvariant
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1719,4 +1722,19 @@ with the deferred read-mass bound of §3.6.
   `i`-th pulled-back sets of the batch inputs whose head block has the block's label
   (`pathHeadSet`, `totalWeight_le_sum_headFamily`); keyed through the coin label, the head
   families are admissible for the lazy sampling of the game (`headAdmissible_headFamily_inter`).
+* `Quantum/HeadSourceLabel.lean` (S5): the capacity coins of a pool input are never named by the
+  bits that the parameter-aware label of cells programmed by other pool inputs discloses
+  (`disjoint_nameBits_capacity_coinBitsAt`): the base, payload and position bits are rate bits.
+* `Quantum/CallsWithinAt.lean` (S5): calls within port invariants (`CallsWithinAt`): a program
+  making every charged call of a port at a state supported on that port's invariant; weights that
+  agree there, and everywhere at the uncharged ports, give the same total weight
+  (`totalWeight_eq_of_callsWithinAt`).
+* `Quantum/HeadInvariant.lean` (S5): the head calls of the ideal game are made where the capacity
+  part of their cell's label is undisclosed or no head set of that label is reached (`headInv`):
+  a duplicate or public input's path is already programmed (`notMem_pathSet_of_holds`), and the
+  head labels of distinct pool inputs differ (`eq_of_cellBits_headBlock_eq`). The outcome of the
+  ideal game is within this invariant from the pool cells of the empty transcript
+  (`callsWithinAt_hardwiredGameOutcome`), so its head weights equal their restrictions to the
+  undisclosed states (`totalWeight_headFamily_eq_disjSet`), for flip sets of states whose cell
+  does not hold the value yet.
 -/

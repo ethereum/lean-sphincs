@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Curves.Root
+public import Proof.Quantum.Bounds.Grid
 
 @[expose] public section
 
@@ -9,8 +10,6 @@ open scoped ENNReal
 namespace leanSphincs.QuantumGame.Parallel.Certificate
 
 open Stopped Curves
-
-noncomputable def dyad (n e : ℕ) : ℝ≥0∞ := n / 2^e
 
 theorem dyad_le {n m e f : ℕ} : dyad n e ≤ dyad m f ↔ n * 2^f ≤ m * 2^e := by
   unfold dyad

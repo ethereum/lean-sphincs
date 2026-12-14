@@ -10,8 +10,8 @@ public import Proof.Qrom.Assembly.EventTrace
 
 The typed verifier (`Concrete.verify`) of a public key with parameter `P` only queries inputs that
 carry `P` as their parsed public field (`field`): tweakable hashes `P ‖ ADRS ‖ x` whose payload is
-never `2·18 + 56` bytes (so never `132` bytes in total), and the message digest
-`R ‖ P ‖ root ‖ FRAME ‖ m` of `132` bytes. This holds on every execution, for every answer
+never `2·20 + 38` bytes (so never `120` bytes in total), and the message digest
+`R ‖ P ‖ root ‖ FRAME ‖ m` of `120` bytes. This holds on every execution, for every answer
 function and every (possibly malformed) signature (`field_of_mem_trace`).
 
 Hence, for distinct public fields `A` and a key whose parameter encodes `A u`, every input of the
@@ -49,19 +49,19 @@ theorem Carries.query {x : HashInput} (h : field x = F) :
   rw [List.mem_singleton.mp hy]
   exact h
 
-/-- The field of a tweakable input is its parameter unless the total length is `132`. -/
+/-- The field of a tweakable input is its parameter unless the total length is `120`. -/
 theorem field_tweakable (parameter : PublicParameter) (domain : HashDomain) (payload : HashInput)
-    (h : payload.length ≠ 2 * hashBytes + 56) :
+    (h : payload.length ≠ 2 * hashBytes + 38) :
     field (tweakableHashInput parameter domain payload) = bytesLE hashBytes parameter := by
-  have h18 := hashBytes_eq
+  have h20 := hashBytes_eq
   have hl := tweakableHashInput_length parameter domain payload
   unfold tweakableHashInput at hl ⊢
   rw [List.append_assoc]
-  exact field_prefix ((bytesLE_length hashBytes parameter).trans h18)
+  exact field_prefix ((bytesLE_length hashBytes parameter).trans h20)
     (by rw [← List.append_assoc, hl]; omega)
 
 theorem Carries.tweakableHash (parameter : PublicParameter) (domain : HashDomain)
-    (payload : HashInput) (h : payload.length ≠ 2 * hashBytes + 56) :
+    (payload : HashInput) (h : payload.length ≠ 2 * hashBytes + 38) :
     Carries (bytesLE hashBytes parameter)
       (Concrete.tweakableHash parameter domain payload : OracleComp HashSpec Digest) := by
   unfold Concrete.tweakableHash
@@ -168,12 +168,12 @@ theorem Carries.forsRecover (parameter : PublicParameter) (index : Index)
 theorem field_messageDigestInput (parameter : PublicParameter) (root : Digest) (message : Message)
     (randomness : Randomness) :
     field (messageDigestInput parameter root message randomness) = bytesLE hashBytes parameter := by
-  have h18 := hashBytes_eq
+  have h20 := hashBytes_eq
   have hl := messageDigestInput_length' parameter root message randomness
   unfold messageDigestInput at hl ⊢
   rw [List.append_assoc (bytesBE hashBytes randomness ++ bytesLE hashBytes parameter)]
-  exact field_digest ((bytesBE_length hashBytes randomness).trans h18)
-    ((bytesLE_length hashBytes parameter).trans h18) (by rw [← List.append_assoc, hl]; omega)
+  exact field_digest ((bytesBE_length hashBytes randomness).trans h20)
+    ((bytesLE_length hashBytes parameter).trans h20) (by rw [← List.append_assoc, hl]; omega)
 
 theorem Carries.messageDigest (parameter : PublicParameter) (root : Digest) (message : Message)
     (randomness : Randomness) :

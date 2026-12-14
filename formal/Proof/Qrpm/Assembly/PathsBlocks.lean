@@ -16,14 +16,14 @@ A Keccak-256 call on `x` is the sponge path on the blocks `blocks x` (`hashBits_
 (`enter_blocks_zero`, `firstState_eq`).
 
 * **Lengths.** A structural position `s` of D's canonical table hashes `P ‖ ADRS ‖ payload` with
-  `slotCount s` values of 18 bytes (`length_cell`), so its path has `nBlk s` rounds
+  `slotCount s` values of 20 bytes (`length_cell`), so its path has `nBlk s` rounds
   (`length_blocks_cell`): one for chain steps, tree nodes and FORS leaves and nodes
-  (`nBlk_chain`, `nBlk_node`, `nBlk_fleaf`, `nBlk_fnode`), six for a WOTS+C public key
-  (`nBlk_leaf`, 688 bytes) and `⌊(40 + 18 k) / 136⌋ + 1` for `T_k` (`nBlk_froots`; three for both
-  profiles, `nBlk_froots_profile`), never more than six (`nBlk_le`). An `H_msg` input has 132 bytes
+  (`nBlk_chain`, `nBlk_node`, `nBlk_fleaf`, `nBlk_fnode`), seven for a WOTS+C public key
+  (`nBlk_leaf`, 842 bytes) and `⌊(42 + 20 k) / 136⌋ + 1` for `T_k` (`nBlk_froots`; three for both
+  profiles, `nBlk_froots_profile`), never more than seven (`nBlk_le`). An `H_msg` input has 120 bytes
   and one round (`length_blocks_hmsg`).
 * **First blocks.** Equal first rounds mean equal first blocks (`firstBlock_eq_of_head`); the first
-  40 bytes `P ‖ ADRS` of a tweakable input are in its first block, so **distinct positions have
+  42 bytes `P ‖ ADRS` of a tweakable input are in its first block, so **distinct positions have
   distinct first blocks, for every parameter, secrets and labels** (`cell_head_ne`). One-round
   positions are also apart from every `H_msg` input (`cell_head_ne_hmsg`); multi-round inputs are
   not separated from `H_msg` blocks structurally.
@@ -76,15 +76,15 @@ variable [Params]
 
 /-! ## Tweakable inputs -/
 
-theorem length_bytesP (P : PublicParameter) : (bytesLE hashBytes P).length = 18 :=
+theorem length_bytesP (P : PublicParameter) : (bytesLE hashBytes P).length = 20 :=
   (bytesLE_length hashBytes P).trans hashBytes_eq
 
 theorem length_tweak (P : PublicParameter) (d : HashDomain) (pl : HashInput) :
-    (tweakableHashInput P d pl).length = 40 + pl.length := by
+    (tweakableHashInput P d pl).length = 42 + pl.length := by
   simp only [tweakableHashInput, tweakBytes, List.length_append, fieldBytes_length, length_bytesP]
 
 theorem take_tweak (P : PublicParameter) (d : HashDomain) (pl : HashInput) :
-    (tweakableHashInput P d pl).take 40 = bytesLE hashBytes P ++ tweakBytes d := by
+    (tweakableHashInput P d pl).take 42 = bytesLE hashBytes P ++ tweakBytes d := by
   rw [tweakableHashInput, List.take_left']
   simp only [tweakBytes, List.length_append, fieldBytes_length, length_bytesP]
 
@@ -92,7 +92,7 @@ theorem take_tweak (P : PublicParameter) (d : HashDomain) (pl : HashInput) :
 theorem tweak_head_inj {P P' : PublicParameter} {d d' : HashDomain} {pl pl' : HashInput}
     (h : (blocks (tweakableHashInput P d pl)).head? = (blocks (tweakableHashInput P' d' pl')).head?) :
     hashDomainFields d = hashDomainFields d' ∧ P = P' := by
-  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 40) (by norm_num)
+  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 42) (by norm_num)
     (by rw [length_tweak]; omega) (by rw [length_tweak]; omega) (firstBlock_eq_of_head h)
   rw [take_tweak, take_tweak] at t
   obtain ⟨hP, hf⟩ := List.append_inj t (by rw [length_bytesP, length_bytesP])
@@ -100,7 +100,7 @@ theorem tweak_head_inj {P P' : PublicParameter} {d d' : HashDomain} {pl pl' : Ha
 
 /-! ## Structural positions -/
 
-/-- The number of 18-byte values in the payload of a position. -/
+/-- The number of 20-byte values in the payload of a position. -/
 def slotCount : Position → ℕ
   | .chain .. => 1
   | .fleaf .. => 1
@@ -121,11 +121,11 @@ theorem length_slots (ots : Layer → TreeIndex → LeafIndex → ChainIndex →
 theorem length_cell (P : PublicParameter)
     (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest) (fts : ForsSecrets)
     (s : Position) (v : CanonicalGraphLabels) :
-    (canonicalGraphInput P ots fts s v).length = 40 + 18 * slotCount s := by
+    (canonicalGraphInput P ots fts s v).length = 42 + 20 * slotCount s := by
   rw [canonicalGraphInput, length_tweak, flatMap_digests_length, length_slots, hashBytes_eq]
 
 /-- The rounds of the path of a position. -/
-def nBlk (s : Position) : ℕ := (40 + 18 * slotCount s) / 136 + 1
+def nBlk (s : Position) : ℕ := (42 + 20 * slotCount s) / 136 + 1
 
 theorem length_blocks_cell (P : PublicParameter)
     (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest) (fts : ForsSecrets)
@@ -150,13 +150,13 @@ theorem nBlk_fnode (i : Index) (κ : FTree) (z : FLevel)
   simp only [nBlk, slotCount, Position.children]
   split_ifs <;> simp
 
-theorem nBlk_leaf (lay : Layer) (t : TreeIndex) (e : LeafIndex) : nBlk (.leaf lay t e) = 6 := by
+theorem nBlk_leaf (lay : Layer) (t : TreeIndex) (e : LeafIndex) : nBlk (.leaf lay t e) = 7 := by
   simp [nBlk, slotCount, Position.children, numChains_eq]
 
-theorem nBlk_froots (i : Index) : nBlk (.froots i) = (40 + 18 * forsTrees) / 136 + 1 := by
+theorem nBlk_froots (i : Index) : nBlk (.froots i) = (42 + 20 * forsTrees) / 136 + 1 := by
   simp [nBlk, slotCount, Position.children]
 
-theorem nBlk_le (s : Position) : nBlk s ≤ 6 := by
+theorem nBlk_le (s : Position) : nBlk s ≤ 7 := by
   have hk := Params.forsTrees_le
   rw [numChains_eq] at hk
   cases s with
@@ -179,12 +179,12 @@ theorem cell_head_ne (P P' : PublicParameter)
 /-! ## `H_msg` -/
 
 theorem length_hmsg (P : PublicParameter) (root : Digest) (m : Message) (R : Randomness) :
-    (messageDigestInput P root m R).length = 132 := by
-  have hR : (bytesBE hashBytes R).length = 18 := (bytesBE_length hashBytes R).trans hashBytes_eq
-  have hr : (bytesLE hashBytes root).length = 18 := (bytesLE_length hashBytes root).trans hashBytes_eq
+    (messageDigestInput P root m R).length = 120 := by
+  have hR : (bytesBE hashBytes R).length = 20 := (bytesBE_length hashBytes R).trans hashBytes_eq
+  have hr : (bytesLE hashBytes root).length = 20 := (bytesLE_length hashBytes root).trans hashBytes_eq
   simp only [messageDigestInput, framedMessage, messageContext, seedTag, List.length_append,
     length_bytesP, hR, hr, List.length_cons, List.length_nil]
-  have hm : (bytesLE 36 m).length = 36 := bytesLE_length 36 m
+  have hm : (bytesLE 40 m).length = 40 := bytesLE_length 40 m
   rw [hm]
 
 theorem length_blocks_hmsg (P : PublicParameter) (root : Digest) (m : Message) (R : Randomness) :

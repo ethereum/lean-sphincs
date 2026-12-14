@@ -11,7 +11,7 @@ public import Proof.Scheme.Lemmas
 The keys on the paths of the kept instances (`activeKeys`). A table is good exactly when every active
 key is good for what it signs (`wotsGood_iff`). At layer `lay` the key of an index depends only on
 `idx / 2^heightBelow lay`, so a layer has at most `2^(r − heightBelow lay)` active keys and there are at
-most `keyBound = Σ_{j < d} 2^(r − low · j)` in all (`card_activeKeys_le`): `2^28 + 2^23 + 2^18` for the
+most `keyBound = Σ_{j < d} 2^(r − low · j)` in all (`card_activeKeys_le`): `2^30 + 2^25 + 2^20` for the
 automated key and `2^20 + 2^15 + 2^10` for the standard key.
 -/
 
@@ -87,7 +87,7 @@ theorem card_activeKeys_le : activeKeys.card ≤ keyBound := by
 
 omit [Params] in
 theorem keyBound_automated :
-    @keyBound automatedUsersKey = 2 ^ 28 + 2 ^ 23 + 2 ^ 18 := by
+    @keyBound automatedUsersKey = 2 ^ 30 + 2 ^ 25 + 2 ^ 20 := by
   unfold keyBound
   decide
 

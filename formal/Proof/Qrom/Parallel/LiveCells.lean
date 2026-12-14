@@ -9,16 +9,16 @@ public import Proof.Qrom.Assembly.WindowCut
 /-!
 # Live digest cells of the QROM runtime
 
-The fiber of a request `m` is the set of its `2^144` digest addresses `WindowCut.location`, of
-`132`-byte inputs. Fibers of distinct requests are disjoint. The live grade (`liveG`) is the prior
+The fiber of a request `m` is the set of its `2^160` digest addresses `WindowCut.location`, of
+`120`-byte inputs. Fibers of distinct requests are disjoint. The live grade (`liveG`) is the prior
 grade of runtime 2 off every cell that is not in the fiber of a message not yet requested.
 
 * `cellCost_live`: a cell outside the live fibers is free; in particular every cell that is not
-  the address of a `132`-byte input (`cellCost_short`), and every digest cell of a requested
+  the address of a `120`-byte input (`cellCost_short`), and every digest cell of a requested
   message (`cellCost_requested`).
 * `window_live`: at the first request for `m`, the mass of the basis states failing the clear
-  window test at a fresh start, plus `L / 2^144` times the live potential after `m`, is at most
-  `L / 2^144` times the live potential before.
+  window test at a fresh start, plus `L / 2^160` times the live potential after `m`, is at most
+  `L / 2^160` times the live potential before.
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Parallel
@@ -45,8 +45,8 @@ theorem location_msg (m m' : Req) (b b' : Base) (h : location A d m b = location
 noncomputable def liveG (t : Memo) (s : Store) : ℕ :=
   priorGrade (excl (location A d) t) s
 
-theorem location_fst (m : Req) (b : Base) : (location A d m b).1 = 132 := by
-  change (((digestInput A d (decMessage m) b).val.length : ℕ) : ZMod 689) = 132
+theorem location_fst (m : Req) (b : Base) : (location A d m b).1 = 120 := by
+  change (((digestInput A d (decMessage m) b).val.length : ℕ) : ZMod 843) = 120
   rw [location_len, Nat.cast_ofNat]
 
 theorem cellCost_live {t : Memo} {z : Address}
@@ -55,7 +55,7 @@ theorem cellCost_live {t : Memo} {z : Address}
   have hz : z ∈ excl (location A d) t := mem_excl.2 fun m hm b ↦ h m b hm
   simp only [PriorGrade.cellCost, hz, ↓reduceIte]
 
-theorem cellCost_short (t : Memo) {z : Address} (hz : z.1 ≠ 132) :
+theorem cellCost_short (t : Memo) {z : Address} (hz : z.1 ≠ 120) :
     PriorGrade.cellCost (excl (location A d) t) z = 0 :=
   cellCost_live A d fun m b _ he ↦ hz (he ▸ location_fst A d m b)
 
@@ -67,8 +67,8 @@ theorem cellCost_requested {t : Memo} {m : Req} (hm : t m ≠ none) (b : Base) :
 theorem window_live (L : ℕ) (B : QReg) {t : Memo} {m : Req} (hm : t m = none)
     (ρ : SubState (B × Store)) :
     avg (fun w ↦ diagMass (clear A d L B m w)ᶜ ρ.matrix +
-        (L / 2 ^ 144 : ℝ≥0∞) * load (liveG A d) (Function.update t m (some w)) ρ) ≤
-      (L / 2 ^ 144 : ℝ≥0∞) * load (liveG A d) t ρ := by
+        (L / 2 ^ 160 : ℝ≥0∞) * load (liveG A d) (Function.update t m (some w)) ρ) ≤
+      (L / 2 ^ 160 : ℝ≥0∞) * load (liveG A d) t ρ := by
   let w₀ : Word := base.symm 0
   have hl (w : Word) : load (liveG A d) (Function.update t m (some w)) ρ =
       load (liveG A d) (Function.update t m (some w₀)) ρ := by

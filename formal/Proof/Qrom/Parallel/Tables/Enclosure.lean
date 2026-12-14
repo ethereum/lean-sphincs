@@ -11,7 +11,7 @@ namespace leanSphincs.QuantumGame.Parallel.Certificate
 open Spec Stopped Curves
 
 /-- A common denominator of 2^416 for the two squared amplitudes that vary with work. -/
-def window (p : Profile) (P q : ℕ) := P*q * limit p * 2^272
+def window (p : Profile) (P q : ℕ) := P*q * limit p * 2^256
 
 def lower (p : Profile) (P q : ℕ) := low q (P*slope p^2) (window p P q) (offset p)
 
@@ -22,8 +22,8 @@ theorem window_eq (p : Profile) (P q : ℕ) :
   unfold scan dyad window
   congr 1
   rw [← Nat.cast_mul]
-  change dyad (P*q*limit p) 144 = dyad (P*q*limit p * 2^272) (2*208)
-  apply le_antisymm <;> rw [dyad_le, show 2*208 = 272+144 by rfl, pow_add, ← mul_assoc]
+  change dyad (P*q*limit p) 160 = dyad (P*q*limit p * 2^256) (2*208)
+  apply le_antisymm <;> rw [dyad_le, show 2*208 = 256+160 by rfl, pow_add, ← mul_assoc]
 
 theorem enclose (p : Profile) (P q : ℕ) :
     dyad (lower p P q ^ 2) 416 ≤ raw p P q ∧ raw p P q ≤ dyad (upper p P q ^ 2) 416 := by

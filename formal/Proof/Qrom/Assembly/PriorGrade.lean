@@ -12,7 +12,7 @@ public import Proof.Quantum.Sponge.Oracle.Hardwired.Potential
 
 The record grade of runtime 2 with record ports (`runtimeR`), read directly on its register: the
 cells of the compressed `h` database and of the hardwired `h` cells off the excluded cells `E`
-(`priorGrade`). For the QROM, `E` is every address that is not the address of a `132`-byte input
+(`priorGrade`). For the QROM, `E` is every address that is not the address of a `120`-byte input
 (`nonDigest`), so only message-digest cells are charged.
 
 * `growth`: the grade is a `Stopped.Prior.Growth` charge of `runtimeR` with cost `1` on the direct
@@ -336,10 +336,10 @@ section qrom
 
 open Spec Private QuantumBridge _root_.Quantum.Qrom
 
-/-- The excluded cells of the QROM: every address that is not that of a `132`-byte input. -/
-def nonDigest : Finset Address := univ.filter fun z ↦ z.1 ≠ 132
+/-- The excluded cells of the QROM: every address that is not that of a `120`-byte input. -/
+def nonDigest : Finset Address := univ.filter fun z ↦ z.1 ≠ 120
 
-theorem address_notMem_nonDigest {x : List UInt8} (hx : x.length = 132) :
+theorem address_notMem_nonDigest {x : List UInt8} (hx : x.length = 120) :
     address x ∉ nonDigest := by
   simp [nonDigest, address, hx]
 

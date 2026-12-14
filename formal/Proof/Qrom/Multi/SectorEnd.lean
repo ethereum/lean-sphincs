@@ -14,7 +14,7 @@ For the pruned comparison game `prunedAt p A w b` of the shared `H`:
 * the verifier suffix makes reads only (`suffixAt_free`), the lifted signing blocks and the
   global setup program graph cells only (`issueAt_free`, `setupPrefix_free`), so none programs a
   trial of any user;
-* every key's clear window consists of `132`-byte digest addresses, never a trial
+* every key's clear window consists of `120`-byte digest addresses, never a trial
   (`clearTest_secInvariant`).
 
 Hence the game splits over the global trial sector (`prunedAt_split`) and, given only the bound at

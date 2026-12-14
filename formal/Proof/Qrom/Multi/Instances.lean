@@ -1,6 +1,7 @@
 module
 
-public import Model.Quantum.Multi.SufCma
+public import Model.Quantum.MultiSecurity
+public import Proof.Quantum.Games.Encoding
 public import Proof.Qrom.Parallel.Instances
 
 @[expose] public section
@@ -19,19 +20,7 @@ theorem sampledWin_uniform [Fintype Ω] [Nonempty Ω]
   rw [sampledWin, tsum_fintype, avg, Finset.mul_sum]
   rfl
 
-abbrev Tables (D : Type) := (D → DigestResponse) × (D → ExpansionResponse)
-abbrev HashWorld (n : ℕ) (D : Type) := World n (Tables D)
-
-def hashHonest {D : Type} (enc : Bytes → D) (p : Profile) (w : HashWorld n D) : Honest n :=
-  fun u ↦ QuantumGame.hashHonest enc p (w.1.1, w.1.2, w.2 u)
-
 variable {D : Type} [Fintype D] [DecidableEq D]
-
-noncomputable def hashes (P : ℕ) (w : HashWorld n D) :=
-  Parallel.oracle P (romAct w.1.1 w.1.2)
-
-noncomputable def choiceHashes (P : ℕ) (w : HashWorld n D) :=
-  Parallel.oracle P (Choice.choiceAct (Choice.romSplit D) (romAct w.1.1 w.1.2))
 
 noncomputable def romAt (enc : Bytes → D) (p : Profile) (a : Adversary n P (romReg D)) : ℝ≥0∞ :=
   sampledWin (uniform (HashWorld n D)) (hashes P) (hashHonest enc p) a
@@ -46,11 +35,20 @@ noncomputable def romWin (p : Profile) (a : Adversary n P (romReg Address)) : �
 noncomputable def romChoiceWin (p : Profile) (a : Adversary n P (Parallel.choiceReg Address)) :
     ℝ≥0∞ := romChoiceAt address p a
 
+noncomputable def romWinWithin (p : Profile) (q B s : ℕ) (a : Adversary n P (romReg Address)) :
+    ℝ≥0∞ := romAtWithin address p q B s a
+
+noncomputable def romChoiceWinWithin (p : Profile) (q B s : ℕ)
+    (a : Adversary n P (Parallel.choiceReg Address)) : ℝ≥0∞ :=
+  romChoiceAtWithin address p q B s a
+
 theorem romChoiceAt_eq (enc : Bytes → D) (p : Profile) (a : Adversary n P (Parallel.choiceReg D)) :
     romChoiceAt enc p a = avg fun H ↦ avg fun Xp ↦ avg fun s : Fin n → Seed ↦
       winOf (Parallel.oracle P (Choice.choiceAct (Choice.romSplit D) (romAct H Xp)))
         (fun u ↦ honest p (s u) (romHashes enc H Xp)) a := by
   rw [romChoiceAt, sampledWin_uniform, avg_prod, avg_prod]
-  rfl
+  refine avg_congr fun H ↦ avg_congr fun Xp ↦ avg_congr fun s ↦ ?_
+  exact congrArg (fun h ↦ winOf (choiceHashes P ((H, Xp), s)) h a)
+    (funext fun u ↦ hashScheme_eq enc p (s u) H Xp)
 
 end leanSphincs.QuantumGame.Multi

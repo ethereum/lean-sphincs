@@ -107,7 +107,7 @@ theorem cell_notMem_trials (P' : @PublicParameter p.params)
   let _ := p.params
   intro ht
   have hl := trials_length ht
-  change ((Qrom.Graph.input P' ots fts sur s v).length : ZMod 689) = 62 at hl
+  change ((Qrom.Graph.input P' ots fts sur s v).length : ZMod 843) = 66 at hl
   obtain ⟨k, hk, hlen⟩ := Qrom.Graph.length_input P' ots fts sur s v
   rw [hlen] at hl
   have hv := congrArg ZMod.val hl

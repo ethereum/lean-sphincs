@@ -141,6 +141,7 @@ theorem rpmWin_embed (p : Profile) (adv : Model.Adversary 1 PK Req Bytes) :
     rpmWin p (calls.embed (oneKeyAdversary adv)) =
       Pr{let r ← runWithRandomPermutation (forgeryGame (scheme p) adv)}[r.won = true] := by
   rw [prEvent_forgeryGame_won, rpmWin]
+  simp only [schemeAt_eq]
   exact avg_congr fun σ ↦ avg_congr fun s ↦ win_embed_fixed p σ s _
 
 /-- **In-budget wins.** The statement's one-user game won with at most `q` calls of `π`/`π⁻¹` and
@@ -152,7 +153,7 @@ theorem rpmWin_stop_embed (p : Profile) (adv : Model.Adversary 1 PK Req Bytes) (
         r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ b] := by
   rw [prEvent_forgeryGame p adv fun w d s ↦ w = true ∧ d ≤ q ∧ s ≤ b, rpmWin]
   refine avg_congr fun σ ↦ avg_congr fun s ↦ ?_
-  rw [win_stop_embed_fixed]
+  rw [schemeAt_eq, win_stop_embed_fixed]
   simp only [won_eq_true]
 
 /-- **Counting modes.** With one user, the statement's advantage in any counting mode containing

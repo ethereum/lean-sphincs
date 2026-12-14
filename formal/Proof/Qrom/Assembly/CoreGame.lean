@@ -12,7 +12,7 @@ ports (`hwReadSpec DigestResponse Address M`) as one program `gameQ` that starts
 register and returns the logged output and the verdict: the honest key generation, every signing
 request and the final verification are the actual hash-parametric algorithms of `Spec.Gen`, with
 each Keccak call at `x` answered by a classical read of `H` at `address x` (SHAKE from `T`, the
-128-byte PRF_msg calls from `R`, as in `Private.detached`); the adversary's direct calls go to the
+112-byte PRF_msg calls from `R`, as in `Private.detached`); the adversary's direct calls go to the
 sponge port `h`.
 
 Against fixed functions (`spongeFnReadRuntime t W₀ m₀`, any classical data) the returned verdict
@@ -31,9 +31,9 @@ open scoped Kronecker
 def digestBytes (y : DigestResponse) : Bytes := bytesLE 32 ((bitsEquiv 256).symm y)
 
 /-- The hashes of `Private.detached` as adaptive calls of `H` at hash inputs: Keccak by a call at
-the input (PRF_msg's 128-byte inputs from `R`), SHAKE from the private table `T`. -/
+the input (PRF_msg's 112-byte inputs from `R`), SHAKE from the private table `T`. -/
 def progHashes (P : Word) (T : Table) (R : Bases) : Hashes (Prog Bytes DigestResponse) where
-  keccak256 x := if x.length = 128 then Pure.pure (withBases (fun _ ↦ []) R x)
+  keccak256 x := if x.length = 112 then Pure.pure (withBases (fun _ ↦ []) R x)
     else digestBytes <$> Prog.query x
   shake256 x n := Pure.pure (expansion P zeros T x n)
 
@@ -42,14 +42,14 @@ theorem hashLifts (H : Digests) (P : Word) (T : Table) (R : Bases) :
     HashLifts (fun x ↦ H (address x)) (progHashes P T R)
       (hashes (withBases (publicH H) R) P zeros T) where
   keccak256 x := by
-    by_cases hx : x.length = 128
-    · change (if x.length = 128 then Pure.pure (withBases (fun _ ↦ []) R x)
+    by_cases hx : x.length = 112
+    · change (if x.length = 112 then Pure.pure (withBases (fun _ ↦ []) R x)
           else digestBytes <$> Prog.query x).eval _ = withBases (publicH H) R x
       rw [ite_eq_left hx]
       change withBases (fun _ ↦ []) R x = withBases (publicH H) R x
       unfold withBases
       rw [dite_eq_left hx, dite_eq_left hx]
-    · change (if x.length = 128 then Pure.pure (withBases (fun _ ↦ []) R x)
+    · change (if x.length = 112 then Pure.pure (withBases (fun _ ↦ []) R x)
           else digestBytes <$> Prog.query x).eval _ = withBases (publicH H) R x
       rw [ite_eq_right hx]
       change digestBytes (H (address x)) = withBases (publicH H) R x

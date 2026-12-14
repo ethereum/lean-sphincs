@@ -21,11 +21,11 @@ table `f = xorTable H`:
 * **no honest trial address hits its Enc target** (`not_mem_encTgt`, `not_mem_encTgt_of_agree`)
   under any memory agreeing with the static one on the active keys;
 * every honest trial address is an encoding cell of an active key (`encCell_of_mem_trialAddrs`)
-  whose bytes are `62` long (`unaddr_length_of_mem_trialAddrs`).
+  whose bytes are `66` long (`unaddr_length_of_mem_trialAddrs`).
 
 The graph signer's counters on a committed table: the layer searches of a valid index all succeed
 with the stopped selections (`Committed.encodingsWith_spec`), and the graph signer with the real
-counter limit is the one stopped at `2^18` (`Committed.graphSign_limit`).
+counter limit is the one stopped at `2^19` (`Committed.graphSign_limit`).
 -/
 
 open Finset OracleComp OracleSpec
@@ -54,9 +54,9 @@ theorem encCell_of_mem_trialAddrs {z : Address} (hz : z ∈ trialAddrs P data) :
   obtain ⟨i, hi, l, c, -, rfl⟩ := (mem_trialCells P data address).1 hz
   exact ⟨keyAt i l, keyAt_mem_activeKeys hi l, encCell_trial P data i l c⟩
 
-/-- **The bytes of an honest trial address are `62` long.** -/
+/-- **The bytes of an honest trial address are `66` long.** -/
 theorem unaddr_length_of_mem_trialAddrs {z : Address} (hz : z ∈ trialAddrs P data) :
-    (Qrom.Graph.unaddr z).length = 62 := by
+    (Qrom.Graph.unaddr z).length = 66 := by
   obtain ⟨i, hi, l, c, -, rfl⟩ := (mem_trialCells P data address).1 hz
   rw [trialInput_val, Qrom.Graph.unaddr_address, keyTrial_length, encLength_eq]
   rw [keyTrial_length, encLength_eq]
@@ -179,7 +179,7 @@ theorem landed_of_digestLands (f : QueryImpl HashSpec Id) (m : Message) (b : Bas
   exact of_decide_eq_true h
 
 /-- **On a committed table the graph signer with the real counter limit (`2^32`) is the graph
-signer stopped at `2^18`**: the accepted digest lands, and the counters chosen at its index are the
+signer stopped at `2^19`**: the accepted digest lands, and the counters chosen at its index are the
 stopped selections. -/
 theorem Committed.graphSign_limit {f : QueryImpl HashSpec Id} (hc : Committed P data f)
     (L : ℕ) (table : HiddenGraph.Table) (b : Base) (m : Message) :

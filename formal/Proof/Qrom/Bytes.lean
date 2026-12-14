@@ -10,8 +10,8 @@ public import Proof.Quantum.Games.Average
 A response register of `8 n` coordinates is the vector of its `n` little-endian bytes
 (`bytesEquiv`): the digest answers are 32 bytes, the expansion answers one `Stream`. The
 expansion function on `Option Slot` decodes to the private material of `Private.middle`: the
-`KEYS` cell (`none`) holds `P` and `k` in its first 50 bytes, every other cell is a full stream.
-A digest function on requests decodes to `Bases` by its first 18 bytes. Uniform functions decode
+`KEYS` cell (`none`) holds `P` and `k` in its first 52 bytes, every other cell is a full stream.
+A digest function on requests decodes to `Bases` by its first 20 bytes. Uniform functions decode
 to uniform and independent `P`, `k`, `T` (`avg_keys`) and `R` (`avg_bases`). -/
 
 namespace leanSphincs.QuantumGame.Qrom
@@ -94,25 +94,25 @@ theorem toList_bytesEquiv (n : ℕ) (x : Bits (8 * n)) :
 
 noncomputable def digestEquiv : DigestResponse ≃ Vector UInt8 32 := bytesEquiv 32
 
-noncomputable def streamEquiv : ExpansionResponse ≃ Stream := bytesEquiv 18432
+noncomputable def streamEquiv : ExpansionResponse ≃ Stream := bytesEquiv 20480
 
 theorem digestEquiv_toList (x : DigestResponse) :
     (digestEquiv x).toList = bytesLE 32 ((bitsEquiv 256).symm x) :=
   toList_bytesEquiv 32 x
 
 theorem streamEquiv_toList (x : ExpansionResponse) :
-    (streamEquiv x).toList = bytesLE 18432 ((bitsEquiv (8 * 18432)).symm x) :=
-  toList_bytesEquiv 18432 x
+    (streamEquiv x).toList = bytesLE 20480 ((bitsEquiv (8 * 20480)).symm x) :=
+  toList_bytesEquiv 20480 x
 
 /-! ### Decoding the private material -/
 
 /-- The unread tail of the `KEYS` cell. -/
-abbrev Rest := Vector UInt8 18382
+abbrev Rest := Vector UInt8 20428
 
 /-- The `KEYS` cell as `P`, `k` and the unread rest. -/
 noncomputable def keysEquiv : ExpansionResponse ≃ Word × Seed × Rest :=
-  streamEquiv.trans ((split (show 18 + 18414 = 18432 from rfl)).trans
-    (Equiv.prodCongr (Equiv.refl _) (split (show 32 + 18382 = 18414 from rfl))))
+  streamEquiv.trans ((split (show 20 + 20460 = 20480 from rfl)).trans
+    (Equiv.prodCongr (Equiv.refl _) (split (show 32 + 20428 = 20460 from rfl))))
 
 noncomputable def Pof (x : ExpansionResponse) : Word := (keysEquiv x).1
 
@@ -122,23 +122,23 @@ noncomputable def Tof (v : Option Slot → ExpansionResponse) : Table :=
   fun i ↦ streamEquiv (v (some i))
 
 noncomputable def Rof (w : Req → DigestResponse) : Bases :=
-  fun m ↦ (split (show 18 + 14 = 32 from rfl) (digestEquiv (w m))).1
+  fun m ↦ (split (show 20 + 12 = 32 from rfl) (digestEquiv (w m))).1
 
 theorem keys_bytes (x : ExpansionResponse) :
-    (bytesLE 18432 ((bitsEquiv (8 * 18432)).symm x)).take 50 =
+    (bytesLE 20480 ((bitsEquiv (8 * 20480)).symm x)).take 52 =
       (Pof x).toList ++ (Kof x).toList := by
-  rw [← streamEquiv_toList, toList_split (show 18 + 18414 = 18432 from rfl),
-    toList_split (show 32 + 18382 = 18414 from rfl) (split _ _).2, ← List.append_assoc,
+  rw [← streamEquiv_toList, toList_split (show 20 + 20460 = 20480 from rfl),
+    toList_split (show 32 + 20428 = 20460 from rfl) (split _ _).2, ← List.append_assoc,
     List.take_left' (by simp)]
   rfl
 
 theorem Tof_toList (v : Option Slot → ExpansionResponse) (i : Slot) :
-    (Tof v i).toList = bytesLE 18432 ((bitsEquiv (8 * 18432)).symm (v (some i))) :=
+    (Tof v i).toList = bytesLE 20480 ((bitsEquiv (8 * 20480)).symm (v (some i))) :=
   streamEquiv_toList _
 
 theorem Rof_toList (w : Req → DigestResponse) (m : Req) :
-    (Rof w m).toList = (bytesLE 32 ((bitsEquiv 256).symm (w m))).take 18 := by
-  rw [← digestEquiv_toList, toList_split (show 18 + 14 = 32 from rfl),
+    (Rof w m).toList = (bytesLE 32 ((bitsEquiv 256).symm (w m))).take 20 := by
+  rw [← digestEquiv_toList, toList_split (show 20 + 12 = 32 from rfl),
     List.take_left' (by simp)]
   rfl
 
@@ -162,20 +162,20 @@ theorem avg_keys (f : Word → Seed → Table → ℝ≥0∞) :
         refine avg_congr fun P ↦ ?_
         rw [avg_prod]
         refine avg_congr fun k ↦ ?_
-        have : Nonempty Rest := ⟨Vector.replicate 18382 0⟩
+        have : Nonempty Rest := ⟨Vector.replicate 20428 0⟩
         exact avg_const (T := Rest) (avg fun T ↦ f P k T)
 
 theorem avg_bases (f : Bases → ℝ≥0∞) :
     avg (fun w : Req → DigestResponse ↦ f (Rof w)) = avg f :=
   calc avg (fun w : Req → DigestResponse ↦ f (Rof w))
-      = avg fun t : Bases × (Req → Vector UInt8 14) ↦ f t.1 :=
+      = avg fun t : Bases × (Req → Vector UInt8 12) ↦ f t.1 :=
         avg_equiv ((Equiv.arrowCongr (Equiv.refl Req)
-          (digestEquiv.trans (split (show 18 + 14 = 32 from rfl)))).trans
+          (digestEquiv.trans (split (show 20 + 12 = 32 from rfl)))).trans
             (Equiv.arrowProdEquivProdArrow _ _ _)) fun t ↦ f t.1
     _ = avg f := by
         rw [avg_prod]
         refine avg_congr fun R ↦ ?_
-        have : Nonempty (Req → Vector UInt8 14) := ⟨fun _ ↦ Vector.replicate 14 0⟩
-        exact avg_const (T := Req → Vector UInt8 14) (f R)
+        have : Nonempty (Req → Vector UInt8 12) := ⟨fun _ ↦ Vector.replicate 12 0⟩
+        exact avg_const (T := Req → Vector UInt8 12) (f R)
 
 end leanSphincs.QuantumGame.Qrom

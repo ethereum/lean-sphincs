@@ -23,8 +23,8 @@ def UniqueFit (u : (J → S) → J → S) : Prop :=
 
 abbrev Rate := Vector UInt8 136
 abbrev Cap := Vector UInt8 64
-abbrev Tail := Vector UInt8 182
-abbrev Edge := Option (Slot × Fin 136)
+abbrev Tail := Vector UInt8 180
+abbrev Edge := Option (Slot × Fin 151)
 
 def splitVec (m n : ℕ) : Vector UInt8 (m+n) ≃ Vector UInt8 m × Vector UInt8 n where
   toFun a := (vec (a.toList.take m) (by simp), vec (a.toList.drop m) (by simp))
@@ -53,7 +53,7 @@ def rateEquiv : KeccakState ≃ Rate × Cap :=
 theorem rateEquiv_fst (x : KeccakState) : (rateEquiv x).1 = Keccak.rateBytes x :=
   (Lanes.rateBytes_eq x).symm
 
-def take18 (r : Rate) : Word := (splitVec 18 118 r).1
+def takeWord (r : Rate) : Word := (splitVec 20 116 r).1
 
 def regroup {A B C D E F : Type} (e : A ≃ B × C) (f : B ≃ D × E) (g : E × C ≃ F) :
     A ≃ D × F :=
@@ -64,10 +64,10 @@ private theorem regroup_fst {A B C D E F : Type} (e : A ≃ B × C) (f : B ≃ D
     (g : E × C ≃ F) (x : A) : (regroup e f g x).1 = (f (e x).1).1 := rfl
 
 def headEquiv : KeccakState ≃ Word × Tail :=
-  regroup rateEquiv (splitVec 18 118) (splitVec 118 64).symm
+  regroup rateEquiv (splitVec 20 116) (splitVec 116 64).symm
 
-theorem headEquiv_fst (x : KeccakState) : (headEquiv x).1 = take18 (Keccak.rateBytes x) := by
-  rw [headEquiv, regroup_fst, rateEquiv_fst, take18]
+theorem headEquiv_fst (x : KeccakState) : (headEquiv x).1 = takeWord (Keccak.rateBytes x) := by
+  rw [headEquiv, regroup_fst, rateEquiv_fst, takeWord]
 
 def fillRate (r : Edge → Rate) (z : Edge → Cap) : Edge → KeccakState :=
   fun j ↦ rateEquiv.symm (r j,z j)
@@ -79,9 +79,9 @@ def firstShake (x : Bytes) := leanSphincs.Quantum.Layout.firstInput Keccak.shake
 
 def firstPrf (P : Word) (k : Seed) (m : Req) := QuantumBridge.absorbOne (prfInput P k m)
 
-def keyP (r : Rate) := take18 r
+def keyP (r : Rate) := takeWord r
 
-def keyK (r : Rate) : Seed := (splitVec 32 86 (splitVec 18 118 r).2).1
+def keyK (r : Rate) : Seed := (splitVec 32 84 (splitVec 20 116 r).2).1
 
 def visibleP (v : Edge → KeccakState) := keyP (Keccak.rateBytes (v none))
 
@@ -92,15 +92,16 @@ theorem length_rates (rs : List Rate) : (rs.flatMap Vector.toList).length = rs.l
   | nil => simp
   | cons r rs ih => simp [ih, Nat.add_mul, Nat.add_comm]
 
-def rateStream (r : Fin 136 → Rate) : Stream :=
-  vec (((List.ofFn r).flatMap Vector.toList).take 18432)
+/-- The 151 rates of one slot flattened by 136 bytes; the last 56 bytes are dropped. -/
+def rateStream (r : Fin 151 → Rate) : Stream :=
+  vec (((List.ofFn r).flatMap Vector.toList).take 20480)
     (by rw [List.length_take, length_rates, List.length_ofFn]; rfl)
 
 def streams (r : Edge → Rate) : Table := fun i ↦ rateStream (fun j ↦ r (some (i,j)))
 
 def visibleT (v : Edge → KeccakState) : Table := streams (Keccak.rateBytes ∘ v)
 
-def visibleR (v : Req → KeccakState) : Bases := fun m ↦ take18 (Keccak.rateBytes (v m))
+def visibleR (v : Req → KeccakState) : Bases := fun m ↦ takeWord (Keccak.rateBytes (v m))
 
 /-- All first blocks are computed from the same seed; only the KEYS edge chooses P.
 Subsequent edges deliberately start at the previous output. -/

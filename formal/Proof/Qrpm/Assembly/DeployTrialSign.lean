@@ -480,7 +480,7 @@ theorem sOf_trialInput (i : Index) (l : Layer) (c : ℕ) :
     sOf (trialInput P data i l c) = (FixedTrial.trialRate P data (keyAt i l) c, 0) := by
   have hl : (trialInput P data i l c).val.length < 136 := by
     rw [show (trialInput P data i l c).val = Qrom.Assembly.Commit.keyTrial P data (keyAt i l) c
-      from rfl, FixedTrial.keyTrial_length62]
+      from rfl, FixedTrial.keyTrial_length66]
     norm_num
   rw [sOf, absorbOne_eq hl, Equiv.apply_symm_apply]
   rfl
@@ -586,18 +586,18 @@ noncomputable def detContR (tr : List (Base × HashOutput)) :
     QComp (Kit (@Values p.params) M) A A Resp :=
   letI := p.params
   detCont π t (schedule p P T) (material p P T).P (us m) (Option.map encSignature)
-    (fun a g ↦ install π p P T A (some (a, g))) (2^18) tr
+    (fun a g ↦ install π p P T A (some (a, g))) (2^19) tr
 
 /-- **The single response of the actual signer's tail.** -/
 noncomputable def responseR (tr : List (Base × HashOutput)) : Resp :=
   letI := p.params
   response π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (Option.map encSignature)
-    (2^18) tr
+    (2^19) tr
 
 /-- The exact move of the erased label: the stamp of the installed batch, if any. -/
 noncomputable def moveR (tr : List (Base × HashOutput)) : DbReg X Z × Hw X Z → DbReg X Z × Hw X Z :=
   letI := p.params
-  move π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^18)
+  move π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^19)
     (fun a g ↦ stampOf π p P T y f (some (a, g))) tr
 
 theorem allCalls_world (tr : List (Base × HashOutput)) :
@@ -605,7 +605,7 @@ theorem allCalls_world (tr : List (Base × HashOutput)) :
     ∀ a, accepted digestLands tr = some a →
       AllCalls (InReg π t (reg π p P T y t))
         (trials (material p P T).P (((schedule p P T).messages (ix a)).get (Pruning.world p T y f))
-          a (2^18)) := by
+          a (2^19)) := by
   let _ := p.params
   intro a h
   erw [(correct p P T y f).words]
@@ -684,7 +684,7 @@ theorem answer_cases (tr : List (Base × HashOutput)) :
   cases h : accepted digestLands tr with
   | none => exact .inl rfl
   | some a =>
-    cases hf : foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^18) a with
+    cases hf : foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^19) a with
     | none => exact .inl (by simp only [hf, Option.map_none])
     | some found =>
       refine .inr ⟨a, found, rfl, ?_⟩
@@ -699,7 +699,7 @@ theorem answer_committed {tr : List (Base × HashOutput)} {a : Cell}
       (FixedTrial.keccakAt π t.2.1 t.2.2 t.1)) :
     letI := p.params
     ∃ found : Found,
-      encodingsWith (2^18) (FixedTrial.keccakAt π t.2.1 t.2.2 t.1) (material p P T).P
+      encodingsWith (2^19) (FixedTrial.keccakAt π t.2.1 t.2.2 t.1) (material p P T).P
         (wdata p P T y) (ix a) = some found ∧
       (∀ l, Qrom.Assembly.Commit.selection (material p P T).P (wdata p P T y)
         (FixedTrial.keccakAt π t.2.1 t.2.2 t.1) (ix a) l = some (found l)) ∧
@@ -709,11 +709,11 @@ theorem answer_committed {tr : List (Base × HashOutput)} {a : Cell}
   let _ := p.params
   obtain ⟨found, hf, hs⟩ := Qrom.Assembly.Commit.Committed.encodingsWith_spec hc (landed_ix h)
   refine ⟨found, hf, hs, ?_⟩
-  have ht : foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^18) a =
+  have ht : foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^19) a =
       some found := by
     unfold foundAt
     erw [(correct p P T y f).words]
-    rw [show (2 : ℕ) ^ 18 = leanSphincs.Quantum.Selection.selectionCutoff from rfl,
+    rw [show (2 : ℕ) ^ 19 = leanSphincs.Quantum.Selection.selectionCutoff from rfl,
       eval_trials _ _ π t a]
     exact hf
   unfold responseR response

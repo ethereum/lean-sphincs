@@ -91,7 +91,7 @@ variable [Params] (Tt : HashInput → ShakeOutput) (seed : MasterSeed)
 theorem length_canonical_ne (P : PublicParameter)
     (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest) (fts : ForsSecrets)
     (L : CanonicalGraphLabels) (s : Position) :
-    (canonicalGraphInput P ots fts s L).length ≠ 128 := by
+    (canonicalGraphInput P ots fts s L).length ≠ 112 := by
   rw [Qrom.Graph.length_canonical]
   omega
 
@@ -148,7 +148,7 @@ variable [Params]
 
 /-- The private game's Keccak-256 at the actual permutation, on the graph's inputs. -/
 theorem keccakTable_withBases_eq (σ : Permutation) (R : Bases) (x : HashInput)
-    (hx : x.length ≠ 128) :
+    (hx : x.length ≠ 112) :
     Wots.keccakTable (withBases (publicH σ) R) x = Spec.keccakOf σ x := by
   rw [Wots.keccakTable_withBases _ _ hx, Wots.keccakTable_qrpm]
 
@@ -192,7 +192,7 @@ theorem consistent_material
   rw [keccakTable_withBases_eq _ R _ (length_canonical_ne _ _ _ _ _)]
   exact keccakOf_lab (material p P T) π y hf t s (material_active p P T s hs)
 
-/-- **The boundary holds the key's surrogates** (the standard profile's eight public nodes). -/
+/-- **The boundary holds the key's surrogates** (the standard profile's ten public nodes). -/
 theorem boundary_material :
     letI := p.params
     letI : ShakeTable := ⟨Wots.shakeTable P T⟩

@@ -48,7 +48,7 @@ theorem guardedWith (hB : Laws (M := M) π p P T y t B) (hprice : Base.Dominatio
   let r := page π p P T y f t m w
   let inp := Trial.dinp p P T y f m
   let bs := window id (base w) (limit p)
-  have hlim : limit p ≤ 2^17 := by cases p <;> simp [limit]
+  have hlim : limit p ≤ 2^20 := by cases p <;> simp [limit]
   have hnd := Trial.cells_nodup p P T y f m w (n := limit p) (hlim.trans (by decide))
   have hbb : ∀ tr d, B (j.push (r tr)) d ⊆ B j d :=
     fun _ d ↦ hB.anti d (fun _ hx ↦ List.mem_cons_of_mem _ hx)

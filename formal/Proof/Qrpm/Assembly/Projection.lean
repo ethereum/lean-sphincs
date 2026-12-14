@@ -43,13 +43,13 @@ theorem monitored_le_compressed (hb : Bounded b q p.limit) :
     ((avg_add _ _).trans_le (add_le_add (Joint.hybrid π p P R us uv m b hb) le_rfl))
 
 noncomputable def afterCut (q : ℕ) (b : Adversary Ports) : ℝ≥0∞ :=
-  (prunedWin p us uv m b ^ (2⁻¹ : ℝ) + scanAmp p q + (2^74)⁻¹ + Joint.hiddenAmp p q)^2 +
+  (prunedWin p us uv m b ^ (2⁻¹ : ℝ) + scanAmp p q + (2^46)⁻¹ + Joint.hiddenAmp p q)^2 +
     (2^68)⁻¹ + publicLoss p
 
 theorem frozen_le_afterCut (hb : Bounded b q p.limit) :
     avg (frozenWin p b) ≤ afterCut p us uv m q b := by
   have hc := (root_mono (compressed_bound p us uv m hb)).trans (Curves.root_sq_add_le _ _)
-  rw [Curves.root_inv_pow' 74 148 rfl] at hc
+  rw [Curves.root_inv_pow' 46 92 rfl] at hc
   exact (frozen_le_monitored p us uv m b).trans (add_le_add
     ((monitored_le_compressed p us uv m hb).trans (add_le_add
       (pow_le_pow_left' (add_le_add hc le_rfl) 2) le_rfl)) le_rfl)
@@ -73,20 +73,20 @@ theorem rpmChoiceWin_to_pruned {a : Adversary (fun _ : Unit ↦ Choice.rpmChoice
   obtain ⟨b,hb,h⟩ := rpmChoiceWin_to_frozenWin p ha
   exact ⟨b,hb,h.trans (transfer_cut p us uv m hb)⟩
 
-/-- The remainder of the event argument may spend a further `24 q / 2^72`
+/-- The remainder of the event argument may spend a further `24 q / 2^80`
 in amplitude, besides the event weight. This does not spend the capacity
 load as a factor outside the square root. -/
 theorem frozen_of_pruned (h : ∀ q ≤ 2^65, ∀ b : Adversary Ports, Bounded b q p.limit →
     prunedWin p us uv m b ^ (2⁻¹ : ℝ) ≤
-      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^72) : FrozenEstimate p := by
+      (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^80) : FrozenEstimate p := by
   intro q hq b hb
   let l := Curves.Qrpm.budget p q
-  have hh : 24 * (q : ℝ≥0∞) / 2^72 + 12 * q / 2^72 ≤ l.hidden := by
-    change _ ≤ 37 * (q : ℝ≥0∞) / 2^72
+  have hh : 24 * (q : ℝ≥0∞) / 2^80 + 12 * q / 2^80 ≤ l.hidden := by
+    change _ ≤ 53 * (q : ℝ≥0∞) / 2^80
     rw [← ENNReal.add_div, ← add_mul]
     gcongr
     norm_num
-  have hr : ((2 : ℝ≥0∞)^74)⁻¹ + (2^42)⁻¹ ≤ l.reads := by
+  have hr : ((2 : ℝ≥0∞)^46)⁻¹ + (2^42)⁻¹ ≤ l.reads := by
     change _ ≤ ((2 : ℝ≥0∞)^40)⁻¹
     ennreal_num
   have he : ((2 : ℝ≥0∞)^68)⁻¹ + publicLoss p ≤ (2^50)⁻¹ := by
@@ -97,8 +97,8 @@ theorem frozen_of_pruned (h : ∀ q ≤ 2^65, ∀ b : Adversary Ports, Bounded b
   refine (add_le_add (add_le_add (add_le_add (h q hq b hb) (scanAmp_le p q)) le_rfl)
     (Joint.hiding_le p q)).trans ?_
   calc
-    _ = l.event ^ (2⁻¹ : ℝ) + (24 * q / 2^72 + 12 * q / 2^72) +
-        ((2^74)⁻¹ + (2^42)⁻¹) + l.scan := by
+    _ = l.event ^ (2⁻¹ : ℝ) + (24 * q / 2^80 + 12 * q / 2^80) +
+        ((2^46)⁻¹ + (2^42)⁻¹) + l.scan := by
       have reorder (a b c d e f : ℝ≥0∞) :
           a + b + c + d + (e + f) = a + (b + e) + (d + f) + c := by ac_rfl
       exact reorder _ _ _ _ _ _

@@ -6,16 +6,16 @@ public import Proof.Qrom.Assembly.Graph
 @[expose] public section
 
 /-!
-# The hidden mass of the QROM structural table: `2^-144` per call
+# The hidden mass of the QROM structural table: `2^-160` per call
 
 `Graph.table P ots fts sur`, the structural table of the 256-bit XOR digest oracle on the retained
-positions, carries the 144-bit truncation of each dependency (`Graph.carriedBytes_cell'`: the 18-byte truncation, `low18`). With one source per call (`Mass.sum_queryWeight_secret_one_le`)
-the queries counting the cell of a position with a secret dependency weigh `2^-144` per call for
-**every** position: chains (one dependency), tree nodes (two), FORS roots (sixteen) and WOTS
-public keys (thirty-six) alike; `Graph.sum_carry_le` would charge `|deps| · 2^-144`.
+positions, carries the 160-bit truncation of each dependency (`Graph.carriedBytes_cell'`: the 20-byte truncation, `low20`). With one source per call (`Mass.sum_queryWeight_secret_one_le`)
+the queries counting the cell of a position with a secret dependency weigh `2^-160` per call for
+**every** position: chains (one dependency), tree nodes (two), FORS roots (seventeen) and WOTS
+public keys (forty) alike; `Graph.sum_carry_le` would charge `|deps| · 2^-160`.
 
 * `sum_queryWeight_secret_graph_le`: one call, summed over the table values;
-* `sum_range_queryWeight_secret_graph_le`: the first `n` calls, `n · 2^-144`;
+* `sum_range_queryWeight_secret_graph_le`: the first `n` calls, `n · 2^-160`;
 * `avg_queryWeight_secret_graph_le`: one call, averaged over the uniform table.
 -/
 
@@ -34,13 +34,13 @@ variable [Params] (P : PublicParameter) (ots : Layer → TreeIndex → LeafIndex
   {spec : QuantumOracleSpec.{u₁, v₁}} (R : QuantumRuntime spec) {L : LocalSig.{u, v}}
   (I : L.Interp) {Ω : QReg → Type w} {A : QReg}
 
-/-- The secret-free carried bytes of an honest cell are the low 18 bytes of each dependency. -/
-theorem carriedBytes_low18 : ∀ (s : Act) (v : Act → DigestResponse),
+/-- The secret-free carried bytes of an honest cell are the low 20 bytes of each dependency. -/
+theorem carriedBytes_low20 : ∀ (s : Act) (v : Act → DigestResponse),
     ∀ c ∈ (table P ots fts sur).deps s,
-      carriedBytes ((table P ots fts sur).cell s v) c = low18 (v c) :=
+      carriedBytes ((table P ots fts sur).cell s v) c = low20 (v c) :=
   fun s v c hc ↦ carriedBytes_cell' P ots fts sur s v c hc
 
-/-- **The QROM hidden mass of one call on the structural table**: `2^-144` times the traces,
+/-- **The QROM hidden mass of one call on the structural table**: `2^-160` times the traces,
 summed over the table values, whatever the arity of the addressed position. -/
 theorem sum_queryWeight_secret_graph_le (lab : R.D → Finset Act)
     (x : (Act → DigestResponse) → QuantumComp L spec Ω A)
@@ -53,9 +53,9 @@ theorem sum_queryWeight_secret_graph_le (lab : R.D → Finset Act)
         (x v) (ρ v) j ≤
       hiddenRate * ∑ v, ENNReal.ofReal (ρ v).trace.re :=
   sum_queryWeight_secret_digest_le (table P ots fts sur) R I lab x ρ hρ j Q hview cellAt hcell
-    carriedBytes (carriedBytes_low18 P ots fts sur)
+    carriedBytes (carriedBytes_low20 P ots fts sur)
 
-/-- **The QROM hidden mass of the first `n` calls on the structural table**: `n · 2^-144`. -/
+/-- **The QROM hidden mass of the first `n` calls on the structural table**: `n · 2^-160`. -/
 theorem sum_range_queryWeight_secret_graph_le (lab : R.D → Finset Act)
     (x : (Act → DigestResponse) → QuantumComp L spec Ω A)
     (ρ : (Act → DigestResponse) → Matrix (A × R.D) (A × R.D) ℂ) (hρ : ∀ v, (ρ v).PosSemidef)
@@ -67,10 +67,10 @@ theorem sum_range_queryWeight_secret_graph_le (lab : R.D → Finset Act)
         (x v) (ρ v) j ≤
       n * hiddenRate * ∑ v, ENNReal.ofReal (ρ v).trace.re :=
   sum_range_queryWeight_secret_digest_le (table P ots fts sur) R I lab x ρ hρ n Q hview cellAt
-    hcell carriedBytes (carriedBytes_low18 P ots fts sur)
+    hcell carriedBytes (carriedBytes_low20 P ots fts sur)
 
 /-- **The QROM hidden mass of one call, on average over the uniform structural table**: at most
-`2^-144`. -/
+`2^-160`. -/
 theorem avg_queryWeight_secret_graph_le (lab : R.D → Finset Act)
     (x : (Act → DigestResponse) → QuantumComp L spec Ω A)
     (ρ : (Act → DigestResponse) → Matrix (A × R.D) (A × R.D) ℂ) (hρ : ∀ v, (ρ v).PosSemidef)

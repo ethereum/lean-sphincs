@@ -126,7 +126,7 @@ theorem heldₙ (hA : Function.Injective A) (o : Multi.Output n) (t : Cut.Memo)
     letI := p.params
     Held (T := recSpec (@Coordₙ p.params n) (Fin n → @Selector.Memory p.params))
       (LeafGoodD (eventₙ p A w H j fun v ↦ (j v).seen) (fun c ↦ Hardwareₙ p A w j c.1)
-        (LeafBookₙ p A w H j) Won 829 0 0) (judgeₙ p A w o) [] := by
+        (LeafBookₙ p A w H j) Won 920 0 0) (judgeₙ p A w o) [] := by
   let _ := p.params
   let _ : ShakeTable := ⟨shakeFn p (A o.1.1) (tab (w o.1.1))⟩
   refine judgeₙ_path p A w o _ _ _ ?_

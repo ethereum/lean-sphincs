@@ -77,7 +77,7 @@ theorem fields_hop (ha : Bounded a q B s) {ε : ℝ≥0∞}
     (X : Expansions) :
     (avg fun A ↦ middleAt p r hE xE A X a) ^ (2⁻¹ : ℝ) ≤
       ε ^ (2⁻¹ : ℝ) + 2*q*(P : ℝ≥0∞)^(2⁻¹ : ℝ) / 2^128 +
-        ((pairCount n : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ) := by
+        ((pairCount n : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ) := by
   let c := ε ^ (2⁻¹ : ℝ) + 2*q*(P : ℝ≥0∞)^(2⁻¹ : ℝ) / 2^128
   have e (A : Fin n → Word) : middleAt p r hE xE A X a ≤ c^2 + flag (¬Function.Injective A) := by
     by_cases h : Function.Injective A
@@ -95,7 +95,7 @@ theorem fields_hop (ha : Bounded a q B s) {ε : ℝ≥0∞}
   exact out
 
 /-- Both hops use the actual layer count even for adaptively chosen mixed batches. -/
-theorem choiceDecouple (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
+theorem choiceDecouple (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842})
     (ha : Bounded a q B s) {ε : ℝ≥0∞}
     (inner : ∀ A : Fin n → Word, Function.Injective A →
       ∀ b : Adversary n P OnlyH, Bounded b q (min B (n*s)) s → privateAt p A b ≤ ε) :

@@ -9,10 +9,10 @@ public import Proof.Quantum.Classification.Fixed
 /-! # C1 for the private QROM honest party
 
 The honest party of Q1's private game is `Private.detached p (publicH H) P T R`: the byte scheme
-with Keccak-256 the public digest oracle `publicH H` except at 128-byte inputs (`PRF_msg`, answered by
+with Keccak-256 the public digest oracle `publicH H` except at 112-byte inputs (`PRF_msg`, answered by
 the private bases `R`), SHAKE256 the private expansion of `P, T` and the zero seed. Its two hashes
 agree (`Spec.HashesAgree`) with the typed functions `keccakFn H R` and `shakeFn p P T`
-(`hashesAgree_detached`); off 128-byte inputs `keccakFn H R` is the digest register read as a
+(`hashesAgree_detached`); off 112-byte inputs `keccakFn H R` is the digest register read as a
 256-bit output (`keccakFn_of_ne`).
 
 * **C1 for any agreeing byte hashes** (`event_of_wins`): a winning output of `honest p s G` whose
@@ -86,10 +86,10 @@ def keccakFn (H : Digests) (R : Private.Bases) : QueryImpl HashSpec Id := fun x 
 
 /-- SHAKE256 of the private game as a typed function: the full private expansion read. -/
 def shakeFn (P : Private.Word) (T : Private.Table) : HashInput → @ShakeOutput p.params := fun x ↦
-  (ofBytesLE 18432 (Private.expansion P Private.zeros T x 18432)).cast (shakeOutputBits_eq p).symm
+  (ofBytesLE 20480 (Private.expansion P Private.zeros T x 20480)).cast (shakeOutputBits_eq p).symm
 
-/-- Off 128-byte inputs the typed Keccak-256 is the digest register. -/
-theorem keccakFn_of_ne (H : Digests) (R : Private.Bases) {x : Bytes} (hx : x.length ≠ 128) :
+/-- Off 112-byte inputs the typed Keccak-256 is the digest register. -/
+theorem keccakFn_of_ne (H : Digests) (R : Private.Bases) {x : Bytes} (hx : x.length ≠ 112) :
     keccakFn H R x = (bitsEquiv 256).symm (H (address x)) := by
   unfold keccakFn Private.withBases
   rw [dite_eq_right hx]
@@ -111,9 +111,9 @@ theorem hashesAgree_detached (H : Digests) (P : Private.Word) (T : Private.Table
   refine ⟨fun x ↦ ?_, fun x l hl ↦ ?_⟩
   · exact (bytesLE_ofBytesLE (Private.length_withBases (publicH_length H) R x)).symm
   · show Private.expansion P Private.zeros T x l = _
-    have hl' : l ≤ 18432 := (shakeBytes_eq p) ▸ hl
+    have hl' : l ≤ 20480 := (shakeBytes_eq p) ▸ hl
     have hb : bytesLE (@shakeBytes p.params) (shakeFn p P T x) =
-        Private.expansion P Private.zeros T x 18432 :=
+        Private.expansion P Private.zeros T x 20480 :=
       (bytesLE_cast (shakeBytes_eq p).symm _).trans
         (bytesLE_ofBytesLE (Private.length_resize _ _))
     rw [hb]

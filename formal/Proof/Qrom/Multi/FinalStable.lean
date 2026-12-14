@@ -18,7 +18,7 @@ A request of user `u` on the page `r` extends the journal vector `j` to `j'` (`E
 
 * `tail_freeₙ`: the lifted continuation `tailRunₙ` has zero global sector charge at every set of
   cells the installation avoids (trials of every user: `avoids_trials`; digest cells of every
-  page: `avoids_cellsOfₙ`), since installed inputs have length `40 + 18 k`.
+  page: `avoids_cellsOfₙ`), since installed inputs have length `42 + 20 k`.
 * Digest cells are never installed by any user (`installed_ne_cell`), so a global hardware
   invariant frees every page cell from the hardwired register (`wfreeM_of_hardwareₙ`) and the
   decompressed report `RepM` agrees with the database report (`dsupp_repM_iff_drepM`).
@@ -99,9 +99,9 @@ variable (p : Profile)
 
 theorem cell_fst (P' : @PublicParameter p.params) (d' : @PublicData p.params) (m : Req) (b : Base) :
     letI := p.params
-    (cell P' d' (decMessage m) b).1 = ((132 : ℕ) : ZMod 689) := by
+    (cell P' d' (decMessage m) b).1 = ((120 : ℕ) : ZMod 843) := by
   let _ := p.params
-  change ((digestInput P' d' (decMessage m) b).val.length : ZMod 689) = _
+  change ((digestInput P' d' (decMessage m) b).val.length : ZMod 843) = _
   congr 1
   exact location_len P' d' m b
 
@@ -114,7 +114,7 @@ theorem avoids_cellsOfₙ (P' : @PublicParameter p.params) (d' : @PublicData p.p
   intro z hz k hk heq
   obtain ⟨q, -, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz)
   rw [cell_fst] at heq
-  exact ne_inst_length (n := 132) (by norm_num) hk (by omega) heq
+  exact ne_inst_length (n := 120) (by norm_num) hk (by omega) heq
 
 /-- **The global trials avoid the installation.** -/
 theorem avoids_trials {n : ℕ} (A : Fin n → Word) (w : Fin n → @Staged.World p.params) :
@@ -123,7 +123,7 @@ theorem avoids_trials {n : ℕ} (A : Fin n → Word) (w : Fin n → @Staged.Worl
   let _ := p.params
   intro z hz k hk heq
   rw [trials_length hz] at heq
-  exact ne_inst_length (n := 62) (by norm_num) hk (by omega) heq
+  exact ne_inst_length (n := 66) (by norm_num) hk (by omega) heq
 
 /-- **No user installs a digest cell.** -/
 theorem installed_ne_digest (P : Word) (w : @Staged.World p.params) (J : @Journal p.params)
@@ -141,8 +141,8 @@ theorem installed_ne_digest (P : Word) (w : @Staged.World p.params) (J : @Journa
     (Qrom.Graph.otsT (Qrom.Graph.shakeOf P (tab w)) (decSeed zeros))
     (Qrom.Graph.ftsT (Qrom.Graph.shakeOf P (tab w)) (decSeed zeros))
     (Qrom.Graph.surT (Qrom.Graph.shakeOf P (tab w)) (decSeed zeros)) t (rows w)
-  have h2 : (cellOf P w t).1 = ((40 + 18 * k : ℕ) : ZMod 689) := by rw [← hlen]; rfl
-  exact ne_inst_length (n := 132) (by norm_num) hk (by omega) (h1.symm.trans h2)
+  have h2 : (cellOf P w t).1 = ((42 + 20 * k : ℕ) : ZMod 843) := by rw [← hlen]; rfl
+  exact ne_inst_length (n := 120) (by norm_num) hk (by omega) (h1.symm.trans h2)
 
 end avoid
 

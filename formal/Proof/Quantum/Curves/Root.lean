@@ -13,7 +13,7 @@ Scalar arithmetic only; nothing here is a statement about a game.
 * `amp l`: the **amplitude envelope** of a `Stopped.CostLedger`, the sum of its amplitude components and
   the square roots of its masses. `total_le_amp_sq`: `l.total ≤ (amp l)^2`, by subadditivity of the
   square root, `√(x² + e) ≤ x + √e` and `√(a + b) ≤ √a + √b` at each of the three stages.
-* `priorBudget_le_div`: one integer inequality `4 T L (2^e)^2 ≤ a^2 2^144` bounds the prior-record
+* `priorBudget_le_div`: one integer inequality `4 T L (2^e)^2 ≤ a^2 2^160` bounds the prior-record
   amplitude `priorBudget s T L ≤ s a / 2^e`.
 * `ennreal_num`: decides an inequality between closed-form finite `ℝ≥0∞` numerals by moving it to `ℝ`.
 -/
@@ -77,15 +77,15 @@ theorem total_le_amp_sq (l : CostLedger) : l.total ≤ amp l ^ 2 :=
   le_sq_of_root_le (total_root_le_amp l)
 
 /-- One integer inequality bounds the prior-record amplitude. -/
-theorem priorBudget_le_div {s T L a e : ℕ} (h : 4 * T * L * (2 ^ e) ^ 2 ≤ a ^ 2 * 2 ^ 144) :
+theorem priorBudget_le_div {s T L a e : ℕ} (h : 4 * T * L * (2 ^ e) ^ 2 ≤ a ^ 2 * 2 ^ 160) :
     Grades.priorBudget s T L ≤ s * a / 2 ^ e := by
   unfold Grades.priorBudget Grades.priorRate
-  have h' : 4 * ((T : ℝ≥0∞) * L / 2 ^ 144) ≤ ((a : ℝ≥0∞) / 2 ^ e) ^ 2 := by
+  have h' : 4 * ((T : ℝ≥0∞) * L / 2 ^ 160) ≤ ((a : ℝ≥0∞) / 2 ^ e) ^ 2 := by
     rw [← ENNReal.toReal_le_toReal (by finiteness) (by finiteness)]
     simp only [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_natCast,
       ENNReal.toReal_ofNat]
     rw [div_pow, ← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity)]
-    exact_mod_cast (show 4 * (T * L) * (2 ^ e) ^ 2 ≤ a ^ 2 * 2 ^ 144 by
+    exact_mod_cast (show 4 * (T * L) * (2 ^ e) ^ 2 ≤ a ^ 2 * 2 ^ 160 by
       rw [← mul_assoc]; exact h)
   calc _ ≤ (s : ℝ≥0∞) * ((a : ℝ≥0∞) / 2 ^ e) := by gcongr; exact root_le_of_le_sq h'
     _ = _ := (mul_div_assoc _ _ _).symm

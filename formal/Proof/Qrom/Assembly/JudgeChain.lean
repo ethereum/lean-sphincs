@@ -137,7 +137,7 @@ theorem leaf_td (s : RomReg Address DigestResponse M) (fA fG : QueryImpl HashSpe
           fG (tweakableHashInput P (.leaf lay tree leaf) (leafPayload endpoints))) := by
   obtain ⟨hm, hl, h128, y, hy, hfy⟩ := hheld
   rw [leafHash, Completeness.eval_tweakableHash, hfy] at hval
-  have hplen : (leafPayload endpoints).length ≠ 2 * hashBytes + 56 := by
+  have hplen : (leafPayload endpoints).length ≠ 2 * hashBytes + 38 := by
     rw [leafPayload, flatMap_digests_length, List.length_ofFn, numChains_eq, hashBytes_eq]; omega
   rcases step_hit (root := root) (S := S) (ex := ex) (sel := sel) (hard := hard)
       (static := static) s (.leaf lay tree leaf) _ hplen hl hy hval (Or.inl hKA) with
@@ -242,7 +242,7 @@ theorem ots_td (s : RomReg Address DigestResponse M) (fA fG : QueryImpl HashSpec
     rw [otsLeaf]
     exact queriedInputs_mono_bind_left fA _ _ (Wots.encode_query_mem fA P lay tree leaf msg counter)
   obtain ⟨hetr, hel, he128, y, hy, hfy⟩ := hheld _ hencmem
-  have hlen62 : (Wots.encodingInput P lay tree leaf msg counter).length = 62 :=
+  have hlen66 : (Wots.encodingInput P lay tree leaf msg counter).length = 66 :=
     length_encInput P (lay, tree, leaf) counter hmsg
   have hagreeE : fA (Wots.encodingInput P lay tree leaf msg counter) =
       fG (Wots.encodingInput P lay tree leaf msg counter) :=

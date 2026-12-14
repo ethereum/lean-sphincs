@@ -8,7 +8,7 @@ public import Proof.Qrpm.Assembly.GraphTarget
 # The surrogate coordinate loss of runtime 1
 
 `GraphTarget.frozenHit_cases` splits a hit at the address of `s` into the QRPM event and the case
-where the hit is the honest canonical input and the coordinate of `s`'s last round meets the 144 bits
+where the hit is the honest canonical input and the coordinate of `s`'s last round meets the 160 bits
 of `s`'s label. At an internal position that case is the honest computation. At a **boundary
 address** of the top tree (`PrunedGraph.boundary`, the surrogate targets) the label is the announced
 surrogate, fixed by the private material and independent of the coordinates `y`
@@ -16,13 +16,13 @@ surrogate, fixed by the private material and independent of the coordinates `y`
 `SurrogateHit`. Inactive positions off the boundary carry label `0` and are no target of the
 verifier; they are not counted.
 
-* `avg_coord_hit`: for a fixed external label, one coordinate meets its 144 bits with probability
-  exactly `2^-144` over uniform `y`.
+* `avg_coord_hit`: for a fixed external label, one coordinate meets its 160 bits with probability
+  exactly `2^-160` over uniform `y`.
 * `card_boundary_le`: the boundary addresses inject into the levels
   `keptHeight topLayer ≤ ℓ < maxLayerHeight` (a leaf at level `0`, a node at level `level + 1`).
 * `avg_surrogateHit_le`: for the actual material `material p P T` and the key's surrogates
-  `Qrom.Graph.surT`, the loss is at most `(maxLayerHeight - keptHeight topLayer) · 2^-144`:
-  `8 / 2^144` for the standard profile (`avg_surrogateHit_standard`, levels `10 .. 17`) and `0`
+  `Qrom.Graph.surT`, the loss is at most `(maxLayerHeight - keptHeight topLayer) · 2^-160`:
+  `10 / 2^160` for the standard profile (`avg_surrogateHit_standard`, levels `10 .. 19`) and `0`
   for the automated profile (`avg_surrogateHit_automated`, no boundary).
 * `frozenHit_boundary`: in runtime 1, a hit at a boundary address is in `qrpmBad` or is
   `SurrogateHit`.
@@ -54,23 +54,23 @@ theorem avg_comp_eval {J W : Type} [Fintype J] [DecidableEq J] [Fintype W] [None
   simp only [Function.update_self]
 
 theorem inv_card_mul_fiber :
-    ((2 ^ 1088 : ℕ) : ℝ≥0∞)⁻¹ * ((2 ^ 944 : ℕ) : ℝ≥0∞) = (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+    ((2 ^ 1088 : ℕ) : ℝ≥0∞)⁻¹ * ((2 ^ 928 : ℕ) : ℝ≥0∞) = (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   rw [Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat,
-    show (2 : ℝ≥0∞) ^ 1088 = 2 ^ 144 * 2 ^ 944 by rw [← pow_add],
+    show (2 : ℝ≥0∞) ^ 1088 = 2 ^ 160 * 2 ^ 928 by rw [← pow_add],
     ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by simp)), mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (by simp), mul_one]
 
 variable [Params]
 
-/-- **A fixed label is met by one coordinate with probability `2^-144`.** -/
+/-- **A fixed label is met by one coordinate with probability `2^-160`.** -/
 theorem avg_coord_hit (M : Mat) {s : Position} {v : HashOutput} (hv : M.ovr s = some v) :
-    avg (fun y : Round → X ↦ flag (truncate144 (y (lastR s)) = tgt144 (lab M y s))) =
-      (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+    avg (fun y : Round → X ↦ flag (truncate160 (y (lastR s)) = tgt160 (lab M y s))) =
+      (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   have hl : ∀ y, lab M y s = v := fun y ↦ by rw [lab, hv]; rfl
   simp only [hl]
   open scoped Classical in
-  rw [avg_comp_eval (lastR s) (fun x ↦ flag (truncate144 x = tgt144 v)), avg_flag_eq_card,
-    card_truncate144_fiber, card_keccakRate]
+  rw [avg_comp_eval (lastR s) (fun x ↦ flag (truncate160 x = tgt160 v)), avg_flag_eq_card,
+    card_truncate160_fiber, card_keccakRate]
   exact inv_card_mul_fiber
 
 /-! ## The boundary addresses -/
@@ -133,18 +133,18 @@ theorem card_boundary_le (sur : Fin maxLayerHeight → Digest) :
 /-! ## The loss -/
 
 /-- **The surrogate coordinate event**: at some boundary address, the coordinate of the last round
-meets the 144 bits of the label. -/
+meets the 160 bits of the label. -/
 def SurrogateHit (M : Mat) (sur : Fin maxLayerHeight → Digest) (y : Round → X) : Prop :=
-  ∃ s, boundary sur s ≠ none ∧ truncate144 (y (lastR s)) = tgt144 (lab M y s)
+  ∃ s, boundary sur s ≠ none ∧ truncate160 (y (lastR s)) = tgt160 (lab M y s)
 
-/-- **The loss is one `2^-144` per boundary level** when the boundary labels are external. -/
+/-- **The loss is one `2^-160` per boundary level** when the boundary labels are external. -/
 theorem avg_surrogateHit_le_of (M : Mat) (sur : Fin maxLayerHeight → Digest)
     (hM : ∀ s, boundary sur s ≠ none → ∃ v, M.ovr s = some v) :
     avg (fun y : Round → X ↦ flag (SurrogateHit M sur y)) ≤
-      ((maxLayerHeight - keptHeight topLayer : ℕ) : ℝ≥0∞) * (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+      ((maxLayerHeight - keptHeight topLayer : ℕ) : ℝ≥0∞) * (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   have h := avg_flag_list (Finset.univ.filter fun s : Position ↦ boundary sur s ≠ none).toList
-    (fun s y ↦ boundary sur s ≠ none ∧ truncate144 (y (lastR s)) = tgt144 (lab M y s))
-    (δ := (2 ^ 144 : ℝ≥0∞)⁻¹) fun s ↦ by
+    (fun s y ↦ boundary sur s ≠ none ∧ truncate160 (y (lastR s)) = tgt160 (lab M y s))
+    (δ := (2 ^ 160 : ℝ≥0∞)⁻¹) fun s ↦ by
       by_cases hs : boundary sur s ≠ none
       · obtain ⟨v, hv⟩ := hM s hs
         exact (avg_mono fun y ↦ flag_mono fun h ↦ h.2).trans (avg_coord_hit M hv).le
@@ -171,13 +171,13 @@ theorem avg_surrogateHit_le (p : Profile) (P : Word) (T : Table) :
     letI := p.params
     avg (fun y : Round → X ↦ flag (SurrogateHit (material p P T)
         (Qrom.Graph.surT (Wots.shakeTable P T) Wots.privSeed) y)) ≤
-      ((maxLayerHeight - keptHeight topLayer : ℕ) : ℝ≥0∞) * (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+      ((maxLayerHeight - keptHeight topLayer : ℕ) : ℝ≥0∞) * (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   let _ : Params := p.params
   exact avg_surrogateHit_le_of _ _ (material_boundary p P T)
 
 theorem boundaryLevels_standard :
     @maxLayerHeight Profile.standard.params -
-      @keptHeight Profile.standard.params (@topLayer Profile.standard.params) = 8 := by
+      @keptHeight Profile.standard.params (@topLayer Profile.standard.params) = 10 := by
   decide
 
 theorem boundaryLevels_automated :
@@ -185,11 +185,11 @@ theorem boundaryLevels_automated :
       @keptHeight Profile.automated.params (@topLayer Profile.automated.params) = 0 := by
   decide
 
-/-- **The standard profile loses at most `8 / 2^144`**: its eight surrogates. -/
+/-- **The standard profile loses at most `10 / 2^160`**: its ten surrogates. -/
 theorem avg_surrogateHit_standard (P : Word) (T : Table) :
     letI := Profile.standard.params
     avg (fun y : Round → X ↦ flag (SurrogateHit (material .standard P T)
-        (Qrom.Graph.surT (Wots.shakeTable P T) Wots.privSeed) y)) ≤ 8 / 2 ^ 144 := by
+        (Qrom.Graph.surT (Wots.shakeTable P T) Wots.privSeed) y)) ≤ 10 / 2 ^ 160 := by
   have h := avg_surrogateHit_le .standard P T
   rw [boundaryLevels_standard] at h
   rwa [div_eq_mul_inv]
@@ -214,7 +214,7 @@ coordinate event. -/
 theorem frozenHit_boundary {sur : Fin maxLayerHeight → Digest} {f : JointKey}
     (hf : Function.Injective (capAt M π y f)) (t : SpongeKeys X Z) {D : DbReg X Z} {m : Mem}
     (hN : dbGrade (frozen M π y f) ≤ N) {P : PublicParameter} {s : Position}
-    (hs : boundary sur s ≠ none) {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    (hs : boundary sur s ≠ none) {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
         (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2
         (blocks (tweakableHashInput P s.domain pl)), e.HeldBy (union (frozen M π y f) D))

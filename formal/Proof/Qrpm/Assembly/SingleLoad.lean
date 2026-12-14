@@ -9,13 +9,13 @@ public import Proof.Qrpm.Assembly.PathsBlocks
 /-!
 # The single masks are injective but for a negligible set of permutations
 
-The first block of the one-block tweakable input `A ‖ ADRS(s) ‖ d` (58 bytes) determines both the
+The first block of the one-block tweakable input `A ‖ ADRS(s) ‖ d` (62 bytes) determines both the
 position `s` (`tweak_head_inj`, `Position.fields_injective`) and the digest `d` (the whole input;
 `bytesLE_injective`), so `block A` is injective (`block_injective`). Hence the entering points
 `(block A l, k (block A l))` are distinct, and for a uniform permutation the masked rates or the
 masked capacities collide with probability at most `|Single|² (|Z| + |X|) / (|X × Z| - 1)`, with
-`|Single| ≤ 2^76 · 2^144` (`unique_bad`: `2^-68`). The estimate holds for every public parameter and
-every key; it reads neither the private table nor the structural rounds.
+`|Single| ≤ 2^61 · 2^160` (`Load.position_count_tight`; `unique_bad`: `2^-68`). The estimate holds
+for every public parameter and every key; it reads neither the private table nor the structural rounds.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Joint
@@ -29,7 +29,7 @@ section block
 variable [Params]
 
 theorem length_single_input (A : PublicParameter) (l : Single) :
-    (tweakableHashInput A l.1.domain (bytesLE hashBytes l.2)).length = 58 := by
+    (tweakableHashInput A l.1.domain (bytesLE hashBytes l.2)).length = 62 := by
   rw [length_tweak, (bytesLE_length hashBytes l.2).trans hashBytes_eq]
 
 theorem head_block (A : PublicParameter) (l : Single) :
@@ -46,7 +46,7 @@ theorem block_injective (A : PublicParameter) : Function.Injective (block A) := 
   intro l l' h
   have hh := (head_block A l).trans ((congrArg some h).trans (head_block A l').symm)
   have hs : l.1 = l'.1 := Security.Position.fields_injective (tweak_head_inj hh).1
-  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 58) (by norm_num)
+  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 62) (by norm_num)
     (length_single_input A l).ge (length_single_input A l').ge (firstBlock_eq_of_head hh)
   rw [List.take_of_length_le (length_single_input A l).le,
     List.take_of_length_le (length_single_input A l').le] at t
@@ -55,14 +55,12 @@ theorem block_injective (A : PublicParameter) : Function.Injective (block A) := 
 
 end block
 
-theorem card_single (p : Profile) : (@Fintype.card (@Single p.params) _ : ℝ≥0∞) ≤ 2 ^ 220 := by
+theorem card_single (p : Profile) : (@Fintype.card (@Single p.params) _ : ℝ≥0∞) ≤ 2 ^ 221 := by
   let _ := p.params
-  have hp : Fintype.card Position ≤ 2 ^ 76 :=
-    (Fintype.card_le_of_injective Paths.lastR
-      fun s s' h ↦ congrArg (fun r : Paths.Round ↦ r.1.1) h).trans (round_count p)
-  have hd : Fintype.card Digest = 2 ^ 144 := by rw [Fintype.card_bitVec, digestBits_eq]
-  have hn : Fintype.card Single ≤ 2 ^ 220 := by
-    rw [Fintype.card_prod, hd, show (2 : ℕ) ^ 220 = 2 ^ 76 * 2 ^ 144 by norm_num]
+  have hp : Fintype.card Position ≤ 2 ^ 61 := position_count_tight p
+  have hd : Fintype.card Digest = 2 ^ 160 := by rw [Fintype.card_bitVec, digestBits_eq]
+  have hn : Fintype.card Single ≤ 2 ^ 221 := by
+    rw [Fintype.card_prod, hd, show (2 : ℕ) ^ 221 = 2 ^ 61 * 2 ^ 160 by norm_num]
     exact Nat.mul_le_mul_right _ hp
   exact_mod_cast hn
 
@@ -89,30 +87,30 @@ theorem unique_bad (p : Profile) (A : @PublicParameter p.params) (f : JointKey) 
   have hS := card_single p
   have hD := card_perm_den
   have hr : avg (fun π : Equiv.Perm (X × Z) ↦ flag (¬Function.Injective ((masks A π).rateX f))) ≤
-      ((2 : ℝ≥0∞) ^ 71)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 69)⁻¹ := by
     refine (avg_not_injective_le (fun π l ↦ (masks A π).rateX f l)
       fun a b hab ↦ avg_perm_rate_le (hι.ne hab) h2).trans ?_
     rw [card_capacity, Nat.cast_pow, Nat.cast_ofNat]
     calc (Fintype.card Single : ℝ≥0∞) ^ 2 *
           ((2 : ℝ≥0∞) ^ 512 * ((Fintype.card (X × Z) - 1 : ℕ) : ℝ≥0∞)⁻¹)
-        ≤ (2 ^ 220) ^ 2 * (2 ^ 512 * (2 ^ 1599)⁻¹) := by gcongr
-      _ = (2 ^ 647)⁻¹ := by
+        ≤ (2 ^ 221) ^ 2 * (2 ^ 512 * (2 ^ 1599)⁻¹) := by gcongr
+      _ = (2 ^ 645)⁻¹ := by
         rw [← pow_mul, show (2 : ℝ≥0∞) ^ 512 * (2 ^ 1599)⁻¹ = (2 ^ 1087)⁻¹ from
-          two_pow_mul_inv 512 1087, show (2 : ℝ≥0∞) ^ (220 * 2) * (2 ^ 1087)⁻¹ = (2 ^ 647)⁻¹ from
-          two_pow_mul_inv 440 647]
-      _ ≤ (2 ^ 71)⁻¹ := by gcongr <;> norm_num
+          two_pow_mul_inv 512 1087, show (2 : ℝ≥0∞) ^ (221 * 2) * (2 ^ 1087)⁻¹ = (2 ^ 645)⁻¹ from
+          two_pow_mul_inv 442 645]
+      _ ≤ (2 ^ 69)⁻¹ := by gcongr <;> norm_num
   have hc : avg (fun π : Equiv.Perm (X × Z) ↦ flag (¬Function.Injective ((masks A π).capZ f))) ≤
-      ((2 : ℝ≥0∞) ^ 71)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 69)⁻¹ := by
     refine (avg_not_injective_le (fun π l ↦ (masks A π).capZ f l)
       fun a b hab ↦ avg_perm_gcap_le (keys f).2 (hι.ne hab) h2).trans ?_
     rw [card_rate, Nat.cast_pow, Nat.cast_ofNat]
     calc (Fintype.card Single : ℝ≥0∞) ^ 2 *
           ((2 : ℝ≥0∞) ^ 1088 * ((Fintype.card (X × Z) - 1 : ℕ) : ℝ≥0∞)⁻¹)
-        ≤ (2 ^ 220) ^ 2 * (2 ^ 1088 * (2 ^ 1599)⁻¹) := by gcongr
-      _ = (2 ^ 71)⁻¹ := by
+        ≤ (2 ^ 221) ^ 2 * (2 ^ 1088 * (2 ^ 1599)⁻¹) := by gcongr
+      _ = (2 ^ 69)⁻¹ := by
         rw [← pow_mul, show (2 : ℝ≥0∞) ^ 1088 * (2 ^ 1599)⁻¹ = (2 ^ 511)⁻¹ from
-          two_pow_mul_inv 1088 511, show (2 : ℝ≥0∞) ^ (220 * 2) * (2 ^ 511)⁻¹ = (2 ^ 71)⁻¹ from
-          two_pow_mul_inv 440 71]
+          two_pow_mul_inv 1088 511, show (2 : ℝ≥0∞) ^ (221 * 2) * (2 ^ 511)⁻¹ = (2 ^ 69)⁻¹ from
+          two_pow_mul_inv 442 69]
   have hor (π : Equiv.Perm (X × Z)) : flag (¬Unique A π f) ≤
       flag (¬Function.Injective ((masks A π).rateX f)) +
         flag (¬Function.Injective ((masks A π).capZ f)) := by
@@ -128,10 +126,9 @@ theorem unique_bad (p : Profile) (A : @PublicParameter p.params) (f : JointKey) 
       ≤ avg (fun π : Equiv.Perm (X × Z) ↦ flag (¬Function.Injective ((masks A π).rateX f)) +
           flag (¬Function.Injective ((masks A π).capZ f))) := avg_mono hor
     _ = _ := avg_add _ _
-    _ ≤ ((2 : ℝ≥0∞) ^ 71)⁻¹ + ((2 : ℝ≥0∞) ^ 71)⁻¹ := add_le_add hr hc
-    _ = ((2 : ℝ≥0∞) ^ 70)⁻¹ := by
+    _ ≤ ((2 : ℝ≥0∞) ^ 69)⁻¹ + ((2 : ℝ≥0∞) ^ 69)⁻¹ := add_le_add hr hc
+    _ = ((2 : ℝ≥0∞) ^ 68)⁻¹ := by
         rw [← two_mul]
-        simpa only [pow_one] using two_pow_mul_inv 1 70
-    _ ≤ ((2 : ℝ≥0∞) ^ 68)⁻¹ := by gcongr <;> norm_num
+        simpa only [pow_one] using two_pow_mul_inv 1 68
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Joint

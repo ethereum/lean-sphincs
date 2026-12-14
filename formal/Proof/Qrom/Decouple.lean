@@ -18,6 +18,7 @@ variable (p : Profile) {q s : ℕ} {a : Adversary Ports}
 theorem shake (ha : Bounded a q s) :
     romWin p a ^ (2⁻¹ : ℝ) ≤ middleWin p a ^ (2⁻¹ : ℝ) + hop q := by
   rw [middleWin_eq]
+  simp only [romWin, romAt, hashScheme_eq]
   refine avg_shift _ _ _ fun H ↦ ?_
   exact hidden (romAct H) (fun k X ↦ honest p k (romHashes address H X))
     (fun v _ ↦ extracted p v H) (fillX p) ha (avg_fillX p)
@@ -45,7 +46,7 @@ theorem decouple (ha : Bounded a q s) :
   norm_num
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 
 include hinj in
 theorem decouple_at {ε : ℝ≥0∞} (inner : ∀ b, Bounded b q s → privateWin p b ≤ ε)

@@ -14,7 +14,7 @@ open Spec Private Wots Stopped Concrete Completeness Security Security.GraphView
   Security.Graph Security.PrunedGraph leanSphincs.Quantum Qrpm.Core
 
 /-- The graph signer has no structural reads. Both possible inputs fit a single Keccak block. -/
-abbrev Input := {x : HashInput // x.length = 62 ∨ x.length = 132}
+abbrev Input := {x : HashInput // x.length = 66 ∨ x.length = 120}
 abbrev Calls := Prog Input HashOutput
 
 section program

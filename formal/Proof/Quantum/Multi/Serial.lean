@@ -190,7 +190,7 @@ theorem secure_of_serial {μ : Distribution Ω} {A : Ω → Action R} {h : Ω �
     {B s : ℕ} {bound : ℕ → ℝ≥0∞}
     (hs : TaggedSecure n R μ (fun w ↦ unitaryOracle (A w)) h B s bound) :
     Secure n P R μ (fun w ↦ Parallel.oracle P (A w)) h B s fun q ↦ bound (P * q) :=
-  fun q b hb ↦ (sampledWin_serial μ A h b).symm.trans_le
+  Secure.of_bounded fun q b hb ↦ (sampledWin_serial μ A h b).symm.trans_le
     (hs (P * q) (serial P b) (taggedBounded_serial hb))
 
 end leanSphincs.QuantumGame.Multi

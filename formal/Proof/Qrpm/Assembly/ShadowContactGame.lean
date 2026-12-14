@@ -23,9 +23,9 @@ a cell at a frozen key not yet installed.
   the independent sources of the hidden cells (`Mass.Sources`, the argument of
   `Mass.single_hybrid`).
 * `avg_contactWeight_le`: averaged over the worlds, for an adversary of `q` queries,
-  `w(Contact) ≤ (6 q + graphReads p) · 2^-144`; `avg_contactWeight_le_all` averages further over
+  `w(Contact) ≤ (6 q + graphReads p) · 2^-160`; `avg_contactWeight_le_all` averages further over
   `P`, `π`, `R`, and `rpow_inv_two_avg_contactWeight_le` gives the amplitude
-  `√w ≤ 12 q / 2^72 + 2^-42`.
+  `√w ≤ 12 q / 2^80 + 2^-42`.
 * `noContact_of_not_mem_contactSet`: on an enabled world, outside contact the live databases are
   free on the hidden rows `allMasks w \ W` (`Shadow.NoContact`), the hypothesis of the shadow
   event's transfer.
@@ -168,9 +168,9 @@ theorem contactWeight_le_totalWeight (w : @World p.params) :
       ((∅ : Finset Paths.Joint.Coord), m)).init).posSemidef
 
 /-- **The contact weight of the whole unprojected programmed game**, averaged over the worlds:
-at most `(6 q + graphReads p) · 2^-144`. -/
+at most `(6 q + graphReads p) · 2^-160`. -/
 theorem avg_contactWeight_le {q : ℕ} (hb : Bounded b q p.limit) :
-    avg (contactWeight π p P R us uv m b) ≤ (6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+    avg (contactWeight π p P R us uv m b) ≤ (6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
   let _ := p.params
   have hs : ∀ w : World, (runtimeR ((∅ : Finset Paths.Joint.Coord), m)).ForallQueries .instruments
       (Mass.invSupp (runtimeR ((∅ : Finset Paths.Joint.Coord), m)) Support.observe
@@ -201,24 +201,24 @@ theorem avg_contactWeight_le {q : ℕ} (hb : Bounded b q p.limit) :
 /-- **Averaged over all the randomness of the compressed game.** -/
 theorem avg_contactWeight_le_all {q : ℕ} (hb : Bounded b q p.limit) :
     avg (fun P : Word ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun R : Bases ↦
-      avg (contactWeight π p P R us uv m b)) ≤ (6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 144)⁻¹ :=
+      avg (contactWeight π p P R us uv m b)) ≤ (6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹ :=
   avg_le fun P ↦ avg_le fun π ↦ avg_le fun R ↦ avg_contactWeight_le π p P R us uv m b hb
 
-/-- **The contact amplitude**: `√w(Contact) ≤ 12 q / 2^72 + 2^-42`. -/
+/-- **The contact amplitude**: `√w(Contact) ≤ 12 q / 2^80 + 2^-42`. -/
 theorem rpow_inv_two_avg_contactWeight_le {q : ℕ} (hb : Bounded b q p.limit) :
     avg (fun P : Word ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun R : Bases ↦
       avg (contactWeight π p P R us uv m b)) ^ (2⁻¹ : ℝ) ≤
-        12 * q / 2^72 + (2^42 : ℝ≥0∞)⁻¹ := by
+        12 * q / 2^80 + (2^42 : ℝ≥0∞)⁻¹ := by
   refine (ENNReal.rpow_le_rpow (avg_contactWeight_le_all p us uv m b hb) (by norm_num)).trans ?_
   refine le_trans ?_ (hiding_le p q)
-  have h6 : (6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹ ≤
-      4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * q : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹)) := by
+  have h6 : (6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹ ≤
+      4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * q : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)) := by
     rcases Nat.eq_zero_or_pos q with rfl | hq
     · simp
     · push_cast
-      calc (6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹
-          = 1 * ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) := (one_mul _).symm
-        _ ≤ (4 * (6 * q)) * ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+      calc (6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹
+          = 1 * ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := (one_mul _).symm
+        _ ≤ (4 * (6 * q)) * ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
             gcongr
             have : (1 : ℝ≥0∞) ≤ q := by exact_mod_cast hq
             calc (1 : ℝ≥0∞) ≤ q := this
@@ -226,11 +226,11 @@ theorem rpow_inv_two_avg_contactWeight_le {q : ℕ} (hb : Bounded b q p.limit) :
                 calc (q : ℝ≥0∞) = 1 * (1 * q) := by ring
                   _ ≤ 4 * (6 * q) := by gcongr <;> norm_num
         _ = _ := by ring
-  calc ((6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ)
-      = ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹ + graphReads p * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^
+  calc ((6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ)
+      = ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹ + graphReads p * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^
           (2⁻¹ : ℝ) := by rw [add_mul]
-    _ ≤ ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ) +
-          (graphReads p * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ) :=
+    _ ≤ ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ) +
+          (graphReads p * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ) :=
         ENNReal.rpow_add_le_add_rpow _ _ (by norm_num) (by norm_num)
     _ ≤ hiddenAmp p q := by
         rw [hiddenAmp, Mass.hybTermS]

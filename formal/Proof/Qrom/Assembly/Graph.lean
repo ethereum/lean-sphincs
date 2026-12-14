@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Stopped.Canonical
 public import Proof.Quantum.Stopped.Bytes
 public import Proof.GraphView.Pruned
@@ -21,19 +22,19 @@ tree nodes, FORS leaves, nodes and `T_k`), cut down to the positions the honest 
   value `v c` (as a typed output, `out`) at a retained child `c`, the initial label (the surrogate)
   at a pruned one. A position is `sealed` when it reads a secret chain start or FORS leaf secret
   (`keyed`) or a pruned child (a surrogate).
-* Every honest input has `40 + 18 k` bytes with `k ≤ 36` (`length_input`, `length_input_le`): at
-  most 688, where `address` is injective, so **slots are injective**: equal cells are at the same
+* Every honest input has `42 + 20 k` bytes with `k ≤ 40` (`length_input`, `length_input_le`): at
+  most 842, where `address` is injective, so **slots are injective**: equal cells are at the same
   position (`eq_of_cell_eq`) and carry the same truncated child values (`truncate_eq_of_cell_eq`).
 * **Secret-free decoding.** The table's address map `posOf` reads the position off the encoded input
-  alone (`posOf_cell`); `slotBytes z k` is the `k`-th 18-byte payload slot of `z`.
-* **Carried values.** The cell of `s` carries at each dependency `c` the low 18 bytes of its value
+  alone (`posOf_cell`); `slotBytes z k` is the `k`-th 20-byte payload slot of `z`.
+* **Carried values.** The cell of `s` carries at each dependency `c` the low 20 bytes of its value
   (`carriedBytes_cell`); `carry z c` collects the values compatible with the input `z`
-  (`mem_carry`), at most `2^112` of the `2^256` (`card_carry_le`). A sealed cell carries its secret
+  (`mem_carry`), at most `2^96` of the `2^256` (`card_carry_le`). A sealed cell carries its secret
   (`slotBytes_chain_zero`, `slotBytes_fleaf`) or a surrogate (`slotBytes_pruned`).
-* **Digest separation.** An input of at most 688 bytes whose length is not `40 + 18 k` addresses no
-  position (`addr_address_eq_none`): the `H_msg` inputs (132 bytes, `hmsg_free`, typed
-  `messageDigest_free`), the `PRF_msg` inputs (128 bytes, `prf_free`) and the WOTS+C encoding inputs
-  (62 bytes, `encoding_free`).
+* **Digest separation.** An input of at most 842 bytes whose length is not `42 + 20 k` addresses no
+  position (`addr_address_eq_none`): the `H_msg` inputs (120 bytes, `hmsg_free`, typed
+  `messageDigest_free`), the `PRF_msg` inputs (112 bytes, `prf_free`) and the WOTS+C encoding inputs
+  (66 bytes, `encoding_free`).
 * **The sampled table law** in the games' averages (`avg_tab_joint`, `avg_tab`).
 * **Unique predecessor** on the actual chain: a positive-step chain cell depends on its previous
   step alone and is hidden exactly when that step is secret (`deps_chain`, `hiddenCell_chain_iff`).
@@ -81,7 +82,7 @@ section lengths
 variable (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest) (fts : ForsSecrets)
 
 theorem length_slots (lab : CanonicalGraphLabels) (s : Position) :
-    (canonicalGraphSlots ots fts lab s).length ≤ 36 := by
+    (canonicalGraphSlots ots fts lab s).length ≤ 40 := by
   have h36 := numChains_eq
   have hk := Params.forsTrees_le
   cases s with
@@ -102,7 +103,7 @@ theorem length_slots (lab : CanonicalGraphLabels) (s : Position) :
   | froots => simp only [canonicalGraphSlots, List.length_map, Position.children,
       List.length_ofFn]; omega
 
-theorem length_children (s : Position) : s.children.length ≤ 36 := by
+theorem length_children (s : Position) : s.children.length ≤ 40 := by
   have h36 := numChains_eq
   have hk := Params.forsTrees_le
   cases s with
@@ -121,11 +122,11 @@ theorem length_children (s : Position) : s.children.length ≤ 36 := by
 
 theorem length_canonical (P : PublicParameter) (lab : CanonicalGraphLabels) (s : Position) :
     (canonicalGraphInput P ots fts s lab).length =
-      40 + 18 * (canonicalGraphSlots ots fts lab s).length := by
+      42 + 20 * (canonicalGraphSlots ots fts lab s).length := by
   rw [canonicalGraphInput, tweakableHashInput_length', flatMap_digests_length, hashBytes_eq]
 
 theorem length_canonical_le (P : PublicParameter) (lab : CanonicalGraphLabels) (s : Position) :
-    (canonicalGraphInput P ots fts s lab).length ≤ 688 := by
+    (canonicalGraphInput P ots fts s lab).length ≤ 842 := by
   rw [length_canonical]
   have := length_slots ots fts lab s
   omega
@@ -183,20 +184,20 @@ end lengths
 and address bytes; no secret, no table value and not even the public parameter enters. -/
 noncomputable def posOf (z : Address) : Option Act := by
   classical
-  exact if h : ∃ s : Act, ∃ (P' : PublicParameter) (pl : HashInput), (∃ k ≤ 36, pl.length = 18 * k) ∧
+  exact if h : ∃ s : Act, ∃ (P' : PublicParameter) (pl : HashInput), (∃ k ≤ 40, pl.length = 20 * k) ∧
       address (tweakableHashInput P' s.1.domain pl) = z then some h.choose else none
 
 theorem length_tweakable_le {P' : PublicParameter} {d : HashDomain} {pl : HashInput}
-    (h : ∃ k ≤ 36, pl.length = 18 * k) : (tweakableHashInput P' d pl).length ≤ 688 := by
+    (h : ∃ k ≤ 40, pl.length = 20 * k) : (tweakableHashInput P' d pl).length ≤ 842 := by
   obtain ⟨k, hk, hl⟩ := h
   rw [tweakableHashInput_length', hashBytes_eq, hl]
   omega
 
 theorem posOf_eq {s : Act} {P' : PublicParameter} {pl : HashInput}
-    (hl : ∃ k ≤ 36, pl.length = 18 * k) :
+    (hl : ∃ k ≤ 40, pl.length = 20 * k) :
     posOf (address (tweakableHashInput P' s.1.domain pl)) = some s := by
   classical
-  have h : ∃ t : Act, ∃ (P'' : PublicParameter) (pl' : HashInput), (∃ k ≤ 36, pl'.length = 18 * k) ∧
+  have h : ∃ t : Act, ∃ (P'' : PublicParameter) (pl' : HashInput), (∃ k ≤ 40, pl'.length = 20 * k) ∧
       address (tweakableHashInput P'' t.1.domain pl') =
         address (tweakableHashInput P' s.1.domain pl) := ⟨s, P', pl, hl, rfl⟩
   unfold posOf
@@ -205,9 +206,9 @@ theorem posOf_eq {s : Act} {P' : PublicParameter} {pl : HashInput}
   have e := address_inj (length_tweakable_le hl') (length_tweakable_le hl) he
   exact congrArg some (Subtype.ext (Position.fields_injective (tweakableInput_injective e).1))
 
-/-- An input of at most 688 bytes of another length than `40 + 18 k` addresses no position. -/
-theorem posOf_address_eq_none {x : List UInt8} (hx : x.length ≤ 688)
-    (hk : ∀ k, x.length ≠ 40 + 18 * k) : posOf (address x) = none := by
+/-- An input of at most 842 bytes of another length than `42 + 20 k` addresses no position. -/
+theorem posOf_address_eq_none {x : List UInt8} (hx : x.length ≤ 842)
+    (hk : ∀ k, x.length ≠ 42 + 20 * k) : posOf (address x) = none := by
   classical
   unfold posOf
   rw [dite_eq_right]
@@ -217,21 +218,21 @@ theorem posOf_address_eq_none {x : List UInt8} (hx : x.length ≤ 688)
   rw [tweakableHashInput_length', hashBytes_eq, hl] at hlen
   exact hk k (by omega)
 
-/-- The bytes an encoded input of at most 688 bytes encodes. -/
+/-- The bytes an encoded input of at most 842 bytes encodes. -/
 noncomputable def unaddr (z : Address) : List UInt8 := by
   classical
-  exact if h : ∃ x : List UInt8, x.length ≤ 688 ∧ address x = z then h.choose else []
+  exact if h : ∃ x : List UInt8, x.length ≤ 842 ∧ address x = z then h.choose else []
 
-theorem unaddr_address {x : List UInt8} (hx : x.length ≤ 688) : unaddr (address x) = x := by
+theorem unaddr_address {x : List UInt8} (hx : x.length ≤ 842) : unaddr (address x) = x := by
   classical
-  have h : ∃ y : List UInt8, y.length ≤ 688 ∧ address y = address x := ⟨x, hx, rfl⟩
+  have h : ∃ y : List UInt8, y.length ≤ 842 ∧ address y = address x := ⟨x, hx, rfl⟩
   unfold unaddr
   rw [dite_eq_left h]
   exact address_inj h.choose_spec.1 hx h.choose_spec.2
 
-/-- The `k`-th 18-byte slot of the payload of an encoded input. -/
+/-- The `k`-th 20-byte slot of the payload of an encoded input. -/
 noncomputable def slotBytes (z : Address) (k : ℕ) : List UInt8 :=
-  (((unaddr z).drop 40).drop (18 * k)).take 18
+  (((unaddr z).drop 42).drop (20 * k)).take 20
 
 theorem take_drop_flatMap {n : ℕ} : ∀ (L : List (BitVec (8 * n))) (k : ℕ), k < L.length →
     ((L.flatMap (bytesLE n)).drop (n * k)).take n = bytesLE n (L.getD k 0)
@@ -246,14 +247,14 @@ theorem take_drop_flatMap {n : ℕ} : ∀ (L : List (BitVec (8 * n))) (k : ℕ),
       List.getD_cons_succ]
     exact take_drop_flatMap L k (by simp at hk; omega)
 
-/-- The low 18 bytes of a 32-byte output are the bytes of its truncation. -/
-theorem take_bytesLE (o : HashOutput) : (bytesLE 32 o).take 18 = bytesLE hashBytes (truncateHash o) := by
-  have h18 := hashBytes_eq
+/-- The low 20 bytes of a 32-byte output are the bytes of its truncation. -/
+theorem take_bytesLE (o : HashOutput) : (bytesLE 32 o).take 20 = bytesLE hashBytes (truncateHash o) := by
+  have h20 := hashBytes_eq
   apply List.ext_getElem
-  · simp only [List.length_take, bytesLE, List.length_ofFn, h18]
+  · simp only [List.length_take, bytesLE, List.length_ofFn, h20]
     rfl
   · intro i h1 h2
-    have hi : i < 18 := by simp only [List.length_take, bytesLE, List.length_ofFn] at h1; omega
+    have hi : i < 20 := by simp only [List.length_take, bytesLE, List.length_ofFn] at h1; omega
     rw [List.getElem_take]
     simp only [bytesLE, List.getElem_ofFn]
     congr 1
@@ -281,11 +282,11 @@ noncomputable def cell (s : Act) (v : Act → DigestResponse) : Address :=
   address (input P ots fts sur s v)
 
 theorem length_input (s : Act) (v : Act → DigestResponse) :
-    ∃ k ≤ 36, (input P ots fts sur s v).length = 40 + 18 * k :=
+    ∃ k ≤ 40, (input P ots fts sur s v).length = 42 + 20 * k :=
   ⟨_, length_slots ots fts _ s.1, length_canonical ots fts P _ s.1⟩
 
 theorem length_input_le (s : Act) (v : Act → DigestResponse) :
-    (input P ots fts sur s v).length ≤ 688 :=
+    (input P ots fts sur s v).length ≤ 842 :=
   length_canonical_le ots fts P _ s.1
 
 variable {P ots fts sur} in
@@ -313,11 +314,11 @@ theorem slotBytes_cell (s : Act) (v : Act → DigestResponse) {k : ℕ}
     (hk : k < (canonicalGraphSlots ots fts (labels sur v) s.1).length) :
     slotBytes (cell P ots fts sur s v) k =
       bytesLE hashBytes ((canonicalGraphSlots ots fts (labels sur v) s.1).getD k 0) := by
-  have h18 := hashBytes_eq
+  have h20 := hashBytes_eq
   rw [slotBytes, cell, unaddr_address (length_input_le P ots fts sur s v)]
   unfold input canonicalGraphInput tweakableHashInput
   rw [List.drop_left' (by simp only [List.length_append, bytesLE, List.length_ofFn, tweakBytes,
-    fieldBytes_length, h18]), show (18 : ℕ) = hashBytes from h18.symm]
+    fieldBytes_length, h20]), show (20 : ℕ) = hashBytes from h20.symm]
   exact take_drop_flatMap (n := hashBytes) _ _ hk
 
 /-- **The structural table** of the digest oracle on the retained positions. -/
@@ -349,7 +350,7 @@ theorem card_deps_le_length (s : Act) :
     (fun _ hc ↦ List.mem_toFinset.mpr ((mem_deps P ots fts sur).mp hc))
     (fun _ _ _ _ h ↦ Subtype.ext h)).trans (List.toFinset_card_le _)
 
-theorem card_deps_le (s : Act) : ((table P ots fts sur).deps s).card ≤ 36 :=
+theorem card_deps_le (s : Act) : ((table P ots fts sur).deps s).card ≤ 40 :=
   (card_deps_le_length P ots fts sur s).trans (length_children s.1)
 
 /-! ## Carried values -/
@@ -368,7 +369,7 @@ theorem truncate_eq_of_cell_eq {s t : Act} {v w : Act → DigestResponse}
 noncomputable def carriedBytes (z : Address) (c : Act) : List UInt8 :=
   slotBytes z ((posOf z).elim 0 fun s ↦ s.1.children.idxOf c.1)
 
-/-- **Secret-free carried values**: an honest cell carries the low 18 bytes of each dependency. -/
+/-- **Secret-free carried values**: an honest cell carries the low 20 bytes of each dependency. -/
 theorem carriedBytes_cell (s : Act) (v : Act → DigestResponse) (c : Act)
     (hc : c ∈ (table P ots fts sur).deps s) :
     carriedBytes ((table P ots fts sur).cell s v) c = bytesLE hashBytes (truncateHash (out (v c))) := by
@@ -384,7 +385,7 @@ theorem carriedBytes_cell (s : Act) (v : Act → DigestResponse) (c : Act)
 
 theorem carriedBytes_cell' (s : Act) (v : Act → DigestResponse) (c : Act)
     (hc : c ∈ (table P ots fts sur).deps s) :
-    carriedBytes ((table P ots fts sur).cell s v) c = (bytesLE 32 (out (v c))).take 18 := by
+    carriedBytes ((table P ots fts sur).cell s v) c = (bytesLE 32 (out (v c))).take 20 := by
   rw [carriedBytes_cell P ots fts sur s v c hc, take_bytesLE]
 
 /-- A pruned child's slot carries its initial label: the surrogate at the boundary. -/
@@ -417,10 +418,10 @@ theorem slotBytes_fleaf {idx : Index} {κ : FTree} {lf : FLeaf} (h : active (.fl
   rw [slotBytes_cell P ots fts sur _ v (by simp [canonicalGraphSlots])]
   simp [canonicalGraphSlots]
 
-/-- The values of the dependency `c` compatible with the input `z`: those whose low 18 bytes are
+/-- The values of the dependency `c` compatible with the input `z`: those whose low 20 bytes are
 the bytes `z` carries for `c`. A function of `z` alone. -/
 noncomputable def carry (z : Address) (c : Act) : Finset DigestResponse :=
-  Finset.univ.filter fun y ↦ (bytesLE 32 (out y)).take 18 = carriedBytes z c
+  Finset.univ.filter fun y ↦ (bytesLE 32 (out y)).take 20 = carriedBytes z c
 
 theorem mem_carry (s : Act) (v : Act → DigestResponse) (c : Act)
     (hc : c ∈ (table P ots fts sur).deps s) :
@@ -429,20 +430,20 @@ theorem mem_carry (s : Act) (v : Act → DigestResponse) (c : Act)
   simp only [carry, Finset.mem_filter, Finset.mem_univ, true_and]
   exact e
 
-/-- A 144-bit truncation is shared by `2^112` of the `2^256` responses. -/
+/-- A 160-bit truncation is shared by `2^96` of the `2^256` responses. -/
 theorem card_fiber_le (d : Digest) :
-    (Finset.univ.filter fun y : DigestResponse ↦ truncateHash (out y) = d).card ≤ 2 ^ 112 := by
+    (Finset.univ.filter fun y : DigestResponse ↦ truncateHash (out y) = d).card ≤ 2 ^ 96 := by
   rw [← Fintype.card_subtype]
   calc _ ≤ Fintype.card Prefix.High :=
         Fintype.card_le_of_injective (fun y ↦ (splitHashOutput digestBits (out y.1)).2)
           fun y y' e ↦ Subtype.ext (out_injective (by
             rw [← Prefix.combine_split (out y.1), ← Prefix.combine_split (out y'.1), y.2, y'.2]
             exact congrArg (Prefix.combine d) e))
-    _ = 2 ^ 112 := by
+    _ = 2 ^ 96 := by
         rw [Fintype.card_bitVec, digestBits_eq]
         rfl
 
-theorem card_carry_le (z : Address) (c : Act) : (carry z c).card ≤ 2 ^ 112 := by
+theorem card_carry_le (z : Address) (c : Act) : (carry z c).card ≤ 2 ^ 96 := by
   rw [carry, ← Fintype.card_subtype]
   calc _ ≤ Fintype.card Prefix.High :=
         Fintype.card_le_of_injective (fun y ↦ (splitHashOutput digestBits (out y.1)).2)
@@ -453,23 +454,23 @@ theorem card_carry_le (z : Address) (c : Act) : (carry z c).card ≤ 2 ^ 112 := 
               exact bytesLE_injective e'
             rw [← Prefix.combine_split (out y.1), ← Prefix.combine_split (out y'.1), ht]
             exact congrArg (Prefix.combine _) e))
-    _ = 2 ^ 112 := by
+    _ = 2 ^ 96 := by
         rw [Fintype.card_bitVec, digestBits_eq]
         rfl
 
 theorem card_digestResponse : (Fintype.card DigestResponse : ℝ≥0∞) = 2 ^ 256 := by
   rw [card_bits, Nat.cast_pow, Nat.cast_ofNat]
 
-/-- **The carried mass of an input**: `2^-144` per dependency. -/
+/-- **The carried mass of an input**: `2^-160` per dependency. -/
 theorem sum_carry_le (z : Address) (s : Act) :
     ∑ c ∈ (table P ots fts sur).deps s,
         ((carry z c).card : ℝ≥0∞) * (Fintype.card DigestResponse : ℝ≥0∞)⁻¹ ≤
-      ((table P ots fts sur).deps s).card * (2 ^ 144 : ℝ≥0∞)⁻¹ := by
-  have key : (2 ^ 112 : ℝ≥0∞) * (2 ^ 256 : ℝ≥0∞)⁻¹ = (2 ^ 144 : ℝ≥0∞)⁻¹ := by
-    rw [show (2 : ℝ≥0∞) ^ 256 = 2 ^ 112 * 2 ^ 144 by rw [← pow_add],
+      ((table P ots fts sur).deps s).card * (2 ^ 160 : ℝ≥0∞)⁻¹ := by
+  have key : (2 ^ 96 : ℝ≥0∞) * (2 ^ 256 : ℝ≥0∞)⁻¹ = (2 ^ 160 : ℝ≥0∞)⁻¹ := by
+    rw [show (2 : ℝ≥0∞) ^ 256 = 2 ^ 96 * 2 ^ 160 by rw [← pow_add],
       ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by simp)), ← mul_assoc,
       ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
-  calc _ ≤ ∑ _c ∈ (table P ots fts sur).deps s, (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+  calc _ ≤ ∑ _c ∈ (table P ots fts sur).deps s, (2 ^ 160 : ℝ≥0∞)⁻¹ := by
         refine Finset.sum_le_sum fun c _ ↦ ?_
         rw [card_digestResponse, ← key]
         gcongr
@@ -479,29 +480,29 @@ theorem sum_carry_le (z : Address) (s : Act) :
 /-! ## Digest separation -/
 
 variable {P ots fts sur} in
-/-- An input of at most 688 bytes of another length than `40 + 18 k` is no cell. -/
-theorem cell_ne_address {x : List UInt8} (hx : x.length ≤ 688)
-    (hk : ∀ k, x.length ≠ 40 + 18 * k) (s : Act) (v : Act → DigestResponse) :
+/-- An input of at most 842 bytes of another length than `42 + 20 k` is no cell. -/
+theorem cell_ne_address {x : List UInt8} (hx : x.length ≤ 842)
+    (hk : ∀ k, x.length ≠ 42 + 20 * k) (s : Act) (v : Act → DigestResponse) :
     cell P ots fts sur s v ≠ address x := fun h ↦ by
   obtain ⟨k, -, hl⟩ := length_input P ots fts sur s v
   exact hk k ((congrArg List.length (address_inj (length_input_le P ots fts sur s v) hx h)).symm.trans hl)
 
 variable {P ots fts sur} in
-theorem addr_address_eq_none {x : List UInt8} (hx : x.length ≤ 688)
-    (hk : ∀ k, x.length ≠ 40 + 18 * k) : (table P ots fts sur).addr (address x) = none := by
+theorem addr_address_eq_none {x : List UInt8} (hx : x.length ≤ 842)
+    (hk : ∀ k, x.length ≠ 42 + 20 * k) : (table P ots fts sur).addr (address x) = none := by
   exact posOf_address_eq_none hx hk
 
-/-- The `H_msg` inputs (132 bytes) address no position. -/
-theorem hmsg_free (R : ℕ) (P' root m : Spec.Bytes) (hP : P'.length = 18) (hr : root.length = 18)
-    (hm : m.length = 36) :
+/-- The `H_msg` inputs (120 bytes) address no position. -/
+theorem hmsg_free (R : ℕ) (P' root m : Spec.Bytes) (hP : P'.length = 20) (hr : root.length = 20)
+    (hm : m.length = 40) :
     (table P ots fts sur).addr (address (leanSphincs.Quantum.Windows.hmsgInput R P' root m)) = none := by
-  have hl : (leanSphincs.Quantum.Windows.hmsgInput R P' root m).length = 132 := by
+  have hl : (leanSphincs.Quantum.Windows.hmsgInput R P' root m).length = 120 := by
     rw [Stopped.Wire.length_hmsgInput, hP, hr, hm]
     rfl
   exact addr_address_eq_none (by omega) fun k ↦ by omega
 
 /-- The digest window of the private signer addresses no position. -/
-theorem window_free (P' : Private.Word) (root : Spec.Bytes) (hr : root.length = 18) (m : Req)
+theorem window_free (P' : Private.Word) (root : Spec.Bytes) (hr : root.length = 20) (m : Req)
     (b : Base) : (table P ots fts sur).addr (address (Stopped.addr P'.toList root m b)) = none :=
   hmsg_free P ots fts sur _ _ _ _ Vector.length_toList hr Vector.length_toList
 
@@ -512,7 +513,7 @@ theorem messageDigest_free (P' : PublicParameter) (root : Digest) (m : Message) 
   rw [hashBytes_eq] at hl
   exact addr_address_eq_none (by omega) fun k ↦ by omega
 
-/-- The `PRF_msg` inputs (128 bytes) address no position. -/
+/-- The `PRF_msg` inputs (112 bytes) address no position. -/
 theorem prf_free (P' : Private.Word) (k : Seed) (m : Req) :
     (table P ots fts sur).addr (address (Private.prfInput P' k m)) = none := by
   have hl := Private.length_prfInput P' k m
@@ -525,12 +526,12 @@ theorem randomizer_free (prf : HashOutput) (P' : PublicParameter) (m : Message) 
   rw [hashBytes_eq] at hl
   exact addr_address_eq_none (by omega) fun k ↦ by omega
 
-/-- The WOTS+C encoding inputs `P ‖ ADRS ‖ M ‖ counter` (62 bytes) address no position. -/
-theorem encoding_free (P' M c : Spec.Bytes) (hP : P'.length = 18) (hM : M.length = 18)
+/-- The WOTS+C encoding inputs `P ‖ ADRS ‖ M ‖ counter` (66 bytes) address no position. -/
+theorem encoding_free (P' M c : Spec.Bytes) (hP : P'.length = 20) (hM : M.length = 20)
     (hc : c.length = 4) (l t kp w2 w3 : ℕ) :
     (table P ots fts sur).addr
       (address (P' ++ Spec.adrs l t Spec.ENCODING kp w2 w3 ++ M ++ c)) = none := by
-  have hl : (P' ++ Spec.adrs l t Spec.ENCODING kp w2 w3 ++ M ++ c).length = 62 := by
+  have hl : (P' ++ Spec.adrs l t Spec.ENCODING kp w2 w3 ++ M ++ c).length = 66 := by
     simp only [List.length_append, hP, hM, hc, Spec.adrs_length]
   exact addr_address_eq_none (by omega) fun k ↦ by omega
 

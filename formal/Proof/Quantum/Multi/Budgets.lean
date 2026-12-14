@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Multi.SufCma
+public import Model.Quantum.MultiSufCma
 
 @[expose] public section
 

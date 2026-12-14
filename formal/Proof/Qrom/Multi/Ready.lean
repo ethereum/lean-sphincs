@@ -32,7 +32,7 @@ open IPFunctor Private Stopped StaticWave GraphSigner QuantumBridge Spec Securit
 
 section book
 
-variable [Params] {n : ℕ} (A : Fin n → Word) (w : Worldₙ n) (hsb : shakeBytes = 18432)
+variable [Params] {n : ℕ} (A : Fin n → Word) (w : Worldₙ n) (hsb : shakeBytes = 20480)
 
 /-- **Every user is ready** in its view of the global book. -/
 def readyAll (d : Book DigestResponse Address (Coordₙ n)) : Prop :=

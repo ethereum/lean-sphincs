@@ -50,8 +50,8 @@ theorem setup_cost (M : Type) [Fintype M] [DecidableEq M] :
   all_goals exact fetchAt_charge _ _ (fun _ ↦ rfl) _ (IFreeM.isChargeBound_pure _ _)
 
 variable (hr : (rootBytes p y).length = N)
-  (hs : HStatic8 P.toList (rootBytes p y) (keys f).1 (keys f).2 π)
-  (ha : SelfLoad16 P.toList (rootBytes p y) (keys f).1 (keys f).2 π)
+  (hs : HStatic18 P.toList (rootBytes p y) (keys f).1 (keys f).2 π)
+  (ha : SelfLoad36 P.toList (rootBytes p y) (keys f).1 (keys f).2 π)
   (hw : letI := p.params; HwLoad2 (material p P T) P.toList π (keys f).1 (keys f).2 y)
 include hr hs ha hw
 
@@ -59,7 +59,7 @@ theorem clear_bound (q : ℕ) (B : QReg) (m : Req) (ρ : SubState (B × Store p 
     (h : letI := p.params; QuerySupportedOn (fun a ↦ grade π (material p P T) y f a.2)
       (Set.Iic (6*q + graphReads p)) ρ.matrix) :
     avg (fun u ↦ diagMass (clear π p P y f M B m u)ᶜ ρ.matrix) ≤
-      Grades.priorRate (48*q + 2^50) (limit p) * Cut.wt ρ := by
+      Grades.priorRate (108*q + 2^53) (limit p) * Cut.wt ρ := by
   let _ := p.params
   let H := touched P.toList (rootBytes p y) (keys f).1 (keys f).2 π
   let L := aliasLabels P.toList (rootBytes p y) (keys f).1 (keys f).2 π m
@@ -71,11 +71,11 @@ theorem clear_bound (q : ℕ) (B : QReg) (m : Req) (ρ : SubState (B × Store p 
     (graphReads_add_le p) ρ.posSemidef h (hload_of_hwLoad2 _ hw hr)
 
 /-- A single projection on a fresh request, with the full six-call compiler and
-both monitors. The eightfold capacity load multiplies the mass inside the root. -/
+both monitors. The eighteenfold capacity load multiplies the mass inside the root. -/
 theorem pruned_at_bound (hb : Bounded b q p.limit) :
     avg (compressed π p P T y f us uv m₀ b) ^ (2⁻¹ : ℝ) ≤
       prunedAt π p P T y f us uv m₀ b ^ (2⁻¹ : ℝ) +
-        p.limit * Grades.priorRate (48*q + 2^50) (limit p) ^ (2⁻¹ : ℝ) := by
+        p.limit * Grades.priorRate (108*q + 2^53) (limit p) ^ (2⁻¹ : ℝ) := by
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   let pk := (P.toList ++ rootBytes p y) ++ (Surrogates.nodes p T).flatten
@@ -84,9 +84,9 @@ theorem pruned_at_bound (hb : Bounded b q p.limit) :
     charge_logSigns _ [] hb'.1
   have hsign : IFreeM.IsChargeBound (user π p P T y b) (charge signing) p.limit :=
     charge_logSigns _ [] hb'.2
-  have hl : 0 + 1*(6*q) + (3*(limit p + numLayers * 2^18))*p.limit ≤ 6*q + graphReads p := by
+  have hl : 0 + 1*(6*q) + (3*(limit p + numLayers * 2^19))*p.limit ≤ 6*q + graphReads p := by
     rw [Nat.zero_add, one_mul, graphReads, Nat.mul_assoc 3 _ p.limit, Nat.mul_comm _ p.limit]
-    exact Nat.add_le_add_left (Nat.mul_le_mul_left 3 (Nat.le_add_right _ 829)) _
+    exact Nat.add_le_add_left (Nat.mul_le_mul_left 3 (Nat.le_add_right _ 920)) _
   have hz := free_path π (material p P T) y f M
   have he := avg_congr (fun R ↦ law_factor π p P T y f us uv m₀ b R)
   refine (Compare.root_mono he.le).trans ?_

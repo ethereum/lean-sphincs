@@ -9,24 +9,24 @@ public import Proof.Quantum.Sampling.Permutation
 # The WOTS+C selection cutoff in the QRPM
 
 A uniform permutation `σ` of a finite state space `S`. The scheme's table `hashOf σ` answers a short
-`62`-byte input `x` (one padded block, capacity zero) by `out (σ (st x))`, with `st` injective on
+`66`-byte input `x` (one padded block, capacity zero) by `out (σ (st x))`, with `st` injective on
 those inputs and `out` hitting every output equally often (`F` states each). A state is bad when its
-output is rejected; at most `1719` states in `1720` are (`badStates_mul_le`).
+output is rejected; at most `2017` states in `2018` are (`badStates_mul_le`), within the uniform
+rate `2047/2048` (`badStates_div_le`).
 
 Distinct trials go to distinct states, so their outputs are drawn **without replacement**
 (`Sampling`). Since the permutation also computes the messages, the trials are not independent of
 the messages; two arguments avoid conditioning on a root computed from `σ`:
 
 * **Static, union over messages** (`prob_not_wotsGood_le_messages`): every active key fails for some
-  `n`-byte message with probability at most `keyBound · 2^144 · (1719/1720)^(2^18)`: `2^-47`
-  automated, `2^-55` standard. No assumption beyond the one-block structure.
+  `n`-byte message with probability at most `keyBound · 2^160 · (2047/2048)^(2^19)`: `2^-177`
+  automated, `2^-187` standard. No assumption beyond the one-block structure.
 * **Exposure invariant** (`prob_agrees_not_keyGood_le`): after an exposure `(D, t)` (an injective
   partial table that the trials avoid), a key fails for a fixed message with probability at most
-  `(|bad| / (N − |D|))^(2^18)` times that of the exposure. Over a partition of the permutations into
+  `(|bad| / (N − |D|))^(2^19)` times that of the exposure. Over a partition of the permutations into
   exclusive exposures that fix every message (the transcripts of an adaptive computation),
-  `prob_not_wotsGood_le_partition` bounds the bad permutations by `keyBound · (|bad| / (N − d))^(2^18)`
-  with `d` the largest exposure: `2^-191` automated and `2^-199` standard once
-  `(1719 · 2^20 + 1) d ≤ N`.
+  `prob_not_wotsGood_le_partition` bounds the bad permutations by `keyBound · (|bad| / (N − d))^(2^19)`
+  with `d` the largest exposure: `2^-337` automated and `2^-347` standard once `2^18 d ≤ N`.
 -/
 
 open Finset ENNReal OracleComp OracleSpec
@@ -45,7 +45,7 @@ variable {S : Type} [Fintype S] [DecidableEq S]
 def badStates (out : S → HashOutput) : Finset S :=
   univ.filter fun s => TargetSum.decodeOutput (out s) = none
 
-/-- The states of a key's `2^18` trials for a message. -/
+/-- The states of a key's `2^19` trials for a message. -/
 def trialStates (st : HashInput → S) (parameter : PublicParameter) (key : OtsKey)
     (message : HashInput) : Finset S :=
   (range selectionCutoff).image fun c => st (trial parameter key.1 key.2.1 key.2.2 message c)
@@ -54,7 +54,7 @@ omit [ShakeTable] in
 /-- With `F` states per output, `|bad| = |rejecting| · F` and `|S| = 2^256 · F`. -/
 theorem badStates_mul_le (out : S → HashOutput) (F : ℕ)
     (hfib : ∀ y, #(univ.filter fun s => out s = y) = F) :
-    1720 * #(badStates out) ≤ 1719 * Fintype.card S := by
+    2018 * #(badStates out) ≤ 2017 * Fintype.card S := by
   have hbad : #(badStates out) = #rejecting * F := by
     rw [badStates, card_eq_sum_card_fiberwise (f := out) (t := rejecting)]
     · rw [← smul_eq_mul, ← sum_const]
@@ -79,8 +79,8 @@ theorem badStates_mul_le (out : S → HashOutput) (F : ℕ)
 omit [ShakeTable] in
 theorem badStates_div_le (out : S → HashOutput) (F : ℕ)
     (hfib : ∀ y, #(univ.filter fun s => out s = y) = F) [Nonempty S] :
-    (#(badStates out) : ℝ≥0∞) / Fintype.card S ≤ 1719 / 1720 := by
-  have h := div_le_div_of_nat (a := #(badStates out)) (b := Fintype.card S) (p := 1719) (q := 1720)
+    (#(badStates out) : ℝ≥0∞) / Fintype.card S ≤ 2047 / 2048 := by
+  have h := div_le_div_of_nat (a := #(badStates out)) (b := Fintype.card S) (p := 2047) (q := 2048)
     Fintype.card_ne_zero (by norm_num) (by have := badStates_mul_le out F hfib; omega)
   exact_mod_cast h
 
@@ -131,7 +131,7 @@ theorem prob_not_keyGood_perm_le (key : OtsKey) {message : HashInput}
 
 include hhash hst in
 /-- **Exposure invariant.** After an injective exposure `(D, t)` that the trials avoid, a key fails
-for a fixed message with probability at most `(|bad| / (N − |D|))^(2^18)` times that of the
+for a fixed message with probability at most `(|bad| / (N − |D|))^(2^19)` times that of the
 exposure. -/
 theorem prob_agrees_not_keyGood_le (D : Finset S) (t : S → S) (ht : Set.InjOn t D) (key : OtsKey)
     {message : HashInput} (hm : message.length = hashBytes)
@@ -150,15 +150,15 @@ theorem prob_agrees_not_keyGood_le (D : Finset S) (t : S → S) (ht : Set.InjOn 
 
 include hhash hst in
 /-- **Static bound, union over messages.** Some active key fails for some `n`-byte message with
-probability at most `keyBound · 2^144 · (|bad| / N)^(2^18)`. -/
+probability at most `keyBound · 2^160 · (|bad| / N)^(2^19)`. -/
 theorem prob_exists_message_le :
     Pr{let σ ← $ᵗ Equiv.Perm S}[∃ key ∈ activeKeys, ∃ value ∈ (univ : Finset Digest),
         ¬KeyGood (hashOf σ) parameter key.1 key.2.1 key.2.2 (rootPayload value)] ≤
-      ((keyBound * 2 ^ 144 : ℕ) : ℝ≥0∞) *
+      ((keyBound * 2 ^ 160 : ℕ) : ℝ≥0∞) *
         ((#(badStates out) : ℝ≥0∞) / Fintype.card S) ^ selectionCutoff := by
   have hlen : ∀ value : Digest, (rootPayload value).length = hashBytes := fun value =>
     Short.bytes16_length value
-  have hD : Fintype.card Digest = 2 ^ 144 := by
+  have hD : Fintype.card Digest = 2 ^ 160 := by
     rw [Fintype.card_bitVec, digestBits_eq]
   refine (prob_exists_le_sum _ _).trans ?_
   refine (sum_le_sum fun key _ => (prob_exists_le_sum _ _).trans
@@ -173,10 +173,10 @@ theorem prob_exists_message_le :
 
 include hhash hst in
 /-- **The QRPM selection cutoff, static.** For every public parameter and seed, a uniform permutation
-is bad with probability at most `keyBound · 2^144 · (|bad| / N)^(2^18)`. -/
+is bad with probability at most `keyBound · 2^160 · (|bad| / N)^(2^19)`. -/
 theorem prob_not_wotsGood_le_messages (seed : MasterSeed) :
     Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤
-      ((keyBound * 2 ^ 144 : ℕ) : ℝ≥0∞) *
+      ((keyBound * 2 ^ 160 : ℕ) : ℝ≥0∞) *
         ((#(badStates out) : ℝ≥0∞) / Fintype.card S) ^ selectionCutoff := by
   refine (prob_mono_uniform fun σ hσ => ?_).trans (prob_exists_message_le hashOf st out hhash hst parameter)
   rw [wotsGood_iff] at hσ
@@ -189,7 +189,7 @@ include hhash hst in
 /-- **Exposure invariant over a partition.** Exclusive exposures `(D j, t j)`, `j ∈ J` (the
 transcripts of an adaptive computation), each fixing the message `msg j key` of every active key and
 avoided by its trials: some exposure holds with a failing key with probability at most
-`keyBound · (|bad| / (N − d))^(2^18)`, `d` bounding the exposures. -/
+`keyBound · (|bad| / (N − d))^(2^19)`, `d` bounding the exposures. -/
 theorem prob_partition_le {ι : Type} [DecidableEq ι] (J : Finset ι) (D : ι → Finset S)
     (t : ι → S → S) (ht : ∀ j ∈ J, Set.InjOn (t j) (D j)) (msg : ι → OtsKey → HashInput)
     (hmsg : ∀ j ∈ J, ∀ key ∈ activeKeys, (msg j key).length = hashBytes)
@@ -233,7 +233,7 @@ theorem prob_partition_le {ι : Type} [DecidableEq ι] (J : Finset ι) (D : ι �
 include hhash hst in
 /-- **The QRPM selection cutoff under an exposure partition.** If every permutation satisfies one
 of exclusive exposures, each of which fixes what every active key signs, then a uniform permutation is
-bad with probability at most `keyBound · (|bad| / (N − d))^(2^18)`. -/
+bad with probability at most `keyBound · (|bad| / (N − d))^(2^19)`. -/
 theorem prob_not_wotsGood_le_partition (seed : MasterSeed) {ι : Type} [DecidableEq ι]
     (J : Finset ι) (D : ι → Finset S) (t : ι → S → S) (ht : ∀ j ∈ J, Set.InjOn (t j) (D j))
     (msg : ι → OtsKey → HashInput)
@@ -271,15 +271,15 @@ omit [SampleableType (Equiv.Perm S)] in
 theorem rate_pow_le [Params] (out : S → HashOutput) (F : ℕ)
     (hfib : ∀ y, #(univ.filter fun s => out s = y) = F) :
     ((#(badStates out) : ℝ≥0∞) / Fintype.card S) ^ selectionCutoff ≤
-      ((1719 : ℝ≥0∞) / 1720) ^ (2 ^ 18) :=
+      ((2047 : ℝ≥0∞) / 2048) ^ (2 ^ 19) :=
   pow_le_pow_left₀ zero_le (badStates_div_le out F hfib) _
 
 omit [SampleableType (Equiv.Perm S)] in
 theorem exposed_rate_pow_le [Params] (out : S → HashOutput) (F : ℕ)
     (hfib : ∀ y, #(univ.filter fun s => out s = y) = F) (d : ℕ)
-    (hd : (1719 * 2 ^ 20 + 1) * d ≤ Fintype.card S) :
+    (hd : 2 ^ 18 * d ≤ Fintype.card S) :
     ((#(badStates out) : ℝ≥0∞) / (Fintype.card S - d : ℕ)) ^ selectionCutoff ≤
-      (((1719 * 2 ^ 20 + 1 : ℕ) : ℝ≥0∞) / (1720 * 2 ^ 20 : ℕ)) ^ (2 ^ 18) :=
+      ((2047 : ℝ≥0∞) / 2048) ^ (2 ^ 19) :=
   pow_le_pow_left₀ zero_le (exposed_rate_le Fintype.card_pos (badStates_mul_le out F hfib) hd) _
 
 section Automated
@@ -288,7 +288,7 @@ attribute [local instance] automatedUsersKey
 
 variable [ShakeTable]
 
-/-- The automated key, static: a uniform permutation is bad with probability at most `2^-47`. -/
+/-- The automated key, static: a uniform permutation is bad with probability at most `2^-177`. -/
 theorem prob_not_wotsGood_automated_messages (hashOf : Equiv.Perm S → QueryImpl HashSpec Id)
     (st : HashInput → S) (out : S → HashOutput)
     (hhash : ∀ σ x, Short.IsShort x → x.length = encLength → hashOf σ x = out (σ (st x)))
@@ -296,12 +296,12 @@ theorem prob_not_wotsGood_automated_messages (hashOf : Equiv.Perm S → QueryImp
       st x = st y → x = y)
     (F : ℕ) (hfib : ∀ y, #(univ.filter fun s => out s = y) = F)
     (parameter : PublicParameter) (seed : MasterSeed) :
-    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 47)⁻¹ :=
+    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 177)⁻¹ :=
   (prob_not_wotsGood_le_messages hashOf st out hhash hst parameter seed).trans
     ((mul_le_mul_of_nonneg_left (rate_pow_le out F hfib) zero_le).trans automated_messages_bound)
 
 /-- The automated key under an exposure partition with exposures of at most `d` states,
-`(1719 · 2^20 + 1) d ≤ N`: a uniform permutation is bad with probability at most `2^-191`. -/
+`2^18 d ≤ N`: a uniform permutation is bad with probability at most `2^-337`. -/
 theorem prob_not_wotsGood_automated_partition (hashOf : Equiv.Perm S → QueryImpl HashSpec Id)
     (st : HashInput → S) (out : S → HashOutput)
     (hhash : ∀ σ x, Short.IsShort x → x.length = encLength → hashOf σ x = out (σ (st x)))
@@ -318,12 +318,12 @@ theorem prob_not_wotsGood_automated_partition (hashOf : Equiv.Perm S → QueryIm
     (hD : ∀ j ∈ J, ∀ key ∈ activeKeys, ∀ c < selectionCutoff,
       st (trial parameter key.1 key.2.1 key.2.2 (msg j key) c) ∉ D j)
     (hexcl : ∀ i ∈ J, ∀ j ∈ J, i ≠ j → ∀ σ, Agrees (D i) (t i) σ → ¬Agrees (D j) (t j) σ)
-    (d : ℕ) (hd : ∀ j ∈ J, #(D j) ≤ d) (hdN : (1719 * 2 ^ 20 + 1) * d ≤ Fintype.card S) :
-    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 191)⁻¹ :=
+    (d : ℕ) (hd : ∀ j ∈ J, #(D j) ≤ d) (hdN : 2 ^ 18 * d ≤ Fintype.card S) :
+    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 337)⁻¹ :=
   (prob_not_wotsGood_le_partition hashOf st out hhash hst parameter seed J D t ht msg hmsg hcover
     hfix hD hexcl d hd).trans
     ((mul_le_mul_of_nonneg_left (exposed_rate_pow_le out F hfib d hdN) zero_le).trans
-      automated_exposed_bound)
+      automated_bound)
 
 end Automated
 
@@ -333,7 +333,7 @@ attribute [local instance] standardUsersKey
 
 variable [ShakeTable]
 
-/-- The standard key, static: a uniform permutation is bad with probability at most `2^-55`. -/
+/-- The standard key, static: a uniform permutation is bad with probability at most `2^-187`. -/
 theorem prob_not_wotsGood_standard_messages (hashOf : Equiv.Perm S → QueryImpl HashSpec Id)
     (st : HashInput → S) (out : S → HashOutput)
     (hhash : ∀ σ x, Short.IsShort x → x.length = encLength → hashOf σ x = out (σ (st x)))
@@ -341,12 +341,12 @@ theorem prob_not_wotsGood_standard_messages (hashOf : Equiv.Perm S → QueryImpl
       st x = st y → x = y)
     (F : ℕ) (hfib : ∀ y, #(univ.filter fun s => out s = y) = F)
     (parameter : PublicParameter) (seed : MasterSeed) :
-    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 55)⁻¹ :=
+    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 187)⁻¹ :=
   (prob_not_wotsGood_le_messages hashOf st out hhash hst parameter seed).trans
     ((mul_le_mul_of_nonneg_left (rate_pow_le out F hfib) zero_le).trans standard_messages_bound)
 
 /-- The standard key under an exposure partition with exposures of at most `d` states,
-`(1719 · 2^20 + 1) d ≤ N`: a uniform permutation is bad with probability at most `2^-199`. -/
+`2^18 d ≤ N`: a uniform permutation is bad with probability at most `2^-347`. -/
 theorem prob_not_wotsGood_standard_partition (hashOf : Equiv.Perm S → QueryImpl HashSpec Id)
     (st : HashInput → S) (out : S → HashOutput)
     (hhash : ∀ σ x, Short.IsShort x → x.length = encLength → hashOf σ x = out (σ (st x)))
@@ -363,12 +363,12 @@ theorem prob_not_wotsGood_standard_partition (hashOf : Equiv.Perm S → QueryImp
     (hD : ∀ j ∈ J, ∀ key ∈ activeKeys, ∀ c < selectionCutoff,
       st (trial parameter key.1 key.2.1 key.2.2 (msg j key) c) ∉ D j)
     (hexcl : ∀ i ∈ J, ∀ j ∈ J, i ≠ j → ∀ σ, Agrees (D i) (t i) σ → ¬Agrees (D j) (t j) σ)
-    (d : ℕ) (hd : ∀ j ∈ J, #(D j) ≤ d) (hdN : (1719 * 2 ^ 20 + 1) * d ≤ Fintype.card S) :
-    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 199)⁻¹ :=
+    (d : ℕ) (hd : ∀ j ∈ J, #(D j) ≤ d) (hdN : 2 ^ 18 * d ≤ Fintype.card S) :
+    Pr{let σ ← $ᵗ Equiv.Perm S}[¬WotsGood (hashOf σ) parameter seed] ≤ ((2 : ℝ≥0∞) ^ 347)⁻¹ :=
   (prob_not_wotsGood_le_partition hashOf st out hhash hst parameter seed J D t ht msg hmsg hcover
     hfix hD hexcl d hd).trans
     ((mul_le_mul_of_nonneg_left (exposed_rate_pow_le out F hfib d hdN) zero_le).trans
-      standard_exposed_bound)
+      standard_bound)
 
 end Standard
 

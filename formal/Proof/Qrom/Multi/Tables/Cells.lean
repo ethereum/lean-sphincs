@@ -22,7 +22,7 @@ public import Proof.Qrom.Multi.Tables.AutomatedPerUser40
 /-!
 # The dyadic grid
 
-All 672 cells (`16` rows, `6` depths, `7` widths) by combining the sixteen row leaves.
+All 784 cells (`16` rows, `7` depths, `7` widths) by combining the sixteen row leaves.
 -/
 
 namespace leanSphincs.QuantumGame.Multi
@@ -51,8 +51,8 @@ theorem rowValid (p : Profile) (l : Policy) (k : Fin 4) : RowValid p l k := by
     rowValid_automated_perUser_2,
     rowValid_automated_perUser_3]
 
-theorem grid_row (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 6) (j : Fin 7) :
-    min 1 (rowRaw p l k (Parallel.width j) (Parallel.depth i)) ≤ upper p l k i j := by
+theorem grid_row (p : Profile) (l : Policy) (k : Fin 4) (i j : Fin 7) :
+    min 1 (rowRaw p l k (Parallel.width j) (tableDepth i)) ≤ upper p l k i j := by
   have h := (rowValid p l k).1 i j
   simp only [gridTest, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at h
   unfold upper
@@ -64,9 +64,9 @@ theorem grid_row (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 6) (j : Fin 7) 
 end Tables
 
 /-- **Grid**: every population `0 < n ≤ users k` at its policy cap, width `P ≤ width j` and depth
-`q ≤ depth i` is below the dyadic entry. -/
-theorem curve_grid (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 6) (j : Fin 7) {n P q : ℕ}
-    (hn : 0 < n) (hu : n ≤ users k) (hp : P ≤ Parallel.width j) (hq : q ≤ Parallel.depth i) :
+`q ≤ tableDepth i` is below the dyadic entry. -/
+theorem curve_grid (p : Profile) (l : Policy) (k : Fin 4) (i j : Fin 7) {n P q : ℕ}
+    (hn : 0 < n) (hu : n ≤ users k) (hp : P ≤ Parallel.width j) (hq : q ≤ tableDepth i) :
     curve p n (cap p n l) P q ≤ upper p l k i j :=
   (min_le_min le_rfl ((Tables.raw_le_row p l k hn hu).trans
     (Tables.rowRaw_mono p l k (Nat.mul_le_mul hp hq) hq))).trans (Tables.grid_row p l k i j)

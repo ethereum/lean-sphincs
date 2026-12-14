@@ -17,7 +17,7 @@ given labels are both incident to the structural rows, over uniform round output
 `(π, k, k')` (no mask, no conditioning on `π`):
 
 * **Eligibility** (`Elig`, `xp_ne_hmIn`): a structural input starts with `P ‖ ADRS`, an `H_msg`
-  input with its 18-byte randomizer. A label whose randomizer bytes are not the structural
+  input with its 20-byte randomizer. A label whose randomizer bytes are not the structural
   parameter `M.P` never enters at a structural first block, for every `y`. At most one base per
   request is not eligible (`card_not_elig_le`).
 * A later round enters at the previous round's output rate plus a block of other coordinates, so
@@ -42,7 +42,7 @@ open leanSphincs.Security leanSphincs.Security.Graph
 /-! ## Incidence of labels to cell sets -/
 
 /-- **A label incident to cell sets**: its `h` cell, input rate (`k` cell) or middle rate
-(`k'` cell) lies in `Hh`, `Hk`, `Hk'`. A predicate, not a `Finset` of the `2^432` labels. -/
+(`k'` cell) lies in `Hh`, `Hk`, `Hk'`. A predicate, not a `Finset` of the `2^480` labels. -/
 def Hit (P root : Bytes) (k k' : X → Z) (π : Equiv.Perm (X × Z)) (Hh : Finset Z)
     (Hk Hk' : Finset X) (d : Lab) : Prop :=
   capCell k k' π (hmIn P root d) ∈ Hh ∨ (hmIn P root d).1 ∈ Hk ∨
@@ -71,12 +71,12 @@ instance (b : Stopped.Base) : Decidable (Elig M b) :=
   inferInstanceAs (Decidable (_ ≠ _))
 
 theorem take_addr (P root : Bytes) (m : Req) (b : Stopped.Base) :
-    (Stopped.addr P root m b).take 18 = Spec.be N b.toNat := by
+    (Stopped.addr P root m b).take 20 = Spec.be N b.toNat := by
   rw [Stopped.addr, Quantum.Windows.hmsgInput, List.append_assoc, List.append_assoc,
     List.append_assoc, List.take_left' (Stopped.length_be_word _)]
 
 theorem take_cell (s : Position) (v : CanonicalGraphLabels) :
-    (canonicalGraphInput M.P M.ots M.fts s v).take 18 = bytesLE hashBytes M.P := by
+    (canonicalGraphInput M.P M.ots M.fts s v).take 20 = bytesLE hashBytes M.P := by
   rw [canonicalGraphInput, tweakableHashInput, List.append_assoc,
     List.take_left' (length_bytesP _)]
 
@@ -112,7 +112,7 @@ theorem xp_ne_hmIn {P root : Bytes} (hp : P.length = N) (hr : root.length = N) {
   rw [xp_first M y r h0, hh] at e
   have fb := GraphTarget.blockOf_inj (Quantum.Layout.length_firstBlock _ _)
     (Quantum.Layout.length_firstBlock _ _) e
-  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 18) (by norm_num)
+  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 20) (by norm_num)
     (by rw [length_cell]; omega) (by rw [Stopped.length_addr hp hr]; omega) fb
   rw [take_cell, take_addr] at t
   exact hb t.symm

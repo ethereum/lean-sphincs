@@ -21,11 +21,11 @@ private theorem profile_keys : @keyBound p.params = Parallel.keys p := by
 
 private theorem commitment_cost :
     letI := p.params
-    (activeKeys.card : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-      ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ≤
+    (activeKeys.card : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+      ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ≤
       Parallel.commitment p := by
   let _ := p.params
-  have hr : (keyBound : ℝ≥0∞) * ((1719 : ℝ≥0∞)/1720)^selectionCutoff ≤ Wots.qromWotsLoss p := by
+  have hr : (keyBound : ℝ≥0∞) * ((2047 : ℝ≥0∞)/2048)^selectionCutoff ≤ Wots.qromWotsLoss p := by
     cases p
     · exact standard_bound
     · exact automated_bound

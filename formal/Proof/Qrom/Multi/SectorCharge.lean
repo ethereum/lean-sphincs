@@ -10,9 +10,9 @@ public import Proof.Qrom.Multi.Setup
 # The local blocks program no trial of any user
 
 The single-key setup, issues and verdict have zero `Staged.trialCharge T` not only for the
-user's own trials but for **every** set `T` of `62`-byte addresses (`setup_free_of`,
+user's own trials but for **every** set `T` of `66`-byte addresses (`setup_free_of`,
 `issue_free_of`, `judge_free_of`): they program structural graph cells only, of lengths
-`40 + 18k`. In particular this holds for the global trial union `trials p A w`.
+`42 + 20k`. In particular this holds for the global trial union `trials p A w`.
 
 Lifted to the global machine, the local trial charge at `trials p A w` is the global
 `sectorCharge` (`sectorCharge_recPort`), so the lifted blocks and the global setup prefix have
@@ -33,7 +33,7 @@ open scoped Classical
 section scalar
 
 variable (p : Profile) (P : Word) (w : @Staged.World p.params) (T : Finset Address)
-  (hT : ∀ z ∈ T, z.1 = 62)
+  (hT : ∀ z ∈ T, z.1 = 66)
 
 include hT in
 theorem emit_free_of (B : QReg) (s : @Qrom.Graph.Act p.params) :
@@ -52,7 +52,7 @@ theorem emit_free_of (B : QReg) (s : @Qrom.Graph.Act p.params) :
     (Qrom.Graph.otsT (Qrom.Graph.shakeOf P (tab w)) (decSeed zeros))
     (Qrom.Graph.ftsT (Qrom.Graph.shakeOf P (tab w)) (decSeed zeros))
     (Qrom.Graph.surT (Qrom.Graph.shakeOf P (tab w)) (decSeed zeros)) s (rows w)
-  have hne : ∀ n : ℕ, n = 40 + 18*k → (n : ZMod 689) ≠ 62 := by
+  have hne : ∀ n : ℕ, n = 42 + 20*k → (n : ZMod 843) ≠ 66 := by
     intro n hn heq
     have hv := congrArg ZMod.val heq
     rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega), ZMod.val_ofNat_of_lt (by norm_num)] at hv

@@ -39,10 +39,10 @@ theorem avg_changed_verifier (π : Equiv.Perm Model.KeccakState)
     (hc : ∀ t, avg (fun θ ↦ flag (basisAnswer π t ≠ basisAnswer (τ θ) t)) ≤ δ)
     (pk : PK) (f : F) :
     avg (fun θ ↦ flag ((Spec.Gen.verify (Spec.hashesOf π) pk f.1.toList f.2).run ≠
-      (Spec.Gen.verify (Spec.hashesOf (τ θ)) pk f.1.toList f.2).run)) ≤ 829 * δ := by
+      (Spec.Gen.verify (Spec.hashesOf (τ θ)) pk f.1.toList f.2).run)) ≤ 920 * δ := by
   obtain ⟨L, hL, h⟩ := verifier_footprint π pk f
   refine le_trans ?_ ((avg_flag_list L _ hc).trans (mul_le_mul_of_nonneg_right
-    (by exact_mod_cast hL : (L.length : ℝ≥0∞) ≤ 829) zero_le))
+    (by exact_mod_cast hL : (L.length : ℝ≥0∞) ≤ 920) zero_le))
   refine avg_mono fun θ ↦ flag_mono fun hn ↦ ?_
   by_contra! e
   exact hn (h (τ θ) e)

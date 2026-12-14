@@ -15,7 +15,7 @@ noncomputable def request : Calls Resp :=
   letI := p.params
   Option.map encSignature <$> graphCalls (Qrom.Graph.parT (shakeTable P T) privSeed) (publicData Y)
     (HiddenGraph.coordinates (Qrom.Graph.otsT (shakeTable P T) privSeed)
-      (Qrom.Graph.ftsT (shakeTable P T) privSeed) Y) (2^18) (Truncation.scanCutoff p)
+      (Qrom.Graph.ftsT (shakeTable P T) privSeed) Y) (2^19) (Truncation.scanCutoff p)
         (base (R m)) (decMessage m)
 
 theorem eval_request (G : Private.Hash) :
@@ -26,13 +26,13 @@ theorem eval_request (G : Private.Hash) :
 
 /-- Every execution, not just every successful signature, obeys this call bound. -/
 theorem within_request :
-    Within (request p P T R Y m) (limit p + @numLayers p.params * 2^18) := by
+    Within (request p P T R Y m) (limit p + @numLayers p.params * 2^19) := by
   let _ := p.params
   have he : limit p = Truncation.scanCutoff p := by cases p <;> rfl
   rw [he]
   exact within_map (within_graphCalls ..) _
 
-theorem all_requests : p.limit * (limit p + @numLayers p.params * 2^18) + 829 ≤ 2^46 := by
+theorem all_requests : p.limit * (limit p + @numLayers p.params * 2^19) + 920 ≤ 2^46 := by
   cases p <;> decide
 
 theorem single_block (x : Input) : x.val.length < 136 := by

@@ -12,17 +12,17 @@ public import Proof.Scheme.Code
 
 C1's encoding match at a landed key `K` is a queried encoding input `x` of `K`, other than the
 selected (first successful) trial of the signer, whose output decodes to the selected word, so its
-144-bit truncation is the selected digest (`ReferenceChoice.target`). For a key the signer never
+160-bit truncation is the selected digest (`ReferenceChoice.target`). For a key the signer never
 selected the selected word is the fixed codeword `dummyWord`. On the compressed database:
 
 * **The memory** `SelMem`: per key the selected trial's cell and digest (`none` before selection).
 * **Enc** (`encTgt`): an encoding cell of `K` (`EncCell`) has the target `d` of its key's selection
   `(c, d)` unless it is the selected cell `c`, and the fixed target `pack dummyWord` while `K` is
   unselected (`encDigest`). Each cell belongs to one key (`encCell_unique`), so one digest:
-  `2^-144` (`card_encTgt_le`). Encoding cells carry no structural target (`structTgt_encCell`),
+  `2^-160` (`card_encTgt_le`). Encoding cells carry no structural target (`structTgt_encCell`),
   and honest structural cells no Enc or coverage target (`tgtE_cell`).
 * **The full event** `BadE` (struct ∪ Enc ∪ Cov) with the graded-bound hypotheses and the event bound
-  of runtime 2 at the same `ε = 2^-144 + coverFraction S` (`eventWeight_runtimeR_badE_le`).
+  of runtime 2 at the same `ε = 2^-160 + coverFraction S` (`eventWeight_runtimeR_badE_le`).
 * **The win** (`encTgt_of_match`): an encoding match under a memory recording the honest
   selection puts the queried cell in its Enc target.
 
@@ -57,7 +57,7 @@ def EncCell (P : PublicParameter) (K : OtsKey) (z : Address) : Prop :=
 
 theorem length_encInput (P : PublicParameter) (K : OtsKey) {msg : HashInput} (c : Counter)
     (hm : msg.length = hashBytes) :
-    (tweakableHashInput P (.encoding K.1 K.2.1 K.2.2) (msg ++ bytesBE 4 c)).length = 62 := by
+    (tweakableHashInput P (.encoding K.1 K.2.1 K.2.2) (msg ++ bytesBE 4 c)).length = 66 := by
   have hb : (bytesBE 4 c).length = 4 := bytesBE_length 4 c
   have := hashBytes_eq
   rw [Short.tweakableHashInput_length, List.length_append, hb, hm]
@@ -89,9 +89,9 @@ open Classical in
 noncomputable instance (P : PublicParameter) (sel : SelMem) (z : Address) :
     DecidablePred (· ∈ encTgt P sel z) := fun _ ↦ Classical.propDecidable _
 
-/-- **The Enc target has one digest**: at most `2^112` values. -/
+/-- **The Enc target has one digest**: at most `2^96` values. -/
 theorem card_encTgt_le (P : PublicParameter) (sel : SelMem) (z : Address) :
-    (Finset.univ.filter fun y ↦ y ∈ encTgt P sel z).card ≤ 2 ^ 112 := by
+    (Finset.univ.filter fun y ↦ y ∈ encTgt P sel z).card ≤ 2 ^ 96 := by
   by_cases h : ∃ K, EncCell P K z
   · obtain ⟨K, hK⟩ := h
     cases hd : encDigest sel K z with
@@ -118,7 +118,7 @@ theorem structTgt_encCell {K : OtsKey} {z : Address} (h : EncCell P K z) :
   obtain ⟨m, c, hm, rfl⟩ := h
   have hl := length_encInput P K c hm
   rw [structTgt, unaddr_address (by omega)]
-  have hpl : (m ++ bytesBE 4 c).length ≠ 2 * hashBytes + 56 := by
+  have hpl : (m ++ bytesBE 4 c).length ≠ 2 * hashBytes + 38 := by
     have hb : (bytesBE 4 c).length = 4 := bytesBE_length 4 c
     have := hashBytes_eq
     rw [List.length_append, hb, hm]
@@ -146,17 +146,17 @@ abbrev BadE (root : Digest) (S : KeptDisclosures) (ex : M → Address → Prop) 
     Set (RomReg Address DigestResponse (Finset Sr × (M × SelMem))) :=
   CellTargetBad (tgtE P ots fts sur v root S ex (Sr := Sr))
 
-/-- **The fresh fraction of a cell** stays `2^-144 + coverFraction S`: a cell is an encoding
+/-- **The fresh fraction of a cell** stays `2^-160 + coverFraction S`: a cell is an encoding
 cell or has a structural target, not both. -/
 theorem card_tgtE_div_le (root : Digest) (S : KeptDisclosures) (ex : M → Address → Prop) {Sr : Type}
     (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) (z : Address)
     {inst : DecidablePred (· ∈ tgtE P ots fts sur v root S ex W m z)} :
     ((Finset.univ.filter fun y ↦ y ∈ tgtE P ots fts sur v root S ex W m z).card : ℝ≥0∞) /
-        Fintype.card DigestResponse ≤ (2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S := by
+        Fintype.card DigestResponse ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S := by
   classical
   let T : Set DigestResponse :=
     if ∃ K, EncCell P K z then encTgt P m.2.2 z else structTgt P ots fts sur v z
-  have hT : (Finset.univ.filter fun y ↦ y ∈ T).card ≤ 2 ^ 112 := by
+  have hT : (Finset.univ.filter fun y ↦ y ∈ T).card ≤ 2 ^ 96 := by
     by_cases h : ∃ K, EncCell P K z
     · simp only [T, h, ↓reduceIte]; exact card_encTgt_le P m.2.2 z
     · simp only [T, h, ↓reduceIte]; exact card_structTgt_le P ots fts sur v z
@@ -176,7 +176,7 @@ theorem card_tgtE_div_le (root : Digest) (S : KeptDisclosures) (ex : M → Addre
       · exact Or.inr hy.2.2
   rw [Finset.filter_or] at hsub
   have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-  have h1 : (((Finset.univ.filter fun y ↦ y ∈ T).card : ℕ) : ℝ≥0∞) ≤ 2 ^ 112 := by
+  have h1 : (((Finset.univ.filter fun y ↦ y ∈ T).card : ℕ) : ℝ≥0∞) ≤ 2 ^ 96 := by
     exact_mod_cast hT
   calc _ ≤ (((Finset.univ.filter fun y ↦ y ∈ T).card : ℝ≥0∞) +
           (Finset.univ.filter fun y ↦ Landed (outputView (out y)).1 ∧
@@ -185,7 +185,7 @@ theorem card_tgtE_div_le (root : Digest) (S : KeptDisclosures) (ex : M → Addre
     _ = ((Finset.univ.filter fun y ↦ y ∈ T).card : ℝ≥0∞) /
           Fintype.card DigestResponse + coverFraction S := by
         rw [ENNReal.add_div, card_covers_div]
-    _ ≤ (2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S := by
+    _ ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S := by
         refine add_le_add ?_ le_rfl
         rw [card_digestResponse, ← two_pow_inv_eq]
         exact ENNReal.div_le_div_right h1 _
@@ -208,7 +208,7 @@ theorem empty_not_mem_badE (m₀ : Finset Sr × (M × SelMem)) :
 
 theorem freshBound_badE (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) (t : ℕ) :
     FreshBound (slice (BadE P ots fts sur v root S ex Sr) W m) t
-      ((2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S) :=
+      ((2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S) :=
   freshBound_slice_cellTargetBad W m (fun z _ ↦ card_tgtE_div_le P ots fts sur v root S ex W m z) t
 
 section bound
@@ -245,14 +245,14 @@ theorem eventWeight_runtimeR_badE_le (m₀ : Finset Sr × (M × SelMem)) {q K : 
     (runtimeR m₀).eventWeight I (hwProjector (BadE P ots fts sur v root S ex Sr)) x
         (Matrix.kronecker ρ.matrix
           (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ≤
-      (q * (6 * ((2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S)) ^ (2⁻¹ : ℝ) +
+      (q * (6 * ((2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S)) ^ (2⁻¹ : ℝ) +
         (runtimeR m₀).totalWeight I (extWeight (hwCost dR dP)) x
           (Matrix.kronecker ρ.matrix
             (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 := by
   have h := eventWeight_runtimeR_le (BadE P ots fts sur v root S ex Sr)
     (labelFree_badE P ots fts sur v root S ex Sr) (upClosed_badE P ots fts sur v root S ex Sr) m₀
     (empty_not_mem_badE P ots fts sur v root S ex Sr m₀) (q := q) (K := K)
-    (fun _ ↦ (2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S) (fun _ _ ↦ eps_ne_top S)
+    (fun _ ↦ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S) (fun _ _ ↦ eps_ne_top S)
     (fun _ _ W m ↦ freshBound_badE P ots fts sur v root S ex Sr W m _) dR dP hdR hdP I x hxq hxK ρ
   rwa [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h
 
@@ -270,7 +270,7 @@ noncomputable def honestSel (f : QueryImpl HashSpec Id) (K : OtsKey) (refMsg : H
 /-- **An encoding match is an Enc hit** when the memory records the honest selection of the key and
 the digest oracle answers the queried encoding input. -/
 theorem encTgt_of_match (f : QueryImpl HashSpec Id) (H : Address → DigestResponse)
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (sel : SelMem) (K : OtsKey) (refMsg : HashInput) (hrefMsg : refMsg.length = hashBytes)
     (hsel : sel K = honestSel P f K refMsg) (trace : List HashInput)
     (h : ReferenceChoice.EncodingMatch f P K.1 K.2.1 K.2.2 refMsg trace) :
@@ -279,7 +279,7 @@ theorem encTgt_of_match (f : QueryImpl HashSpec Id) (H : Address → DigestRespo
   refine ⟨_, hmem, K, ⟨msg, c, hm, rfl⟩, ?_⟩
   have hl := length_encInput P K c hm
   have hfx := hf (Wots.encodingInput P K.1 K.2.1 K.2.2 msg c) (hl.le.trans (by norm_num))
-    fun h ↦ by have h2 : (62 : ℕ) = 128 := hl.symm.trans h; omega
+    fun h ↦ by have h2 : (66 : ℕ) = 112 := hl.symm.trans h; omega
   unfold encDigest
   rw [hsel, honestSel]
   unfold ReferenceChoice.exemptInput at hex

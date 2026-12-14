@@ -10,19 +10,6 @@ namespace leanSphincs.QuantumGame.Qrpm.Load
 open Spec QuantumBridge Private Stopped StaticWave _root_.Quantum _root_.Quantum.Sponge Paths Core
 open scoped ENNReal
 
-/-- Freeze the coordinate first, then test the *overwritten* keys.  The predicate can
-use both of those keys in full; it need not be a function of the disclosed rows. -/
-theorem freeze_test_le [Params] (M : Mat) (π : Equiv.Perm (X × Z)) (y : Round → X)
-    (g : (X → Z) → (X → Z) → ℝ≥0∞) :
-    (avg fun f : JointKey ↦ flag (Function.Injective (capAt M π y f)) *
-      avg fun t : SpongeKeys X Z ↦ let u := overwrite (frozen M π y f) t; g u.2.1 u.2.2) ≤
-    avg fun k : X → Z ↦ avg (g k) := by
-  refine (freeze_law M π y (fun u ↦ g u.2.1 u.2.2)).symm.le.trans ?_
-  rw [← avg_keys]
-  refine avg_mono fun f ↦ ?_
-  simp only [avg_const]
-  exact (mul_le_mul' (flag_le_one _) le_rfl).trans_eq (one_mul _)
-
 variable (p : Profile) (a : Adversary Ports) (w : Word × Table)
 
 noncomputable def eligibleCost (π : Equiv.Perm (X × Z)) (y : @Round p.params → X) : ℝ≥0∞ :=
@@ -33,7 +20,7 @@ noncomputable def eligibleCost (π : Equiv.Perm (X × Z)) (y : @Round p.params �
       let u := overwrite (frozen M π y f) t
       flag (¬ HwLoad2 M w.1.toList π u.2.1 u.2.2 y)
 
-theorem eligibleCost_le : (avg fun π ↦ avg (eligibleCost p w π)) ≤ ((2 : ℝ≥0∞)^149)⁻¹ := by
+theorem eligibleCost_le : (avg fun π ↦ avg (eligibleCost p w π)) ≤ ((2 : ℝ≥0∞)^94)⁻¹ := by
   let _ := p.params
   refine le_trans ?_ (avg_not_hwLoad2_masked_le p (material p w.1 w.2)
     (P := w.1.toList) (by rw [Vector.length_toList]; rfl))
@@ -81,7 +68,7 @@ theorem contribution_le_eligible (π : Equiv.Perm (X × Z)) (y : @Round p.params
     exact (congrArg (flag (regular p θ) * ·) he.symm).le.trans (admissible_le p a θ)
   · rw [flag_false hf, zero_mul, zero_mul]
 
-theorem cleanWin_le_eligible : cleanWin p a w ≤ eligibleWin p a w + ((2 : ℝ≥0∞)^149)⁻¹ := by
+theorem cleanWin_le_eligible : cleanWin p a w ≤ eligibleWin p a w + ((2 : ℝ≥0∞)^94)⁻¹ := by
   refine le_trans ?_ (add_le_add le_rfl (eligibleCost_le p w))
   rw [cleanWin, eligibleWin, ← avg_add]
   refine avg_mono fun π ↦ ?_

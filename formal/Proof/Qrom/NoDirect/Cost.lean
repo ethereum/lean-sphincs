@@ -18,7 +18,7 @@ For a profile, `keygenCost + p.limit · signCost + verifierCost ≤ 2^70` (`hone
 
 So the compiled adversary `adv p t` of a strategy family without direct calls and at most `p.limit`
 signing requests falls under the classical theorem of `Proof/Rom/Security.lean` at `q = 0`, and
-forges with probability at most `814 / 2^143` (`cost`).
+forges with probability at most `902 / 2^159` (`cost`).
 -/
 
 open OracleComp OracleSpec
@@ -131,10 +131,10 @@ theorem signW_eq (p : Spec.Profile) : signW p = requestCalls := by
 
 /-- **The classical bound for a signing-only strategy family**: the compiled adversary of trees
 without direct calls and with at most `p.limit` signing requests forges with probability at most
-`814 / 2^143`. -/
+`902 / 2^159`. -/
 theorem cost (p : Spec.Profile) (t : PK → Reverse.Tree) (hf : ∀ pk, (t pk).Fits 0 p.limit) :
-    @Game.forgeAdvantage p.params (adv p t) ≤ (814 : ℝ≥0∞) / 2 ^ 143 := by
-  have hsec : SecurityBits p.params 143 814 := by
+    @Game.forgeAdvantage p.params (adv p t) ≤ (902 : ℝ≥0∞) / 2 ^ 159 := by
+  have hsec : SecurityBits p.params 159 902 := by
     cases p
     exacts [standardUsers_rom, automatedUsers_rom]
   have hb : @Game.HasHashQueryBound p.params (adv p t) (0 + 2 ^ 70) := by

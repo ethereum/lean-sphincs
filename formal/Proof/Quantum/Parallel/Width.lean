@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Parallel.SufCma
+public import Model.Quantum.SufCma
 public import Proof.Quantum.Parallel.Route
 public import Proof.Quantum.Width.Block
 

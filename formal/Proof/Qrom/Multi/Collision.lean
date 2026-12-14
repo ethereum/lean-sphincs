@@ -11,8 +11,8 @@ coordinate lies in a set of density `δ` has density at most `|ι| δ` (`avg_fla
 with no independence between the coordinates' events. Two distinct coordinates agree with
 probability `1 / |Y|` (`avg_flag_coord_eq`), so a family over `Fin n` fails to be injective with
 probability at most `C(n, 2) / |Y|` (`avg_not_injective`), by a union over unordered pairs. For
-seeds this is `C(n, 2) / 2^256` (`avg_seeds_not_injective`), for the 18-byte public fields
-`C(n, 2) · 2^-144` (`avg_words_not_injective`). -/
+seeds this is `C(n, 2) / 2^256` (`avg_seeds_not_injective`), for the 20-byte public fields
+`C(n, 2) · 2^-160` (`avg_words_not_injective`). -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrom
 
@@ -113,14 +113,14 @@ theorem avg_seeds_not_injective (n : ℕ) :
   rw [← card_seed]
   exact avg_not_injective n
 
-theorem card_word : (Fintype.card Word : ℝ≥0∞) = 2 ^ 144 := by
+theorem card_word : (Fintype.card Word : ℝ≥0∞) = 2 ^ 160 := by
   rw [_root_.leanSphincs.Quantum.Windows.card_vector_uInt8, Nat.cast_pow,
     show ((256 : ℕ) : ℝ≥0∞) = 2 ^ 8 by norm_num, ← pow_mul]
 
-/-- Repeated public fields: probability at most `C(n, 2) · 2^-144`. -/
+/-- Repeated public fields: probability at most `C(n, 2) · 2^-160`. -/
 theorem avg_words_not_injective (n : ℕ) :
     avg (fun A : Fin n → Word ↦ flag (¬Function.Injective A)) ≤
-      n.choose 2 * (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+      n.choose 2 * (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   rw [← card_word]
   exact avg_not_injective n
 

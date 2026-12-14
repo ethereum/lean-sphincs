@@ -49,7 +49,7 @@ theorem grouped_program (m₀ : Finset (@Joint.Coord p.params) × M)
   have hs (m : Req) (B : QReg) :
       IFreeM.IsChargeBound (realizeT w (publishSign π p Pw t R us m B)) (portCharge κ) 0 := by
     have h : IFreeM.IsChargeBound (realizeT w (publishSign π p Pw t R us m B)) (portCharge κ)
-        ((3 * 0) * (scanCutoff p + numLayers * 2^18)) :=
+        ((3 * 0) * (scanCutoff p + numLayers * 2^19)) :=
       publishing_cost κ _ _ _ _ _ _ _ hz (fun x ↦ ask_charge w κ hr π (us m) B x)
         (fun _ _ ↦ install_charge π p Pw t B w κ hz hp _)
     simpa using h

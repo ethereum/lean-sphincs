@@ -9,7 +9,7 @@ namespace leanSphincs.QuantumGame.Structural
 open Spec Private Stopped
 
 variable {H G : Hash} (p : Profile) (P : Word) (T : Table)
-  (len : ∀ x, (G x).length = 32) (same : ∀ x : Bytes, x.length ≠ 132 → H x = G x)
+  (len : ∀ x, (G x).length = 32) (same : ∀ x : Bytes, x.length ≠ 120 → H x = G x)
 
 include len same
 
@@ -28,7 +28,7 @@ theorem keys (R : Bases) :
   rw [keygen_run (hashes (withBases H R) P zeros T) zeros.toList p.b (expansion_keys P zeros T p zeros),
       keygen_run (hashes (withBases G R) P zeros T) zeros.toList p.b (expansion_keys P zeros T p zeros)]
   have hw := fun j ↦ (a.wots (S := zeros.toList) hp 2 0 j).1
-  have hs := (a.secrets (P := P.toList) (S := zeros.toList) (adrs 2 0 SURROGATE) (18 - p.b)).1
+  have hs := (a.secrets (P := P.toList) (S := zeros.toList) (adrs 2 0 SURROGATE) (20 - p.b)).1
   simp only [List.take_left' hp, hw, hs]
   generalize hL : Id.run ((List.range (2 ^ p.b)).mapM
     (Gen.wotsPk (hashes (withBases G R) P zeros T) P.toList zeros.toList 2 0)) = leaves
@@ -55,9 +55,9 @@ theorem keys (R : Bases) :
     generalize kept.getD p.b [] = lv at hw' hm
     rw [List.getD_eq_getElem _ _ (by omega)]
     exact sizes lv hm _ (List.getElem_mem _)
-  have hsur : ∀ x ∈ Id.run (if p.b < 18 then
+  have hsur : ∀ x ∈ Id.run (if p.b < 20 then
       Gen.secrets (hashes (withBases G R) P zeros T) P.toList zeros.toList
-        (18 - p.b) (adrs 2 0 SURROGATE) else pure []), x.length = N := by
+        (20 - p.b) (adrs 2 0 SURROGATE) else pure []), x.length = N := by
     split
     · exact (a.secrets (P := P.toList) (S := zeros.toList) _ _).2
     · simp

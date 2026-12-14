@@ -21,7 +21,7 @@ variable (p : Profile) (P : Word) (T : Table) (R : Bases) (b : Adversary OnlyH)
 noncomputable def publishSign : Answer (@Circuit _ (@Values p.params) p.params) :=
   letI := p.params
   fun m B ↦ publishing (schedule p P T) (par p P T) (ask (par p P T) B) (Option.map encSignature)
-    (fun a f ↦ install p P T B (some (a,f))) (2^18) (scanCutoff p) (base (R m)) (decMessage m)
+    (fun a f ↦ install p P T B (some (a,f))) (2^19) (scanCutoff p) (base (R m)) (decMessage m)
 
 /-- The only argument of `start` made from SHAKE is a completion of the public slot.
 The adversary receives the root and public nodes, never the completion. -/
@@ -126,7 +126,7 @@ theorem programmed_charge {d r : ℕ} (hz : ∀ T, κ (.inr T) = 0) (hp : ∀ w,
     (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ r) (hd : κ (.inl (.inl (.inl .h))) ≤ d)
     (hb : Bounded b q s) (w : (j : @Graph.Act p.params ⊕ Chunks.Loc) → @Values p.params j) :
     IFreeM.IsChargeBound (realizeT w (programmed p P R b)) (portCharge κ)
-      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 18) * s + r * 829) := by
+      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * s + r * 920) := by
   let _ := p.params
   have hi (t : Table) (B : QReg) (g : Batch) :
       IFreeM.IsChargeBound (realizeT w (install p P t B g)) (portCharge κ) 0 :=
@@ -138,7 +138,7 @@ theorem programmed_charge {d r : ℕ} (hz : ∀ T, κ (.inr T) = 0) (hp : ∀ w,
     Fetch.cost w κ hz _ fun d' ↦ ?_) (Nat.zero_add _).le
   have hs (m : Req) (B : QReg) :
       IFreeM.IsChargeBound (realizeT w (publishSign p P t R m B)) (portCharge κ)
-        (r * (scanCutoff p + numLayers * 2^18)) :=
+        (r * (scanCutoff p + numLayers * 2^19)) :=
     publishing_cost κ _ _ _ _ _ _ _ hz (fun x ↦ ask_charge p κ hr w (par p P t) B x)
       (fun _ _ ↦ hi t B _)
   erw [realizeT_bind₂]

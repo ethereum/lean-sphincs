@@ -16,12 +16,17 @@ index (`h` bits) and the `k` leaves (`a` bits each): `outputView y`. They skip
 
 `outputEquiv : HashOutput ≃ FullDigestView × OutputRest` splits an output into its view and the
 skipped bits, so every view has exactly `2^(256 - viewBits)` preimages (`card_outputView_fiber`),
-`viewBits = h + k a`. For both keys of `Statements/Security.lean`, `viewBits = 188` and the fibers
-have `2^68` outputs (`card_outputView_fiber_eq_two_pow_68`).
+`viewBits = h + k a`. For both keys of `Statements/Security.lean`, `h = 30`, `k a = 17 · 10` and
+`viewBits = 200`: the 27 digest bytes (22 FORS leaf, 4 tree, 1 bottom leaf) leave `6 + 7 + 3` bits unread,
+and the output has `40` bits above them, so every view has `2^56` outputs
+(`card_outputView_fiber_eq_two_pow_56`).
 
 The kept view `outputKept y` (`localFullView`): a landed output has kept view `w` for exactly
 `2^(256 - viewBits)` outputs (`card_landed_outputKept_fiber`), so landed outputs with a kept view in
 any set count `2^(256 - viewBits)` times that set (`card_landed_outputKept`).
+
+The fixed word `truncateHash y` (the first `n = 20` bytes) is a separate projection: every word has
+`2^(256 - 160) = 2^96` outputs (`card_truncateHash_fiber`, `card_truncateHash_fiber_eq_two_pow_96`).
 -/
 
 open Finset
@@ -203,20 +208,62 @@ theorem card_landed_outputKept (P : KeptDigestView → Prop) [DecidablePred P] :
       2 ^ (hashOutputBits - viewBits) * #(univ.filter P) :=
   card_filter_and_comp _ outputKept _ card_landed_outputKept_fiber P
 
+/-! ## The fixed word of an output -/
+
+theorem truncateHash_toNat (y : HashOutput) :
+    (truncateHash y).toNat = y.toNat % 2 ^ digestBits := by
+  simp only [truncateHash, BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
+
+/-- An output as its word, the first `n` bytes, and the `256 - 8 n` bits above it. -/
+def wordSplit (y : HashOutput) : Digest × Fin (2 ^ (hashOutputBits - digestBits)) :=
+  (truncateHash y, ⟨y.toNat / 2 ^ digestBits, by
+    apply Nat.div_lt_of_lt_mul
+    rw [← pow_add, Nat.add_sub_cancel' digestBits_le_output]
+    exact y.isLt⟩)
+
+theorem wordSplit_bijective : Function.Bijective wordSplit := by
+  apply (Fintype.bijective_iff_injective_and_card _).2
+  refine ⟨fun left right heq => ?_, ?_⟩
+  · have hlow : left.toNat % 2 ^ digestBits = right.toNat % 2 ^ digestBits := by
+      rw [← truncateHash_toNat, ← truncateHash_toNat]
+      exact congrArg (fun s => s.1.toNat) heq
+    have hhigh : left.toNat / 2 ^ digestBits = right.toNat / 2 ^ digestBits :=
+      congrArg (fun s => s.2.val) heq
+    apply BitVec.eq_of_toNat_eq
+    rw [← Nat.div_add_mod left.toNat (2 ^ digestBits),
+      ← Nat.div_add_mod right.toNat (2 ^ digestBits), hlow, hhigh]
+  · rw [Fintype.card_prod, Fintype.card_bitVec, Fintype.card_bitVec, Fintype.card_fin, ← pow_add,
+      Nat.add_sub_cancel' digestBits_le_output]
+
+/-- **Every word has `2^(256 - 8 n)` outputs.** -/
+theorem card_truncateHash_fiber (d : Digest) :
+    #(univ.filter fun y : HashOutput => truncateHash y = d) = 2 ^ (hashOutputBits - digestBits) := by
+  have h := card_filter_fst_eq (B := Fin (2 ^ (hashOutputBits - digestBits))) d
+  rw [Fintype.card_fin] at h
+  rw [← h]
+  exact card_equiv (Equiv.ofBijective wordSplit wordSplit_bijective) fun y => by
+    simp only [mem_filter, mem_univ, true_and, Equiv.ofBijective_apply, wordSplit]
+
+/-- With `n = 20`, every word has exactly `2^96` outputs. -/
+theorem card_truncateHash_fiber_eq_two_pow_96 (d : Digest) :
+    #(univ.filter fun y : HashOutput => truncateHash y = d) = 2 ^ 96 := by
+  rw [card_truncateHash_fiber, digestBits_eq]
+  rfl
+
 /-! ## The keys of `Statements/Security.lean` -/
 
-theorem viewBits_standard : @viewBits standardUsersKey = 188 := rfl
+theorem viewBits_standard : @viewBits standardUsersKey = 200 := rfl
 
-theorem viewBits_automated : @viewBits automatedUsersKey = 188 := rfl
+theorem viewBits_automated : @viewBits automatedUsersKey = 200 := rfl
 
-/-- With `h + k a = 188` (both keys), every view has exactly `2^68` outputs. -/
-theorem card_outputView_fiber_eq_two_pow_68 (hbits : viewBits = 188) (v : FullDigestView) :
-    #(univ.filter fun y : HashOutput => outputView y = v) = 2 ^ 68 := by
+/-- With `h + k a = 200` (both keys), every view has exactly `2^56` outputs. -/
+theorem card_outputView_fiber_eq_two_pow_56 (hbits : viewBits = 200) (v : FullDigestView) :
+    #(univ.filter fun y : HashOutput => outputView y = v) = 2 ^ 56 := by
   rw [card_outputView_fiber, hbits]
   rfl
 
-theorem card_landed_outputKept_fiber_eq_two_pow_68 (hbits : viewBits = 188) (w : KeptDigestView) :
-    #(univ.filter fun y : HashOutput => Landed (outputView y).1 ∧ outputKept y = w) = 2 ^ 68 := by
+theorem card_landed_outputKept_fiber_eq_two_pow_56 (hbits : viewBits = 200) (w : KeptDigestView) :
+    #(univ.filter fun y : HashOutput => Landed (outputView y).1 ∧ outputKept y = w) = 2 ^ 56 := by
   rw [card_landed_outputKept_fiber, hbits]
   rfl
 

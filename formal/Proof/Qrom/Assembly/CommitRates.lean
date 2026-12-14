@@ -21,7 +21,7 @@ value:
 * **Through an equivalence** (`prob_not_committed_equiv`): any uniform `Ω ≃ (α → β)`, e.g. a rate
   table indexed by a larger edge type split off by an equivalence.
 
-Each is at most `2^-73` for at most `2^29` active keys (`keyBound_profile_le`).
+Each is at most `2^-73` for at most `2^31` active keys (`keyBound_profile_le`).
 -/
 
 open Finset ENNReal
@@ -36,12 +36,12 @@ variable [Params] (P : PublicParameter) (data : PublicData)
 bits, is not committed with probability at most `2^-73`. -/
 theorem prob_not_committed_rate {α : Type} [Fintype α] [DecidableEq α]
     [SampleableType (α → Quantum.Fibers.Rate)] (cell : HashInput → α) (hcell : SeparatesTrials cell)
-    (hkeys : keyBound ≤ 2 ^ 29) :
+    (hkeys : keyBound ≤ 2 ^ 31) :
     Pr{let G ← $ᵗ (α → Quantum.Fibers.Rate)}[¬Committed P data
         (tableOf cell fun z => Quantum.Fibers.rateOutput (G z))] ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
   prob_not_committed_le P data cell hcell _ _ Quantum.Fibers.card_rateOutput_fiber hkeys
 
-/-- The one-block absorbed state separates the `62`-byte trials. -/
+/-- The one-block absorbed state separates the `66`-byte trials. -/
 theorem separates_absorbOne : SeparatesTrials absorbOne :=
   fun _ _ _ _ hx hy h => absorbOne_inj (by rw [hx, encLength_eq]; decide)
     (by rw [hy, encLength_eq]; decide) h
@@ -50,7 +50,7 @@ theorem separates_absorbOne : SeparatesTrials absorbOne :=
 output bits, is not committed with probability at most `2^-73`. -/
 theorem prob_not_committed_state {α : Type} [Fintype α] [DecidableEq α]
     [SampleableType (α → KeccakState)] (cell : HashInput → α) (hcell : SeparatesTrials cell)
-    (hkeys : keyBound ≤ 2 ^ 29) :
+    (hkeys : keyBound ≤ 2 ^ 31) :
     Pr{let G ← $ᵗ (α → KeccakState)}[¬Committed P data
         (tableOf cell fun z => readState (G z))] ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
   prob_not_committed_le P data cell hcell readState _ card_readState_fiber hkeys
@@ -61,7 +61,7 @@ theorem prob_not_committed_equiv {Ω α β : Type} [SampleableType Ω] [Fintype 
     [Fintype β] [DecidableEq β] [Nonempty β] [SampleableType (α → β)] (e : Ω ≃ (α → β))
     (cell : HashInput → α) (hcell : SeparatesTrials cell) (proj : β → HashOutput) (F : ℕ)
     (hfib : ∀ y, #{s | proj s = y} = F) (T : Ω → QueryImpl HashSpec Id)
-    (hT : ∀ ω, T ω = tableOf cell fun z => proj (e ω z)) (hkeys : keyBound ≤ 2 ^ 29) :
+    (hT : ∀ ω, T ω = tableOf cell fun z => proj (e ω z)) (hkeys : keyBound ≤ 2 ^ 31) :
     Pr{let ω ← $ᵗ Ω}[¬Committed P data (T ω)] ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
   simp only [hT]
   rw [SampleableType.prEvent_uniformSample_equiv e

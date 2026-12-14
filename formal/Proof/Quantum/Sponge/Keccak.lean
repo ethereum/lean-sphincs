@@ -5,6 +5,7 @@ public import Proof.Quantum.Sponge.Bound
 public import Mathlib.Data.Nat.Choose.Bounds
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Data.Fintype.BigOperators
+public import Model.Quantum.Oracles
 
 @[expose] public section
 
@@ -247,12 +248,6 @@ theorem keccak_eventWeight_preimageBad_le (hX : Fintype.card X = 2 ^ 1088)
 end Event
 
 /-! ## Concrete Keccak-256 types -/
-
-/-- The 1088-bit rate part of Keccak-256. -/
-abbrev KeccakRate : Type := Fin 1088 → ZMod 2
-
-/-- The 512-bit capacity part of Keccak-256. -/
-abbrev KeccakCapacity : Type := Fin 512 → ZMod 2
 
 /-- The Keccak-256 output: the first 256 bits of the rate part. -/
 def keccakOut (x : KeccakRate) : Fin 256 → ZMod 2 := fun i ↦ x (Fin.castAdd 832 i)

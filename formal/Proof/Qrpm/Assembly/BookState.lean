@@ -32,13 +32,13 @@ structure Saved (j : @Journal p.params) (L : List Trial.Call) : Prop where
 /-- Room for the remaining fully exposed signing paths, including all rejected candidates. -/
 def calls (s : ℕ) : ℕ :=
   letI := p.params
-  3 * (limit p + numLayers * 2^18) * s
+  3 * (limit p + numLayers * 2^19) * s
 
 /-- Room under the ceiling `C` for `c` further physical calls and `s` fully exposed signing
 paths. The saved-page bound does not depend on the ceiling. -/
 structure RoomAt {M : Type} [Fintype M] [DecidableEq M] {A : QReg}
     (C c s : ℕ) (L : List Trial.Call) (ρ : SubState (A × Store p M)) : Prop where
-  pages : L.length + s * limit p ≤ 2^36
+  pages : L.length + s * limit p ≤ 2^37
   space : ∃ n : ℕ, n + c + calls p s ≤ C ∧
     Trial.Graded π p (material p P T) y f n ρ
 

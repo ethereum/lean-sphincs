@@ -9,7 +9,7 @@ public import Proof.Spec.Main
 /-!
 # The analysis signer and the byte-level signer
 
-The randomizer cutoff of a profile (`scanCutoff`: `2^17` standard, `1` automated), the byte-level
+The randomizer cutoff of a profile (`scanCutoff`: `2^20` standard, `1` automated), the byte-level
 window condition `Windows.WindowHit` as the proofs' `WindowsGood`, and agreement of the actual
 signer of `Scheme/Spec.lean` (fixed hash functions, or a fixed permutation) with the encoded
 analysis signer on good tables. The real signer and verifier are unchanged.
@@ -25,7 +25,7 @@ attribute [local irreducible] digestAttemptLimit encodingAttemptLimit
 
 /-- The analysis cutoff of the randomizer scan of a profile. -/
 def scanCutoff : Profile → ℕ
-  | .standard => 2 ^ 17
+  | .standard => 2 ^ 20
   | .automated => 1
 
 theorem scanCutoff_le (p : Profile) : scanCutoff p ≤ digestAttemptLimit := by
@@ -63,16 +63,16 @@ theorem windowsGood_of_windowHit (hH : HashesAgree H f T) (parameter : PublicPar
   let _ := idShake T
   have hA : Agree H T := ⟨hH.1, fun x l hl => hH.2 x l (sign_shakeBytes ▸ hl), fun _ => rfl⟩
   intro message start
-  obtain ⟨k, hk, hland⟩ := hw (bytesLE 36 message) (sign_length_bytesLE 36 message) start.toNat
+  obtain ⟨k, hk, hland⟩ := hw (bytesLE 40 message) (sign_length_bytesLE 40 message) start.toNat
     start.isLt
   refine ⟨k, hk, ?_⟩
   have hbe : be N ((start.toNat + k) % 2 ^ (8 * N)) =
       bytesBE hashBytes (start + BitVec.ofNat digestBits k) := by
     rw [← randomness_ofNat_mod]
-    exact sign_be_eq 18 _
+    exact sign_be_eq 20 _
   have hd := sign_digest_bridge hA parameter root message (start + BitVec.ofNat digestBits k)
   have hland' : (position (Gen.digest H (bytesBE hashBytes (start + BitVec.ofNat digestBits k))
-      (bytesLE hashBytes parameter) (bytesLE hashBytes root) (bytesLE 36 message)).1 2).2 <
+      (bytesLE hashBytes parameter) (bytesLE hashBytes root) (bytesLE 40 message)).1 2).2 <
       2 ^ Par.b := by
     rw [← hbe]
     exact hland

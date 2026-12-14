@@ -124,4 +124,16 @@ theorem freeze_law (F : SpongeKeys X Z → ℝ≥0∞) :
   exact (avg_congr fun u ↦ congrArg F (overwrite_frozen M π y f u h).symm).trans
     (avg_equiv keys (fun t ↦ F (overwrite (frozen M π y f) (h, t))))
 
+/-- Freeze the coordinate first, then test the *overwritten* keys.  The predicate can
+use both of those keys in full; it need not be a function of the disclosed rows. -/
+theorem freeze_test_le (g : (X → Z) → (X → Z) → ℝ≥0∞) :
+    (avg fun f : JointKey ↦ flag (Function.Injective (capAt M π y f)) *
+      avg fun t : SpongeKeys X Z ↦ let u := overwrite (frozen M π y f) t; g u.2.1 u.2.2) ≤
+    avg fun k : X → Z ↦ avg (g k) := by
+  refine (freeze_law M π y (fun u ↦ g u.2.1 u.2.2)).symm.le.trans ?_
+  rw [← avg_keys]
+  refine avg_mono fun f ↦ ?_
+  simp only [avg_const]
+  exact (mul_le_mul' (flag_le_one _) le_rfl).trans_eq (one_mul _)
+
 end leanSphincs.QuantumGame.Qrpm.Paths

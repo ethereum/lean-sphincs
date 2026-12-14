@@ -9,7 +9,7 @@ public import Proof.Qrom.Assembly.GraphSign
 /-!
 # The capped private signer is the graph-assembled signer
 
-`StaticWave.capped p G P T R` signs with the analysis signer (`2^18` counters per WOTS+C key,
+`StaticWave.capped p G P T R` signs with the analysis signer (`2^19` counters per WOTS+C key,
 `scanCutoff p` randomizers) under the private table `keccakTable (withBases G R)`. For any graph data
 `data` and coordinate table `table` satisfying `GraphView.DataCorrect` and
 `GraphView.CoordinatesCorrect` at that table, the parameter `parT` and the seed `privSeed`, its
@@ -17,7 +17,7 @@ answer to a request `m` is the encoding of `graphSign`:
 
 * the base randomizer is the private base `R m` itself (`baseOf_withBases`);
 * the randomizer scan is `grindR` over the `scanCutoff p` bases from `R m`, read as digest calls;
-* every layer runs `Prefix.firstEncoding … (2^18) 0` on the message the graph data fixes;
+* every layer runs `Prefix.firstEncoding … (2^19) 0` on the message the graph data fixes;
 * the signature is assembled from `data` and `table` alone.
 
 The result is `none` exactly when the scan exhausts its window or some layer finds no counter.
@@ -39,9 +39,9 @@ section Base
 variable [Params]
 
 theorem truncateHashBE_eq_take (o : BitVec (8 * 32)) :
-    truncateHashBE o = BitVec.ofNat digestBits (Spec.toNat ((bytesLE 32 o).take 18)) := by
+    truncateHashBE o = BitVec.ofNat digestBits (Spec.toNat ((bytesLE 32 o).take 20)) := by
   rw [sign_toNat_take, sign_length_bytesLE, sign_toNat_bytesLE32]
-  have hp : (256 : ℕ) ^ (32 - 18) = 2 ^ (hashOutputBits - digestBits) := by
+  have hp : (256 : ℕ) ^ (32 - 20) = 2 ^ (hashOutputBits - digestBits) := by
     rw [digestBits_eq, show hashOutputBits = 256 from rfl]
     norm_num
   rw [hp]
@@ -50,7 +50,7 @@ theorem truncateHashBE_eq_take (o : BitVec (8 * 32)) :
 
 theorem randomizerHashInput_drop (prf : HashOutput) (parameter : PublicParameter)
     (message : Message) :
-    (randomizerHashInput prf parameter message).drop 92 = bytesLE 36 message := by
+    (randomizerHashInput prf parameter message).drop 72 = bytesLE 40 message := by
   rw [randomizerHashInput, framedMessage, ← List.append_assoc]
   exact List.drop_left' (by simp [bytesLE, hashBytes_eq, messageContext, seedTag])
 
@@ -60,13 +60,13 @@ theorem baseOf_withBases (G : Hash) (R : Bases) (prf : HashOutput) (parameter : 
     (m : Req) :
     evalWithAnswerFn (keccakTable (withBases G R)) (deriveRandomizer prf parameter (decMessage m) :
       OracleComp HashSpec Randomness) = toRand (Stopped.base (R m)) := by
-  have hx : (randomizerHashInput prf parameter (decMessage m)).length = 128 := by
+  have hx : (randomizerHashInput prf parameter (decMessage m)).length = 112 := by
     rw [randomizerHashInput_length, hashBytes_eq]
-  have hv : vec ((randomizerHashInput prf parameter (decMessage m)).drop 92)
+  have hv : vec ((randomizerHashInput prf parameter (decMessage m)).drop 72)
       (by rw [List.length_drop, hx]; rfl) = m :=
     Vector.toList_inj.mp (by rw [vec_toList, randomizerHashInput_drop]; exact encMessage_decMessage m)
   have hk : keccakTable (withBases G R) (randomizerHashInput prf parameter (decMessage m)) =
-      ofBytesLE 32 ((R m).toList ++ List.replicate 14 0) := by
+      ofBytesLE 32 ((R m).toList ++ List.replicate 12 0) := by
     show ofBytesLE 32 (withBases G R _) = _
     rw [withBases, dite_eq_left hx, hv]
   simp only [deriveRandomizer, evalWithAnswerFn_bind, Completeness.eval_oracleHash,
@@ -98,7 +98,7 @@ theorem typedKey_eq :
   Qrom.Graph.fixedKeys_snd (shakeTable P T) privSeed (keccakTable (withBases G R))
 
 /-- **The capped signer is the graph-assembled signer.** Under the graph invariants at the private
-table, the answer to `m` is the encoded `graphSign` with `2^18` counters per key and `scanCutoff p`
+table, the answer to `m` is the encoded `graphSign` with `2^19` counters per key and `scanCutoff p`
 randomizers from the private base `R m`. -/
 theorem capped_sign_eq_graphSign
     (data : letI := p.params; PublicData) (table : letI := p.params; HiddenGraph.Table)
@@ -112,12 +112,12 @@ theorem capped_sign_eq_graphSign
     (capped p G P T R).sign m =
       letI := p.params
       letI : ShakeTable := ⟨shakeTable P T⟩
-      (graphSign (2 ^ 18) (Truncation.scanCutoff p) (keccakTable (withBases G R))
+      (graphSign (2 ^ 19) (Truncation.scanCutoff p) (keccakTable (withBases G R))
         (Qrom.Graph.parT (shakeTable P T) privSeed) data table (Stopped.base (R m))
           (decMessage m)).map encSignature := by
   let _ := p.params
   let _ : ShakeTable := ⟨shakeTable P T⟩
-  change (evalWithAnswerFn (keccakTable (withBases G R)) (Truncation.signWith (2 ^ 18)
+  change (evalWithAnswerFn (keccakTable (withBases G R)) (Truncation.signWith (2 ^ 19)
     (Truncation.scanCutoff p) (typedKey p G P T R) (decMessage m)
       : OracleComp HashSpec (Option Signature))).map encSignature = _
   rw [typedKey_eq, ← hdata.root, eval_signWith_graphSign _ _ _ _ _ data table hdata htable,
@@ -135,14 +135,14 @@ theorem capped_eq_graph
     capped p G P T R =
       letI := p.params
       letI : ShakeTable := ⟨shakeTable P T⟩
-      { detached p G P T R with sign := fun m ↦ Option.map encSignature (graphSign (2 ^ 18)
+      { detached p G P T R with sign := fun m ↦ Option.map encSignature (graphSign (2 ^ 19)
           (Truncation.scanCutoff p) (keccakTable (withBases G R))
           (Qrom.Graph.parT (shakeTable P T) privSeed) data table (Stopped.base (R m))
             (decMessage m)) } :=
   congrArg (fun s ↦ { detached p G P T R with sign := s })
     (funext fun m ↦ capped_sign_eq_graphSign p G P T R data table hdata htable m)
 
-/-- **Standard profile.** `2^17` randomizers from `R m`, `2^18` counters per key. -/
+/-- **Standard profile.** `2^20` randomizers from `R m`, `2^19` counters per key. -/
 theorem capped_sign_standard
     (data : letI := Profile.standard.params; PublicData)
     (table : letI := Profile.standard.params; HiddenGraph.Table)
@@ -156,14 +156,14 @@ theorem capped_sign_standard
     (capped .standard G P T R).sign m =
       letI := Profile.standard.params
       letI : ShakeTable := ⟨shakeTable P T⟩
-      (graphSign (2 ^ 18) (2 ^ 17) (keccakTable (withBases G R))
+      (graphSign (2 ^ 19) (2 ^ 20) (keccakTable (withBases G R))
         (Qrom.Graph.parT (shakeTable P T) privSeed) data table (Stopped.base (R m))
           (decMessage m)).map encSignature :=
   capped_sign_eq_graphSign .standard G P T R data table hdata htable m
 
 /-- **Automated profile.** Every index lands, so the one-randomizer scan accepts `R m` and the
 signature is the assembly at `R m`: `none` exactly when some layer finds no counter among its first
-`2^18`. -/
+`2^19`. -/
 theorem capped_sign_automated
     (data : letI := Profile.automated.params; PublicData)
     (table : letI := Profile.automated.params; HiddenGraph.Table)
@@ -177,13 +177,13 @@ theorem capped_sign_automated
     (capped .automated G P T R).sign m =
       letI := Profile.automated.params
       letI : ShakeTable := ⟨shakeTable P T⟩
-      (assembledWith (2 ^ 18) (keccakTable (withBases G R))
+      (assembledWith (2 ^ 19) (keccakTable (withBases G R))
         (Qrom.Graph.parT (shakeTable P T) privSeed) data table (decMessage m)
           (toRand (Stopped.base (R m)))).map encSignature := by
   let _ := Profile.automated.params
   let _ : ShakeTable := ⟨shakeTable P T⟩
   rw [capped_sign_eq_graphSign .automated G P T R data table hdata htable m]
-  change Option.map encSignature (graphSign (2 ^ 18) 1 _ _ data table _ _) = _
+  change Option.map encSignature (graphSign (2 ^ 19) 1 _ _ data table _ _) = _
   have hl : ∀ y, digestLands y = true := fun y ↦
     decide_eq_true (@Truncation.landed_of_full Profile.automated.params (by decide) _)
   simp only [graphSign_one, hl, ↓reduceIte]

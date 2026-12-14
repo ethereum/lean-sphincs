@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.HashBridge
 public import Proof.Quantum.Games.Restriction
 public import Proof.Quantum.Games.Range
 
@@ -25,13 +26,13 @@ theorem avg_route {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [Nonempty
 /-- `r` is a fixed isometry of *addresses*, not a postselection of the quantum program.
 Sample the orthogonal tables once, outside keygen, the adversary and the final verifier. -/
 theorem romAt_route (enc : Bytes → D) (r : D ↪ Address ⊕ E)
-    (hr : ∀ m : Bytes, m.length ≤ 688 → r (enc m) = .inl (address m))
+    (hr : ∀ m : Bytes, m.length ≤ 842 → r (enc m) = .inl (address m))
     (p : Profile) (a : Adversary (romReg D)) :
     romAt enc p a = avg fun h : E → DigestResponse ↦ avg fun x : E → ExpansionResponse ↦
       avg fun H : Address → DigestResponse ↦ avg fun X : Address → ExpansionResponse ↦
       avg fun s ↦ win (romAct (Sum.elim H h ∘ r) (Sum.elim X x ∘ r))
         (honest p s (romHashes address H X)) a := by
-  unfold romAt
+  simp only [romAt, hashScheme_eq]
   rw [avg_route r]
   apply avg_congr
   intro h

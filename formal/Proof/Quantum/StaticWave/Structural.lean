@@ -14,7 +14,7 @@ structure Outside (H G : Hashes Id) : Prop where
   shake : H.shake256 = G.shake256
   shakeSize : ∀ x n, (G.shake256 x n).run.length = n
   keccakSize : ∀ x, (G.keccak256 x).run.length = 32
-  agree : ∀ x : Bytes, x.length ≠ 132 → H.keccak256 x = G.keccak256 x
+  agree : ∀ x : Bytes, x.length ≠ 120 → H.keccak256 x = G.keccak256 x
 
 variable {H G : Hashes Id} {P S : Bytes}
 
@@ -23,7 +23,7 @@ namespace Outside
 variable (a : Outside H G)
 include a
 
-theorem th (hp : P.length = N) {d x : Bytes} (hd : d.length = 22) (hx : x.length ≠ 92) :
+theorem th (hp : P.length = N) {d x : Bytes} (hd : d.length = 22) (hx : x.length ≠ 78) :
     Same (fun y ↦ y.length = N) (Gen.th H P d x) (Gen.th G P d x) := by
   have he := a.agree (P ++ d ++ x) (by simp only [List.length_append, hp, hd, N]; omega)
   unfold Gen.th
@@ -50,7 +50,7 @@ theorem wots (hp : P.length = N) (l t j : ℕ) :
   · exact a.chain hp (hst _ (List.fst_mem_of_mem_zipIdx hq)) _ _ _ _ _ _
   · refine a.th hp (adrs_length ..) ?_
     rw [flatten_length_const N _ he.2]
-    show ends.length * 18 ≠ 92
+    show ends.length * 20 ≠ 78
     omega
 
 theorem counter (hp : P.length = N) {M : Bytes} (hm : M.length ≤ N) (l t j : ℕ) :
@@ -61,9 +61,9 @@ theorem counter (hp : P.length = N) {M : Bytes} (hm : M.length ≤ N) (l t j : �
     rw [Gen.wotsCounter, Gen.wotsCounter]
     have h : Gen.digits H P l t j M (be 4 c) = Gen.digits G P l t j M (be 4 c) := by
       unfold Gen.digits
-      have hd : (P ++ adrs l t ENCODING j ++ M ++ be 4 c).length ≠ 132 := by
+      have hd : (P ++ adrs l t ENCODING j ++ M ++ be 4 c).length ≠ 120 := by
         simp only [List.length_append, hp, adrs_length, be_length]
-        have : N = 18 := rfl
+        have : N = 20 := rfl
         omega
       rw [a.agree _ hd]
     refine (show Same (fun _ ↦ True) _ _ from ⟨h, trivial⟩).bind fun _ _ ↦ ?_
@@ -84,20 +84,20 @@ theorem wotsSign (hp : P.length = N) {M : Bytes} (hm : M.length ≤ N) (l t j : 
 theorem node (hp : P.length = N) (l t : ℕ) :
     ∀ z i x, x.length ≤ 2 * N → Same (fun r ↦ r.length = N)
       (Gen.treeNode H P l t z i x) (Gen.treeNode G P l t z i x) :=
-  fun _ _ _ hx ↦ a.th hp (adrs_length ..) (by have : N = 18 := rfl; omega)
+  fun _ _ _ hx ↦ a.th hp (adrs_length ..) (by have : N = 20 := rfl; omega)
 
 theorem fors (hp : P.length = N) (t j : ℕ) (indices : List ℕ) :
     Same (fun r : Bytes × Bytes ↦ r.1.length = N)
       (Gen.forsSign H P S t j indices) (Gen.forsSign G P S t j indices) := by
   unfold Gen.forsSign
-  refine (Same.foldlM (fun r : Bytes × Bytes ↦ r.1.length % 18 = 0) indices.zipIdx ([], [])
+  refine (Same.foldlM (fun r : Bytes × Bytes ↦ r.1.length % 20 = 0) indices.zipIdx ([], [])
     (fun q _ rs hrs ↦ ?_) rfl).bind fun rs hr ↦ ?_
   · obtain ⟨s, c⟩ := q
     obtain ⟨roots, sig⟩ := rs
-    have hroots : roots.length % 18 = 0 := hrs
+    have hroots : roots.length % 20 = 0 := hrs
     have hn : ∀ z i x, x.length ≤ 2 * N → Same (fun r ↦ r.length = N)
         (Gen.forsNode H P t j c z i x) (Gen.forsNode G P t j c z i x) :=
-      fun _ _ _ hx ↦ a.th hp (adrs_length ..) (by have : N = 18 := rfl; omega)
+      fun _ _ _ hx ↦ a.th hp (adrs_length ..) (by have : N = 20 := rfl; omega)
     refine (a.secrets _ _).bind fun sk hsk ↦ ?_
     refine (Same.mapM (R := fun b : Bytes ↦ b.length = N) sk.zipIdx fun q hq ↦ ?_).bind
       fun leaves hl ↦ ?_
@@ -105,11 +105,11 @@ theorem fors (hp : P.length = N) (t j : ℕ) (indices : List ℕ) :
       rw [hsk _ (List.fst_mem_of_mem_zipIdx hq)]; omega
     · refine (merkle_eq hn A leaves hl.2).bind fun levels hlev ↦ Same.pure' ?_
       have := getD_getD_len hlev A 0
-      have : N = 18 := rfl
-      show (roots ++ (levels.getD A []).getD 0 []).length % 18 = 0
+      have : N = 20 := rfl
+      show (roots ++ (levels.getD A []).getD 0 []).length % 20 = 0
       rw [List.length_append]; omega
   · obtain ⟨roots, sig⟩ := rs
-    have hroots : roots.length % 18 = 0 := hr
+    have hroots : roots.length % 20 = 0 := hr
     exact (a.th hp (adrs_length ..) (by omega)).bind fun _ hk ↦ Same.pure' hk
 
 theorem layer {sk : SecretKey} (hp : sk.P.length = N) (hr : sk.root.length ≤ N)

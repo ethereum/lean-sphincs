@@ -9,7 +9,7 @@ public import Proof.Qrom.Parallel.LiveSigner
 # The cells a user's signing block touches
 
 The signing block of one user (`Staged.issue`) reads the digest cells of its own message, trial
-inputs of `62` bytes, and installs structural cells of `40 + 18 k` bytes. It is therefore free
+inputs of `66` bytes, and installs structural cells of `42 + 20 k` bytes. It is therefore free
 for the prior cost of **any** exclusion that contains every short cell and the fiber of its own
 message (`issue_free`); the setup is free for any exclusion containing every short cell
 (`setup_free`). For the keyed live exclusion of all users this holds once the key `(u, m)` is
@@ -30,7 +30,7 @@ variable (p : Profile) (P : Word) (w : @Staged.World p.params)
 
 /-- **A signing block is free** for every exclusion containing all short cells and the fiber
 of its message, on every path: scan, failure, trials and installation. -/
-theorem issue_free (E : Finset Address) (hE : ∀ z : Address, z.1 ≠ 132 → cellCost E z = 0)
+theorem issue_free (E : Finset Address) (hE : ∀ z : Address, z.1 ≠ 120 → cellCost E z = 0)
     (u : Word) {m : Req}
     (hm : ∀ b, cellCost E (letI := p.params; location (par p P (tab w)) (data p P w) m b) = 0)
     (B : QReg) :
@@ -57,7 +57,7 @@ theorem issue_free (E : Finset Address) (hE : ∀ z : Address, z.1 ≠ 132 → c
         fun _ ↦ Fetch.cost w _ (fun _ ↦ rfl) _ fun _ ↦ IFreeM.isChargeBound_pure _ _
 
 /-- The setup is free for every exclusion containing all short cells. -/
-theorem setup_free (E : Finset Address) (hE : ∀ z : Address, z.1 ≠ 132 → cellCost E z = 0) :
+theorem setup_free (E : Finset Address) (hE : ∀ z : Address, z.1 ≠ 120 → cellCost E z = 0) :
     letI := p.params
     IFreeM.IsChargeBound (setup p P w) (portCharge (priorCost E)) 0 :=
   Qrom.Parallel.setup_live p P w E hE

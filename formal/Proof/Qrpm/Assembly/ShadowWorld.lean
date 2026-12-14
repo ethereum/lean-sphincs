@@ -67,13 +67,13 @@ theorem position_card (p : Profile) : Fintype.card (@Security.Position p.params)
     fun s s' h ↦ congrArg (fun r : Round ↦ r.1.1) h).trans (round_count p)
 
 /-- **The digest parameter is apart** from the multi-round address bytes but for
-`2^76 · 2^-144` of the private words. -/
+`2^76 · 2^-160 = 2^-84` of the private words. -/
 theorem avg_not_apart (p : Profile) (T : Table) :
     avg (fun P : Word ↦ flag (¬letI := p.params; MixedTarget.ParamApart (material p P T).P)) ≤
       ((2 : ℝ≥0∞) ^ 68)⁻¹ := by
   let _ := p.params
   have hpt (P : Word) : flag (¬MixedTarget.ParamApart (material p P T).P) ≤
-      ∑ s : Security.Position, flag ((tweakBytes s.domain).take 18 = P.toList) := by
+      ∑ s : Security.Position, flag ((tweakBytes s.domain).take 20 = P.toList) := by
     refine (flag_mono fun h ↦ ?_).trans (flag_exists_le_sum _)
     unfold MixedTarget.ParamApart at h
     push Not at h
@@ -81,18 +81,19 @@ theorem avg_not_apart (p : Profile) (T : Table) :
     exact ⟨s, hs.trans (GraphSigner.par_bytes p P T)⟩
   refine (avg_mono hpt).trans ?_
   rw [Qrpm.avg_finset_sum]
-  have hu (s : Security.Position) : avg (fun P : Word ↦ flag ((tweakBytes s.domain).take 18 = P.toList)) ≤
-      ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+  have hu (s : Security.Position) : avg (fun P : Word ↦ flag ((tweakBytes s.domain).take 20 = P.toList)) ≤
+      ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
     refine (Qrpm.avg_flag_unique fun P P' h h' ↦ Vector.toList_inj.mp (h.symm.trans h')).trans ?_
     rw [Qrom.Assembly.Chunks.card_word, Nat.cast_pow, Nat.cast_ofNat]
-  calc ∑ s : Security.Position, avg (fun P : Word ↦ flag ((tweakBytes s.domain).take 18 = P.toList))
-      ≤ ∑ _s : Security.Position, ((2 : ℝ≥0∞) ^ 144)⁻¹ := Finset.sum_le_sum fun s _ ↦ hu s
-    _ = (Fintype.card Security.Position : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+  calc ∑ s : Security.Position, avg (fun P : Word ↦ flag ((tweakBytes s.domain).take 20 = P.toList))
+      ≤ ∑ _s : Security.Position, ((2 : ℝ≥0∞) ^ 160)⁻¹ := Finset.sum_le_sum fun s _ ↦ hu s
+    _ = (Fintype.card Security.Position : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    _ ≤ (2 : ℝ≥0∞) ^ 76 * ((2 : ℝ≥0∞) ^ (76 + 68))⁻¹ := by
+    _ ≤ (2 : ℝ≥0∞) ^ 76 * ((2 : ℝ≥0∞) ^ (76 + 84))⁻¹ := by
         gcongr
         exact_mod_cast position_card p
-    _ = _ := Load.two_pow_mul_inv 76 68
+    _ = ((2 : ℝ≥0∞) ^ 84)⁻¹ := Load.two_pow_mul_inv 76 84
+    _ ≤ _ := ipow (by norm_num)
 
 /-- `PermGood π 18` fails for at most `2^-777` of the permutations. -/
 theorem avg_not_permGood (p : Profile) :
@@ -200,7 +201,7 @@ theorem flag_not_prepared (π : Equiv.Perm (X × Z)) (p : Profile) (P : Word) (T
     (y : @Round p.params → X) (f : JointKey) (k k' : X → Z) (h : Z → X) :
     flag (¬Prepared π p P T y f (h, k, k')) ≤ flag (¬Ready π p P T y f) +
       (flag (PermGood π 18 ∧
-        Load.HCapLoad8 P.toList (rootBytes p y) (keys f).1 (keys f).2 π ∧
+        Load.HCapLoad18 P.toList (rootBytes p y) (keys f).1 (keys f).2 π ∧
         ¬FixedTrial.StaticOK π p P T y f k k' h) +
       flag (letI := p.params; Function.Injective (Paths.xp (material p P T) y) ∧
         ¬FixedTrial.KHit (material p P T) y (material p P T).P
@@ -231,7 +232,7 @@ theorem prepared_bad (p : Profile) :
   have h2 : avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : Round → X ↦
       avg fun f : JointKey ↦ avg fun k : X → Z ↦ avg fun k' : X → Z ↦ avg fun h : Z → X ↦
         flag (PermGood π 18 ∧
-          Load.HCapLoad8 w.1.toList (rootBytes p y) (keys f).1 (keys f).2 π ∧
+          Load.HCapLoad18 w.1.toList (rootBytes p y) (keys f).1 (keys f).2 π ∧
           ¬FixedTrial.StaticOK π p w.1 w.2 y f k k' h)) ≤ ((2 : ℝ≥0∞) ^ 63)⁻¹ :=
     avg_le fun w ↦ FixedTrial.avg_staticOK_profile p w.1 w.2
   have h3 : avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : Round → X ↦

@@ -35,7 +35,7 @@ theorem cell_inj {m : Req} {b : Base} {L : ℕ}
   obtain ⟨j, _, rfl⟩ := Diagonal.mem_window.mp he
   by_contra hne
   refine hoff _ (Diagonal.mem_window.mpr ⟨i, hi, rfl⟩) (Finset.mem_image.mpr ⟨_, ?_, rfl⟩)
-  exact aliased_of_eq (selfCell P root k k' π m) (b := b + BitVec.ofNat 144 j)
+  exact aliased_of_eq (selfCell P root k k' π m) (b := b + BitVec.ofNat 160 j)
     (fun h' ↦ hne (congrArg (Prod.mk m) h')) h
 
 /-- Joint law of the physical `h` table and the full stopped trajectory of
@@ -55,13 +55,13 @@ theorem program_window {m : Req} {b : Base} {L : ℕ}
 /-- One charge for all three prior lookups, previous programs and self-aliases. -/
 theorem prior_window (p : Profile) {α : Type} [Fintype α] (m : α → Req) (D W : α → DbReg X Z)
     (hp : P.length = N) (hr : root.length = N)
-    (hs : HStatic8 P root k k' π) (ha : SelfLoad16 P root k k' π)
-    {q K : ℕ} (hk : K + 8 ≤ 2 ^ 47) {σ : Matrix α α ℂ} (hσ : σ.PosSemidef)
+    (hs : HStatic18 P root k k' π) (ha : SelfLoad36 P root k k' π)
+    {q K : ℕ} (hk : K + 38 ≤ 2 ^ 48) {σ : Matrix α α ℂ} (hσ : σ.PosSemidef)
     (hsize : ∀ a, 0 < (σ a a).re → size (D a) + size (W a) ≤ 6*q + K) :
     avg (fun b ↦ diagMass {a | ∃ d ∈ touched P root k k' π (D a) ∪
         touched P root k k' π (W a) ∪ aliasLabels P root k k' π (m a),
         d ∈ window (Prod.mk (m a)) b (limit p)} σ) ≤
-      priorRate (48*q + 2 ^ 50) (limit p) * ENNReal.ofReal σ.trace.re := by
+      priorRate (108*q + 2 ^ 53) (limit p) * ENNReal.ofReal σ.trace.re := by
   refine prior p m D W _ hp hr hs hk hσ hsize fun a _ ↦ ?_
   exact Finset.card_image_le.trans ((ha (m a)).trans (by decide))
 

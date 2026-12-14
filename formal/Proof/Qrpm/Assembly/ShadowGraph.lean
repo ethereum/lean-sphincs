@@ -9,12 +9,12 @@ public import Proof.Qrpm.Assembly.Publish
 /-!
 # The shadow event at the graph's labels: canonical inputs and missing frozen rows
 
-`GraphTarget.graphTgt M y` gives every full-length tail of slot `s` the 144-bit target of `s`'s
+`GraphTarget.graphTgt M y` gives every full-length tail of slot `s` the 160-bit target of `s`'s
 label, **except** the honest tail `honTail M y s` (the tail of the canonical input). Here the
 physical register is any `W ⊆ F` (`Sub W F`) with the live databases free on the hidden keys
 (`NoContact F W D`), and the shadow event `Shadow.shadowBad` reads `union F D`.
 
-* **Structural row hits** (`StructHit`): a full-length tail of slot `s` reaching the 144 bits of
+* **Structural row hits** (`StructHit`): a full-length tail of slot `s` reaching the 160 bits of
   `s`'s label, canonical or not. `structHit_of_reads`: a verifier hit whose reads (through **any**
   functions, e.g. the physical `overwrite W t`) are held by a database is a structural row hit at
   its actual tail; physical reachability comes first, the shadow conversion after.
@@ -25,11 +25,11 @@ physical register is any `W ⊆ F` (`Sub W F`) with the live databases free on t
   read of every canonical input under the frozen functions, any `t`), `frozen_reaches_honTail`
   (the honest tail reaches the last coordinate in `union F D`, for every `D`).
 * **Do not target the honest tail** (`reaches_honTail_label`, `mem_shadowBad_of_honest_target`): at
-  an internal position the honest tail already reaches its label's 144 bits in `union F D`, so a
+  an internal position the honest tail already reaches its label's 160 bits in `union F D`, so a
   shadow target at the honest tail puts **every** state in the shadow event.
 * **Canonical hits** (`eq_of_reaches_honTail`, `structHit_cases_frozen`): a physical reach of the
   honest tail gives the last coordinate, so a canonical structural hit is the coordinate event
-  `truncate144 (y (lastR s)) = tgt144 (lab M y s)`.
+  `truncate160 (y (lastR s)) = tgt160 (lab M y s)`.
 * **Missing rows, no phantom** (`RowsMissing`, `not_reaches_honTail_of_missing`): if `W` lacks a
   frozen `k` or `k'` row of a round of `s`, or the frozen `h` row of `s`'s last round, the honest
   tail reaches nothing physically.
@@ -49,11 +49,11 @@ variable [Params]
 
 /-! ## Structural row hits -/
 
-/-- **A structural row hit** against `U`: a full-length tail of slot `s` reaching the 144 bits of
+/-- **A structural row hit** against `U`: a full-length tail of slot `s` reaching the 160 bits of
 `s`'s label, the honest tail included. -/
 def StructHit (π : Equiv.Perm (X × Z)) (M : Mat) (y : Round → X) (U : Dbs X Z) (s : Position)
     (t : List X) : Prop :=
-  slotOf t = some s ∧ t.length = nBlk s ∧ Reaches π U truncate144 t (tgt144 (lab M y s))
+  slotOf t = some s ∧ t.length = nBlk s ∧ Reaches π U truncate160 t (tgt160 (lab M y s))
 
 variable {π : Equiv.Perm (X × Z)} {M : Mat} {y : Round → X}
 
@@ -61,7 +61,7 @@ variable {π : Equiv.Perm (X × Z)} {M : Mat} {y : Round → X}
 input at the address of `s` with a payload of `s`'s length, all of whose reads under `(h, k, k')` the
 database `U` holds, and whose truncated Keccak-256 is the label's. -/
 theorem structHit_of_reads {h : Z → X} {k k' : X → Z} {U : Dbs X Z} {P : PublicParameter}
-    {s : Position} {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {s : Position} {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hread : ∀ e ∈ spongeReads π h k k' (blocks (tweakableHashInput P s.domain pl)), e.HeldBy U)
     (hhit : truncateHash (spongeKeccak (spongePerm (h, k, k') π)
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) :
@@ -78,8 +78,8 @@ theorem structHit_of_reads {h : Z → X} {k k' : X → Z} {U : Dbs X Z} {P : Pub
     rw [length_absorbTail, hlen], ?_⟩
   · rw [head?_absorbTail, hcl]
     rfl
-  · have r := reaches_of_agrees π h k k' (out := truncate144) hnil hag (hh hnil)
-    rwa [truncate144_eq_tgt144 (x := spongeHash (spongePerm (h, k, k') π) (blocks x)) hhit] at r
+  · have r := reaches_of_agrees π h k k' (out := truncate160) hnil hag (hh hnil)
+    rwa [truncate160_eq_tgt160 (x := spongeHash (spongePerm (h, k, k') π) (blocks x)) hhit] at r
 
 variable {Mem : Type} {N : ℕ}
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
@@ -238,23 +238,23 @@ theorem frozen_reaches_honTail (hf : Function.Injective (capAt M π y f)) (t : S
   rw [e] at r
   exact r
 
-/-- **The honest tail already reaches its label's 144 bits in `union F D`** at an internal
+/-- **The honest tail already reaches its label's 160 bits in `union F D`** at an internal
 position: a label target at the honest tail is hit by the frozen register. -/
 theorem reaches_honTail_label (hf : Function.Injective (capAt M π y f)) {s : Position}
     (hs : M.ovr s = none) (D : DbReg X Z) :
-    Reaches π (union (frozen M π y f) D) truncate144 (honTail M y s) (tgt144 (lab M y s)) := by
+    Reaches π (union (frozen M π y f) D) truncate160 (honTail M y s) (tgt160 (lab M y s)) := by
   obtain ⟨z, xi, w, hht, hw, he⟩ := frozen_reaches_honTail (π := π) (M := M) (y := y) hf 0 s D
   have hl : lab M y s = out256 (y (lastR s)) := by simp only [lab, hs]; rfl
   refine ⟨z, xi, w, hht, hw, ?_⟩
-  rw [← truncate144_eq_tgt144 (x := y (lastR s)) (v := lab M y s) (by rw [hl]), he]
+  rw [← truncate160_eq_tgt160 (x := y (lastR s)) (v := lab M y s) (by rw [hl]), he]
   rfl
 
 /-- **Do not target the honest tail**: with a shadow target at the honest tail of an internal
-position equal to its label's 144 bits, every state is in the shadow event. -/
+position equal to its label's 160 bits, every state is in the shadow event. -/
 theorem mem_shadowBad_of_honest_target (hf : Function.Injective (capAt M π y f)) {s : Position}
     (hs : M.ovr s = none) (hF : dbGrade (frozen M π y f) ≤ N)
-    {tgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)} {m : Mem}
-    (ht : tgt (frozen M π y f) m (honTail M y s) = some (tgt144 (lab M y s)))
+    {tgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)} {m : Mem}
+    (ht : tgt (frozen M π y f) m (honTail M y s) = some (tgt160 (lab M y s)))
     (D W : DbReg X Z) : (D, W, m) ∈ shadowBad π N (frozen M π y f) tgt covTail d :=
   mem_shadowBad_of_struct (Sub.refl _) (noContact_self _ D) hF ht (reaches_honTail_label hf hs D)
 
@@ -262,19 +262,19 @@ theorem mem_shadowBad_of_honest_target (hf : Function.Injective (capAt M π y f)
 contact. -/
 theorem eq_of_reaches_honTail (hf : Function.Injective (capAt M π y f)) {W D : DbReg X Z}
     (hs : Sub W (frozen M π y f)) (hc : NoContact (frozen M π y f) W D) {s : Position}
-    {v : Bits 144} (hr : Reaches π (union W D) truncate144 (honTail M y s) v) :
-    v = truncate144 (y (lastR s)) :=
+    {v : Bits 160} (hr : Reaches π (union W D) truncate160 (honTail M y s) v) :
+    v = truncate160 (y (lastR s)) :=
   Reaches.eq_of_reaches (extendsAll_union_of_sub hs hc) hr (frozen_reaches_honTail hf 0 s D)
 
 /-- **Every physical structural row hit**, for `W ⊆ F` and no contact: a shadow hit of
-`graphTgt`, or the honest tail with the coordinate event `truncate144 (y (lastR s)) = tgt144 (lab
+`graphTgt`, or the honest tail with the coordinate event `truncate160 (y (lastR s)) = tgt160 (lab
 M y s)` (automatic at internal positions, a fixed target at surrogates). -/
 theorem structHit_cases_frozen (hf : Function.Injective (capAt M π y f)) {W D : DbReg X Z}
     {m : Mem} (hs : Sub W (frozen M π y f)) (hc : NoContact (frozen M π y f) W D)
     (hF : dbGrade (frozen M π y f) ≤ N) {s : Position} {t : List X}
     (hh : StructHit π M y (union W D) s t) (W' : Hw X Z) :
     (D, W', m) ∈ shadowBad π N (frozen M π y f) (fun _ _ ↦ graphTgt M y) covTail d ∨
-      (t = honTail M y s ∧ truncate144 (y (lastR s)) = tgt144 (lab M y s)) := by
+      (t = honTail M y s ∧ truncate160 (y (lastR s)) = tgt160 (lab M y s)) := by
   rcases structHit_cases hs hc hF hh W' with h | rfl
   · exact .inl h
   · exact .inr ⟨rfl, (eq_of_reaches_honTail hf hs hc hh.2.2).symm⟩
@@ -367,14 +367,14 @@ theorem not_rowsMissing_frozen (hf : Function.Injective (capAt M π y f)) (s : P
 /-- **The extended physical target**: `graphTgt`, and also the honest tail of `s` when `W` misses a
 frozen row of its path. -/
 noncomputable def graphTgtExt (M : Mat) (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey)
-    (W : DbReg X Z) (t : List X) : Option (Bits 144) :=
+    (W : DbReg X Z) (t : List X) : Option (Bits 160) :=
   (slotOf t).bind fun s ↦
     @ite _ (t.length = nBlk s ∧ (t ≠ honTail M y s ∨ RowsMissing M π y f W s))
-      (Classical.propDecidable _) (some (tgt144 (lab M y s))) none
+      (Classical.propDecidable _) (some (tgt160 (lab M y s))) none
 
-theorem graphTgtExt_eq_some_iff {W : DbReg X Z} {t : List X} {v : Bits 144} :
+theorem graphTgtExt_eq_some_iff {W : DbReg X Z} {t : List X} {v : Bits 160} :
     graphTgtExt M π y f W t = some v ↔ ∃ s, slotOf t = some s ∧ t.length = nBlk s ∧
-      (t ≠ honTail M y s ∨ RowsMissing M π y f W s) ∧ v = tgt144 (lab M y s) := by
+      (t ≠ honTail M y s ∨ RowsMissing M π y f W s) ∧ v = tgt160 (lab M y s) := by
   unfold graphTgtExt
   rw [Option.bind_eq_some_iff]
   refine exists_congr fun s ↦ and_congr Iff.rfl ?_
@@ -384,7 +384,7 @@ theorem graphTgtExt_eq_some_iff {W : DbReg X Z} {t : List X} {v : Bits 144} :
   · exact ⟨(fun e ↦ by cases e), fun e ↦ absurd ⟨e.1, e.2.1⟩ h⟩
 
 /-- The extension contains `graphTgt`, at every `W`. -/
-theorem graphTgtExt_of_graphTgt {W : DbReg X Z} {t : List X} {v : Bits 144}
+theorem graphTgtExt_of_graphTgt {W : DbReg X Z} {t : List X} {v : Bits 160}
     (h : graphTgt M y t = some v) : graphTgtExt M π y f W t = some v := by
   obtain ⟨s, hs, hl, hne, rfl⟩ := graphTgt_eq_some_iff.1 h
   exact graphTgtExt_eq_some_iff.2 ⟨s, hs, hl, .inl hne, rfl⟩

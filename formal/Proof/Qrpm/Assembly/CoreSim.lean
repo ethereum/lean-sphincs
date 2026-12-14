@@ -1,5 +1,6 @@
 module
 
+public import Model.Quantum.Oracles
 public import Proof.Quantum.Compile.Basic
 public import Proof.Quantum.Sponge.Simulate
 

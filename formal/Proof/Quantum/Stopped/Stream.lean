@@ -44,7 +44,7 @@ theorem automated_price (e : Engine D Y (@View automatedUsersKey))
     (hi : ∀ m, Function.Injective (e.addr m)) {c : ℕ} (hc : Fibers e.hit e.view c)
     (a : Policy D Y (@View automatedUsersKey) W) (n : ℕ) (hn : n ≤ Spec.Profile.limit .automated)
     (f : D → Y) (w : W) : e.run a (fun t _ ↦ @price automatedUsersKey t.seen) n (start f) w ≤
-      ENNReal.ofReal (13343 / 10000 / 2 ^ 144) :=
+      ENNReal.ofReal (15668 / 10000 / 2 ^ 160) :=
   (@stopped_price D Y W _ _ _ _ automatedUsersKey e hi _ hc a n f w).trans
     (streamPrice_automated_le_of_le hn)
 
@@ -52,7 +52,7 @@ theorem standard_price (e : Engine D Y (@View standardUsersKey))
     (hi : ∀ m, Function.Injective (e.addr m)) {c : ℕ} (hc : Fibers e.hit e.view c)
     (a : Policy D Y (@View standardUsersKey) W) (n : ℕ) (hn : n ≤ Spec.Profile.limit .standard)
     (f : D → Y) (w : W) : e.run a (fun t _ ↦ @price standardUsersKey t.seen) n (start f) w ≤
-      ENNReal.ofReal (12395 / 10000 / 2 ^ 145) :=
+      ENNReal.ofReal (4242 / 10000 / 2 ^ 160) :=
   (@stopped_price D Y W _ _ _ _ standardUsersKey e hi _ hc a n f w).trans
     (streamPrice_standard_le_of_le hn)
 

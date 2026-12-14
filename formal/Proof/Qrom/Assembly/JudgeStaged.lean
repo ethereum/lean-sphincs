@@ -11,11 +11,11 @@ public import Proof.Qrom.Assembly.Split
 # The terminal judge of the projected QROM game
 
 `Staged.judge p P w o` runs the verifier on the forgery `o.1` by memory-keeping reads of `h`, at
-most `829` of them on every path.
+most `920` of them on every path.
 
 * `judge_held`: along every path with log `L`, every database view holding `L` runs the verifier,
   answered by the view, to the value of the path.
-* `judge_nonKeep`, `judge_calls`: all reads keep the memory; at most `829` per path.
+* `judge_nonKeep`, `judge_calls`: all reads keep the memory; at most `920` per path.
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly.Staged
@@ -48,12 +48,12 @@ theorem judge_held (B : Set (@Store p.params))
       fresh o → ∀ s : @Store p.params, Inv s.2 → DbReg.Agrees L (hwView s.2.1 s.1) → s ∈ B) :
     letI := p.params
     Held (T := recSpec (@Coord p.params) (@Selector.Memory p.params))
-      (LeafGoodD B Inv I Won 829 0 0) (judge p P w o) [] := by
+      (LeafGoodD B Inv I Won 920 0 0) (judge p P w o) [] := by
   let := p.params
   unfold judge
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
-  refine Held.bind ((held_compile w address U (judgeProg p P w o) 829
+  refine Held.bind ((held_compile w address U (judgeProg p P w o) 920
     (within_verify _ _ _ _ _ _) []).mono fun L r h ↦ ?_)
   intro hw
   obtain ⟨-, hh, hk, hk', hV⟩ := h
@@ -80,19 +80,19 @@ theorem judge_nonKeep :
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine (FreeM₂.isChargeBound_bind (charge_readLift _ _ (isChargeBound_compile _ _
     (fun x ↦ charge_map _ ((isChargeBound_readCall _ _ U).mono
-      (hκ (.readH (address x) (keepUpd (address x))) fun _ _ ↦ rfl).le)) _ 829 (within_verify _ _ _ _ _ _))) fun _ ↦
+      (hκ (.readH (address x) (keepUpd (address x))) fun _ _ ↦ rfl).le)) _ 920 (within_verify _ _ _ _ _ _))) fun _ ↦
         IFreeM.isChargeBound_pure _ 0).mono (by omega)
 
-/-- The judge makes at most `829` calls on every path. -/
+/-- The judge makes at most `920` calls on every path. -/
 theorem judge_calls :
     letI := p.params
-    IFreeM.IsChargeBound (judge p P w o) (portCharge fun _ ↦ 1) 829 := by
+    IFreeM.IsChargeBound (judge p P w o) (portCharge fun _ ↦ 1) 920 := by
   let := p.params
   unfold judge
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine (FreeM₂.isChargeBound_bind (charge_readLift _ _ (isChargeBound_compile _ _ (n := 1)
-    (fun x ↦ charge_map _ (isChargeBound_readCall _ _ U)) _ 829
+    (fun x ↦ charge_map _ (isChargeBound_readCall _ _ U)) _ 920
       (within_verify _ _ _ _ _ _))) fun _ ↦ IFreeM.isChargeBound_pure _ 0).mono (by omega)
 
 section record
@@ -177,12 +177,12 @@ end record
 held leaf predicate. -/
 theorem judge_le (B : Set (@Store p.params)) [DecidablePred (· ∈ B)]
     (hup : ∀ W m, UpClosed (slice B W m)) {N t : ℕ} {ε : ℝ≥0∞} (hεtop : ε ≠ ⊤)
-    (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε) (htn : t + 829 ≤ N)
+    (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε) (htn : t + 920 ≤ N)
     (Inv : Hw DigestResponse Address × (Finset (@Coord p.params) × @Selector.Memory p.params) →
       Prop) (I : @Store p.params → Prop)
     (hx : letI := p.params
       Held (T := recSpec (@Coord p.params) (@Selector.Memory p.params))
-        (LeafGoodD B Inv I Won 829 0 0) (judge p P w o) [])
+        (LeafGoodD B Inv I Won 920 0 0) (judge p P w o) [])
     (ρ : SubState (U × @Store p.params))
     (hs : QuerySupportedOn (fun m : U × @Store p.params ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
       (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ compressReg DigestResponse Address
@@ -191,11 +191,11 @@ theorem judge_le (B : Set (@Store p.params)) [DecidablePred (· ∈ B)]
     letI := p.params
     letI : MeasurableSpace (Output × Bool) := ⊤
     (oracle.run₂ .instruments (judge p P w o)).outcomeMeasure ρ Won ≤
-      ((829 : ℕ) * (ε * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
+      ((920 : ℕ) * (ε * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
         (QuantumRuntime.potential (hwProjector B) ρ.matrix +
-          (829 : ℕ) * keepCost DigestResponse Address ε * ENNReal.ofReal ρ.matrix.trace.re) ^
+          (920 : ℕ) * keepCost DigestResponse Address ε * ENNReal.ofReal ρ.matrix.trace.re) ^
             (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError DigestResponse Address 829 0 0) *
+        ENNReal.ofReal (readError DigestResponse Address 920 0 0) *
           ENNReal.ofReal ρ.matrix.trace.re := by
   let := p.params
   let : MeasurableSpace (Output × Bool) := ⊤

@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Encoding
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Selection.Qrom
 
 @[expose] public section
@@ -20,7 +20,7 @@ variable [Params]
 
 theorem address_inj_short (x y : HashInput) (hx : Short.IsShort x) (hy : Short.IsShort y) :
     address x = address y → x = y := by
-  have h : Short.bound = 688 := by rw [Short.bound, hashBytes_eq, numChains_eq]
+  have h : Short.bound = 842 := by rw [Short.bound, hashBytes_eq, numChains_eq]
   unfold Short.IsShort at hx hy
   rw [h] at hx hy
   exact address_inj hx hy
@@ -35,7 +35,7 @@ No assumption on the choice of the fixed SHAKE table, parameter or seed. -/
 theorem prob_not_wotsGood_xor [ShakeTable] [SampleableType (Address → DigestResponse)]
     (parameter : PublicParameter) (seed : MasterSeed) :
     Pr{let H ← $ᵗ (Address → DigestResponse)}[¬WotsGood (xorTable H) parameter seed] ≤
-      (keyBound : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff := by
+      (keyBound : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff := by
   let _ := SampleableType.ofFintype (Address → HashOutput)
   exact (SampleableType.prEvent_uniformSample_equiv readTable
       (fun h ↦ ¬WotsGood (tableOf address h) parameter seed)).trans_le

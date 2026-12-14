@@ -125,7 +125,7 @@ noncomputable def tailProg (tr : List (Base × HashOutput)) :
   letI := p.params
   (tailStage (Staged.schedule p (A u) (tab (restrict w u))) (Staged.par p (A u) (tab (restrict w u)))
     (Option.map encSignature) (fun a f ↦ Staged.install p (A u) (tab (restrict w u)) B (some (a, f)))
-    (2^18) tr).bind fun r ↦
+    (2^19) tr).bind fun r ↦
       (QComp.act (A := B) (B := QReg.of (U × E)) (SubInstrument.relabel e)).bind fun _ ↦
         QuantumComp₂.pure r
 

@@ -55,7 +55,7 @@ theorem finish_eq (hF : ∀ r, Payoff (F r)) (tr : List (Base × HashOutput))
 every ceiling `C` and physical allowance `c`. -/
 theorem space_finishAt (C n c s : ℕ) (hn : n + c + calls p (s+1) ≤ C) :
     letI := p.params
-    n + 3 * limit p + 3 * (numLayers * 2^18) + c + calls p s ≤ C := by
+    n + 3 * limit p + 3 * (numLayers * 2^19) + c + calls p s ≤ C := by
   let _ := p.params
   refine le_trans ?_ hn
   unfold calls
@@ -64,7 +64,7 @@ theorem space_finishAt (C n c s : ℕ) (hn : n + c + calls p (s+1) ≤ C) :
 /-- The remaining unspent grade after a complete search accommodates the WOTS queries. -/
 theorem space_finish (n q s : ℕ) (hn : n + q + calls p (s+1) ≤ 2^72) :
     letI := p.params
-    n + 3 * limit p + 3 * (numLayers * 2^18) + q + calls p s ≤ 2^72 :=
+    n + 3 * limit p + 3 * (numLayers * 2^19) + q + calls p s ≤ 2^72 :=
   space_finishAt p (2^72) n q s hn
 
 /-- Both fresh and repeated requests end with exactly this deterministic continuation, for
@@ -80,7 +80,7 @@ theorem finish_boundWith (hB : Laws (M := M) π p P T y t B)
     (hfit : letI := p.params; Journal.Fits (valid π p P T y t) (reply p P T y) j'
       (l ++ [(m,responseR π p P T y f t tr)]) mo)
     (hb : letI := p.params; ∀ g, g ∈ DeployTrial.push π p P T y f t j.batches tr ↔ g ∈ j'.batches)
-    (hsav : Saved π p P T y f j' L) (hl : L.length + s * limit p ≤ 2^36)
+    (hsav : Saved π p P T y f j' L) (hl : L.length + s * limit p ≤ 2^37)
     {ρ : SubState (A × Store p M)} (hs : letI := p.params; State π p P T y f t j.batches L ρ)
     (hg : Trial.Graded π p (material p P T) y f (n + 3 * limit p) ρ) :
     finish π p P T y f us m₀ m e F tr ρ ^ (2⁻¹ : ℝ) ≤ (Aw).bound j' q s ρ := by
@@ -113,7 +113,7 @@ theorem finish_bound (hp : Prepared π p P T y f t) (hF : ∀ r, Payoff (F r))
     (hfit : letI := p.params; Journal.Fits (valid π p P T y t) (reply p P T y) j'
       (l ++ [(m,responseR π p P T y f t tr)]) mo)
     (hb : letI := p.params; ∀ g, g ∈ DeployTrial.push π p P T y f t j.batches tr ↔ g ∈ j'.batches)
-    (hsav : Saved π p P T y f j' L) (hl : L.length + s * limit p ≤ 2^36)
+    (hsav : Saved π p P T y f j' L) (hl : L.length + s * limit p ≤ 2^37)
     {ρ : SubState (A × Store p M)} (hs : letI := p.params; State π p P T y f t j.batches L ρ)
     (hg : Trial.Graded π p (material p P T) y f (n + 3 * limit p) ρ) :
     finish π p P T y f us m₀ m e F tr ρ ^ (2⁻¹ : ℝ) ≤ (Ac).bound j' q s ρ :=

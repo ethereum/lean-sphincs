@@ -15,7 +15,7 @@ public import Proof.Qrom.Assembly.JudgeStaged
 `o.1.1` on its forgery `o.1.2`: memory-keeping classical reads of the one shared `h` register of
 the global machine `Machineₙ`. The log only decides freshness (`Won`, through `localLog`).
 
-* `judgeₙ_calls`, `judgeₙ_nonKeep`: at most `829` reads on every path, all keeping the memory;
+* `judgeₙ_calls`, `judgeₙ_nonKeep`: at most `920` reads on every path, all keeping the memory;
 * `judgeₙ_path`: along every path with log `L`, every view holding `L` runs the address-retaining
   verifier `verifyOC` of the selected key to the path's verdict; hence the judge is held for every
   event containing the registers whose view holds an accepting log of a fresh forgery.
@@ -77,19 +77,19 @@ theorem judgeₙ_nonKeep (o : Multi.Output n) :
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine (FreeM₂.isChargeBound_bind (charge_readLift _ _ (isChargeBound_compile _ _
     (fun x ↦ charge_map _ ((isChargeBound_readCall _ _ U).mono
-      (hκ (.readH (address x) (keepUpd (address x))) fun _ _ ↦ rfl).le)) _ 829
+      (hκ (.readH (address x) (keepUpd (address x))) fun _ _ ↦ rfl).le)) _ 920
         (within_verify _ _ _ _ _ _))) fun _ ↦ IFreeM.isChargeBound_pure _ 0).mono (by omega)
 
-/-- The judge makes at most `829` calls on every path. -/
+/-- The judge makes at most `920` calls on every path. -/
 theorem judgeₙ_calls (o : Multi.Output n) :
     letI := p.params
-    IFreeM.IsChargeBound (judgeₙ p A w o) (portCharge fun _ ↦ 1) 829 := by
+    IFreeM.IsChargeBound (judgeₙ p A w o) (portCharge fun _ ↦ 1) 920 := by
   let := p.params
   unfold judgeₙ
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine (FreeM₂.isChargeBound_bind (charge_readLift _ _ (isChargeBound_compile _ _ (n := 1)
-    (fun x ↦ charge_map _ (isChargeBound_readCall _ _ U)) _ 829
+    (fun x ↦ charge_map _ (isChargeBound_readCall _ _ U)) _ 920
       (within_verify _ _ _ _ _ _))) fun _ ↦ IFreeM.isChargeBound_pure _ 0).mono (by omega)
 
 /-- **The judge is held** for every event containing the registers of `Inv` whose view holds an
@@ -105,13 +105,13 @@ theorem judgeₙ_path (o : Multi.Output n) (B : Set (@Storeₙ p.params n))
         DbReg.Agrees L (hwView s.2.1 s.1) → s ∈ B) :
     letI := p.params
     Held (T := recSpec (@Coordₙ p.params n) (Fin n → @Selector.Memory p.params))
-      (LeafGoodD B Inv I Won 829 0 0) (judgeₙ p A w o) [] := by
+      (LeafGoodD B Inv I Won 920 0 0) (judgeₙ p A w o) [] := by
   let := p.params
   unfold judgeₙ
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine Held.bind ((held_path (curryₙ.symm w) U (judgeProg p (A o.1.1) (w o.1.1) (localOut o))
-    829 (within_verify _ _ _ _ _ _) []).mono fun L r h ↦ ?_)
+    920 (within_verify _ _ _ _ _ _) []).mono fun L r h ↦ ?_)
   intro hw
   obtain ⟨-, hh, hk, hk', hV⟩ := h
   simp only [Sponge.readCount, List.countP_nil, zero_add] at hh hk hk'

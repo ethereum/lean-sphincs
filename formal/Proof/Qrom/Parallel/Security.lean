@@ -32,9 +32,9 @@ theorem private_bound (b : Adversary P OnlyH) (hb : Bounded b q p.limit) :
 
 /-- One shared pair of XOR tables. Each of the `P` slots can select a table coherently. -/
 theorem secure {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-    (hi : Set.InjOn enc {m | m.length ≤ 688}) (p : Profile) :
+    (hi : Set.InjOn enc {m | m.length ≤ 842}) (p : Profile) :
     Secure P (choiceReg D) (uniform (HashWorld D)) (choiceHashes P) (hashHonest enc p)
       p.limit (curve p P) :=
-  fun _ _ ha ↦ public_bound p enc hi (private_bound p) ha
+  QuantumGame.Secure.of_bounded fun _ _ ha ↦ public_bound p enc hi (private_bound p) ha
 
 end leanSphincs.QuantumGame.Parallel.Qrom

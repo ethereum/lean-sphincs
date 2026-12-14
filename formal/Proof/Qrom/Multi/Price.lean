@@ -20,10 +20,10 @@ maximum of the expectations.
 `t = min B (n * s)`:
 
 * `poolPrice p n B = streamPrice t`, the pooled forecast;
-* `sepPrice p n = coverMax Fors.Covers 28 b n s`, the separate forecast;
+* `sepPrice p n = coverMax Fors.Covers 30 b n s`, the separate forecast (17 trees of height 10);
 * `forecastPrice = min poolPrice sepPrice`, the exact forecast minimum `d★`;
 * `certPrice`, the certified majorant: `0` at `t = 0`, `Curves.priceBound p` for `0 < t ≤ s`, the
-  §7.3 tier constant `tierPrice p (tierAt n)` for `t > s` and `n ≤ 2^40`, else `d★` itself.
+  tier constant `tierPrice p (tierAt n)` for `t > s` and `n ≤ 2^40`, else `d★` itself.
 
 `forecastPrice_le_certPrice` is the refined comparison, `certPrice_le_tierPrice` the comparison
 with every tier constant above the population, `certPrice_shared`/`certPrice_perUser` the
@@ -116,10 +116,10 @@ end Bridge
 
 /-! ## Profile prices -/
 
-/-- The kept height of a profile, out of 28. -/
+/-- The kept height of a profile, out of 30. -/
 def keptBits : Profile → ℕ
   | .standard => 20
-  | .automated => 28
+  | .automated => 30
 
 theorem limit_pos (p : Profile) : 0 < p.limit := by cases p <;> decide
 
@@ -130,7 +130,7 @@ noncomputable def poolPrice (p : Profile) (n B : ℕ) : ℝ≥0∞ :=
 
 /-- The separate initial price: the expected maximum over `n` streams of `s` views. -/
 noncomputable def sepPrice (p : Profile) (n : ℕ) : ℝ≥0∞ :=
-  MultiUser.Cover.coverMax (MultiUser.Fors.Covers (k := 16) (a := 10)) 28 (keptBits p) n p.limit
+  MultiUser.Cover.coverMax (MultiUser.Fors.Covers (k := 17) (a := 10)) 30 (keptBits p) n p.limit
 
 /-- The exact forecast minimum `d★`. -/
 noncomputable def forecastPrice (p : Profile) (n B : ℕ) : ℝ≥0∞ :=
@@ -191,15 +191,15 @@ theorem poolPrice_zero (p : Profile) {n B : ℕ} (ht : min B (n * p.limit) = 0) 
 
 /-! ## Tier constants -/
 
-/-- The numerators of the §7.3 tier table. -/
+/-- The numerators of the tier table. -/
 def tierNum : Profile → Fin 4 → ℕ
-  | .standard => ![510, 913, 848, 521]
-  | .automated => ![660, 654, 987, 932]
+  | .standard => ![728, 622, 719, 564]
+  | .automated => ![680, 710, 595, 807]
 
-/-- The binary exponents of the §7.3 tier table. -/
+/-- The binary exponents of the tier table. -/
 def tierExp : Profile → Fin 4 → ℕ
-  | .standard => ![138, 134, 130, 126]
-  | .automated => ![140, 136, 133, 130]
+  | .standard => ![154, 148, 144, 140]
+  | .automated => ![155, 151, 147, 144]
 
 /-- The certified expected maximum price at most `2^(10 (k+1))` users above one key's cap. -/
 noncomputable def tierPrice (p : Profile) (k : Fin 4) : ℝ≥0∞ :=

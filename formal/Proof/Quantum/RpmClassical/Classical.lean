@@ -260,7 +260,7 @@ theorem prEvent_forgeryGame_won (p : Profile) (adv : Model.Adversary 1 PK Req By
 
 /-! ## Counting modes with one user -/
 
-theorem direct_sign_le (game : ProbComp GameResult)
+theorem direct_sign_le (game : ProbComp Model.GameResult)
     (hs : ∀ r ∈ support game, r.counts .sign ≤ r.counts .signTarget)
     {bounds : List (Finset QueryKind × ℕ)} {mode : Finset QueryKind} {q b : ℕ}
     {m : Finset QueryKind} (hd : QueryKind.direct ∈ mode) (hb : (m, b) ∈ bounds)
@@ -276,10 +276,9 @@ theorem direct_sign_le (game : ProbComp GameResult)
   · exact (Finset.single_le_sum (f := r.counts) (fun _ _ ↦ Nat.zero_le _) hm).trans hmb
   · exact (hs r hr).trans ((Finset.single_le_sum (f := r.counts) (fun _ _ ↦ Nat.zero_le _) hm).trans hmb)
 
-theorem support_run (g : OracleComp RandomPermutationOracles GameResult) :
+theorem support_run (g : OracleComp RandomPermutationOracles Model.GameResult) :
     support (runWithRandomPermutation g) ⊆ support g :=
   fun _ hr ↦ support_simulateQ_run'_subset _ _ _ hr
-
 /-- With one user, the statement's advantage in any counting mode containing `direct`, under a list
 of bounds that bounds `sign` or `signTarget` by `b`, is at most the probability of winning with at
 most `q` calls of `π`/`π⁻¹` and at most `b` signing requests. -/

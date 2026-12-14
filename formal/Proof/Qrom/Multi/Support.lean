@@ -9,11 +9,11 @@ public import Proof.Qrom.Parallel.Decouple
 
 For one fixed basis query the hidden vectors are averaged:
 
-* **SHAKE** (`avg_changed_fillXs`): a changed cell carries some user's seed in bytes `40..72`,
+* **SHAKE** (`avg_changed_fillXs`): a changed cell carries some user's seed in bytes `42..74`,
   and these bytes force one seed value (`Carries.unique`). Some coordinate of `S` equals it
   with probability at most `n / 2^256`. No distinctness of seeds is used.
 * **PRF** (`avg_changed_fillHs`): a changed cell is the PRF input of some user. Its bytes
-  `32..50` are that user's public field, so at distinct public fields they name one user, and
+  `32..52` are that user's public field, so at distinct public fields they name one user, and
   bytes `0..32` force that user's key: probability at most `2^-256`, not `n / 2^256`, and no
   distinctness of keys. At repeated public fields `fillHs` changes nothing.
 
@@ -42,7 +42,7 @@ theorem avg_changed_fillXs (p : Profile) (v : Fin n × Option Slot → Expansion
   cases i with
   | false => exact avg_zero_le (fun S ↦ flag_false fun h ↦ h rfl) _
   | true =>
-    by_cases h₀ : ∃ s, Carries (List.drop 40) 72 s x.1
+    by_cases h₀ : ∃ s, Carries (List.drop 42) 74 s x.1
     · obtain ⟨s₀, hs₀⟩ := h₀
       refine (avg_mono fun S ↦ flag_mono fun hS ↦ ?_).trans
         ((avg_flag_exists_coord_eq s₀).trans_eq (by rw [Fintype.card_fin, card_seed]))

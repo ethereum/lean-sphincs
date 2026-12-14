@@ -10,16 +10,17 @@ public import Proof.Qrpm.Assembly.SingleBound
 
 The clean hardware comparison of the scalar proof (`Staged.Joint.hybrid`) at the serial expansion
 `b = serial P a` of a parallel adversary with `q` layers. The scalar program makes `6 P q` sponge
-calls; charging each at the single-source weight `u = 2^-144` gives the total sponge mass
+calls; charging each at the single-source weight `u = 2^-160` gives the total sponge mass
 `μ ≤ 6 W u` with `W = P q`, and the read mass `ν ≤ Kp u` with `Kp = graphReads p`
 (`uavg_portMass_le`, on the **uncut** scalar program, before any pruning or static projection).
 The grouped witness (`grouped_program`) has the same channel in both runtimes, total lane mass at
 most `μ` and read mass at most `ν`, with at most `6 q` quantum calls on every path. Cauchy-Schwarz
 over the `6 q` sublayers only (`uavg_win_mix1R_le_total`) gives
 
-  `√(4 · 6q · μ) + √ν ≤ 12 q √P / 2^72 + √(Kp u) = 12 x + √(Kp u)`
+  `√(4 · 6q · μ) + √ν = 12 q √P / 2^80 + √(Kp u) = 12 x + √(Kp u)`
 
-(`hiddenAmp`, `hiddenAmp_le`), instead of the scalar `12 P q / 2^72`.
+(`hiddenAmp`, `hiddenAmp_search`), instead of the scalar `12 P q / 2^80`; `hiddenAmp_le` rounds
+`√(Kp u)` up to `2^-56`.
 -/
 
 open IPFunctor Matrix
@@ -86,29 +87,30 @@ end scalar
 /-! ## The hybrid term -/
 
 /-- **The grouped hybrid term** `√(4 · 6q · μ) + √ν` at `μ = 6 W u`, `ν = Kp u`, `W = P q`,
-`u = 2^-144`. -/
+`u = 2^-160`. -/
 noncomputable def hiddenAmp (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
-  (4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹))) ^ (2⁻¹ : ℝ) +
-    (graphReads p * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ)
+  (4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹))) ^ (2⁻¹ : ℝ) +
+    (graphReads p * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ)
 
-/-- **The search term is `12 x`**, `x = q √P / 2^72`: the width enters under the square root. -/
+/-- **The search term is `12 x`**, `x = q √P / 2^80`: the width enters under the square root. -/
 theorem hiddenAmp_search (P q : ℕ) :
-    (4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹))) ^
-      (2⁻¹ : ℝ) = 12 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2 ^ 72 := by
-  have h : 4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹)) =
-      (12 * q) ^ 2 * ((P : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+    (4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹))) ^
+      (2⁻¹ : ℝ) = 12 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2 ^ 80 := by
+  have h : 4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)) =
+      (12 * q) ^ 2 * ((P : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
     push_cast
     ring
   rw [h, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Qrpm.Mass.sqrt_sq,
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Qrpm.Mass.sqrt_inv_two_pow_144, div_eq_mul_inv,
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Curves.root_inv_pow' 80 160 rfl, div_eq_mul_inv,
     mul_assoc (12 * (q : ℝ≥0∞))]
 
 theorem hiddenAmp_le (p : Profile) (P q : ℕ) :
-    hiddenAmp p P q ≤ 12 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2 ^ 72 + (2 ^ 42 : ℝ≥0∞)⁻¹ := by
+    hiddenAmp p P q ≤ 12 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2 ^ 80 + (2 ^ 56 : ℝ≥0∞)⁻¹ := by
   rw [hiddenAmp, hiddenAmp_search]
-  exact add_le_add le_rfl (Qrom.Mass.read_amp_le_budget p q (c := graphReads p)
-    ((Nat.le_add_right _ 8).trans ((graphReads_add_le p).trans
-      (Nat.pow_le_pow_right (by decide) (by decide)))))
+  have h : (graphReads p : ℝ≥0∞) ≤ 2 ^ 48 := by
+    exact_mod_cast (Nat.le_add_right _ 38).trans (graphReads_add_le p)
+  refine add_le_add le_rfl (Curves.root_le_of_le_sq ((mul_le_mul_left h _).trans ?_))
+  ennreal_num
 
 /-! ## The grouped hybrid -/
 
@@ -129,7 +131,7 @@ theorem hybrid_of (blk : Blocks X Z (@Joint.Coord p.params) M P)
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   let m₀ : Finset Joint.Coord × M := (∅, m)
-  let κ : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 144)⁻¹
+  let κ : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 160)⁻¹
   let b := Parallel.serial P a
   have hb := Parallel.bounded_serial ha
   choose z hz hc using fun w ↦ grouped_program π p Pw R us uv m₀ blk hg ha w

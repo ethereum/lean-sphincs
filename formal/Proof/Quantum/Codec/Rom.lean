@@ -9,7 +9,7 @@ public import Proof.Scheme.Bytes
 /-! # The QROM answers as the scheme's bytes
 
 `romHashes enc H X` reads the XOR registers of the two random functions as bytes: Keccak-256 is
-the 32 bytes of the 256-bit answer `H`, SHAKE256 read to `l` bytes is the first `l` of the 18,432
+the 32 bytes of the 256-bit answer `H`, SHAKE256 read to `l` bytes is the first `l` of the 20,480
 bytes of the answer `X`. Byte `i` of either answer holds the register coordinates `8 i, …, 8 i + 7`,
 least significant bit first (`testBit_keccak256`, `testBit_shake256`); in numbers it is
 `⌊z / 2^(8 i)⌋ mod 256` for `z` the register read as a little-endian number
@@ -57,13 +57,13 @@ theorem keccak256_romHashes (x : Bytes) :
 
 theorem shake256_romHashes (x : Bytes) (l : ℕ) :
     (romHashes enc H X).shake256 x l =
-      (bytesLE 18432 ((bitsEquiv (8 * 18432)).symm (X (enc x)))).take l := rfl
+      (bytesLE 20480 ((bitsEquiv (8 * 20480)).symm (X (enc x)))).take l := rfl
 
 theorem length_keccak256 (x : Bytes) : ((romHashes enc H X).keccak256 x).length = 32 :=
   length_bytesLE _ _
 
 theorem length_shake256 (x : Bytes) (l : ℕ) :
-    ((romHashes enc H X).shake256 x l).length = min l 18432 := by
+    ((romHashes enc H X).shake256 x l).length = min l 20480 := by
   rw [shake256_romHashes, List.length_take, length_bytesLE]
 
 /-- Bit `j` of Keccak-256 byte `i` is coordinate `8 i + j` of the digest register. -/
@@ -74,22 +74,22 @@ theorem testBit_keccak256 (x : Bytes) {i j : ℕ} (hi : i < 32) (hj : j < 8) :
 
 /-- Bit `j` of SHAKE256 byte `i` (a byte that the read reaches) is coordinate `8 i + j` of the
 expansion register. -/
-theorem testBit_shake256 (x : Bytes) (l : ℕ) {i j : ℕ} (hil : i < l) (hi : i < 18432)
+theorem testBit_shake256 (x : Bytes) (l : ℕ) {i j : ℕ} (hil : i < l) (hi : i < 20480)
     (hj : j < 8) :
     (((romHashes enc H X).shake256 x l).getD i 0).toNat.testBit j =
       decide (X (enc x) ⟨8 * i + j, by omega⟩ = 1) := by
   rw [shake256_romHashes, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hil,
     ← List.getD_eq_getElem?_getD, testBit_bytesLE _ hi hj, getLsbD_bitsEquiv_symm]
 
-/-- A full read is all 18,432 bytes of the answer. -/
+/-- A full read is all 20,480 bytes of the answer. -/
 theorem shake256_full (x : Bytes) :
-    (romHashes enc H X).shake256 x 18432 =
-      bytesLE 18432 ((bitsEquiv (8 * 18432)).symm (X (enc x))) := by
+    (romHashes enc H X).shake256 x 20480 =
+      bytesLE 20480 ((bitsEquiv (8 * 20480)).symm (X (enc x))) := by
   rw [shake256_romHashes, List.take_of_length_le (le_of_eq (length_bytesLE _ _))]
 
 /-- Every read is a prefix of the full answer. -/
 theorem shake256_eq_take_full (x : Bytes) (l : ℕ) :
-    (romHashes enc H X).shake256 x l = ((romHashes enc H X).shake256 x 18432).take l := by
+    (romHashes enc H X).shake256 x l = ((romHashes enc H X).shake256 x 20480).take l := by
   rw [shake256_full, shake256_romHashes]
 
 /-- A shorter read is a prefix of a longer one. -/
@@ -104,10 +104,10 @@ theorem shake256_prefix (x : Bytes) {l l' : ℕ} (h : l ≤ l') :
 
 /-! ### The two functions of the proofs -/
 
-theorem shakeBytes_eq (p : Profile) : @shakeBytes p.params = 18432 := by
+theorem shakeBytes_eq (p : Profile) : @shakeBytes p.params = 20480 := by
   cases p <;> rfl
 
-theorem shakeOutputBits_eq (p : Profile) : @shakeOutputBits p.params = 8 * 18432 := by
+theorem shakeOutputBits_eq (p : Profile) : @shakeOutputBits p.params = 8 * 20480 := by
   cases p <;> rfl
 
 /-- Keccak-256 of the proofs: the digest register read as a 256-bit vector. -/
@@ -115,13 +115,13 @@ def romKeccak : QueryImpl HashSpec Id := fun x ↦ (bitsEquiv 256).symm (H (enc 
 
 /-- SHAKE256 of the proofs: the full expansion register read as a `ShakeOutput`. -/
 def romShake (p : Profile) : HashInput → @ShakeOutput p.params := fun x ↦
-  ((bitsEquiv (8 * 18432)).symm (X (enc x))).cast (shakeOutputBits_eq p).symm
+  ((bitsEquiv (8 * 20480)).symm (X (enc x))).cast (shakeOutputBits_eq p).symm
 
 theorem bytesLE_romKeccak (x : Bytes) :
     bytesLE 32 (romKeccak enc H x) = (romHashes enc H X).keccak256 x := rfl
 
 theorem bytesLE_romShake (p : Profile) (x : Bytes) :
-    bytesLE (@shakeBytes p.params) (romShake enc X p x) = (romHashes enc H X).shake256 x 18432 :=
+    bytesLE (@shakeBytes p.params) (romShake enc X p x) = (romHashes enc H X).shake256 x 20480 :=
   (bytesLE_cast (shakeBytes_eq p).symm _).trans (shake256_full enc H X x).symm
 
 /-- The QROM hashes agree with the two functions of the proofs. -/

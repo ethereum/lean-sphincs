@@ -118,7 +118,7 @@ theorem eventWeight_runtimeR_badE_le_badS (m₀ : Finset Sr × (M × SelMem)) (I
 
 /-- **The graded event bound of the forgery event through `BadS`**: with read and program costs
 `dR`, `dP` for the selection-monotone event (e.g. the trial-read costs of `SelectionCost`), the
-weight of `BadE` is at most `(q √(6 ε) + √(total cost))²`, `ε = 2^-144 + coverFraction S + 2^-144`. -/
+weight of `BadE` is at most `(q √(6 ε) + √(total cost))²`, `ε = 2^-160 + coverFraction S + 2^-160`. -/
 theorem eventWeight_runtimeR_badE_le_of_badS (m₀ : Finset Sr × (M × SelMem)) {q K : ℕ}
     (dR : HwRead DigestResponse Address (Finset Sr × (M × SelMem)) →
       Matrix (Unit × HwReg DigestResponse Address (Finset Sr × (M × SelMem)))
@@ -143,7 +143,7 @@ theorem eventWeight_runtimeR_badE_le_of_badS (m₀ : Finset Sr × (M × SelMem))
     (runtimeR m₀).eventWeight I (hwProjector (BadE P ots fts sur v root S ex Sr)) x
         (Matrix.kronecker ρ.matrix
           (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ≤
-      (q * (6 * ((2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 144 : ℝ≥0∞)⁻¹)) ^ (2⁻¹ : ℝ) +
+      (q * (6 * ((2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 160 : ℝ≥0∞)⁻¹)) ^ (2⁻¹ : ℝ) +
         (runtimeR m₀).totalWeight I (extWeight (hwCost dR dP)) x
           (Matrix.kronecker ρ.matrix
             (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 :=

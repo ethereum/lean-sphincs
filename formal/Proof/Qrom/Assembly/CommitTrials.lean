@@ -17,20 +17,20 @@ a valid (landed) index signs the message the graph labels fix (`PublicData.keyMe
 trials `GraphSigner.trialInput P data i l c` are fixed inputs, before any table is sampled:
 
 * **The honest trial cells** `trialCells P data cell` (the QROM addresses `trialAddrs P data`, a
-  finite type `TrialAddr P data`): all trials of valid keys below the cutoff `2^18`. Trials are
-  distinct by `(OtsKey, c)` (`keyTrial_inj`), so there are exactly `#activeKeys · 2^18` of them
-  (`card_trialCells`), at most `2^47` for both profiles (`card_trialCells_le`,
+  finite type `TrialAddr P data`): all trials of valid keys below the cutoff `2^19`. Trials are
+  distinct by `(OtsKey, c)` (`keyTrial_inj`), so there are exactly `#activeKeys · 2^19` of them
+  (`card_trialCells`), at most `2^50` for both profiles (`card_trialCells_le`,
   `keyBound_profile_le`).
 * **Committed tables** (`Committed`): every valid key has an accepted trial below the cutoff, and no
-  other trial below the cutoff carries the 144-bit digest of an accepted trial (`KeyBad`). On a
-  committed table the per-key honest selection `selection` (the counter search stopped at `2^18`,
-  `GraphSigner.tryWord … (2^18) 0`) succeeds, equals the real search (`2^32` counters,
+  other trial below the cutoff carries the 160-bit digest of an accepted trial (`KeyBad`). On a
+  committed table the per-key honest selection `selection` (the counter search stopped at `2^19`,
+  `GraphSigner.tryWord … (2^19) 0`) succeeds, equals the real search (`2^32` counters,
   `Committed.firstEncoding_limit`), and its digest `pack w` is carried by no other trial of the key
   (`Committed.selection_spec`, `Committed.unique`).
 * **Only the table on the trial cells matters** (`committed_congr`, `selection_congr`,
   `encodingsWith_congr`; for tables read through cells, `agreeTrials_tableOf`).
 * **The bound** (`prob_not_committed_le`): a uniform table, read through cells separating the
-  `62`-byte inputs and projected with constant fibers, fails to be committed with probability at most
+  `66`-byte inputs and projected with constant fibers, fails to be committed with probability at most
   `2^-73`. No union over messages: the messages are fixed by `data`. The QROM digest table:
   `prob_not_committed_xor`.
 -/
@@ -99,7 +99,7 @@ theorem trialInput_mem_trialCells {i : Index} (hi : Landed i) (l : Layer) {c : �
     (hc : c < selectionCutoff) : cell (trialInput P data i l c).val ∈ trialCells P data cell :=
   (mem_trialCells P data cell).2 ⟨i, hi, l, c, hc, rfl⟩
 
-/-- The cells separate the short `62`-byte inputs (the encoding trials). -/
+/-- The cells separate the short `66`-byte inputs (the encoding trials). -/
 def SeparatesTrials : Prop :=
   ∀ x y : HashInput, Short.IsShort x → Short.IsShort y → x.length = encLength →
     y.length = encLength → cell x = cell y → x = y
@@ -113,7 +113,7 @@ theorem cell_keyTrial_inj (hcell : SeparatesTrials cell) {key key' : OtsKey} {c 
     (keyTrial_length P data key' c') h)
 
 variable {cell} in
-/-- Exactly `#activeKeys · 2^18` honest trial cells. -/
+/-- Exactly `#activeKeys · 2^19` honest trial cells. -/
 theorem card_trialCells (hcell : SeparatesTrials cell) :
     #(trialCells P data cell) = #activeKeys * selectionCutoff := by
   rw [trialCells, card_image_of_injOn, card_product, card_range]
@@ -122,12 +122,12 @@ theorem card_trialCells (hcell : SeparatesTrials cell) :
   obtain ⟨rfl, rfl⟩ := cell_keyTrial_inj P data hcell hkc.2 hkc'.2 h
   rfl
 
-/-- At most `2^47` honest trial cells when there are at most `2^29` active keys. -/
-theorem card_trialCells_le (hkeys : keyBound ≤ 2 ^ 29) : #(trialCells P data cell) ≤ 2 ^ 47 :=
+/-- At most `2^50` honest trial cells when there are at most `2^31` active keys. -/
+theorem card_trialCells_le (hkeys : keyBound ≤ 2 ^ 31) : #(trialCells P data cell) ≤ 2 ^ 50 :=
   calc #(trialCells P data cell) ≤ #(activeKeys ×ˢ range selectionCutoff) := card_image_le
     _ = #activeKeys * selectionCutoff := by rw [card_product, card_range]
-    _ ≤ 2 ^ 29 * 2 ^ 18 := Nat.mul_le_mul (card_activeKeys_le.trans hkeys) le_rfl
-    _ = 2 ^ 47 := by norm_num
+    _ ≤ 2 ^ 31 * 2 ^ 19 := Nat.mul_le_mul (card_activeKeys_le.trans hkeys) le_rfl
+    _ = 2 ^ 50 := by norm_num
 
 end cells
 
@@ -256,7 +256,7 @@ theorem selectionCutoff_le_limit : selectionCutoff ≤ encodingAttemptLimit := b
 /-! ### The per-key honest selection -/
 
 /-- **The honest selection of the key `keyAt i l`**: its counter search on the message the graph
-labels fix, stopped after `2^18` counters. -/
+labels fix, stopped after `2^19` counters. -/
 noncomputable def selection (f : QueryImpl HashSpec Id) (i : Index) (l : Layer) :
     Option (Counter × Encoding) :=
   Prefix.firstEncoding f P l (treeIndexAt i l) (leafIndexAt i l)
@@ -354,11 +354,11 @@ end committed
 
 /-- **The committed-table bound.** A uniform table `G : α → β`, read at the cell of an input and
 projected to its first `256` bits with `F` values per output, is not committed with probability at
-most `2^-73`, whenever there are at most `2^29` active keys. -/
+most `2^-73`, whenever there are at most `2^31` active keys. -/
 theorem prob_not_committed_le {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
     [Nonempty β] [SampleableType (α → β)] (cell : HashInput → α) (hcell : SeparatesTrials cell)
     (proj : β → HashOutput) (F : ℕ) (hfib : ∀ y, #{s | proj s = y} = F)
-    (hkeys : keyBound ≤ 2 ^ 29) :
+    (hkeys : keyBound ≤ 2 ^ 31) :
     Pr{let G ← $ᵗ (α → β)}[¬Committed P data (tableOf cell fun z => proj (G z))] ≤
       ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
   have hq : ∀ G : α → β, ¬Committed P data (tableOf cell fun z => proj (G z)) →
@@ -388,7 +388,7 @@ theorem separates_address : SeparatesTrials address :=
 theorem card_trialAddrs : #(trialAddrs P data) = #activeKeys * selectionCutoff :=
   card_trialCells P data separates_address
 
-theorem card_trialAddr_le (hkeys : keyBound ≤ 2 ^ 29) : Fintype.card (TrialAddr P data) ≤ 2 ^ 47 := by
+theorem card_trialAddr_le (hkeys : keyBound ≤ 2 ^ 31) : Fintype.card (TrialAddr P data) ≤ 2 ^ 50 := by
   rw [Fintype.card_coe]
   exact card_trialCells_le P data address hkeys
 
@@ -405,7 +405,7 @@ theorem card_out_fiber (y : HashOutput) :
   exact ((bitsEquiv 256).apply_symm_apply s).symm
 
 /-- **QROM**: the uniform digest table is not committed with probability at most `2^-73`. -/
-theorem prob_not_committed_xor [SampleableType Digests] (hkeys : keyBound ≤ 2 ^ 29) :
+theorem prob_not_committed_xor [SampleableType Digests] (hkeys : keyBound ≤ 2 ^ 31) :
     Pr{let H ← $ᵗ Digests}[¬Committed P data (xorTable H)] ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
   prob_not_committed_le P data address separates_address Graph.out 1 card_out_fiber hkeys
 
@@ -424,13 +424,13 @@ end scheme
 
 /-! ### The two profiles -/
 
-/-- Both profiles have at most `2^29` active keys. -/
-theorem keyBound_profile_le (p : Spec.Profile) : @keyBound p.params ≤ 2 ^ 29 := by
+/-- Both profiles have at most `2^31` active keys. -/
+theorem keyBound_profile_le (p : Spec.Profile) : @keyBound p.params ≤ 2 ^ 31 := by
   cases p
-  · show @keyBound standardUsersKey ≤ 2 ^ 29
+  · show @keyBound standardUsersKey ≤ 2 ^ 31
     rw [keyBound_standard]
     norm_num
-  · show @keyBound automatedUsersKey ≤ 2 ^ 29
+  · show @keyBound automatedUsersKey ≤ 2 ^ 31
     rw [keyBound_automated]
     norm_num
 
@@ -442,10 +442,10 @@ theorem prob_not_committed_xor_profile (p : Spec.Profile) [SampleableType Digest
   letI := p.params
   fun P data => prob_not_committed_xor P data (keyBound_profile_le p)
 
-/-- At most `2^47` honest trial addresses, per profile. -/
+/-- At most `2^50` honest trial addresses, per profile. -/
 theorem card_trialAddr_profile (p : Spec.Profile) :
     letI := p.params
-    ∀ (P : PublicParameter) (data : PublicData), Fintype.card (TrialAddr P data) ≤ 2 ^ 47 :=
+    ∀ (P : PublicParameter) (data : PublicData), Fintype.card (TrialAddr P data) ≤ 2 ^ 50 :=
   letI := p.params
   fun P data => card_trialAddr_le P data (keyBound_profile_le p)
 

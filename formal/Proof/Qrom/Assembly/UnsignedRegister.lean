@@ -76,7 +76,7 @@ variable (transcript : Transcript) (H : Address → DigestResponse)
 
 /-- **The win-to-register step with the selection-free classes.** -/
 theorem mem_badE_of_classesR
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (s : RomReg Address DigestResponse (Finset Sr × (M × SelMem)))
     (hheld : ∀ x ∈ trace f pk message signature, unionH s (address x) = some (H (address x)))
     (hsel : SelSound f pk.parameter seed s.2.2.2.2)
@@ -141,7 +141,7 @@ theorem mem_badE_of_classesR
   · obtain ⟨-, hsigned, hdig, hcov | ⟨i, κ, l, hl, hx⟩⟩ := hfresh
     · left
       let x := messageDigestInput pk.parameter pk.root message signature.randomness
-      have hlen : x.length = 3 * hashBytes + 78 :=
+      have hlen : x.length = 3 * hashBytes + 60 :=
         Security.messageDigestInput_length' pk.parameter pk.root message signature.randomness
       have h18 := hashBytes_eq
       have hout : out (H (address x)) = f x := (hf x (by omega) (by omega)).symm

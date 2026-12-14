@@ -20,7 +20,7 @@ bounded through the actual grade (`occupancy`). Here the support is relaxed:
 * `live_rate_room`, `live_cap_room`: support of grade at most `2^72` (instead of
   `6 q + graphReads p`) keeps the constants `2^-433`, `2^-435` of `live_rate`, `live_cap`.
 * `live_rate_wide`, `live_cap_wide`: support of grade at most `2^79` widens them to `2^-430`,
-  `2^-432`; `live_amplitude_wide`: their amplitudes over all trials still sum below `2^-178`.
+  `2^-432`; `live_amplitude_wide`: their amplitudes over all trials still sum below `2^-177`.
 * `live_room`, `live_wide`: the internal reads `readK`, `readK'` of the projections keep the
   support of the actual grade on any register, raising it by at most one (`query_grade`), in the
   diagonal form the projections take.
@@ -185,11 +185,11 @@ theorem live_cap_wide (c : Z)
   live_cap_at p mat π y f m₀ x u E e ρ (2^79) 432 (fits (j := 80) (by norm_num) (by norm_num)) c hs hf
 
 /-- The widened live projection costs over all trials, including failures, stay below
-`2^-178`. -/
+`2^-177`. -/
 theorem live_amplitude_wide :
     ((p.limit * Stopped.limit p : ℕ) : ℝ≥0∞) *
-      (((2 : ℝ≥0∞)^430)⁻¹ ^ (2⁻¹ : ℝ) + ((2 : ℝ≥0∞)^432)⁻¹ ^ (2⁻¹ : ℝ)) ≤ (2^178)⁻¹ := by
-  have ht : p.limit * Stopped.limit p ≤ 2^36 := by cases p <;> decide
+      (((2 : ℝ≥0∞)^430)⁻¹ ^ (2⁻¹ : ℝ) + ((2 : ℝ≥0∞)^432)⁻¹ ^ (2⁻¹ : ℝ)) ≤ (2^177)⁻¹ := by
+  have ht : p.limit * Stopped.limit p ≤ 2^37 := by cases p <;> decide
   rw [root_inv_pow' 215 430 rfl, root_inv_pow' 216 432 rfl]
   refine (mul_le_mul_left (Nat.cast_le.mpr ht) _).trans ?_
   rw [Nat.cast_pow, Nat.cast_ofNat]
@@ -216,9 +216,9 @@ theorem live_readK'_grade {t : ℕ} {B' : QReg}
       letI := p.params; grade π mat y f a.2 ≤ t + 1 :=
   diag_of_supported (query_grade p mat π y f m₀ _ E ℓ r hs)
 
-/-- **The relaxed support from a run**: `q ≤ 2^65` queries, the graph reads and `2^48` rows of
+/-- **The relaxed support from a run**: `q ≤ 2^65` queries, the graph reads and `2^52` rows of
 static key projection give the hypothesis of `live_rate_room`, `live_cap_room`. -/
-theorem live_room {q t : ℕ} (hq : q ≤ 2^65) (ht : t ≤ 6 * q + GraphCost.graphReads p + 2^48)
+theorem live_room {q t : ℕ} (hq : q ≤ 2^65) (ht : t ≤ 6 * q + GraphCost.graphReads p + 2^52)
     (hs : letI := p.params; QuerySupportedOn (fun a ↦ grade π mat y f a.2) (Set.Iic t) ρ.matrix) :
     ∀ a, ρ.matrix a a ≠ 0 → letI := p.params; grade π mat y f a.2 ≤ 2^72 :=
   fun a ha ↦ (diag_of_supported hs a ha).trans (ht.trans (budget_room p hq))

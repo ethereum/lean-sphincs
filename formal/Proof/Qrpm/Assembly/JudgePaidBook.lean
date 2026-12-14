@@ -11,7 +11,7 @@ public import Proof.Qrpm.Assembly.ShadowLedger
 `paid_le_of`: at memory-keeping verifier marks, the paid part is bounded by
 `reserve (mass B ρ) (6 ε · wt ρ) (wt ρ) 2¹² 2⁻⁴²` for an arbitrary terminal event `B` with upward
 closed slices and the fresh bound `ε` below `N + 1` entries, from grade at most `t`,
-`t + 3 · 829 ≤ N`, if the judge's leaves are held against `B ∪ contactJ`.
+`t + 3 · 920 ≤ N`, if the judge's leaves are held against `B ∪ contactJ`.
 `paid_le`: the instance at the book event `Book.bad π p P T y f t j d`.
 -/
 
@@ -29,11 +29,11 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
 /-- **The paid part against an arbitrary terminal event.** -/
 theorem paid_le_of (B : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W m)) {N t : ℕ}
     {ε : ℝ≥0∞} (hεtop : ε ≠ ⊤) (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε)
-    (htN : t + 3 * 829 ≤ N) (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
+    (htN : t + 3 * 920 ≤ N) (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
     (I : Store p M → Prop) (o : Output)
     (hx : letI := p.params
       Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-        (LeafGoodD (B ∪ contactJ (M := M) π p P T y f) Inv I Won 829 829 829)
+        (LeafGoodD (B ∪ contactJ (M := M) π p P T y f) Inv I Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
     (ρ : SubState (U × Store p M))
     (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
@@ -54,7 +54,7 @@ theorem paid_le (hπ : PermGood π 18) (t : SpongeKeys X Z) (j : @Journal p.para
     (hx : letI := p.params
       Held (T := recSpec (@Paths.Joint.Coord p.params) M)
         (LeafGoodD (Book.bad (M := M) π p P T y f t j d ∪ contactJ (M := M) π p P T y f)
-          Inv I Won 829 829 829)
+          Inv I Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
     (ρ : SubState (U × Store p M))
     (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}

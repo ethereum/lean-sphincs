@@ -18,11 +18,11 @@ user (`verdictₙ`). The adversary sees `keyₙ`: each user's public field, root
 
 * `programmedₙ_legal`: reveals before it programs and keeps the label.
 * `programmedₙ_charge`: `d` per direct call, `r` per read, record and program ports free:
-  `d q + r (scanCutoff p + numLayers 2^18) B + 829 r` for `q` direct calls and `B` signing requests
+  `d q + r (scanCutoff p + numLayers 2^19) B + 920 r` for `q` direct calls and `B` signing requests
   in total, whatever the users. `programmedₙ_sponge`: at most `q` quantum calls;
-  `programmedₙ_reads`: at most `B (L + 3J) + 829` reads; `programmedₙ_readCount`: at most
+  `programmedₙ_reads`: at most `B (L + 3J) + 920` reads; `programmedₙ_readCount`: at most
   `readCount p n B` reads for `s = p.limit` requests per user.
-* `verdictₙ_cost`, `verdictₙ_scalar`, `verdictₙ_legal`: the verifier makes at most `829` reads and
+* `verdictₙ_cost`, `verdictₙ_scalar`, `verdictₙ_legal`: the verifier makes at most `920` reads and
   no quantum call. The verifier depends on the public data only, not on the private bases.
 -/
 
@@ -105,10 +105,10 @@ section charge
 variable (κ : (recHwSpec DigestResponse Address (@Coordₙ p.params n)
   (Fin n → @Selector.Memory p.params)).Port → ℕ) {d r : ℕ}
 
-/-- **The verdict makes at most `829` reads.** -/
+/-- **The verdict makes at most `920` reads.** -/
 theorem verdictₙ_cost (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ r)
     (data : Fin n → Table × @PublicData p.params) (o : Multi.Output n) (w : @Worldₙ p.params n) :
-    IFreeM.IsChargeBound (realizeT w (verdictₙ p A data o)) (portCharge κ) (r * 829) := by
+    IFreeM.IsChargeBound (realizeT w (verdictₙ p A data o)) (portCharge κ) (r * 920) := by
   let _ := p.params
   unfold verdictₙ
   erw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
@@ -133,7 +133,7 @@ theorem programmedₙ_charge (hz : ∀ T, κ (.inr T) = 0) (hp : ∀ c, κ (.inl
     (hB : ∀ pk, IFreeM.IsChargeBound (a pk) (Multi.charge Multi.signing) B)
     (R : Fin n → Bases) (w : @Worldₙ p.params n) :
     IFreeM.IsChargeBound (realizeT w (programmedₙ p A R a)) (portCharge κ)
-      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 18) * B + r * 829) := by
+      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * B + r * 920) := by
   let _ := p.params
   unfold programmedₙ
   rw [realizeT_bind₂]
@@ -156,14 +156,14 @@ theorem programmedₙ_sponge (hq : ∀ pk, IFreeM.IsChargeBound (a pk) (Multi.ch
   simpa using programmedₙ_charge p A _ (d := 1) (r := 0) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ ↦ le_rfl) le_rfl hq hB R w
 
-/-- **At most `B (L + 3J) + 829` reads** on every path, for `B` signing requests in total. -/
+/-- **At most `B (L + 3J) + 920` reads** on every path, for `B` signing requests in total. -/
 theorem programmedₙ_reads (hq : ∀ pk, IFreeM.IsChargeBound (a pk) (Multi.charge Multi.direct) q)
     (hB : ∀ pk, IFreeM.IsChargeBound (a pk) (Multi.charge Multi.signing) B)
     (R : Fin n → Bases) (w : @Worldₙ p.params n) :
     IFreeM.IsChargeBound (realizeT w (programmedₙ p A R a))
       (portCharge fun i ↦ if QuantumGame.Qrom.Mass.readPort (X := DigestResponse) (Z := Address)
         (S := @Coordₙ p.params n) (M' := Fin n → @Selector.Memory p.params) i then 1 else 0)
-      (B * (limit p + 3 * 2 ^ 18) + 829) := by
+      (B * (limit p + 3 * 2 ^ 19) + 920) := by
   exact (programmedₙ_charge p A _ (d := 0) (r := 1) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ ↦ le_rfl) le_rfl hq hB R w).mono (le_of_eq (by
       rw [Nat.zero_mul, Nat.zero_add, Nat.one_mul, Nat.one_mul, issue_reads_eq, Nat.mul_comm]))

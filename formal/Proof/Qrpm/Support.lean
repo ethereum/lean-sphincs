@@ -117,10 +117,10 @@ theorem card_seed : (Fintype.card Seed : ℝ≥0∞) = 2 ^ 256 :=
 theorem card_cap : (Fintype.card Cap : ℝ≥0∞) = 2 ^ 512 :=
   (card_bytes 64).trans (by norm_num)
 
-theorem card_tail : (Fintype.card Tail : ℝ≥0∞) = 2 ^ 1456 :=
-  (card_bytes 182).trans (by norm_num)
+theorem card_tail : (Fintype.card Tail : ℝ≥0∞) = 2 ^ 1440 :=
+  (card_bytes 180).trans (by norm_num)
 
-theorem card_req : (Fintype.card Req : ℝ≥0∞) = 2 ^ 288 :=
+theorem card_req : (Fintype.card Req : ℝ≥0∞) = 2 ^ 320 :=
   (card_bytes MSG_LEN).trans (by norm_num [MSG_LEN])
 
 /-! ## Absorbed inputs fix the seed -/
@@ -129,12 +129,12 @@ theorem card_req : (Fintype.card Req : ℝ≥0∞) = 2 ^ 288 :=
 def Absorbs (p : Profile) (s : Seed) (P : Word) (a : KeccakState) : Prop :=
   firstShake (keyInput p s) = a ∨ ∃ i, firstShake (slotInput P s i) = a
 
-theorem drop_keyInput (p : Profile) (s : Seed) : (keyInput p s).drop 40 = s.toList := by
+theorem drop_keyInput (p : Profile) (s : Seed) : (keyInput p s).drop 42 = s.toList := by
   unfold keyInput
   rw [List.drop_left' (by simp [TAG_length, be, adrs_length])]
 
 theorem drop_slotInput (P : Word) (s : Seed) (i : Slot) :
-    (slotInput P s i).drop 40 = s.toList := by
+    (slotInput P s i).drop 42 = s.toList := by
   unfold slotInput
   rw [List.drop_left' (by simp)]
 
@@ -148,7 +148,7 @@ theorem firstShake_inj {x y : Bytes} (hx : x.length < 136) (hy : y.length < 136)
     (by decide : Keccak.shakePadFirst ≠ 0) hx hy (Quantum.Layout.firstInput_inj.mp h)).1
 
 theorem exists_absorbed {p : Profile} {s : Seed} {P : Word} {a : KeccakState}
-    (h : Absorbs p s P a) : ∃ x : Bytes, x.length < 136 ∧ x.drop 40 = s.toList ∧ firstShake x = a := by
+    (h : Absorbs p s P a) : ∃ x : Bytes, x.length < 136 ∧ x.drop 42 = s.toList ∧ firstShake x = a := by
   rcases h with h | ⟨i, h⟩
   · exact ⟨_, by rw [length_keyInput]; omega, drop_keyInput p s, h⟩
   · exact ⟨_, by rw [length_slotInput]; omega, drop_slotInput P s i, h⟩
@@ -223,7 +223,7 @@ theorem prf_support_of
     (π : Equiv.Perm KeccakState) (t : BasisQuery) :
     avg (fun θ : Seed × (Req → Tail) ↦ flag (basisAnswer π t ≠
       basisAnswer (F (prfSource P θ.1 (fillHead r θ.2)) (fillHead r θ.2) π) t)) ≤
-      (2 ^ 256 : ℝ≥0∞)⁻¹ + (2 ^ 288 : ℝ≥0∞) * (2 ^ 1456 : ℝ≥0∞)⁻¹ := by
+      (2 ^ 256 : ℝ≥0∞)⁻¹ + (2 ^ 320 : ℝ≥0∞) * (2 ^ 1440 : ℝ≥0∞)⁻¹ := by
   have step := avg_mono (g := fun θ : Seed × (Req → Tail) ↦
       flag ((∃ m, firstPrf P θ.1 m = inPoint π t) ∨ ∃ m, fillHead r θ.2 m = outPoint π t))
     fun θ ↦ flag_mono fun h ↦ basis_moved hF _ _ π t h
@@ -232,7 +232,7 @@ theorem prf_support_of
     (avg_flag_seed (E := fun θ : Seed × (Req → Tail) ↦ ∃ m, firstPrf P θ.1 m = inPoint π t)
       fun _ _ _ ⟨_, h⟩ ⟨_, h'⟩ ↦ firstPrf_unique h h').trans_eq (by rw [card_seed])
   have hv : avg (fun θ : Seed × (Req → Tail) ↦ flag (∃ m, fillHead r θ.2 m = outPoint π t)) ≤
-      (2 ^ 288 : ℝ≥0∞) * (2 ^ 1456 : ℝ≥0∞)⁻¹ :=
+      (2 ^ 320 : ℝ≥0∞) * (2 ^ 1440 : ℝ≥0∞)⁻¹ :=
     (avg_hidden_hit _ (fillHead_injective r) _).trans_eq (by rw [card_req, card_tail])
   exact step.trans (avg_flag_union.trans (add_le_add hs hv))
 

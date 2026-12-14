@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Curves.Root
+public import Proof.Quantum.Bounds.Scalar
 
 @[expose] public section
 
@@ -10,22 +11,24 @@ public import Proof.Quantum.Curves.Root
 **Scalar arithmetic, not a win claim.** For each mode and profile `budget p q` is a
 `Stopped.CostLedger` with explicit simple components, `q` being the direct query count of the
 adversary of the private game (the coherent choice enters as `2q`). The components follow the
-Gate 0 ledger (`QUANTUM-GATE0.md`, "Symbolic ledger"), with `u = 2^-144`:
+Gate 0 ledger (`QUANTUM-GATE0.md`, "Symbolic ledger"), with `u = 2^-160`:
 
-* **fresh**: QRPM `n √6 (√(u + 2ε) + √price)` with `n = 6q` ports, enveloped by `32 q / 2^72`
-  (automated) and `27 q / 2^72` (standard); QROM `q √(6 (u + price))` by `4 q / 2^72`
+* **fresh**: QRPM `n √6 (√(u + 2ε) + √price)` with `n = 6q` ports, enveloped by `34 q / 2^80`
+  (automated) and `25 q / 2^80` (standard); QROM `q √(6 (u + price))` by `4 q / 2^80`
   (`Proof.Quantum.Curves.Rates`);
-* **hidden**: QRPM `2 n √((1 + m) u + κ)` with capacity load `m = 8` **inside** the square root,
-  enveloped by `37 q / 2^72`; QROM `2 q √(u + κ)` by `3 q / 2^72`;
+* **hidden**: QRPM `2 n √((1 + m) u + κ)` with capacity load `m = 18` **inside** the square root,
+  enveloped by `53 q / 2^80`; QROM `2 q √(u + κ)` by `3 q / 2^80`;
 * **scan**: the prior-record amplitude `Stopped.Grades.priorBudget p.limit T (limit p)` of
-  `p.limit` signatures (`32,610,000` automated, `340,000` standard) and scan cutoff `limit p`, with
-  `T = 8 (6q + 2^47)` (QRPM, incidence eight, `K + P ≤ 2^47`) and `T = q + 2^46` (QROM, incidence one);
+  `p.limit` signatures (`33,981,680` automated, `130,687` standard) and scan cutoff `limit p`, with
+  `T = 18 (6q + 2^48) ≤ 108 q + 2^53` (QRPM, incidence eighteen, `K + P ≤ 2^48`) and
+  `T = q + 2^46` (QROM, incidence one);
 * **comparisons**: `(q + 2^60) / 2^124`;
 * the classical masses, verifier, reads, event errors and static bad fractions: constants with
   room above the Gate 0 estimates (QRPM: `2^-56, 2^-96, 2^-64, 2^-180, 2^-50, 2^-120, 2^-60, 2^-40`;
   QROM: `2^-58, 0, 2^-70, 0, 2^-52, 2^-120, 2^-70, 2^-42, 2^-70`);
-* QRPM static bad fraction `2^-46`: the WOTS charge with a union over all `2^144` messages
-  (`2^-47` automated, `2^-55` standard) plus at most `2^-47` for the remaining static failures.
+* QRPM static bad fraction `2^-46`: the exposed WOTS charge `W₀ + 2^-440` (`W₀ = 2^-337`
+  automated, `2^-347` standard), the window loss and at most `2^-48` for the remaining static
+  failures.
 
 The decoupling losses enter outside the staged total, as in `Qrpm.decouple` and `Qrom.decouple`:
 `raw p q = (√total + loss)^2` with the parent's bounds `loss ≤ (8q + 2^34) / 2^128` (QRPM, P1) and
@@ -33,9 +36,9 @@ The decoupling losses enter outside the staged total, as in `Qrpm.decouple` and 
 
 Proved, with no hypothesis other than the stated range:
 * `raw_mono`, `curve_eq`, `curve_le_one`;
-* `curve_le_half`: `curve p q ≤ 1/2` for `q ≤ 2^65`, both profiles (QRPM at `2^65`:
-  `≤ 597/2^11 ≈ 0.2915` automated, `≤ 517/2^11 ≈ 0.2524` standard; the `2^-46` bad fraction adds
-  `2^-23` in amplitude);
+* `curve_le_half`: `curve p q ≤ 1/2` for `q ≤ 2^65`, both profiles (at `2^65`: QRPM
+  `≤ 949/2^27` automated, `≤ 770/2^27` standard; QROM `≤ 794/2^34` standard, `≤ 787/2^34`
+  automated; the `2^-46` bad fraction adds `2^-23` in amplitude);
 * `raw_le_envelope`: `raw p q ≤ (envelope p q σ)^2` for any bound `σ` of the scan term, the
   envelope being the explicit sum of linear terms in `q`, constants and `σ`;
 * `win_le_raw`, `win_le_half`, `win_le_curve`: the transfer from `W^(1/2) ≤ P^(1/2) + d`,
@@ -56,41 +59,10 @@ theorem root_inv_pow' (k m : ℕ) (h : m = 2 * k) :
 
 namespace Qrpm
 
-/-- The fresh coefficient in units of `q / 2^72`. -/
-def freshCoeff : Profile → ℕ
-  | .automated => 32
-  | .standard => 27
-
-/-- **The QRPM budget** at direct query count `q`. -/
-noncomputable def budget (p : Profile) (q : ℕ) : CostLedger where
-  selection := (2 ^ 56)⁻¹
-  jump := (2 ^ 96)⁻¹
-  recorded := (2 ^ 64)⁻¹
-  program := (2 ^ 180)⁻¹
-  fresh := freshCoeff p * q / 2 ^ 72
-  verifier := (2 ^ 50)⁻¹
-  linear := (2 ^ 120)⁻¹
-  errors := (2 ^ 60)⁻¹
-  hidden := 37 * q / 2 ^ 72
-  reads := (2 ^ 40)⁻¹
-  scan := Grades.priorBudget p.limit (48 * q + 2 ^ 50) (limit p)
-  comparisons := (q + 2 ^ 60) / 2 ^ 124
-  bad := (2 ^ 46)⁻¹
-
-/-- The parent's bound on the P1 decoupling loss `Qrpm.loss q p.limit`. -/
-noncomputable def lossBound (q : ℕ) : ℝ≥0∞ := (8 * q + 2 ^ 34) / 2 ^ 128
-
-/-- The bound before capping: `(√total + loss)^2`. -/
-noncomputable def raw (p : Profile) (q : ℕ) : ℝ≥0∞ :=
-  ((budget p q).total ^ (2⁻¹ : ℝ) + lossBound q) ^ 2
-
-/-- **The QRPM curve**, capped at one above `q = 2^65`. -/
-noncomputable def curve (p : Profile) (q : ℕ) : ℝ≥0∞ := if q ≤ 2 ^ 65 then raw p q else 1
-
 /-- The explicit amplitude envelope with scan bound `σ`. -/
 noncomputable def envelope (p : Profile) (q : ℕ) (σ : ℝ≥0∞) : ℝ≥0∞ :=
-  freshCoeff p * q / 2 ^ 72 + (2 ^ 50)⁻¹ + (2 ^ 28)⁻¹ + (2 ^ 48)⁻¹ + (2 ^ 32)⁻¹ + (2 ^ 90)⁻¹ +
-    (2 ^ 60)⁻¹ + (2 ^ 30)⁻¹ + 37 * q / 2 ^ 72 + (2 ^ 40)⁻¹ + σ + (q + 2 ^ 60) / 2 ^ 124 +
+  freshCoeff p * q / 2 ^ 80 + (2 ^ 50)⁻¹ + (2 ^ 28)⁻¹ + (2 ^ 48)⁻¹ + (2 ^ 32)⁻¹ + (2 ^ 90)⁻¹ +
+    (2 ^ 60)⁻¹ + (2 ^ 30)⁻¹ + 53 * q / 2 ^ 80 + (2 ^ 40)⁻¹ + σ + (q + 2 ^ 60) / 2 ^ 124 +
     (2 ^ 23)⁻¹ + (8 * q + 2 ^ 34) / 2 ^ 128
 
 theorem curve_eq (p : Profile) {q : ℕ} (h : q ≤ 2 ^ 65) : curve p q = raw p q :=
@@ -100,7 +72,7 @@ theorem budget_mono (p : Profile) {q q' : ℕ} (h : q ≤ q') : (budget p q).Le 
   have hc : (q : ℝ≥0∞) ≤ q' := by exact_mod_cast h
   dsimp only [CostLedger.Le, budget]
   exact ⟨le_rfl, le_rfl, le_rfl, le_rfl, by gcongr, le_rfl, le_rfl, le_rfl, by gcongr, le_rfl,
-    Grades.priorBudget_mono le_rfl (Nat.add_le_add_right (Nat.mul_le_mul_left 48 h) _) le_rfl,
+    Grades.priorBudget_mono le_rfl (Nat.add_le_add_right (Nat.mul_le_mul_left 108 h) _) le_rfl,
     by gcongr, le_rfl⟩
 
 theorem raw_mono (p : Profile) {q q' : ℕ} (h : q ≤ q') : raw p q ≤ raw p q' := by
@@ -110,7 +82,7 @@ theorem raw_mono (p : Profile) {q q' : ℕ} (h : q ≤ q') : raw p q ≤ raw p q
   gcongr
 
 theorem raw_le_envelope (p : Profile) (q : ℕ) {σ : ℝ≥0∞}
-    (hσ : Grades.priorBudget p.limit (48 * q + 2 ^ 50) (limit p) ≤ σ) :
+    (hσ : Grades.priorBudget p.limit (108 * q + 2 ^ 53) (limit p) ≤ σ) :
     raw p q ≤ envelope p q σ ^ 2 := by
   unfold raw
   gcongr
@@ -123,16 +95,16 @@ theorem raw_le_envelope (p : Profile) (q : ℕ) {σ : ℝ≥0∞}
 
 /-- The envelope with the scan term bounded by one integer inequality. -/
 theorem raw_le_num (p : Profile) (q a : ℕ)
-    (h : 4 * (48 * q + 2 ^ 50) * limit p * (2 ^ 100) ^ 2 ≤ a ^ 2 * 2 ^ 144) :
+    (h : 4 * (108 * q + 2 ^ 53) * limit p * (2 ^ 100) ^ 2 ≤ a ^ 2 * 2 ^ 160) :
     raw p q ≤ envelope p q (p.limit * a / 2 ^ 100) ^ 2 :=
   raw_le_envelope p q (priorBudget_le_div h)
 
 theorem raw_top (p : Profile) : raw p (2 ^ 65) ≤ 2⁻¹ := by
   cases p
-  · refine (raw_le_num .standard _ 8179381280444611633371 (by norm_num [limit])).trans ?_
+  · refine (raw_le_num .standard _ 135555484404377919311 (by norm_num [limit])).trans ?_
     simp only [envelope, freshCoeff, Profile.limit]
     ennreal_num
-  · refine (raw_le_num .automated _ 22592562380127698867 (by norm_num [limit])).trans ?_
+  · refine (raw_le_num .automated _ 132378402738650312 (by norm_num [limit])).trans ?_
     simp only [envelope, freshCoeff, Profile.limit]
     ennreal_num
 
@@ -177,36 +149,10 @@ end Qrpm
 
 namespace Qrom
 
-/-- **The QROM budget** at direct query count `q`. -/
-noncomputable def budget (p : Profile) (q : ℕ) : CostLedger where
-  selection := (2 ^ 58)⁻¹
-  jump := 0
-  recorded := (2 ^ 70)⁻¹
-  program := 0
-  fresh := 4 * q / 2 ^ 72
-  verifier := (2 ^ 52)⁻¹
-  linear := (2 ^ 120)⁻¹
-  errors := (2 ^ 70)⁻¹
-  hidden := 3 * q / 2 ^ 72
-  reads := (2 ^ 42)⁻¹
-  scan := Grades.priorBudget p.limit (q + 2 ^ 46) (limit p)
-  comparisons := (q + 2 ^ 60) / 2 ^ 124
-  bad := (2 ^ 70)⁻¹
-
-/-- The parent's Q1 decoupling loss `4 q / 2^128` (`Qrom.decouple`). -/
-noncomputable def lossBound (q : ℕ) : ℝ≥0∞ := 4 * q / 2 ^ 128
-
-/-- The bound before capping: `(√total + loss)^2`. -/
-noncomputable def raw (p : Profile) (q : ℕ) : ℝ≥0∞ :=
-  ((budget p q).total ^ (2⁻¹ : ℝ) + lossBound q) ^ 2
-
-/-- **The QROM curve**, capped at one above `q = 2^65`. -/
-noncomputable def curve (p : Profile) (q : ℕ) : ℝ≥0∞ := if q ≤ 2 ^ 65 then raw p q else 1
-
 /-- The explicit amplitude envelope with scan bound `σ`. -/
 noncomputable def envelope (q : ℕ) (σ : ℝ≥0∞) : ℝ≥0∞ :=
-  4 * q / 2 ^ 72 + (2 ^ 52)⁻¹ + (2 ^ 29)⁻¹ + (2 ^ 35)⁻¹ + (2 ^ 60)⁻¹ + (2 ^ 35)⁻¹ +
-    3 * q / 2 ^ 72 + (2 ^ 42)⁻¹ + σ + (q + 2 ^ 60) / 2 ^ 124 + (2 ^ 35)⁻¹ + 4 * q / 2 ^ 128
+  4 * q / 2 ^ 80 + (2 ^ 52)⁻¹ + (2 ^ 29)⁻¹ + (2 ^ 35)⁻¹ + (2 ^ 60)⁻¹ + (2 ^ 35)⁻¹ +
+    3 * q / 2 ^ 80 + (2 ^ 42)⁻¹ + σ + (q + 2 ^ 60) / 2 ^ 124 + (2 ^ 35)⁻¹ + 4 * q / 2 ^ 128
 
 theorem curve_eq (p : Profile) {q : ℕ} (h : q ≤ 2 ^ 65) : curve p q = raw p q :=
   ite_eq_left_iff.2 fun h' ↦ absurd h h'
@@ -236,16 +182,16 @@ theorem raw_le_envelope (p : Profile) (q : ℕ) {σ : ℝ≥0∞}
 
 /-- The envelope with the scan term bounded by one integer inequality. -/
 theorem raw_le_num (p : Profile) (q a : ℕ)
-    (h : 4 * (q + 2 ^ 46) * limit p * (2 ^ 100) ^ 2 ≤ a ^ 2 * 2 ^ 144) :
+    (h : 4 * (q + 2 ^ 46) * limit p * (2 ^ 100) ^ 2 ≤ a ^ 2 * 2 ^ 160) :
     raw p q ≤ envelope q (p.limit * a / 2 ^ 100) ^ 2 :=
   raw_le_envelope p q (priorBudget_le_div h)
 
 theorem raw_top (p : Profile) : raw p (2 ^ 65) ≤ 2⁻¹ := by
   cases p
-  · refine (raw_le_num .standard _ 1180592746616781275648 (by norm_num [limit])).trans ?_
+  · refine (raw_le_num .standard _ 13043830264880898479 (by norm_num [limit])).trans ?_
     simp only [envelope, Profile.limit]
     ennreal_num
-  · refine (raw_le_num .automated _ 3260957566220224620 (by norm_num [limit])).trans ?_
+  · refine (raw_le_num .automated _ 12738115493047753 (by norm_num [limit])).trans ?_
     simp only [envelope, Profile.limit]
     ennreal_num
 

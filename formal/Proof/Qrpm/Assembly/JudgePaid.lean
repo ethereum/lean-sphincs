@@ -98,7 +98,7 @@ theorem prunedWith_le_paid_add (G : ∀ A : QReg, Req → Word → Set (A × Sto
 /-- **The paid part against the shadow event**, at memory-keeping verifier marks. -/
 theorem paid_le_shadow (hπ : PermGood π 18) {F' : Hw X Z}
     {structTgt : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X →
-      Option (_root_.Quantum.Qrom.Bits 144)}
+      Option (_root_.Quantum.Qrom.Bits 160)}
     {covTail : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X → Bool}
     {d : letI := p.params; Multiset ForsPrice.View}
     (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop) (I : Store p M → Prop)
@@ -106,7 +106,7 @@ theorem paid_le_shadow (hπ : PermGood π 18) {F' : Hw X Z}
     (hx : letI := p.params
       Held (T := recSpec (@Paths.Joint.Coord p.params) M)
         (LeafGoodD (Shadow.shadowBad π (2 ^ 79) F' structTgt covTail d ∪
-          contactJ (M := M) π p P T y f) Inv I Won 829 829 829)
+          contactJ (M := M) π p P T y f) Inv I Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
     (ρ : SubState (U × Store p M))
     (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}

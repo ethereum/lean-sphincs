@@ -13,7 +13,7 @@ public import Proof.Quantum.StaticWave.Exposure
 For an arbitrary set `C` of final registers and an arbitrary terminal event `B` with upward closed
 slices and the fresh bound `ε` below `N + 1` entries, if every register of the invariant whose view
 holds an accepting log is in `B ∪ C`, the winning leaves of the judge projected off `C` weigh at most
-`reserve (mass B ρ) (6 ε · wt ρ) (wt ρ) 2¹² 2⁻⁴²` from grade at most `t`, `t + 3 · 829 ≤ N`
+`reserve (mass B ρ) (6 ε · wt ρ) (wt ρ) 2¹² 2⁻⁴²` from grade at most `t`, `t + 3 · 920 ≤ N`
 (`judge_credit`). The shadow event at grade `2⁷²` is the instance `judge_credit_shadow`.
 -/
 
@@ -82,44 +82,44 @@ theorem closeG (n : ℕ) {Pw pot ε a c τ k e₀ : ℝ≥0∞} (e : ℝ≥0∞)
 theorem two_mul_half42 : 2 * ((2 ^ 42 : ℝ≥0∞)⁻¹ / 2) = (2 ^ 42 : ℝ≥0∞)⁻¹ :=
   ENNReal.mul_div_cancel (by norm_num) (by norm_num)
 
-theorem calls_le : (((3 * 829 : ℕ)) : ℝ≥0∞) + rtC ((3 * 829 : ℕ) : ℝ≥0∞) ≤ 2 ^ 12 := by
-  have h50 : rtC (2487 : ℝ≥0∞) ≤ 50 := by
-    rw [← rtC_sq 50]
+theorem calls_le : (((3 * 920 : ℕ)) : ℝ≥0∞) + rtC ((3 * 920 : ℕ) : ℝ≥0∞) ≤ 2 ^ 12 := by
+  have h53 : rtC (2760 : ℝ≥0∞) ≤ 53 := by
+    rw [← rtC_sq 53]
     exact rtC_mono (by norm_num)
-  calc (((3 * 829 : ℕ)) : ℝ≥0∞) + rtC ((3 * 829 : ℕ) : ℝ≥0∞) ≤ 2487 + 50 := by
+  calc (((3 * 920 : ℕ)) : ℝ≥0∞) + rtC ((3 * 920 : ℕ) : ℝ≥0∞) ≤ 2760 + 53 := by
         push_cast
-        exact add_le_add (by norm_num) h50
+        exact add_le_add (by norm_num) h53
     _ ≤ 2 ^ 12 := by norm_num
 
-theorem keccak_small_a : (((3 * 829 : ℕ)) : ℝ≥0∞) * (2 / (Fintype.card KeccakRate : ℝ≥0∞) +
+theorem keccak_small_a : (((3 * 920 : ℕ)) : ℝ≥0∞) * (2 / (Fintype.card KeccakRate : ℝ≥0∞) +
     2 / (Fintype.card KeccakCapacity : ℝ≥0∞)) ≤ ((2 ^ 42 : ℝ≥0∞)⁻¹ / 2) ^ 2 := by
   rw [card_keccakRate, card_keccakCapacity, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat]
   have h1 : (2 : ℝ≥0∞) / 2 ^ 1088 ≤ 2 / 2 ^ 256 :=
     ENNReal.div_le_div_left (pow_le_pow_right₀ (by norm_num) (by norm_num)) 2
   have h2 : (2 : ℝ≥0∞) / 2 ^ 512 ≤ 2 / 2 ^ 256 :=
     ENNReal.div_le_div_left (pow_le_pow_right₀ (by norm_num) (by norm_num)) 2
-  refine le_trans (by gcongr) (?_ : (((3 * 829 : ℕ)) : ℝ≥0∞) * (2 / 2 ^ 256 + 2 / 2 ^ 256) ≤ _)
+  refine le_trans (by gcongr) (?_ : (((3 * 920 : ℕ)) : ℝ≥0∞) * (2 / 2 ^ 256 + 2 / 2 ^ 256) ≤ _)
   rw [← ENNReal.toReal_le_toReal (by finiteness) (by finiteness), ENNReal.toReal_mul,
     ENNReal.toReal_add (by finiteness) (by finiteness)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.toReal_pow, ENNReal.toReal_ofNat,
     ENNReal.toReal_natCast]
   norm_num
 
-theorem keccak_small_c : ENNReal.ofReal (readError KeccakRate KeccakCapacity 829 829 829) ≤
+theorem keccak_small_c : ENNReal.ofReal (readError KeccakRate KeccakCapacity 920 920 920) ≤
     ((2 ^ 42 : ℝ≥0∞)⁻¹ / 2) ^ 2 := by
   rw [ENNReal.ofReal_le_iff_le_toReal (by finiteness)]
   simp only [readError, ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.toReal_pow,
     ENNReal.toReal_ofNat]
   rw [card_keccakRate, card_keccakCapacity]
   simp only [Nat.cast_pow, Nat.cast_ofNat]
-  have h1 : (829 : ℝ) / 2 ^ 1088 ≤ 829 / 2 ^ 256 :=
+  have h1 : (920 : ℝ) / 2 ^ 1088 ≤ 920 / 2 ^ 256 :=
     div_le_div_of_nonneg_left (by norm_num) (by positivity)
       (pow_le_pow_right₀ (by norm_num) (by norm_num))
-  have h2 : ((829 : ℝ) + 829) / 2 ^ 512 ≤ (829 + 829) / 2 ^ 256 :=
+  have h2 : ((920 : ℝ) + 920) / 2 ^ 512 ≤ (920 + 920) / 2 ^ 256 :=
     div_le_div_of_nonneg_left (by norm_num) (by positivity)
       (pow_le_pow_right₀ (by norm_num) (by norm_num))
-  calc 2 * ((829 : ℝ) / 2 ^ 1088 + (829 + 829) / 2 ^ 512)
-      ≤ 2 * ((829 : ℝ) / 2 ^ 256 + (829 + 829) / 2 ^ 256) := by gcongr
+  calc 2 * ((920 : ℝ) / 2 ^ 1088 + (920 + 920) / 2 ^ 512)
+      ≤ 2 * ((920 : ℝ) / 2 ^ 256 + (920 + 920) / 2 ^ 256) := by gcongr
     _ ≤ ((2 ^ 42)⁻¹ / 2) ^ 2 := by norm_num
 
 end close
@@ -138,7 +138,7 @@ theorem runtimeR_credit (B C : Set (HwReg X Z (Finset S × M')))
     (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε)
     (Inv : Hw X Z × (Finset S × M') → Prop) (I : HwReg X Z (Finset S × M') → Prop) {α : Type}
     {W : Set α} (m₀ : Finset S × M') {A Bq : QReg} (x : QComp (recHwSpec X Z S M') A Bq α)
-    (hx : Held (LeafGoodD (B ∪ C) Inv I W 829 829 829) x [])
+    (hx : Held (LeafGoodD (B ∪ C) Inv I W 920 920 920) x [])
     (hcalls : IFreeM.IsChargeBound x (portCharge fun _ ↦ 1) n)
     (hkeep : IFreeM.IsChargeBound x (portCharge (nonKeep X Z (Finset S × M') (recSpec S M'))) 0)
     (htn : t + n ≤ N) (ρ : SubState (A × HwReg X Z (Finset S × M')))
@@ -152,8 +152,8 @@ theorem runtimeR_credit (B C : Set (HwReg X Z (Finset S × M')))
       ((n : ℝ≥0∞) * rtC (ε * ENNReal.ofReal ρ.matrix.trace.re) +
         rtC (QuantumRuntime.potential (hwProjector B) ρ.matrix +
           n * keepCost X Z ε * ENNReal.ofReal ρ.matrix.trace.re)) ^ 2 +
-        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
-  have h1 := JudgeCredit.tsum_retain_le (hwEmpty X Z) m₀ recStep B C Inv I W 829 829 829 x hx ρ hs
+        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re := by
+  have h1 := JudgeCredit.tsum_retain_le (hwEmpty X Z) m₀ recStep B C Inv I W 920 920 920 x hx ρ hs
   have h2 := rpow_inv_two_eventWeight_keepReads_le B hup (hwEmpty KeccakRate KeccakCapacity) m₀
     (T := recSpec S M') recStep stepsKeepNoBot_recStep
     (fun T r n σ hσ ↦ querySupportedOn_recStep T r n σ hσ) hεtop hε .instruments x hcalls hkeep
@@ -166,12 +166,12 @@ theorem runtimeR_credit (B C : Set (HwReg X Z (Finset S × M')))
 /-- **Held reads off `C` against the shadow event on runtime 2 with record ports.** -/
 theorem runtimeR_credit_shadow (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18) {Nh N t n : ℕ}
     {F : Hw X Z}
-    {structTgt : Hw X Z → Finset S × M' → List X → Option (_root_.Quantum.Qrom.Bits 144)}
+    {structTgt : Hw X Z → Finset S × M' → List X → Option (_root_.Quantum.Qrom.Bits 160)}
     {covTail : Hw X Z → Finset S × M' → List X → Bool} {d : Multiset ForsPrice.View}
     (C : Set (HwReg X Z (Finset S × M'))) (Inv : Hw X Z × (Finset S × M') → Prop)
     (I : HwReg X Z (Finset S × M') → Prop) {α : Type} {W : Set α} (m₀ : Finset S × M')
     {A Bq : QReg} (x : QComp (recHwSpec X Z S M') A Bq α)
-    (hx : Held (LeafGoodD (Shadow.shadowBad π Nh F structTgt covTail d ∪ C) Inv I W 829 829 829)
+    (hx : Held (LeafGoodD (Shadow.shadowBad π Nh F structTgt covTail d ∪ C) Inv I W 920 920 920)
       x [])
     (hcalls : IFreeM.IsChargeBound x (portCharge fun _ ↦ 1) n)
     (hkeep : IFreeM.IsChargeBound x (portCharge (nonKeep X Z (Finset S × M') (recSpec S M'))) 0)
@@ -187,7 +187,7 @@ theorem runtimeR_credit_shadow (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18)
         rtC (QuantumRuntime.potential (hwProjector (Shadow.shadowBad π Nh F structTgt covTail d))
             ρ.matrix + n * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
               ENNReal.ofReal ρ.matrix.trace.re)) ^ 2 +
-        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re :=
+        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re :=
   runtimeR_credit _ C (fun W m ↦ Shadow.upClosed_slice_shadowBad W m)
     (Event.qrpmRate_ne_top _ d) (fun W m ↦ Shadow.freshBound_slice_shadowBad hπ (N + 1) W m) Inv I
     m₀ x hx hcalls hkeep htn ρ hs hg
@@ -200,14 +200,14 @@ variable {M : Type} [Fintype M] [DecidableEq M]
 
 /-- **The judge's winning leaves off terminal contact `C`, against an event `B`** with upward
 closed slices and the fresh bound `ε` below `N + 1` entries, from grade at most `t`,
-`t + 3 · 829 ≤ N`. -/
+`t + 3 · 920 ≤ N`. -/
 theorem judge_credit (B C : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W m)) {N t : ℕ}
     {ε : ℝ≥0∞} (hεtop : ε ≠ ⊤) (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε)
-    (htN : t + 3 * 829 ≤ N) (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
+    (htN : t + 3 * 920 ≤ N) (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
     (I : Store p M → Prop)
     (hx : letI := p.params
       Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-        (LeafGoodD (B ∪ C) Inv I Won 829 829 829)
+        (LeafGoodD (B ∪ C) Inv I Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
     (ρ : SubState (U × Store p M))
     (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
@@ -226,19 +226,19 @@ theorem judge_credit (B C : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W
     unfold keepCost
     ring
   rw [hk] at h
-  exact closeG (3 * 829) _ two_mul_half42 calls_le keccak_small_a keccak_small_c h
+  exact closeG (3 * 920) _ two_mul_half42 calls_le keccak_small_a keccak_small_c h
 
 /-- **The judge's winning leaves off terminal contact `C`, against the shadow event.** -/
 theorem judge_credit_shadow (hπ : PermGood π 18) {F : Hw X Z}
     {structTgt : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X →
-      Option (_root_.Quantum.Qrom.Bits 144)}
+      Option (_root_.Quantum.Qrom.Bits 160)}
     {covTail : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X → Bool}
     {d : letI := p.params; Multiset ForsPrice.View}
     (C : Set (Store p M)) (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
     (I : Store p M → Prop)
     (hx : letI := p.params
       Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-        (LeafGoodD (Shadow.shadowBad π (2 ^ 79) F structTgt covTail d ∪ C) Inv I Won 829 829 829)
+        (LeafGoodD (Shadow.shadowBad π (2 ^ 79) F structTgt covTail d ∪ C) Inv I Won 920 920 920)
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
     (ρ : SubState (U × Store p M))
     (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}

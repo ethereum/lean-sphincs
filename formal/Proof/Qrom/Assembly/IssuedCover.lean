@@ -30,7 +30,7 @@ open Private Stopped StaticWave GraphSigner Chunks Coordinates QuantumBridge Spe
 
 section seen
 
-variable [Params] (hsb : shakeBytes = 18432)
+variable [Params] (hsb : shakeBytes = 20480)
 
 open scoped Classical in
 /-- **The seen coordinates** after the batches `bs`: the responses of positions exposed by a

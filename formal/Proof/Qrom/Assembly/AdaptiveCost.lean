@@ -14,8 +14,8 @@ public import Proof.Qrom.Assembly.MassSources
 
 * `adaptive_sponge`: at most `q` sponge-port calls for an adversary with `q` direct calls;
   the signer and the verifier make none;
-* `adaptive_reads`: at most `s (scanCutoff p + numLayers 2^18) + 829` read-port calls for `s`
-  signing requests (`GraphSigner.staged_cost`, one read per selector query, and the `829` calls of
+* `adaptive_reads`: at most `s (scanCutoff p + numLayers 2^19) + 920` read-port calls for `s`
+  signing requests (`GraphSigner.staged_cost`, one read per selector query, and the `920` calls of
   the verifier on every path, `GraphCost.pathCost_verify`), and at most `2^60` at `s = p.limit`
   (`adaptive_reads_limit`).
 
@@ -31,7 +31,7 @@ open Qrpm.Core (Prog compile Within isChargeBound_compile)
 open Qrpm.GraphCost (PathCost PathCost.pure PathCost.map PathCost.le pathCost_query pathCost_verify)
 open leanSphincs.Quantum.Truncation (scanCutoff)
 
-/-- The call hashes: `1` call on every path, none on `128`-byte inputs. -/
+/-- The call hashes: `1` call on every path, none on `112`-byte inputs. -/
 theorem pathCost_progHashes (P : Word) (T : Table) (R : Bases) (x : Bytes) :
     PathCost ((progHashes P T R).keccak256 x) (x.length / 136 + 1) fun _ ↦ True := by
   unfold progHashes
@@ -40,9 +40,9 @@ theorem pathCost_progHashes (P : Word) (T : Table) (R : Bases) (x : Bytes) :
   · exact PathCost.pure trivial
   · exact PathCost.map _ ((pathCost_query x).le (Nat.le_add_left _ _)) fun _ _ ↦ trivial
 
-/-- **The verifier over the call hashes makes at most `829` calls on every path.** -/
+/-- **The verifier over the call hashes makes at most `920` calls on every path.** -/
 theorem within_verify (P : Word) (T : Table) (R : Bases) (pk m σ : Bytes) :
-    Within (Gen.verify (progHashes P T R) pk m σ) 829 :=
+    Within (Gen.verify (progHashes P T R) pk m σ) 920 :=
   (pathCost_verify _ (pathCost_progHashes P T R) pk m σ).within
 
 theorem charge_map {M : Type} [Fintype M] [DecidableEq M] {B C : QReg} {α β : Type}
@@ -88,7 +88,7 @@ include hz
 theorem sign_charge (R : Bases) (v : (s : S) → D s) (plan : @Plan p.params S D)
     (A : @PublicParameter p.params) (m : Req) (B : QReg) :
     IFreeM.IsChargeBound (realizeT v (sign p R plan A m B)) (portCharge κ)
-      (r * (scanCutoff p + @numLayers p.params * 2 ^ 18)) := by
+      (r * (scanCutoff p + @numLayers p.params * 2 ^ 19)) := by
   let _ := p.params
   exact staged_cost v κ hz (fun x ↦ ask_charge p κ hr v A B x) plan A _ _ _ _ _
 
@@ -99,7 +99,7 @@ include hd hb
 theorem play_charge (P : Word) (T : Table) (R : Bases) (v : (s : S) → D s)
     (plan : @Plan p.params S D) (A : @PublicParameter p.params) (nodes pk : Bytes) :
     IFreeM.IsChargeBound (realizeT v (play p P T R plan b A nodes pk)) (portCharge κ)
-      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 18) * s + r * 829) := by
+      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * s + r * 920) := by
   let _ := p.params
   unfold play
   erw [realizeT_bind₂]
@@ -114,7 +114,7 @@ theorem play_charge (P : Word) (T : Table) (R : Bases) (v : (s : S) → D s)
 theorem run_charge (P : Word) (T : Table) (R : Bases) (v : (s : S) → D s)
     (plan : @Plan p.params S D) (A : @PublicParameter p.params) (nodes : Bytes) :
     IFreeM.IsChargeBound (realizeT v (run p P T R plan b A nodes)) (portCharge κ)
-      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 18) * s + r * 829) := by
+      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * s + r * 920) := by
   let _ := p.params
   exact Fetch.cost v κ hz _ fun _ ↦ play_charge p κ hr hz hd hb P T R v plan A nodes _
 
@@ -130,7 +130,7 @@ theorem adaptive_charge {d r : ℕ} (hz : ∀ T, κ (.inr T) = 0)
     (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ r) (hd : κ (.inl (.inl (.inl .h))) ≤ d)
     (hb : Bounded b q s) (w : (j : @Graph.Act p.params ⊕ Chunks.Loc) → @Values p.params j) :
     IFreeM.IsChargeBound (realizeT w (adaptive p P R b)) (portCharge κ)
-      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 18) * s + r * 829) := by
+      (d * q + r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * s + r * 920) := by
   let _ := p.params
   exact Fetch.cost w κ hz _ fun _ ↦ run_charge p κ hr hz hd hb P _ R w _ _ _
 
@@ -143,18 +143,18 @@ theorem adaptive_sponge (hb : Bounded b q s) (T : Table) (v : @Graph.Act p.param
   (adaptive_charge p P R _ (d := 1) (r := 0) (fun _ ↦ rfl) (fun _ ↦ le_rfl) le_rfl hb _).mono
     (by simp)
 
-/-- **At most `s (scanCutoff p + numLayers 2^18) + 829` read-port calls** on every path. -/
+/-- **At most `s (scanCutoff p + numLayers 2^19) + 920` read-port calls** on every path. -/
 theorem adaptive_reads (hb : Bounded b q s) (T : Table) (v : @Graph.Act p.params → DigestResponse) :
     IFreeM.IsChargeBound (realizeT (letI := p.params; assign v T) (adaptive p P R b))
       (portCharge fun i ↦ if Mass.readPort (X := DigestResponse) (Z := Address)
         (S := @Graph.Act p.params ⊕ Chunks.Loc) (M' := @Selector.Memory p.params) i = true then 1 else 0)
-      (s * (scanCutoff p + @numLayers p.params * 2 ^ 18) + 829) :=
+      (s * (scanCutoff p + @numLayers p.params * 2 ^ 19) + 920) :=
   (adaptive_charge p P R _ (d := 0) (r := 1) (fun _ ↦ rfl) (fun _ ↦ le_rfl) (Nat.zero_le _) hb
     _).mono (by rw [Nat.zero_mul, Nat.zero_add, Nat.one_mul, Nat.one_mul, Nat.mul_comm])
 
 /-- The read budget at the signing limit. -/
 theorem reads_limit_le (p : Profile) :
-    p.limit * (scanCutoff p + @numLayers p.params * 2 ^ 18) + 829 ≤ 2 ^ 60 := by
+    p.limit * (scanCutoff p + @numLayers p.params * 2 ^ 19) + 920 ≤ 2 ^ 60 := by
   cases p <;> decide
 
 /-- **At most `2^60` read-port calls** on every path at the signing limit. -/

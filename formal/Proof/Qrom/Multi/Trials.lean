@@ -17,7 +17,7 @@ trial set of the shared `H`.
 * **Owners** (`owner_of_mem_trialsAt`, `trialsAt_disjoint`, `eq_of_mem_trialsAt`): under distinct
   public fields every local trial is owned by its user, so the local sets are pairwise disjoint.
 * **Shape** (`trials_length`, `location_notMem_trials`, `window_notMem_trials`): every trial is a
-  `62`-byte encoding input, so no digest location of any user, root or message lies in the union.
+  `66`-byte encoding input, so no digest location of any user, root or message lies in the union.
 * **Projection** (`restrictAt`, `extendFn_restrictAt`, `secEvent_restrictAt`, `avg_restrictAt`):
   a global sector assignment restricts to each user's trial set, the extended tables agree there,
   the global sector event implies the local one, and the restriction of a uniform global
@@ -74,7 +74,7 @@ theorem owner_of_mem_trials (hA : Function.Injective A) {z : Address} (hz : z �
 
 /-! ## Shape -/
 
-theorem trials_length {z : Address} (hz : z ∈ trials p A w) : z.1 = 62 := by
+theorem trials_length {z : Address} (hz : z ∈ trials p A w) : z.1 = 66 := by
   let _ := p.params
   obtain ⟨u, hu⟩ := mem_trials.mp hz
   exact trial_length _ _ hu
@@ -87,9 +87,9 @@ theorem location_notMem_trials (P' : @PublicParameter p.params) (d : @PublicData
   let _ := p.params
   intro ht
   have hl := trials_length ht
-  change ((digestInput P' d _ _).val.length : ZMod 689) = 62 at hl
+  change ((digestInput P' d _ _).val.length : ZMod 843) = 66 at hl
   rw [location_len] at hl
-  exact (by decide : (132 : ZMod 689) ≠ 62) hl
+  exact (by decide : (120 : ZMod 843) ≠ 66) hl
 
 /-- **A clear window never meets the global trials.** -/
 theorem window_notMem_trials (P' : @PublicParameter p.params) (d : @PublicData p.params)

@@ -11,7 +11,7 @@ public import Proof.Quantum.Stopped.GradesBudget
 
 A state supported on record grade at most `t` (`GradesRuntime`), whose excluded cells are `Null`
 for the message of each basis state (structural cells, cells visited for other messages), puts
-average mass at most `priorRate (k t) L = k t L / 2^144` times its trace on the basis states whose
+average mass at most `priorRate (k t) L = k t L / 2^160` times its trace on the basis states whose
 records meet the fresh window, `k` bounding the labels per cell. Only eligible labels can meet a
 window (`exists_mem_window_iff`), and these are at most `k t` on the diagonal support
 (`card_eligible_le_of_dbGrade`); `Diagonal`'s adaptive count does the rest. The message, hence the

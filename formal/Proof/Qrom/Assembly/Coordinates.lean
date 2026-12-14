@@ -11,7 +11,7 @@ public import Proof.Qrom.Assembly.GraphHonest
 
 The hidden values of the private QROM game, split as in `GraphSigner.splitEquiv`: the coordinates
 `Coord = Graph.Act ⊕ Chunks.Loc` carry the digest response of each retained position (`.inl`) and
-each 18-byte word of the private table (`.inr`), `Val` their values. A combined value `v` gives the
+each 20-byte word of the private table (`.inr`), `Val` their values. A combined value `v` gives the
 table rows `rows v` and the private table `tab v` (`splitEquiv_symm`, `assign_rows_tab`), hence the
 structural table of the private game `Graph.tableT (Wots.shakeTable P (tab v)) Wots.privSeed`
 (`Graph.Tg`, `cellOf_eq_Tg`) and its cells `cellOf P v s`.
@@ -23,7 +23,7 @@ structural table of the private game `Graph.tableT (Wots.shakeTable P (tab v)) W
   the keyed word in payload slot `0` (`slotBytes_cellOf_keyed`); the address map `Graph.posOf`
   reads the position off the cell (`posOf_cellOf`).
 * **The sets** `F z t` (`mem_F_cellOf`): the responses with the carried truncation for a child, the
-  words with the bytes of slot `0` for a location; each weighs at most `2^-144` of its coordinate
+  words with the bytes of slot `0` for a location; each weighs at most `2^-160` of its coordinate
   (`frac_F_le`).
 * **The sources** (`sources`): `Mass.oneSources` at `κ = hiddenRate` for this field, given only
   the cover of the hidden set by cells and the invariant's undisclosed read.
@@ -50,7 +50,7 @@ instance decEqField {J : Type} {V : J → Type} [∀ j, DecidableEq (V j)] :
 instance nonemptyField {J : Type} {V : J → Type} [∀ j, Nonempty (V j)] :
     ∀ s : J ⊕ Loc, Nonempty (Field V s)
   | .inl j => inferInstanceAs (Nonempty (V j))
-  | .inr _ => ⟨Vector.replicate 18 0⟩
+  | .inr _ => ⟨Vector.replicate 20 0⟩
 
 section params
 
@@ -102,7 +102,7 @@ theorem posOf_cellOf (v : (t : Coord) → Val t) (s : Act) : posOf (cellOf P v s
 
 /-! ## The read set -/
 
-variable (hsb : shakeBytes = 18432)
+variable (hsb : shakeBytes = 20480)
 
 /-- **The hidden coordinates read by a position**: its retained children and the location of its
 secret. -/
@@ -128,9 +128,9 @@ theorem surLoc_not_mem_rd (s : Act) (level : Fin maxLayerHeight) :
 
 /-! ## The cells carry their reads -/
 
-/-- **A cell carries each child**: the low 18 bytes of its response. -/
+/-- **A cell carries each child**: the low 20 bytes of its response. -/
 theorem carriedBytes_cellOf (v : (t : Coord) → Val t) {s c : Act} (hc : Sum.inl c ∈ rd hsb s) :
-    carriedBytes (cellOf P v s) c = (bytesLE 32 (out (v (.inl c)))).take 18 :=
+    carriedBytes (cellOf P v s) c = (bytesLE 32 (out (v (.inl c)))).take 20 :=
   carriedBytes_cell' (parT (Wots.shakeTable P (tab v)) Wots.privSeed)
     (otsT (Wots.shakeTable P (tab v)) Wots.privSeed) (ftsT (Wots.shakeTable P (tab v)) Wots.privSeed)
     (surT (Wots.shakeTable P (tab v)) Wots.privSeed) s (rows v) c
@@ -185,7 +185,7 @@ theorem mem_F_cellOf (v : (t : Coord) → Val t) (s : Act) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact (slotBytes_cellOf_keyed P hsb v hc).symm
 
-/-- **Each read set weighs `2^-144`** of its coordinate. -/
+/-- **Each read set weighs `2^-160`** of its coordinate. -/
 theorem frac_F_le (z : Address) :
     ∀ t : Coord, ((F z t).card : ℝ≥0∞) * (Fintype.card (Val t) : ℝ≥0∞)⁻¹ ≤ Mass.hiddenRate
   | .inl c => by
@@ -203,7 +203,7 @@ variable {X S M' : Type}
 
 /-- **The one-source conditions for the private structural table**: with the hidden cells
 covered by cells (`hH`) and, on the invariant, a cell that is not hardwired having an undisclosed
-read (`hinv`), the hidden cells have sources of weight `2^-144` per call. -/
+read (`hinv`), the hidden cells have sources of weight `2^-160` per call. -/
 noncomputable def sources (lab : HwReg X Address (Finset S × M') → Finset Coord)
     (Inv : ((t : Coord) → Val t) → HwReg X Address (Finset S × M') → Prop)
     (Hhv : ((t : Coord) → Val t) → Set Address)

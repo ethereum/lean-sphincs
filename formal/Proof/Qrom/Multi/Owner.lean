@@ -10,8 +10,8 @@ public import Proof.Quantum.StaticWave.BoundaryPlan
 # The owner of an address under distinct public fields
 
 With one shared digest oracle `H` for `n` keys, the public fields `A : Fin n → Word` tag the
-inputs. `owner A z` is the user whose field the bytes `Graph.unaddr z` carry: bytes `[18,36)`
-of a `132`-byte input (the digest `R ‖ P ‖ root ‖ M'`), the first `18` bytes otherwise
+inputs. `owner A z` is the user whose field the bytes `Graph.unaddr z` carry: bytes `[20,40)`
+of a `120`-byte input (the digest `R ‖ P ‖ root ‖ M'`), the first `20` bytes otherwise
 (`field`). No address shape is assumed: a payload that is not an honest input may still parse,
 and an address that encodes no short input has `unaddr z = []`, hence no owner.
 
@@ -33,17 +33,17 @@ open Private Stopped StaticWave GraphSigner QuantumBridge Spec Security Security
 
 /-! ## The parsed public field -/
 
-/-- The public field an input carries: bytes `[18,36)` at length `132`, the first `18`
+/-- The public field an input carries: bytes `[20,40)` at length `120`, the first `20`
 otherwise. -/
 def field (x : List UInt8) : List UInt8 :=
-  if x.length = 132 then (x.drop 18).take 18 else x.take 18
+  if x.length = 120 then (x.drop 20).take 20 else x.take 20
 
-theorem field_prefix {F r : List UInt8} (hF : F.length = 18) (hl : (F ++ r).length ≠ 132) :
+theorem field_prefix {F r : List UInt8} (hF : F.length = 20) (hl : (F ++ r).length ≠ 120) :
     field (F ++ r) = F := by
   rw [field, ite_eq_right_iff.mpr (fun h ↦ absurd h hl), List.take_left' hF]
 
-theorem field_digest {R F r : List UInt8} (hR : R.length = 18) (hF : F.length = 18)
-    (hl : (R ++ F ++ r).length = 132) : field (R ++ F ++ r) = F := by
+theorem field_digest {R F r : List UInt8} (hR : R.length = 20) (hF : F.length = 20)
+    (hl : (R ++ F ++ r).length = 120) : field (R ++ F ++ r) = F := by
   rw [field, ite_eq_left_iff.mpr (fun h ↦ absurd hl h), List.append_assoc, List.drop_left' hR, List.take_left' hF]
 
 variable {n : ℕ} (A : Fin n → Word)
@@ -80,30 +80,30 @@ section params
 
 variable [Params]
 
-theorem owner_address (hA : Function.Injective A) {x : List UInt8} (hx : x.length ≤ 688)
+theorem owner_address (hA : Function.Injective A) {x : List UInt8} (hx : x.length ≤ 842)
     {u : Fin n} (h : (A u).toList = field x) : owner A (address x) = some u :=
   (owner_eq_some_iff hA).mpr (by rw [unaddr_address hx]; exact h)
 
 theorem owner_tweakable (hA : Function.Injective A) {u : Fin n} {P' : PublicParameter}
     (hP : bytesLE hashBytes P' = (A u).toList) (d : HashDomain) {pl : HashInput}
-    (hpl : pl.length ≠ 2 * hashBytes + 56) (hlen : (tweakableHashInput P' d pl).length ≤ 688) :
+    (hpl : pl.length ≠ 2 * hashBytes + 38) (hlen : (tweakableHashInput P' d pl).length ≤ 842) :
     owner A (address (tweakableHashInput P' d pl)) = some u := by
   refine owner_address hA hlen ?_
-  have h18 := hashBytes_eq
+  have h20 := hashBytes_eq
   have hl := tweakableHashInput_length' P' d pl
   unfold tweakableHashInput at hl ⊢
-  rw [List.append_assoc, field_prefix ((bytesLE_length hashBytes P').trans h18)
+  rw [List.append_assoc, field_prefix ((bytesLE_length hashBytes P').trans h20)
     (by rw [← List.append_assoc, hl]; omega), hP]
 
 theorem owner_digest (hA : Function.Injective A) {u : Fin n} {P' : PublicParameter}
     (hP : bytesLE hashBytes P' = (A u).toList) (root : Digest) (m : Message) (r : Randomness) :
     owner A (address (messageDigestInput P' root m r)) = some u := by
-  have h18 := hashBytes_eq
+  have h20 := hashBytes_eq
   have hl := messageDigestInput_length' P' root m r
   refine owner_address hA (by omega) ?_
   unfold messageDigestInput at hl ⊢
   rw [List.append_assoc (bytesBE hashBytes r ++ bytesLE hashBytes P'),
-    field_digest ((bytesBE_length hashBytes r).trans h18) ((bytesLE_length hashBytes P').trans h18)
+    field_digest ((bytesBE_length hashBytes r).trans h20) ((bytesLE_length hashBytes P').trans h20)
       (by rw [← List.append_assoc, hl]; omega), hP]
 
 theorem owner_digestCell (hA : Function.Injective A) {u : Fin n} {P' : PublicParameter}
@@ -117,7 +117,7 @@ theorem owner_encCell (hA : Function.Injective A) {u : Fin n} {P' : PublicParame
     (h : EncCell P' K z) : owner A z = some u := by
   obtain ⟨msg, c, hm, rfl⟩ := h
   have hl := length_encInput P' K c hm
-  have h18 := hashBytes_eq
+  have h20 := hashBytes_eq
   refine owner_tweakable hA hP _ ?_ (by omega)
   have hb : (bytesBE 4 c).length = 4 := bytesBE_length 4 c
   rw [List.length_append, hb, hm]
@@ -128,10 +128,10 @@ theorem owner_cell (hA : Function.Injective A) {u : Fin n} {P' : PublicParameter
     (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest) (fts : ForsSecrets)
     (sur : Fin maxLayerHeight → Digest) (s : Act) (v : Act → DigestResponse) :
     owner A (cell P' ots fts sur s v) = some u := by
-  have h18 := hashBytes_eq
+  have h20 := hashBytes_eq
   have hk := length_slots ots fts (labels sur v) s.1
   refine owner_tweakable hA hP s.1.domain ?_ (length_input_le P' ots fts sur s v)
-  rw [Graph.flatMap_digests_length, h18]
+  rw [Graph.flatMap_digests_length, h20]
   omega
 
 end params

@@ -30,9 +30,9 @@ exceptional overlaps:
    union is per trial.
 
 Off the three, the actual table agrees on the trials with `keccakAt π T T' H`
-(`agreeTrials_frozen`), whose failure is at most `2^-418 + 2^-74` over `(T', H)`
+(`agreeTrials_frozen`), whose failure is at most `2^-412 + 2^-74` over `(T', H)`
 (`avg_not_committed_keys_le74`). For fixed `(M, π, y, f)` (`avg_frozen_not_committed_le`):
-`flag KHit + #trials·R·18/|Z| + #trials·R/|Z| + 2^-418 + 2^-74`; averaged over `y`
+`flag KHit + #trials·R·18/|Z| + #trials·R/|Z| + 2^-412 + 2^-74`; averaged over `y`
 (`avg_y_frozen_not_committed_le`, per profile `avg_y_frozen_not_committed_profile`, also for the
 private game's table at bases): **at most `2^-73`**.
 -/
@@ -265,28 +265,28 @@ theorem avg_kHit_le (P' : (Round → X) → PublicParameter) (D : (Round → X) 
 
 /-! ### The commitment of `keccakAt π T T' H` at `2^-74` -/
 
-/-- `2^29` keys at the per-key budget cost at most `2^-74`. -/
-theorem budget_le74 {n : ℕ} (hn : n ≤ 2 ^ 29) :
-    (n : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-      ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ≤
+/-- `2^31` keys at the per-key budget cost at most `2^-74`. -/
+theorem budget_le74 {n : ℕ} (hn : n ≤ 2 ^ 31) :
+    (n : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+      ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ≤
       ((2 : ℝ≥0∞) ^ 74)⁻¹ := by
-  have hn' : (n : ℝ≥0∞) ≤ 2 ^ 29 := by exact_mod_cast hn
-  calc (n : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-        ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹)
-      ≤ 2 ^ 29 * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-          ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) :=
+  have hn' : (n : ℝ≥0∞) ≤ 2 ^ 31 := by exact_mod_cast hn
+  calc (n : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+        ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)
+      ≤ 2 ^ 31 * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+          ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
         mul_le_mul' hn' le_rfl
-    _ = 2 ^ 29 * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-          2 ^ 29 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) :=
+    _ = 2 ^ 31 * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+          2 ^ 31 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
         mul_add _ _ _
     _ ≤ ((2 : ℝ≥0∞) ^ 75)⁻¹ + ((2 : ℝ≥0∞) ^ 75)⁻¹ := add_le_add rate_le pair_budget_le
     _ = 2 ^ 1 * ((2 : ℝ≥0∞) ^ (1 + 74))⁻¹ := by rw [pow_one, two_mul]
     _ = ((2 : ℝ≥0∞) ^ 74)⁻¹ := Load.two_pow_mul_inv 1 74
 
-/-- Over `(k', h)` for fixed `π`, `k`: at most `2^-418 + 2^-74`. -/
-theorem avg_not_committed_keys_le74 (hkeys : keyBound ≤ 2 ^ 29) (k : X → Z) :
+/-- Over `(k', h)` for fixed `π`, `k`: at most `2^-412 + 2^-74`. -/
+theorem avg_not_committed_keys_le74 (hkeys : keyBound ≤ 2 ^ 31) (k : X → Z) :
     avg (fun k' : X → Z ↦ avg fun h : Z → X ↦ flag (¬Committed P data (keccakAt π k k' h))) ≤
-      ((2 : ℝ≥0∞) ^ 418)⁻¹ + ((2 : ℝ≥0∞) ^ 74)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 412)⁻¹ + ((2 : ℝ≥0∞) ^ 74)⁻¹ := by
   calc avg (fun k' : X → Z ↦ avg fun h : Z → X ↦ flag (¬Committed P data (keccakAt π k k' h)))
       ≤ avg (fun k' : X → Z ↦ flag (¬CapInj P data π k k') + ((2 : ℝ≥0∞) ^ 74)⁻¹) := by
         refine avg_mono fun k' ↦ ?_
@@ -298,7 +298,7 @@ theorem avg_not_committed_keys_le74 (hkeys : keyBound ≤ 2 ^ 29) (k : X → Z) 
             le_self_add
     _ = avg (fun k' : X → Z ↦ flag (¬CapInj P data π k k')) + ((2 : ℝ≥0∞) ^ 74)⁻¹ := by
         rw [avg_add, avg_const]
-    _ ≤ ((2 : ℝ≥0∞) ^ 418)⁻¹ + ((2 : ℝ≥0∞) ^ 74)⁻¹ :=
+    _ ≤ ((2 : ℝ≥0∞) ^ 412)⁻¹ + ((2 : ℝ≥0∞) ^ 74)⁻¹ :=
         add_le_add (avg_not_capInj_le hkeys) le_rfl
 
 /-! ### The frozen bound -/
@@ -307,11 +307,11 @@ theorem avg_not_committed_keys_le74 (hkeys : keyBound ≤ 2 ^ 29) (k : X → Z) 
 noncomputable def frozenSlack : ℝ≥0∞ :=
   #trials * (Fintype.card Round * ((18 : ℕ) * (Fintype.card Z : ℝ≥0∞)⁻¹)) +
     (#trials * (Fintype.card Round * (Fintype.card Z : ℝ≥0∞)⁻¹) +
-      (((2 : ℝ≥0∞) ^ 418)⁻¹ + ((2 : ℝ≥0∞) ^ 74)⁻¹))
+      (((2 : ℝ≥0∞) ^ 412)⁻¹ + ((2 : ℝ≥0∞) ^ 74)⁻¹))
 
 /-- **For a fixed world** `(M, π, y, f)` with `PermGood π 18`: the actual table of runtime 1 fails
 committedness for at most `flag KHit + frozenSlack` of the fresh `t`. -/
-theorem avg_frozen_not_committed_le (hπ : PermGood π 18) (hkeys : keyBound ≤ 2 ^ 29) :
+theorem avg_frozen_not_committed_le (hπ : PermGood π 18) (hkeys : keyBound ≤ 2 ^ 31) :
     avg (fun t : SpongeKeys X Z ↦ flag (¬Committed P data (frozenTable M π y f t))) ≤
       flag (KHit M y P data) + frozenSlack := by
   refine (avg_mono (flag_frozen_le M π y f P data)).trans ?_
@@ -328,7 +328,7 @@ theorem avg_frozen_not_committed_le (hπ : PermGood π 18) (hkeys : keyBound ≤
     exact avg_le fun T ↦ avg_not_committed_keys_le74 hkeys T
 
 /-- The slack is at most `3 · 2^-76 + 2^-74`. -/
-theorem frozenSlack_le (hkeys : keyBound ≤ 2 ^ 29) (hR : Fintype.card Round ≤ 2 ^ 76) :
+theorem frozenSlack_le (hkeys : keyBound ≤ 2 ^ 31) (hR : Fintype.card Round ≤ 2 ^ 76) :
     frozenSlack ≤ ((2 : ℝ≥0∞) ^ 76)⁻¹ + (((2 : ℝ≥0∞) ^ 76)⁻¹ +
       (((2 : ℝ≥0∞) ^ 76)⁻¹ + ((2 : ℝ≥0∞) ^ 74)⁻¹)) := by
   have ht := card_trials_le hkeys
@@ -341,26 +341,26 @@ theorem frozenSlack_le (hkeys : keyBound ≤ 2 ^ 29) (hR : Fintype.card Round �
       push_cast
       ring
     rw [e]
-    refine natCast_mul_inv_le (m := 128) ?_ (by norm_num)
-    calc #trials * Fintype.card Round * 18 ≤ 2 ^ 47 * 2 ^ 76 * 2 ^ 5 :=
+    refine natCast_mul_inv_le (m := 131) ?_ (by norm_num)
+    calc #trials * Fintype.card Round * 18 ≤ 2 ^ 50 * 2 ^ 76 * 2 ^ 5 :=
           Nat.mul_le_mul (Nat.mul_le_mul ht hR) (by norm_num)
-      _ = 2 ^ 128 := by rw [← pow_add, ← pow_add]
+      _ = 2 ^ 131 := by rw [← pow_add, ← pow_add]
   · have e : (#trials : ℝ≥0∞) * (Fintype.card Round * (Fintype.card Z : ℝ≥0∞)⁻¹) =
         ((#trials * Fintype.card Round : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 512)⁻¹ := by
       rw [hZ]
       push_cast
       ring
     rw [e]
-    refine natCast_mul_inv_le (m := 123) ?_ (by norm_num)
-    calc #trials * Fintype.card Round ≤ 2 ^ 47 * 2 ^ 76 := Nat.mul_le_mul ht hR
-      _ = 2 ^ 123 := by rw [← pow_add]
+    refine natCast_mul_inv_le (m := 126) ?_ (by norm_num)
+    calc #trials * Fintype.card Round ≤ 2 ^ 50 * 2 ^ 76 := Nat.mul_le_mul ht hR
+      _ = 2 ^ 126 := by rw [← pow_add]
   · exact ENNReal.inv_le_inv.2 (pow_le_pow_right₀ (by norm_num) (by norm_num))
 
 variable (M π f) in
 /-- **Averaged over the coordinates**: for `PermGood π 18`, any `f`, and a public parameter and
 data read off the labels, the actual table of runtime 1 fails committedness for at most `2^-73` of
 `(y, t)`. -/
-theorem avg_y_frozen_not_committed_le (hπ : PermGood π 18) (hkeys : keyBound ≤ 2 ^ 29)
+theorem avg_y_frozen_not_committed_le (hπ : PermGood π 18) (hkeys : keyBound ≤ 2 ^ 31)
     (hR : Fintype.card Round ≤ 2 ^ 76) (P' : (Round → X) → PublicParameter)
     (D : (Round → X) → PublicData) (hP : ∀ y y', lab M y = lab M y' → P' y = P' y')
     (hD : ∀ y y', lab M y = lab M y' → D y = D y') :
@@ -376,9 +376,9 @@ theorem avg_y_frozen_not_committed_le (hπ : PermGood π 18) (hkeys : keyBound �
       push_cast
       ring
     rw [e]
-    refine natCast_mul_inv_le (m := 123) ?_ (by norm_num)
-    calc #trials * Fintype.card Round ≤ 2 ^ 47 * 2 ^ 76 := Nat.mul_le_mul (card_trials_le hkeys) hR
-      _ = 2 ^ 123 := by rw [← pow_add]
+    refine natCast_mul_inv_le (m := 126) ?_ (by norm_num)
+    calc #trials * Fintype.card Round ≤ 2 ^ 50 * 2 ^ 76 := Nat.mul_le_mul (card_trials_le hkeys) hR
+      _ = 2 ^ 126 := by rw [← pow_add]
   calc avg (fun y : Round → X ↦ avg fun t : SpongeKeys X Z ↦
         flag (¬Committed (P' y) (D y) (frozenTable M π y f t)))
       ≤ avg (fun y : Round → X ↦ flag (KHit M y (P' y) (D y)) + frozenSlack) :=

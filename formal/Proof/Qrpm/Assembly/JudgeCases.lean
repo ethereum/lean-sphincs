@@ -16,7 +16,7 @@ the shadow world, held in `union (frozen M π y f) E`. Here, for the shadow even
 
 * `shadow_of_graphHit`: an input at the address of `s` with a payload of `s`'s length, whose reads
   the shadow union holds and whose truncated output is the label's, is a shadow hit, or it is the
-  canonical input and the last coordinate of `s` meets the label's 144 bits.
+  canonical input and the last coordinate of `s` meets the label's 160 bits.
 * `false_of_rowsMissing`: the canonical input of `s` is never physically held when the physical
   register misses a frozen row of `s` (`RowsMissing`).
 * `shadow_of_cover`: a digest input whose reads the shadow union holds, at a coverage tail, with a
@@ -64,7 +64,7 @@ theorem absorbTail_single (φ : Equiv.Perm (X × Z)) (b : X) : absorbTail φ [b]
 
 variable [Params] {M : Mat} {π : Equiv.Perm (X × Z)} {y : Round → X} {f : JointKey}
   {Mem : Type} {N : ℕ}
-  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
@@ -73,10 +73,10 @@ variable (π) in
 union reaching its structural target, or a digest tail reaching a landed rate whose kept view is
 covered by `d`. -/
 def ShadowHit (F' : Hw X Z)
-    (structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144))
+    (structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160))
     (covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool)
     (d : Multiset Security.ForsPrice.View) (D : DbReg X Z) (m : Mem) : Prop :=
-  (∃ tl v, structTgt F' m tl = some v ∧ Reaches π (union F' D) truncate144 tl v) ∨
+  (∃ tl v, structTgt F' m tl = some v ∧ Reaches π (union F' D) truncate160 tl v) ∨
     ∃ tl x, covTail F' m tl = true ∧ Reaches π (union F' D) id tl x ∧
       (Landed (leanSphincs.Quantum.Fibers.rateView x).1 ∧
         Security.ForsPrice.CoverAll (leanSphincs.Quantum.Fibers.rateKept x) d)
@@ -95,7 +95,7 @@ input meeting its label at the last coordinate. -/
 theorem hit_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : SpongeKeys X Z)
     {F' : Hw X Z} {E D : DbReg X Z} (hU : ExtendsAll (union F' D) (union (frozen M π y f) E))
     {m : Mem} (hst : ∀ t v, graphTgt M y t = some v → structTgt F' m t = some v)
-    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
         (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2
         (blocks (tweakableHashInput P s.domain pl)),
@@ -104,7 +104,7 @@ theorem hit_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : SpongeKe
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) :
     ShadowHit π F' structTgt covTail d D m ∨
       (tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y) ∧
-        truncate144 (y (lastR s)) = tgt144 (lab M y s)) := by
+        truncate160 (y (lastR s)) = tgt160 (lab M y s)) := by
   rw [keccakOf_toKeccak] at hhit
   by_cases hc : tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y)
   · refine .inr ⟨hc, ?_⟩
@@ -112,7 +112,7 @@ theorem hit_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : SpongeKe
     have e := spongeHash_bl M π (overwrite (frozen M π y f) t).2.1
       (overwrite (frozen M π y f) t).2.2 (overwrite (frozen M π y f) t).1 s
     rw [GraphLabels.tab_overwrite M π y hf t] at e
-    exact truncate144_eq_tgt144 (x := y (lastR s)) (by rw [← e]; exact hhit)
+    exact truncate160_eq_tgt160 (x := y (lastR s)) (by rw [← e]; exact hhit)
   · left
     obtain ⟨tl, v, ht, hr⟩ := reaches_graphTgt (GraphLabels.tab_overwrite M π y hf t) hpl
       (blocks_ne_bl hpl hc) hread hhit
@@ -124,7 +124,7 @@ theorem shadow_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : Spong
     {F' : Hw X Z} {E D : DbReg X Z} (hU : ExtendsAll (union F' D) (union (frozen M π y f) E))
     {m : Mem} (hN : dbGrade F' ≤ N)
     (hst : ∀ t v, graphTgt M y t = some v → structTgt F' m t = some v)
-    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
         (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2
         (blocks (tweakableHashInput P s.domain pl)),
@@ -133,7 +133,7 @@ theorem shadow_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : Spong
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) (W' : Hw X Z) :
     (D, W', m) ∈ shadowBad π N F' structTgt covTail d ∨
       (tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y) ∧
-        truncate144 (y (lastR s)) = tgt144 (lab M y s)) :=
+        truncate160 (y (lastR s)) = tgt160 (lab M y s)) :=
   (hit_of_graphHit hf t hU hst hpl hread hhit).imp_left fun h ↦ h.mem_shadowBad hN W'
 
 /-- **The canonical input of `s` is not physically held** when the physical register `W ⊆ F` misses

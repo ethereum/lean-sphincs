@@ -43,9 +43,9 @@ theorem pruned_at_bound (hb : Bounded b q p.limit) :
     charge_logSigns _ [] (hb pk).1
   have hs : IFreeM.IsChargeBound (user p P w b) (charge signing) p.limit :=
     charge_logSigns _ [] (hb pk).2
-  have hl : 0 + 1*q + (limit p + numLayers * 2^18)*p.limit ≤ q + 2^46 := by
+  have hl : 0 + 1*q + (limit p + numLayers * 2^19)*p.limit ≤ q + 2^46 := by
     rw [Nat.zero_add, one_mul, Nat.mul_comm _ p.limit]
-    exact Nat.add_le_add_left ((Nat.le_add_right _ 829).trans (all_requests p)) _
+    exact Nat.add_le_add_left ((Nat.le_add_right _ 920).trans (all_requests p)) _
   exact Cut.from_setup hPort oracle w (issue p P w) (judge p P w) Won
     (clear (par p P (tab w)) (data p P w) (limit p)) MeasurableSpace.measurableSet_top
     (growth_nonDigest empty) (d := 1) (fun _ ↦ le_rfl)

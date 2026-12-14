@@ -88,21 +88,21 @@ theorem firstBlock_eq_iff_of_le {f g : UInt8} {a b : List UInt8} (ha : 136 ≤ a
     (hb : 136 ≤ b.length) : firstBlock f a = firstBlock g b ↔ a.take 136 = b.take 136 := by
   rw [firstBlock_of_le ha, firstBlock_of_le hb]
 
-/-- A 72-byte input (every SHAKE input of the scheme): one block, `data ‖ first ‖ 0^62 ‖ 0x80`. -/
-theorem firstBlock_of_length_72 {first : UInt8} {data : List UInt8} (h : data.length = 72) :
-    firstBlock first data = data ++ [first] ++ List.replicate 62 0 ++ [0x80] := by
+/-- A 74-byte input (every SHAKE input of the scheme): one block, `data ‖ first ‖ 0^60 ‖ 0x80`. -/
+theorem firstBlock_of_length_74 {first : UInt8} {data : List UInt8} (h : data.length = 74) :
+    firstBlock first data = data ++ [first] ++ List.replicate 60 0 ++ [0x80] := by
   rw [firstBlock_eq_padBytes (by omega), Transfer.padBytes, h]
   rfl
 
-/-- A 132-byte input (`H_msg`): one block, `data ‖ first ‖ 0 ‖ 0 ‖ 0x80`. -/
-theorem firstBlock_of_length_132 {first : UInt8} {data : List UInt8} (h : data.length = 132) :
-    firstBlock first data = data ++ [first] ++ List.replicate 2 0 ++ [0x80] := by
+/-- A 120-byte input (`H_msg`): one block, `data ‖ first ‖ 0^14 ‖ 0x80`. -/
+theorem firstBlock_of_length_120 {first : UInt8} {data : List UInt8} (h : data.length = 120) :
+    firstBlock first data = data ++ [first] ++ List.replicate 14 0 ++ [0x80] := by
   rw [firstBlock_eq_padBytes (by omega), Transfer.padBytes, h]
   rfl
 
-/-- A 128-byte input (`PRF_msg`): one block, `data ‖ first ‖ 0^6 ‖ 0x80`. -/
-theorem firstBlock_of_length_128 {first : UInt8} {data : List UInt8} (h : data.length = 128) :
-    firstBlock first data = data ++ [first] ++ List.replicate 6 0 ++ [0x80] := by
+/-- A 112-byte input (`PRF_msg`): one block, `data ‖ first ‖ 0^22 ‖ 0x80`. -/
+theorem firstBlock_of_length_112 {first : UInt8} {data : List UInt8} (h : data.length = 112) :
+    firstBlock first data = data ++ [first] ++ List.replicate 22 0 ++ [0x80] := by
   rw [firstBlock_eq_padBytes (by omega), Transfer.padBytes, h]
   rfl
 

@@ -102,11 +102,11 @@ def valid {M : Type} (w : @World p.params) (a : HwReg X Z (Finset (@Paths.Joint.
   letI := p.params
   Witnessed π (material p P (table w)) (ys w) (fs w) (shakeBytes_profile p) (Support.proj a)
 
-/-- A single hidden source of weight `2^-144` per call, not per round or rank. -/
+/-- A single hidden source of weight `2^-160` per call, not per round or rank. -/
 noncomputable def sources (M : Type) :
     letI := p.params
     Mass.Sources X Z Paths.Joint.Coord M Paths.Joint.Coord Values (fun a ↦ a.2.2.1)
-      (valid π p P) (absentH π p P) (absentK π p P) (absentK' π p P) ((2 ^ 144 : ℝ≥0∞)⁻¹) := by
+      (valid π p P) (absentH π p P) (absentK π p P) (absentK' π p P) ((2 ^ 160 : ℝ≥0∞)⁻¹) := by
   let _ := p.params
   refine Mass.singleSources (masks (param p P) π) (src (shakeBytes_profile p)) (fun l ↦ fiber l.2)
     (Unique (param p P) π) fs (unchanged p)

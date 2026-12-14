@@ -14,14 +14,14 @@ classical read of the digest oracle `H : Address → DigestResponse` at the addr
 (`readHashes`). Verification makes no SHAKE256 call.
 
 * **Fixed functions** (`simulateQ_verifyOC`): answering the reads by a fixed `H` returns the byte
-  verifier under `publicH H`; since verification never reads a 128-byte input, this is also the
-  verifier of every hash agreeing with `publicH H` off 128 bytes (`simulateQ_verifyOC_eq`), in
+  verifier under `publicH H`; since verification never reads a 112-byte input, this is also the
+  verifier of every hash agreeing with `publicH H` off 112 bytes (`simulateQ_verifyOC_eq`), in
   particular the verifier of the detached private honest party of Q1 for all `P T R`
   (`simulateQ_verifyOC_detached`).
-* **At most `829` reads** (`verifyOC_bound`): every path of `verifyOC pk f`, for any public key
-  and any forgery and whatever the answers, makes at most `812 ≤ 829` reads: `1` digest, `177`
-  FORS calls (`16` trees of `11` calls and the roots), and per layer one digit hash, at most
-  `200 = 36 · 15 - 340` chain steps, one public-key compression and `5`, `5`, `18` tree nodes.
+* **At most `920` reads** (`verifyOC_bound`): every path of `verifyOC pk f`, for any public key
+  and any forgery and whatever the answers, makes at most `900 ≤ 920` reads: `1` digest, `188`
+  FORS calls (`17` trees of `11` calls and the roots), and per layer one digit hash, at most
+  `225 = 40 · 15 - 375` chain steps, one public-key compression and `5`, `5`, `20` tree nodes.
 -/
 
 open OracleComp OracleSpec
@@ -273,7 +273,7 @@ theorem cost_climb {node : ℕ → ℕ → Bytes → OracleComp spec Bytes}
 
 theorem cost_wotsPkFromSig (P : Bytes) (layer tree leaf : ℕ) (M sig : Bytes)
     (hs : sig.length ≤ 4 + V * N) :
-    Cost (Gen.wotsPkFromSig G P layer tree leaf M sig) (1 + (200 + 1)) fun _ ↦ True := by
+    Cost (Gen.wotsPkFromSig G P layer tree leaf M sig) (1 + (225 + 1)) fun _ ↦ True := by
   unfold Gen.wotsPkFromSig
   refine (cost_digits G hk _ _ _ _ _ _).bind fun x ⟨hxl, hx⟩ ↦ ?_
   refine Cost.ite (fun _ ↦ Cost.done _ _) fun hsum ↦ ?_
@@ -284,7 +284,7 @@ theorem cost_wotsPkFromSig (P : Bytes) (layer tree leaf : ℕ) (M sig : Bytes)
   have hch := Cost.mapM (f := fun p : Bytes × ℕ ↦ Gen.chain G P layer tree leaf p.2 p.1
       (x.getD p.2 0) (W - 1)) (fun p ↦ W - 1 - x.getD p.2 0) (chunks (sig.drop 4) N).zipIdx
     fun p _ ↦ cost_chain G hk _ _ _ _ _ _ _ _
-  have hsumle : (((chunks (sig.drop 4) N).zipIdx).map fun p ↦ W - 1 - x.getD p.2 0).sum ≤ 200 := by
+  have hsumle : (((chunks (sig.drop 4) N).zipIdx).map fun p ↦ W - 1 - x.getD p.2 0).sum ≤ 225 := by
     have e := sum_zipIdx_snd (fun i ↦ W - 1 - x.getD i 0) (chunks (sig.drop 4) N) 0
     rw [List.range'_eq_map_range] at e
     simp only [Nat.zero_add, List.map_id'] at e
@@ -295,8 +295,8 @@ theorem cost_wotsPkFromSig (P : Bytes) (layer tree leaf : ℕ) (M sig : Bytes)
     simp only [hW] at e ⊢
     have : (List.zipIdx (chunks (List.drop 4 sig) N)) = (chunks (List.drop 4 sig) N).zipIdx 0 := rfl
     rw [this, e]
-    have hV : V * 15 = 540 := rfl
-    have hT : T = 340 := rfl
+    have hV : V * 15 = 600 := rfl
+    have hT : T = 375 := rfl
     rw [hxl] at hmono
     omega
   exact (hch.le hsumle).bind fun ends _ ↦
@@ -336,7 +336,7 @@ theorem cost_digest (R P root m : Bytes) :
 
 theorem cost_verifyLayer (P : Bytes) (index layer : ℕ) (M sig : Bytes) (n : ℕ)
     (hs : sig.length ≤ 4 + V * N + n * N) :
-    Cost (Gen.verifyLayer G P index layer M sig) (1 + (200 + 1) + n) fun _ ↦ True := by
+    Cost (Gen.verifyLayer G P index layer M sig) (1 + (225 + 1) + n) fun _ ↦ True := by
   unfold Gen.verifyLayer
   rcases position index layer with ⟨tree, leaf⟩
   refine (cost_wotsPkFromSig G hk P layer tree leaf M _ (by
@@ -348,33 +348,33 @@ theorem cost_verifyLayer (P : Bytes) (index layer : ℕ) (M sig : Bytes) (n : �
     exact leanSphincs.Quantum.InputCap.chunks_length_le (by decide) (by
       rw [List.length_drop]; omega)
 
-/-- **Every path of the verifier makes at most `812` reads.** -/
-theorem cost_verify (pk m sig : Bytes) : Cost (Gen.verify G pk m sig) 812 fun _ ↦ True := by
+/-- **Every path of the verifier makes at most `900` reads.** -/
+theorem cost_verify (pk m sig : Bytes) : Cost (Gen.verify G pk m sig) 900 fun _ ↦ True := by
   unfold Gen.verify
   refine Cost.ite (fun _ ↦ Cost.done _ _) fun hlen ↦ ?_
   simp only [not_or, not_not] at hlen
   obtain ⟨-, -, hsig⟩ := hlen
-  have hS : SIG = 18 + 16 * 11 * 18 + ((4 + 36 * 18 + 5 * 18) + (4 + 36 * 18 + 5 * 18) +
-      (4 + 36 * 18 + 18 * 18)) := rfl
-  refine Cost.le (n := 1 + 811) ?_ le_rfl
+  have hS : SIG = 20 + 17 * 11 * 20 + ((4 + 40 * 20 + 5 * 20) + (4 + 40 * 20 + 5 * 20) +
+      (4 + 40 * 20 + 20 * 20)) := rfl
+  refine Cost.le (n := 1 + 899) ?_ le_rfl
   refine Cost.bind (cost_digest G hk _ _ _ _) fun r hi ↦ ?_
   obtain ⟨index, indices⟩ := r
   dsimp only at hi ⊢
   rcases position index 0 with ⟨tree, leaf⟩
-  refine Cost.le (n := K * (A + 1) + 1 + 634) ?_ (by decide)
+  refine Cost.le (n := K * (A + 1) + 1 + 711) ?_ (by decide)
   refine Cost.bind (cost_forsPkFromSig G hk _ _ _ _ _ hi) fun M0 _ ↦ ?_
-  refine Cost.le (n := 1 + (200 + 1) + 5 + 427) ?_ (by decide)
+  refine Cost.le (n := 1 + (225 + 1) + 5 + 479) ?_ (by decide)
   refine Cost.bind (cost_verifyLayer G hk _ _ _ _ _ 5 (by
     rw [List.length_take]; exact Nat.min_le_left _ _)) fun r0 _ ↦ ?_
   rcases r0 with _ | M1
   · exact Cost.done _ _
-  refine Cost.le (n := 1 + (200 + 1) + 5 + 220) ?_ (by decide)
+  refine Cost.le (n := 1 + (225 + 1) + 5 + 247) ?_ (by decide)
   refine Cost.bind (cost_verifyLayer G hk _ _ _ _ _ 5 (by
     rw [List.length_take]; exact Nat.min_le_left _ _)) fun r1 _ ↦ ?_
   rcases r1 with _ | M2
   · exact Cost.done _ _
-  refine Cost.le (n := 1 + (200 + 1) + 18 + 0) ?_ (by decide)
-  refine Cost.bind (cost_verifyLayer G hk _ _ _ _ _ 18 (by
+  refine Cost.le (n := 1 + (225 + 1) + 20 + 0) ?_ (by decide)
+  refine Cost.bind (cost_verifyLayer G hk _ _ _ _ _ 20 (by
     simp only [List.length_drop, hsig, hS]; decide)) fun r2 _ ↦ ?_
   rcases r2 with _ | M3
   · exact Cost.done _ _
@@ -413,10 +413,10 @@ theorem simulateQ_verifyOC (H : Digests) (pk : PK) (f : QuantumGame.F) :
     simulateQ (answer H) (verifyOC pk f) = Gen.verify (hHashes H) pk f.1.toList f.2 :=
   lifts_verify readHashes (hHashes H) (lifts_readHashes H) _ _ _
 
-/-- The same against any byte hashes agreeing with `publicH H` off 128-byte inputs. -/
+/-- The same against any byte hashes agreeing with `publicH H` off 112-byte inputs. -/
 theorem simulateQ_verifyOC_eq (H : Digests) {G : Hashes Id}
     (hs : ∀ x, (G.keccak256 x).run.length = 32)
-    (ha : ∀ x : Bytes, x.length ≠ 128 → publicH H x = (G.keccak256 x).run) (pk : PK)
+    (ha : ∀ x : Bytes, x.length ≠ 112 → publicH H x = (G.keccak256 x).run) (pk : PK)
     (f : QuantumGame.F) :
     simulateQ (answer H) (verifyOC pk f) = (Gen.verify G pk f.1.toList f.2).run := by
   rw [simulateQ_verifyOC]
@@ -428,7 +428,7 @@ theorem simulateQ_verifyOC_detached (p : Profile) (H : Digests) (P : Private.Wor
     (T : Private.Table) (R : Private.Bases) (f : QuantumGame.F) :
     simulateQ (answer H) (verifyOC (Private.detached p (publicH H) P T R).pk f) =
       (Private.detached p (publicH H) P T R).verify f := by
-  have ha : ∀ x : Bytes, x.length ≠ 128 → publicH H x =
+  have ha : ∀ x : Bytes, x.length ≠ 112 → publicH H x =
       ((Private.hashes (Private.withBases (publicH H) R) P Private.zeros T).keccak256 x).run :=
     fun x hx ↦ by
       show publicH H x = Private.withBases (publicH H) R x
@@ -447,8 +447,8 @@ theorem cost_readHashes (x : Bytes) : Cost (readHashes.keccak256 x) 1 fun _ ↦ 
   rw [map_eq_bind_pure_comp, isTotalQueryBound_query_bind_iff]
   exact ⟨Nat.one_pos, fun _ ↦ isTotalQueryBound_zero_iff.mpr ⟨_, rfl⟩⟩
 
-/-- **At most `829` reads** on every path, for every public key and forgery. -/
-theorem verifyOC_bound (pk : PK) (f : QuantumGame.F) : IsTotalQueryBound (verifyOC pk f) 829 :=
+/-- **At most `920` reads** on every path, for every public key and forgery. -/
+theorem verifyOC_bound (pk : PK) (f : QuantumGame.F) : IsTotalQueryBound (verifyOC pk f) 920 :=
   ((cost_verify readHashes cost_readHashes pk f.1.toList f.2).1).mono (by decide)
 
 end leanSphincs.QuantumGame.Qrom.Assembly

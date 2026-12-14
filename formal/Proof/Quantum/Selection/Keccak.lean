@@ -27,7 +27,7 @@ theorem keccak_trial_inj (x y : HashInput) (_ : Short.IsShort x) (_ : Short.IsSh
 parameter is fixed before sampling the permutation. All candidate node digests are charged. -/
 theorem prob_not_wotsGood_keccak [ShakeTable] (parameter : PublicParameter) (seed : MasterSeed) :
     Pr{let σ ← uniformPermutation}[¬WotsGood (Spec.keccakOf σ) parameter seed] ≤
-      ((keyBound * 2 ^ 144 : ℕ) : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff := by
+      ((keyBound * 2 ^ 160 : ℕ) : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff := by
   let _ := SampleableType.ofFintype (Equiv.Perm KeccakState)
   exact (prob_not_wotsGood_le_messages Spec.keccakOf absorbOne readState keccak_trial
       keccak_trial_inj parameter seed).trans
@@ -41,10 +41,10 @@ theorem prob_agrees_keccak_le [ShakeTable] (parameter : PublicParameter) (D : Fi
     (t : KeccakState → KeccakState) (ht : Set.InjOn t D) (key : Concrete.OtsKey) {m : HashInput}
     (hm : m.length = hashBytes)
     (hfresh : ∀ c < selectionCutoff, absorbOne (trial parameter key.1 key.2.1 key.2.2 m c) ∉ D)
-    (hd : (1719 * 2 ^ 20 + 1) * #D ≤ Fintype.card KeccakState) :
+    (hd : 2 ^ 18 * #D ≤ Fintype.card KeccakState) :
     Pr{let σ ← uniformPermutation}[Agrees D t σ ∧
         ¬KeyGood (Spec.keccakOf σ) parameter key.1 key.2.1 key.2.2 m] ≤
-      (((1719 * 2 ^ 20 + 1 : ℕ) : ℝ≥0∞) / (1720 * 2 ^ 20 : ℕ)) ^ selectionCutoff *
+      ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff *
         Pr{let σ ← uniformPermutation}[Agrees D t σ] := by
   let _ := SampleableType.ofFintype (Equiv.Perm KeccakState)
   have hr := exposed_rate_le (N := Fintype.card KeccakState) Fintype.card_pos

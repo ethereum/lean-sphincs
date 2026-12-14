@@ -12,13 +12,13 @@ Scalar arithmetic only; nothing here is a statement about a game.
 * `initial_room_reserve`: the QRPM analogue of `Qrom.Assembly.Staged.initial_chargeH`. At the
   actual room size `T = 2^79 + (2^79 - 1)`, the initial reserve with `2^12 + 6 q` fresh calls and
   fixed amplitude `2^-42 + p.limit · 2^-60` is at most `((budget p q).fresh + 2^-33) √w`
-  (`forecast_room_root`, `fresh_room_le`).
-* `shadow_prior_root_le`: `√(p.limit · priorRate (48 q + 2^50) (limit p)) ≤ 12 q / 2^72 + 2^-35 +
-  2^-29`, by `√(a + b) ≤ √a + √b` and AM-GM `48 s L q / 2^144 ≤ 2 (12 q / 2^72) 2^-35`, from
-  `p.limit · limit p ≤ 2^36`.
-* `shadow_event_root_le`: a mass `W ≤ (fresh + 2^-33)^2 + 2^-61 + (12 q / 2^72 + 2^-42 +
-  √(p.limit · priorRate (48 q + 2^50) (limit p)))^2` has `√W ≤ √(budget p q).event + 24 q / 2^72`,
-  for every `q`; the constants `2^-29 + 2^-30 + 2^-33 + 2^-35 + 2^-42` fit under the selection
+  (`forecast_room_root`, `fresh_room_le`): `4096 · 4 / 2^80 + 2^-42 + 2^26 · 2^-60 ≤ 2^-33`.
+* `shadow_prior_root_le`: `√(p.limit · priorRate (108 q + 2^53) (limit p)) ≤ 12 q / 2^80 + 2^-35 +
+  2^-35`, by `√(a + b) ≤ √a + √b`, AM-GM `108 s L q / 2^160 ≤ 2 (12 q / 2^80) 2^-35` and
+  `s L 2^53 / 2^160 ≤ 2^-70`, from `p.limit · limit p ≤ 2^37`.
+* `shadow_event_root_le`: a mass `W ≤ (fresh + 2^-33)^2 + 2^-61 + (12 q / 2^80 + 2^-42 +
+  √(p.limit · priorRate (108 q + 2^53) (limit p)))^2` has `√W ≤ √(budget p q).event + 24 q / 2^80`,
+  for every `q`; the constants `2^-30 + 2^-33 + 2 · 2^-35 + 2^-42` fit under the selection
   amplitude `2^-28` of the event.
 -/
 
@@ -38,9 +38,9 @@ theorem initial_room_reserve (p : Profile) (q : ℕ) (w : ℝ≥0∞) :
   have hT : 2^79 + (2^79 - 1) ≤ 2^80 := by norm_num
   have hf := forecast_room_root p hT (le_refl p.limit)
   have hq := fresh_room_le p q hT (le_refl p.limit)
-  have hc : (p.limit : ℝ≥0∞) ≤ 2^25 := by
-    exact_mod_cast (show p.limit ≤ 2^25 by cases p <;> decide)
-  have hk : (2 : ℝ≥0∞)^12 * (4 / 2^72) + ((2^42)⁻¹ + 2^25 * (2^60)⁻¹) ≤ (2^33)⁻¹ := by
+  have hc : (p.limit : ℝ≥0∞) ≤ 2^26 := by
+    exact_mod_cast (show p.limit ≤ 2^26 by cases p <;> decide)
+  have hk : (2 : ℝ≥0∞)^12 * (4 / 2^80) + ((2^42)⁻¹ + 2^26 * (2^60)⁻¹) ≤ (2^33)⁻¹ := by
     ennreal_num
   unfold reserve
   rw [ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), zero_add,
@@ -59,26 +59,26 @@ theorem two_pow_mul_inv_pow (a c : ℕ) : (2 : ℝ≥0∞)^a * (2^(a + c))⁻¹ 
   rw [pow_add, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by finiteness)), ← mul_assoc,
     ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_mul]
 
-/-- **The prior amplitude of the shadow ledger**: AM-GM against `12 q / 2^72`. -/
+/-- **The prior amplitude of the shadow ledger**: AM-GM against `12 q / 2^80`. -/
 theorem shadow_prior_root_le (p : Profile) (q : ℕ) :
-    ((p.limit : ℝ≥0∞) * Stopped.Grades.priorRate (48 * q + 2^50) (Stopped.limit p)) ^ (2⁻¹ : ℝ) ≤
-      (12 * q / 2^72 + (2^35)⁻¹) + (2^29)⁻¹ := by
-  have hsL : (p.limit : ℝ≥0∞) * (Stopped.limit p : ℝ≥0∞) ≤ 2^36 := by
-    exact_mod_cast (show p.limit * Stopped.limit p ≤ 2^36 by cases p <;> decide)
+    ((p.limit : ℝ≥0∞) * Stopped.Grades.priorRate (108 * q + 2^53) (Stopped.limit p)) ^ (2⁻¹ : ℝ) ≤
+      (12 * q / 2^80 + (2^35)⁻¹) + (2^35)⁻¹ := by
+  have hsL : (p.limit : ℝ≥0∞) * (Stopped.limit p : ℝ≥0∞) ≤ 2^37 := by
+    exact_mod_cast (show p.limit * Stopped.limit p ≤ 2^37 by cases p <;> decide)
   unfold Stopped.Grades.priorRate
   simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  have he : (p.limit : ℝ≥0∞) * ((48 * q + 2^50) * (Stopped.limit p) / 2^144) =
-      q * ((p.limit * Stopped.limit p) * 48 * (2^144)⁻¹) +
-        (p.limit * Stopped.limit p) * (2^50 * (2^(50 + 94))⁻¹) := by
+  have he : (p.limit : ℝ≥0∞) * ((108 * q + 2^53) * (Stopped.limit p) / 2^160) =
+      q * ((p.limit * Stopped.limit p) * 108 * (2^160)⁻¹) +
+        (p.limit * Stopped.limit p) * (2^53 * (2^(53 + 107))⁻¹) := by
     simp only [div_eq_mul_inv]; ring
   rw [he, two_pow_mul_inv_pow]
   refine (Curves.root_add_le _ _).trans
     (add_le_add (Curves.root_le_of_le_sq ?_) (Curves.root_le_of_le_sq ?_))
-  · calc _ ≤ (q : ℝ≥0∞) * (2^36 * 48 * (2^144)⁻¹) := by gcongr
-      _ ≤ q * (2 * 12 * (2^72)⁻¹ * (2^35)⁻¹) := mul_le_mul_right (by ennreal_num) _
-      _ = 2 * (12 * q / 2^72) * (2^35)⁻¹ := by simp only [div_eq_mul_inv]; ring
+  · calc _ ≤ (q : ℝ≥0∞) * (2^37 * 108 * (2^160)⁻¹) := by gcongr
+      _ ≤ q * (2 * 12 * (2^80)⁻¹ * (2^35)⁻¹) := mul_le_mul_right (by ennreal_num) _
+      _ = 2 * (12 * q / 2^80) * (2^35)⁻¹ := by simp only [div_eq_mul_inv]; ring
       _ ≤ _ := two_mul_le_add_sq _ _
-  · calc _ ≤ (2 : ℝ≥0∞)^36 * (2^94)⁻¹ := by gcongr
+  · calc _ ≤ (2 : ℝ≥0∞)^37 * (2^107)⁻¹ := by gcongr
       _ ≤ _ := by ennreal_num
 
 /-- The event amplitude of the QRPM budget is at least `fresh + 2^-28`. -/
@@ -103,28 +103,28 @@ theorem fresh_add_le_event_root (p : Profile) (q : ℕ) :
     _ ≤ l.event ^ (2⁻¹ : ℝ) := Compare.root_mono le_self_add
 
 /-- **The QRPM aggregate numeric ledger**: the shadow mass fits under the event amplitude of the
-QRPM budget plus `24 q / 2^72`. -/
+QRPM budget plus `24 q / 2^80`. -/
 theorem shadow_event_root_le (p : Profile) (q : ℕ) {W : ℝ≥0∞}
     (hW : W ≤ ((Curves.Qrpm.budget p q).fresh + (2^33)⁻¹) ^ 2 + (2^61)⁻¹ +
-      (12 * q / 2^72 + (2^42)⁻¹ +
-        ((p.limit : ℝ≥0∞) * Stopped.Grades.priorRate (48 * q + 2^50) (Stopped.limit p)) ^
+      (12 * q / 2^80 + (2^42)⁻¹ +
+        ((p.limit : ℝ≥0∞) * Stopped.Grades.priorRate (108 * q + 2^53) (Stopped.limit p)) ^
           (2⁻¹ : ℝ)) ^ 2) :
-    W ^ (2⁻¹ : ℝ) ≤ (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^72 := by
+    W ^ (2⁻¹ : ℝ) ≤ (Curves.Qrpm.budget p q).event ^ (2⁻¹ : ℝ) + 24 * q / 2^80 := by
   set F := (Curves.Qrpm.budget p q).fresh
   have hc : ((2 : ℝ≥0∞)^61)⁻¹ ^ (2⁻¹ : ℝ) ≤ (2^30)⁻¹ := Curves.root_le_of_le_sq (by ennreal_num)
-  have hk : (2^33 : ℝ≥0∞)⁻¹ + (2^30)⁻¹ + (2^42)⁻¹ + (2^35)⁻¹ + (2^29)⁻¹ ≤ (2^28)⁻¹ := by
+  have hk : (2^33 : ℝ≥0∞)⁻¹ + (2^30)⁻¹ + (2^42)⁻¹ + (2^35)⁻¹ + (2^35)⁻¹ ≤ (2^28)⁻¹ := by
     ennreal_num
-  have hq : 12 * (q : ℝ≥0∞) / 2^72 + 12 * q / 2^72 = 24 * q / 2^72 := by
+  have hq : 12 * (q : ℝ≥0∞) / 2^80 + 12 * q / 2^80 = 24 * q / 2^80 := by
     rw [ENNReal.div_add_div_same, ← add_mul]; norm_num
   calc W ^ (2⁻¹ : ℝ) ≤ (F + (2^33)⁻¹) + (2^30)⁻¹ +
-        (12 * q / 2^72 + (2^42)⁻¹ + ((12 * q / 2^72 + (2^35)⁻¹) + (2^29)⁻¹)) := by
+        (12 * q / 2^80 + (2^42)⁻¹ + ((12 * q / 2^80 + (2^35)⁻¹) + (2^35)⁻¹)) := by
         refine (Compare.root_mono hW).trans ((Curves.root_add_le _ _).trans ?_)
         rw [Stopped.Grades.rpow_inv_two_sq]
         exact add_le_add ((Curves.root_sq_add_le _ _).trans (add_le_add le_rfl hc))
           (add_le_add le_rfl (shadow_prior_root_le p q))
-    _ = (F + ((2^33)⁻¹ + (2^30)⁻¹ + (2^42)⁻¹ + (2^35)⁻¹ + (2^29)⁻¹)) +
-        (12 * q / 2^72 + 12 * q / 2^72) := by ring
-    _ ≤ (F + (2^28)⁻¹) + 24 * q / 2^72 := by rw [hq]; gcongr
+    _ = (F + ((2^33)⁻¹ + (2^30)⁻¹ + (2^42)⁻¹ + (2^35)⁻¹ + (2^35)⁻¹)) +
+        (12 * q / 2^80 + 12 * q / 2^80) := by ring
+    _ ≤ (F + (2^28)⁻¹) + 24 * q / 2^80 := by rw [hq]; gcongr
     _ ≤ _ := add_le_add (fresh_add_le_event_root p q) le_rfl
 
 end leanSphincs.QuantumGame.Qrpm.Room

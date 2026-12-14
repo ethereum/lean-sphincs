@@ -12,17 +12,17 @@ Changing the hidden coordinates of the randomizer windows (the cells the stopped
 for message `m` from its private base `b`, `window (lbl m) b L`) changes the port masses of a
 template by at most the record mass of the changed coordinates (`Mismatch.totalWeight_le_mismatch`):
 the trace at the record calls that reveal one of them. Averaged over independent uniform bases,
-each label of message `m` lies in the window of at most `L` of the `2^144` bases (`lbl m`
-injective, `card_filter_mem_window_le`), so each recorded candidate costs `L · 2^-144`.
+each label of message `m` lies in the window of at most `L` of the `2^160` bases (`lbl m`
+injective, `card_filter_mem_window_le`), so each recorded candidate costs `L · 2^-160`.
 
 * `uavg_revW_windows_le`: the record mass of the union over all messages of the changed windows
-  averages to at most `∑ₘ Rₘ · L · 2^-144` times the trace, for at most `Rₘ` candidate labels of
+  averages to at most `∑ₘ Rₘ · L · 2^-160` times the trace, for at most `Rₘ` candidate labels of
   `m` recorded on every path of the reference program (cross-message records included);
 * `uavg_portMass_le_mismatch_windows`: **the change/reveal cost**: the port masses of the run at the
-  changed values average to at most those of the reference run plus `N ∑ₘ Rₘ · L · 2^-144` times the
+  changed values average to at most those of the reference run plus `N ∑ₘ Rₘ · L · 2^-160` times the
   trace, for at most `N` calls of the ports.
-* `windowRate`: `L · 2^-144` at the cutoff of each profile, `2^-144` (automated, `L = 1`) and
-  `2^-127` (standard, `L = 2^17`).
+* `windowRate`: `L · 2^-160` at the cutoff of each profile, `2^-160` (automated, `L = 1`) and
+  `2^-140` (standard, `L = 2^20`).
 -/
 
 open IPFunctor Matrix
@@ -43,11 +43,11 @@ theorem card_filter_mem_window_le {S : Type} [DecidableEq S] (lbl : Base → S)
     (hlbl : Function.Injective lbl) (L : ℕ) (s : S) :
     (Finset.univ.filter fun b : Base ↦ s ∈ (window lbl b L).toFinset).card ≤ L := by
   have hmem : ∀ b, s ∈ (window lbl b L).toFinset ↔
-      ∃ i < L, lbl (b + BitVec.ofNat 144 i) = s := fun b ↦ by
+      ∃ i < L, lbl (b + BitVec.ofNat 160 i) = s := fun b ↦ by
     simp [window, List.mem_map, List.mem_range]
   by_cases h : ∃ b₀, lbl b₀ = s
   · obtain ⟨b₀, rfl⟩ := h
-    calc _ ≤ ((Finset.range L).image fun i ↦ b₀ - BitVec.ofNat 144 i).card := by
+    calc _ ≤ ((Finset.range L).image fun i ↦ b₀ - BitVec.ofNat 160 i).card := by
           refine Finset.card_le_card fun b hb ↦ ?_
           obtain ⟨i, hi, he⟩ := (hmem b).mp (Finset.mem_filter.mp hb).2
           exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hi,
@@ -60,8 +60,8 @@ theorem card_filter_mem_window_le {S : Type} [DecidableEq S] (lbl : Base → S)
     obtain ⟨i, -, he⟩ := (hmem b).mp hb
     exact h _ he
 
-/-- The fraction of bases whose window holds a label: `L · 2^-144`. -/
-noncomputable def windowRate (L : ℕ) : ℝ≥0∞ := L * (2 ^ 144 : ℝ≥0∞)⁻¹
+/-- The fraction of bases whose window holds a label: `L · 2^-160`. -/
+noncomputable def windowRate (L : ℕ) : ℝ≥0∞ := L * (2 ^ 160 : ℝ≥0∞)⁻¹
 
 theorem card_filter_mem_window_le_rate {S : Type} [DecidableEq S] (lbl : Base → S)
     (hlbl : Function.Injective lbl) (L : ℕ) (s : S) :
@@ -71,12 +71,12 @@ theorem card_filter_mem_window_le_rate {S : Type} [DecidableEq S] (lbl : Base �
     ENNReal.inv_mul_cancel (by simp) (by simp), mul_one]
   exact_mod_cast card_filter_mem_window_le lbl hlbl L s
 
-theorem windowRate_automated : windowRate (limit .automated) = (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+theorem windowRate_automated : windowRate (limit .automated) = (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   simp [windowRate, limit]
 
-theorem windowRate_standard : windowRate (limit .standard) = (2 ^ 127 : ℝ≥0∞)⁻¹ := by
+theorem windowRate_standard : windowRate (limit .standard) = (2 ^ 140 : ℝ≥0∞)⁻¹ := by
   rw [windowRate, limit, Nat.cast_pow, Nat.cast_ofNat,
-    show (2 : ℝ≥0∞) ^ 144 = 2 ^ 17 * 2 ^ 127 by rw [← pow_add],
+    show (2 : ℝ≥0∞) ^ 160 = 2 ^ 20 * 2 ^ 140 by rw [← pow_add],
     ENNReal.mul_inv (by simp) (by simp), ← mul_assoc,
     ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
 
@@ -103,7 +103,7 @@ def changedWindows {Msg : Type*} [Fintype Msg] (lbl : Msg → Base → S) (Lw : 
   Finset.univ.biUnion fun m ↦ (window (lbl m) (κ m) Lw).toFinset
 
 /-- **The record mass of the changed windows, averaged over independent bases**: at most
-`∑ₘ Rₘ · L · 2^-144` times the trace, for at most `Rₘ` recorded candidate labels of `m` (`J m`
+`∑ₘ Rₘ · L · 2^-160` times the trace, for at most `Rₘ` recorded candidate labels of `m` (`J m`
 holding every label of `m`) on every path, whichever requests make those records. -/
 theorem uavg_revW_windows_le (m₀ : Finset S × M) (I : L.Interp) {A : QReg}
     (x : QuantumComp L (recHwSpec X Z S M) Ω A)
@@ -136,7 +136,7 @@ variable {X Z : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
 /-- **The change/reveal cost.** Let the template `y` reveal before it programs and keep the
 label, and let the hidden values `v κ` at the bases `κ` agree with a reference `v'` off the changed
 windows. Averaged over independent uniform bases, the port masses of `realizeT (v κ) y` (at most
-`N` calls of the ports) are at most those of the reference run plus `N ∑ₘ Rₘ · L · 2^-144` times
+`N` calls of the ports) are at most those of the reference run plus `N ∑ₘ Rₘ · L · 2^-160` times
 the trace, `Rₘ` bounding the recorded candidate labels of `m` in the reference run. -/
 theorem uavg_portMass_le_mismatch_windows (m₀ : Finset S' × M) (I : L.Interp) {A : QReg}
     (y : QuantumComp L (tmplSpec X Z S' D M good) Ω A) (hdisc : Disc y ∅) (hy : KeepsLab y)

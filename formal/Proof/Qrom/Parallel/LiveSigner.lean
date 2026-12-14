@@ -14,8 +14,8 @@ every reply of the scan, failure, every reply to a trial and every installed bat
 
 * The first fetch resolves to the actual public data `data p P w` (`fetch_cost_get`), so every
   digest read of the scan is a cell of the fiber of `m` itself (`asks_search`), which is not live.
-* Every trial input has `62` bytes (`asks_tryWord`), whatever the fetched key messages.
-* Installation programs only structural cells of `40 + 18 k` bytes (`install_live`).
+* Every trial input has `66` bytes (`asks_tryWord`), whatever the fetched key messages.
+* Installation programs only structural cells of `42 + 20 k` bytes (`install_live`).
 * Fetches and records are free.
 
 `setup_live`: the setup before play is free for the same cost.
@@ -110,12 +110,12 @@ theorem asks_tryWord {ok : Input → Prop} {i : Index} {l : Layer}
     · exact ih _
 
 theorem trialInput_short (i : Index) (l : Layer) (c : ℕ) :
-    (address (trialInput A d i l c).val).1 ≠ 132 := by
-  have hl : (trialInput A d i l c).val.length = 62 :=
+    (address (trialInput A d i l c).val).1 ≠ 120 := by
+  have hl : (trialInput A d i l c).val.length = 66 :=
     (leanSphincs.Quantum.Selection.trial_length A l _ _
       (by rw [hashBytes_eq]; exact Qrom.Graph.keyMessage_length d l _ _) c).trans
       leanSphincs.Quantum.Selection.encLength_eq
-  change (((trialInput A d i l c).val.length : ℕ) : ZMod 689) ≠ 132
+  change (((trialInput A d i l c).val.length : ℕ) : ZMod 843) ≠ 120
   rw [hl]
   decide
 
@@ -125,7 +125,7 @@ variable (p : Profile) (P : Word) (w : @World p.params)
 
 section cost
 
-variable (E : Finset Address) (hE : ∀ z : Address, z.1 ≠ 132 → cellCost E z = 0)
+variable (E : Finset Address) (hE : ∀ z : Address, z.1 ≠ 120 → cellCost E z = 0)
 include hE
 
 theorem emit_live (B : QReg) (s : @Graph.Act p.params) :
@@ -133,7 +133,7 @@ theorem emit_live (B : QReg) (s : @Graph.Act p.params) :
     IFreeM.IsChargeBound (realizeT w (emit B (par p P (tab w)) (reader p P (tab w)) s))
       (portCharge (priorCost E)) 0 := by
   let _ := p.params
-  have hx : (address (((reader p P (tab w)).payload (par p P (tab w)) s.val).get w)).1 ≠ 132 := by
+  have hx : (address (((reader p P (tab w)).payload (par p P (tab w)) s.val).get w)).1 ≠ 120 := by
     have he := payload_eq p P (tab w) (rows w) s
     rw [assign_rows_tab] at he
     rw [he]
@@ -173,7 +173,7 @@ noncomputable def liveExcl (t : Memo) : Finset Address :=
   letI := p.params
   excl (location (par p P (tab w)) (data p P w)) t
 
-theorem short_live (t : Memo) (z : Address) (hz : z.1 ≠ 132) :
+theorem short_live (t : Memo) (z : Address) (hz : z.1 ≠ 120) :
     cellCost (liveExcl p P w t) z = 0 := by
   let _ := p.params
   exact cellCost_short _ _ t hz

@@ -13,7 +13,7 @@ D's canonical table (`Stopped.Canonical.table P ots fts`) hashes at each structu
 the tweakable input `canonicalGraphInput P ots fts s v`. Against `φ = spongePerm (h, k, k') π`
 that call is a path of `nBlk s` rounds (`Round`). Fix `(π, k, k')`. With round output rates
 `y : Round → X` as coordinates, position `s` carries the label `lab M y s`, the first 256 bits of
-its last output rate, or an external label `M.ovr s` (the standard profile's eight public
+its last output rate, or an external label `M.ovr s` (the standard profile's ten public
 surrogates, or any pruned node); round `j` of `s` is entered at `entr M π k k' y s j` and its `h`
 cell is the capacity after it. This is a masked table (`table`) of `h : Z → X`: the output rate is
 the `k'`-cell's rate plus `h` at the `h` cell.
@@ -49,7 +49,7 @@ structure Mat where
   ovr : Position → Option HashOutput
 
 /-- A round of the path of a structural position. -/
-abbrev Round := {r : Position × Fin 6 // r.2.val < nBlk r.1}
+abbrev Round := {r : Position × Fin 7 // r.2.val < nBlk r.1}
 
 theorem nBlk_pos (s : Position) : 0 < nBlk s := Nat.succ_pos _
 

@@ -19,7 +19,7 @@ structural read at signing**:
 * the announced key is `P ‖ rootBytes p y ‖ surrogate nodes` (`Surrogates.reveal` is the pk
   extension, exactly as in `GraphKey.keyGame`);
 * every sign request runs the shared typed graph signer `GraphSigner.request` on the labels
-  `lab M y`, each of its calls (a single-block input of 62 or 132 bytes) one permutation call
+  `lab M y`, each of its calls (a single-block input of 66 or 120 bytes) one permutation call
   `keccakRead π B (absorbOne x)` read off by `readState` (`blockRead`);
 * the verifier is `verifyProg` of `P ‖ rootBytes p y`.
 

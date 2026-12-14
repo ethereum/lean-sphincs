@@ -8,7 +8,7 @@ public import Proof.Qrom.Parallel.Ledger
 /-!
 # Ledger of the multi-user chain
 
-The order of comparison of §3, for winning masses `pub`, `priv`, `ranked`, `empty`, `pruned`:
+Compare the winning masses `pub`, `priv`, `ranked`, `empty` and `pruned` in this order:
 
     √pub    ≤ √priv + Akeys
     priv    ≤ ranked + n (W + D₀)
@@ -50,7 +50,7 @@ theorem win_le_rawAt (p : Profile) (n B P q : ℕ) (d : ℝ≥0∞) {w : ℝ≥0
   refine le_trans (add_le_add (add_le_add (root_sq_add_le ..) le_rfl) le_rfl) ?_
   exact le_of_eq (by rw [staticAmp]; ac_rfl)
 
-/-- The chain of §3 at a price `d`, and at the certified curve whenever `d ≤ certPrice`. -/
+/-- Chain the five comparisons at price `d` before replacing it by a certified upper bound. -/
 theorem win_le_curve (p : Profile) (n B P q : ℕ) {d : ℝ≥0∞} (hd : d ≤ certPrice p n B)
     {w : ℝ≥0∞} (h₁ : w ≤ 1)
     (h : w ^ (2⁻¹ : ℝ) ≤ privateBound p n B P q d ^ (2⁻¹ : ℝ) + keyAmp n P q) :

@@ -32,7 +32,7 @@ variable [Params] [ShakeTable]
 variable (P : PublicParameter) (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest)
   (fts : ForsSecrets) (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse)
 
-/-- The 144-bit label of a position. -/
+/-- The 160-bit label of a position. -/
 noncomputable def lbl (c : Position) : Digest := truncateHash (labels sur v c)
 
 /-- A position with a reference entry: retained, or a boundary with its surrogate. -/
@@ -40,11 +40,11 @@ def AB (c : Position) : Prop := active c ∨ ∃ d, boundary sur c = some d
 
 variable {M : Type}
 
-/-- A read of the verifier trace `tr` held in the register: short, not 128 bytes, and `fA` answers
+/-- A read of the verifier trace `tr` held in the register: short, not 112 bytes, and `fA` answers
 the held value. -/
 def Held (tr : List HashInput) (s : RomReg Address DigestResponse M) (fA : QueryImpl HashSpec Id)
     (x : HashInput) : Prop :=
-  x ∈ tr ∧ x.length ≤ 688 ∧ x.length ≠ 128 ∧ ∃ y, unionH s (address x) = some y ∧ fA x = out y
+  x ∈ tr ∧ x.length ≤ 842 ∧ x.length ≠ 112 ∧ ∃ y, unionH s (address x) = some y ∧ fA x = out y
 
 /-- **The world**: hardwired cells are honest cells with their table values, the register holds
 the values of `G` off the honest cells, and `fG` reads `G`. -/
@@ -55,7 +55,7 @@ structure JWorld (hard : Address → Prop) (tr : List HashInput) (s : RomReg Add
   cellG : ∀ t : Act, G (cell P ots fts sur t v) = v t
   offG : ∀ x ∈ tr, ∀ y, (∀ t : Act, address x ≠ cell P ots fts sur t v) →
     unionH s (address x) = some y → y = G (address x)
-  fG_eq : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → fG x = out (G (address x))
+  fG_eq : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → fG x = out (G (address x))
 
 variable {P ots fts sur v} {hard : Address → Prop} {tr : List HashInput}
 

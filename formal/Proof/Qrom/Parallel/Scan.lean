@@ -8,10 +8,10 @@ public import Proof.Qrom.Parallel.LiveSigner
 # The amortized scan cut of the actual scalar adversary
 
 For an `OnlyH` adversary with at most `q` direct calls on every path and **any** number of signing
-requests, the uncut game exceeds the pruned game by at most `√(q L / 2^144)` in amplitude, where
+requests, the uncut game exceeds the pruned game by at most `√(q L / 2^160)` in amplitude, where
 `L = limit p` is the scan window:
 
-`√emptyWin ≤ √prunedWin + √(q L / 2^144)`  (`empty_bound_live`).
+`√emptyWin ≤ √prunedWin + √(q L / 2^160)`  (`empty_bound_live`).
 
 The potential is the live prior grade (`liveG`): the compressed and hardwired digest cells in
 the fibers of the messages not yet requested. It is zero at entry (`entry_live`), grows by at
@@ -46,7 +46,7 @@ theorem pruned_at_live (hb : Bounded b q s) :
     letI : MeasurableSpace (Output × Bool) := ⊤
     avg (fun R ↦ (Cut.play hPort oracle w (Staged.issue p P w) (judge p P w) R
       (user p P w b)).outcomeMeasure (entry p P w) Won) ^ (2⁻¹ : ℝ) ≤
-      prunedAt p P w b ^ (2⁻¹ : ℝ) + ((q : ℝ≥0∞) * limit p / 2^144) ^ (2⁻¹ : ℝ) := by
+      prunedAt p P w b ^ (2⁻¹ : ℝ) + ((q : ℝ≥0∞) * limit p / 2^160) ^ (2⁻¹ : ℝ) := by
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   let pk := publicBytes p P w ++ (Surrogates.nodes p (tab w)).flatten
@@ -54,7 +54,7 @@ theorem pruned_at_live (hb : Bounded b q s) :
     charge_logSigns _ [] (hb pk).1
   have h := amortized hPort oracle w (Staged.issue p P w)
     (clear (par p P (tab w)) (data p P w) (limit p)) (liveG (par p P (tab w)) (data p P w))
-    (fun t ↦ priorCost (liveExcl p P w t)) ((limit p : ℝ≥0∞) / 2^144) (judge p P w) Won
+    (fun t ↦ priorCost (liveExcl p P w t)) ((limit p : ℝ≥0∞) / 2^160) (judge p P w) Won
     MeasurableSpace.measurableSet_top (fun t ↦ growth (liveExcl p P w t) empty)
     (fun _ _ ↦ le_rfl) (fun t m u hu B ↦ publish_live p P w u (by rw [hu]; exact Option.some_ne_none u) B)
     (fun B t m hm ρ ↦ window_live _ _ (limit p) B hm ρ) (user p P w b) hq (entry p P w)
@@ -67,7 +67,7 @@ theorem pruned_at_live (hb : Bounded b q s) :
 /-- **The amortized scan cut.** Taking the square root after all three averages. -/
 theorem empty_bound_live (hb : Bounded b q s) :
     emptyWin p b ^ (2⁻¹ : ℝ) ≤ prunedWin p b ^ (2⁻¹ : ℝ) +
-      ((q : ℝ≥0∞) * limit p / 2^144) ^ (2⁻¹ : ℝ) := by
+      ((q : ℝ≥0∞) * limit p / 2^160) ^ (2⁻¹ : ℝ) := by
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   refine Cut.root_shift _ _ _ fun P ↦ ?_

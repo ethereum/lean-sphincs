@@ -9,9 +9,9 @@ public import Proof.Quantum.Truncation.Agreement
 
 `GoodTable f sk L`: under the Keccak-256 function `f` (and the ambient SHAKE256 table), every
 WOTS+C key on the path of a kept index finds a counter for its canonical message among its first
-`2^18` counters (`Selection.WotsGood`), and every window of `L` randomizers lands
+`2^19` counters (`Selection.WotsGood`), and every window of `L` randomizers lands
 (`WindowsGood`). Both are static properties of the tables: the bad-table probabilities are paid
-once. On a good table the analysis signer (`2^18` counters, `L` randomizers) is the real signer.
+once. On a good table the analysis signer (`2^19` counters, `L` randomizers) is the real signer.
 -/
 
 open OracleComp OracleSpec

@@ -3,6 +3,7 @@ module
 public import Proof.Quantum.Stopped.Bridge
 public import Proof.Quantum.Games.Observe
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
+public import Proof.Quantum.Bounds.Common
 
 @[expose] public section
 
@@ -32,7 +33,7 @@ def Good (p : Profile) (H : Hash) (P : Word) (T : Table) : Prop :=
 /-- The stopped-scan value of `Stopped.Digest.detached`. -/
 noncomputable def scanWin {I : Type} {Rg : I → QReg} (p : Profile) (H : Hash) (P : Word)
     (T : Table) (O : QuantumRuntime (directSpec Rg)) (a : Adversary Rg) : ℝ≥0∞ :=
-  let h := Private.detached p H P T (fun _ ↦ Vector.replicate 18 0)
+  let h := Private.detached p H P T (fun _ ↦ Vector.replicate 20 0)
   ∑' o, flag (h.verify o.1 = true ∧ fresh o) * memoWeight O h.pk a o *
     (Stopped.Digest.engine p H P T id).check (Stopped.start (Stopped.Digest.read p H P T)) o.2
 
@@ -92,10 +93,5 @@ theorem avg_lt {T : Type} [Fintype T] [Nonempty T] {f : T → ℝ≥0∞} {c : �
     (h : ∀ t, f t < c) : avg f < c := by
   obtain ⟨t, ht⟩ := Finite.exists_max f
   exact (avg_le ht).trans_lt (h t)
-
-/-- The window loss of each profile. -/
-noncomputable def windowLoss : Profile → ℝ≥0∞
-  | .standard => (2 ^ 164)⁻¹
-  | .automated => 0
 
 end leanSphincs.QuantumGame.StaticWave

@@ -15,11 +15,11 @@ rate `x`. Distinct trials have distinct rates (`trialRate_inj`), hence distinct 
 * equal `ξ` give distinct `z`, so never equal caps;
 * distinct `ξ` give equal caps for exactly a `1 / |Z|` share of `k'` (`avg_flag_pair_le`).
 
-A union over the at most `2^94` ordered pairs of the at most `2^47` active trials
-(`card_trials_le`): **the caps fail to be injective for at most `2^94 / 2^512 = 2^-418` of `k'`**
+A union over the at most `2^100` ordered pairs of the at most `2^50` active trials
+(`card_trials_le`): **the caps fail to be injective for at most `2^100 / 2^512 = 2^-412` of `k'`**
 (`avg_not_capInj_le`). With the fixed-`k'` bound (`avg_not_committed_le`), a uniform `(k', h)`
 gives an actual Keccak-256 table that is not committed with probability at most
-`2^-418 + 2^-73` (`avg_not_committed_keys_le`, per profile `avg_not_committed_keys_profile`).
+`2^-412 + 2^-73` (`avg_not_committed_keys_le`, per profile `avg_not_committed_keys_profile`).
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.FixedTrial
@@ -60,11 +60,11 @@ variable [Params] (P : PublicParameter) (data : PublicData) (π : Equiv.Perm (X 
 /-- The active trials. -/
 def trials : Finset (OtsKey × ℕ) := activeKeys ×ˢ range selectionCutoff
 
-theorem card_trials_le (hkeys : keyBound ≤ 2 ^ 29) : #trials ≤ 2 ^ 47 := by
+theorem card_trials_le (hkeys : keyBound ≤ 2 ^ 31) : #trials ≤ 2 ^ 50 := by
   rw [trials, card_product, card_range]
-  calc #activeKeys * selectionCutoff ≤ 2 ^ 29 * 2 ^ 18 :=
+  calc #activeKeys * selectionCutoff ≤ 2 ^ 31 * 2 ^ 19 :=
         Nat.mul_le_mul (card_activeKeys_le.trans hkeys) le_rfl
-    _ = 2 ^ 47 := by norm_num
+    _ = 2 ^ 50 := by norm_num
 
 /-- The capacity after `π` of a trial's round, before `k'`. -/
 def trialZ (key : OtsKey) (c : ℕ) : Z := (mid π k (trialRate P data key c, 0)).2
@@ -91,9 +91,9 @@ theorem avg_flag_cap_pair_le (q q' : OtsKey × ℕ) (hq : q.2 < selectionCutoff)
 
 variable {P data π k}
 
-/-- **The caps fail to be injective on the active trials for at most `2^-418` of `k'`.** -/
-theorem avg_not_capInj_le (hkeys : keyBound ≤ 2 ^ 29) :
-    avg (fun k' : X → Z ↦ flag (¬CapInj P data π k k')) ≤ ((2 : ℝ≥0∞) ^ 418)⁻¹ := by
+/-- **The caps fail to be injective on the active trials for at most `2^-412` of `k'`.** -/
+theorem avg_not_capInj_le (hkeys : keyBound ≤ 2 ^ 31) :
+    avg (fun k' : X → Z ↦ flag (¬CapInj P data π k k')) ≤ ((2 : ℝ≥0∞) ^ 412)⁻¹ := by
   let L := (trials ×ˢ trials).toList
   have hsub : ∀ k' : X → Z, ¬CapInj P data π k k' → ∃ qq ∈ L, (qq.1 ≠ qq.2 ∧
       trialCap P data π k k' qq.1.1 qq.1.2 = trialCap P data π k k' qq.2.1 qq.2.2) := by
@@ -116,12 +116,12 @@ theorem avg_not_capInj_le (hkeys : keyBound ≤ 2 ^ 29) :
           (mem_range.1 (mem_product.1 h2).2))
     · refine le_trans (le_of_eq ?_) zero_le
       exact (avg_congr fun k' ↦ flag_false fun h ↦ hm h.1).trans (avg_const _)
-  have hlen : (L.length : ℝ≥0∞) ≤ 2 ^ 94 := by
-    have h1 : L.length ≤ 2 ^ 94 := by
+  have hlen : (L.length : ℝ≥0∞) ≤ 2 ^ 100 := by
+    have h1 : L.length ≤ 2 ^ 100 := by
       rw [length_toList, card_product]
-      calc #trials * #trials ≤ 2 ^ 47 * 2 ^ 47 :=
+      calc #trials * #trials ≤ 2 ^ 50 * 2 ^ 50 :=
             Nat.mul_le_mul (card_trials_le hkeys) (card_trials_le hkeys)
-        _ = 2 ^ 94 := by norm_num
+        _ = 2 ^ 100 := by norm_num
     exact_mod_cast h1
   calc avg (fun k' : X → Z ↦ flag (¬CapInj P data π k k'))
       ≤ avg (fun k' : X → Z ↦ flag (∃ qq ∈ L, qq ∈ L ∧ (qq.1 ≠ qq.2 ∧
@@ -130,17 +130,17 @@ theorem avg_not_capInj_le (hkeys : keyBound ≤ 2 ^ 29) :
           obtain ⟨qq, hm, h⟩ := hsub k' hn
           exact ⟨qq, hm, hm, h⟩
     _ ≤ L.length * (Fintype.card Z : ℝ≥0∞)⁻¹ := avg_flag_list L _ hpair
-    _ ≤ 2 ^ 94 * ((2 : ℝ≥0∞) ^ (94 + 418))⁻¹ := by
-        have hZ : (Fintype.card Z : ℝ≥0∞)⁻¹ = ((2 : ℝ≥0∞) ^ (94 + 418))⁻¹ := by
+    _ ≤ 2 ^ 100 * ((2 : ℝ≥0∞) ^ (100 + 412))⁻¹ := by
+        have hZ : (Fintype.card Z : ℝ≥0∞)⁻¹ = ((2 : ℝ≥0∞) ^ (100 + 412))⁻¹ := by
           rw [Load.card_capacity, Nat.cast_pow, Nat.cast_ofNat]
         rw [hZ]
         exact mul_le_mul' hlen le_rfl
-    _ = ((2 : ℝ≥0∞) ^ 418)⁻¹ := Load.two_pow_mul_inv 94 418
+    _ = ((2 : ℝ≥0∞) ^ 412)⁻¹ := Load.two_pow_mul_inv 100 412
 
 /-- **The commitment bound over `(k', h)`** for fixed `π` and `k`. -/
-theorem avg_not_committed_keys_le (hkeys : keyBound ≤ 2 ^ 29) :
+theorem avg_not_committed_keys_le (hkeys : keyBound ≤ 2 ^ 31) :
     avg (fun k' : X → Z ↦ avg fun h : Z → X ↦ flag (¬Committed P data (keccakAt π k k' h))) ≤
-      ((2 : ℝ≥0∞) ^ 418)⁻¹ + ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 412)⁻¹ + ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
   calc avg (fun k' : X → Z ↦ avg fun h : Z → X ↦ flag (¬Committed P data (keccakAt π k k' h)))
       ≤ avg (fun k' : X → Z ↦ flag (¬CapInj P data π k k') + ((2 : ℝ≥0∞) ^ 73)⁻¹) := by
         refine avg_mono fun k' ↦ ?_
@@ -151,7 +151,7 @@ theorem avg_not_committed_keys_le (hkeys : keyBound ≤ 2 ^ 29) :
             le_self_add
     _ = avg (fun k' : X → Z ↦ flag (¬CapInj P data π k k')) + ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
         rw [avg_add, avg_const]
-    _ ≤ ((2 : ℝ≥0∞) ^ 418)⁻¹ + ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
+    _ ≤ ((2 : ℝ≥0∞) ^ 412)⁻¹ + ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
         add_le_add (avg_not_capInj_le hkeys) le_rfl
 
 end scheme
@@ -161,14 +161,14 @@ theorem avg_not_committed_keys_profile (p : Spec.Profile) :
     letI := p.params
     ∀ (A : PublicParameter) (data : PublicData) (π : Equiv.Perm (X × Z)) (k : X → Z),
       avg (fun k' : X → Z ↦ avg fun h : Z → X ↦ flag (¬Committed A data (keccakAt π k k' h))) ≤
-        ((2 : ℝ≥0∞) ^ 418)⁻¹ + ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
+        ((2 : ℝ≥0∞) ^ 412)⁻¹ + ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
   letI := p.params
   fun _ _ _ _ ↦ avg_not_committed_keys_le (keyBound_profile_le p)
 
 theorem avg_not_capInj_profile (p : Spec.Profile) :
     letI := p.params
     ∀ (A : PublicParameter) (data : PublicData) (π : Equiv.Perm (X × Z)) (k : X → Z),
-      avg (fun k' : X → Z ↦ flag (¬CapInj A data π k k')) ≤ ((2 : ℝ≥0∞) ^ 418)⁻¹ :=
+      avg (fun k' : X → Z ↦ flag (¬CapInj A data π k k')) ≤ ((2 : ℝ≥0∞) ^ 412)⁻¹ :=
   letI := p.params
   fun _ _ _ _ ↦ avg_not_capInj_le (keyBound_profile_le p)
 

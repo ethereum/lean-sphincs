@@ -25,7 +25,7 @@ noncomputable def compressed (b : Adversary OnlyH) : ℝ≥0∞ :=
 theorem hybrid (hb : Bounded b q p.limit) :
     letI := p.params
     avg (fun T ↦ avg fun v ↦ programmedWin p P T R b v m) ≤
-      ((compressed p P R m b) ^ (2⁻¹ : ℝ) + 2 * q / 2^72 +
+      ((compressed p P R m b) ^ (2⁻¹ : ℝ) + 2 * q / 2^80 +
         (Curves.Qrom.budget p q).reads) ^ 2 := by
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
@@ -47,7 +47,7 @@ theorem hybrid (hb : Bounded b q p.limit) :
 initial selector/exemption register, not an auxiliary hypothesis on the adversary. -/
 theorem rankedWin_le_compressed (hb : Bounded b q p.limit) :
     Graph.rankedWin p b ≤ avg fun P ↦ avg fun R ↦
-      ((compressed p P R m b) ^ (2⁻¹ : ℝ) + 2 * q / 2^72 +
+      ((compressed p P R m b) ^ (2⁻¹ : ℝ) + 2 * q / 2^80 +
         (Curves.Qrom.budget p q).reads) ^ 2 := by
   let _ := p.params
   refine (rankedWin_le_programmed p b m).trans (avg_mono fun P ↦ ?_)

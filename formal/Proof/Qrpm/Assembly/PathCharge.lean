@@ -145,12 +145,12 @@ theorem install_path_cost (g : @Batch p.params) :
   let _ := p.params
   exact batch_zero κ fun s _ ↦ emit_path_cost π p P T B y f hκ s
 
-/-- **A realized signature costs at most `3 (limit + numLayers 2^18)`** when every read port
+/-- **A realized signature costs at most `3 (limit + numLayers 2^19)`** when every read port
 costs at most `1`. -/
 theorem publish_path_cost (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ 1) (m : Req) :
     letI := p.params
     IFreeM.IsChargeBound (realizeT (GraphSigner.assign (V := Val) (assignment y f) T)
-      (publishSign π p P T R us m B)) (portCharge κ) (3 * (limit p + numLayers * 2^18)) := by
+      (publishSign π p P T R us m B)) (portCharge κ) (3 * (limit p + numLayers * 2^19)) := by
   let _ := p.params
   have h : scanCutoff p = limit p := by cases p <;> rfl
   rw [← h]

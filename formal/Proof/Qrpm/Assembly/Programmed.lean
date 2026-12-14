@@ -18,7 +18,7 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
 noncomputable def publishSign : Answer (Kit (@Values p.params) M) :=
   letI := p.params
   fun m B ↦ publishing (schedule p P T) (material p P T).P (ask π (us m) B) (Option.map encSignature)
-    (fun a g ↦ install π p P T B (some (a,g))) (2^18) (leanSphincs.Quantum.Truncation.scanCutoff p)
+    (fun a g ↦ install π p P T B (some (a,g))) (2^19) (leanSphincs.Quantum.Truncation.scanCutoff p)
       (base (R m)) (decMessage m)
 
 noncomputable def start : QComp (Kit (@Values p.params) M) U U (Output × Bool) :=

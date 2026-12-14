@@ -14,7 +14,7 @@ location:
 
 * `chainLoc l t a i`: the start of chain `i` of the WOTS+C key `(l, t, a)`, word `i` of `otsSlot`;
 * `leafLoc hsb idx κ lf`: the secret of FORS leaf `lf` of tree `κ` of instance `idx`, word `lf` of
-  `forsSlot` (`hsb : shakeBytes = 18432`: the leaf fits the stream, `shakeBytes_profile`);
+  `forsSlot` (`hsb : shakeBytes = 20480`: the leaf fits the stream, `shakeBytes_profile`);
 * `surLoc level`: the surrogate of a top-layer level, word `surrogateSlot level` of `surSlot`.
 
 The slots are the 22 address bytes of their derivation (`domainSlot`), so they separate by
@@ -28,7 +28,7 @@ particular `privSeed`), the secret read from a location is its word (`chain_secr
 `sur_secret`; `otsT_eq`, `ftsT_eq`, `surT_eq` for the structural table `Qrom.Graph.tableT`):
 `secret = digestOf (split T loc)`. `HiddenHit.keyedRead` is the location map `locOf` at byte offsets
 (`keyedRead_eq`), so the keyed cell carries the word of its location (`locOf_mem`), and a fixed
-digest is met by the word of a location with probability `2^-144` (`frac_digest_le`).
+digest is met by the word of a location with probability `2^-160` (`frac_digest_le`).
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly.Chunks
@@ -46,7 +46,7 @@ theorem chain_lt (i : ChainIndex) : i.val < 1024 := by
   have := numChains_eq
   omega
 
-theorem leaf_lt (hsb : shakeBytes = 18432) (lf : FLeaf) : lf.val < 1024 := by
+theorem leaf_lt (hsb : shakeBytes = 20480) (lf : FLeaf) : lf.val < 1024 := by
   have := slice_bound_fleaf hsb lf
   omega
 
@@ -55,8 +55,8 @@ theorem surrogateSlot_lt_word (level : Fin maxLayerHeight) : surrogateSlot level
   have := maxLayerHeight_le_32
   omega
 
-/-- Both profiles read 18,432 bytes of SHAKE256. -/
-theorem shakeBytes_profile (p : Profile) : @shakeBytes p.params = 18432 := by
+/-- Both profiles read 20,480 bytes of SHAKE256. -/
+theorem shakeBytes_profile (p : Profile) : @shakeBytes p.params = 20480 := by
   let := p.params
   have := shakeOutputBits_eq p
   unfold shakeOutputBits at this
@@ -120,7 +120,7 @@ def chainLoc (l : Layer) (t : TreeIndex) (a : LeafIndex) (i : ChainIndex) : Loc 
   (otsSlot l t a, ⟨i.val, chain_lt i⟩)
 
 /-- The secret of FORS leaf `lf` of tree `κ` of instance `idx`: word `lf` of its slot. -/
-def leafLoc (hsb : shakeBytes = 18432) (idx : Index) (κ : FTree) (lf : FLeaf) : Loc :=
+def leafLoc (hsb : shakeBytes = 20480) (idx : Index) (κ : FTree) (lf : FLeaf) : Loc :=
   (forsSlot idx κ, ⟨lf.val, leaf_lt hsb lf⟩)
 
 /-- The surrogate of a level of the top layer: word `surrogateSlot level` of the surrogates' slot. -/
@@ -136,7 +136,7 @@ theorem chainLoc_inj {l l' : Layer} {t t' : TreeIndex} {a a' : LeafIndex} {i i' 
   · rintro ⟨rfl, rfl, rfl, rfl⟩
     rfl
 
-theorem leafLoc_inj (hsb : shakeBytes = 18432) {idx idx' : Index} {κ κ' : FTree}
+theorem leafLoc_inj (hsb : shakeBytes = 20480) {idx idx' : Index} {κ κ' : FTree}
     {lf lf' : FLeaf} :
     leafLoc hsb idx κ lf = leafLoc hsb idx' κ' lf' ↔ idx = idx' ∧ κ = κ' ∧ lf = lf' := by
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -158,7 +158,7 @@ theorem chainLoc_injective :
   rfl
 
 /-- **The FORS leaf locations are injective in all three indices.** -/
-theorem leafLoc_injective (hsb : shakeBytes = 18432) :
+theorem leafLoc_injective (hsb : shakeBytes = 20480) :
     Function.Injective fun x : Index × FTree × FLeaf ↦ leafLoc hsb x.1 x.2.1 x.2.2 := by
   rintro ⟨idx, κ, lf⟩ ⟨idx', κ', lf'⟩ h
   obtain ⟨rfl, rfl, rfl⟩ := (leafLoc_inj hsb).mp h
@@ -166,7 +166,7 @@ theorem leafLoc_injective (hsb : shakeBytes = 18432) :
 
 theorem surLoc_injective : Function.Injective surLoc := fun _ _ h ↦ surLoc_inj.mp h
 
-theorem chainLoc_ne_leafLoc (hsb : shakeBytes = 18432) (l : Layer) (t : TreeIndex)
+theorem chainLoc_ne_leafLoc (hsb : shakeBytes = 20480) (l : Layer) (t : TreeIndex)
     (a : LeafIndex) (i : ChainIndex) (idx : Index) (κ : FTree) (lf : FLeaf) :
     chainLoc l t a i ≠ leafLoc hsb idx κ lf := fun h ↦
   otsSlot_ne_forsSlot l t a idx κ (Prod.mk.inj h).1
@@ -177,7 +177,7 @@ theorem chainLoc_fst_ne_surSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) (i :
   otsSlot_ne_surSlot l t a
 
 /-- **No FORS leaf secret lies in the surrogates' slot**: in particular at no surrogate. -/
-theorem leafLoc_fst_ne_surSlot (hsb : shakeBytes = 18432) (idx : Index) (κ : FTree) (lf : FLeaf) :
+theorem leafLoc_fst_ne_surSlot (hsb : shakeBytes = 20480) (idx : Index) (κ : FTree) (lf : FLeaf) :
     (leafLoc hsb idx κ lf).1 ≠ surSlot :=
   forsSlot_ne_surSlot idx κ
 
@@ -185,13 +185,13 @@ theorem chainLoc_ne_surLoc (l : Layer) (t : TreeIndex) (a : LeafIndex) (i : Chai
     (level : Fin maxLayerHeight) : chainLoc l t a i ≠ surLoc level := fun h ↦
   chainLoc_fst_ne_surSlot l t a i (Prod.mk.inj h).1
 
-theorem leafLoc_ne_surLoc (hsb : shakeBytes = 18432) (idx : Index) (κ : FTree) (lf : FLeaf)
+theorem leafLoc_ne_surLoc (hsb : shakeBytes = 20480) (idx : Index) (κ : FTree) (lf : FLeaf)
     (level : Fin maxLayerHeight) : leafLoc hsb idx κ lf ≠ surLoc level := fun h ↦
   leafLoc_fst_ne_surSlot hsb idx κ lf (Prod.mk.inj h).1
 
 /-! ## The secret digest of a location -/
 
-/-- The digest of an 18-byte word. -/
+/-- The digest of a 20-byte word. -/
 def digestOf (w : Private.Word) : Digest := ofBytesLE hashBytes w.toList
 
 theorem bytesLE_digestOf (w : Private.Word) : bytesLE hashBytes (digestOf w) = w.toList :=
@@ -205,7 +205,7 @@ theorem eq_digestOf_iff {d : Digest} {w : Private.Word} :
   ⟨fun h ↦ h ▸ bytesLE_digestOf w,
     fun h ↦ bytesLE_injective (h.trans (bytesLE_digestOf w).symm)⟩
 
-/-- **A fixed digest costs `2^-144`**: the words of a location with that digest. -/
+/-- **A fixed digest costs `2^-160`**: the words of a location with that digest. -/
 theorem frac_digest_le (d : Digest) :
     ((Finset.univ.filter fun w : Private.Word ↦ digestOf w = d).card : ℝ≥0∞) *
       (Fintype.card Private.Word : ℝ≥0∞)⁻¹ ≤ Mass.hiddenRate :=
@@ -216,9 +216,9 @@ section digest
 variable (P : Private.Word) (T : Private.Table)
 
 /-- The proofs' SHAKE256 table returns the private expansion. -/
-theorem shakeTable_bytes (hsb : shakeBytes = 18432) (x : HashInput) :
+theorem shakeTable_bytes (hsb : shakeBytes = 20480) (x : HashInput) :
     bytesLE shakeBytes (StaticWave.Wots.shakeTable P T x) =
-      Private.expansion P Private.zeros T x 18432 := by
+      Private.expansion P Private.zeros T x 20480 := by
   have hlen : (Private.expansion P Private.zeros T x shakeBytes).length = shakeBytes :=
     Private.length_resize ..
   change bytesLE shakeBytes (ofBytesLE shakeBytes
@@ -227,7 +227,7 @@ theorem shakeTable_bytes (hsb : shakeBytes = 18432) (x : HashInput) :
 
 /-- **A chain start of the proofs' SHAKE table is the word of its location**, at any parameter and
 seed. -/
-theorem chain_secret (hsb : shakeBytes = 18432) (par : PublicParameter) (seed : MasterSeed)
+theorem chain_secret (hsb : shakeBytes = 20480) (par : PublicParameter) (seed : MasterSeed)
     (l : Layer) (t : TreeIndex) (a : LeafIndex) (i : ChainIndex) :
     bytesLE hashBytes (secretOf i.val
         (StaticWave.Wots.shakeTable P T (keygenHashInput par (.ots l t a) seed))) =
@@ -237,7 +237,7 @@ theorem chain_secret (hsb : shakeBytes = 18432) (par : PublicParameter) (seed : 
     i.val (slice_bound_chain i)).trans (split_toList T (otsSlot l t a) ⟨i.val, chain_lt i⟩).symm
 
 /-- **A FORS leaf secret of the proofs' SHAKE table is the word of its location.** -/
-theorem fors_secret (hsb : shakeBytes = 18432) (par : PublicParameter) (seed : MasterSeed)
+theorem fors_secret (hsb : shakeBytes = 20480) (par : PublicParameter) (seed : MasterSeed)
     (idx : Index) (κ : FTree) (lf : FLeaf) :
     bytesLE hashBytes (secretOf lf.val
         (StaticWave.Wots.shakeTable P T (keygenHashInput par (.fors idx κ) seed))) =
@@ -248,13 +248,13 @@ theorem fors_secret (hsb : shakeBytes = 18432) (par : PublicParameter) (seed : M
     (split_toList T (forsSlot idx κ) ⟨lf.val, leaf_lt hsb lf⟩).symm
 
 /-- **A surrogate of the proofs' SHAKE table is the word of its location.** -/
-theorem sur_secret (hsb : shakeBytes = 18432) (par : PublicParameter) (seed : MasterSeed)
+theorem sur_secret (hsb : shakeBytes = 20480) (par : PublicParameter) (seed : MasterSeed)
     (level : Fin maxLayerHeight) :
     bytesLE hashBytes (secretOf (surrogateSlot level.val)
         (StaticWave.Wots.shakeTable P T (keygenHashInput par .surrogates seed))) =
       (split T (surLoc level)).toList := by
   let : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
-  have hb : 18 * surrogateSlot level.val + 18 ≤ 18432 := by
+  have hb : 20 * surrogateSlot level.val + 20 ≤ 20480 := by
     have := surrogateSlot_lt_word level
     omega
   exact (secret_slice P T hsb (shakeTable_bytes P T hsb) par .surrogates surrogates_type_ne seed
@@ -263,28 +263,28 @@ theorem sur_secret (hsb : shakeBytes = 18432) (par : PublicParameter) (seed : Ma
 /-! ### The structural table's secrets -/
 
 /-- The chain starts of `Qrom.Graph.tableT` at the proofs' SHAKE table (seed `privSeed` or any). -/
-theorem otsT_eq (hsb : shakeBytes = 18432) (seed : MasterSeed) (l : Layer) (t : TreeIndex)
+theorem otsT_eq (hsb : shakeBytes = 20480) (seed : MasterSeed) (l : Layer) (t : TreeIndex)
     (a : LeafIndex) (i : ChainIndex) :
     Qrom.Graph.otsT (StaticWave.Wots.shakeTable P T) seed l t a i =
       digestOf (split T (chainLoc l t a i)) :=
   eq_digestOf_iff.mpr (chain_secret P T hsb _ seed l t a i)
 
 /-- The FORS leaf secrets of `Qrom.Graph.tableT` at the proofs' SHAKE table. -/
-theorem ftsT_eq (hsb : shakeBytes = 18432) (seed : MasterSeed) (idx : Index) (κ : FTree)
+theorem ftsT_eq (hsb : shakeBytes = 20480) (seed : MasterSeed) (idx : Index) (κ : FTree)
     (lf : FLeaf) :
     Qrom.Graph.ftsT (StaticWave.Wots.shakeTable P T) seed idx κ lf =
       digestOf (split T (leafLoc hsb idx κ lf)) :=
   eq_digestOf_iff.mpr (fors_secret P T hsb _ seed idx κ lf)
 
 /-- The surrogates of `Qrom.Graph.tableT` at the proofs' SHAKE table. -/
-theorem surT_eq (hsb : shakeBytes = 18432) (seed : MasterSeed) (level : Fin maxLayerHeight) :
+theorem surT_eq (hsb : shakeBytes = 20480) (seed : MasterSeed) (level : Fin maxLayerHeight) :
     Qrom.Graph.surT (StaticWave.Wots.shakeTable P T) seed level =
       digestOf (split T (surLoc level)) :=
   eq_digestOf_iff.mpr (sur_secret P T hsb _ seed level)
 
 /-- The secrets of the scheme (`Completeness.otsSecret`, any Keccak `f`, parameter and seed) at the
 proofs' SHAKE table. -/
-theorem otsSecrets_eq (hsb : shakeBytes = 18432) (f : QueryImpl HashSpec Id)
+theorem otsSecrets_eq (hsb : shakeBytes = 20480) (f : QueryImpl HashSpec Id)
     (par : PublicParameter) (seed : MasterSeed) (l : Layer) (t : TreeIndex) (a : LeafIndex)
     (i : ChainIndex) :
     letI : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
@@ -294,7 +294,7 @@ theorem otsSecrets_eq (hsb : shakeBytes = 18432) (f : QueryImpl HashSpec Id)
   rw [Completeness.otsSecret_eq]
   exact eq_digestOf_iff.mpr (chain_secret P T hsb par seed l t a i)
 
-theorem ftsSecrets_eq (hsb : shakeBytes = 18432) (f : QueryImpl HashSpec Id)
+theorem ftsSecrets_eq (hsb : shakeBytes = 20480) (f : QueryImpl HashSpec Id)
     (par : PublicParameter) (seed : MasterSeed) (idx : Index) (κ : FTree) (lf : FLeaf) :
     letI : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
     ftsSecrets f par seed idx κ lf = digestOf (split T (leafLoc hsb idx κ lf)) := by
@@ -303,7 +303,7 @@ theorem ftsSecrets_eq (hsb : shakeBytes = 18432) (f : QueryImpl HashSpec Id)
   rw [Completeness.forsSecretValue_eq]
   exact eq_digestOf_iff.mpr (fors_secret P T hsb par seed idx κ lf)
 
-theorem surrogates_eq (hsb : shakeBytes = 18432) (par : PublicParameter) (seed : MasterSeed)
+theorem surrogates_eq (hsb : shakeBytes = 20480) (par : PublicParameter) (seed : MasterSeed)
     (level : Fin maxLayerHeight) :
     letI : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
     GraphCorrectness.surrogates par seed level = digestOf (split T (surLoc level)) :=
@@ -314,14 +314,14 @@ end digest
 /-! ## The pullback of `keyedRead` -/
 
 /-- The location a sealed (keyed) position reads: a chain start or a FORS leaf secret. -/
-def locOf (hsb : shakeBytes = 18432) : Position → Option Loc
+def locOf (hsb : shakeBytes = 20480) : Position → Option Loc
   | .chain l t a i j => if j.val = 0 then some (chainLoc l t a i) else none
   | .fleaf idx κ lf => some (leafLoc hsb idx κ lf)
   | _ => none
 
 /-- **`keyedRead` is the location map at byte offsets.** -/
-theorem keyedRead_eq (hsb : shakeBytes = 18432) (s : Position) :
-    keyedRead s = (locOf hsb s).map fun c ↦ (c.1, 18 * c.2.val) := by
+theorem keyedRead_eq (hsb : shakeBytes = 20480) (s : Position) :
+    keyedRead s = (locOf hsb s).map fun c ↦ (c.1, 20 * c.2.val) := by
   cases s with
   | chain l t a i j =>
       by_cases hj : j.val = 0
@@ -333,28 +333,28 @@ theorem keyedRead_eq (hsb : shakeBytes = 18432) (s : Position) :
   | fnode => rfl
   | froots => rfl
 
-theorem keyedRead_of_locOf (hsb : shakeBytes = 18432) {s : Position} {c : Loc}
-    (h : locOf hsb s = some c) : keyedRead s = some (c.1, 18 * c.2.val) := by
+theorem keyedRead_of_locOf (hsb : shakeBytes = 20480) {s : Position} {c : Loc}
+    (h : locOf hsb s = some c) : keyedRead s = some (c.1, 20 * c.2.val) := by
   rw [keyedRead_eq hsb, h]
   rfl
 
-theorem locOf_of_keyedRead (hsb : shakeBytes = 18432) {s : Position} {sl : Private.Slot} {o : ℕ}
-    (h : keyedRead s = some (sl, o)) : ∃ c, locOf hsb s = some c ∧ c.1 = sl ∧ 18 * c.2.val = o := by
+theorem locOf_of_keyedRead (hsb : shakeBytes = 20480) {s : Position} {sl : Private.Slot} {o : ℕ}
+    (h : keyedRead s = some (sl, o)) : ∃ c, locOf hsb s = some c ∧ c.1 = sl ∧ 20 * c.2.val = o := by
   rw [keyedRead_eq hsb] at h
   obtain ⟨c, hc, he⟩ := Option.map_eq_some_iff.mp h
   exact ⟨c, hc, (Prod.mk.inj he).1, (Prod.mk.inj he).2⟩
 
 /-- The located slice of a keyed read is the word of the location. -/
-theorem keyedRead_slice (hsb : shakeBytes = 18432) (T : Private.Table) {s : Position}
+theorem keyedRead_slice (hsb : shakeBytes = 20480) (T : Private.Table) {s : Position}
     {sl : Private.Slot} {o : ℕ} (h : keyedRead s = some (sl, o)) :
-    ∃ c, locOf hsb s = some c ∧ ((T sl).toList.drop o).take 18 = (split T c).toList := by
+    ∃ c, locOf hsb s = some c ∧ ((T sl).toList.drop o).take 20 = (split T c).toList := by
   obtain ⟨c, hc, rfl, rfl⟩ := locOf_of_keyedRead hsb h
   exact ⟨c, hc, (split_toList T c.1 c.2).symm⟩
 
 /-- **The cell of a keyed position carries the word of its location** (`HiddenHit.keyedRead_mem`),
 at any SHAKE table of the private expansion. -/
-theorem locOf_mem [ShakeTable] (P : Private.Word) (T : Private.Table) (hsb : shakeBytes = 18432)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 18432)
+theorem locOf_mem [ShakeTable] (P : Private.Word) (T : Private.Table) (hsb : shakeBytes = 20480)
+    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
     (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
     (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (s : Act) {c : Loc}
     (h : locOf hsb s.1 = some c) :
@@ -364,7 +364,7 @@ theorem locOf_mem [ShakeTable] (P : Private.Word) (T : Private.Table) (hsb : sha
     (@keyedRead_mem _ _ P T hsb hsh f par seed sur v s _ _ (keyedRead_of_locOf hsb h))
 
 /-- `locOf_mem` at the proofs' SHAKE table `StaticWave.Wots.shakeTable P T`. -/
-theorem locOf_mem_shakeTable (P : Private.Word) (T : Private.Table) (hsb : shakeBytes = 18432)
+theorem locOf_mem_shakeTable (P : Private.Word) (T : Private.Table) (hsb : shakeBytes = 20480)
     (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
     (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (s : Act) {c : Loc}
     (h : locOf hsb s.1 = some c) :
@@ -375,7 +375,7 @@ theorem locOf_mem_shakeTable (P : Private.Word) (T : Private.Table) (hsb : shake
   locOf_mem P T hsb (shakeTable_bytes P T hsb) f par seed sur v s h
 
 /-- **Distinct keyed positions read distinct locations.** -/
-theorem locOf_injective (hsb : shakeBytes = 18432) {s s' : Position} {c : Loc}
+theorem locOf_injective (hsb : shakeBytes = 20480) {s s' : Position} {c : Loc}
     (h : locOf hsb s = some c) (h' : locOf hsb s' = some c) : s = s' := by
   cases s with
   | chain l t a i j =>
@@ -414,7 +414,7 @@ theorem locOf_injective (hsb : shakeBytes = 18432) {s s' : Position} {c : Loc}
   | _ => simp [locOf] at h
 
 /-- No keyed position reads a surrogate. -/
-theorem locOf_ne_surLoc (hsb : shakeBytes = 18432) {s : Position} {c : Loc}
+theorem locOf_ne_surLoc (hsb : shakeBytes = 20480) {s : Position} {c : Loc}
     (h : locOf hsb s = some c) (level : Fin maxLayerHeight) : c ≠ surLoc level := by
   cases s with
   | chain l t a i j =>

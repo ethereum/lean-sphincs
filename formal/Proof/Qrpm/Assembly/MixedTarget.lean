@@ -9,17 +9,17 @@ public import Proof.Qrpm.Assembly.ShadowEvent
 # The mixed structural target: graph positions and WOTS+C encodings
 
 `mixed M y sel` is a structural target of `Event.qrpmBad` on tails `List X`. It is the graph target
-`GraphTarget.graphTgt M y` first, else the **encoding target** `encTgt144`:
+`GraphTarget.graphTgt M y` first, else the **encoding target** `encTgt160`:
 
 * **Openings** (`EncOpen`): a tail `t` opens the input `x` of the key `K` when `t = blocks x` for a
-  62-byte encoding cell `x` of `K` under `M.P` (`Qrom.Assembly.EncCell`) that is no static trial
+  66-byte encoding cell `x` of `K` under `M.P` (`Qrom.Assembly.EncCell`) that is no static trial
   (`IsTrial`, the `FixedTrial.trials` at the graph's public data). The opening of a tail is unique
   (`EncOpen.unique`); its target is the selection's Enc digest `encDigest sel K (address x)`, as
-  144 bits (`dig144`).
+  160 bits (`dig160`).
 * **Priority** (`mixed_of_graphTgt`, `qrpmBad_graph_subset`): every graph target is kept, so every
   graph hit is in the mixed event. Openings carry no graph target (`graphTgt_of_encOpen`).
 * **Encoding hits enter the event** (`mem_qrpmBad_of_encHit`, `mem_qrpmBad_of_encodingMatch`): a
-  nonstatic opening whose actual 144-bit output is its Enc digest, with all reads held in the
+  nonstatic opening whose actual 160-bit output is its Enc digest, with all reads held in the
   union, is in the event. A WOTS+C `EncodingMatch` gives such a hit when the selection memory knows
   the key's honest selection (`encHit_of_match`); on a committed table no hitting opening is static
   (`not_isTrial_of_hit`, from `Commit.staticSel_spec`).
@@ -43,23 +43,23 @@ open leanSphincs.QuantumGame.Qrom.Assembly.Commit
 
 variable [Params]
 
-/-! ## Digests as 144 bits -/
+/-! ## Digests as 160 bits -/
 
-/-- The 144 bits of a digest. -/
-def dig144 (d : Digest) : Bits 144 := bitsEquiv 144 (d.extractLsb' 0 144)
+/-- The 160 bits of a digest. -/
+def dig160 (d : Digest) : Bits 160 := bitsEquiv 160 (d.extractLsb' 0 160)
 
-theorem dig144_truncateHash (v : HashOutput) : dig144 (truncateHash v) = tgt144 v := by
-  refine congrArg (bitsEquiv 144) (BitVec.eq_of_getLsbD_eq fun i hi ↦ ?_)
+theorem dig160_truncateHash (v : HashOutput) : dig160 (truncateHash v) = tgt160 v := by
+  refine congrArg (bitsEquiv 160) (BitVec.eq_of_getLsbD_eq fun i hi ↦ ?_)
   have hd : i < digestBits := by rw [digestBits, hashBytes_eq]; omega
   simp only [truncateHash, BitVec.getLsbD_extractLsb', hi, hd, decide_true, Bool.true_and,
     Nat.zero_add]
 
-/-- **A truncated output equal to a digest is its 144 bits.** -/
-theorem truncate144_eq_dig144 {x : X} {d : Digest} (h : truncateHash (out256 x) = d) :
-    truncate144 x = dig144 d := by
+/-- **A truncated output equal to a digest is its 160 bits.** -/
+theorem truncate160_eq_dig160 {x : X} {d : Digest} (h : truncateHash (out256 x) = d) :
+    truncate160 x = dig160 d := by
   subst h
   rw [← truncate_out256]
-  exact (dig144_truncateHash (out256 x)).symm
+  exact (dig160_truncateHash (out256 x)).symm
 
 /-! ## One-block tails -/
 
@@ -78,11 +78,11 @@ theorem absorbTail_of_length_one (φ : Equiv.Perm (X × Z)) {m : List X} (hm : m
 def IsTrial (P : PublicParameter) (data : PublicData) (x : HashInput) : Prop :=
   ∃ q ∈ trials, x = keyTrial P data q.1 q.2
 
-/-- **`t` opens the encoding input `x` of the key `K`**: `t` is the block list of `x`, a 62-byte
+/-- **`t` opens the encoding input `x` of the key `K`**: `t` is the block list of `x`, a 66-byte
 encoding cell of `K` under `P` that is no static trial of `(P, data)`. -/
 def EncOpen (P : PublicParameter) (data : PublicData) (t : List X) (K : OtsKey)
     (x : HashInput) : Prop :=
-  blocks x = t ∧ x.length = 62 ∧ Qrom.Assembly.EncCell P K (address x) ∧ ¬IsTrial P data x
+  blocks x = t ∧ x.length = 66 ∧ Qrom.Assembly.EncCell P K (address x) ∧ ¬IsTrial P data x
 
 variable {P : PublicParameter} {data : PublicData} {t : List X} {K : OtsKey} {x : HashInput}
   {M : Mat} {y : Round → X}
@@ -126,25 +126,25 @@ theorem graphTgt_of_encOpen (h : EncOpen P data t K x) (M : Mat) (y : Round → 
 
 open scoped Classical in
 /-- **The encoding target of a tail**: at the opening `x` of the key `K`, the selection's Enc
-digest of `x`'s cell, as 144 bits. -/
-noncomputable def encTgt144 (P : PublicParameter) (data : PublicData)
-    (sel : Qrom.Assembly.SelMem) (t : List X) : Option (Bits 144) :=
+digest of `x`'s cell, as 160 bits. -/
+noncomputable def encTgt160 (P : PublicParameter) (data : PublicData)
+    (sel : Qrom.Assembly.SelMem) (t : List X) : Option (Bits 160) :=
   if h : ∃ K x, EncOpen P data t K x then
-    (Qrom.Assembly.encDigest sel h.choose (address h.choose_spec.choose)).map dig144
+    (Qrom.Assembly.encDigest sel h.choose (address h.choose_spec.choose)).map dig160
   else none
 
 variable {sel : Qrom.Assembly.SelMem}
 
-theorem encTgt144_of_encOpen (h : EncOpen P data t K x) :
-    encTgt144 P data sel t = (Qrom.Assembly.encDigest sel K (address x)).map dig144 := by
+theorem encTgt160_of_encOpen (h : EncOpen P data t K x) :
+    encTgt160 P data sel t = (Qrom.Assembly.encDigest sel K (address x)).map dig160 := by
   have hex : ∃ K x, EncOpen P data t K x := ⟨K, x, h⟩
-  unfold encTgt144
+  unfold encTgt160
   rw [dite_eq_left hex]
   obtain ⟨e1, e2⟩ := hex.choose_spec.choose_spec.unique h
   rw [← e1, ← e2]
 
-theorem encTgt144_eq_none (h : ∀ K x, ¬EncOpen P data t K x) : encTgt144 P data sel t = none := by
-  unfold encTgt144
+theorem encTgt160_eq_none (h : ∀ K x, ¬EncOpen P data t K x) : encTgt160 P data sel t = none := by
+  unfold encTgt160
   exact dite_eq_right fun hex ↦ absurd hex fun ⟨K, x, hK⟩ ↦ h K x hK
 
 /-! ## The mixed target -/
@@ -152,27 +152,27 @@ theorem encTgt144_eq_none (h : ∀ K x, ¬EncOpen P data t K x) : encTgt144 P da
 /-- **The mixed structural target**: the graph target first, else the encoding target of the
 openings under `M.P` beside the static trials of the graph's public data. -/
 noncomputable def mixed (M : Mat) (y : Round → X) (sel : Qrom.Assembly.SelMem) (t : List X) :
-    Option (Bits 144) :=
-  (graphTgt M y t).or (encTgt144 M.P (GraphView.publicData (lab M y)) sel t)
+    Option (Bits 160) :=
+  (graphTgt M y t).or (encTgt160 M.P (GraphView.publicData (lab M y)) sel t)
 
 /-- **Priority**: every graph target is a mixed target. -/
-theorem mixed_of_graphTgt {v : Bits 144} (h : graphTgt M y t = some v) :
+theorem mixed_of_graphTgt {v : Bits 160} (h : graphTgt M y t = some v) :
     mixed M y sel t = some v := by
   rw [mixed, h, Option.some_or]
 
 theorem mixed_of_graphTgt_none (h : graphTgt M y t = none) :
-    mixed M y sel t = encTgt144 M.P (GraphView.publicData (lab M y)) sel t := by
+    mixed M y sel t = encTgt160 M.P (GraphView.publicData (lab M y)) sel t := by
   rw [mixed, h, Option.none_or]
 
 theorem mixed_eq_none_iff : mixed M y sel t = none ↔
-    graphTgt M y t = none ∧ encTgt144 M.P (GraphView.publicData (lab M y)) sel t = none := by
+    graphTgt M y t = none ∧ encTgt160 M.P (GraphView.publicData (lab M y)) sel t = none := by
   unfold mixed
   cases graphTgt M y t <;> simp
 
 /-- **The target of an opening** is the selection's Enc digest of its cell. -/
 theorem mixed_of_encOpen (h : EncOpen M.P (GraphView.publicData (lab M y)) t K x) :
-    mixed M y sel t = (Qrom.Assembly.encDigest sel K (address x)).map dig144 := by
-  rw [mixed_of_graphTgt_none (graphTgt_of_encOpen h M y), encTgt144_of_encOpen h]
+    mixed M y sel t = (Qrom.Assembly.encDigest sel K (address x)).map dig160 := by
+  rw [mixed_of_graphTgt_none (graphTgt_of_encOpen h M y), encTgt160_of_encOpen h]
 
 variable {N : ℕ} {Mem : Type}
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
@@ -202,16 +202,16 @@ theorem reaches_mixed_of_encHit {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' :
     (hread : ∀ e ∈ spongeReads π h k k' (blocks x), e.HeldBy U)
     (hhit : Qrom.Assembly.encDigest sel K (address x) =
       some (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x))) :
-    ∃ t v, mixed M y sel t = some v ∧ Reaches π U truncate144 t v := by
+    ∃ t v, mixed M y sel t = some v ∧ Reaches π U truncate160 t v := by
   have hl := hx.length
   have hnil : blocks x ≠ [] := List.ne_nil_of_length_pos (by rw [hl]; exact Nat.one_pos)
   obtain ⟨hag, hh⟩ := agreesRounds_of_heldBy π h k k' hread
-  refine ⟨blocks x, dig144 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)), ?_, ?_⟩
+  refine ⟨blocks x, dig160 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)), ?_, ?_⟩
   · rw [mixed_of_encOpen hx, hhit, Option.map_some]
-  · have r := reaches_of_agrees π h k k' (out := truncate144) hnil hag (hh hnil)
-    have e : truncate144 (spongeHash (spongePerm (h, k, k') π) (blocks x)) =
-        dig144 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)) :=
-      truncate144_eq_dig144 rfl
+  · have r := reaches_of_agrees π h k k' (out := truncate160) hnil hag (hh hnil)
+    have e : truncate160 (spongeHash (spongePerm (h, k, k') π) (blocks x)) =
+        dig160 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)) :=
+      truncate160_eq_dig160 rfl
     rwa [absorbTail_of_length_one _ hl, e] at r
 
 /-- **An encoding hit is in the QRPM event of the mixed target**, the byte trace held in the union
@@ -260,19 +260,19 @@ theorem encOpen_of_hit {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X → Z}
     (hc : Committed M.P (GraphView.publicData (lab M y)) (keccakAt π k k' h))
     (hsel : ∀ K ∈ activeKeys,
       sel K = staticSel M.P (GraphView.publicData (lab M y)) (keccakAt π k k' h) K)
-    (hx : x.length = 62) (hK : Qrom.Assembly.EncCell M.P K (address x))
+    (hx : x.length = 66) (hK : Qrom.Assembly.EncCell M.P K (address x))
     (hhit : Qrom.Assembly.encDigest sel K (address x) =
       some (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x))) :
     EncOpen M.P (GraphView.publicData (lab M y)) (blocks x) K x :=
   ⟨rfl, hx, hK, not_isTrial_of_hit hc hsel hK (by rw [keccakAt, keccakOf_toKeccak]; exact hhit)⟩
 
-/-- **A WOTS+C encoding match is an Enc digest hit** of a 62-byte encoding cell of its trace, when
+/-- **A WOTS+C encoding match is an Enc digest hit** of a 66-byte encoding cell of its trace, when
 the memory records the honest selection of the key. -/
 theorem encHit_of_match (f : QueryImpl HashSpec Id) {refMsg : HashInput}
     (hrefMsg : refMsg.length = hashBytes) (hsel : sel K = Qrom.Assembly.honestSel P f K refMsg)
     {trace : List HashInput}
     (h : ReferenceChoice.EncodingMatch f P K.1 K.2.1 K.2.2 refMsg trace) :
-    ∃ x ∈ trace, x.length = 62 ∧ Qrom.Assembly.EncCell P K (address x) ∧
+    ∃ x ∈ trace, x.length = 66 ∧ Qrom.Assembly.EncCell P K (address x) ∧
       Qrom.Assembly.encDigest sel K (address x) = some (truncateHash (f x)) := by
   obtain ⟨msg, c, hm, hex, hmem, hout, -⟩ := h
   have hl := Qrom.Assembly.length_encInput P K c hm
@@ -353,7 +353,7 @@ theorem graphTgt_nil : graphTgt M y [] = none := by
 variable (M y sel) in
 theorem mixed_nil : mixed M y sel [] = none := by
   rw [mixed_of_graphTgt_none (graphTgt_nil y)]
-  exact encTgt144_eq_none fun K x hx ↦ absurd hx.length (by simp)
+  exact encTgt160_eq_none fun K x hx ↦ absurd hx.length (by simp)
 
 variable (M y sel) in
 /-- **A digest tail has no mixed target.** -/
@@ -361,7 +361,7 @@ theorem mixed_hmsg {t : List X} (P : PublicParameter) (root : Digest) (m : Messa
     (R : Randomness) (ht : t.head? = (blocks (messageDigestInput P root m R)).head?)
     (hl : t.length = 1) : mixed M y sel t = none := by
   rw [mixed_of_graphTgt_none (graphTgt_hmsg y P root m R ht hl)]
-  refine encTgt144_eq_none fun K x hx ↦ ?_
+  refine encTgt160_eq_none fun K x hx ↦ ?_
   have e := (Quantum.Layout.firstBlock_inj_of_lt (by decide) (by decide)
     (a := x) (b := messageDigestInput P root m R) (by rw [hx.2.1]; omega)
     (by rw [length_hmsg]; omega) (firstBlock_eq_of_head (by rw [hx.1, ht]))).1
@@ -384,8 +384,8 @@ theorem mixed_trial {q : OtsKey × ℕ} (hq : q ∈ trials) :
   rw [← blocks_keyTrial, mixed_of_graphTgt_none (graphTgt_encoding y M.P q.1.1 q.1.2.1 q.1.2.2
     ((GraphView.publicData (lab M y)).keyMessage q.1.1 q.1.2.1 q.1.2.2 ++
       bytesBE 4 (BitVec.ofNat counterBits q.2)) (by rw [keyTrial_eq]))]
-  exact encTgt144_eq_none fun K x hx ↦ hx.2.2.2
-    ⟨q, hq, blocks_inj (by rw [hx.2.1, keyTrial_length62]) hx.1⟩
+  exact encTgt160_eq_none fun K x hx ↦ hx.2.2.2
+    ⟨q, hq, blocks_inj (by rw [hx.2.1, keyTrial_length66]) hx.1⟩
 
 variable (M y) in
 theorem head?_take_honTail (s : Position) {j : ℕ} (hj : 0 < j) :
@@ -408,7 +408,7 @@ theorem mixed_take_honTail (s : Position) (j : ℕ) :
     · exact graphTgt_of_length (slotOf_eq_some hb hsh)
         (by rw [List.length_take, length_honTail]; omega)
   rw [mixed_of_graphTgt_none hg]
-  exact encTgt144_eq_none fun K x hx ↦ hx.not_slotHead hb s hsh
+  exact encTgt160_eq_none fun K x hx ↦ hx.not_slotHead hb s hsh
 
 variable (M y sel) in
 theorem mixed_honPrefix (s : Position) {t : List X} (ht : t <+: honTail M y s) :
@@ -421,7 +421,7 @@ theorem mixed_honPrefix (s : Position) {t : List X} (ht : t <+: honTail M y s) :
 /-- **A one-block input of another length than `H_msg`'s is no digest tail.** -/
 theorem pairTail_blocks_of_lt {parameter : PublicParameter} {root : Digest}
     {signed : Message → Randomness → Prop} {x : HashInput} (hx : x.length < 136)
-    (hne : x.length ≠ 132) : pairTail parameter root signed (blocks x) = false := by
+    (hne : x.length ≠ 120) : pairTail parameter root signed (blocks x) = false := by
   rw [Bool.eq_false_iff]
   intro h
   obtain ⟨m, R, e, -⟩ := pairTail_eq_true_iff.1 h
@@ -435,35 +435,35 @@ theorem pairTail_trial {parameter : PublicParameter} {root : Digest}
     {signed : Message → Randomness → Prop} (P : PublicParameter) (data : PublicData)
     (key : OtsKey) (c : ℕ) : pairTail parameter root signed [trialRate P data key c] = false := by
   rw [← blocks_keyTrial]
-  exact pairTail_blocks_of_lt (by rw [keyTrial_length62]; omega) (by rw [keyTrial_length62]; omega)
+  exact pairTail_blocks_of_lt (by rw [keyTrial_length66]; omega) (by rw [keyTrial_length66]; omega)
 
-/-- The digest parameter is apart from the first 18 address bytes of every multi-round
+/-- The digest parameter is apart from the first 20 address bytes of every multi-round
 position. -/
 def ParamApart (parameter : PublicParameter) : Prop :=
-  ∀ s : Position, 1 < nBlk s → (tweakBytes s.domain).take 18 ≠ bytesLE hashBytes parameter
+  ∀ s : Position, 1 < nBlk s → (tweakBytes s.domain).take 20 ≠ bytesLE hashBytes parameter
 
 /-- **Equal first blocks of a tweakable and a digest input put the digest parameter at the first
 address bytes.** -/
 theorem tweak_head_ne_hmsg {P parameter : PublicParameter} {dom : HashDomain} {pl : HashInput}
     {root : Digest} {m : Message} {R : Randomness}
-    (hd : (tweakBytes dom).take 18 ≠ bytesLE hashBytes parameter) :
+    (hd : (tweakBytes dom).take 20 ≠ bytesLE hashBytes parameter) :
     (blocks (tweakableHashInput P dom pl)).head? ≠
       (blocks (messageDigestInput parameter root m R)).head? := by
   intro h
-  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 36) (by norm_num)
+  have t := Quantum.Layout.take_eq_of_firstBlock_eq (k := 40) (by norm_num)
     (by rw [length_tweak]; omega) (by rw [length_hmsg]; omega) (firstBlock_eq_of_head h)
-  have e := congrArg (List.drop 18) t
+  have e := congrArg (List.drop 20) t
   rw [List.drop_take, List.drop_take] at e
-  have hR : (bytesBE hashBytes R).length = 18 := (bytesBE_length hashBytes R).trans hashBytes_eq
-  have h1 : (tweakableHashInput P dom pl).drop 18 = tweakBytes dom ++ pl := by
+  have hR : (bytesBE hashBytes R).length = 20 := (bytesBE_length hashBytes R).trans hashBytes_eq
+  have h1 : (tweakableHashInput P dom pl).drop 20 = tweakBytes dom ++ pl := by
     simp only [tweakableHashInput, List.append_assoc]
     rw [List.drop_left' (length_bytesP P)]
-  have h2 : (messageDigestInput parameter root m R).drop 18 =
+  have h2 : (messageDigestInput parameter root m R).drop 20 =
       bytesLE hashBytes parameter ++ (bytesLE hashBytes root ++ framedMessage m) := by
     simp only [messageDigestInput, List.append_assoc]
     rw [List.drop_left' hR]
-  have hl : 18 ≤ (tweakBytes dom).length := by rw [tweakBytes, fieldBytes_length]; omega
-  rw [h1, h2, show 36 - 18 = 18 from rfl, List.take_left' (length_bytesP parameter),
+  have hl : 20 ≤ (tweakBytes dom).length := by rw [tweakBytes, fieldBytes_length]; omega
+  rw [h1, h2, show 40 - 20 = 20 from rfl, List.take_left' (length_bytesP parameter),
     List.take_append_of_le_length hl] at e
   exact hd e
 

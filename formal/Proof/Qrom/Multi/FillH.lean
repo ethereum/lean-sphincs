@@ -8,8 +8,8 @@ public import Proof.Qrom.Multi.FillX
 
 For distinct public fields `A : Fin n → Word` and any keys `k : Fin n → Seed`, the PRF cells of
 all users form one lazy table on `Fin n × Req` (`prfTables`): the cell of `(u, m)` is the
-128-byte input `k u ‖ A u ‖ FRAME ‖ m`. Bytes `32..50` are the public field and identify the user,
-bytes `92..128` the request. Equal keys of distinct users are allowed.
+112-byte input `k u ‖ A u ‖ FRAME ‖ m`. Bytes `32..52` are the public field and identify the user,
+bytes `72..112` the request. Equal keys of distinct users are allowed.
 
 `fillHs` overwrites all these cells at once, and is the identity on repeated public fields. The
 fill law holds for every `A` and `k` (`avg_fillHs`). A changed cell is a PRF input of some user
@@ -23,7 +23,7 @@ open scoped ENNReal
 variable {n : ℕ}
 
 theorem prfInput_word (P : Word) (k : Seed) (m : Req) :
-    ((prfInput P k m).drop 32).take 18 = P.toList := by
+    ((prfInput P k m).drop 32).take 20 = P.toList := by
   rw [prfInput, List.append_assoc, List.append_assoc, List.drop_left' (Vector.length_toList ..),
     List.take_left' (Vector.length_toList ..)]
 
@@ -37,11 +37,11 @@ theorem prfInput_eq_of_address {P P' : Word} {k k' : Seed} {m m' : Req}
 theorem prfInput_inj {P P' : Word} {k k' : Seed} {m m' : Req}
     (h : prfInput P k m = prfInput P' k' m') : P = P' ∧ k = k' ∧ m = m' :=
   ⟨Vector.toList_inj.mp ((prfInput_word P k m).symm.trans
-      ((congrArg (fun l ↦ (l.drop 32).take 18) h).trans (prfInput_word P' k' m'))),
+      ((congrArg (fun l ↦ (l.drop 32).take 20) h).trans (prfInput_word P' k' m'))),
     Vector.toList_inj.mp ((prfInput_key P k m).symm.trans
       ((congrArg (List.take 32) h).trans (prfInput_key P' k' m'))),
     Vector.toList_inj.mp ((prfInput_req P k m).symm.trans
-      ((congrArg (List.drop 92) h).trans (prfInput_req P' k' m')))⟩
+      ((congrArg (List.drop 72) h).trans (prfInput_req P' k' m')))⟩
 
 /-- The PRF cells of all users, at distinct public fields. -/
 def prfTables (A : Fin n → Word) (hA : Function.Injective A) (k : Fin n → Seed) :

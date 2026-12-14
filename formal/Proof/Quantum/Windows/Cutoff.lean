@@ -10,11 +10,11 @@ public import Proof.Quantum.Sampling.Function
 # The randomizer cutoff: a union over all windows
 
 For a fixed public pair `P ‖ root`, the `H_msg` inputs of one window, `R, R + 1, …, R + L - 1`
-modulo `2^144`, are `L` **distinct** 132-byte strings, also across the wraparound. If the hash on
-132-byte inputs reads a random object `g` at an injective encoding (`hmsg`), and each `L` distinct
-encodings miss together with probability at most `ρ`, then the union over all `2^288` messages and
-all `2^144` starts gives `Pr[¬ WindowHit] ≤ 2^432 ρ` (`prob_not_windowHit_le`); a further union
-over all `2^144` roots gives `2^576 ρ` (`prob_exists_root_not_windowHit_le`), which also bounds any
+modulo `2^160`, are `L` **distinct** 120-byte strings, also across the wraparound. If the hash on
+120-byte inputs reads a random object `g` at an injective encoding (`hmsg`), and each `L` distinct
+encodings miss together with probability at most `ρ`, then the union over all `2^320` messages and
+all `2^160` starts gives `Pr[¬ WindowHit] ≤ 2^480 ρ` (`prob_not_windowHit_le`); a further union
+over all `2^160` roots gives `2^640 ρ` (`prob_exists_root_not_windowHit_le`), which also bounds any
 root computed from `g` (`prob_not_windowHit_rootOf_le`).
 
 `ρ` is instantiated for a uniform permutation (sampling without replacement, `ρ = (|B|/N)^L`) and
@@ -53,10 +53,10 @@ theorem be_inj {w x y : ℕ} (hx : x < 256 ^ w) (hy : y < 256 ^ w) (h : be w x =
 
 /-! ### The inputs of one window -/
 
-theorem length_FRAME : FRAME.length = 42 := by decide +kernel
+theorem length_FRAME : FRAME.length = 20 := by decide +kernel
 
 theorem length_hmsgInput (R : ℕ) {P root m : Bytes} (hP : P.length = N) (hroot : root.length = N)
-    (hm : m.length = MSG_LEN) : (hmsgInput R P root m).length = 132 := by
+    (hm : m.length = MSG_LEN) : (hmsgInput R P root m).length = 120 := by
   simp [hmsgInput, be, hP, hroot, hm, length_FRAME, N, MSG_LEN]
 
 /-- The `H_msg` inputs of the window of `L` randomizers from `R`. -/
@@ -66,7 +66,7 @@ def windowInputs (P root m : Bytes) (R L : ℕ) : List Bytes :=
 theorem length_windowInputs (P root m : Bytes) (R L : ℕ) : (windowInputs P root m R L).length = L := by
   simp [windowInputs]
 
-/-- Consecutive randomizers modulo `2^144` give distinct inputs, also across the wraparound. -/
+/-- Consecutive randomizers modulo `2^160` give distinct inputs, also across the wraparound. -/
 theorem windowInputs_nodup (P root m : Bytes) (R : ℕ) {L : ℕ} (hL : L ≤ 2 ^ (8 * N)) :
     (windowInputs P root m R L).Nodup := by
   refine (List.nodup_range).map_on fun k hk k' hk' h ↦ ?_
@@ -78,8 +78,8 @@ theorem windowInputs_nodup (P root m : Bytes) (R : ℕ) {L : ℕ} (hL : L ≤ 2 
   have := Nat.ModEq.add_left_cancel' R e
   exact Nat.ModEq.eq_of_lt_of_lt this (by omega) (by omega)
 
-/-- The standard window, `2^17`, fits in the randomizer space. -/
-theorem window_le : 2 ^ 17 ≤ 2 ^ (8 * N) := Nat.pow_le_pow_right (by norm_num) (by norm_num [N])
+/-- The standard window, `L = 2^20`, fits in the randomizer space. -/
+theorem window_le : 2 ^ 20 ≤ 2 ^ (8 * N) := Nat.pow_le_pow_right (by norm_num) (by norm_num [N])
 
 /-! ### From a missed window to an event on distinct encodings -/
 
@@ -88,11 +88,11 @@ section Generic
 variable {G α β : Type} (mk : G → Hashes Id) (ev : G → α → β) (enc : Bytes → α) (dec : β → Bytes)
   (B : Finset β)
 
-/-- The hash on 132-byte inputs reads `ev g` at the encoding `enc`, through the decoding `dec`. -/
-def Reads : Prop := ∀ g x, x.length = 132 → (mk g).keccak256 x = dec (ev g (enc x))
+/-- The hash on 120-byte inputs reads `ev g` at the encoding `enc`, through the decoding `dec`. -/
+def Reads : Prop := ∀ g x, x.length = 120 → (mk g).keccak256 x = dec (ev g (enc x))
 
-/-- The encoding is injective on 132-byte inputs. -/
-def EncInj : Prop := ∀ x y : Bytes, x.length = 132 → y.length = 132 → enc x = enc y → x = y
+/-- The encoding is injective on 120-byte inputs. -/
+def EncInj : Prop := ∀ x y : Bytes, x.length = 120 → y.length = 120 → enc x = enc y → x = y
 
 /-- Every output outside `B` lands. -/
 def Covers : Prop := ∀ y, y ∉ B → Lands 10 (dec y)
@@ -116,10 +116,10 @@ theorem exists_window_of_not_windowHit (hread : Reads mk ev enc dec) (hB : Cover
   exact hk k hk' (by simpa using h)
 
 theorem card_messages_starts :
-    Fintype.card (Vector UInt8 MSG_LEN × Fin (2 ^ (8 * N))) = 2 ^ 432 := by
+    Fintype.card (Vector UInt8 MSG_LEN × Fin (2 ^ (8 * N))) = 2 ^ 480 := by
   rw [Fintype.card_prod, card_vector_uInt8, Fintype.card_fin, show (256 : ℕ) = 2 ^ 8 from rfl,
     ← pow_mul, ← pow_add]
-  exact congrArg (2 ^ ·) (rfl : 8 * MSG_LEN + 8 * N = 432)
+  exact congrArg (2 ^ ·) (rfl : 8 * MSG_LEN + 8 * N = 480)
 
 theorem windowEnc_nodup (henc : EncInj enc) {P root m : Bytes} (hP : P.length = N)
     (hroot : root.length = N) (hm : m.length = MSG_LEN) (R : ℕ) {L : ℕ} (hL : L ≤ 2 ^ (8 * N)) :
@@ -133,13 +133,13 @@ theorem windowEnc_nodup (henc : EncInj enc) {P root m : Bytes} (hP : P.length = 
 variable {mk ev enc dec B}
 
 /-- **Fixed-pair cutoff.** If any `L` distinct encodings all fall into `B` with probability at most
-`ρ`, some message and start miss throughout their window with probability at most `2^432 ρ`. -/
+`ρ`, some message and start miss throughout their window with probability at most `2^480 ρ`. -/
 theorem prob_not_windowHit_le {m : Type → Type} [Monad m] [LawfulMonad m] [EvalDistSemantics m]
     [LawfulEvalDistSemantics m] (mx : m G) (hread : Reads mk ev enc dec) (henc : EncInj enc)
     (hB : Covers dec B) {L : ℕ} {ρ : ℝ≥0∞}
     (hρ : ∀ xs : List α, xs.Nodup → xs.length = L → Pr{let g ← mx}[∀ x ∈ xs, ev g x ∈ B] ≤ ρ)
     (hL : L ≤ 2 ^ (8 * N)) {P root : Bytes} (hP : P.length = N) (hroot : root.length = N) :
-    Pr{let g ← mx}[¬ WindowHit (mk g) P root 10 L] ≤ 2 ^ 432 * ρ := by
+    Pr{let g ← mx}[¬ WindowHit (mk g) P root 10 L] ≤ 2 ^ 480 * ρ := by
   calc Pr{let g ← mx}[¬ WindowHit (mk g) P root 10 L]
       ≤ Pr{let g ← mx}[∃ i : Vector UInt8 MSG_LEN × Fin (2 ^ (8 * N)),
           ∀ x ∈ (windowInputs P root i.1.toList i.2 L).map enc, ev g x ∈ B] :=
@@ -149,23 +149,23 @@ theorem prob_not_windowHit_le {m : Type → Type} [Monad m] [LawfulMonad m] [Eva
         prEvent_exists_le_card_mul _ _ fun i ↦ hρ _
           (windowEnc_nodup enc henc hP hroot (by simp) _ hL)
           (by rw [List.length_map, length_windowInputs])
-    _ = 2 ^ 432 * ρ := by rw [card_messages_starts, Nat.cast_pow, Nat.cast_ofNat]
+    _ = 2 ^ 480 * ρ := by rw [card_messages_starts, Nat.cast_pow, Nat.cast_ofNat]
 
 theorem card_roots_messages_starts :
-    Fintype.card (Vector UInt8 N × Vector UInt8 MSG_LEN × Fin (2 ^ (8 * N))) = 2 ^ 576 := by
+    Fintype.card (Vector UInt8 N × Vector UInt8 MSG_LEN × Fin (2 ^ (8 * N))) = 2 ^ 640 := by
   rw [Fintype.card_prod, card_messages_starts, card_vector_uInt8, show (256 : ℕ) = 2 ^ 8 from rfl,
     ← pow_mul, ← pow_add]
-  exact congrArg (2 ^ ·) (rfl : 8 * N + 432 = 576)
+  exact congrArg (2 ^ ·) (rfl : 8 * N + 480 = 640)
 
 /-- **Root-union cutoff.** Some root of `N` bytes has a missed window with probability at most
-`2^576 ρ`: no independence between the root and `g` is needed. -/
+`2^640 ρ`: no independence between the root and `g` is needed. -/
 theorem prob_exists_root_not_windowHit_le {m : Type → Type} [Monad m] [LawfulMonad m]
     [EvalDistSemantics m] [LawfulEvalDistSemantics m] (mx : m G) (hread : Reads mk ev enc dec)
     (henc : EncInj enc) (hB : Covers dec B) {L : ℕ} {ρ : ℝ≥0∞}
     (hρ : ∀ xs : List α, xs.Nodup → xs.length = L → Pr{let g ← mx}[∀ x ∈ xs, ev g x ∈ B] ≤ ρ)
     (hL : L ≤ 2 ^ (8 * N)) {P : Bytes} (hP : P.length = N) :
     Pr{let g ← mx}[∃ root : Bytes, root.length = N ∧ ¬ WindowHit (mk g) P root 10 L] ≤
-      2 ^ 576 * ρ := by
+      2 ^ 640 * ρ := by
   calc Pr{let g ← mx}[∃ root : Bytes, root.length = N ∧ ¬ WindowHit (mk g) P root 10 L]
       ≤ Pr{let g ← mx}[∃ i : Vector UInt8 N × Vector UInt8 MSG_LEN × Fin (2 ^ (8 * N)),
           ∀ x ∈ (windowInputs P i.1.toList i.2.1.toList i.2.2 L).map enc, ev g x ∈ B] := by
@@ -176,7 +176,7 @@ theorem prob_exists_root_not_windowHit_le {m : Type → Type} [Monad m] [LawfulM
         prEvent_exists_le_card_mul _ _ fun i ↦ hρ _
           (windowEnc_nodup enc henc hP (by simp) (by simp) _ hL)
           (by rw [List.length_map, length_windowInputs])
-    _ = 2 ^ 576 * ρ := by rw [card_roots_messages_starts, Nat.cast_pow, Nat.cast_ofNat]
+    _ = 2 ^ 640 * ρ := by rw [card_roots_messages_starts, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- A root computed from `g` itself is covered by the root union. -/
 theorem prob_not_windowHit_rootOf_le {m : Type → Type} [Monad m] [LawfulMonad m]
@@ -185,7 +185,7 @@ theorem prob_not_windowHit_rootOf_le {m : Type → Type} [Monad m] [LawfulMonad 
     (hρ : ∀ xs : List α, xs.Nodup → xs.length = L → Pr{let g ← mx}[∀ x ∈ xs, ev g x ∈ B] ≤ ρ)
     (hL : L ≤ 2 ^ (8 * N)) {P : Bytes} (hP : P.length = N) (rootOf : G → Bytes)
     (hroot : ∀ g, (rootOf g).length = N) :
-    Pr{let g ← mx}[¬ WindowHit (mk g) P (rootOf g) 10 L] ≤ 2 ^ 576 * ρ :=
+    Pr{let g ← mx}[¬ WindowHit (mk g) P (rootOf g) 10 L] ≤ 2 ^ 640 * ρ :=
   (prEvent_mono _ _ _ fun g hg ↦ ⟨rootOf g, hroot g, hg⟩).trans
     (prob_exists_root_not_windowHit_le mx hread henc hB hρ hL hP)
 

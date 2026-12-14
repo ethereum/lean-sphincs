@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Multi.SufCma
+public import Proof.Quantum.Multi.Within
 public import Proof.Quantum.Compile.Basic
 
 @[expose] public section
@@ -28,10 +28,11 @@ instrument is kept.
   signing requests is preserved (`isChargeBound_compile_sign`), in particular the total
   signing count and each per-user count. Hence `(q, B, s)` goes to `(k * q, B, s)`
   (`taggedBounded_compile`, `bounded_compile`).
-* `TaggedBounded`, `taggedWin` and `TaggedSecure` are the budgets, sampled winning mass and
-  security notion of the model for an arbitrary direct register family; at the parallel
-  boundary they are `Bounded`, `sampledWin` and `Secure` (`bounded_iff_taggedBounded`,
-  `sampledWin_eq_taggedWin`, `secure_iff_taggedSecure`). Security transfers along a compiler
+* `TaggedBounded`, `taggedWin` and `TaggedSecure` are the all-path budgets, raw sampled winning
+  mass and bounded security notion for an arbitrary direct register family; at the parallel
+  boundary they are `Bounded` and `sampledWin` (`bounded_iff_taggedBounded`,
+  `sampledWin_eq_taggedWin`), and `TaggedSecure` is the counted `Secure` through stopping
+  (`secure_iff_taggedSecure`, from `secure_iff_bounded`). Security transfers along a compiler
   whose blocks implement the source oracles (`taggedSecure_of_compile`, `secure_of_compile`).
 -/
 
@@ -63,7 +64,8 @@ noncomputable def taggedWin (μ : Distribution Ω) (O : Ω → QuantumRuntime (d
     (h : Ω → Honest n) (a : TaggedAdversary n T) : ℝ≥0∞ :=
   ∑' w, μ.val w * winOf (O w) (h w) a
 
-/-- `Secure`, for an arbitrary family of direct registers. -/
+/-- Bounded security for an arbitrary family of direct registers: every adversary bounded on all
+paths. -/
 def TaggedSecure (n : ℕ) (T : J → QReg) (μ : Distribution Ω)
     (O : Ω → QuantumRuntime (directSpec T)) (h : Ω → Honest n) (B s : ℕ)
     (bound : ℕ → ℝ≥0∞) : Prop :=
@@ -80,11 +82,12 @@ theorem sampledWin_eq_taggedWin (μ : Distribution Ω)
     (a : Adversary n P R) : sampledWin μ O h a = taggedWin μ O h a :=
   rfl
 
+/-- Counted security is bounded security at the parallel boundary. -/
 theorem secure_iff_taggedSecure {μ : Distribution Ω}
     {O : Ω → QuantumRuntime (directSpec (Parallel.reg P R))} {h : Ω → Honest n} {B s : ℕ}
     {bound : ℕ → ℝ≥0∞} :
     Secure n P R μ O h B s bound ↔ TaggedSecure n (Parallel.reg P R) μ O h B s bound :=
-  Iff.rfl
+  secure_iff_bounded
 
 end game
 
@@ -428,7 +431,7 @@ theorem secure_of_compile {μ : Distribution Ω}
     {h : Ω → Honest n} {B s : ℕ} {bound : ℕ → ℝ≥0∞}
     (hs : Secure n P' R' μ O' h B s bound) (hO : ∀ w, c.oracle (O' w) = O w) :
     Secure n P R μ O h B s fun q ↦ bound (k * q) :=
-  taggedSecure_of_compile c hs hO
+  secure_iff_taggedSecure.2 (taggedSecure_of_compile c (secure_iff_taggedSecure.1 hs) hO)
 
 end parallel
 

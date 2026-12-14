@@ -34,7 +34,7 @@ is still charged.
 `rpow_inv_two_eventWeight_keepReads_le` on `qrpmBad`, at the same fresh rate as the adversary's calls
 (`qrpmRate`, without `√6`): `n` reads that keep the memory give
 `√w ≤ n √(ε tr ρ) + √(w ρ + n (ε + 2/2^1088 + 2/2^512) tr ρ)` (`keepCost_keccak_eq`). The classical
-verifier makes at most `829` permutation calls, `3` reads each in the sponge view (`verifierReads`).
+verifier makes at most `920` permutation calls, `3` reads each in the sponge view (`verifierReads`).
 -/
 
 open Finset
@@ -147,7 +147,7 @@ theorem pairTail_of_freshCanonical [ShakeTable] {f : QueryImpl HashSpec Id} {pk 
   pairTail_of_not_signed (freshCanonical_cases h).1
 
 variable {M : Type} {π : Equiv.Perm (KeccakRate × KeccakCapacity)} {N : ℕ}
-  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
@@ -190,9 +190,9 @@ end fresh
 
 section reads
 
-/-- The reads of the classical verifier in the sponge view: at most `829` permutation calls,
+/-- The reads of the classical verifier in the sponge view: at most `920` permutation calls,
 `3` cells (`k`, `k'`, `h`) each. -/
-def verifierReads : ℕ := 3 * 829
+def verifierReads : ℕ := 3 * 920
 
 /-- The additive cost of a read at Keccak sizes. -/
 theorem keepCost_keccak_eq (ε : ℝ≥0∞) :
@@ -201,7 +201,7 @@ theorem keepCost_keccak_eq (ε : ℝ≥0∞) :
 
 variable {M : Type} [Fintype M] [DecidableEq M] {π : Equiv.Perm (KeccakRate × KeccakCapacity)}
   {Nh : ℕ}
-  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 

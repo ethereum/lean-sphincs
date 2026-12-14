@@ -13,7 +13,7 @@ The randomizer scan of the typed signer (over `[Params]`) reads the window of di
 `messageDigestInput P root m (R + i)`, `i < L`, from a supplied base, with the landing test
 `digestLands y = decide (Landed (blockIndex y))` and the read `hashRead f` of a fixed Keccak-256
 table. Windows of different messages are disjoint, whatever the starts, the lengths and the keys,
-and a window of at most `2^144` cells has no repeat. `ConcreteSign.lean` identifies the scan with
+and a window of at most `2^160` cells has no repeat. `ConcreteSign.lean` identifies the scan with
 `grindR` on this window.
 -/
 
@@ -27,14 +27,14 @@ open Concrete Seeded
 theorem accepted_grindR_window {D Y : Type} (hit : Y → Bool) (read : D → Y) (addr : Base → D)
     (b : Base) (L : ℕ) :
     accepted hit (grindR hit read (window addr b L)) =
-      ((List.range L).find? fun i ↦ hit (read (addr (b + BitVec.ofNat 144 i)))).map
-        fun i ↦ (addr (b + BitVec.ofNat 144 i), read (addr (b + BitVec.ofNat 144 i))) := by
+      ((List.range L).find? fun i ↦ hit (read (addr (b + BitVec.ofNat 160 i)))).map
+        fun i ↦ (addr (b + BitVec.ofNat 160 i), read (addr (b + BitVec.ofNat 160 i))) := by
   rw [accepted_grindR, window, List.find?_map, Option.map_map]
   rfl
 
 variable [Params]
 
-/-- A base as a typed randomizer (`8 n = 144`). -/
+/-- A base as a typed randomizer (`8 n = 160`). -/
 def toRand (b : Base) : Randomness := b.cast digestBits_eq.symm
 
 /-- A typed randomizer as a base. -/
@@ -50,9 +50,9 @@ theorem toRand_injective : Function.Injective toRand := fun b b' h ↦ by
   rw [← ofRand_toRand b, h, ofRand_toRand]
 
 theorem toRand_add_ofNat (b : Base) (i : ℕ) :
-    toRand (b + BitVec.ofNat 144 i) = toRand b + BitVec.ofNat digestBits i := by
-  have key : ∀ {w : ℕ} (h : 144 = w),
-      (b + BitVec.ofNat 144 i).cast h = b.cast h + BitVec.ofNat w i := by
+    toRand (b + BitVec.ofNat 160 i) = toRand b + BitVec.ofNat digestBits i := by
+  have key : ∀ {w : ℕ} (h : 160 = w),
+      (b + BitVec.ofNat 160 i).cast h = b.cast h + BitVec.ofNat w i := by
     intro w h
     subst h
     simp
@@ -97,9 +97,9 @@ theorem grindR_disjoint {Y : Type} (hit hit' : Y → Bool) (read read' : HashInp
   fun _ hx hx' ↦ window_disjoint hne b b' L L' ((keys_grindR_prefix hit read _).subset hx)
     ((keys_grindR_prefix hit' read' _).subset hx')
 
-/-- A digest window of at most `2^144` randomizers repeats no input. -/
+/-- A digest window of at most `2^160` randomizers repeats no input. -/
 theorem digestWindow_nodup (parameter : PublicParameter) (root : Digest) (message : Message)
-    (b : Base) {L : ℕ} (hL : L ≤ 2 ^ 144) : (window (digestAddr parameter root message) b L).Nodup :=
+    (b : Base) {L : ℕ} (hL : L ≤ 2 ^ 160) : (window (digestAddr parameter root message) b L).Nodup :=
   window_nodup (fun _ _ h ↦ (digestAddr_injective h).2.2.2) b hL
 
 end leanSphincs.QuantumGame.Stopped

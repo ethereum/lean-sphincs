@@ -26,16 +26,16 @@ theorem compiled_bank (hu : SplitUsable π p P T y f t) : CompiledBank π p P T 
   have h0 := Schedule.layerBlock_charge disabled (n := 0) (fun _ ↦ le_rfl) π i E e
   have h6 := Schedule.layerBlock_charge (X := X) (Z := Z) (S := Joint.Coord) (M' := Unit)
     (fun _ ↦ 1) (n := 1) (fun _ ↦ le_rfl) π i E e
-  refine scheduled_bank p () (Short.bad6 π p P T y f t j) ?_ j.seen s _ ρ x
+  refine scheduled_bank p () (Short.bad7 π p P T y f t j) ?_ j.seen s _ ρ x
     (disabled := disabled) (fun _ ↦ Nat.one_ne_zero) h0 h6 ?_ hn
     (Room.supported_live_grade p (material p P T) π y f hg)
   · intro d
-    exact bareRule_bad6 hu.1.1.perm hu.2
+    exact bareRule_bad7 hu.1.1.perm hu.2
   · exact congrArg (fun V ↦ V.post ρ ())
       (Macro.run₂_compiledMacro_runtimeR ((∅ : Finset Joint.Coord), ()) (fun _ ↦ none) π i E e)
 
 /-- Uniform bound at every usable static projection, at the width and depth of the source. -/
-theorem split_play (p : Profile) {a : Adversary N Rpm} (hw : N*q ≤ 2^135)
+theorem split_play (p : Profile) {a : Adversary N Rpm} (hw : N*q ≤ 2^151)
     (ha : Bounded a q p.limit) : SplitPlay p (serial N a) (bookPrice p N q) :=
   fun π P T y f t hu ↦ sector_award π p P T y f t N hu (compiled_bank hu) hw ha
 

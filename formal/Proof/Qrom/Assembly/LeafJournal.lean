@@ -84,7 +84,7 @@ theorem typed_leaf (G : Digests) (R : Bases) (pk : @PublicKey p.params) (f : Qua
   let _ := p.params
   let _ : ShakeTable := ⟨shakeFn p P (tab w)⟩
   let K := hashes (withBases (publicH G) R) P zeros (tab w)
-  have ha : ∀ x : Bytes, x.length ≠ 128 → publicH G x = (K.keccak256 x).run := by
+  have ha : ∀ x : Bytes, x.length ≠ 112 → publicH G x = (K.keccak256 x).run := by
     intro x hx
     change publicH G x = withBases (publicH G) R x
     rw [withBases, dite_eq_right hx]
@@ -102,7 +102,7 @@ theorem held_journal (hc : letI := p.params; Commit.Committed (parameter p P w)
     letI := p.params
     Qrpm.Judge.Held (T := recSpec (@Coord p.params) (@Selector.Memory p.params))
       (LeafGoodD (event p P w H j j.seen) (fun c ↦ Hardware p P w j c.1)
-        (LeafBook p P w H j) Won 829 0 0) (judge p P w o) [] := by
+        (LeafBook p P w H j) Won 920 0 0) (judge p P w o) [] := by
   let _ := p.params
   let _ : ShakeTable := ⟨shakeFn p P (tab w)⟩
   refine judge_path p P w o _ _ _ ?_

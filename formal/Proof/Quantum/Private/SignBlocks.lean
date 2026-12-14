@@ -8,7 +8,7 @@ public import Proof.Quantum.Games.Private
 mention the PRF): at the seed `s` and the hashes `H` they
 return the values of the same blocks at the seed `zeros` and the hashes `hashes G P k' T`, whose
 values have the lengths the scheme expects. Every Keccak-256 input of these blocks has a length
-other than `128`, and every SHAKE256 input is `P ‖ ADRS ‖ S` with an address other than the
+other than `112`, and every SHAKE256 input is `P ‖ ADRS ‖ S` with an address other than the
 key-generation address, read to at most one stream. -/
 
 namespace leanSphincs.QuantumGame.Private
@@ -18,8 +18,8 @@ open Spec
 /-- The conditions of `Matches` on the calls of signing other than the PRF call. -/
 structure Matched (s : Seed) (H : Hashes Id) (G : Hash) (P : Word) (k' : Seed) (T : Table) :
     Prop where
-  slots : ∀ i n, n ≤ 18432 → (H.shake256 (slotInput P s i) n).run = (T i).toList.take n
-  same : ∀ x : Bytes, x.length ≠ 128 → (H.keccak256 x).run = G x
+  slots : ∀ i n, n ≤ 20480 → (H.shake256 (slotInput P s i) n).run = (T i).toList.take n
+  same : ∀ x : Bytes, x.length ≠ 112 → (H.keccak256 x).run = G x
   length : ∀ x, (G x).length = 32
 
 theorem Matches.matched {p : Profile} {s : Seed} {H : Hashes Id} {G : Hash} {P : Word}
@@ -147,30 +147,30 @@ variable {s : Seed} {H : Hashes Id} {G : Hash} {P : Word} {k' : Seed}
   {T : Table}
 
 /-- A Keccak-256 call of another length than the PRF input. -/
-theorem Matched.keccak_eq (mh : Matched s H G P k' T) {x : Bytes} (hx : x.length ≠ 128) :
+theorem Matched.keccak_eq (mh : Matched s H G P k' T) {x : Bytes} (hx : x.length ≠ 112) :
     Same (fun r ↦ r.length = 32) (H.keccak256 x) ((hashes G P k' T).keccak256 x) :=
   ⟨mh.same x hx, mh.length x⟩
 
 /-- A SHAKE256 call `P ‖ ADRS ‖ S` reads the stream of the address. -/
 theorem Matched.shake_eq (mh : Matched s H G P k' T) {a : Bytes} {n : ℕ}
-    (ha : a.length = 22) (hk : a ≠ adrs 0 0 KEYS) (hn : n ≤ 18432) :
+    (ha : a.length = 22) (hk : a ≠ adrs 0 0 KEYS) (hn : n ≤ 20480) :
     Same (fun o ↦ o.length = n) (H.shake256 (P.toList ++ a ++ s.toList) n)
       ((hashes G P k' T).shake256 (P.toList ++ a ++ zeros.toList) n) := by
   rw [← slotInput_slotOf P s ha hk, ← slotInput_slotOf P zeros ha hk]
   exact ⟨(mh.slots _ n hn).trans (expansion_slot P k' T zeros _ hn).symm, length_resize _ _⟩
 
 theorem Matched.th_eq (mh : Matched s H G P k' T) {Q a x : Bytes} (hQ : Q.length = N)
-    (ha : a.length = 22) (hx : x.length ≠ 88) :
+    (ha : a.length = 22) (hx : x.length ≠ 70) :
     Same (fun r ↦ r.length = N) (Gen.th H Q a x) (Gen.th (hashes G P k' T) Q a x) := by
-  have h : (Q ++ a ++ x).length ≠ 128 := by
+  have h : (Q ++ a ++ x).length ≠ 112 := by
     simp only [List.length_append, hQ, ha]
-    have : N = 18 := rfl
+    have : N = 20 := rfl
     omega
   unfold Gen.th
   exact (mh.keccak_eq h).map fun r hr ↦ by rw [List.length_take, hr]; decide
 
 theorem Matched.secrets_eq (mh : Matched s H G P k' T) {a : Bytes} {count : ℕ}
-    (ha : a.length = 22) (hk : a ≠ adrs 0 0 KEYS) (hc : count * N ≤ 18432) :
+    (ha : a.length = 22) (hk : a ≠ adrs 0 0 KEYS) (hc : count * N ≤ 20480) :
     Same (fun r ↦ ∀ x ∈ r, x.length = N) (Gen.secrets H P.toList s.toList count a)
       (Gen.secrets (hashes G P k' T) P.toList zeros.toList count a) := by
   unfold Gen.secrets
@@ -187,9 +187,9 @@ theorem Matched.digits_eq (mh : Matched s H G P k' T) {M c : Bytes} (hM : M.leng
     (hc : c.length = 4) (l t leaf : ℕ) :
     Same (fun _ ↦ True) (Gen.digits H P.toList l t leaf M c)
       (Gen.digits (hashes G P k' T) P.toList l t leaf M c) := by
-  have h : (P.toList ++ adrs l t ENCODING leaf ++ M ++ c).length ≠ 128 := by
+  have h : (P.toList ++ adrs l t ENCODING leaf ++ M ++ c).length ≠ 112 := by
     simp only [List.length_append, adrs_length, Vector.length_toList, hc]
-    have : N = 18 := rfl
+    have : N = 20 := rfl
     omega
   unfold Gen.digits
   exact ((mh.keccak_eq h).map (R := fun _ ↦ True) fun _ _ ↦ trivial).bind fun _ _ ↦
@@ -211,7 +211,7 @@ theorem Matched.wotsPk_eq (mh : Matched s H G P k' T) (l t leaf : ℕ) :
     exact mh.chain_eq (hst v (List.fst_mem_of_mem_zipIdx hq)) _ _ _ _ _ _
   · refine mh.th_eq (Vector.length_toList) (adrs_length ..) ?_
     rw [flatten_length_const N _ he.2]
-    show ends.length * 18 ≠ 88
+    show ends.length * 20 ≠ 70
     omega
 
 theorem Matched.wotsCounter_eq (mh : Matched s H G P k' T) {M : Bytes} (hM : M.length ≤ N)
@@ -244,14 +244,14 @@ theorem Matched.treeNode_eq (mh : Matched s H G P k' T) (l t : ℕ) :
       Same (fun r ↦ r.length = N) (Gen.treeNode H P.toList l t z i x)
         (Gen.treeNode (hashes G P k' T) P.toList l t z i x) :=
   fun _ _ _ hx ↦ mh.th_eq (Vector.length_toList) (adrs_length ..)
-    (by have : N = 18 := rfl; omega)
+    (by have : N = 20 := rfl; omega)
 
 theorem Matched.forsNode_eq (mh : Matched s H G P k' T) (t leaf c : ℕ) :
     ∀ z i x, x.length ≤ 2 * N →
       Same (fun r ↦ r.length = N) (Gen.forsNode H P.toList t leaf c z i x)
         (Gen.forsNode (hashes G P k' T) P.toList t leaf c z i x) :=
   fun _ _ _ hx ↦ mh.th_eq (Vector.length_toList) (adrs_length ..)
-    (by have : N = 18 := rfl; omega)
+    (by have : N = 20 := rfl; omega)
 
 end Blocks
 
@@ -290,11 +290,11 @@ theorem Matched.forsSign_eq (mh : Matched s H G P k' T) (tree leaf : ℕ) (indic
       (Gen.forsSign H P.toList s.toList tree leaf indices)
       (Gen.forsSign (hashes G P k' T) P.toList zeros.toList tree leaf indices) := by
   unfold Gen.forsSign
-  refine (Same.foldlM (fun r : Bytes × Bytes ↦ r.1.length % 18 = 0) indices.zipIdx ([], [])
+  refine (Same.foldlM (fun r : Bytes × Bytes ↦ r.1.length % 20 = 0) indices.zipIdx ([], [])
     (fun q _ rs hrs ↦ ?_) rfl).bind fun rs hr ↦ ?_
   · obtain ⟨si, c⟩ := q
     obtain ⟨roots, sig⟩ := rs
-    have hroots : roots.length % 18 = 0 := hrs
+    have hroots : roots.length % 20 = 0 := hrs
     refine (mh.secrets_eq (adrs_length ..) (adrs_ne_keys (by decide)) (by decide)).bind
       fun sk hsk ↦ ?_
     refine (Same.mapM (R := fun b : Bytes ↦ b.length = N) sk.zipIdx fun q hq ↦ ?_).bind
@@ -306,19 +306,19 @@ theorem Matched.forsSign_eq (mh : Matched s H G P k' T) (tree leaf : ℕ) (indic
     · refine (merkle_eq (mh.forsNode_eq tree leaf c) A leaves hl.2).bind
         fun levels hlev ↦ Same.pure' ?_
       have := getD_getD_len hlev A 0
-      have : N = 18 := rfl
-      show (roots ++ (levels.getD A []).getD 0 []).length % 18 = 0
+      have : N = 20 := rfl
+      show (roots ++ (levels.getD A []).getD 0 []).length % 20 = 0
       rw [List.length_append]
       omega
   · obtain ⟨roots, sig⟩ := rs
-    have hroots : roots.length % 18 = 0 := hr
+    have hroots : roots.length % 20 = 0 := hr
     exact (mh.th_eq (Vector.length_toList) (adrs_length ..) (by omega)).bind fun _ hk ↦
       Same.pure' hk
 
 theorem Matched.digest_eq (mh : Matched s H G P k' T) {R Q root m : Bytes}
     (hR : R.length = N) (hQ : Q.length = N) (hroot : root.length = N) (hm : m.length = MSG_LEN) :
     Same (fun _ ↦ True) (Gen.digest H R Q root m) (Gen.digest (hashes G P k' T) R Q root m) := by
-  have h : (R ++ Q ++ root ++ FRAME ++ m).length ≠ 128 := by
+  have h : (R ++ Q ++ root ++ FRAME ++ m).length ≠ 112 := by
     simp only [List.length_append, FRAME_length, hR, hQ, hroot, hm]
     decide
   unfold Gen.digest

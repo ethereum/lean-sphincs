@@ -8,7 +8,7 @@ public import Proof.Quantum.Stopped.Concrete
 # The typed signer runs the stopped scan
 
 Under a fixed Keccak-256 table `f`, the randomizer scan `signDigestLoop … L R` returns the first
-landing offset of the window `R, R + 1, …, R + L - 1` (modulo `2^144`), and as a stopped search it is
+landing offset of the window `R, R + 1, …, R + L - 1` (modulo `2^160`), and as a stopped search it is
 `grindR` on the window of `messageDigestInput` with the landing test `digestLands`: the scan returns
 `(R*, idx)` exactly when the accepted cell of the transcript is the digest call of `R*`, and
 `idx` is the index of that call. The truncated signer `signWith wcut L` returns a signature only
@@ -16,8 +16,8 @@ with the accepted randomizer of the window from its base `R₀`, and fails on an
 On the good tables of `Truncation/Agreement.lean` the full signer returns the same signature.
 
 With the cutoff `limit p`: the automated `L = 1` tries the base `R₀` alone, so a signature carries
-`R₀` itself; the standard `L = 2^17` returns the first landing randomizer among `R₀ + i`,
-`i < 2^17`, after recorded rejections of all earlier ones, in a window without repeats.
+`R₀` itself; the standard `L = 2^20` returns the first landing randomizer among `R₀ + i`,
+`i < 2^20`, after recorded rejections of all earlier ones, in a window without repeats.
 -/
 
 open OracleComp OracleSpec
@@ -217,7 +217,7 @@ theorem eval_sign_accepted (wcut L : ℕ) (hw : wcut ≤ encodingAttemptLimit)
 
 theorem cutoff_automated : limit .automated = 1 := rfl
 
-theorem cutoff_standard : limit .standard = 2 ^ 17 := rfl
+theorem cutoff_standard : limit .standard = 2 ^ 20 := rfl
 
 theorem cutoff_pos (p : Spec.Profile) : 0 < limit p := by
   cases p <;> simp [limit]
@@ -225,7 +225,7 @@ theorem cutoff_pos (p : Spec.Profile) : 0 < limit p := by
 theorem cutoff_le_digestAttemptLimit (p : Spec.Profile) : limit p ≤ digestAttemptLimit := by
   cases p <;> simp [limit, digestAttemptLimit]
 
-theorem cutoff_le_bases (p : Spec.Profile) : limit p ≤ 2 ^ 144 := by
+theorem cutoff_le_bases (p : Spec.Profile) : limit p ≤ 2 ^ 160 := by
   cases p <;> simp [limit]
 
 /-- The signer's transcript at a cutoff repeats no digest input. -/
@@ -321,16 +321,16 @@ theorem eval_sign_automated (wcut : ℕ) (hw : wcut ≤ encodingAttemptLimit) (s
     eval_sign_accepted f wcut _ hw (cutoff_le_digestAttemptLimit _) secretKey hkeys hwin message
   exact ⟨signature, hsign, hs, (eval_signWith_automated f hs).1⟩
 
-/-! ### The standard cutoff `L = 2^17` -/
+/-! ### The standard cutoff `L = 2^20` -/
 
-/-- **Standard signer.** At `L = 2^17` a signature carries the first landing randomizer `R₀ + i`,
-`i < 2^17`; the transcript records the rejections of `R₀, …, R₀ + i - 1` and then the accepted
+/-- **Standard signer.** At `L = 2^20` a signature carries the first landing randomizer `R₀ + i`,
+`i < 2^20`; the transcript records the rejections of `R₀, …, R₀ + i - 1` and then the accepted
 call, without repeated inputs. -/
 theorem eval_signWith_standard {wcut : ℕ} {secretKey : SecretKey} {message : Message}
     {signature : Signature}
     (h : evalWithAnswerFn f (signWith wcut (limit .standard) secretKey message
       : OracleComp HashSpec (Option Signature)) = some signature) :
-    (∃ i < 2 ^ 17, signature.randomness = baseOf f secretKey message + BitVec.ofNat _ i ∧
+    (∃ i < 2 ^ 20, signature.randomness = baseOf f secretKey message + BitVec.ofNat _ i ∧
       Landed (blockIndex (hashRead f (messageDigestInput secretKey.parameter secretKey.root message
         signature.randomness))) ∧
       ∀ j < i, ¬ Landed (blockIndex (hashRead f (messageDigestInput secretKey.parameter secretKey.root message
@@ -348,8 +348,8 @@ theorem eval_signWith_standard {wcut : ℕ} {secretKey : SecretKey} {message : M
   exact grindR_land _ _ hpre hd
 
 /-- **Standard full signer on the good tables.** The real signer returns the signature of the
-truncated signer at `L = 2^17`, whose randomizer is the first landing one among `R₀ + i`,
-`i < 2^17`. -/
+truncated signer at `L = 2^20`, whose randomizer is the first landing one among `R₀ + i`,
+`i < 2^20`. -/
 theorem eval_sign_standard (wcut : ℕ) (hw : wcut ≤ encodingAttemptLimit) (secretKey : SecretKey)
     (hkeys : ∀ index : Index, Landed index → ∀ lay : Layer,
       (Prefix.firstEncoding f secretKey.parameter lay (treeIndexAt index lay) (leafIndexAt index lay)
@@ -364,7 +364,7 @@ theorem eval_sign_standard (wcut : ℕ) (hw : wcut ≤ encodingAttemptLimit) (se
       accepted digestLands (signTranscript f secretKey message (limit .standard)) =
         some (messageDigestInput secretKey.parameter secretKey.root message signature.randomness,
           hashRead f (messageDigestInput secretKey.parameter secretKey.root message signature.randomness)) ∧
-      ∃ i < 2 ^ 17, signature.randomness = baseOf f secretKey message + BitVec.ofNat _ i ∧
+      ∃ i < 2 ^ 20, signature.randomness = baseOf f secretKey message + BitVec.ofNat _ i ∧
         ∀ j < i, ¬ Landed (blockIndex (hashRead f (messageDigestInput secretKey.parameter secretKey.root message
           (baseOf f secretKey message + BitVec.ofNat _ j)))) := by
   obtain ⟨signature, hsign, hs, hacc⟩ :=

@@ -47,7 +47,7 @@ theorem compare_fill {I Y V K : Type} {R : I → QReg}
 variable {D E : Type} [Fintype D] [DecidableEq D] [Fintype E] [DecidableEq E]
 
 theorem avg_route_honest (enc : Bytes → D) (r : D ↪ Address ⊕ E)
-    (hr : ∀ m : Bytes, m.length ≤ 688 → r (enc m) = .inl (address m)) (p : Profile)
+    (hr : ∀ m : Bytes, m.length ≤ 842 → r (enc m) = .inl (address m)) (p : Profile)
     (f : (D → DigestResponse) → (D → ExpansionResponse) → Honest n → ℝ≥0∞) :
     (avg fun H ↦ avg fun X ↦ avg fun s : Fin n → Seed ↦
       f H X (fun u ↦ honest p (s u) (romHashes enc H X))) =
@@ -72,7 +72,7 @@ theorem romChoiceAt_le_one (enc : Bytes → D) (p : Profile)
   rw [romChoiceAt_eq]
   exact avg_le fun _ ↦ avg_le fun _ ↦ avg_le fun _ ↦ winOf_le_one _ _ _
 
-theorem choice_route (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688}) (p : Profile)
+theorem choice_route (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842}) (p : Profile)
     {a : Adversary n P (Parallel.choiceReg D)} {ε : ℝ≥0∞}
     (inner : ∀ (r : D ↪ Address ⊕ D) (hE : D → DigestResponse) (xE : D → ExpansionResponse),
       (avg fun H ↦ avg fun X ↦ avg fun s : Fin n → Seed ↦

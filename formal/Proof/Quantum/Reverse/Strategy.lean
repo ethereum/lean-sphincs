@@ -58,20 +58,20 @@ inductive Tree where
 namespace Tree
 
 /-- The forgery and signing log of a tree at the world `w`, after the signing log `log`. -/
-def run : Tree → Profile → PermWorld → Log → Output
+noncomputable def run : Tree → Profile → PermWorld → Log → Output
   | done f, _, _, log => (f, log)
   | direct i x k, p, w, log => (k (ans w i x)).run p w log
   | sign m k, p, w, log =>
       (k ((permHonest p w).sign m)).run p w (log ++ [(m, (permHonest p w).sign m)])
 
 /-- The number of direct calls on the path of a tree at the world `w`. -/
-def directs : Tree → Profile → PermWorld → ℕ
+noncomputable def directs : Tree → Profile → PermWorld → ℕ
   | done _, _, _ => 0
   | direct i x k, p, w => 1 + (k (ans w i x)).directs p w
   | sign m k, p, w => (k ((permHonest p w).sign m)).directs p w
 
 /-- The number of signing requests on the path of a tree at the world `w`. -/
-def signs : Tree → Profile → PermWorld → ℕ
+noncomputable def signs : Tree → Profile → PermWorld → ℕ
   | done _, _, _ => 0
   | direct i x k, p, w => (k (ans w i x)).signs p w
   | sign m k, p, w => 1 + (k ((permHonest p w).sign m)).signs p w
@@ -181,6 +181,7 @@ theorem joint_oneKeyOf (p : Profile) (σ : Equiv.Perm KeccakState) (s : Seed) (t
       pure ((t (permHonest p (σ, s)).pk).run p (σ, s) [],
         (t (permHonest p (σ, s)).pk).directs p (σ, s),
         (t (permHonest p (σ, s)).pk).signs p (σ, s)) := by
+  rw [joint, ← schemeAt_eq]
   refine (Tree.countRunFrom_oneKey p σ s (t (permHonest p (σ, s)).pk) [] 0 0).trans ?_
   simp only [Nat.zero_add]
 

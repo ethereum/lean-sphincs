@@ -10,19 +10,19 @@ public import Proof.Qrom.Assembly.WindowCut
 # Live digest cells of the shared QROM digest oracle
 
 For `n` users with public parameters `P u` and public data `d u`, the key `(u, m)` owns the fiber
-of its `2^144` physical digest addresses `loc P d (u, m) b = location (P u) (d u) m b`, of
-`132`-byte inputs. Under distinct public parameters equal physical locations have equal keys and
+of its `2^160` physical digest addresses `loc P d (u, m) b = location (P u) (d u) m b`, of
+`120`-byte inputs. Under distinct public parameters equal physical locations have equal keys and
 bases (`loc_eq_key`), so fibers of distinct keys are disjoint, also for equal messages of
 different users. The live grade (`liveG`) is the prior grade of the store off every cell outside
 the fibers of the keys not yet requested, counting compressed and hardwired cells with
 multiplicity. The store is any hardware register `HwReg DigestResponse Address N`.
 
 * `cellCost_live`: a cell outside the live fibers is free; in particular every cell that is not
-  the address of a `132`-byte input (`cellCost_short`), and every digest cell of a requested key
+  the address of a `120`-byte input (`cellCost_short`), and every digest cell of a requested key
   (`cellCost_requested`).
 * `window_live`: at the first request of a key, the mass of the basis states failing the clear
-  window test at a fresh start, plus `L / 2^144` times the live potential after the key is
-  retired, is at most `L / 2^144` times the live potential before.
+  window test at a fresh start, plus `L / 2^160` times the live potential after the key is
+  retired, is at most `L / 2^160` times the live potential before.
 * `par_injective`: distinct public fields give distinct encoded public parameters.
 -/
 
@@ -42,8 +42,8 @@ variable [Params] {n : ℕ} (P : Fin n → PublicParameter) (d : Fin n → Publi
 /-- The physical digest address of the key `(u, m)` at base `b`. -/
 def loc (k : Key n) (b : Base) : Address := location (P k.1) (d k.1) k.2 b
 
-theorem loc_fst (k : Key n) (b : Base) : (loc P d k b).1 = 132 := by
-  change (((digestInput (P k.1) (d k.1) (decMessage k.2) b).val.length : ℕ) : ZMod 689) = 132
+theorem loc_fst (k : Key n) (b : Base) : (loc P d k b).1 = 120 := by
+  change (((digestInput (P k.1) (d k.1) (decMessage k.2) b).val.length : ℕ) : ZMod 843) = 120
   rw [location_len, Nat.cast_ofNat]
 
 theorem loc_inj (k : Key n) : Function.Injective (loc P d k) :=
@@ -94,8 +94,8 @@ theorem cellCost_live {t : Memo (Key n)} {z : Address}
   have hz : z ∈ excl (loc P d) t := mem_excl.2 fun k hk b ↦ h k b hk
   simp only [PriorGrade.cellCost, hz, ↓reduceIte]
 
-/-- Every cell that is not the address of a `132`-byte input is free. -/
-theorem cellCost_short (t : Memo (Key n)) {z : Address} (hz : z.1 ≠ 132) :
+/-- Every cell that is not the address of a `120`-byte input is free. -/
+theorem cellCost_short (t : Memo (Key n)) {z : Address} (hz : z.1 ≠ 120) :
     cellCost (excl (loc P d) t) z = 0 :=
   cellCost_live P d fun k b _ he ↦ hz (he ▸ loc_fst P d k b)
 
@@ -109,8 +109,8 @@ theorem window_live (hP : Function.Injective P) (L : ℕ) (B : QReg) {N : Type} 
     {t : Memo (Key n)} {k : Key n} (hk : t k = none)
     (ρ : SubState (B × HwReg DigestResponse Address N)) :
     avg (fun w ↦ diagMass (clear P d L B N k w)ᶜ ρ.matrix +
-        (L / 2 ^ 144 : ℝ≥0∞) * load (liveG P d) (Function.update t k (some w)) ρ) ≤
-      (L / 2 ^ 144 : ℝ≥0∞) * load (liveG P d) t ρ := by
+        (L / 2 ^ 160 : ℝ≥0∞) * load (liveG P d) (Function.update t k (some w)) ρ) ≤
+      (L / 2 ^ 160 : ℝ≥0∞) * load (liveG P d) t ρ := by
   let w₀ : Word := base.symm 0
   have hl (w : Word) : load (liveG P d) (Function.update t k (some w)) ρ =
       load (liveG P d) (Function.update t k (some w₀)) ρ := by

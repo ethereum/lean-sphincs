@@ -24,7 +24,7 @@ theorem pruned_bound (hA : Function.Injective A) {b : Adversary n P Qrom.OnlyH}
 end Shared
 
 variable {D : Type} [Fintype D] [DecidableEq D]
-    (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688}) (p : Profile)
+    (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 842}) (p : Profile)
     {n B P q : ℕ}
 include hi
 
@@ -47,7 +47,7 @@ theorem direct_forecast (hn : 0 < n) {a : Adversary n P (romReg D)} (ha : Bounde
 theorem choice_secure (hn : 0 < n) (B P : ℕ) :
     Secure n P (Parallel.choiceReg D) (uniform (HashWorld n D)) (choiceHashes P)
       (hashHonest enc p) B p.limit (curve p n B P) :=
-  fun q _ ha ↦ (choice_forecast enc hi p hn ha).trans (forecast_le_curve p n B P q)
+  Secure.of_bounded fun q _ ha ↦ (choice_forecast enc hi p hn ha).trans (forecast_le_curve p n B P q)
 
 theorem direct_secure (hn : 0 < n) (B P : ℕ) :
     Secure n P (romReg D) (uniform (HashWorld n D)) (hashes P) (hashHonest enc p) B p.limit

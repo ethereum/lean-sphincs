@@ -18,7 +18,7 @@ store.
   global event the union of the local hits (`localEvent`): a local target is owned.
 * `targetsₙ_empty`: the target vanishes at every installed, visited or static cell of **any**
   user, including other users' exclusions.
-* `card_targetsₙ_div_le`: `#T(z)/2^256 ≤ 2^-144 + sup_u price (d u) = rateₙ d` at every address,
+* `card_targetsₙ_div_le`: `#T(z)/2^256 ≤ 2^-160 + sup_u price (d u) = rateₙ d` at every address,
   with no user-dependent prefactor.
 * `eventₙ_mono`, `rateₙ_mono`: monotone in the completions; `eventₙ_change`: growing journals
   shrink the event on stores agreeing off the exemptions.
@@ -36,12 +36,12 @@ variable (p : Profile) {n : ℕ} (A : Fin n → Word) (w : Fin n → @Staged.Wor
 
 /-! ## The rate -/
 
-/-- **The global fresh rate** of the completions `d`: `2^-144` plus the largest local price. -/
+/-- **The global fresh rate** of the completions `d`: `2^-160` plus the largest local price. -/
 noncomputable def rateₙ (d : Fin n → Multiset (@ForsPrice.View p.params)) : ℝ≥0∞ :=
-  (2 ^ 144)⁻¹ + ⨆ u, @ForsPrice.price p.params (d u)
+  (2 ^ 160)⁻¹ + ⨆ u, @ForsPrice.price p.params (d u)
 
 theorem rateₙ_le (d : Fin n → Multiset (@ForsPrice.View p.params)) :
-    rateₙ p d ≤ (2 ^ 144)⁻¹ + @ForsPrice.landing p.params :=
+    rateₙ p d ≤ (2 ^ 160)⁻¹ + @ForsPrice.landing p.params :=
   add_le_add le_rfl (iSup_le fun u ↦ @ForsPrice.price_le_landing p.params (d u))
 
 theorem rateₙ_ne_top (d : Fin n → Multiset (@ForsPrice.View p.params)) : rateₙ p d ≠ ⊤ :=
@@ -59,7 +59,7 @@ theorem rateₙ_const_le (D : Multiset (@ForsPrice.View p.params)) :
   exact add_le_add le_rfl (iSup_le fun _ ↦ le_rfl)
 
 theorem price_le_rateₙ (d : Fin n → Multiset (@ForsPrice.View p.params)) (u : Fin n) :
-    (2 ^ 144 : ℝ≥0∞)⁻¹ + @ForsPrice.price p.params (d u) ≤ rateₙ p d :=
+    (2 ^ 160 : ℝ≥0∞)⁻¹ + @ForsPrice.price p.params (d u) ≤ rateₙ p d :=
   add_le_add le_rfl (le_iSup (fun u ↦ @ForsPrice.price p.params (d u)) u)
 
 /-! ## The global target -/

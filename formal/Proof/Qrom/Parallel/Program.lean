@@ -91,7 +91,7 @@ theorem grouped_program (hb : QuantumGame.Parallel.Bounded b q p.limit) (w : @Wo
   have hs (m : Req) (B : QReg) :
       IFreeM.IsChargeBound (realizeT w (publishSign p a t R m B)) (portCharge κ) 0 := by
     have h : IFreeM.IsChargeBound (realizeT w (publishSign p a t R m B)) (portCharge κ)
-        (0 * (scanCutoff p + numLayers * 2^18)) :=
+        (0 * (scanCutoff p + numLayers * 2^19)) :=
       publishing_cost κ _ _ _ _ _ _ _ hz (fun x ↦ ask_charge p κ hr w (par p a t) B x)
         (fun _ _ ↦ hi t B _)
     simpa using h

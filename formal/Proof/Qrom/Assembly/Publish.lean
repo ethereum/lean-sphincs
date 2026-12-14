@@ -66,9 +66,9 @@ open _root_.Quantum.Xmss.Hybrid _root_.Quantum.Xmss.Assembly
 variable [Params] (P : PublicParameter) (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest)
   (fts : ForsSecrets) (sur : Fin maxLayerHeight → Digest)
 
-/-- Even `WOTS_PK` needs at most 36 active children plus its own value. At fixed expansion
+/-- Even `WOTS_PK` needs at most 40 active children plus its own value. At fixed expansion
 material no other structural coordinate is disclosed. -/
-theorem footprint_le (s : Act) : ((table P ots fts sur).footprint s).card ≤ 37 :=
+theorem footprint_le (s : Act) : ((table P ots fts sur).footprint s).card ≤ 41 :=
   (Finset.card_insert_le _ _).trans (Nat.add_le_add_right (card_deps_le P ots fts sur s) 1)
 
 /-- The post-disclosure program port cannot match the structural target. -/
@@ -94,7 +94,7 @@ theorem hidden_graph_call (m₀ : Finset Act × M)
     (Fintype.card (Act → DigestResponse) : ℝ≥0∞)⁻¹ * ∑ v : Act → DigestResponse,
       (runtimeR m₀).queryWeight .instruments
         (fun i ↦ diagMass ((table P ots fts sur).secretSet atCell (fun _ p ↦ p.2.2.2.1) v i))
-        (realizeT v x) ρ j ≤ (2^144 : ℝ≥0∞)⁻¹ := by
+        (realizeT v x) ρ j ≤ (2^160 : ℝ≥0∞)⁻¹ := by
   have hv := viewBy_runtimeR_of_disc .instruments m₀ x ∅ hx (fun _ ↦ ρ)
     (lazy_const _ _) (fun _ ↦ suppAt_empty _ _) j
   exact Mass.avg_queryWeight_secret_graph_le P ots fts sur

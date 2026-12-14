@@ -47,7 +47,7 @@ theorem matchX (p : Profile) (s : Seed) (v : Option Slot → ExpansionResponse)
 /-- The short address is not assumed to be injective on unbounded byte lists. Extend
 `fillH` off the reachable set in a way that makes non-PRF agreement literal. -/
 noncomputable def masked (P : Word) (k : Seed) (w : Req → DigestResponse) (H : Digests) : Hash := fun x ↦
-  if x.length = 128 then publicH (fillH P k w H) x else publicH H x
+  if x.length = 112 then publicH (fillH P k w H) x else publicH H x
 
 theorem middle_masked (p : Profile) (P : Word) (k : Seed) (w : Req → DigestResponse)
     (H : Digests) (T : Table) : middle p (publicH (fillH P k w H)) P k T =

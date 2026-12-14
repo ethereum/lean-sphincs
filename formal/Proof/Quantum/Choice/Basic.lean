@@ -1,6 +1,7 @@
 module
 
 public import Proof.Quantum.Width.Block
+public import Model.Quantum.Security
 
 @[expose] public section
 
@@ -30,14 +31,6 @@ open scoped ENNReal
 namespace leanSphincs.QuantumGame.Choice
 
 variable {R : Bool → QReg} {C : QReg}
-
-/-- The action of a coherent-choice call: the action of port `b` on the summand `R b`. -/
-def perm (e : C ≃ R false ⊕ R true) (act : Action R) : Equiv.Perm C :=
-  (e.trans (Equiv.sumCongr (act false) (act true))).trans e.symm
-
-/-- The coherent-choice interface: a single direct port on `C`, acting by `perm e act`. -/
-def choiceAct (e : C ≃ R false ⊕ R true) (act : Action R) : Action (fun _ : Unit ↦ C) :=
-  fun _ ↦ perm e act
 
 /-- A unit vector on each port register, used in place of the unselected port's input. -/
 structure Dummies (R : Bool → QReg) where

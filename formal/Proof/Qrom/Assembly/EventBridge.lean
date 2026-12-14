@@ -12,7 +12,7 @@ At a fixed Keccak-256 `f` whose canonical graph labels are consistent with the h
 `Event` of an accepted forgery splits into four classes, each a predicate of the verifier's trace
 (`event_classes`):
 
-* **a fixed structural target**: a queried input whose 144-bit truncated output is the target of its
+* **a fixed structural target**: a queried input whose 160-bit truncated output is the target of its
   tweak in the reference table (`HiddenBridge.graphTable`): the honest value of an active position
   at a non-canonical input, or a surrogate at its boundary address (tree hits, WOTS+C leaf and chain
   output matches, forward matches, FORS leaf, node and roots matches);
@@ -20,7 +20,7 @@ At a fixed Keccak-256 `f` whose canonical graph labels are consistent with the h
 * **a hidden chain predecessor** at a landed key (a contact through the true hidden predecessor);
 * **the canonical opening of a fresh pair**, covered or querying an unrevealed FORS secret.
 
-The quantum ledger charges the first class at the fixed-target fraction `2^-144`, the second at the
+The quantum ledger charges the first class at the fixed-target fraction `2^-160`, the second at the
 selection rate, the third through the hidden mass, and the last through coverage or hidden mass.
 -/
 

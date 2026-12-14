@@ -26,7 +26,7 @@ variable (A : PublicParameter) (d : PublicData) (m : Req)
 
 def location (b : Base) := address (digestInput A d (decMessage m) b).val
 
-theorem location_len (b : Base) : (digestInput A d (decMessage m) b).val.length = 132 := by
+theorem location_len (b : Base) : (digestInput A d (decMessage m) b).val.length = 120 := by
   change (messageDigestInput A d.root _ _).length = _
   rw [messageDigestInput_length', hashBytes_eq]
 

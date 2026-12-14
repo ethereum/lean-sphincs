@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Model
+public import Proof.Quantum.Model
 
 @[expose] public section
 

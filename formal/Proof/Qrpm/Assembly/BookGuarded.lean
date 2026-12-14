@@ -76,7 +76,7 @@ theorem window_of_guardedWith {a γ₁ γ₂ : ℝ≥0∞} (hmiss : MissesAt π 
   · refine (Compare.root_mono ((Trial.payoff_scanV I₀ π inp (us m) digestLands false bs hpay).le ρ)).trans ?_
     rw [hw, ENNReal.zero_rpow_of_pos (by norm_num)]
     exact zero_le
-  have hb : limit p ≤ 2^17 := by cases p <;> simp [limit]
+  have hb : limit p ≤ 2^20 := by cases p <;> simp [limit]
   have hnd := Trial.cells_nodup p P T y f m w (n := limit p) (hb.trans (by decide))
   have hc := Trial.scanG_cut I₀ π (G₁ π p P T y f t) (G₂ π p P T y f t) (upd π)
     inp (us m) digestLands p (material p P T) y f bs (initialHist π L) hpay hnd hf hg
@@ -94,8 +94,8 @@ def GuardedRule : Prop :=
 
 theorem window_of_guarded (h : GuardedRule π p P T y f t us m₀) :
     WindowRule π p P T y f t us m₀ := by
-  have hb : limit p ≤ 2^17 := by cases p <;> simp [limit]
-  have hn : (limit p : ℝ≥0∞) ≤ 2^17 := by exact_mod_cast hb
+  have hb : limit p ≤ 2^20 := by cases p <;> simp [limit]
+  have hn : (limit p : ℝ≥0∞) ≤ 2^20 := by exact_mod_cast hb
   refine window_of_guardedWith π p P T y f t us m₀ _ _ _ _ _
     (fun hp _ m _ ↦ misses π p P T y f t I₀ (Trial.dinp p P T y f m) hp.thin le_rfl _) ?_ h
   exact (add_le_add (mul_le_mul' hn le_rfl) (mul_le_mul' hn guards_small)).trans

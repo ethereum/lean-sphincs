@@ -14,12 +14,12 @@ The history `Hist = Finset X × Finset Z` accumulates the `k'` cells `(wv …).1
 `cv …` of the calls (`upd`), from the cells of the saved page (`initialHist π L`). The guards miss:
 
 * `G₁ h s r₁`: the sampled rate `(wv π s r₁).1` is fresh and not in `guardX h` — the frozen `k'`
-  rows, the static trial `ξ`'s and the history (truncated to `∅` when over `2^37` cells, `cutH`);
+  rows, the static trial `ξ`'s and the history (truncated to `∅` when over `2^38` cells, `cutH`);
 * `G₂ h s r₁ r₂`: the capacity `cv π s r₁ r₂` is fresh and not in `guardZ h` — the frozen caps, the
   static trial caps and the history — and the rate `(wv π s r₁).1` is not in `guardX h`.
 
 * `card_guardX`, `card_guardZ`: at most `2^77` sites for every history.
-* `cutH_of_le`, `card_upd`: the truncation is the identity on histories of at most `2^37` cells,
+* `cutH_of_le`, `card_upd`: the truncation is the identity on histories of at most `2^38` cells,
   and every update adds at most one cell per field.
 * `misses_at`: **the guards miss at most `2^-k` per read** (`Trial.Misses`) on every window, from
   `Thin π` and grade at most any ceiling `G` with `(G + 2^76 + 2^77) 4 2^k ≤ 2^512`
@@ -40,11 +40,11 @@ open scoped Classical ENNReal
 abbrev Hist := Finset X × Finset Z
 
 /-- An overfull history field is dropped. -/
-noncomputable def cutH {α : Type} (A : Finset α) : Finset α := if A.card ≤ 2^37 then A else ∅
+noncomputable def cutH {α : Type} (A : Finset α) : Finset α := if A.card ≤ 2^38 then A else ∅
 
-theorem cutH_of_le {α : Type} {A : Finset α} (h : A.card ≤ 2^37) : cutH A = A := ite_eq_left h
+theorem cutH_of_le {α : Type} {A : Finset α} (h : A.card ≤ 2^38) : cutH A = A := ite_eq_left h
 
-theorem card_cutH_le {α : Type} (A : Finset α) : (cutH A).card ≤ 2^37 := by
+theorem card_cutH_le {α : Type} (A : Finset α) : (cutH A).card ≤ 2^38 := by
   unfold cutH
   split_ifs with h
   · exact h
@@ -120,13 +120,13 @@ theorem freshH_guard (h : Hist) (s : X × Z) (r₁ r₂ : Option Z × (Finset S 
 
 theorem card_trialXis_le :
     letI := p.params
-    (SkeletonMixed.trialXis (material p P T) y π t.2.1).card ≤ 2^47 := by
+    (SkeletonMixed.trialXis (material p P T) y π t.2.1).card ≤ 2^50 := by
   let _ := p.params
   exact Finset.card_image_le.trans (FixedTrial.card_trials_le (Qrom.Assembly.Commit.keyBound_profile_le p))
 
 theorem card_trialCaps_le :
     letI := p.params
-    (SkeletonMixed.trialCaps (material p P T) y π t.2.1 t.2.2).card ≤ 2^47 := by
+    (SkeletonMixed.trialCaps (material p P T) y π t.2.1 t.2.2).card ≤ 2^50 := by
   let _ := p.params
   exact Finset.card_image_le.trans (FixedTrial.card_trials_le (Qrom.Assembly.Commit.keyBound_profile_le p))
 

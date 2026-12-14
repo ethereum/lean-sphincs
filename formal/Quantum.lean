@@ -139,6 +139,7 @@ public import Quantum.LogHits
 public import Quantum.TailTargets
 public import Quantum.IntermediateHits
 public import Quantum.IntermediateFraction
+public import Quantum.OffPathTails
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1621,4 +1622,8 @@ with the deferred read-mass bound of §3.6.
   `honestRoundBound · 2^-144 ≤ 2^-56` fraction (`fraction_intermediateHit_le`), and the hiding
   step's bound keeps the ideal laws only at the admissible coins without an intermediate
   collision (`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`).
+* `Quantum/OffPathTails.lean` (S4): a log hit puts every database the read log extends into
+  `TargetBad`, or the read log leaves the ideal path of a pool input before its last round and
+  holds a capacity key in at its next ideal rate plus the next block, an unread rate coin
+  (`OffPath`, `mem_targetBad_or_offPath_of_logHit`).
 -/

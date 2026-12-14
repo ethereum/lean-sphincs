@@ -29,13 +29,16 @@ hardwired union, up to that error:
   The failure weights of the read logs at the outcomes of the ideal game add up to at most
   `3 · verifyRoundBound · 2 / 2^512` times the trace. The adversary's part is any program; the
   verifier only reads, from the empty log.
-* `logBadMass_le_eventWeight`: the mass of a bad read log is at most the event weight of the
-  final hardwired union being in `TargetBad` of the per-tail target, in the compressed runtime at
-  the empty cells, plus the read error.
+* `logBadMass_le_eventWeight_of_supported`: the mass of a bad read log is at most the event
+  weight of any event containing the states of a support set that hold a bad read log, in the
+  compressed runtime at the empty cells, plus the read error, when the final states are supported
+  on the support set (`ofReal_trace_re_le_potential_add_of_supported`). With the whole register
+  as the support set and `TargetBad` of the final hardwired union as the event this is
+  `logBadMass_le_eventWeight`.
 
-**Status.** The read error is proved. The event weight of `TargetBad` is the next part (the
-event bound `eventWeight_spongeHardwiredRuntime_le`, `Quantum/HardwiredEvent.lean`). No security
-bound is proved here.
+**Status.** The read error is proved. The event weight of `TargetBad`, capped at the classical
+calls, is bounded by the graded event bound in `Quantum/TargetBadGame.lean`. No security bound is
+proved here.
 -/
 
 open IPFunctor Matrix
@@ -111,6 +114,59 @@ theorem ofReal_trace_re_le_potential_add (event : Set (HardwiredRegister Rate Ca
   rw [one_kronecker_one, Matrix.one_mul, kronecker_add, add_mul, trace_add, Complex.add_re] at h
   rw [potential_projector_eq hP, potential_projector_eq (conjTranspose_failProjector_mul_self log)]
   exact (ENNReal.ofReal_le_ofReal h).trans ENNReal.ofReal_add_le
+
+/-- The potential of the event projector is the diagonal mass of the event. -/
+theorem potential_hardwiredProjector_eq (event : Set (HardwiredRegister Rate Capacity Memory))
+    [DecidablePred (· ∈ event)] {A : Type} [Fintype A] [DecidableEq A]
+    {σ : Matrix (A × HardwiredRegister Rate Capacity Memory)
+      (A × HardwiredRegister Rate Capacity Memory) ℂ} (hσ : σ.PosSemidef) :
+    potential (hardwiredProjector event) σ =
+      diagonalMass {q : A × HardwiredRegister Rate Capacity Memory | q.2 ∈ event} σ := by
+  have hP : (hardwiredProjector event)ᴴ * hardwiredProjector event = hardwiredProjector event := by
+    rw [hardwiredProjector, labelProjector, diagonal_conjTranspose, diagonal_mul_diagonal]
+    congr 1
+    funext s
+    by_cases hs : s ∈ event <;> simp [hs]
+  have h1 : (1 : Matrix A A ℂ) ⊗ₖ hardwiredProjector event =
+      setProjector {q : A × HardwiredRegister Rate Capacity Memory | q.2 ∈ event} := by
+    ext ⟨a, s⟩ ⟨b, t⟩
+    by_cases hab : a = b <;> by_cases hst : s = t
+    · subst hab hst
+      by_cases hs : s ∈ event <;>
+        simp [hardwiredProjector, labelProjector, setProjector, kroneckerMap_apply, hs]
+    all_goals simp [hardwiredProjector, labelProjector, setProjector, kroneckerMap_apply, hab, hst]
+  rw [potential_projector_eq hP, h1, ofReal_trace_setProjector_mul _ hσ]
+
+/-- **A state's trace is at most its potential at an event plus its failure weight**, when every
+state of a support set that holds the log is in the event and the state is supported on it. -/
+theorem ofReal_trace_re_le_potential_add_of_supported
+    (event : Set (HardwiredRegister Rate Capacity Memory)) [DecidablePred (· ∈ event)]
+    (support : Set (HardwiredRegister Rate Capacity Memory)) (log : HardwiredCells Rate Capacity)
+    (hlog : ∀ s ∈ support, HoldsLog log s.1 s.2.1 → s ∈ event)
+    {A : Type} [Fintype A] [DecidableEq A]
+    {σ : Matrix (A × HardwiredRegister Rate Capacity Memory)
+      (A × HardwiredRegister Rate Capacity Memory) ℂ} (hσ : σ.PosSemidef)
+    (hsupp : QuerySupportedOn (fun q : A × HardwiredRegister Rate Capacity Memory ↦ q.2) support
+      σ) :
+    ENNReal.ofReal σ.trace.re ≤
+      potential (hardwiredProjector event) σ +
+        potential (failProjector Rate Capacity Memory log) σ := by
+  classical
+  have h := ofReal_trace_re_le_potential_add (event ∪ supportᶜ) log
+    (fun s hs ↦ by
+      by_cases hsupp : s ∈ support
+      · exact Or.inl (hlog s hsupp hs)
+      · exact Or.inr hsupp) hσ
+  refine h.trans (add_le_add ?_ le_rfl)
+  rw [potential_hardwiredProjector_eq _ hσ, potential_hardwiredProjector_eq _ hσ]
+  calc diagonalMass {q : A × HardwiredRegister Rate Capacity Memory | q.2 ∈ event ∪ supportᶜ} σ
+      ≤ diagonalMass ({q : A × HardwiredRegister Rate Capacity Memory | q.2 ∈ event} ∪
+          {q | q.2 ∉ support}) σ := diagonalMass_mono (fun q hq ↦ hq) σ
+    _ ≤ _ + _ := diagonalMass_union_le _ _ σ
+    _ = _ := by
+        rw [diagonalMass_eq_zero_of_supportedOn
+          (C := {q : A × HardwiredRegister Rate Capacity Memory | q.2 ∉ support}) (fun q hq ↦ hq)
+          hsupp, add_zero]
 
 end diagonal
 
@@ -244,18 +300,27 @@ theorem mem_targetBadEvent_of_holdsLog {coins : Coins} {o : OutcomeValue}
 
 variable (A : SchemeAdversary)
 
-open scoped Classical in
-/-- **The mass of a bad read log is at most the event weight of `TargetBad` plus the read
-error.** The mass of `logBadSet` in the purified runtime is at most the event weight of the
-final hardwired union being in `TargetBad` of the per-tail target, in the compressed runtime at
-the empty cells, plus `3 · verifyRoundBound · 2 / 2^512`. -/
-theorem logBadMass_le_eventWeight [MeasurableSpace OutcomeValue] {coins : Coins}
-    (hmeas : MeasurableSet {o | LogBad π seed coins o}) :
+/-- **The mass of a bad read log is at most an event weight plus the read error.** Let every
+final state of the ideal game in the compressed runtime at the empty cells be supported on
+`support`, and let every state of `support` holding a bad read log be in `event`. Then the mass
+of `logBadSet` in the purified runtime is at most the event weight of `event` in the compressed
+runtime plus `3 · verifyRoundBound · 2 / 2^512`. -/
+theorem logBadMass_le_eventWeight_of_supported [MeasurableSpace OutcomeValue] {coins : Coins}
+    (hmeas : MeasurableSet {o | LogBad π seed coins o})
+    (event : Set (HardwiredRegister RateBits CapacityBits Unit)) [DecidablePred (· ∈ event)]
+    (support : Set (HardwiredRegister RateBits CapacityBits Unit))
+    (hsupp : ∀ p, QuerySupportedOn
+      (fun q : p.1 × HardwiredRegister RateBits CapacityBits Unit ↦ q.2) support
+      (((spongeHardwiredRuntime RateBits CapacityBits (emptyHardwiredCells RateBits CapacityBits)
+        ()).run .instruments (hardwiredGameOutcome (coinData π seed coins) A)).branch p
+        ((SubState.basis ()).matrix ⊗ₖ (spongeHardwiredRuntime RateBits CapacityBits
+          (emptyHardwiredCells RateBits CapacityBits) ()).init.matrix)))
+    (hlog : ∀ o, LogBad π seed coins o → ∀ s ∈ support, HoldsLog o.2.2.1 s.1 s.2.1 → s ∈ event) :
     finalMass (purifiedHardwiredRuntime RateBits CapacityBits
         (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
         (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit (logBadSet π seed coins) ≤
       (spongeHardwiredRuntime RateBits CapacityBits (emptyHardwiredCells RateBits CapacityBits)
-          ()).eventWeight .instruments (hardwiredProjector (targetBadEvent π seed coins))
+          ()).eventWeight .instruments (hardwiredProjector event)
           (hardwiredGameOutcome (coinData π seed coins) A)
           ((SubState.basis ()).matrix ⊗ₖ (spongeHardwiredRuntime RateBits CapacityBits
             (emptyHardwiredCells RateBits CapacityBits) ()).init.matrix) +
@@ -299,8 +364,7 @@ theorem logBadMass_le_eventWeight [MeasurableSpace OutcomeValue] {coins : Coins}
           hcomp.symm)
   refine hlaw.trans ?_
   rw [eventWeight_eq_tsum_potential (spongeHardwiredRuntime RateBits CapacityBits
-    (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
-    (hardwiredProjector (targetBadEvent π seed coins))
+    (emptyHardwiredCells RateBits CapacityBits) ()) .instruments (hardwiredProjector event)
     (hardwiredGameOutcome (coinData π seed coins) A)]
   have hread := tsum_potential_failProjector_hardwiredGameOutcome_le (coinData π seed coins) A
     (emptyHardwiredCells RateBits CapacityBits) .instruments hρ₀
@@ -317,11 +381,30 @@ theorem logBadMass_le_eventWeight [MeasurableSpace OutcomeValue] {coins : Coins}
   by_cases hp : LogBad π seed coins p.2.2
   · rw [show {_a | p.2.2 ∈ {o | LogBad π seed coins o}} = Set.univ from
       Set.eq_univ_of_forall fun _ ↦ hp, ← ofReal_trace_re_eq_diagonalMass_univ _ hσ]
-    exact ofReal_trace_re_le_potential_add _ _
-      (fun s hs ↦ mem_targetBadEvent_of_holdsLog π seed hp hs) hσ
+    exact ofReal_trace_re_le_potential_add_of_supported _ support _ (hlog _ hp) hσ (hsupp p)
   · rw [show {_a | p.2.2 ∈ {o | LogBad π seed coins o}} = ∅ from
       Set.eq_empty_of_forall_notMem fun _ ha ↦ hp ha, diagonalMass_empty]
     exact zero_le
+
+open scoped Classical in
+/-- **The mass of a bad read log is at most the event weight of `TargetBad` plus the read
+error.** The mass of `logBadSet` in the purified runtime is at most the event weight of the
+final hardwired union being in `TargetBad` of the per-tail target, in the compressed runtime at
+the empty cells, plus `3 · verifyRoundBound · 2 / 2^512`. -/
+theorem logBadMass_le_eventWeight [MeasurableSpace OutcomeValue] {coins : Coins}
+    (hmeas : MeasurableSet {o | LogBad π seed coins o}) :
+    finalMass (purifiedHardwiredRuntime RateBits CapacityBits
+        (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
+        (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit (logBadSet π seed coins) ≤
+      (spongeHardwiredRuntime RateBits CapacityBits (emptyHardwiredCells RateBits CapacityBits)
+          ()).eventWeight .instruments (hardwiredProjector (targetBadEvent π seed coins))
+          (hardwiredGameOutcome (coinData π seed coins) A)
+          ((SubState.basis ()).matrix ⊗ₖ (spongeHardwiredRuntime RateBits CapacityBits
+            (emptyHardwiredCells RateBits CapacityBits) ()).init.matrix) +
+        (3 * verifyRoundBound : ℕ) * ENNReal.ofReal (2 / 2 ^ 512) :=
+  logBadMass_le_eventWeight_of_supported π seed A hmeas (targetBadEvent π seed coins) Set.univ
+    (fun _ _ _ _ ↦ ⟨Set.mem_univ _, Set.mem_univ _⟩)
+    fun _ hbad _ _ hs ↦ mem_targetBadEvent_of_holdsLog π seed hbad hs
 
 end leanSphincs.Quantum
 

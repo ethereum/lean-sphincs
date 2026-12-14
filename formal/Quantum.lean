@@ -144,6 +144,8 @@ public import Quantum.OffPathBound
 public import Quantum.OffPathMass
 public import Quantum.LogHitSplit
 public import Quantum.ReadErrorGame
+public import Quantum.UnionTargetEvent
+public import Quantum.TargetBadGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1649,4 +1651,14 @@ with the deferred read-mass bound of §3.6.
   `3 · verifyRoundBound · 2 / 2^512` (`tsum_potential_failProjector_hardwiredGameOutcome_le`), so
   the mass of a bad read log is at most the event weight of `TargetBad` of the final hardwired
   union, at the empty cells, plus that error (`logBadMass_le_eventWeight`).
+* `Quantum/UnionTargetEvent.lean` (S5): `TargetBad` of the hardwired union with at most `H`
+  hardwired cells per database as an event of the hardwired register: its slices are upward
+  closed, the start is outside it, and a fresh cell enters it at the rates of
+  `preimageRateBound` at `t + H` (`freshCellBound_eventSlice_unionTargetEvent`); the graded event
+  bound with the flip costs of the classical calls (`eventWeight_unionTargetEvent_le`).
+* `Quantum/TargetBadGame.lean` (S5): the hardwired cells of the compressed runtime grow by at most
+  one per classical call (`runsWithin_programmedRuntime_hardwiredWithin`), so the final states of
+  the ideal game are below the cap of its classical calls, and the mass of a bad read log is at
+  most the graded event bound of the capped event plus the read error
+  (`logBadMass_le_flipCost`).
 -/

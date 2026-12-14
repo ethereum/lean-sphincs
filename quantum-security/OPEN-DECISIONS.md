@@ -421,9 +421,17 @@ and the canonical opening and paired WOTS+C cases. The read error is proved at t
 (`Quantum/ReadErrorGame.lean`): a bad read log is a law of the outcome, the same in the purified
 runtime and in the compressed runtime at the empty cells; there a state holding the read log at
 its hardwired union is in `TargetBad`, and the states that do not hold it weigh at most
-`3 · verifyRoundBound · 2 / 2^512` (`logBadMass_le_eventWeight`). Next: the event bound of
-`TargetBad` of the final hardwired union (`eventWeight_spongeHardwiredRuntime_le`): the fresh-cell
-bound, the read cost and the program cost.
+`3 · verifyRoundBound · 2 / 2^512` (`logBadMass_le_eventWeight`). The event bound applies to
+the event capped at `H` hardwired cells per database (`Quantum/UnionTargetEvent.lean`; the
+fresh-cell bound of `TargetBad` depends on the sizes of the union, so an uncapped event has no
+fresh-cell bound at every classical datum, as the graded bound asks). The hardwired cells grow by
+at most one per classical call, so with `H` the classical calls of the game the final states are
+below the cap and the mass of a bad read log is at most the graded event bound of the capped
+event, with the flip costs of the read and program calls relative to any projectors, plus the
+read error (`Quantum/TargetBadGame.lean`, `logBadMass_le_flipCost`). Next: the flip costs. The
+read calls touch the read mass of §3; the verifier's reads are of cells the adversary recorded,
+so the projector of the flip cost cannot be the recorded cells there. The program calls need the
+count of §3.3 (an honest cell completing an adversarial tail through an honest state).
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

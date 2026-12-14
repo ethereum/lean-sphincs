@@ -349,7 +349,13 @@ second-order chain cases. At the coin view the labels and the table are the coin
 values above), so a hit is a trace input, determined by the read log, whose union-view hash value
 is the coins' target at its address: `TargetBad` of the read log's databases with the per-tail
 target read off the coins (`mem_targetBad_of_truncateHash_eq`), then the read error and the
-event bounds of T3.
+event bounds of T3. Begun (2026-12-14): labels consistent with any answer function, with the
+surrogates at the boundary, are read off it (`Quantum/AnswerLabels.lean`, `graphLabels`), so the
+classical hit lemmas apply there (`Quantum/WinHits.lean`), and a classified outcome is a target
+hit in the verifier's trace, the canonical opening, or a landed index with a WOTS+C case that is a
+hit only in pairs (encoding match, two linked edges, two contacts, marker with contact;
+`Quantum/WinCases.lean`, `classifiedOutcome_cases`). Next: the targets at the coin view are the
+coins' (log-independent), then the hit as `TargetBad` of the read log's databases.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

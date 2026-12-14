@@ -31,10 +31,11 @@ the two runs are the same, and after it the register stays in the kept set.
   verdict read off it (`hardwiredGame_eq_bind_outcome`); its leaf type does not depend on the
   coins, so it agrees under two coins as the game does (`agreeUntil_hardwiredGameOutcome`) and its
   final states are lazily sampled (`finalLazilySampled_hardwiredGameOutcome_coinData`). The event
-  `H` is a set of its final states: the verifier's log names a cell that is not hardwired.
+  `H` is a set of its final states (`hiddenTraceSet`, `Quantum/HiddenTrace.lean`).
 
 **Status.** The lazy-sampling property of the final states of the ideal game and of its outcome;
-the event `H` and its sources are later parts, and no security theorem is proved here.
+the event `H` and its bound are in `Quantum/HiddenTrace.lean`, and no security theorem is proved
+here.
 -/
 
 open Matrix Finset

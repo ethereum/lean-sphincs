@@ -119,6 +119,7 @@ public import Quantum.CleanFraction
 public import Quantum.ProfileRounds
 public import Quantum.FinalView
 public import Quantum.FinalAgreement
+public import Quantum.HiddenTrace
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1506,8 +1507,10 @@ with the deferred read-mass bound of §3.6.
   analogue of the adaptive view lemma for the final outcome of a run. Under the lazy-sampling
   property of the final states (`FinalLazilySampled`), the masses of final states naming an
   undisclosed hidden value in a set not depending on it add up over the hidden values to at most
-  `κ` times the traces (`sum_finalMass_adaptive_le`; for one family of labelled states,
-  `sum_diagonalMass_adaptive_le`, and leaf by leaf, `sum_tsum_diagonalMass_adaptive_le`).
+  `κ` times the traces (`finalMass`, `sum_finalMass_adaptive_le_of_count`, with one source
+  `sum_finalMass_adaptive_le` and with tuple sources `sum_finalMass_adaptive_le_tuple`; for one
+  family of labelled states, `sum_diagonalMass_adaptive_le_of_count`, and leaf by leaf,
+  `sum_tsum_diagonalMass_adaptive_le_of_count`).
 * `Quantum/FinalAgreement.lean` (S4): the lazy-sampling property of the final states from the
   agreement of the runs (`run_branch_apply_self_eq_of_agreeUntil`,
   `finalLazilySampled_of_agreeUntil_base`, `finalLazilySampled_programmedRuntime_domain`), for
@@ -1515,4 +1518,11 @@ with the deferred read-mass bound of §3.6.
   the forgery, the signing log and the verifier's read log at its leaves
   (`hardwiredGameOutcome`, `hardwiredGame_eq_bind_outcome`,
   `finalLazilySampled_hardwiredGameOutcome_coinData`).
+* `Quantum/HiddenTrace.lean` (S4): the event `H` and its bound. The outcome's final states are
+  lazily sampled bit by bit at the purified runtime (`finalLazilySampled_purified_outcomeBitsAt`);
+  `HiddenTrace` holds when some input the verifier queries (`verifierTrace`) carries, at some
+  byte offset, the value of a candidate payload position (`inputPositions`) whose digest slots
+  are outside the bit label; summed over the coins its mass (`hiddenTraceMass`) is at most
+  `traceCount · 2^-digestBits` per coin assignment (`sum_hiddenTraceMass_le`), and with the
+  verifier's round bound at most `2^-117` (`sum_hiddenTraceMass_le_numeric`).
 -/

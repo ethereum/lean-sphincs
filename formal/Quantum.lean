@@ -136,6 +136,7 @@ public import Quantum.WinCases
 public import Quantum.CoinLabels
 public import Quantum.PoolTargets
 public import Quantum.LogHits
+public import Quantum.TailTargets
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1604,4 +1605,10 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/LogHits.lean` (S4): on the verifier's trace the coin view is the union view of the
   log, so a win outside `H` is a hit on the coins' targets read off the read log (`LogHit`), the
   canonical opening, or a paired WOTS+C case (`winFreeMass_le_evalDistMap_logCase`).
+* `Quantum/TailTargets.lean` (S4): the coins' per-tail target (`coinTailTarget`: the restricted
+  target at the address of the tail's head, none on a prefix of an ideal tail of a pool input);
+  a log hit with a tail that is not honest puts the read log, and any databases it extends,
+  into `TargetBad` (`mem_targetBad_of_logHit_of_extendsAll`); a hit is no pool input
+  (`not_mem_honestPool_of_mem_targets`), so an honest tail of a hit along the ideal path is a
+  coin condition, an intermediate ideal rate hitting a target (`intermediateHit_of_honestTail`).
 -/

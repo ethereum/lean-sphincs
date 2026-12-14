@@ -47,6 +47,9 @@ with, at `λ = 144`, `ε_bad = 2^-55 + 2^-548 + 2^-56` (separation, fibre condit
 condition; the fibre term is the one at `K = 2`), `K` a parameter of the fibre condition, and `N`
 the total number of oracle calls in the game: the attacker's (six table calls per evaluation of
 the permutation), the signer's reads and the program calls. `N` grows like `queries`.
+`Pr[coins not clean]` is counted since 2026-12-14 (§1.4, "The clean coins counted"): it adds a
+second fibre term and the cells rate, `(K+1) · 2^-336 + 2^-55` under the admits, to `ε_bad`
+(`rpow_inv_two_avg_gameLaw_le_ideal_counted`).
 
 Before the fix, `R · 2^-λ` appeared in two places, and they matter very differently.
 
@@ -126,7 +129,8 @@ with more calls is dominated by the Grover term anyway. But it is the same kind 
 headline shape suggests. It is also only part of the floor: the `¬ (Clean ∧ IndicesNodup)`
 fraction is a union over honest rounds too and carries `R` as well (counted below).
 
-**The clean coins counted (2026-12-14, `Quantum/CleanCoins.lean`, `Quantum/CleanFraction.lean`).**
+**The clean coins counted (2026-12-14, `Quantum/CleanCoins.lean`, `Quantum/HonestStructure.lean`,
+`Quantum/CleanFraction.lean`).**
 Coins with distinct indices, sequential occurrences and an ideal history with distinct cells are
 clean (`clean_of_cellsNodup`). So `¬ (Clean ∧ IndicesNodup)` lies in the coins failing the two
 structural conditions, the fibre condition again, and the coins whose ideal history repeats a cell
@@ -134,12 +138,16 @@ structural conditions, the fibre condition again, and the coins whose ideal hist
 `R²(K+1) / 2^512 + (2R² + R + R · 2^944) / 2^1088`, dominated by `R / 2^144`)
 (`rpow_inv_two_avg_gameLaw_le_of_cells`). The structural conditions, `IndicesNodup` and
 `OccurrencesSequential` (the encoding counters of an address are tried in the order `0, 1, 2, …`),
-are deterministic properties of the honest signer under every choice of coins, not probabilistic
-events; they are **not proved** and enter as the hypothesis `hstruct` of
-`rpow_inv_two_avg_gameLaw_le_of_structure`, which has no law term left except the ideal one. At
+are deterministic properties of the honest calls, not probabilistic events, and they hold under
+every choice of coins (`indicesNodup`, `occurrencesSequential`). Distinct indices: every honest
+query is a slot input, a counter-search trial or the SHAKE256 derivation of a domain at its fixed
+read (`PoolShape`), and the address fields with the occurrence (the counter, for a trial) name the
+query. Sequential occurrences: the counter search tries `0, 1, 2, …`, and nothing else in the
+honest calls makes an encoding query (`trialOrdered_honestCallsOf`). So the bound
+`rpow_inv_two_avg_gameLaw_le_ideal` has no law term left except the ideal one. At
 the profiles the cells rate is at most `(K+1) 2^-402 + 2^-88` and `(K+1) 2^-386 + 2^-80`
 (`cellsRate_le_…`), and the floor at `K = 2`, now with every bad fraction counted, is at most
-`2^-86` and `2^-78` (`structureFloor_le_standardUsersKey`, `structureFloor_le_automatedUsersKey`):
+`2^-86` and `2^-78` (`countedFloor_le_standardUsersKey`, `countedFloor_le_automatedUsersKey`):
 one bit more than before.
 
 
@@ -181,9 +189,9 @@ absorption step: a floor `ε` with `ε · 2^144 ≤ C_grover² · W_min` is at m
 term at work `W_min`, in amplitude. The hiding step's bound at each profile is
 `rpow_inv_two_avg_gameLaw_le_standardUsersKey` and `…_automatedUsersKey`
 (`Quantum/ProfileRounds.lean`), with the floor at `K = 2` at most `2^-87` and `2^-79`
-(`floor_le_standardUsersKey`, `floor_le_automatedUsersKey`); with the clean coins counted under
-the structural hypothesis (`rpow_inv_two_avg_gameLaw_le_of_structure_…`) the floor is at most
-`2^-86` and `2^-78` (`structureFloor_le_…`). So the condition is `C_grover² · W_min ≥ 2^58`
+(`floor_le_standardUsersKey`, `floor_le_automatedUsersKey`); with the clean coins counted
+(`rpow_inv_two_avg_gameLaw_le_ideal_…`) the floor is at most `2^-86` and `2^-78`
+(`countedFloor_le_…`). So the condition is `C_grover² · W_min ≥ 2^58`
 (standard) and `2^66` (automated).
 
 The lower bound has to be on `queries · effective_depth`, not on `queries` alone: the main term is
@@ -202,9 +210,7 @@ floor and the needed `C_grover² · W_min` per profile; the kernel evaluations o
 formulas of the rates change too (they are written for 18-byte hash values).
 
 The final `W_min` follows from the proved constants; the `¬ (Clean ∧ IndicesNodup)` fraction is
-now counted and is of the same order `R · 2^-144`, up to the unproved structural hypothesis
-(distinct indices and sequential occurrences of the honest calls under every choice of coins),
-which carries no probability. If a tighter statement is wanted later (a smaller `W_min`, or none),
+now counted and is of the same order `R · 2^-144`. If a tighter statement is wanted later (a smaller `W_min`, or none),
 the sharper count above is the route; it is not needed for this one.
 
 ### 1.5 The decision
@@ -227,8 +233,7 @@ the sharper count above is the route; it is not needed for this one.
 
 With (b) fixed and the floor absorbed, the hybrid is sound at the intended size. What is left of
 this item is to fix `W_min` from the proved constants. The `¬ (Clean ∧ IndicesNodup)` fraction is
-counted (one bit on the floor), up to the structural hypothesis `hstruct`, which is still to be
-proved about the signer.
+counted (one bit on the floor).
 
 ## 2. How to state the win in the idealized game (design note §7.7 (e))
 

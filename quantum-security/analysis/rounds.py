@@ -9,8 +9,7 @@ and prints, per pruning profile, the numbers that `formal/Quantum/ProfileRounds.
 * the separation rate `<= 2^-(143 - r)`, the non-head rate `<= 2^-(144 - r)` and the cells rate
   `<= (K + 1) 2^-(512 - 2r) + 2^-(143 - r)` (`cellsRate_le_of_le`);
 * the floor at `K = 2` with the clean coins uncounted, `<= 2^-(142 - r)` (`floor_le_...`), and
-  with them counted under the structural hypothesis, `<= 2^-e` with `e = 141 - r`
-  (`structureFloor_le_...`);
+  with them counted, `<= 2^-e` with `e = 141 - r` (`countedFloor_le_...`);
 * the least work it needs: `C_grover^2 * W_min >= 2^(144 - e)` (`floor_absorbed` of
   `formal/Quantum/Statement.lean`), and `W_min` at a given `C_grover`.
 
@@ -79,7 +78,7 @@ def main():
         R = honest_round_bound(*params)
         r = (R - 1).bit_length()  # least r with R <= 2^r
         e = 142 - r  # floor without the clean coins counted
-        e_clean = 141 - r  # floor with the clean coins counted (structural hypothesis)
+        e_clean = 141 - r  # floor with the clean coins counted
         need = 144 - e_clean
         w_min = 2 ** need / c_grover ** 2
         print(f"{name}: R = {R} (2^{math.log2(R):.2f}), R <= 2^{r}")

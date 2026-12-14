@@ -297,7 +297,7 @@ All modules are in `formal/Quantum/`. Slice names are the design note's (§5).
 | parallel rounds | T4 | `Parallel*`, `Lockstep*` | done except the lockstep mass |
 | Keccak view, slot parser | S1 | `KeccakSponge`, `KeccakSlots`, `KeccakBounds` | done |
 | honest table | S2 | `HonestTable`, `HonestValues`, `HonestDisclosure` | done |
-| hiding hybrid (G3 → G4) | S3 | `HiddenHybrid`, `GameHybrid`, `Coin*`, `IdealCoins`, `SqueezeHybrid`, `AdmissibleHybrid`, `HybridAverage`, `*Fraction` | mostly done; "not clean" fraction counted up to a structural hypothesis on the signer (distinct indices, counters tried in order) |
+| hiding hybrid (G3 → G4) | S3 | `HiddenHybrid`, `GameHybrid`, `Coin*`, `IdealCoins`, `SqueezeHybrid`, `AdmissibleHybrid`, `HybridAverage`, `*Fraction` | bad set counted completely; the ideal laws (G4) remain, see S4 |
 | classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads` | begun; blocked on §5 item 1 |
 | event probabilities, coverage | S5 | `CoverageCertificate`, `CoverageCount`, `WalkLanding`, `Digest*` | coverage certified; events open |
 | assembly and the sequential headline theorem (the first milestone) | S6 | `HardwiredGame`, `FixedKeys*` (game-level start) | not started beyond the game |

@@ -150,7 +150,7 @@ theorem unionKeccak_eq_coinHashes_of_mem_winValuedSet (hgood : GoodNonHeads π c
     (hin : t ∈ honestPool (coinSeeded 0 coins)) :
     (unionKeccak π p.2.2.2.2.1.toSpongeDatabases t).run =
       (coinHashes coins (.inl t) : Id HashOutput).run := by
-  have hdet : Determines π p.2.2.2.2.1.toSpongeDatabases t := ha.2.1.2.2.2 t ht
+  have hdet : Determines π p.2.2.2.2.1.toSpongeDatabases t := ha.2.1.2.2.2.1 t ht
   have hin' : t ∈ honestPool (coinSeeded seed coins) := by
     rwa [honestPool_coinSeeded_seed coins seed 0]
   exact unionKeccak_eq_coinHashes π coins _ t (length_blocks_le_of_mem_honestPool seed coins hin')

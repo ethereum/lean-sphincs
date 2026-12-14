@@ -558,6 +558,11 @@ public import Quantum.TraceCoverage
 public import Quantum.ReadAgreement
 public import Quantum.IdealValues
 public import Quantum.TraceAnswers
+public import Quantum.WinView
+public import Quantum.CoinRoot
+public import Quantum.WinClassification
+public import Quantum.WinOutcome
+public import Quantum.CoinTargets
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

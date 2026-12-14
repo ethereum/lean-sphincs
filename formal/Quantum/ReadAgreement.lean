@@ -527,11 +527,14 @@ section game
 variable [Params] (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
 
 /-- **The read states of an outcome**: the verifier's read log agrees with the register, the
-verifier ended still reading, and its log determines every input of its trace. -/
+verifier ended still reading, its log determines every input of its trace, and its verdict is
+the verification at the union view of its log. -/
 def readStates (T : HardwiredCells RateBits CapacityBits) (publicKey : PublicKey)
     (o : OutcomeValue) : Set PurifiedState :=
   {s | LogAgrees T o.2.2.1 s ∧ o.2.2.2 = true ∧
-    ∀ input ∈ verifierTrace π publicKey o, Determines π o.2.2.1.toSpongeDatabases input}
+    (∀ input ∈ verifierTrace π publicKey o, Determines π o.2.2.1.toSpongeDatabases input) ∧
+    o.2.1 = evalWithAnswerFn (unionKeccak π o.2.2.1.toSpongeDatabases)
+      (Concrete.verify publicKey o.1.1.1 o.1.1.2 : OracleComp HashSpec Bool)}
 
 /-- **The outcome of the ideal game ends at read states**: from the ideal public cells of the
 empty transcript, the outcome ends at an ideal public state at which the verifier's read log
@@ -548,8 +551,8 @@ theorem runsWithin_purified_hardwiredGameOutcome (T : HardwiredCells RateBits Ca
     (A (coinSeeded seed coins).publicKey) [] []).runsWithin fun run ↦ ?_
   refine runsWithin_bind₂ (runsWithin_verifyReads T π (idealPublicStates π seed coins) _ _ _)
     fun result ↦ ?_
-  refine runsWithin_pure₂ _ _ _ fun s hs ↦ ⟨hs.1, hs.2.1, hs.2.2, ?_⟩
-  exact result.2.2.2.1 hs.2.2
+  exact runsWithin_pure₂ _ _ _ fun s hs ↦
+    ⟨hs.1, hs.2.1, hs.2.2, result.2.2.2.1 hs.2.2, result.2.2.1⟩
 
 variable (A : SchemeAdversary)
 

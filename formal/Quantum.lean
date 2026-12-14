@@ -125,6 +125,11 @@ public import Quantum.TraceCoverage
 public import Quantum.ReadAgreement
 public import Quantum.IdealValues
 public import Quantum.TraceAnswers
+public import Quantum.WinView
+public import Quantum.CoinRoot
+public import Quantum.WinClassification
+public import Quantum.WinOutcome
+public import Quantum.CoinTargets
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1560,4 +1565,21 @@ with the deferred read-mass bound of §3.6.
   input of the verifier's trace with the coin hash: a determined absorption at a log agreeing
   with the ideal records follows the ideal states (`databaseAbsorbFrom_eq_idealStates`,
   `unionKeccak_eq_coinHashes`, `unionKeccak_eq_coinHashes_of_mem_winValuedSet`).
+* `Quantum/WinView.lean` (S4): the coin view `f` (`coinView`: the coin hash on the pool, the
+  union view of the read log elsewhere) agrees with the union view on the verifier's trace, so
+  the verification there returns the verifier's verdict and accepts the forgery
+  (`verify_coinView_of_mem_winValuedSet`).
+* `Quantum/CoinRoot.lean` (S4): the root at the coin view is the coins' root, with the SHAKE256
+  table of the coin answers (`coinShakeTable`, `shakePrefix_coinShakeTable`,
+  `root_eq_coinView_treeRoot`), by the one-oracle evaluation of any seeded hashes
+  (`SeededHashes.evalWithAnswerFn_oneOracle_of_shake`).
+* `Quantum/WinClassification.lean` (S4): the classical classification applies at a final state
+  of a win outside `H` (`classification_of_mem_winValuedSet`): a canonical opening at the coin
+  view, a tree hit, or a landed index with a WOTS+C or FORS exception.
+* `Quantum/WinOutcome.lean` (S4): the classification's conclusion is a condition on the outcome
+  and the coins (`ClassifiedOutcome`), so `winFreeMass` is at most the law of the classified
+  outcomes (`winFreeMass_le_classified`, `winFreeMass_le_evalDistMap_classified`).
+* `Quantum/CoinTargets.lean` (S4): an honest computation querying only honest calls evaluates at
+  the coin view to the coins' value (`evalWithAnswerFn_coinView_simulateQ`); instances for the
+  canonical messages, the canonical FORS key and the tree roots.
 -/

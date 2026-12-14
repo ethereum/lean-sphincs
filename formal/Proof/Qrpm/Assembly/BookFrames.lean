@@ -162,17 +162,46 @@ theorem tsum_wt_recPost (ρ : SubState (A × Store p M)) :
   (tsum_le_tsum fun _ ↦ (Trial.wt_join _).le).trans (Trial.tsum_wt_rpost _ _ ρ)
 
 /-- **The branches of the record port carry at most the predicted mass of `ρ`**, at every
+disclosure, for every event family blind to everything but the databases. -/
+theorem tsum_predicted_recPostB (E : Multiset (@Security.ForsPrice.View p.params) → Set (Store p M))
+    (hE : ∀ d (s s' : Store p M), s'.1 = s.1 → s' ∈ E d → s ∈ E d)
+    (d : Multiset (@Security.ForsPrice.View p.params)) (n : ℕ) (ρ : SubState (A × Store p M)) :
+    letI := p.params
+    ∑' r, Cut.predicted E d n (recPost p P T m₀ ρ r) ≤ Cut.predicted E d n ρ := by
+  let _ := p.params
+  unfold Cut.predicted Cut.forecast
+  rw [← avg_tsum]
+  exact avg_mono fun _ ↦ tsum_mass_rpost _ _ _ (fun s s' h1 _ hs ↦ hE _ s s' h1 hs) ρ
+
+/-- **The branches of the record port carry at most the predicted mass of `ρ`**, at every
 disclosure. -/
 theorem tsum_predicted_recPost (j : @Journal p.params)
     (d : Multiset (@Security.ForsPrice.View p.params)) (n : ℕ) (ρ : SubState (A × Store p M)) :
     letI := p.params
     ∑' r, Cut.predicted (bad (M := M) π p P T y f t j) d n (recPost p P T m₀ ρ r) ≤
-      Cut.predicted (bad (M := M) π p P T y f t j) d n ρ := by
+      Cut.predicted (bad (M := M) π p P T y f t j) d n ρ :=
+  tsum_predicted_recPostB _ (fun _ s s' h1 hs ↦ bad_blind π p P T y f t s s' h1 hs) d n ρ
+
+/-- **The reserve passes the record port**: a reserve bound at every post-state in `State` and
+graded gives the bound of the sum over the record outcomes at `ρ`. -/
+theorem record_reserveB {bs : List (@Batch p.params)} {L : List Trial.Call} {n : ℕ}
+    (B : Multiset (@Security.ForsPrice.View p.params) → Set (Store p M))
+    (hB : ∀ d (s s' : Store p M), s'.1 = s.1 → s' ∈ B d → s ∈ B d)
+    (d : Multiset (@Security.ForsPrice.View p.params)) (s : ℕ)
+    (c k ε : ℝ≥0∞) (G : SubState (A × Store p M) → ℝ≥0∞)
+    (hG : ∀ σ : SubState (A × Store p M), State π p P T y f t bs L σ →
+      Trial.Graded π p (material p P T) y f n σ →
+      G σ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
+        Cut.reserve (Cut.predicted B d s σ) (c * wt σ) (wt σ) k ε))
+    {ρ : SubState (A × Store p M)} (hS : State π p P T y f t bs L ρ)
+    (hg : Trial.Graded π p (material p P T) y f n ρ) :
+    (∑' r, G (recPost p P T m₀ ρ r)) ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
+      Cut.reserve (Cut.predicted B d s ρ) (c * wt ρ) (wt ρ) k ε) := by
   let _ := p.params
-  unfold Cut.predicted Cut.forecast
-  rw [← avg_tsum]
-  exact avg_mono fun _ ↦ tsum_mass_rpost _ _ _
-    (fun s s' h1 _ hs ↦ bad_blind π p P T y f t s s' h1 hs) ρ
+  refine (Cut.reserve_tsum fun r ↦ hG _ (state_recPost hS r) (graded_recPost hg r)).trans
+    (Cut.reserve_mono (tsum_predicted_recPostB B hB d s ρ) ?_ (tsum_wt_recPost ρ) le_rfl le_rfl)
+  rw [ENNReal.tsum_mul_left]
+  exact mul_le_mul' le_rfl (tsum_wt_recPost ρ)
 
 /-- **The reserve passes the record port**: a reserve bound at every post-state in `State` and
 graded gives the bound of the sum over the record outcomes at `ρ`. -/
@@ -186,12 +215,31 @@ theorem record_reserve {bs : List (@Batch p.params)} {L : List Trial.Call} {n : 
     {ρ : SubState (A × Store p M)} (hS : State π p P T y f t bs L ρ)
     (hg : Trial.Graded π p (material p P T) y f n ρ) :
     (∑' r, G (recPost p P T m₀ ρ r)) ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
-      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) d s ρ) (c * wt ρ) (wt ρ) k ε) := by
-  let _ := p.params
-  refine (Cut.reserve_tsum fun r ↦ hG _ (state_recPost hS r) (graded_recPost hg r)).trans
-    (Cut.reserve_mono (tsum_predicted_recPost j d s ρ) ?_ (tsum_wt_recPost ρ) le_rfl le_rfl)
-  rw [ENNReal.tsum_mul_left]
-  exact mul_le_mul' le_rfl (tsum_wt_recPost ρ)
+      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) d s ρ) (c * wt ρ) (wt ρ) k ε) :=
+  record_reserveB _ (fun _ s s' h1 hs ↦ bad_blind π p P T y f t s s' h1 hs) d s c k ε G hG hS hg
+
+/-- **The reserve passes the record port of `Trial.scanSum`**: the bound for the scan
+continuation at every post-state in `State` and graded gives the bound of `scanSum` at `ρ`. -/
+theorem scanSum_reserveB (us : Req → Mark M) (m : Req) (w : Word) {E : QReg} (e : A ≃ U × E)
+    (pr : Bool) (F : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞)
+    {bs : List (@Batch p.params)} {L : List Trial.Call} {n : ℕ}
+    (B : Multiset (@Security.ForsPrice.View p.params) → Set (Store p M))
+    (hB : ∀ d (s s' : Store p M), s'.1 = s.1 → s' ∈ B d → s ∈ B d)
+    (d : Multiset (@Security.ForsPrice.View p.params)) (s : ℕ)
+    (c k ε : ℝ≥0∞)
+    (hG : ∀ σ : SubState (A × Store p M), State π p P T y f t bs L σ →
+      Trial.Graded π p (material p P T) y f n σ →
+      (letI := p.params; Trial.scanV ((∅ : Finset Co), m₀) π (Trial.dinp p P T y f m) (us m) digestLands pr
+        (window id (base w) (leanSphincs.Quantum.Truncation.scanCutoff p))
+        (fun tr σ' ↦ Trial.vR ((∅ : Finset Co), m₀) (realizeT (Pruning.world p T y f)
+          (Trial.contR π p P T us m tr)) (Trial.tailF p T y f m₀ e F) σ') σ) ^ (2⁻¹ : ℝ) ≤
+      (letI := p.params;
+        Cut.reserve (Cut.predicted B d s σ) (c * wt σ) (wt σ) k ε))
+    {ρ : SubState (A × Store p M)} (hS : State π p P T y f t bs L ρ)
+    (hg : Trial.Graded π p (material p P T) y f n ρ) :
+    Trial.scanSum π p P T y f us m₀ m w e pr F ρ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
+      Cut.reserve (Cut.predicted B d s ρ) (c * wt ρ) (wt ρ) k ε) :=
+  record_reserveB B hB d s c k ε _ hG hS hg
 
 /-- **The reserve passes the record port of `Trial.scanSum`**: the bound for the scan
 continuation at every post-state in `State` and graded gives the bound of `scanSum` at `ρ`. -/
@@ -212,7 +260,41 @@ theorem scanSum_reserve (us : Req → Mark M) (m : Req) (w : Word) {E : QReg} (e
     (hg : Trial.Graded π p (material p P T) y f n ρ) :
     Trial.scanSum π p P T y f us m₀ m w e pr F ρ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
       Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) d s ρ) (c * wt ρ) (wt ρ) k ε) :=
-  record_reserve j d s c k ε _ hG hS hg
+  scanSum_reserveB us m w e pr F _ (fun _ s s' h1 hs ↦ bad_blind π p P T y f t s s' h1 hs)
+    d s c k ε hG hS hg
+
+/-- `scanSum_reserve` on states fresh at the scan cells: the record port keeps the freshness. -/
+theorem scanSum_fresh_reserveB (us : Req → Mark M) (m : Req) (w : Word) {E : QReg}
+    (e : A ≃ U × E) (pr : Bool) (F : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞)
+    {bs : List (@Batch p.params)} {L : List Trial.Call} {n : ℕ}
+    (B : Multiset (@Security.ForsPrice.View p.params) → Set (Store p M))
+    (hB : ∀ d (s s' : Store p M), s'.1 = s.1 → s' ∈ B d → s ∈ B d)
+    (d : Multiset (@Security.ForsPrice.View p.params)) (s : ℕ)
+    (c k ε : ℝ≥0∞)
+    (hG : ∀ σ : SubState (A × Store p M), State π p P T y f t bs L σ →
+      Trial.Graded π p (material p P T) y f n σ →
+      QuerySupportedOn Prod.snd
+        (Trial.FreshAll (Trial.cells (Trial.dinp p P T y f m) (window id (base w) (limit p))))
+        σ.matrix →
+      (letI := p.params; Trial.scanV ((∅ : Finset Co), m₀) π (Trial.dinp p P T y f m) (us m)
+        digestLands pr (window id (base w) (leanSphincs.Quantum.Truncation.scanCutoff p))
+        (fun tr σ' ↦ Trial.vR ((∅ : Finset Co), m₀) (realizeT (Pruning.world p T y f)
+          (Trial.contR π p P T us m tr)) (Trial.tailF p T y f m₀ e F) σ') σ) ^ (2⁻¹ : ℝ) ≤
+      (letI := p.params;
+        Cut.reserve (Cut.predicted B d s σ) (c * wt σ) (wt σ) k ε))
+    {ρ : SubState (A × Store p M)} (hS : State π p P T y f t bs L ρ)
+    (hg : Trial.Graded π p (material p P T) y f n ρ)
+    (hfresh : QuerySupportedOn Prod.snd
+      (Trial.FreshAll (Trial.cells (Trial.dinp p P T y f m) (window id (base w) (limit p))))
+      ρ.matrix) :
+    Trial.scanSum π p P T y f us m₀ m w e pr F ρ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
+      Cut.reserve (Cut.predicted B d s ρ) (c * wt ρ) (wt ρ) k ε) := by
+  let _ := p.params
+  refine (Cut.reserve_tsum fun r ↦ hG _ (state_recPost hS r) (graded_recPost hg r)
+    (Trial.supp_join (Trial.freshAll_rpost ((∅ : Finset Co), m₀) _ r _ hfresh))).trans
+    (Cut.reserve_mono (tsum_predicted_recPostB B hB d s ρ) ?_ (tsum_wt_recPost ρ) le_rfl le_rfl)
+  rw [ENNReal.tsum_mul_left]
+  exact mul_le_mul' le_rfl (tsum_wt_recPost ρ)
 
 /-- `scanSum_reserve` on states fresh at the scan cells: the record port keeps the freshness. -/
 theorem scanSum_fresh_reserve (us : Req → Mark M) (m : Req) (w : Word) {E : QReg}
@@ -237,13 +319,9 @@ theorem scanSum_fresh_reserve (us : Req → Mark M) (m : Req) (w : Word) {E : QR
       (Trial.FreshAll (Trial.cells (Trial.dinp p P T y f m) (window id (base w) (limit p))))
       ρ.matrix) :
     Trial.scanSum π p P T y f us m₀ m w e pr F ρ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
-      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) d s ρ) (c * wt ρ) (wt ρ) k ε) := by
-  let _ := p.params
-  refine (Cut.reserve_tsum fun r ↦ hG _ (state_recPost hS r) (graded_recPost hg r)
-    (Trial.supp_join (Trial.freshAll_rpost ((∅ : Finset Co), m₀) _ r _ hfresh))).trans
-    (Cut.reserve_mono (tsum_predicted_recPost j d s ρ) ?_ (tsum_wt_recPost ρ) le_rfl le_rfl)
-  rw [ENNReal.tsum_mul_left]
-  exact mul_le_mul' le_rfl (tsum_wt_recPost ρ)
+      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) d s ρ) (c * wt ρ) (wt ρ) k ε) :=
+  scanSum_fresh_reserveB us m w e pr F _ (fun _ s s' h1 hs ↦ bad_blind π p P T y f t s s' h1 hs)
+    d s c k ε hG hS hg hfresh
 
 end record
 
@@ -302,18 +380,46 @@ theorem wt_tailPost_le (ρ : SubState (A × Store p M)) : wt (tailPost p e ρ) �
   exact (le_tsum (fun i ↦ wt (((LocalSig.Interp.instruments (tailOp e)).frame
     (QReg.of (Store p M))).post ρ i)) ()).trans (sumPost _ ρ)
 
-theorem predicted_tailPost_le (j : @Journal p.params)
+/-- The relabelling does not raise the predicted mass of any event family. -/
+theorem predicted_tailPost_leB (B : Multiset (@Security.ForsPrice.View p.params) → Set (Store p M))
     (d : Multiset (@Security.ForsPrice.View p.params)) (n : ℕ) (ρ : SubState (A × Store p M)) :
     letI := p.params
-    Cut.predicted (bad (M := M) π p P T y f t j) d n (tailPost p e ρ) ≤
-      Cut.predicted (bad (M := M) π p P T y f t j) d n ρ := by
+    Cut.predicted B d n (tailPost p e ρ) ≤ Cut.predicted B d n ρ := by
   let _ := p.params
   let _ : ∀ i, Fintype ((LocalSig.instruments.next (tailOp e) i).carrier × Cut.Reg X Z Co M) :=
     fun _ ↦ inferInstanceAs (Fintype ((QReg.of (U × E)).carrier × Store p M))
   exact (le_tsum (fun i ↦ Cut.predicted (A := LocalSig.instruments.next (tailOp e) i)
-    (bad (M := M) π p P T y f t j) d n
+    B d n
     (((LocalSig.Interp.instruments (tailOp e)).frame (Cut.Reg X Z Co M)).post ρ i)) ()).trans
     (Cut.predicted_frame _ d n ρ (tailOp e))
+
+theorem predicted_tailPost_le (j : @Journal p.params)
+    (d : Multiset (@Security.ForsPrice.View p.params)) (n : ℕ) (ρ : SubState (A × Store p M)) :
+    letI := p.params
+    Cut.predicted (bad (M := M) π p P T y f t j) d n (tailPost p e ρ) ≤
+      Cut.predicted (bad (M := M) π p P T y f t j) d n ρ :=
+  predicted_tailPost_leB e _ d n ρ
+
+/-- **The reserve passes the final relabelling**: a reserve bound for `F r` at every post-state in
+`State` and graded gives the bound for `tailF … F r` at `ρ`. -/
+theorem tail_reserveB {F : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞}
+    (hF : ∀ r, Payoff (F r)) (r : Resp) {bs : List (@Batch p.params)} {L : List Trial.Call}
+    {n : ℕ} (B : Multiset (@Security.ForsPrice.View p.params) → Set (Store p M))
+    (d : Multiset (@Security.ForsPrice.View p.params)) (s : ℕ)
+    (c k ε : ℝ≥0∞)
+    (hG : ∀ σ : SubState (QReg.of (U × E) × Store p M), State π p P T y f t bs L σ →
+      Trial.Graded π p (material p P T) y f n σ →
+      F r σ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
+        Cut.reserve (Cut.predicted B d s σ) (c * wt σ) (wt σ) k ε))
+    {ρ : SubState (A × Store p M)} (hS : State π p P T y f t bs L ρ)
+    (hg : Trial.Graded π p (material p P T) y f n ρ) :
+    Trial.tailF p T y f m₀ e F r ρ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
+      Cut.reserve (Cut.predicted B d s ρ) (c * wt ρ) (wt ρ) k ε) := by
+  let _ := p.params
+  rw [tailF_eq T y f m₀ e hF r ρ]
+  exact (hG _ (state_tailPost e hS) (graded_tailPost e hg)).trans
+    (Cut.reserve_mono (predicted_tailPost_leB e B d s ρ)
+      (mul_le_mul' le_rfl (wt_tailPost_le e ρ)) (wt_tailPost_le e ρ) le_rfl le_rfl)
 
 /-- **The reserve passes the final relabelling**: a reserve bound for `F r` at every post-state in
 `State` and graded gives the bound for `tailF … F r` at `ρ`. -/
@@ -328,12 +434,8 @@ theorem tail_reserve {F : Resp → SubState (QReg.of (U × E) × Store p M) → 
     {ρ : SubState (A × Store p M)} (hS : State π p P T y f t bs L ρ)
     (hg : Trial.Graded π p (material p P T) y f n ρ) :
     Trial.tailF p T y f m₀ e F r ρ ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
-      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) d s ρ) (c * wt ρ) (wt ρ) k ε) := by
-  let _ := p.params
-  rw [tailF_eq T y f m₀ e hF r ρ]
-  exact (hG _ (state_tailPost e hS) (graded_tailPost e hg)).trans
-    (Cut.reserve_mono (predicted_tailPost_le e j d s ρ)
-      (mul_le_mul' le_rfl (wt_tailPost_le e ρ)) (wt_tailPost_le e ρ) le_rfl le_rfl)
+      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) d s ρ) (c * wt ρ) (wt ρ) k ε) :=
+  tail_reserveB m₀ e hF r _ d s c k ε hG hS hg
 
 end tail
 

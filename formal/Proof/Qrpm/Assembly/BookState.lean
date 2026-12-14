@@ -34,10 +34,30 @@ def calls (s : ℕ) : ℕ :=
   letI := p.params
   3 * (limit p + numLayers * 2^18) * s
 
-structure RoomFor {M : Type} [Fintype M] [DecidableEq M] {A : QReg}
-    (q s : ℕ) (L : List Trial.Call) (ρ : SubState (A × Store p M)) : Prop where
+/-- Room under the ceiling `C` for `c` further physical calls and `s` fully exposed signing
+paths. The saved-page bound does not depend on the ceiling. -/
+structure RoomAt {M : Type} [Fintype M] [DecidableEq M] {A : QReg}
+    (C c s : ℕ) (L : List Trial.Call) (ρ : SubState (A × Store p M)) : Prop where
   pages : L.length + s * limit p ≤ 2^36
-  space : ∃ n : ℕ, n + q + calls p s ≤ 2^72 ∧
+  space : ∃ n : ℕ, n + c + calls p s ≤ C ∧
     Trial.Graded π p (material p P T) y f n ρ
+
+/-- The scalar room: ceiling `2^72`. -/
+abbrev RoomFor {M : Type} [Fintype M] [DecidableEq M] {A : QReg}
+    (q s : ℕ) (L : List Trial.Call) (ρ : SubState (A × Store p M)) : Prop :=
+  RoomAt π p P T y f (2^72) q s L ρ
+
+section
+
+variable {π p P T y f}
+
+/-- Room moves between ceilings and physical allowances with the same total. -/
+theorem RoomAt.mono {M : Type} [Fintype M] [DecidableEq M] {A : QReg} {C C' c c' s : ℕ}
+    {L : List Trial.Call} {ρ : SubState (A × Store p M)} (h : RoomAt π p P T y f C c s L ρ)
+    (hC : C + c' ≤ C' + c) : RoomAt π p P T y f C' c' s L ρ := by
+  obtain ⟨hl, n, hn, hg⟩ := h
+  exact ⟨hl, n, by omega, hg⟩
+
+end
 
 end leanSphincs.QuantumGame.Qrpm.Book

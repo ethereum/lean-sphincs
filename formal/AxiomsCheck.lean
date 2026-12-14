@@ -259,6 +259,102 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumGame.Parallel.secure_widen
 
+/-- info: 'leanSphincs.parallelPermutationWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelPermutationWin_one
+
+/-- info: 'leanSphincs.parallelRpmChoiceWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmChoiceWin_one
+
+/-- info: 'leanSphincs.parallelQrpmSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmSecure_one
+
+/-- info: 'leanSphincs.parallelQrpmChoiceSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmChoiceSecure_one
+
+/-- info: 'leanSphincs.parallelQrpmUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmUnforgeability
+
+/-- info: 'leanSphincs.parallelQrpmChoiceUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmChoiceUnforgeability
+
+/-- info: 'leanSphincs.parallelQrpmUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmUnforgeabilityStandard
+
+/-- info: 'leanSphincs.parallelQrpmUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.parallelQrpmChoiceUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmChoiceUnforgeabilityStandard
+
+/-- info: 'leanSphincs.parallelQrpmChoiceUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelQrpmChoiceUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.parallelRpmWin_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmWin_eq
+
+/-- info: 'leanSphincs.parallelPermutationWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelPermutationWin_le
+
+/-- info: 'leanSphincs.parallelRpmChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmChoiceWin_le
+
+/-- info: 'leanSphincs.parallelPermutationWin_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelPermutationWin_standard_closed
+
+/-- info: 'leanSphincs.parallelPermutationWin_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelPermutationWin_automated_closed
+
+/-- info: 'leanSphincs.parallelRpmChoiceWin_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmChoiceWin_standard_closed
+
+/-- info: 'leanSphincs.parallelRpmChoiceWin_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmChoiceWin_automated_closed
+
+/-- info: 'leanSphincs.parallelPermutationWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelPermutationWin_grid
+
+/-- info: 'leanSphincs.parallelRpmChoiceWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmChoiceWin_grid
+
+/-- info: 'leanSphincs.parallelRpmWidth_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmWidth_boundary
+
+/-- info: 'leanSphincs.parallelPermutationWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelPermutationWin_work_half
+
+/-- info: 'leanSphincs.parallelRpmChoiceWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmChoiceWin_work_half
+
+/-- info: 'leanSphincs.parallelPermutationWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelPermutationWin_depth40_half
+
+/-- info: 'leanSphincs.parallelRpmChoiceWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.parallelRpmChoiceWin_depth40_half
+
 open Lean in
 run_cmd do
   let env ← getEnv

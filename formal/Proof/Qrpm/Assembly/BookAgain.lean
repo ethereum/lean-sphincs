@@ -30,29 +30,44 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : 
   (P : Word) (T : Table) (y : @Round p.params → X) (f : JointKey) (t : SpongeKeys X Z)
   (us : Req → Mark M) (m₀ : M) (m : Req) {A E : QReg} (e : A ≃ U × E)
   {F : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞}
+  (B : @Journal p.params → Multiset (@ForsPrice.View p.params) → Set (Store p M))
+  (price : Multiset (@ForsPrice.View p.params) → ℝ≥0∞) (v : ℝ≥0∞) (C : ℕ) (room : ℕ → ℕ)
 
 local notation "I₀" => ((∅ : Finset (@Paths.Joint.Coord p.params)), m₀)
 local notation "Ac" => account (M := M) π p P T y f t
+local notation "Aw" => accountWith (M := M) π p P T y f t B price v C room
+
+/-- **One more remaining signature does not decrease the bound** of `accountWith`. -/
+theorem bound_le_succWith (hB : Laws (M := M) π p P T y t B)
+    (hprice : Base.Domination.Monotone' price) (j : @Journal p.params) (q s : ℕ) {B' : QReg}
+    (σ : SubState (B' × Store p M)) :
+    (Aw).bound j q s σ ≤ (Aw).bound j q (s + 1) σ := by
+  let _ := p.params
+  refine reserve_mono ?_ (mul_le_mul' ?_ le_rfl) le_rfl le_rfl ?_
+  · exact forecast_weaken fun d d' hd ↦ mass_subset _ σ (hB.mono j hd)
+  · exact forecast_weaken hprice
+  · exact add_le_add le_rfl (mul_le_mul' (by exact_mod_cast Nat.le_succ s) le_rfl)
 
 /-- **One more remaining signature does not decrease the bound.** -/
 theorem bound_le_succ (j : @Journal p.params) (q s : ℕ) {B : QReg} (σ : SubState (B × Store p M)) :
-    (Ac).bound j q s σ ≤ (Ac).bound j q (s + 1) σ := by
-  let _ := p.params
-  refine reserve_mono ?_ (mul_le_mul' ?_ le_rfl) le_rfl le_rfl ?_
-  · exact forecast_weaken fun d d' hd ↦ mass_subset _ σ (bad_mono hd)
-  · exact forecast_weaken price_mono
-  · exact add_le_add le_rfl (mul_le_mul' (by exact_mod_cast Nat.le_succ s) le_rfl)
+    (Ac).bound j q s σ ≤ (Ac).bound j q (s + 1) σ :=
+  letI := p.params
+  bound_le_succWith π p P T y f t _ _ _ _ _ (laws_bad π p P T y f t) price_mono j q s σ
 
-/-- **The bound through a repeated request**: a request already in the memo repeats the scan of
+/-- **The bound through a repeated request** of `accountWith`: a request already in the memo
+repeats the scan of
 its page by the actual calls and ends with the same reply, the journal unchanged. -/
-theorem repeat_request {j : @Journal p.params} {l : Log} {mo : Memo} {q s : ℕ}
+theorem repeat_requestWith (hB : Laws (M := M) π p P T y t B)
+    (hprice : Base.Domination.Monotone' price) {j : @Journal p.params} {l : Log} {mo : Memo}
+    {q s : ℕ}
     {ρ : SubState (A × Store p M)} {w : Word} (hp : Prepared π p P T y f t)
-    (hv : Valid π p P T y f t j l mo q (s + 1) ρ) (hm : mo m = some w)
+    (hv : ValidAt π p P T y f t C (room q) j l mo (s + 1) ρ) (hm : mo m = some w)
     (hF : ∀ r, Payoff (F r))
-    (hcont : ∀ r j σ, Valid π p P T y f t j (l ++ [(m,r)]) mo q s (A := QReg.of (U × E)) σ →
-      F r σ ^ (2⁻¹ : ℝ) ≤ (Ac).bound (A := QReg.of (U × E)) j q s σ) :
+    (hcont : ∀ r j σ,
+      ValidAt π p P T y f t C (room q) j (l ++ [(m,r)]) mo s (A := QReg.of (U × E)) σ →
+      F r σ ^ (2⁻¹ : ℝ) ≤ (Aw).bound (A := QReg.of (U × E)) j q s σ) :
     (∑' r, F r ((Cut.request (Pruning.oracle p m₀) (Pruning.world p T y f)
-      (Pruning.issue π p P T us) m E e w).post ρ r)) ^ (2⁻¹ : ℝ) ≤ (Ac).bound j q (s + 1) ρ := by
+      (Pruning.issue π p P T us) m E e w).post ρ r)) ^ (2⁻¹ : ℝ) ≤ (Aw).bound j q (s + 1) ρ := by
   let _ := p.params
   obtain ⟨hfits, L, hsav, ⟨hl, n, hn, hgρ⟩, hS⟩ := hv
   obtain ⟨r, hr, hrm, hrw⟩ := hfits.used m w hm
@@ -78,13 +93,29 @@ theorem repeat_request {j : @Journal p.params} {l : Log} {mo : Memo} {q s : ℕ}
   have hl' : L.length + s * limit p ≤ 2^36 := le_trans (by
     rw [Nat.succ_mul]; omega) hl
   rw [Trial.request_eq π p P T y f us m₀ r.msg r.word e hF ρ]
-  refine scanSum_reserve (π := π) (P := P) (T := T) (y := y) (f := f) (t := t) (m₀ := m₀) us r.msg
-    r.word e false F j j.seen (s + 1) ((Ac).rate j (s + 1)) ((Ac).verify + q)
-    ((Ac).fixed + ((s + 1 : ℕ) : ℝ≥0∞) * (Ac).step) (fun σ hσ hgσ ↦ ?_) hS hgρ
+  refine scanSum_reserveB (π := π) (P := P) (T := T) (y := y) (f := f) (t := t) (m₀ := m₀) us r.msg
+    r.word e false F (B j) (fun d _ _ e hs ↦ (hB.blind j d).db e hs) j.seen (s + 1)
+    ((Aw).rate j (s + 1)) ((Aw).verify + q)
+    ((Aw).fixed + ((s + 1 : ℕ) : ℝ≥0∞) * (Aw).step) (fun σ hσ hgσ ↦ ?_) hS hgρ
   rw [Trial.scanCutoff_eq]
-  refine scan_repeat_book π p P T y f t I₀ (us r.msg) hσ hsav hr hgσ
-    (payoff_finish π p P T y f us m₀ r.msg e hF) (fun τ hτ hgτ ↦ ?_)
-  exact (finish_bound π p P T y f t us m₀ r.msg e hp hF hn hcont hfit hb hsav hl' hτ hgτ).trans
-    (bound_le_succ π p P T y f t j q s τ)
+  refine scan_repeat_bookB π p P T y f t I₀ (us r.msg) hσ hsav hr hgσ
+    (payoff_finish π p P T y f us m₀ r.msg e hF) (B j) (fun d _ _ e hs ↦ (hB.blind j d).db e hs)
+    (fun τ hτ hgτ ↦ ?_)
+  exact (finish_boundWith π p P T y f t us m₀ r.msg e B price v C room hB hp hF hn hcont hfit hb
+    hsav
+    hl' hτ hgτ).trans (bound_le_succWith π p P T y f t B price v C room hB hprice j q s τ)
+
+/-- **The bound through a repeated request**. -/
+theorem repeat_request {j : @Journal p.params} {l : Log} {mo : Memo} {q s : ℕ}
+    {ρ : SubState (A × Store p M)} {w : Word} (hp : Prepared π p P T y f t)
+    (hv : Valid π p P T y f t j l mo q (s + 1) ρ) (hm : mo m = some w)
+    (hF : ∀ r, Payoff (F r))
+    (hcont : ∀ r j σ, Valid π p P T y f t j (l ++ [(m,r)]) mo q s (A := QReg.of (U × E)) σ →
+      F r σ ^ (2⁻¹ : ℝ) ≤ (Ac).bound (A := QReg.of (U × E)) j q s σ) :
+    (∑' r, F r ((Cut.request (Pruning.oracle p m₀) (Pruning.world p T y f)
+      (Pruning.issue π p P T us) m E e w).post ρ r)) ^ (2⁻¹ : ℝ) ≤ (Ac).bound j q (s + 1) ρ :=
+  letI := p.params
+  repeat_requestWith π p P T y f t us m₀ m e _ _ _ _ _ (laws_bad π p P T y f t) price_mono hp hv hm
+    hF hcont
 
 end leanSphincs.QuantumGame.Qrpm.Book

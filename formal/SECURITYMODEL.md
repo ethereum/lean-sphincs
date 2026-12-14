@@ -304,3 +304,77 @@ probability cap. `Proof/Qrom/Parallel/Tables/Data.lean` defines the entries and 
 | automated | `2^50` | `528/2^48` | `528/2^38` | `528/2^28` | `528/2^18` | 1 | 1 | 1 |
 | automated | `2^60` | `528/2^28` | `528/2^18` | 1 | 1 | 1 | 1 | 1 |
 | automated | `2^64` | `528/2^20` | `528/2^10` | 1 | 1 | 1 | 1 | 1 |
+
+## Parallel-depth QRPM
+
+[The parallel QRPM theorems](Statements/QuantumParallelRpmSecurity.lean) bound the probability of a
+strong forgery against one key with access to a uniform random permutation and its inverse. At depth
+at most `2^40`, **both profiles have winning probability at most `1/2` for up to `2^92` direct queries
+or `2^91` coherent-direction queries** (`parallelPermutationWin_depth40_half` and
+`parallelRpmChoiceWin_depth40_half`).
+
+### Permutation access
+
+`Parallel.permutationWin` samples one permutation of the 25 Keccak lanes. The honest scheme and every
+adversary slot use that same permutation throughout the game. `parallelRpmWin_eq` identifies this game
+with `Parallel.rpmWin` via `keccakStateEquiv`, which splits a state into its rate and capacity. The
+assumption is an ideal permutation, not a claim about the fixed Keccak permutation.
+
+Each of at most `q` rounds has `P` simultaneous slots. A slot leaves its input `x` unchanged and XORs
+`π(x)` or `π⁻¹(x)` into its response. Inputs can repeat and directions can differ in one round. All
+slots may be entangled with each other and with the workspace. Joint computation and communication are
+unrestricted between rounds, but a slot cannot depend on another response from the same round.
+
+* `Parallel.permutations` takes a classical direction vector per round.
+* `Parallel.choicePermutations` gives each slot its own coherent direction bit. The simulation uses
+  one forward and one inverse slot per logical slot in the same round. The unused query acts on a
+  uniform superposition of responses, which XOR leaves invariant. The direction is not measured.
+  The bound therefore uses twice the width, not twice the depth.
+
+`Parallel.Bounded` separately caps classical signing requests on every path at 340,000 for `standard`
+and 32,610,000 for `automated`. Requests can be interleaved with rounds, cost no permutation depth,
+and count even if repeated or unsuccessful. A forgery must verify and its exact message and signature
+bytes must not have been returned together by the signer. Width one recovers the corresponding scalar
+games (`parallelQrpmSecure_one`, `parallelQrpmChoiceSecure_one`). Width zero still permits signing
+requests and a forgery attempt.
+
+### Bounds for arbitrary width and depth
+
+`parallelQrpmUnforgeability` and `parallelQrpmChoiceUnforgeability` use the same
+[probability bound](Proof/Qrpm/Parallel/Curve.lean) for all natural `P` and `q`. Write `B = P` for
+direct access and `B = 2P` for coherent direction choice. The bound is
+
+    min(1, (c · q · √B / 2^72 + 17 · √(B · q · L) / 2^72 + 2^(-f))²).
+
+`L` is the stopped randomizer search window, not the signing budget. The search term charges a joint
+layer rather than `B` sequential queries. The window term accounts for prior exposure, including
+rejected trials. The last term covers costs independent of the adversary's permutation queries.
+The following simpler bounds hold for the same `B`, so the leading probability term grows as
+`P · q²`, not `(P · q)²`.
+
+| Profile | `c` | `L` | `f` | Polynomial upper bound |
+|---|---:|---:|---:|---|
+| standard | 31 | `2^17` | 26 | `(2883 · B · q² + 867 · B · q · 2^17) / 2^144 + 3 / 2^52` |
+| automated | 35 | 1 | 23 | `(3675 · B · q² + 867 · B · q) / 2^144 + 3 / 2^46` |
+
+### MAXDEPTH and logical work
+
+For each depth cap `Q`, the table gives the largest logical width `P₀` for which the sharper bound
+at depth `Q` is at most `1/2`. `parallelRpmWidth_boundary` also proves the bound exceeds `1/2` at
+`P₀ + 1`; this is a boundary of the estimate, not an attack. For any `q ≤ Q`, the work theorems
+`parallelPermutationWin_work_half` and `parallelRpmChoiceWin_work_half` allow `P · q ≤ P₀ · Q`,
+even when `P > P₀`. Work counts logical oracle slots, not the extra slots in the coherent simulation.
+
+| `Q` | Standard direct | Standard coherent | Automated direct | Automated coherent |
+|---|---:|---:|---:|---:|
+| `2^20` | 7,403,580,417,263,344,626,331,276,992 | 3,701,790,208,631,672,313,165,638,496 | 8,270,683,807,166,434,950,769,459,421 | 4,135,341,903,583,217,475,384,729,710 |
+| `2^30` | 9,943,045,753,285,439,759,564 | 4,971,522,876,642,719,879,782 | 7,894,789,050,878,693,562,853 | 3,947,394,525,439,346,781,426 |
+| `2^40` | 9,594,047,798,358,749 | 4,797,023,899,179,374 | 7,529,273,781,387,155 | 3,764,636,890,693,577 |
+| `2^50` | 9,152,953,758 | 4,576,476,879 | 7,180,481,470 | 3,590,240,735 |
+| `2^60` | 8,729 | 4,364 | 6,847 | 3,423 |
+| `2^64` | 34 | 17 | 26 | 13 |
+
+For fixed width caps `1, 2^10, 2^20, 2^30, 2^40, 2^50, 2^60`, `parallelPermutationWin_grid` and
+`parallelRpmChoiceWin_grid` bound all widths and depths up to the selected column and row. The
+[168 kernel-checked entries](Proof/Qrpm/Parallel/Tables/Data.lean) use `(n, e)` for `n / 2^e`;
+`(1, 0)` gives only the probability cap.

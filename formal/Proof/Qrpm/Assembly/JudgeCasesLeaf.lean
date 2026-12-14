@@ -16,11 +16,12 @@ public import Proof.Qrom.Assembly.JudgeLeaf
 * `judge_heldD`: the judge is held for the decompressed leaf predicate `LeafGoodD`, given the
   inclusion of every register whose view holds an accepting log of a fresh forgery, the log also
   held by a decompressed register of `I` without empty cell.
-* `leaf_held`: on a prepared world without surrogate coordinate hit, for a journal fitting the
-  output's log and saved with the calls `L`, the judge is held for the event
-  `Book.bad π p P T y f t j j.seen ∪ contactJ`, with the invariant `SafeW` of the installed
-  batches and the decompressed invariant `leafI` (installed rows safe, the static trial rows held,
-  the saved calls held).
+* `leaf_held_of`: on a prepared world without surrogate coordinate hit, for a journal fitting the
+  output's log and saved with the calls `L`, the judge is held for the event `B ∪ contactJ` of any
+  `B` holding every positive shadow hit (`ShadowHit`) of the ledger's register and targets, with
+  the invariant `SafeW` of the installed batches and the decompressed invariant `leafI` (installed
+  rows safe, the static trial rows held, the saved calls held). `leaf_held` is its instance at
+  `B = Book.bad π p P T y f t j j.seen`.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning
@@ -110,20 +111,28 @@ theorem sub_static_of_sec {t : SpongeKeys X Z} {D₀ : DbReg X Z}
     exact h3 x hm
 
 open scoped Classical in
-/-- **The terminal leaf of the QRPM journal is held** in `Book.bad … j j.seen ∪ contactJ`, on a
-prepared world without surrogate coordinate hit, for a journal fitting the output's log and saved
-with the calls `L`. -/
-theorem leaf_held (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
+/-- **The terminal leaf of the QRPM journal is held** in `B ∪ contactJ`, for any event `B` holding
+every positive shadow hit (`ShadowHit`) of `startHw` over the live databases, at the mixed target of
+the static selection and the digest tails of the pairs the journal `j` does not visit, covered by
+`j.seen`; on a prepared world without surrogate coordinate hit, for a journal fitting the output's
+log and saved with the calls `L`. -/
+theorem leaf_held_of (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
     (hSur : letI := p.params
       ¬SurrogateHit (material p P T)
         (Qrom.Graph.surT (StaticWave.Wots.shakeTable P T) StaticWave.Wots.privSeed) y)
     {j : @StaticWave.Journal p.params} {mo : StaticWave.Cut.Memo} {L : List Trial.Call}
     (hfit : letI := p.params
       StaticWave.Journal.Fits (Book.valid π p P T y t) (Book.reply p P T y) j o.2 mo)
-    (hsaved : Book.Saved π p P T y f j L) :
+    (hsaved : Book.Saved π p P T y f j L) (B : Set (Store p M))
+    (hB : letI := p.params
+      ∀ s : Store p M, ShadowHit π (SkeletonMixed.startHw (material p P T) y π f t.2.1 t.2.2 t.1)
+        (fun _ _ ↦ mixed (material p P T) y
+          (staticSel (material p P T).P (Book.data p P T y) (keccakAt π t.2.1 t.2.2 t.1)))
+        (fun _ _ ↦ Event.pairTail (material p P T).P (Book.data p P T y).root (Book.visited p j))
+        j.seen s.1 s.2.2 → s ∈ B) :
     letI := p.params
     Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-      (LeafGoodD (Book.bad (M := M) π p P T y f t j j.seen ∪ contactJ (M := M) π p P T y f)
+      (LeafGoodD (B ∪ contactJ (M := M) π p P T y f)
         (fun Wm ↦ Deploy.SafeW π p P T y f j.batches Wm.1) (leafI (M := M) π p P T y f t j L)
         Won 829 829 829)
       (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] := by
@@ -159,7 +168,7 @@ theorem leaf_held (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
   have hU : ExtendsAll (union (SkeletonMixed.startHw (material p P T) y π f k k' h) s.1)
       (union (frozen (material p P T) π y f) (hwView A s.1)) :=
     extendsAll_overlay _ _ _
-  obtain ⟨hreadF, hcases⟩ := judge_shadow π p P T y hf (W₀ := s₀.2.1) (W := s.2.1) (A := A)
+  obtain ⟨hreadF, hcases⟩ := judge_hit π p P T y hf (W₀ := s₀.2.1) (W := s.2.1) (A := A)
     (D := s.1) (D₀ := D₀) (L := L') R (o := o')
     (structTgt := fun _ _ ↦ mixed (material p P T) y
       (staticSel (material p P T).P (Book.data p P T y) (keccakAt π k k' h)))
@@ -168,7 +177,6 @@ theorem leaf_held (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
     (d := j.seen) (F' := SkeletonMixed.startHw (material p P T) y π f k k' h) (m := s.2.2)
     (visited := Book.visited p j) (Wp := s.2.1) (Ep := hwView A s.1)
     hsW hs₀ hc hD hag₀ hag hrun hfresh' hlog hU
-    (SkeletonMixed.dbGrade_start_profile79 p _ _ _ _ _ _ _)
     (fun _ _ ht ↦ mixed_of_graphTgt ht)
     (fun tl htl ↦ by rw [hpar, hroot] at htl; exact htl)
     (traceShaped _ _ _ _) hdom
@@ -176,8 +184,8 @@ theorem leaf_held (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
     hsW (Book.noContact_static hok hc) ⟨⟨fun _ _ h ↦ h, fun _ _ h ↦ h⟩, fun _ _ h ↦ h⟩
     (fun hl ↦ Book.absent_chain hP hD R hfit hInv _ hl)
     (Book.absent_fleaf hP R hfit hrep hInv)
-  rcases hcases s.2.1 with hb | hsur | ⟨hland, lay, hm⟩
-  · exact hb
+  rcases hcases with hb | hsur | ⟨hland, lay, hm⟩
+  · exact hB s hb
   · exact (hSur hsur).elim
   · set fK := Book.keyF π (Book.total π p P T y f D₀) R
     set K : OtsKey := keyAt (index fK (Book.pkF π p P T (Book.total π p P T y f D₀) R)
@@ -185,10 +193,30 @@ theorem leaf_held (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
     have hK : K ∈ activeKeys := mem_activeKeys.2 ⟨_, hland, rfl⟩
     have hsel := Book.sel_eq hf hD hok (R := R) K hK
     rw [hpar] at hm hsel
-    exact shadow_of_encodingMatch (D₀.toDbs.fill)
+    exact hB s <| hit_of_encodingMatch (D₀.toDbs.fill)
       (fun x hx ↦ keccakTable_withBases_eq _ R x hx) hok.2.2.2.2.2.1 (Book.agree_withBases hD hok R)
       (K := K) (keyMessageValue_length fK _ _ K) hsel.symm hm hreadF hU
-      (SkeletonMixed.dbGrade_start_profile79 p _ _ _ _ _ _ _) s.2.1
+
+/-- **The terminal leaf of the QRPM journal is held** in `Book.bad … j j.seen ∪ contactJ`, on a
+prepared world without surrogate coordinate hit, for a journal fitting the output's log and saved
+with the calls `L`. -/
+theorem leaf_held (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
+    (hSur : letI := p.params
+      ¬SurrogateHit (material p P T)
+        (Qrom.Graph.surT (StaticWave.Wots.shakeTable P T) StaticWave.Wots.privSeed) y)
+    {j : @StaticWave.Journal p.params} {mo : StaticWave.Cut.Memo} {L : List Trial.Call}
+    (hfit : letI := p.params
+      StaticWave.Journal.Fits (Book.valid π p P T y t) (Book.reply p P T y) j o.2 mo)
+    (hsaved : Book.Saved π p P T y f j L) :
+    letI := p.params
+    Held (T := recSpec (@Paths.Joint.Coord p.params) M)
+      (LeafGoodD (Book.bad (M := M) π p P T y f t j j.seen ∪ contactJ (M := M) π p P T y f)
+        (fun Wm ↦ Deploy.SafeW π p P T y f j.batches Wm.1) (leafI (M := M) π p P T y f t j L)
+        Won 829 829 829)
+      (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] :=
+  letI := p.params
+  leaf_held_of o t hP hSur hfit hsaved _ fun s hs ↦
+    hs.mem_shadowBad (SkeletonMixed.dbGrade_start_profile79 p _ _ _ _ _ _ _) s.2.1
 
 end leanSphincs.QuantumGame.Qrpm.JudgeCases
 

@@ -20,7 +20,11 @@ projections additionally require the sampled cells to miss given finite sets `Kx
   `scanS_cut`): with the register enlarged by the missed sites (`#Kx, #Kh ≤ 2^77`, e.g. `2^47`
   static and `2^76` frozen sites: `card_union_le_77`), the strong projections cost at most
   `2^-432` and `2^-434` in mass, i.e. `2^-216 + 2^-217 ≤ 2^-190` per digest call in amplitude
-  (`strong_amplitude_le`), under `Thin π` and actual grade at most `2^72`.
+  (`strong_amplitude_le`), under `Thin π` and actual grade at most `2^72`. At any grade ceiling
+  `G`, at most `K` missed sites and any column multiplier `c` (`k_next_miss_mul`), the costs are
+  `2^-k` whenever `(G + 2^76 + K) 4 2^k ≤ 2^512`, resp. `(G + 2^76 + K) 2^k ≤ 2^512`
+  (`live_rate_miss_at`, `live_cap_miss_at`, `bad_k'S_at`, `bad_hS_at`); the `2^72` statements are
+  their specializations.
 * **Ideal law** (`trialS_law`, `scanS_law`): as for the projected call.
 * **The static sector** (`t₁S_ecut`, `t₂S_ecut`, `t₃S_ecut`, `trialS_ecut`, `scanVS_ecut`): for a
   registry `B` with `B.2.2 ⊆ Kx`, `B.1 ⊆ Kh` and any decompressed event `E` on `B`
@@ -47,18 +51,18 @@ variable {X₀ Z₀ M S : Type} [Fintype X₀] [DecidableEq X₀] [Fintype Z₀]
   [Fintype S] [DecidableEq S] [Fintype M] [DecidableEq M] [AddCommGroup X₀] [AddCommGroup Z₀]
   [Nonempty X₀] [Nonempty Z₀]
 
-/-- **Live `k → k'` collision mass with missed sites**: a sampled rate that is occupied or in
-`Kx`. -/
-theorem k_next_miss (n : ℕ) (Kx : Finset X₀) (m₀ : Finset S × M) (x : X₀)
+/-- **Live `k → k'` collision mass with missed sites, any column multiplier**: a sampled rate
+that is occupied or in `Kx`, when every rate has at most `c` preimages. -/
+theorem k_next_miss_mul (c n : ℕ) (Kx : Finset X₀) (m₀ : Finset S × M) (x : X₀)
     (u : (Finset S × M) → Option Z₀ → Finset S × M)
-    (g : Z₀ → X₀) (hg : ∀ y, (Finset.univ.filter fun z ↦ g z = y).card ≤ 4)
+    (g : Z₀ → X₀) (hg : ∀ y, (Finset.univ.filter fun z ↦ g z = y).card ≤ c)
     {B : QReg} (E : QReg) (e : B ≃ Unit × E) (ρ : SubState (B × State X₀ Z₀ S M))
     (hf : QuerySupportedOn Prod.snd {s | Fresh false x s} ρ.matrix)
     (hn : ∀ a, ρ.matrix a a ≠ 0 → (rates a.2).card ≤ n) :
     ∑ z, ∑ m, diagMass {a | ¬(Fresh true (g z) a.2 ∧ g z ∉ Kx)}
       ((((runtimeR m₀).queryStep (.inl (.inl (.inr (.readK x u)))) E e).branch (some z,m))
         ρ.matrix) ≤
-        (((n + Kx.card) * 4 : ℕ) : ℝ≥0∞) * (Fintype.card Z₀ : ℝ≥0∞)⁻¹ *
+        (((n + Kx.card) * c : ℕ) : ℝ≥0∞) * (Fintype.card Z₀ : ℝ≥0∞)⁻¹ *
           ENNReal.ofReal ρ.matrix.trace.re := by
   refine downstream m₀ (.readK x u) (fun z m ↦ (some z,m)) false x u
     (fun _ _ ↦ rfl) (fun z ↦ {s | ¬(Fresh true (g z) s ∧ g z ∉ Kx)}) ?_ E e ρ hf _ ?_
@@ -75,9 +79,24 @@ theorem k_next_miss (n : ℕ) (Kx : Finset X₀) (m₀ : Finset S × M) (x : X�
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hz ⊢
       rw [Finset.mem_union, rate_iff]
       tauto
-    · refine (preimage_count g (rates a.2 ∪ Kx) 4 hg).trans ?_
+    · refine (preimage_count g (rates a.2 ∪ Kx) c hg).trans ?_
       exact Nat.mul_le_mul_right _ ((Finset.card_union_le _ _).trans
         (Nat.add_le_add_right (hn a h) _))
+
+/-- **Live `k → k'` collision mass with missed sites**: a sampled rate that is occupied or in
+`Kx`. -/
+theorem k_next_miss (n : ℕ) (Kx : Finset X₀) (m₀ : Finset S × M) (x : X₀)
+    (u : (Finset S × M) → Option Z₀ → Finset S × M)
+    (g : Z₀ → X₀) (hg : ∀ y, (Finset.univ.filter fun z ↦ g z = y).card ≤ 4)
+    {B : QReg} (E : QReg) (e : B ≃ Unit × E) (ρ : SubState (B × State X₀ Z₀ S M))
+    (hf : QuerySupportedOn Prod.snd {s | Fresh false x s} ρ.matrix)
+    (hn : ∀ a, ρ.matrix a a ≠ 0 → (rates a.2).card ≤ n) :
+    ∑ z, ∑ m, diagMass {a | ¬(Fresh true (g z) a.2 ∧ g z ∉ Kx)}
+      ((((runtimeR m₀).queryStep (.inl (.inl (.inr (.readK x u)))) E e).branch (some z,m))
+        ρ.matrix) ≤
+        (((n + Kx.card) * 4 : ℕ) : ℝ≥0∞) * (Fintype.card Z₀ : ℝ≥0∞)⁻¹ *
+          ENNReal.ofReal ρ.matrix.trace.re :=
+  k_next_miss_mul 4 n Kx m₀ x u g hg E e ρ hf hn
 
 /-- **Live `k' → h` collision mass with missed sites**: a sampled capacity that is occupied or in
 `Kh`. -/
@@ -126,6 +145,36 @@ theorem card_union_le_77 {T : Type} [DecidableEq T] {Ks Kf : Finset T} (hs : Ks.
     (hf : Kf.card ≤ 2^76) : (Ks ∪ Kf).card ≤ 2^77 :=
   (Finset.card_union_le _ _).trans ((Nat.add_le_add hs hf).trans (by norm_num))
 
+/-- **`live_rate` with missed sites at any ceiling**: grade at most `G`, at most `K` missed rates,
+costs `2^-k` when `(G + 2^76 + K) 4 2^k ≤ 2^512`. -/
+theorem live_rate_miss_at (G K k : ℕ) (hk : (G + 2^76 + K) * 4 * 2^k ≤ 2^512) (Kx : Finset X)
+    (hK : Kx.card ≤ K)
+    (hs : ∀ a, ρ.matrix a a ≠ 0 → letI := p.params; GraphRuntime.Staged.Pruning.grade π mat y f a.2 ≤ G)
+    (ht : Thin π) (hf : QuerySupportedOn Prod.snd {s | Fresh false x s} ρ.matrix) :
+    ∑ z, ∑ m, diagMass {a | ¬(Fresh true (π (x,z)).1 a.2 ∧ (π (x,z)).1 ∉ Kx)}
+      ((((runtimeR m₀).queryStep (.inl (.inl (.inr (.readK x u)))) E e).branch (some z,m))
+        ρ.matrix) ≤
+        ((2 : ℝ≥0∞)^k)⁻¹ * ENNReal.ofReal ρ.matrix.trace.re := by
+  refine (k_next_miss (G + 2^76) Kx m₀ x u (fun z ↦ (π (x,z)).1) (ht x) E e ρ hf
+    (fun a ha ↦ (Room.occupancy_le p mat π y f a.2 le_rfl (hs a ha)).1)).trans ?_
+  refine mul_le_mul_left (Room.mul_card_inv_le (le_trans ?_ hk)) _
+  gcongr
+
+/-- **`live_cap` with missed sites at any ceiling**: grade at most `G`, at most `K` missed
+capacities, costs `2^-k` when `(G + 2^76 + K) 2^k ≤ 2^512`. -/
+theorem live_cap_miss_at (G K k : ℕ) (hk : (G + 2^76 + K) * 2^k ≤ 2^512) (Kh : Finset Z)
+    (hK : Kh.card ≤ K) (c : Z)
+    (hs : ∀ a, ρ.matrix a a ≠ 0 → letI := p.params; GraphRuntime.Staged.Pruning.grade π mat y f a.2 ≤ G)
+    (hf : QuerySupportedOn Prod.snd {s | Fresh true x s} ρ.matrix) :
+    ∑ z, ∑ m, diagMass {a | ¬(Stopped.FreshH (c + z) a.2 ∧ c + z ∉ Kh)}
+      ((((runtimeR m₀).queryStep (.inl (.inl (.inr (.readK' x u)))) E e).branch (some z,m))
+        ρ.matrix) ≤
+        ((2 : ℝ≥0∞)^k)⁻¹ * ENNReal.ofReal ρ.matrix.trace.re := by
+  refine (k'_next_miss (G + 2^76) Kh m₀ x u c E e ρ hf
+    (fun a ha ↦ (Room.occupancy_le p mat π y f a.2 le_rfl (hs a ha)).2)).trans ?_
+  refine mul_le_mul_left (Room.mul_card_inv_le (le_trans ?_ hk)) _
+  gcongr
+
 /-- **`live_rate` with missed sites**: grade at most `2^72`, at most `2^77` missed rates. -/
 theorem live_rate_miss (Kx : Finset X) (hK : Kx.card ≤ 2^77)
     (hs : ∀ a, ρ.matrix a a ≠ 0 → letI := p.params; GraphRuntime.Staged.Pruning.grade π mat y f a.2 ≤ 2^72)
@@ -133,15 +182,9 @@ theorem live_rate_miss (Kx : Finset X) (hK : Kx.card ≤ 2^77)
     ∑ z, ∑ m, diagMass {a | ¬(Fresh true (π (x,z)).1 a.2 ∧ (π (x,z)).1 ∉ Kx)}
       ((((runtimeR m₀).queryStep (.inl (.inl (.inr (.readK x u)))) E e).branch (some z,m))
         ρ.matrix) ≤
-        ((2 : ℝ≥0∞)^432)⁻¹ * ENNReal.ofReal ρ.matrix.trace.re := by
-  refine (k_next_miss (2^77) Kx m₀ x u (fun z ↦ (π (x,z)).1) (ht x) E e ρ hf
-    (fun a ha ↦ (Room.occupancy_le p mat π y f a.2 (by norm_num) (hs a ha)).1)).trans ?_
-  refine mul_le_mul_left ?_ _
-  have hc : (((2^77 + Kx.card) * 4 : ℕ) : ℝ≥0∞) ≤ (2 : ℝ≥0∞)^80 := by
-    have : (2^77 + Kx.card) * 4 ≤ 2^80 := by omega
-    exact_mod_cast this
-  rw [card_capacity, Nat.cast_pow, Nat.cast_ofNat]
-  exact (mul_le_mul_left hc _).trans (two_pow_mul_inv 80 432).le
+        ((2 : ℝ≥0∞)^432)⁻¹ * ENNReal.ofReal ρ.matrix.trace.re :=
+  live_rate_miss_at p mat π y f m₀ x u E e ρ (2^72) (2^77) 432
+    (Room.fits (j := 80) (by norm_num) (by norm_num)) Kx hK hs ht hf
 
 /-- **`live_cap` with missed sites**: grade at most `2^72`, at most `2^77` missed capacities. -/
 theorem live_cap_miss (Kh : Finset Z) (hK : Kh.card ≤ 2^77) (c : Z)
@@ -150,15 +193,9 @@ theorem live_cap_miss (Kh : Finset Z) (hK : Kh.card ≤ 2^77) (c : Z)
     ∑ z, ∑ m, diagMass {a | ¬(Stopped.FreshH (c + z) a.2 ∧ c + z ∉ Kh)}
       ((((runtimeR m₀).queryStep (.inl (.inl (.inr (.readK' x u)))) E e).branch (some z,m))
         ρ.matrix) ≤
-        ((2 : ℝ≥0∞)^434)⁻¹ * ENNReal.ofReal ρ.matrix.trace.re := by
-  refine (k'_next_miss (2^77) Kh m₀ x u c E e ρ hf
-    (fun a ha ↦ (Room.occupancy_le p mat π y f a.2 (by norm_num) (hs a ha)).2)).trans ?_
-  refine mul_le_mul_left ?_ _
-  have hc : ((2^77 + Kh.card : ℕ) : ℝ≥0∞) ≤ (2 : ℝ≥0∞)^78 := by
-    have : 2^77 + Kh.card ≤ 2^78 := by omega
-    exact_mod_cast this
-  rw [card_capacity, Nat.cast_pow, Nat.cast_ofNat]
-  exact (mul_le_mul_left hc _).trans (two_pow_mul_inv 78 434).le
+        ((2 : ℝ≥0∞)^434)⁻¹ * ENNReal.ofReal ρ.matrix.trace.re :=
+  live_cap_miss_at p mat π y f m₀ x u E e ρ (2^72) (2^77) 434
+    (Room.fits (j := 78) (by norm_num) (by norm_num)) Kh hK c hs hf
 
 /-- **The strong projections cost at most `2^-190` per digest call in amplitude.** -/
 theorem strong_amplitude_le :
@@ -286,6 +323,32 @@ section cut
 
 variable (p : Profile) (mat : @Mat p.params) (y : @Round p.params → X) (f : JointKey)
 
+/-- **The bad mass of the strong `k'` projection at any ceiling**: grade at most `G` and at most
+`K` missed rates cost `2^-k` of the weight when `(G + 2^76 + K) 4 2^k ≤ 2^512`. -/
+theorem bad_k'S_at (G K k : ℕ) (hk : (G + 2^76 + K) * 4 * 2^k ≤ 2^512) (hK : Kx.card ≤ K)
+    (ht : Thin π) (s : X × Z) (hs0 : s.2 = 0)
+    {ρ : SubState (A × St)} (hρ : QuerySupportedOn Prod.snd {t | Fresh false s.1 t} ρ.matrix)
+    {T : ℕ}
+    (hg : letI := p.params; QuerySupportedOn (fun a ↦ GraphRuntime.Staged.Pruning.grade π mat y f a.2)
+      (Set.Iic T) ρ.matrix) (hT : T ≤ G) :
+    ∑' r₁ : Option Z × (Finset S × M),
+      diagMass {a | a.2 ∈ missK Kx (wv π s r₁).1}ᶜ (qK m₀ s.1 ρ r₁).matrix ≤
+      ((2 : ℝ≥0∞)^k)⁻¹ * wt ρ := by
+  let _ := p.params
+  have h0 (w : Finset S × M) :
+      diagMass {a | a.2 ∈ missK Kx (wv π s (none, w)).1}ᶜ (qK m₀ s.1 ρ (none, w)).matrix = 0 := by
+    rw [show (qK m₀ s.1 ρ (none, w)).matrix = 0 from none_readK m₀ w hρ, diagMass_zero]
+  rw [tsum_option_prod, Finset.sum_eq_zero fun w _ ↦ h0 w, zero_add]
+  have hl := live_rate_miss_at p mat π y f m₀ s.1 (fun m o ↦ (m.1, keepR m.2 o)) A
+    (Equiv.uniqueProd A Unit).symm ρ G K k hk Kx hK
+    (fun a ha ↦ (diag_of_supp hg a ha).trans hT) ht hρ
+  refine le_trans (le_of_eq ?_) hl
+  refine Finset.sum_congr rfl fun z _ ↦ Finset.sum_congr rfl fun w _ ↦ ?_
+  have hw : (wv π s (some z, w)).1 = (π (s.1, z)).1 := by
+    simp only [wv, hs0, Option.getD_some, zero_add]
+  rw [hw]
+  rfl
+
 /-- The bad mass of the strong `k'` projection: at most `2^-432` of the weight. -/
 theorem bad_k'S (hK : Kx.card ≤ 2^77) (ht : Thin π) (s : X × Z) (hs0 : s.2 = 0)
     {ρ : SubState (A × St)} (hρ : QuerySupportedOn Prod.snd {t | Fresh false s.1 t} ρ.matrix)
@@ -294,20 +357,30 @@ theorem bad_k'S (hK : Kx.card ≤ 2^77) (ht : Thin π) (s : X × Z) (hs0 : s.2 =
       (Set.Iic T) ρ.matrix) (hT : T ≤ 2^72) :
     ∑' r₁ : Option Z × (Finset S × M),
       diagMass {a | a.2 ∈ missK Kx (wv π s r₁).1}ᶜ (qK m₀ s.1 ρ r₁).matrix ≤
-      ((2 : ℝ≥0∞)^432)⁻¹ * wt ρ := by
+      ((2 : ℝ≥0∞)^432)⁻¹ * wt ρ :=
+  bad_k'S_at m₀ π Kx p mat y f (2^72) (2^77) 432
+    (Room.fits (j := 80) (by norm_num) (by norm_num)) hK ht s hs0 hρ hg hT
+
+/-- **The bad mass of the strong `h` projection at any ceiling**: after one `k'` read, grade at
+most `G` and at most `K` missed capacities cost `2^-k` when `(G + 2^76 + K) 2^k ≤ 2^512`. -/
+theorem bad_hS_at (G K k : ℕ) (hk : (G + 2^76 + K) * 2^k ≤ 2^512) (hK : Kh.card ≤ K)
+    (s : X × Z) (r₁ : Option Z × (Finset S × M))
+    {σ : SubState (A × St)}
+    (hσ : QuerySupportedOn Prod.snd {t | Fresh true (wv π s r₁).1 t} σ.matrix) {T : ℕ}
+    (hg : letI := p.params; QuerySupportedOn (fun a ↦ GraphRuntime.Staged.Pruning.grade π mat y f a.2)
+      (Set.Iic T) σ.matrix) (hT : T ≤ G) :
+    ∑' r₂ : Option Z × (Finset S × M),
+      diagMass {a | a.2 ∈ missH Kh (cv π s r₁ r₂)}ᶜ (qK' m₀ (wv π s r₁).1 σ r₂).matrix ≤
+      ((2 : ℝ≥0∞)^k)⁻¹ * wt σ := by
   let _ := p.params
-  have h0 (w : Finset S × M) :
-      diagMass {a | a.2 ∈ missK Kx (wv π s (none, w)).1}ᶜ (qK m₀ s.1 ρ (none, w)).matrix = 0 := by
-    rw [show (qK m₀ s.1 ρ (none, w)).matrix = 0 from none_readK m₀ w hρ, diagMass_zero]
+  have h0 (w : Finset S × M) : diagMass {a | a.2 ∈ missH Kh (cv π s r₁ (none, w))}ᶜ
+      (qK' m₀ (wv π s r₁).1 σ (none, w)).matrix = 0 := by
+    rw [show (qK' m₀ (wv π s r₁).1 σ (none, w)).matrix = 0 from none_readK' m₀ w hσ, diagMass_zero]
   rw [tsum_option_prod, Finset.sum_eq_zero fun w _ ↦ h0 w, zero_add]
-  have hl := live_rate_miss p mat π y f m₀ s.1 (fun m o ↦ (m.1, keepR m.2 o)) A
-    (Equiv.uniqueProd A Unit).symm ρ Kx hK
-    (fun a ha ↦ (diag_of_supp hg a ha).trans hT) ht hρ
+  have hl := live_cap_miss_at p mat π y f m₀ (wv π s r₁).1 (fun m o ↦ (m.1, keepR m.2 o)) A
+    (Equiv.uniqueProd A Unit).symm σ G K k hk Kh hK (wv π s r₁).2
+    (fun a ha ↦ (diag_of_supp hg a ha).trans hT) hσ
   refine le_trans (le_of_eq ?_) hl
-  refine Finset.sum_congr rfl fun z _ ↦ Finset.sum_congr rfl fun w _ ↦ ?_
-  have hw : (wv π s (some z, w)).1 = (π (s.1, z)).1 := by
-    simp only [wv, hs0, Option.getD_some, zero_add]
-  rw [hw]
   rfl
 
 /-- The bad mass of the strong `h` projection after one `k'` read: at most `2^-434`. -/
@@ -318,17 +391,9 @@ theorem bad_hS (hK : Kh.card ≤ 2^77) (s : X × Z) (r₁ : Option Z × (Finset 
       (Set.Iic T) σ.matrix) (hT : T ≤ 2^72) :
     ∑' r₂ : Option Z × (Finset S × M),
       diagMass {a | a.2 ∈ missH Kh (cv π s r₁ r₂)}ᶜ (qK' m₀ (wv π s r₁).1 σ r₂).matrix ≤
-      ((2 : ℝ≥0∞)^434)⁻¹ * wt σ := by
-  let _ := p.params
-  have h0 (w : Finset S × M) : diagMass {a | a.2 ∈ missH Kh (cv π s r₁ (none, w))}ᶜ
-      (qK' m₀ (wv π s r₁).1 σ (none, w)).matrix = 0 := by
-    rw [show (qK' m₀ (wv π s r₁).1 σ (none, w)).matrix = 0 from none_readK' m₀ w hσ, diagMass_zero]
-  rw [tsum_option_prod, Finset.sum_eq_zero fun w _ ↦ h0 w, zero_add]
-  have hl := live_cap_miss p mat π y f m₀ (wv π s r₁).1 (fun m o ↦ (m.1, keepR m.2 o)) A
-    (Equiv.uniqueProd A Unit).symm σ Kh hK (wv π s r₁).2
-    (fun a ha ↦ (diag_of_supp hg a ha).trans hT) hσ
-  refine le_trans (le_of_eq ?_) hl
-  rfl
+      ((2 : ℝ≥0∞)^434)⁻¹ * wt σ :=
+  bad_hS_at m₀ π Kh p mat y f (2^72) (2^77) 434
+    (Room.fits (j := 78) (by norm_num) (by norm_num)) hK s r₁ hσ hg hT
 
 /-- **The strong projections of one digest call cost at most `2^-216 + 2^-217` in amplitude**
 (`≤ 2^-190`, `strong_amplitude_le`), for every payoff continuation, on a state whose input `k`

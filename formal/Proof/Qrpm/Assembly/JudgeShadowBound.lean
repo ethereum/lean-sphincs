@@ -16,7 +16,11 @@ cost the same as on `qrpmBad`:
 * `rpow_inv_two_eventWeight_shadowReads_le`: `n` reads keeping the memory, from grade at most `t`
   (`t + n ≤ N`), give `√w ≤ n √(ε tr ρ) + √(w ρ + n keepCost ε tr ρ)`,
   `ε = qrpmRate (Nh + (N + 1)) d`, for the shadow event.
-* `runtimeR_le_shadow`, `judge_le_shadow`: the judge's winning mass is at most
+* `runtimeR_le`, `judge_le`: for an arbitrary event `B` with upward closed slices and the fresh
+  bound `ε` below `N + 1` entries, the judge's winning mass is at most
+  `(n √(ε tr ρ) + √(potential B ρ + n keepCost ε tr ρ))² + readError · tr ρ`, `n = 3 · 829`, if
+  every register of `Inv` on which the held verifier accepts the fresh forgery is in `B`.
+* `runtimeR_le_shadow`, `judge_le_shadow`: the instances at the shadow event, at most
   `(n √(ε tr ρ) + √(potential (shadowBad) ρ + n keepCost ε tr ρ))² + readError · tr ρ`,
   `n = 3 · 829`, if every register of `Inv` on which the held verifier accepts the fresh forgery
   is in the shadow event.
@@ -83,6 +87,37 @@ section record
 variable {S M' : Type} {iS : Fintype S} {dS : DecidableEq S} {iM : Fintype M'}
   {dM : DecidableEq M'} {par : Params}
 
+/-- **Held reads against an event `B`** with upward closed slices and the fresh bound `ε` below
+`N + 1` entries, on runtime 2 with record ports. -/
+theorem runtimeR_le (B : Set (HwReg X Z (Finset S × M'))) (hup : ∀ W m, UpClosed (slice B W m))
+    {N t n : ℕ} {ε : ℝ≥0∞} (hεtop : ε ≠ ⊤) (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε)
+    (Inv : Hw X Z × (Finset S × M') → Prop) {α : Type} [MeasurableSpace α] {W : Set α}
+    (hW : MeasurableSet W) (m₀ : Finset S × M') {A Bq : QReg}
+    (x : QComp (recHwSpec X Z S M') A Bq α)
+    (hx : Held (LeafGood B Inv W 829 829 829) x [])
+    (hcalls : IFreeM.IsChargeBound x (portCharge fun _ ↦ 1) n)
+    (hkeep : IFreeM.IsChargeBound x (portCharge (nonKeep X Z (Finset S × M') (recSpec S M'))) 0)
+    (htn : t + n ≤ N) (ρ : SubState (A × HwReg X Z (Finset S × M')))
+    (hs : QuerySupportedOn (fun m : A × HwReg X Z (Finset S × M') ↦ m.2)
+      {s | NoBotDb s.1 ∧ Inv s.2}
+      (MatrixMap.conj ((1 : Matrix A A ℂ) ⊗ₖ compressReg X Z (Finset S × M')) ρ.matrix))
+    (hg : QuerySupportedOn (fun m : A × HwReg X Z (Finset S × M') ↦ dbGrade m.2.1) (Set.Iic t)
+      ρ.matrix) :
+    ((runtimeR m₀).run₂ .instruments x).outcomeMeasure ρ W ≤
+      (n * (ε * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
+        (QuantumRuntime.potential (hwProjector B) ρ.matrix +
+          n * keepCost X Z ε * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
+        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
+  have h1 := outcomeMeasure_le_eventWeight (hwEmpty X Z) m₀ recStep B Inv hW 829 829 829 x hx ρ hs
+  have h2 := rpow_inv_two_eventWeight_keepReads_le B hup (hwEmpty KeccakRate KeccakCapacity) m₀
+    (T := recSpec S M') recStep stepsKeepNoBot_recStep
+    (fun T r n σ hσ ↦ querySupportedOn_recStep T r n σ hσ) hεtop hε .instruments x hcalls hkeep
+    htn ρ.posSemidef hg (hs.mono fun s h ↦ h.1)
+  rw [tsum_rpow_inv_two_ite] at h2
+  have h3 := ENNReal.rpow_le_rpow h2 (by norm_num : (0 : ℝ) ≤ 2)
+  rw [rpow_inv_two_rpow_two, ENNReal.rpow_two] at h3
+  exact h1.trans (add_le_add h3 le_rfl)
+
 /-- **Held reads against the shadow event on runtime 2 with record ports.** -/
 theorem runtimeR_le_shadow (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18) {Nh N t n : ℕ}
     {F : Hw X Z}
@@ -105,23 +140,47 @@ theorem runtimeR_le_shadow (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18) {Nh
         (QuantumRuntime.potential (hwProjector (Shadow.shadowBad π Nh F structTgt covTail d))
             ρ.matrix + n * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
               ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
-  have h1 := outcomeMeasure_le_eventWeight (hwEmpty X Z) m₀ recStep
-    (Shadow.shadowBad π Nh F structTgt covTail d) Inv hW 829 829 829 x hx ρ hs
-  have h2 := rpow_inv_two_eventWeight_shadowReads_le (Nh := Nh) (F := F) (structTgt := structTgt)
-    (covTail := covTail) (d := d) (T := recSpec S M') hπ (hwEmpty KeccakRate KeccakCapacity) m₀
-    recStep stepsKeepNoBot_recStep
-    (fun T r n σ hσ ↦ querySupportedOn_recStep T r n σ hσ) N .instruments x hcalls hkeep htn
-    ρ.posSemidef hg (hs.mono fun s h ↦ h.1)
-  have h3 := ENNReal.rpow_le_rpow h2 (by norm_num : (0 : ℝ) ≤ 2)
-  rw [rpow_inv_two_rpow_two, ENNReal.rpow_two] at h3
-  exact h1.trans (add_le_add h3 le_rfl)
+        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re :=
+  runtimeR_le _ (fun W m ↦ Shadow.upClosed_slice_shadowBad W m) (Event.qrpmRate_ne_top _ d)
+    (fun W m ↦ Shadow.freshBound_slice_shadowBad hπ (N + 1) W m) Inv hW m₀ x hx hcalls hkeep htn ρ
+    hs hg
 
 end record
 
 variable {M : Type} [Fintype M] [DecidableEq M]
   (π : Equiv.Perm (X × Z)) (p : Profile) (P : Word) (T : Table) (y : @Round p.params → X)
   (f : JointKey) (m₀ : M) (o : Output)
+
+/-- **The judge against an event `B`** with upward closed slices and the fresh bound `ε` below
+`N + 1` entries: from the state before the verifier, of database grade at most `t` with no empty
+decompressed cell and in the invariant `Inv`, if every register of `Inv` on which the held verifier
+accepts the fresh forgery is in `B`, the winning mass is at most
+`(n √(ε tr ρ) + √(potential B ρ + n keepCost ε tr ρ))² + readError · tr ρ`, `n = 3 · 829`. -/
+theorem judge_le (B : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W m)) {N t : ℕ}
+    {ε : ℝ≥0∞} (hεtop : ε ≠ ⊤) (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε)
+    (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
+    (hIncl : ∀ s : Store p M, Inv s.2 →
+      heldEval π (hwView s.2.1 s.1) (verifyProg P T (judgeKey p P y) o.1) = some true →
+        fresh o → s ∈ B)
+    (ρ : SubState (U × Store p M))
+    (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ Inv s.2}
+      (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ
+        compressReg X Z (Finset (@Paths.Joint.Coord p.params) × M)) ρ.matrix))
+    (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic t) ρ.matrix)
+    (htn : t + 3 * 829 ≤ N) :
+    letI := p.params
+    letI : MeasurableSpace (Output × Bool) := ⊤
+    ((oracle p m₀).run₂ .instruments (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M))
+        o)).outcomeMeasure ρ Won ≤
+      ((3 * 829 : ℕ) * (ε * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
+        (QuantumRuntime.potential (hwProjector B) ρ.matrix +
+          (3 * 829 : ℕ) * keepCost X Z ε * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
+        ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
+  let := p.params
+  let : MeasurableSpace (Output × Bool) := ⊤
+  exact runtimeR_le B hup hεtop hε Inv MeasurableSpace.measurableSet_top (∅, m₀) _
+    (judge_held (M := M) π p P T y f o B Inv hIncl) (judge_calls (M := M) π p P T y f o)
+    (judge_nonKeep (M := M) π p P T y f o) htn ρ hs hg
 
 /-- **The judge against the shadow event**: from the state before the verifier, of database grade
 at most `t` with no empty decompressed cell and in the invariant `Inv`, if every register of `Inv`
@@ -154,13 +213,9 @@ theorem judge_le_shadow (hπ : PermGood π 18) {Nh N t : ℕ} {F : Hw X Z}
               ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
         ENNReal.ofReal (readError X Z 829 829 829) * ENNReal.ofReal ρ.matrix.trace.re := by
   let := p.params
-  let : MeasurableSpace (Output × Bool) := ⊤
-  have hx := judge_held (M := M) π p P T y f o (Shadow.shadowBad π Nh F structTgt covTail d) Inv
-    hIncl
-  have hc := judge_calls (M := M) π p P T y f o
-  have hk := judge_nonKeep (M := M) π p P T y f o
-  exact runtimeR_le_shadow π hπ Inv MeasurableSpace.measurableSet_top (∅, m₀) _ hx hc hk htn ρ hs
-    hg
+  exact judge_le π p P T y f m₀ o _ (fun W m ↦ Shadow.upClosed_slice_shadowBad W m)
+    (Event.qrpmRate_ne_top _ d) (fun W m ↦ Shadow.freshBound_slice_shadowBad hπ (N + 1) W m) Inv
+    hIncl ρ hs hg htn
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning
 

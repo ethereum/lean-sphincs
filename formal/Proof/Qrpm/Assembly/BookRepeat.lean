@@ -89,20 +89,22 @@ theorem memBlind_bad (j : @Journal p.params) (d : Multiset (@Security.ForsPrice.
 /-- **The reserve through the repeated scan of a saved page**: if the continuation at the saved
 transcript `r.scan` is within the reserve on every ledger state graded `n + 3 · limit p`, the
 repeated scan by the actual calls is within the same reserve. -/
-theorem scan_repeat_book (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M)
+theorem scan_repeat_bookB (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M)
     {j : @Journal p.params} {L : List Trial.Call} {r : @Page p.params} {n s : ℕ}
     {ρ : SubState (A × Store p M)} (h : letI := p.params; State π p P T y f t j.batches L ρ)
     (saved : Saved π p P T y f j L) (hr : letI := p.params; r ∈ j.pages)
     (hg : Trial.Graded π p (material p P T) y f n ρ)
     {F : List (Base × HashOutput) → SubState (A × Store p M) → ℝ≥0∞}
     (hF : ∀ tr, Cut.Payoff (F tr)) {c k e : ℝ≥0∞}
+    (B : Multiset (@Security.ForsPrice.View p.params) → Set (Store p M))
+    (hB : ∀ d (s s' : Store p M), s'.1 = s.1 → s' ∈ B d → s ∈ B d)
     (hc : letI := p.params; ∀ σ : SubState (A × Store p M), State π p P T y f t j.batches L σ →
       Trial.Graded π p (material p P T) y f (n + 3 * limit p) σ →
       F r.scan σ ^ (2⁻¹ : ℝ) ≤ (
-        Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) j.seen s σ) (c * wt σ) (wt σ) k e)) :
+        Cut.reserve (Cut.predicted B j.seen s σ) (c * wt σ) (wt σ) k e)) :
     (letI := p.params; Trial.scanV m₀ π (Trial.dinp p P T y f r.msg) u digestLands false
         (window id (base r.word) (limit p)) F ρ) ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
-      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) j.seen s ρ) (c * wt ρ) (wt ρ) k e) := by
+      Cut.reserve (Cut.predicted B j.seen s ρ) (c * wt ρ) (wt ρ) k e) := by
   let _ := p.params
   obtain ⟨a, hscan, hsub⟩ := saved.record r hr
   set inp := Trial.dinp p P T y f r.msg
@@ -121,8 +123,8 @@ theorem scan_repeat_book (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark 
       hoff.1 _ (List.mem_toFinset.mpr (List.mem_map_of_mem (f := fun c ↦ Trial.cq π c.1 c.2) hc''))⟩
   have hR := (Trial.dsupp_repV_of_page π inp digestLands a bs hpage hW).mono
     Set.inter_subset_right
-  refine Trial.scan_repeat_reserve m₀ π inp u digestLands (bad π p P T y f t j)
-    (memBlind_bad π p P T y f t j) j.seen s a bs hF
+  refine Trial.scan_repeat_reserve m₀ π inp u digestLands B
+    (fun d s s' h₁ _ ↦ ⟨hB d s' s h₁, hB d s s' h₁.symm⟩) j.seen s a bs hF
     (fun n σ ↦ State π p P T y f t j.batches L σ ∧ Trial.Graded π p (material p P T) y f n σ)
     (fun n s' u' σ r₁ r₂ r₃ hσ ↦ ⟨state_t₃ π p P T y f t m₀ s' u' hσ.1 r₁ r₂ r₃,
       graded_t₃ π p P T y f m₀ s' u' hσ.2 r₁ r₂ r₃⟩)
@@ -133,5 +135,25 @@ theorem scan_repeat_book (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark 
   have e : bs.length = limit p := Stopped.length_window _ _ _
   rw [← e]
   exact hσ.2
+
+/-- **The reserve through the repeated scan of a saved page**: if the continuation at the saved
+transcript `r.scan` is within the reserve on every ledger state graded `n + 3 · limit p`, the
+repeated scan by the actual calls is within the same reserve. -/
+theorem scan_repeat_book (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M)
+    {j : @Journal p.params} {L : List Trial.Call} {r : @Page p.params} {n s : ℕ}
+    {ρ : SubState (A × Store p M)} (h : letI := p.params; State π p P T y f t j.batches L ρ)
+    (saved : Saved π p P T y f j L) (hr : letI := p.params; r ∈ j.pages)
+    (hg : Trial.Graded π p (material p P T) y f n ρ)
+    {F : List (Base × HashOutput) → SubState (A × Store p M) → ℝ≥0∞}
+    (hF : ∀ tr, Cut.Payoff (F tr)) {c k e : ℝ≥0∞}
+    (hc : letI := p.params; ∀ σ : SubState (A × Store p M), State π p P T y f t j.batches L σ →
+      Trial.Graded π p (material p P T) y f (n + 3 * limit p) σ →
+      F r.scan σ ^ (2⁻¹ : ℝ) ≤ (
+        Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) j.seen s σ) (c * wt σ) (wt σ) k e)) :
+    (letI := p.params; Trial.scanV m₀ π (Trial.dinp p P T y f r.msg) u digestLands false
+        (window id (base r.word) (limit p)) F ρ) ^ (2⁻¹ : ℝ) ≤ (letI := p.params;
+      Cut.reserve (Cut.predicted (bad (M := M) π p P T y f t j) j.seen s ρ) (c * wt ρ) (wt ρ) k e) :=
+  scan_repeat_bookB π p P T y f t m₀ u h saved hr hg hF _
+    (fun _ ⟨_, _, _⟩ ⟨_, _, _⟩ h₁ hs ↦ by subst h₁; exact mem_bad_blind.1 hs) hc
 
 end leanSphincs.QuantumGame.Qrpm.Book

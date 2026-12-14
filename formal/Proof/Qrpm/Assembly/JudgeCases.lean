@@ -21,6 +21,11 @@ the shadow world, held in `union (frozen M π y f) E`. Here, for the shadow even
   register misses a frozen row of `s` (`RowsMissing`).
 * `shadow_of_cover`: a digest input whose reads the shadow union holds, at a coverage tail, with a
   landed covered output, is a shadow hit.
+
+The hits are positive witnesses (`ShadowHit`): a tail of the shadow union reaching its structural
+target, or a digest tail reaching a landed covered rate, recorded with the tail itself
+(`hit_of_graphHit`, `hit_of_cover`). `ShadowHit.mem_shadowBad` puts a witness in the shadow event at
+any grade bound of the register; length-indexed events read the tail's length off the witness.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.Shadow
@@ -63,6 +68,56 @@ variable [Params] {M : Mat} {π : Equiv.Perm (X × Z)} {y : Round → X} {f : Jo
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
+variable (π) in
+/-- **A shadow hit** of the register `F'` over the live databases `D` at memory `m`: a tail of the
+union reaching its structural target, or a digest tail reaching a landed rate whose kept view is
+covered by `d`. -/
+def ShadowHit (F' : Hw X Z)
+    (structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144))
+    (covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool)
+    (d : Multiset Security.ForsPrice.View) (D : DbReg X Z) (m : Mem) : Prop :=
+  (∃ tl v, structTgt F' m tl = some v ∧ Reaches π (union F' D) truncate144 tl v) ∨
+    ∃ tl x, covTail F' m tl = true ∧ Reaches π (union F' D) id tl x ∧
+      (Landed (leanSphincs.Quantum.Fibers.rateView x).1 ∧
+        Security.ForsPrice.CoverAll (leanSphincs.Quantum.Fibers.rateKept x) d)
+
+/-- **A shadow hit is in the shadow event** of a register of grade at most `N`. -/
+theorem ShadowHit.mem_shadowBad {F' : Hw X Z} {D : DbReg X Z} {m : Mem}
+    (h : ShadowHit π F' structTgt covTail d D m) (hN : dbGrade F' ≤ N) (W' : Hw X Z) :
+    (D, W', m) ∈ shadowBad π N F' structTgt covTail d := by
+  rw [mem_shadowBad_iff]
+  rcases h with ⟨tl, v, ht, hr⟩ | ⟨tl, x, ht, hr, hx⟩
+  · exact mem_qrpmBad_of_struct hN ht hr
+  · exact mem_qrpmBad_of_cov hN ht hr hx
+
+/-- **A structural hit read in the shadow union is a shadow hit** of the overlay, or the canonical
+input meeting its label at the last coordinate. -/
+theorem hit_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : SpongeKeys X Z)
+    {F' : Hw X Z} {E D : DbReg X Z} (hU : ExtendsAll (union F' D) (union (frozen M π y f) E))
+    {m : Mem} (hst : ∀ t v, graphTgt M y t = some v → structTgt F' m t = some v)
+    {P : PublicParameter} {s : Position} {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
+        (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2
+        (blocks (tweakableHashInput P s.domain pl)),
+      e.HeldBy (union (frozen M π y f) E))
+    (hhit : truncateHash (Spec.keccakOf (Core.toKeccak (spongePerm (overwrite (frozen M π y f) t) π))
+      (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) :
+    ShadowHit π F' structTgt covTail d D m ∨
+      (tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y) ∧
+        truncate144 (y (lastR s)) = tgt144 (lab M y s)) := by
+  rw [keccakOf_toKeccak] at hhit
+  by_cases hc : tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y)
+  · refine .inr ⟨hc, ?_⟩
+    rw [hc] at hhit
+    have e := spongeHash_bl M π (overwrite (frozen M π y f) t).2.1
+      (overwrite (frozen M π y f) t).2.2 (overwrite (frozen M π y f) t).1 s
+    rw [GraphLabels.tab_overwrite M π y hf t] at e
+    exact truncate144_eq_tgt144 (x := y (lastR s)) (by rw [← e]; exact hhit)
+  · left
+    obtain ⟨tl, v, ht, hr⟩ := reaches_graphTgt (GraphLabels.tab_overwrite M π y hf t) hpl
+      (blocks_ne_bl hpl hc) hread hhit
+    exact .inl ⟨tl, v, hst _ _ ht, hr.mono hU⟩
+
 /-- **A structural hit read in the shadow union is a shadow hit** of the overlay, or the canonical
 input meeting its label at the last coordinate. -/
 theorem shadow_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : SpongeKeys X Z)
@@ -78,19 +133,8 @@ theorem shadow_of_graphHit (hf : Function.Injective (capAt M π y f)) (t : Spong
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) (W' : Hw X Z) :
     (D, W', m) ∈ shadowBad π N F' structTgt covTail d ∨
       (tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y) ∧
-        truncate144 (y (lastR s)) = tgt144 (lab M y s)) := by
-  rw [keccakOf_toKeccak] at hhit
-  by_cases hc : tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y)
-  · refine .inr ⟨hc, ?_⟩
-    rw [hc] at hhit
-    have e := spongeHash_bl M π (overwrite (frozen M π y f) t).2.1
-      (overwrite (frozen M π y f) t).2.2 (overwrite (frozen M π y f) t).1 s
-    rw [GraphLabels.tab_overwrite M π y hf t] at e
-    exact truncate144_eq_tgt144 (x := y (lastR s)) (by rw [← e]; exact hhit)
-  · left
-    obtain ⟨tl, v, ht, hr⟩ := reaches_graphTgt (GraphLabels.tab_overwrite M π y hf t) hpl
-      (blocks_ne_bl hpl hc) hread hhit
-    exact mem_shadowBad_iff.2 (mem_qrpmBad_of_struct hN (hst _ _ ht) (hr.mono hU))
+        truncate144 (y (lastR s)) = tgt144 (lab M y s)) :=
+  (hit_of_graphHit hf t hU hst hpl hread hhit).imp_left fun h ↦ h.mem_shadowBad hN W'
 
 /-- **The canonical input of `s` is not physically held** when the physical register `W ⊆ F` misses
 a frozen row of `s`, the live databases free on the hidden rows. -/
@@ -108,6 +152,21 @@ theorem false_of_rowsMissing (hf : Function.Injective (capAt M π y f)) (t : Spo
   exact not_reaches_honTail_of_missing hf hs hc hmiss id _ hr
 
 /-- **A covered digest tail read in the shadow union is a shadow hit** of the overlay. -/
+theorem hit_of_cover (t : SpongeKeys X Z) {F F' : Hw X Z} {E D : DbReg X Z}
+    (hU : ExtendsAll (union F' D) (union F E)) {m : Mem} {x : List UInt8}
+    (hx1 : (blocks x).length = 1) (hcov : covTail F' m (blocks x) = true)
+    (hread : ∀ e ∈ spongeReads π t.1 t.2.1 t.2.2 (blocks x), e.HeldBy (union F E))
+    (hland : Landed (leanSphincs.Quantum.Fibers.rateView (spongeHash (spongePerm t π) (blocks x))).1 ∧
+      Security.ForsPrice.CoverAll
+        (leanSphincs.Quantum.Fibers.rateKept (spongeHash (spongePerm t π) (blocks x))) d) :
+    ShadowHit π F' structTgt covTail d D m := by
+  have hr := reaches_of_heldBy t hread id
+  obtain ⟨b, hb⟩ := List.length_eq_one_iff.1 hx1
+  rw [hb, absorbTail_single] at hr
+  rw [← hb] at hr
+  exact .inr ⟨_, _, hcov, hr.mono hU, hland⟩
+
+/-- **A covered digest tail read in the shadow union is a shadow hit** of the overlay. -/
 theorem shadow_of_cover (t : SpongeKeys X Z) {F F' : Hw X Z} {E D : DbReg X Z}
     (hU : ExtendsAll (union F' D) (union F E)) {m : Mem}
     (hN : dbGrade F' ≤ N) {x : List UInt8} (hx1 : (blocks x).length = 1)
@@ -117,12 +176,8 @@ theorem shadow_of_cover (t : SpongeKeys X Z) {F F' : Hw X Z} {E D : DbReg X Z}
       Security.ForsPrice.CoverAll
         (leanSphincs.Quantum.Fibers.rateKept (spongeHash (spongePerm t π) (blocks x))) d)
     (W' : Hw X Z) :
-    (D, W', m) ∈ shadowBad π N F' structTgt covTail d := by
-  have hr := reaches_of_heldBy t hread id
-  obtain ⟨b, hb⟩ := List.length_eq_one_iff.1 hx1
-  rw [hb, absorbTail_single] at hr
-  rw [← hb] at hr
-  exact mem_shadowBad_iff.2 (mem_qrpmBad_of_cov hN hcov (hr.mono hU) hland)
+    (D, W', m) ∈ shadowBad π N F' structTgt covTail d :=
+  (hit_of_cover (structTgt := structTgt) t hU hx1 hcov hread hland).mem_shadowBad hN W'
 
 end leanSphincs.QuantumGame.Qrpm.Shadow
 

@@ -51,29 +51,59 @@ theorem erase_bad (s : Store p M) :
   · intro x hx
     exact ite_eq_right hx
 
+/-- **The ledger event satisfies the laws of a bank event.** -/
+theorem blind_bad : Blind (M := M) π p P T y t (bad π p P T y f t j d) where
+  up h hd := bad_sub π p P T y f t j d h hd
+  reg h1 h2 h3 := mem_bad_congr_reg h1 h2 h3
+
+theorem laws_bad : Laws (M := M) π p P T y t (bad π p P T y f t) where
+  blind j d := blind_bad π p P T y f t j d
+  mono _ _ _ h := bad_mono h
+  anti _ h := bad_anti_pages h
+
+/-- Erasing the trial sector does not change a blind event. -/
+theorem erase_mem {E : Set (Store p M)} (hE : Blind (M := M) π p P T y t E) (s : Store p M) :
+    ((eraseB (reg π p P T y t) (dw s)).1, s.2.1, s.2.2) ∈ E ↔ s ∈ E := by
+  let _ := p.params
+  refine hE.reg ?_ ?_ ?_
+  · intro z hz
+    exact ite_eq_right hz
+  · intro x hx
+    exact ite_eq_right hx
+  · intro x hx
+    exact ite_eq_right hx
+
 noncomputable abbrev afterScan (A : QReg) :=
   (oracle p m₀).run₂ .instruments (realizeT (world p T y f) (Trial.contR π p P T us m (A := A) tr))
 
 /-- Erase the trial sector before reading the event. Both the old and new labels
 have exactly the same shadow interpretation with or without that erasure. -/
-theorem cont_mass (hp : Prepared π p P T y f t) (ρ : SubState (A × Store p M))
+theorem cont_massB {E : Set (Store p M)} (hE : Blind (M := M) π p P T y t E)
+    (hp : Prepared π p P T y f t) (ρ : SubState (A × Store p M))
     (hf : Inv3 (reg π p P T y t) t ρ.matrix) :
-    Cut.mass (A := A) (bad π p P T y f t j d)
+    Cut.mass (A := A) E
       ((afterScan π p P T y f us m₀ m tr A).post ρ (responseR π p P T y f t tr)) ≤
-      Cut.mass (bad π p P T y f t j d) ρ := by
+      Cut.mass E ρ := by
   let _ := p.params
-  let C : Set (DbReg X Z × Hw X Z) := {c | (c.1,c.2,∅,m₀) ∈ bad π p P T y f t j d}
-  have he : {a : A × Store p M | a.2 ∈ bad π p P T y f t j d} =
+  let C : Set (DbReg X Z × Hw X Z) := {c | (c.1,c.2,∅,m₀) ∈ E}
+  have he : {a : A × Store p M | a.2 ∈ E} =
       {a | eraseB (reg π p P T y t) (dw a.2) ∈ C} := by
-    exact Set.ext fun a ↦ (erase_bad π p P T y f t j d a.2).symm
-  let B := bad (M := M) π p P T y f t j d
+    exact Set.ext fun a ↦ (erase_mem π p P T y t hE a.2).symm.trans hE.hw
+  let B := E
   let σ := (afterScan π p P T y f us m₀ m tr A).post ρ (responseR π p P T y f t tr)
   refine (Cut.mass_diag (A := A) B σ).trans_le (le_trans ?_ (Cut.mass_diag (A := A) B ρ).symm.le)
   have h := contR_mass_eq π p P T y f us m₀ m t hp.cap tr (A := A) ρ.matrix ρ.posSemidef hf C
   refine (congrArg (fun S ↦ diagMass S σ.matrix) he).trans_le (h.trans_le (diagMass_mono ?_ _))
   intro a ha
   exact (he ▸ (show a ∈ {a : A × Store p M | eraseB (reg π p P T y t) (dw a.2) ∈ C} from
-    bad_sub π p P T y f t j d (move_sub π p P T y f t tr _) ha) : a ∈ {a | a.2 ∈ B})
+    hE.up (move_sub π p P T y f t tr _) ha) : a ∈ {a | a.2 ∈ B})
+
+theorem cont_mass (hp : Prepared π p P T y f t) (ρ : SubState (A × Store p M))
+    (hf : Inv3 (reg π p P T y t) t ρ.matrix) :
+    Cut.mass (A := A) (bad π p P T y f t j d)
+      ((afterScan π p P T y f us m₀ m tr A).post ρ (responseR π p P T y f t tr)) ≤
+      Cut.mass (bad π p P T y f t j d) ρ :=
+  cont_massB π p P T y f t us m₀ m tr (blind_bad π p P T y f t j d) hp ρ hf
 
 theorem cont_charge (A : QReg) :
     letI := p.params

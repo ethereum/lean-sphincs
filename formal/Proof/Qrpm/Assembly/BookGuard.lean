@@ -21,8 +21,10 @@ The history `Hist = Finset X × Finset Z` accumulates the `k'` cells `(wv …).1
 * `card_guardX`, `card_guardZ`: at most `2^77` sites for every history.
 * `cutH_of_le`, `card_upd`: the truncation is the identity on histories of at most `2^37` cells,
   and every update adds at most one cell per field.
-* `misses`: **the guards miss at most `2^-400` per read** (`Trial.Misses`) on every window, from
-  `Thin π` and grade `≤ 2^72` (`Trial.bad_k'S`, `Trial.bad_hS`).
+* `misses_at`: **the guards miss at most `2^-k` per read** (`Trial.Misses`) on every window, from
+  `Thin π` and grade at most any ceiling `G` with `(G + 2^76 + 2^77) 4 2^k ≤ 2^512`
+  (`Trial.bad_k'S_at`, `Trial.bad_hS_at`): the occupied rows and the `2^77` sites per set.
+* `misses`: its specialization, `2^-400` at grade `≤ 2^72`.
 * `g₃_good`: off the sites, the guarded call is the projected call `t₃ … true`;
   `g₃_zero`: on a site, the guarded call has the zero state.
 -/
@@ -195,20 +197,18 @@ private theorem matrix_zero_of_empty {B : QReg} {σ : SubState (B × Live.State 
 
 /-! ## The misses -/
 
-/-- **The guards miss at most `2^-400` per read** on every window of digest inputs, from `Thin π`
-and grade at most `2^72`. -/
-theorem misses (m₀ : Finset S × M) {A : QReg} (inp : Base → GraphSigner.Input) (ht : Thin π)
-    {Tg : ℕ} (hTg : Tg ≤ 2^72) (bs : List Base) :
+/-- **The guards miss at most `2^-k` per read** on every window of digest inputs, from `Thin π`
+and grade at most `G`, when the occupied rows and the sites fit: `(G + 2^76 + 2^77) 4 2^k ≤ 2^512`. -/
+theorem misses_at (G k : ℕ) (hk : (G + 2^76 + 2^77) * 4 * 2^k ≤ 2^512) (m₀ : Finset S × M)
+    {A : QReg} (inp : Base → GraphSigner.Input) (ht : Thin π) {Tg : ℕ} (hTg : Tg ≤ G)
+    (bs : List Base) :
     Trial.Misses (A := A) m₀ π (G₁ π p P T y f t) (G₂ π p P T y f t) inp p (material p P T) y f
-      Tg bs ((2 : ℝ≥0∞)^400)⁻¹ ((2 : ℝ≥0∞)^400)⁻¹ := by
-  have i1 : ((2 : ℝ≥0∞)^432)⁻¹ ≤ ((2 : ℝ≥0∞)^400)⁻¹ :=
-    ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ (by norm_num) (by norm_num))
-  have i2 : ((2 : ℝ≥0∞)^434)⁻¹ ≤ ((2 : ℝ≥0∞)^400)⁻¹ :=
-    ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ (by norm_num) (by norm_num))
+      Tg bs ((2 : ℝ≥0∞)^k)⁻¹ ((2 : ℝ≥0∞)^k)⁻¹ := by
+  have hk' : (G + 2^76 + 2^77) * 2^k ≤ 2^512 :=
+    le_trans (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (by norm_num))) hk
   refine ⟨fun h b _ σ hσ hg ↦ ?_, fun h b _ r₁ σ hσ hg ↦ ?_⟩
-  · refine (bad_k'S m₀ π (guardX π p P T y f t h) p (material p P T) y f
-      (card_guardX π p P T y f t h) ht (inState (inp b)) (inState_snd _) hσ hg hTg).trans ?_
-    exact mul_le_mul' i1 le_rfl
+  · exact bad_k'S_at m₀ π (guardX π p P T y f t h) p (material p P T) y f G (2^77) k hk
+      (card_guardX π p P T y f t h) ht (inState (inp b)) (inState_snd _) hσ hg hTg
   · by_cases hx : (wv π (inState (inp b)) r₁).1 ∈ guardX π p P T y f t h
     · have e₁ : G₁ π p P T y f t h (inState (inp b)) r₁ = ∅ := by
         ext a
@@ -227,10 +227,17 @@ theorem misses (m₀ : Finset S × M) {A : QReg} (inp : Base → GraphSigner.Inp
         ext a
         simp only [G₂, Set.mem_ofPred_eq, and_iff_left hx]
       simp only [e₂]
-      refine (bad_hS m₀ π (guardZ π p P T y f t h) p (material p P T) y f
-        (card_guardZ π p P T y f t h) (inState (inp b)) r₁ (hσ.imp fun _ ht ↦ ht.1) hg
-        hTg).trans ?_
-      exact mul_le_mul' i2 le_rfl
+      exact bad_hS_at m₀ π (guardZ π p P T y f t h) p (material p P T) y f G (2^77) k hk'
+        (card_guardZ π p P T y f t h) (inState (inp b)) r₁ (hσ.imp fun _ ht ↦ ht.1) hg hTg
+
+/-- **The guards miss at most `2^-400` per read** on every window of digest inputs, from `Thin π`
+and grade at most `2^72`. -/
+theorem misses (m₀ : Finset S × M) {A : QReg} (inp : Base → GraphSigner.Input) (ht : Thin π)
+    {Tg : ℕ} (hTg : Tg ≤ 2^72) (bs : List Base) :
+    Trial.Misses (A := A) m₀ π (G₁ π p P T y f t) (G₂ π p P T y f t) inp p (material p P T) y f
+      Tg bs ((2 : ℝ≥0∞)^400)⁻¹ ((2 : ℝ≥0∞)^400)⁻¹ :=
+  misses_at π p P T y f t (2^72) 400
+    (Room.fits (j := 80) (by norm_num) (by norm_num)) m₀ inp ht hTg bs
 
 /-! ## The guarded call on and off the sites -/
 

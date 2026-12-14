@@ -705,6 +705,269 @@ info: leanSphincs.parallelWidth_boundary : ∀ (p : leanSphincs.Spec.Profile) (i
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.parallelWidth_boundary
 
+/-! ### Parallel-depth QRPM theorems -/
+
+/--
+info: leanSphincs.parallelPermutationWin_one : ∀ (p : leanSphincs.Spec.Profile)
+  (a : leanSphincs.QuantumGame.Parallel.Adversary 1 leanSphincs.QuantumGame.Parallel.Rpm),
+  leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv p a =
+    leanSphincs.QuantumGame.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv p
+      (leanSphincs.QuantumGame.Parallel.toScalar a)
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelPermutationWin_one
+
+/--
+info: leanSphincs.parallelRpmChoiceWin_one : ∀ (p : leanSphincs.Spec.Profile)
+  (a : leanSphincs.QuantumGame.Parallel.Adversary 1 leanSphincs.QuantumGame.Parallel.RpmC),
+  leanSphincs.QuantumGame.Parallel.rpmChoiceWin p a =
+    leanSphincs.QuantumGame.Choice.rpmChoiceWin p (leanSphincs.QuantumGame.Parallel.toScalar a)
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmChoiceWin_one
+
+/--
+info: leanSphincs.parallelQrpmSecure_one : ∀ (p : leanSphincs.Spec.Profile) (b : ℕ → ENNReal),
+  leanSphincs.QuantumGame.Parallel.Secure 1 leanSphincs.QuantumGame.Parallel.Rpm
+      (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+      (leanSphincs.QuantumGame.Parallel.permutations 1) (leanSphincs.QuantumGame.permHonest p) p.limit b ↔
+    leanSphincs.QuantumGame.Secure (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+      leanSphincs.QuantumGame.quantumPermutation (leanSphincs.QuantumGame.permHonest p) p.limit b
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmSecure_one
+
+/--
+info: leanSphincs.parallelQrpmChoiceSecure_one : ∀ (p : leanSphincs.Spec.Profile) (b : ℕ → ENNReal),
+  leanSphincs.QuantumGame.Parallel.Secure 1 leanSphincs.QuantumGame.Parallel.RpmC
+      (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+      (leanSphincs.QuantumGame.Parallel.choicePermutations 1) (leanSphincs.QuantumGame.permHonest p) p.limit b ↔
+    leanSphincs.QuantumGame.Secure (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+      (fun w =>
+        leanSphincs.QuantumGame.unitaryOracle
+          (leanSphincs.QuantumGame.Choice.choiceAct
+            (leanSphincs.QuantumGame.Choice.rpmSplit (leanSphincs.QuantumBridge.X × leanSphincs.QuantumBridge.Z))
+            (leanSphincs.QuantumGame.rpmAction w.1)))
+      (leanSphincs.QuantumGame.permHonest p) p.limit b
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmChoiceSecure_one
+
+/--
+info: leanSphincs.parallelQrpmUnforgeability : ∀ (p : leanSphincs.Spec.Profile) (P : ℕ),
+  leanSphincs.QuantumGame.Parallel.Secure P leanSphincs.QuantumGame.Parallel.Rpm
+    (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.permutations P) (leanSphincs.QuantumGame.permHonest p) p.limit
+    (leanSphincs.QuantumGame.Parallel.Qrpm.curve p P)
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmUnforgeability
+
+/--
+info: leanSphincs.parallelQrpmChoiceUnforgeability : ∀ (p : leanSphincs.Spec.Profile) (P : ℕ),
+  leanSphincs.QuantumGame.Parallel.Secure P leanSphincs.QuantumGame.Parallel.RpmC
+    (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.choicePermutations P) (leanSphincs.QuantumGame.permHonest p) p.limit
+    (leanSphincs.QuantumGame.Parallel.Qrpm.curve p (2 * P))
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmChoiceUnforgeability
+
+/--
+info: leanSphincs.parallelQrpmUnforgeabilityStandard : ∀ (P : ℕ),
+  leanSphincs.QuantumGame.Parallel.Secure P leanSphincs.QuantumGame.Parallel.Rpm
+    (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.permutations P)
+    (leanSphincs.QuantumGame.permHonest leanSphincs.Spec.Profile.standard) 340000
+    (leanSphincs.QuantumGame.Parallel.Qrpm.curve leanSphincs.Spec.Profile.standard P)
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmUnforgeabilityStandard
+
+/--
+info: leanSphincs.parallelQrpmUnforgeabilityAutomated : ∀ (P : ℕ),
+  leanSphincs.QuantumGame.Parallel.Secure P leanSphincs.QuantumGame.Parallel.Rpm
+    (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.permutations P)
+    (leanSphincs.QuantumGame.permHonest leanSphincs.Spec.Profile.automated) 32610000
+    (leanSphincs.QuantumGame.Parallel.Qrpm.curve leanSphincs.Spec.Profile.automated P)
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmUnforgeabilityAutomated
+
+/--
+info: leanSphincs.parallelQrpmChoiceUnforgeabilityStandard : ∀ (P : ℕ),
+  leanSphincs.QuantumGame.Parallel.Secure P leanSphincs.QuantumGame.Parallel.RpmC
+    (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.choicePermutations P)
+    (leanSphincs.QuantumGame.permHonest leanSphincs.Spec.Profile.standard) 340000
+    (leanSphincs.QuantumGame.Parallel.Qrpm.curve leanSphincs.Spec.Profile.standard (2 * P))
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmChoiceUnforgeabilityStandard
+
+/--
+info: leanSphincs.parallelQrpmChoiceUnforgeabilityAutomated : ∀ (P : ℕ),
+  leanSphincs.QuantumGame.Parallel.Secure P leanSphincs.QuantumGame.Parallel.RpmC
+    (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.choicePermutations P)
+    (leanSphincs.QuantumGame.permHonest leanSphincs.Spec.Profile.automated) 32610000
+    (leanSphincs.QuantumGame.Parallel.Qrpm.curve leanSphincs.Spec.Profile.automated (2 * P))
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelQrpmChoiceUnforgeabilityAutomated
+
+/--
+info: @leanSphincs.parallelRpmWin_eq : ∀ {P : ℕ} (p : leanSphincs.Spec.Profile)
+  (a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm),
+  leanSphincs.QuantumGame.Parallel.rpmWin p a =
+    leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv p a
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmWin_eq
+
+/--
+info: @leanSphincs.parallelPermutationWin_le : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile)
+  {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm},
+  leanSphincs.QuantumGame.Parallel.Bounded a q p.limit →
+    leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv p a ≤
+      leanSphincs.QuantumGame.Parallel.Qrpm.curve p P q
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelPermutationWin_le
+
+/--
+info: @leanSphincs.parallelRpmChoiceWin_le : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile)
+  {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.RpmC},
+  leanSphincs.QuantumGame.Parallel.Bounded a q p.limit →
+    leanSphincs.QuantumGame.Parallel.rpmChoiceWin p a ≤ leanSphincs.QuantumGame.Parallel.Qrpm.curve p (2 * P) q
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmChoiceWin_le
+
+/--
+info: @leanSphincs.parallelPermutationWin_standard_closed : ∀ {P q : ℕ}
+  {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm},
+  leanSphincs.QuantumGame.Parallel.Bounded a q 340000 →
+    leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv
+        leanSphincs.Spec.Profile.standard a ≤
+      (2883 * ↑P * ↑q ^ 2 + 867 * ↑P * ↑q * 2 ^ 17) / 2 ^ 144 + 3 / 2 ^ 52
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelPermutationWin_standard_closed
+
+/--
+info: @leanSphincs.parallelPermutationWin_automated_closed : ∀ {P q : ℕ}
+  {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm},
+  leanSphincs.QuantumGame.Parallel.Bounded a q 32610000 →
+    leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv
+        leanSphincs.Spec.Profile.automated a ≤
+      (3675 * ↑P * ↑q ^ 2 + 867 * ↑P * ↑q) / 2 ^ 144 + 3 / 2 ^ 46
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelPermutationWin_automated_closed
+
+/--
+info: @leanSphincs.parallelRpmChoiceWin_standard_closed : ∀ {P q : ℕ}
+  {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.RpmC},
+  leanSphincs.QuantumGame.Parallel.Bounded a q 340000 →
+    leanSphincs.QuantumGame.Parallel.rpmChoiceWin leanSphincs.Spec.Profile.standard a ≤
+      (5766 * ↑P * ↑q ^ 2 + 1734 * ↑P * ↑q * 2 ^ 17) / 2 ^ 144 + 3 / 2 ^ 52
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmChoiceWin_standard_closed
+
+/--
+info: @leanSphincs.parallelRpmChoiceWin_automated_closed : ∀ {P q : ℕ}
+  {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.RpmC},
+  leanSphincs.QuantumGame.Parallel.Bounded a q 32610000 →
+    leanSphincs.QuantumGame.Parallel.rpmChoiceWin leanSphincs.Spec.Profile.automated a ≤
+      (7350 * ↑P * ↑q ^ 2 + 1734 * ↑P * ↑q) / 2 ^ 144 + 3 / 2 ^ 46
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmChoiceWin_automated_closed
+
+/--
+info: @leanSphincs.parallelPermutationWin_grid : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile) (i : Fin 6) (j : Fin 7),
+  P ≤ leanSphincs.QuantumGame.Parallel.width j →
+    q ≤ leanSphincs.QuantumGame.Parallel.depth i →
+      ∀ {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm},
+        leanSphincs.QuantumGame.Parallel.Bounded a q p.limit →
+          leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv p a ≤
+            leanSphincs.QuantumGame.Parallel.Qrpm.upper p leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct i j
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelPermutationWin_grid
+
+/--
+info: @leanSphincs.parallelRpmChoiceWin_grid : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile) (i : Fin 6) (j : Fin 7),
+  P ≤ leanSphincs.QuantumGame.Parallel.width j →
+    q ≤ leanSphincs.QuantumGame.Parallel.depth i →
+      ∀ {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.RpmC},
+        leanSphincs.QuantumGame.Parallel.Bounded a q p.limit →
+          leanSphincs.QuantumGame.Parallel.rpmChoiceWin p a ≤
+            leanSphincs.QuantumGame.Parallel.Qrpm.upper p leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent i j
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmChoiceWin_grid
+
+/--
+info: leanSphincs.parallelRpmWidth_boundary : ∀ (p : leanSphincs.Spec.Profile)
+  (m : leanSphincs.QuantumGame.Parallel.Qrpm.Mode) (i : Fin 6),
+  leanSphincs.QuantumGame.Parallel.Qrpm.raw p
+        (leanSphincs.QuantumGame.Parallel.Qrpm.slots m (leanSphincs.QuantumGame.Parallel.Qrpm.lastWidth p m i))
+        (leanSphincs.QuantumGame.Parallel.depth i) ≤
+      2⁻¹ ∧
+    2⁻¹ <
+      leanSphincs.QuantumGame.Parallel.Qrpm.raw p
+        (leanSphincs.QuantumGame.Parallel.Qrpm.slots m (leanSphincs.QuantumGame.Parallel.Qrpm.lastWidth p m i + 1))
+        (leanSphincs.QuantumGame.Parallel.depth i)
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmWidth_boundary
+
+/--
+info: @leanSphincs.parallelPermutationWin_work_half : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile) (i : Fin 6),
+  q ≤ leanSphincs.QuantumGame.Parallel.depth i →
+    P * q ≤ leanSphincs.QuantumGame.Parallel.Qrpm.work p leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct i →
+      ∀ {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm},
+        leanSphincs.QuantumGame.Parallel.Bounded a q p.limit →
+          leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv p a ≤ 2⁻¹
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelPermutationWin_work_half
+
+/--
+info: @leanSphincs.parallelRpmChoiceWin_work_half : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile) (i : Fin 6),
+  q ≤ leanSphincs.QuantumGame.Parallel.depth i →
+    P * q ≤ leanSphincs.QuantumGame.Parallel.Qrpm.work p leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent i →
+      ∀ {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.RpmC},
+        leanSphincs.QuantumGame.Parallel.Bounded a q p.limit → leanSphincs.QuantumGame.Parallel.rpmChoiceWin p a ≤ 2⁻¹
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmChoiceWin_work_half
+
+/--
+info: @leanSphincs.parallelPermutationWin_depth40_half : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile),
+  q ≤ 2 ^ 40 →
+    P * q ≤ 2 ^ 92 →
+      ∀ {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm},
+        leanSphincs.QuantumGame.Parallel.Bounded a q p.limit →
+          leanSphincs.QuantumGame.Parallel.permutationWin leanSphincs.QuantumBridge.keccakStateEquiv p a ≤ 2⁻¹
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelPermutationWin_depth40_half
+
+/--
+info: @leanSphincs.parallelRpmChoiceWin_depth40_half : ∀ {P q : ℕ} (p : leanSphincs.Spec.Profile),
+  q ≤ 2 ^ 40 →
+    P * q ≤ 2 ^ 91 →
+      ∀ {a : leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.RpmC},
+        leanSphincs.QuantumGame.Parallel.Bounded a q p.limit → leanSphincs.QuantumGame.Parallel.rpmChoiceWin p a ≤ 2⁻¹
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.parallelRpmChoiceWin_depth40_half
+
 /-! The scheme of the security and correctness theorems is the one of `Scheme/Spec.lean`. -/
 
 example (p : leanSphincs.Spec.Profile) :
@@ -2775,6 +3038,239 @@ fun p i j =>
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.QuantumGame.Parallel.upper
+
+/-! ### Parallel-depth QRPM games, curves and tables -/
+
+/--
+info: @[reducible] def leanSphincs.QuantumGame.Parallel.Rpm : Bool → Quantum.QReg :=
+leanSphincs.QuantumGame.rpmReg (leanSphincs.QuantumBridge.X × leanSphincs.QuantumBridge.Z)
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Rpm
+
+/--
+info: @[reducible] def leanSphincs.QuantumGame.Parallel.RpmC : Unit → Quantum.QReg :=
+fun x => leanSphincs.QuantumGame.Choice.rpmChoiceReg (leanSphincs.QuantumBridge.X × leanSphincs.QuantumBridge.Z)
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.RpmC
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.permutations : (P : ℕ) →
+  leanSphincs.QuantumGame.PermWorld →
+    Quantum.QuantumRuntime
+      (leanSphincs.QuantumGame.directSpec
+        (leanSphincs.QuantumGame.Parallel.reg P
+          (leanSphincs.QuantumGame.rpmReg (leanSphincs.QuantumBridge.X × leanSphincs.QuantumBridge.Z)))) :=
+fun P w => leanSphincs.QuantumGame.Parallel.oracle P (leanSphincs.QuantumGame.rpmAction w.1)
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.permutations
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.choicePermutations : (P : ℕ) →
+  leanSphincs.QuantumGame.PermWorld →
+    Quantum.QuantumRuntime
+      (leanSphincs.QuantumGame.directSpec
+        (leanSphincs.QuantumGame.Parallel.reg P fun x =>
+          leanSphincs.QuantumGame.Choice.rpmChoiceReg (leanSphincs.QuantumBridge.X × leanSphincs.QuantumBridge.Z))) :=
+fun P w =>
+  leanSphincs.QuantumGame.Parallel.oracle P
+    (leanSphincs.QuantumGame.Choice.choiceAct
+      (leanSphincs.QuantumGame.Choice.rpmSplit (leanSphincs.QuantumBridge.X × leanSphincs.QuantumBridge.Z))
+      (leanSphincs.QuantumGame.rpmAction w.1))
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.choicePermutations
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.rpmWin : {P : ℕ} →
+  leanSphincs.Spec.Profile →
+    leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.Rpm → ENNReal :=
+fun {P} p a =>
+  leanSphincs.QuantumGame.Parallel.sampledWin (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.permutations P) (leanSphincs.QuantumGame.permHonest p) a
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.rpmWin
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.rpmChoiceWin : {P : ℕ} →
+  leanSphincs.Spec.Profile →
+    leanSphincs.QuantumGame.Parallel.Adversary P leanSphincs.QuantumGame.Parallel.RpmC → ENNReal :=
+fun {P} p a =>
+  leanSphincs.QuantumGame.Parallel.sampledWin (leanSphincs.QuantumGame.uniform leanSphincs.QuantumGame.PermWorld)
+    (leanSphincs.QuantumGame.Parallel.choicePermutations P) (leanSphincs.QuantumGame.permHonest p) a
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.rpmChoiceWin
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.permutationWin : {P : ℕ} →
+  {S : Type} →
+    [inst : Fintype S] →
+      [inst_1 : DecidableEq S] →
+        [AddCommGroup S] →
+          leanSphincs.Model.KeccakState ≃ S →
+            leanSphincs.Spec.Profile →
+              leanSphincs.QuantumGame.Parallel.Adversary P (leanSphincs.QuantumGame.rpmReg S) → ENNReal :=
+fun {P} {S} [Fintype S] [DecidableEq S] [AddCommGroup S] e p a =>
+  leanSphincs.QuantumGame.avg fun σ =>
+    leanSphincs.QuantumGame.avg fun s =>
+      leanSphincs.QuantumGame.win
+        (leanSphincs.QuantumGame.Parallel.act P (leanSphincs.QuantumGame.rpmAct (e.symm.trans (Equiv.trans σ e))))
+        (leanSphincs.QuantumGame.schemeAt p s σ) a
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.permutationWin
+
+/--
+info: inductive leanSphincs.QuantumGame.Parallel.Qrpm.Mode : Type
+number of parameters: 0
+constructors:
+leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct : leanSphincs.QuantumGame.Parallel.Qrpm.Mode
+leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent : leanSphincs.QuantumGame.Parallel.Qrpm.Mode
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.Mode
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.slots : leanSphincs.QuantumGame.Parallel.Qrpm.Mode → ℕ → ℕ :=
+fun x x_1 =>
+  match x, x_1 with
+  | leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct, P => P
+  | leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent, P => 2 * P
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.slots
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.coeff : leanSphincs.Spec.Profile → ℕ :=
+fun x =>
+  match x with
+  | leanSphincs.Spec.Profile.standard => 31
+  | leanSphincs.Spec.Profile.automated => 35
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.coeff
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.floorExp : leanSphincs.Spec.Profile → ℕ :=
+fun x =>
+  match x with
+  | leanSphincs.Spec.Profile.standard => 26
+  | leanSphincs.Spec.Profile.automated => 23
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.floorExp
+
+/--
+info: def leanSphincs.QuantumGame.Stopped.limit : leanSphincs.Spec.Profile → ℕ :=
+fun x =>
+  match x with
+  | leanSphincs.Spec.Profile.standard => 2 ^ 17
+  | leanSphincs.Spec.Profile.automated => 1
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Stopped.limit
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Certificate.dyad : ℕ → ℕ → ENNReal :=
+fun n e => ↑n / 2 ^ e
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Certificate.dyad
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.raw : leanSphincs.Spec.Profile → ℕ → ℕ → ENNReal :=
+fun p P q =>
+  (↑q * (↑P * ↑(leanSphincs.QuantumGame.Parallel.Qrpm.coeff p) ^ 2 / 2 ^ 144) ^ 2⁻¹ +
+        (↑(P * q * leanSphincs.QuantumGame.Stopped.limit p * 17 ^ 2) / 2 ^ 144) ^ 2⁻¹ +
+      (2 ^ leanSphincs.QuantumGame.Parallel.Qrpm.floorExp p)⁻¹) ^
+    2
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.raw
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.curve : leanSphincs.Spec.Profile → ℕ → ℕ → ENNReal :=
+fun p P q => min 1 (leanSphincs.QuantumGame.Parallel.Qrpm.raw p P q)
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.curve
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.entries : leanSphincs.Spec.Profile →
+  leanSphincs.QuantumGame.Parallel.Qrpm.Mode → Fin 6 → Fin 7 → ℕ × ℕ :=
+fun x x_1 =>
+  match (motive := leanSphincs.Spec.Profile → leanSphincs.QuantumGame.Parallel.Qrpm.Mode → Fin 6 → Fin 7 → ℕ × ℕ) x,
+    x_1 with
+  | leanSphincs.Spec.Profile.standard, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct =>
+    ![![(513, 61), (513, 61), (513, 61), (531, 61), (638, 60), (761, 53), (688, 43)],
+      ![(513, 61), (528, 61), (567, 60), (551, 53), (977, 44), (973, 34), (973, 24)],
+      ![(565, 60), (545, 53), (966, 44), (962, 34), (962, 24), (962, 14), (1, 0)],
+      ![(965, 44), (962, 34), (962, 24), (962, 14), (1, 0), (1, 0), (1, 0)],
+      ![(962, 24), (962, 14), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)],
+      ![(962, 16), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)]]
+  | leanSphincs.Spec.Profile.standard, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent =>
+    ![![(513, 61), (513, 61), (513, 61), (539, 61), (846, 60), (739, 52), (687, 42)],
+      ![(513, 61), (535, 61), (731, 60), (532, 52), (976, 43), (973, 33), (973, 23)],
+      ![(727, 60), (526, 52), (965, 43), (962, 33), (962, 23), (962, 13), (1, 0)],
+      ![(964, 43), (962, 33), (962, 23), (962, 13), (1, 0), (1, 0), (1, 0)],
+      ![(962, 23), (962, 13), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)],
+      ![(962, 15), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)]]
+  | leanSphincs.Spec.Profile.automated, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct =>
+    ![![(513, 55), (513, 55), (513, 55), (515, 55), (585, 55), (651, 52), (631, 43)],
+      ![(513, 55), (515, 55), (585, 55), (651, 52), (631, 43), (614, 33), (613, 23)],
+      ![(585, 55), (651, 52), (631, 43), (614, 33), (613, 23), (613, 13), (1, 0)],
+      ![(631, 43), (614, 33), (613, 23), (613, 13), (1, 0), (1, 0), (1, 0)],
+      ![(613, 23), (613, 13), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)],
+      ![(613, 15), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)]]
+  | leanSphincs.Spec.Profile.automated, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent =>
+    ![![(513, 55), (513, 55), (513, 55), (516, 55), (616, 55), (537, 51), (626, 42)],
+      ![(513, 55), (516, 55), (616, 55), (537, 51), (625, 42), (613, 32), (613, 22)],
+      ![(616, 55), (537, 51), (625, 42), (613, 32), (613, 22), (613, 12), (1, 0)],
+      ![(625, 42), (613, 32), (613, 22), (613, 12), (1, 0), (1, 0), (1, 0)],
+      ![(613, 22), (613, 12), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)],
+      ![(613, 14), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)]]
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.entries
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.upper : leanSphincs.Spec.Profile →
+  leanSphincs.QuantumGame.Parallel.Qrpm.Mode → Fin 6 → Fin 7 → ENNReal :=
+fun p m i j =>
+  leanSphincs.QuantumGame.Parallel.Certificate.dyad (leanSphincs.QuantumGame.Parallel.Qrpm.entries p m i j).1
+    (leanSphincs.QuantumGame.Parallel.Qrpm.entries p m i j).2
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.upper
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.lastWidth : leanSphincs.Spec.Profile →
+  leanSphincs.QuantumGame.Parallel.Qrpm.Mode → Fin 6 → ℕ :=
+fun x x_1 =>
+  match (motive := leanSphincs.Spec.Profile → leanSphincs.QuantumGame.Parallel.Qrpm.Mode → Fin 6 → ℕ) x, x_1 with
+  | leanSphincs.Spec.Profile.standard, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct =>
+    ![7403580417263344626331276992, 9943045753285439759564, 9594047798358749, 9152953758, 8729, 34]
+  | leanSphincs.Spec.Profile.standard, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent =>
+    ![3701790208631672313165638496, 4971522876642719879782, 4797023899179374, 4576476879, 4364, 17]
+  | leanSphincs.Spec.Profile.automated, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.direct =>
+    ![8270683807166434950769459421, 7894789050878693562853, 7529273781387155, 7180481470, 6847, 26]
+  | leanSphincs.Spec.Profile.automated, leanSphincs.QuantumGame.Parallel.Qrpm.Mode.coherent =>
+    ![4135341903583217475384729710, 3947394525439346781426, 3764636890693577, 3590240735, 3423, 13]
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.lastWidth
+
+/--
+info: def leanSphincs.QuantumGame.Parallel.Qrpm.work : leanSphincs.Spec.Profile →
+  leanSphincs.QuantumGame.Parallel.Qrpm.Mode → Fin 6 → ℕ :=
+fun p m i => leanSphincs.QuantumGame.Parallel.Qrpm.lastWidth p m i * leanSphincs.QuantumGame.Parallel.depth i
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.QuantumGame.Parallel.Qrpm.work
 
 /-! ## The parameters of the two keys -/
 

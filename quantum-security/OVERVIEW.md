@@ -250,7 +250,9 @@ repeats some queries (fixed; design note §7, item 8).
    never shown; the event bound is applied at the coin value of a hidden target. It needs one new
    general lemma (lazy sampling for the game's final outcome), and the split-off event adds a term
    of the order of the floor of item 2. How the verifier's own reads enter the final view is settled
-   too: it is wording, not a choice, and `f` is taken after them. This blocked the classification and event steps.
+   too: it is wording, not a choice, and `f` is taken after them. The split-off event is stated and
+   bounded at `2^-117` per coin assignment (`Quantum/HiddenTrace.lean`); the classification of a
+   win without it is next.
 2. **The bound on honest rounds and the floor it causes** (§7.7 (c); worked out in
    `OPEN-DECISIONS.md` §1). Every bad fraction is counted against a bound `R` on the number of
    honest hash rounds, so it is about `R · 2^-λ`. It appears additively, as a floor on the forging
@@ -300,7 +302,7 @@ All modules are in `formal/Quantum/`. Slice names are the design note's (§5).
 | Keccak view, slot parser | S1 | `KeccakSponge`, `KeccakSlots`, `KeccakBounds` | done |
 | honest table | S2 | `HonestTable`, `HonestValues`, `HonestDisclosure` | done |
 | hiding hybrid (G3 → G4) | S3 | `HiddenHybrid`, `GameHybrid`, `Coin*`, `IdealCoins`, `SqueezeHybrid`, `AdmissibleHybrid`, `HybridAverage`, `*Fraction` | bad set counted completely; the ideal laws (G4) remain, see S4 |
-| classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads`, `FinalView`, `FinalAgreement` | begun; §5 item 1 decided, final view lemma and lazy sampling of the game's final states proved (`FinalView`, `FinalAgreement`); next `H`, its sources and `κ` |
+| classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads`, `FinalView`, `FinalAgreement`, `HiddenTrace` | begun; §5 item 1 decided, final view lemma and lazy sampling of the game's final states proved (`FinalView`, `FinalAgreement`), the event `H` stated and bounded at `2^-117` (`HiddenTrace`); next the classification of `win ∧ ¬H` |
 | event probabilities, coverage | S5 | `CoverageCertificate`, `CoverageCount`, `WalkLanding`, `Digest*` | coverage certified; events open |
 | assembly and the sequential headline theorem (the first milestone) | S6 | `HardwiredGame`, `FixedKeys*` (game-level start) | not started beyond the game |
 | the depth-aware headline theorem, on top of S6 | S7 | none yet | not started |

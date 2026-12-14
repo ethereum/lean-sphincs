@@ -286,8 +286,18 @@ guess over the same reads. The proof takes `f` at the final state after the veri
 decided on 2026-12-09 (qrpm-design §3.5), because that reuses `Quantum/VerifierReads.lean` and the
 read error of `Quantum/HardwiredReadError.lean`. The lemma itself is proved
 (`sum_finalMass_adaptive_le`, `Quantum/FinalView.lean`); the lazy-sampling property of the game's
-final states is proved (`Quantum/FinalAgreement.lean`); what is left is `H` itself, its sources
-and `κ`.
+final states is proved (`Quantum/FinalAgreement.lean`). `H` is stated and bounded
+(`Quantum/HiddenTrace.lean`, 2026-12-14): at the purified runtime of the ideal law the outcome's
+final states are lazily sampled bit by bit, and `H` holds when some input the verifier queries
+carries, at some byte offset, the value of one of its candidate payload positions whose digest
+slots are all outside the bit label of the final hardwired cells. Its sources are the digest
+slots of the position (a tuple source at rate `2^-digestBits`), so summed over the coins its mass
+is at most `traceCount · 2^-144` per coin assignment, and with the verifier's round bound
+`traceCount ≤ 2^27`, at most `2^-117` (`sum_hiddenTraceMass_le_numeric`), far below the floor of
+§1. What is left: the classification of `win ∧ ¬H` (an honest input of a slot that is not public
+must fall under `H`, which the free byte offset is meant to give), the digest and randomizer
+inputs, which carry no candidate position yet, and the split of the ideal law into the two
+terms.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

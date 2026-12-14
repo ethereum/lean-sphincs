@@ -385,11 +385,35 @@ an intermediate ideal rate of a pool input truncates to the target at its first 
 (`IntermediateHit`, `intermediateHit_of_honestTail`), a collision of a rate coin no answer reads
 with the query's hash value. It is counted at `honestRoundBound · 2^-144 ≤ 2^-56` and peeled off
 the ideal laws (`Quantum/IntermediateHits.lean`, `Quantum/IntermediateFraction.lean`,
-`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`). Left for S4: a hit whose tail is a
-whole honest tail while the log leaves that ideal path (matching tail entries then means the
-attacker's rates entering equal the honest query's unread intermediate rates plus its blocks: a
-guess of coins no answer reveals, which needs a lazy-sampling bound like that of `H`), and the
-read error to the final hardwired union.
+`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`). A hit whose tail is a whole honest
+tail while the log leaves that ideal path is split off deterministically
+(`Quantum/OffPathTails.lean`, `mem_targetBad_or_offPath_of_logHit`): the hit is not the pool
+input, so their blocks differ, and walking the equal tails finds a first round `k` of the pool
+input where the log's step is defined but misses the ideal state. That round is not the last,
+and the log holds a capacity key in at the ideal rate after round `k` plus the next block
+(`OffPath`). That ideal rate is a rate coin no honest answer reads.
+
+**Route for bounding `OffPath`** (the method of `H`, no new decision): the lazy-sampling property
+of the ideal game's final states is over the coins, with the coins labelled by the final
+hardwired cells disclosed (`finalLazilySampled_hardwiredGameOutcome_coinData`, label
+`coinLabel`). So it suffices to show, at a final state of a win outside `H` with ideal values and
+an agreeing read log:
+
+1. *The round's rate coin is undisclosed.* If the coins of round `k` of the pool input were
+   labelled, its three cells would be hardwired with the coins' values (`IdealValued` under
+   distinct cells), the read log would hold those values (`hagree`), and the log's step would be
+   the ideal one. The lemmas of `Quantum/ReadAgreement.lean` and `Quantum/IdealValues.lean` are
+   stated for the pool inputs of the verifier's trace; this needs them for any hardwired cell.
+2. *The source count.* At the final state the named rate lies in `{r - next | r ∈ dom keyIn}` of
+   the read log, which does not depend on the coin (the next block depends only on honest
+   answers, which do not read it, and the query of the coin's slot is unique under distinct
+   indices). The generic bound (`sum_finalMass_adaptive_le`) then gives at most
+   `|slots| · |dom keyIn| / 2^rateBits` per coin assignment. Even with all `rateKey` slots as
+   sources (about `2^354`) and any polynomial bound on the read log's size, this is negligible
+   against `2^-1088`; a bound on the size of the verifier's read log is needed (as `traceCount` for
+   `H`).
+
+Then the read error to the final hardwired union.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

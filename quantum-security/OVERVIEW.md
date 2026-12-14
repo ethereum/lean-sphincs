@@ -300,7 +300,7 @@ All modules are in `formal/Quantum/`. Slice names are the design note's (§5).
 | Keccak view, slot parser | S1 | `KeccakSponge`, `KeccakSlots`, `KeccakBounds` | done |
 | honest table | S2 | `HonestTable`, `HonestValues`, `HonestDisclosure` | done |
 | hiding hybrid (G3 → G4) | S3 | `HiddenHybrid`, `GameHybrid`, `Coin*`, `IdealCoins`, `SqueezeHybrid`, `AdmissibleHybrid`, `HybridAverage`, `*Fraction` | bad set counted completely; the ideal laws (G4) remain, see S4 |
-| classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads` | begun; §5 item 1 decided, next the lazy-sampling lemma for the final outcome |
+| classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads`, `FinalView` | begun; §5 item 1 decided, final view lemma proved (`FinalView`); next `H` at the idealized game |
 | event probabilities, coverage | S5 | `CoverageCertificate`, `CoverageCount`, `WalkLanding`, `Digest*` | coverage certified; events open |
 | assembly and the sequential headline theorem (the first milestone) | S6 | `HardwiredGame`, `FixedKeys*` (game-level start) | not started beyond the game |
 | the depth-aware headline theorem, on top of S6 | S7 | none yet | not started |

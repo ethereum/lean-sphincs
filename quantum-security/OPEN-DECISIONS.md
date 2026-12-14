@@ -278,7 +278,9 @@ boilerplate, and it would not reuse the classical classification as stated
 **The decision (2026-12-14).** The proposal is accepted: the win in G4 is stated at `f` = the
 coin table at every honest input and the attacker's final databases elsewhere, with `H` split off.
 **The event bound is applied at the coin value** of a hidden target. Still to settle when the
-statement is written: how the verifier's own reads enter the final view.
+statement is written: how the verifier's own reads enter the final view. The lemma itself is proved
+(`sum_finalMass_adaptive_le`, `Quantum/FinalView.lean`); what is left is `H` at the idealized
+game: its sources, `κ` and the lazy-sampling property of the game's final states.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

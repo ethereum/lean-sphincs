@@ -141,22 +141,53 @@ bad fractions to be unions over distinct honest cells (the honest slots are alre
 round count, not the hybrid. With both, the floor is far below anything else in the bound for any
 attacker that matters, as the earlier estimate assumed.
 
+**The chosen treatment: a lower bound on the budget (decided 2026-12-14).** The floor is a
+modelling issue, not a security one: a real attacker makes far more than the few calls at which
+the floor matters. So the headline statement is stated for budgets with
+`queries · effective_depth ≥ W₀`, and the floor is absorbed into the Grover term there:
+`√ε_bad ≤ C_grover · √W₀ / 2^72`. This excludes no attacker. The budgets are upper bounds
+(`CallsAtMost`, `DepthAtMost` are monotone in the budget), so an attacker with smaller budgets also
+satisfies rounded-up budgets with `queries · effective_depth = W₀`, and the bound at those budgets
+holds for it. In effect the bound is evaluated at `max(queries · effective_depth, W₀)`. This is
+the counterpart of the extra bound in `main`'s formalization (its cap on the queries that are not
+on the target, inside the event): a side condition of the statement that does not enter the bits
+of security, which are read off the bound at large budgets. Unlike that cap, a lower bound excludes
+no attacker at all.
+
+The lower bound has to be on `queries · effective_depth`, not on `queries` alone: the main term is
+`√(queries · effective_depth)`, so a one-round attacker would otherwise need `queries ≈ W₀`. With
+`C_grover ≈ 50` (the design note's estimate, not proved) and the floor of the table above:
+
+| | `√ε_bad` | `W₀` | a sequential attacker (`depth = queries`) |
+|---|---|---|---|
+| standard | `2^-43.7` | `≈ 2^45` | `queries ≳ 2^23` |
+| automated | `2^-39.7` | `≈ 2^53` | `queries ≳ 2^27` |
+
+The final `W₀` follows from the proved constants, and from the uncounted
+`¬ (Clean ∧ IndicesNodup)` fraction, which has to be checked to be of the same order
+`R · 2^-144` once it is counted. If a tighter statement is wanted later (a smaller `W₀`, or none),
+the sharper count above is the route; it is not needed for this one.
+
 ### 1.5 The decision
 
 * **Fix (b) by keeping the admissibility restriction in the head term** (§1.3). Done
   2026-12-14. Without it, no count of `R` would have closed the gap (at `R = 2^44`, (b) would
   still have been `N · 2^-50` at `λ = 144`).
-* **Count `R` at the actual parameters, not through the parameter class's limits** (§1.4). The
-  per-parameter-set count is done (`Quantum/ProfileRounds.lean`, 2026-12-14) and is not enough
-  on its own: `R` itself counts worst cases (`2^54.4` and `2^62.4`). What would make the floor
-  small is to sharpen `honestRoundBound`: cap the counter search at `2^18` (a new bad event of
-  probability below `2^-190`) and count the top tree's cells once. Since the parameters are
-  moving to `λ = 160` (§4), the final numbers are best redone with that move.
-* **Put the floor `ε_bad` into the headline statement** as an explicit term, next to `C_floor`
-  (§3), rather than hiding it in a constant.
+* **Count `R` at the actual parameters, not through the parameter class's limits** (§1.4). Done
+  (`Quantum/ProfileRounds.lean`, 2026-12-14): `R` counts worst cases (`2^54.4` and `2^62.4`), a
+  floor of about `2^-87` and `2^-79`.
+* **Absorb the floor by a lower bound on the budget** (§1.4). Decided 2026-12-14: the headline
+  statement holds for `queries · effective_depth ≥ W₀`, which excludes no attacker; `W₀ ≈ 2^45`
+  (standard) and `2^53` (automated) with the estimated `C_grover`. This replaces the earlier idea
+  of stating `ε_bad` as its own term of the headline bound.
+* **Deferred: sharpen `honestRoundBound`** (cap the counter search at `2^18`, a new bad event of
+  probability below `2^-190`; count the top tree's cells once). Only needed for a tighter
+  statement with a smaller `W₀`. Since the parameters are moving to `λ = 160` (§4), the numbers
+  are best redone with that move.
 
-With (b) fixed, the hybrid is sound at the intended size; what is left of this item is the
-count of `R` and the form of the headline statement.
+With (b) fixed and the floor absorbed, the hybrid is sound at the intended size. What is left of
+this item is to fix `W₀` from the proved constants and to write the lower bound into
+`QuantumStronglyUnforgeableRpm`.
 
 ## 2. How to state the win in the idealized game (design note §7.7 (e))
 

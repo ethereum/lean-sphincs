@@ -2,6 +2,7 @@ module
 
 public import Quantum.HeadCharge
 public import Quantum.TargetBadGame
+public import Quantum.PairedBitAgreement
 
 @[expose] public section
 
@@ -19,9 +20,11 @@ label and the runtime state only (`HeadAdmissible`).
 * **The head family** (`headFamily`): for sets `S b` of runtime states keyed by a block, the sets
   `{p | p.2 ∈ S block}` at the `capacityKeyIn` program ports, empty elsewhere; keyed through the
   coin label of the block, it is admissible for the lazy sampling (`headAdmissible_headFamily`).
-* **The head sets** (`pathHeadSet`): for a label `lab` of the blocks, at position `i` and a block
-  `b`, the union of the `i`-th pulled-back sets of the paths of the batch inputs whose head block
-  has the label of `b`; they depend on `b` through `lab b` only (`pathHeadSet_eq_of_label`).
+  Keyed through a bit cell label, it is admissible for the bit lazy sampling
+  (`headAdmissibleBy_headFamily_inter`).
+* **The head sets** (`pathHeadSet`): for a label `lab` of the blocks, at position `i` and a label
+  `ℒ`, the union of the `i`-th pulled-back sets of the paths of the batch inputs whose head block
+  has label `ℒ`; the head family takes at a block `b` the head set of `lab b`.
 * **The paths are short** (`length_idealPorts_le`): at most three cells per round.
 * **The domination** (`totalWeight_le_sum_headFamily`): the program-flip weights of the ideal
   game's outcome, charging each program call by a set `X port`, are at most the sum over the
@@ -96,25 +99,26 @@ theorem headAdmissible_headFamily_inter
   rw [headFamily_inter]
   exact headAdmissible_headFamily fun ℒ ↦ S ℒ ∩ T
 
-/-- **The head sets** for a label of the blocks: at position `i` and a block `b`, the runtime
-states in the `i`-th pulled-back set of the path of some batch input whose head block has the
-label of `b`. They depend on `b` through its label only. -/
+/-- A head family keyed through a bit cell label stays admissible for the bit lazy sampling
+after restricting to a set of runtime states. -/
+theorem headAdmissibleBy_headFamily_inter (cellLabel : RateBits → Finset BitSlot)
+    (S : Finset BitSlot → Set (HardwiredRegister RateBits CapacityBits Unit))
+    (T : Set (HardwiredRegister RateBits CapacityBits Unit)) :
+    HeadAdmissibleBy cellLabel
+      fun port ↦ headFamily (fun b ↦ S (cellLabel b)) port ∩ {p | p.2 ∈ T} := by
+  rw [headFamily_inter]
+  exact ⟨fun ℒ ↦ S ℒ ∩ T, fun _ _ ↦ rfl⟩
+
+/-- **The head sets** for a label of the blocks: at position `i` and a label `ℒ`, the runtime
+states in the `i`-th pulled-back set of the path of some batch input whose head block has label
+`ℒ`. -/
 def pathHeadSet {Slot : Type} (lab : RateBits → Finset Slot) (π : Equiv.Perm SpongeState)
     (seed : MasterSeed) (coins : Coins)
     (X : ProgramPort RateBits CapacityBits → Set (HardwiredRegister RateBits CapacityBits Unit))
-    (i : ℕ) (b : RateBits) : Set (HardwiredRegister RateBits CapacityBits Unit) :=
+    (i : ℕ) (ℒ : Finset Slot) : Set (HardwiredRegister RateBits CapacityBits Unit) :=
   {s | ∃ (D D' : Set ValuePosition) (input : HashInput),
-    input ∈ (coinSeeded seed coins).batchInputs D D' ∧ lab (headBlock input) = lab b ∧
+    input ∈ (coinSeeded seed coins).batchInputs D D' ∧ lab (headBlock input) = ℒ ∧
       s ∈ pathSet X (idealPorts π coins input) i}
-
-/-- The head sets depend on the block through its label. -/
-theorem pathHeadSet_eq_of_label {Slot : Type} (lab : RateBits → Finset Slot)
-    (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
-    (X : ProgramPort RateBits CapacityBits → Set (HardwiredRegister RateBits CapacityBits Unit))
-    (i : ℕ) {b b' : RateBits} (h : lab b = lab b') :
-    pathHeadSet lab π seed coins X i b = pathHeadSet lab π seed coins X i b' := by
-  unfold pathHeadSet
-  rw [h]
 
 /-! ## The domination -/
 
@@ -131,7 +135,7 @@ noncomputable def pathHeadWeight : ∀ port : HardwiredSpec.Port, Matrix (Hardwi
     (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).D) (HardwiredSpec.In port ×
       (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).D) ℂ → ℝ≥0∞ :=
   fun port σ ↦ ∑ i : Fin (3 * maxRounds),
-    diagonalMass (headFamily (pathHeadSet lab π seed coins X i) port) σ
+    diagonalMass (headFamily (fun b ↦ pathHeadSet lab π seed coins X i (lab b)) port) σ
 
 /-- The head weight vanishes at the sponge and read ports. -/
 theorem pathHeadWeight_inl (port) (σ) :
@@ -168,14 +172,14 @@ theorem sum_potential_pathSet_le_pathHeadWeight (D D' : Set ValuePosition) (inpu
             q.2 ∈ pathSet X (_ :: rest) i} τ :=
         Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 hlen)
     _ ≤ ∑ i ∈ Finset.range (3 * maxRounds),
-          diagonalMass (headFamily (pathHeadSet lab π seed coins X i)
+          diagonalMass (headFamily (fun b ↦ pathHeadSet lab π seed coins X i (lab b))
             (.inr (.programCapacityKeyIn (headBlock input)
               (coins ⟨.capacityKeyIn, coinIndexOf input 0 (Nat.succ_pos _)⟩)))) τ :=
         Finset.sum_le_sum fun i _ ↦ diagonalMass_mono
-          (fun q hq ↦ show q.2 ∈ pathHeadSet lab π seed coins X i (headBlock input) from
+          (fun q hq ↦ show q.2 ∈ pathHeadSet lab π seed coins X i (lab (headBlock input)) from
             ⟨D, D', input, hin, rfl, by rw [hpath]; exact hq⟩) τ
     _ = _ := (Fin.sum_univ_eq_sum_range (fun i ↦
-          diagonalMass (headFamily (pathHeadSet lab π seed coins X i)
+          diagonalMass (headFamily (fun b ↦ pathHeadSet lab π seed coins X i (lab b))
             (.inr (.programCapacityKeyIn (headBlock input)
               (coins ⟨.capacityKeyIn, coinIndexOf input 0 (Nat.succ_pos _)⟩)))) τ) _).symm
 
@@ -199,7 +203,8 @@ theorem totalWeight_le_sum_headFamily
         (hardwiredGameOutcome (coinData π seed coins) A) ρ ≤
       ∑ i : Fin (3 * maxRounds),
         (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).totalWeight .instruments
-          (fun port ↦ diagonalMass (headFamily (pathHeadSet lab π seed coins X i) port))
+          (fun port ↦
+            diagonalMass (headFamily (fun b ↦ pathHeadSet lab π seed coins X i (lab b)) port))
           (hardwiredGameOutcome (coinData π seed coins) A) ρ := by
   refine (totalWeight_hardwiredGameOutcome_le π seed coins hardwired₀ w
     (pathHeadWeight lab π seed coins hardwired₀ X) X hw ?_
@@ -212,7 +217,7 @@ theorem totalWeight_le_sum_headFamily
   · have hsum := queryWeight_fintype_sum
       (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()) .instruments
       (fun (i : Fin (3 * maxRounds)) port ↦
-        diagonalMass (headFamily (pathHeadSet lab π seed coins X i) port))
+        diagonalMass (headFamily (fun b ↦ pathHeadSet lab π seed coins X i (lab b)) port))
       (hardwiredGameOutcome (coinData π seed coins) A) ρ
     unfold QuantumRuntime.totalWeight pathHeadWeight
     rw [← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]

@@ -582,6 +582,7 @@ public import Quantum.ReadCommutator
 public import Quantum.ProgramFlip
 public import Quantum.LeavingWeights
 public import Quantum.PairedGameAgreement
+public import Quantum.PairedBitAgreement
 public import Quantum.PathFlip
 public import Quantum.HeadCharge
 public import Quantum.TargetBadGame

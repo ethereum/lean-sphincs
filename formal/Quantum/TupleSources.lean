@@ -289,15 +289,19 @@ variable {spec : QuantumOracleSpec.{u₁, v₁}} (R : QuantumRuntime spec) {L : 
   (I : L.Interp) {W : QReg → Type w} {A : QReg}
 
 open scoped Classical in
-/-- The view lemma at one label, from a pointwise count. -/
-theorem sum_queryWeight_label_le_of_count [∀ slot, Nonempty (Value slot)]
+/-- The view lemma at one label, from a pointwise count.
+Under the lazy-sampling property for a class of weights (`LazilySampledFor`) containing
+the restrictions of `C values` to every label. -/
+theorem sum_queryWeight_label_le_of_count_of_admissible [∀ slot, Nonempty (Value slot)]
     (disclosedOf : R.D → Finset Slot)
     (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
     (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
-    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ) (charged : spec.Port → Prop)
-    (hlazy : LazilySampledOn R I charged disclosedOf x ρ j)
+    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ)
+    (Admissible : (∀ port, Set (spec.In port × R.D)) → Prop)
+    (hlazy : LazilySampledFor R I Admissible disclosedOf x ρ j)
     (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
-    (hC : ∀ values port, ¬ charged port → C values port = ∅) (κ : ℝ≥0∞)
+    (hC : ∀ values disclosed,
+      Admissible fun port ↦ C values port ∩ {p | disclosedOf p.2 = disclosed}) (κ : ℝ≥0∞)
     (hcount : ∀ (disclosed : Finset Slot) values port (p : spec.In port × R.D),
       disclosedOf p.2 = disclosed →
       ∑ other, (if AgreeOn disclosed values other ∧ p ∈ C other port then (1 : ℝ≥0∞) else 0) ≤
@@ -345,7 +349,7 @@ theorem sum_queryWeight_label_le_of_count [∀ slot, Nonempty (Value slot)]
       · simp only [h, ↓reduceIte]
         exact (hlazy disclosed values other h
           (fun port ↦ C other port ∩ {p | disclosedOf p.2 = disclosed}) (fun port p hp ↦ hp.2)
-          fun port hport ↦ by rw [hC other port hport, Set.empty_inter]).symm
+          (hC other disclosed)).symm
       · simp only [h, ↓reduceIte]
         exact (queryWeight_zero_weight R I (x values) (ρ values) j).symm
     simp only [hstep]
@@ -392,11 +396,8 @@ theorem sum_queryWeight_label_le_of_count [∀ slot, Nonempty (Value slot)]
         rw [← mul_assoc, ENNReal.inv_mul_cancel hN0 hNtop, one_mul]
 
 open scoped Classical in
-/-- **The adaptive view lemma from a pointwise count.** Under the lazy-sampling property, if at
-every input state of a charged call the families agreeing on the state's label with the state
-in the charged set are at most `κ` times all those agreeing, the masses of `C values` at the
-`j`-th call add up, over the hidden values, to at most `κ` times the traces. -/
-theorem sum_queryWeight_adaptive_le_of_count [∀ slot, Nonempty (Value slot)]
+/-- The view lemma at one label, from a pointwise count. -/
+theorem sum_queryWeight_label_le_of_count [∀ slot, Nonempty (Value slot)]
     (disclosedOf : R.D → Finset Slot)
     (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
     (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
@@ -404,6 +405,38 @@ theorem sum_queryWeight_adaptive_le_of_count [∀ slot, Nonempty (Value slot)]
     (hlazy : LazilySampledOn R I charged disclosedOf x ρ j)
     (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
     (hC : ∀ values port, ¬ charged port → C values port = ∅) (κ : ℝ≥0∞)
+    (hcount : ∀ (disclosed : Finset Slot) values port (p : spec.In port × R.D),
+      disclosedOf p.2 = disclosed →
+      ∑ other, (if AgreeOn disclosed values other ∧ p ∈ C other port then (1 : ℝ≥0∞) else 0) ≤
+        κ * ∑ other, if AgreeOn disclosed values other then 1 else 0)
+    (disclosed : Finset Slot) :
+    ∑ values, R.queryWeight I
+        (fun port ↦ diagonalMass (C values port ∩ {p | disclosedOf p.2 = disclosed}))
+        (x values) (ρ values) j ≤
+      κ * ∑ values, R.queryWeight I
+        (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
+        (x values) (ρ values) j :=
+  sum_queryWeight_label_le_of_count_of_admissible R I disclosedOf x ρ hρ j _
+    hlazy.lazilySampledFor C (fun values disclosed port hport ↦
+      show C values port ∩ _ = ∅ by rw [hC values port hport, Set.empty_inter]) κ hcount disclosed
+
+open scoped Classical in
+/-- **The adaptive view lemma from a pointwise count.** Under the lazy-sampling property, if at
+every input state of a charged call the families agreeing on the state's label with the state
+in the charged set are at most `κ` times all those agreeing, the masses of `C values` at the
+`j`-th call add up, over the hidden values, to at most `κ` times the traces.
+Under the lazy-sampling property for a class of weights (`LazilySampledFor`) containing
+the restrictions of `C values` to every label. -/
+theorem sum_queryWeight_adaptive_le_of_count_of_admissible [∀ slot, Nonempty (Value slot)]
+    (disclosedOf : R.D → Finset Slot)
+    (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
+    (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
+    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ)
+    (Admissible : (∀ port, Set (spec.In port × R.D)) → Prop)
+    (hlazy : LazilySampledFor R I Admissible disclosedOf x ρ j)
+    (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
+    (hC : ∀ values disclosed,
+      Admissible fun port ↦ C values port ∩ {p | disclosedOf p.2 = disclosed}) (κ : ℝ≥0∞)
     (hcount : ∀ (disclosed : Finset Slot) values port (p : spec.In port × R.D),
       disclosedOf p.2 = disclosed →
       ∑ other, (if AgreeOn disclosed values other ∧ p ∈ C other port then (1 : ℝ≥0∞) else 0) ≤
@@ -427,8 +460,8 @@ theorem sum_queryWeight_adaptive_le_of_count [∀ slot, Nonempty (Value slot)]
         κ * ∑ values, R.queryWeight I
           (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
           (x values) (ρ values) j :=
-    fun disclosed ↦ sum_queryWeight_label_le_of_count R I disclosedOf x ρ hρ j charged hlazy C hC
-      κ hcount disclosed
+    fun disclosed ↦ sum_queryWeight_label_le_of_count_of_admissible R I disclosedOf x ρ hρ j
+      Admissible hlazy C hC κ hcount disclosed
   have htrace : ∀ values, ∑ disclosed, R.queryWeight I
       (fun port ↦ diagonalMass {p : spec.In port × R.D | disclosedOf p.2 = disclosed})
       (x values) (ρ values) j ≤ ENNReal.ofReal (ρ values).trace.re := fun values ↦ by
@@ -457,6 +490,67 @@ theorem sum_queryWeight_adaptive_le_of_count [∀ slot, Nonempty (Value slot)]
         exact htrace values
 
 open scoped Classical in
+/-- **The adaptive view lemma from a pointwise count.** Under the lazy-sampling property, if at
+every input state of a charged call the families agreeing on the state's label with the state
+in the charged set are at most `κ` times all those agreeing, the masses of `C values` at the
+`j`-th call add up, over the hidden values, to at most `κ` times the traces. -/
+theorem sum_queryWeight_adaptive_le_of_count [∀ slot, Nonempty (Value slot)]
+    (disclosedOf : R.D → Finset Slot)
+    (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
+    (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
+    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ) (charged : spec.Port → Prop)
+    (hlazy : LazilySampledOn R I charged disclosedOf x ρ j)
+    (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
+    (hC : ∀ values port, ¬ charged port → C values port = ∅) (κ : ℝ≥0∞)
+    (hcount : ∀ (disclosed : Finset Slot) values port (p : spec.In port × R.D),
+      disclosedOf p.2 = disclosed →
+      ∑ other, (if AgreeOn disclosed values other ∧ p ∈ C other port then (1 : ℝ≥0∞) else 0) ≤
+        κ * ∑ other, if AgreeOn disclosed values other then 1 else 0) :
+    ∑ values, R.queryWeight I (fun port ↦ diagonalMass (C values port)) (x values) (ρ values) j ≤
+      κ * ∑ values, ENNReal.ofReal (ρ values).trace.re :=
+  sum_queryWeight_adaptive_le_of_count_of_admissible R I disclosedOf x ρ hρ j _
+    hlazy.lazilySampledFor C (fun values disclosed port hport ↦
+      show C values port ∩ _ = ∅ by rw [hC values port hport, Set.empty_inter]) κ hcount
+
+open scoped Classical in
+/-- **The adaptive view lemma with tuple sources.** Every charged input state names a tuple of
+undisclosed source coordinates, `S ∈ sources port p`, whose values lie in a set
+`G port p S values` not depending on the coordinates in `S`; `κ` bounds
+`∑_S |G port p S values| / |∏_{s ∈ S} Value s|`.
+Under the lazy-sampling property for a class of weights (`LazilySampledFor`) containing
+the restrictions of `C values` to every label. -/
+theorem sum_queryWeight_adaptive_le_tuple_of_admissible [∀ slot, Nonempty (Value slot)]
+    (disclosedOf : R.D → Finset Slot)
+    (x : ((slot : Slot) → Value slot) → QuantumComp L spec W A)
+    (ρ : ((slot : Slot) → Value slot) → Matrix (A × R.D) (A × R.D) ℂ)
+    (hρ : ∀ values, (ρ values).PosSemidef) (j : ℕ)
+    (Admissible : (∀ port, Set (spec.In port × R.D)) → Prop)
+    (hlazy : LazilySampledFor R I Admissible disclosedOf x ρ j)
+    (C : ((slot : Slot) → Value slot) → ∀ port, Set (spec.In port × R.D))
+    (hC : ∀ values disclosed,
+      Admissible fun port ↦ C values port ∩ {p | disclosedOf p.2 = disclosed})
+    (sources : ∀ port, spec.In port × R.D → Finset (Finset Slot))
+    (G : ∀ port, spec.In port × R.D → (S : Finset Slot) → ((slot : Slot) → Value slot) →
+      Finset ((s : S) → Value s.1))
+    (hG : ∀ port p S values tuple, G port p S (updateOn S values tuple) = G port p S values)
+    (hsource : ∀ values port p, p ∈ C values port →
+      ∃ S ∈ sources port p, (∀ s ∈ S, s ∉ disclosedOf p.2) ∧
+        restrictOn S values ∈ G port p S values)
+    (κ : ℝ≥0∞)
+    (hκ : ∀ port p values, ∑ S ∈ sources port p,
+      ((G port p S values).card : ℝ≥0∞) * (Fintype.card ((s : S) → Value s.1) : ℝ≥0∞)⁻¹ ≤ κ) :
+    ∑ values, R.queryWeight I (fun port ↦ diagonalMass (C values port)) (x values) (ρ values) j ≤
+      κ * ∑ values, ENNReal.ofReal (ρ values).trace.re := by
+  classical
+  refine sum_queryWeight_adaptive_le_of_count_of_admissible R I disclosedOf x ρ hρ j Admissible
+    hlazy C hC κ fun disclosed values port p hp ↦ ?_
+  exact sum_agreeOn_and_le_tuple disclosed values (fun other ↦ p ∈ C other port) (sources port p)
+    (G port p) (hG port p)
+    (fun other hmem ↦ by
+      obtain ⟨S, hS, hundisclosed, hvalue⟩ := hsource other port p hmem
+      exact ⟨S, hS, fun s hs ↦ hp ▸ hundisclosed s hs, hvalue⟩) κ (hκ port p)
+
+open scoped Classical in
 /-- **The adaptive view lemma with tuple sources.** Every charged input state names a tuple of
 undisclosed source coordinates, `S ∈ sources port p`, whose values lie in a set
 `G port p S values` not depending on the coordinates in `S`; `κ` bounds
@@ -480,15 +574,11 @@ theorem sum_queryWeight_adaptive_le_tuple [∀ slot, Nonempty (Value slot)]
     (hκ : ∀ port p values, ∑ S ∈ sources port p,
       ((G port p S values).card : ℝ≥0∞) * (Fintype.card ((s : S) → Value s.1) : ℝ≥0∞)⁻¹ ≤ κ) :
     ∑ values, R.queryWeight I (fun port ↦ diagonalMass (C values port)) (x values) (ρ values) j ≤
-      κ * ∑ values, ENNReal.ofReal (ρ values).trace.re := by
-  classical
-  refine sum_queryWeight_adaptive_le_of_count R I disclosedOf x ρ hρ j charged hlazy C hC κ
-    fun disclosed values port p hp ↦ ?_
-  exact sum_agreeOn_and_le_tuple disclosed values (fun other ↦ p ∈ C other port) (sources port p)
-    (G port p) (hG port p)
-    (fun other hmem ↦ by
-      obtain ⟨S, hS, hundisclosed, hvalue⟩ := hsource other port p hmem
-      exact ⟨S, hS, fun s hs ↦ hp ▸ hundisclosed s hs, hvalue⟩) κ (hκ port p)
+      κ * ∑ values, ENNReal.ofReal (ρ values).trace.re :=
+  sum_queryWeight_adaptive_le_tuple_of_admissible R I disclosedOf x ρ hρ j _
+    hlazy.lazilySampledFor C (fun values disclosed port hport ↦
+      show C values port ∩ _ = ∅ by rw [hC values port hport, Set.empty_inter])
+    sources G hG hsource κ hκ
 
 /-! ## The restricted families -/
 

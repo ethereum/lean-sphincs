@@ -149,6 +149,7 @@ public import Quantum.ReadCommutator
 public import Quantum.ProgramFlip
 public import Quantum.LeavingWeights
 public import Quantum.PairedGameAgreement
+public import Quantum.PairedBitAgreement
 public import Quantum.PathFlip
 public import Quantum.HeadCharge
 public import Quantum.TargetBadGame
@@ -832,7 +833,8 @@ with the deferred read-mass bound of §3.6.
   the restricted families (`sum_queryWeight_adaptive_le_tuple_on`): the bound over the values
   satisfying a predicate decided by the base, without a loss in the base's assignments; a sum
   over all families is bounded through its sums at the tuples of a set
-  (`sum_le_of_sum_updateOn_le`).
+  (`sum_le_of_sum_updateOn_le`); the count and tuple lemmas for a class of weights
+  (`LazilySampledFor`, `sum_queryWeight_adaptive_le_tuple_of_admissible`).
 * `Quantum/PoolShape.lean` (S3, towards the payload-keyed head cells): the shape of the honest
   pool: every query of the honest calls is the honest input of a structural slot of the table,
   a trial of the counter search of a reachable key, or the SHAKE256 derivation of a domain at its
@@ -1687,6 +1689,14 @@ with the deferred read-mass bound of §3.6.
   `agreeUntilPaired_hardwiredGame`, `agreeUntilPaired_hardwiredGameOutcome`), so their coins are
   lazily sampled also for weights charging the `capacityKeyIn` program ports through the label
   of their cell (`HeadAdmissible`, `lazilySampledFor_hardwiredGameOutcome_coinData`).
+* `Quantum/PairedBitAgreement.lean` (S5): the paired agreement for the bit labels: the ideal game
+  and its outcome under two coins agree bit by bit until head calls whose cells have the same
+  label under any cell label that is the bit label at the head blocks
+  (`agreeUntilPaired_hardwiredGameOutcome_bits`), so the bits of the outcome's coins at a fixed
+  assignment of the base are lazily sampled, by the parameter-aware bit label, for weights
+  charging a head call through the label of its cell (`lazilySampledFor_bitsOutcomeAt`). The
+  coin label is too coarse for the program flips: an off-head cell's pseudo-random block names
+  an arbitrary slot.
 * `Quantum/PathFlip.lean` (S5): a program step moves the weight of a set of runtime states to
   its preimage (`tsum_potential_programPortKraus`), so the weights of the flip sets of a path's
   calls are the weights at its head of the sets pulled back along the earlier moves (`pathSet`,

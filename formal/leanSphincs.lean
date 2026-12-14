@@ -568,6 +568,7 @@ public import Quantum.WinHits
 public import Quantum.WinCases
 public import Quantum.CoinLabels
 public import Quantum.PoolTargets
+public import Quantum.LogHits
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

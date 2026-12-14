@@ -135,6 +135,7 @@ public import Quantum.WinHits
 public import Quantum.WinCases
 public import Quantum.CoinLabels
 public import Quantum.PoolTargets
+public import Quantum.LogHits
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1600,4 +1601,7 @@ with the deferred read-mass bound of §3.6.
   same at the coin view of every read log (`poolTargets_coinView`), and a classified outcome is a
   hit on these coin-fixed targets, the canonical opening, or a paired WOTS+C case
   (`classifiedOutcome_cases_pool`).
+* `Quantum/LogHits.lean` (S4): on the verifier's trace the coin view is the union view of the
+  log, so a win outside `H` is a hit on the coins' targets read off the read log (`LogHit`), the
+  canonical opening, or a paired WOTS+C case (`winFreeMass_le_evalDistMap_logCase`).
 -/

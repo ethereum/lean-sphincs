@@ -428,10 +428,37 @@ fresh-cell bound at every classical datum, as the graded bound asks). The hardwi
 at most one per classical call, so with `H` the classical calls of the game the final states are
 below the cap and the mass of a bad read log is at most the graded event bound of the capped
 event, with the flip costs of the read and program calls relative to any projectors, plus the
-read error (`Quantum/TargetBadGame.lean`, `logBadMass_le_flipCost`). Next: the flip costs. The
-read calls touch the read mass of §3; the verifier's reads are of cells the adversary recorded,
-so the projector of the flip cost cannot be the recorded cells there. The program calls need the
-count of §3.3 (an honest cell completing an adversarial tail through an honest state).
+read error (`Quantum/TargetBadGame.lean`, `logBadMass_le_flipCost`).
+
+**How the read calls enter the event bound (open, found 2026-12-14).** The graded bound charges
+the classical calls additively under one square root, `√w ≤ ∑ √(6 ε_n) + √(∑ cost)`. For a read of
+a cell that is not hardwired this does not give a small cost. On a block (the other cells
+fixed) the event is diagonal, `D` on the cell's register, zero at the empty cell and one on the
+values `S` that put the slice into the event (upward closure), `|S| ≤ ε |Value|` by the
+fresh-cell bound. The read measures in the decompressed basis `C |u⟩` with `C = 1 - 2 |χ⟩⟨χ|`,
+`χ = (|⊥⟩ - |φ₀⟩)/√2` and `φ₀` the uniform superposition of the values, so its flip operator is
+`F = ∑ᵤ C Pᵤ C D C Pᵤ C - D = -C · offdiag(C D C) · C`. `C D C - D` has the rank-two part
+`-2 |χ⟩⟨Dχ| - 2 |Dχ⟩⟨χ|` with `‖Dχ‖² = ε/2`, whose entries between `|⊥⟩` and a value of `S` are
+`√ε`. So `‖F‖ = Θ(√ε)`: a read can raise the weight by `Θ(√ε)` cross terms (from a
+superposition of the uniform state and a value of `S`), like a quantum query, and no cost
+`O(ε) · tr σ` bounds it. With the flip cost's projector `P` the cross terms land on `P`'s mass:
+`P` the states whose cell holds a value of `S` makes `p` the event weight itself, a
+multiplicative growth per read; `P` the recorded cells makes `p ≈ 1` at the verifier's reads.
+
+Options. (a) Charge the reads of cells that are not hardwired like sponge calls, `√(c ε)` per read
+in amplitude: a commutator certificate for the read instrument (it is the decompressed-basis
+measurement, the classical query of the compressed oracle) and a graded bound that sums reads
+with the sponge calls. The verifier's `3 · 2^14` reads then cost about
+`3 · 2^14 · √(c · 2^-141) ≈ 2^-53` in amplitude, the signer's reads of fresh cells the same per
+read, so their worst-case count meets §3. (b) Keep the event bound on the state before the
+verifier and handle its reads by the read error alone: the verifier's fresh cells are then not in
+the databases the event looks at, and the classification would have to be stated at the union
+before the verifier's reads plus its log, which changes S4. (a) is the general fix; (b) avoids
+the verifier's reads but not the signer's.
+
+The program calls need the count of §3.3 (an honest cell completing an adversarial tail through
+an honest state): the programmed value is a coin, so the flip is only small on average over the
+coin, which brings the lazy sampling of `H` and `OffPath` into the event bound.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

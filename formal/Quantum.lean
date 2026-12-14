@@ -137,6 +137,7 @@ public import Quantum.CoinLabels
 public import Quantum.PoolTargets
 public import Quantum.LogHits
 public import Quantum.TailTargets
+public import Quantum.IntermediateHits
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1611,4 +1612,8 @@ with the deferred read-mass bound of §3.6.
   into `TargetBad` (`mem_targetBad_of_logHit_of_extendsAll`); a hit is no pool input
   (`not_mem_honestPool_of_mem_targets`), so an honest tail of a hit along the ideal path is a
   coin condition, an intermediate ideal rate hitting a target (`intermediateHit_of_honestTail`).
+* `Quantum/IntermediateHits.lean` (S4): that coin condition is a collision of a rate coin no
+  answer reads with the query's hash value (`intermediateCollision_of_intermediateHit`), at most
+  a `honestRoundBound · 2^-144` fraction of the coins with distinct indices
+  (`fraction_intermediateCollision_le`).
 -/

@@ -117,6 +117,7 @@ public import Quantum.CleanCoins
 public import Quantum.HonestStructure
 public import Quantum.CleanFraction
 public import Quantum.ProfileRounds
+public import Quantum.FinalView
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1500,4 +1501,10 @@ with the deferred read-mass bound of §3.6.
   hardwired game; `rpow_inv_two_sum_tableLaw_le` and `rpow_inv_two_sum_gameLaw_le`, the hybrid
   summed over the tables by the Minkowski and Cauchy-Schwarz inequalities, with the game's law
   on the left by the counting identity.
+* `Quantum/FinalView.lean` (S4, the event `H` of the idealized win): the final view lemma, the
+  analogue of the adaptive view lemma for the final outcome of a run. Under the lazy-sampling
+  property of the final states (`FinalLazilySampled`), the masses of final states naming an
+  undisclosed hidden value in a set not depending on it add up over the hidden values to at most
+  `κ` times the traces (`sum_finalMass_adaptive_le`; for one family of labelled states,
+  `sum_diagonalMass_adaptive_le`, and leaf by leaf, `sum_tsum_diagonalMass_adaptive_le`).
 -/

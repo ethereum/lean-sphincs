@@ -550,6 +550,7 @@ public import Quantum.CleanCoins
 public import Quantum.HonestStructure
 public import Quantum.CleanFraction
 public import Quantum.ProfileRounds
+public import Quantum.FinalView
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

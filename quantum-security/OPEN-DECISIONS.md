@@ -477,6 +477,44 @@ The program calls need the count of §3.3 (an honest cell completing an adversar
 an honest state): the programmed value is a coin, so the flip is only small on average over the
 coin, which brings the lazy sampling of `H` and `OffPath` into the event bound.
 
+*Progress (2026-12-14, `formal/Quantum/ProgramFlip.lean`).* A program call is classical
+(`s ↦ hardwiredProgramMove cell value s`: clear the database cell, hardwire the value), so its flip
+operator is diagonal (`sum_programKraus_conj_projector`). With the trivial projector `P = 0` its
+flip cost is at most the weight of its *flip set*, the states outside the event that it moves into
+the event (`flipCost_programPortKraus_zero_le`). The mass of a bad read log is then at most
+`(∑ √(8 ε_n) + √(∑ program flip-set weights))²` plus the read error
+(`logBadMass_le_programFlipSet`). For `TargetBad` of the capped union, upward closure discards
+the old content of the cell (an adversary's database entry or an earlier hardwired value): with
+`V` the union view with the programmed cell cleared, a flip means `V ∉ TargetBad` and
+`V[cell := value] ∈ TargetBad` (`mem_programFlipSet_unionTargetEvent`). This is the fresh-cell
+event of `V` at the programmed value.
+
+*What remains, in two parts.*
+
+1. *Averaging over the coin.* The flip-set weight is a query weight at the program ports. Its sum
+   over the coins is the adaptive view lemma at queries (`sum_queryWeight_adaptive_le`,
+   `Quantum/AdaptiveView.lean`). Take as source the slot of the programmed value and
+   `F = {v' | V ∉ TB_{coins[slot := v']} ∧ V[cell := v'] ∈ TB_{coins[slot := v']}}`, which
+   does not depend on the slot by construction. The bound is then `κ` per call index times the
+   traces, with `κ` the count of part 2. The lemma needs the lazy-sampling property at the
+   program ports. The proved one, `lazilySampledOn_hardwiredGame_coinData`, charges only the
+   sponge and read ports (`isLeft`): a program port carries its value, a coin, so the weights
+   per port do not agree between coins that differ there. The program ports need a variant whose
+   sets are blind to the port's value (or summed over the ports), with the agreement of the runs
+   up to the input of the first port that leaves the label. The one-call sum over the coins,
+   `∑_coins (a + √T)² ≤ 2 |Coins| a² + 2 ∑_coins T`, costs a factor 2 and needs no new idea.
+2. *The count `κ`.* For a fixed union view `V` and fixed other coins, the fraction of values
+   `v'` of the slot for which `V[cell := v']` enters `TargetBad` while `V` does not, under the
+   targets and exemptions of `coinTailTarget` at `coins[slot := v']`. Without the dependence of
+   the targets on `v'` this is the fresh-cell bound `preimageRateBound`. The dependence enters
+   in two ways. (i) The target at the address of the programmed input is the truncation of a
+   rate the call itself fixes, so a tail through the new cell reaching it is the honest tail
+   (exempt) or a different tail into the same capacity. (ii) The honest tails, which are
+   exempt, contain blocks that are coin values. This is §3.3's "honest cell completing an
+   adversarial tail through an honest state". Distinct cells and the intermediate collisions
+   (`IntermediateHits`) are the coin conditions it uses. Stating `κ` per cell kind
+   (`capacityKeyIn`, `capacityKeyOut`, `rateKey`) and proving it is the next step.
+
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound
 (`eventWeight_spongeHardwiredRuntime_le`) wants an event on the register (databases, hardwired

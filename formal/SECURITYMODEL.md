@@ -378,3 +378,74 @@ For fixed width caps `1, 2^10, 2^20, 2^30, 2^40, 2^50, 2^60`, `parallelPermutati
 `parallelRpmChoiceWin_grid` bound all widths and depths up to the selected column and row. The
 [168 kernel-checked entries](Proof/Qrpm/Parallel/Tables/Data.lean) use `(n, e)` for `n / 2^e`;
 `(1, 0)` gives only the probability cap.
+
+## Multi-user parallel-depth QROM
+
+In the [multi-user game](Model/Quantum/Multi/SufCma.lean), the adversary receives all `n` public
+keys and chooses which user to forge for when it returns its forgery. The keys use independent
+uniform 256-bit seeds. All users and the adversary share **one** pair of independent uniform
+random functions: `H` returns 256 bits and `X` returns 18,432 bytes. Each oracle XORs its output
+into the response register. The [security theorems](Statements/QuantumMultiUserSecurity.lean)
+allow any finite address type and any encoding injective on byte strings of length at most 688.
+
+One round permits `P` simultaneous queries, including duplicate addresses, with arbitrary
+entanglement and communication between rounds. `Multi.hashes` takes a classical vector of port
+choices; `Multi.choiceHashes` allows a coherent choice of `H` or `X` in each slot. Both have the
+same bound at width `P` and depth `q`. Work `P · q` counts oracle slots, not signing requests.
+
+### Signing budgets and freshness
+
+Every classical signing request specifies a user and a message. On every execution path it costs
+one unit of the total budget `B` and one unit of that user's budget `s`, even for a repeated
+request or a failed signature. It costs no oracle depth. The profile sets `s` to 340,000 for
+`standard` and 32,610,000 for `automated`. The effective total cap is `min(B, n · s)`.
+
+* `shared` sets `B = s` across all users.
+* `perUser` sets `B = n · s`, allowing each user the full `s` requests.
+
+A forgery wins if it verifies for the selected user and the log contains no successful reply
+with that exact user, message and signature byte string. A reply for another user does not
+exclude a forgery. For `n = 1`, the game is the single-key parallel game with cap `min(B, s)`;
+at width one this also recovers the scalar game (`multiSecure_one`, `multiSecure_one_one`).
+
+### Advantage and work bounds
+
+`qromMultiUnforgeability` and `qromMultiChoiceUnforgeability` bound the winning probability by
+`Multi.curve p n B P q` for every positive population and all natural `B`, `P` and `q`.
+The [curve](Proof/Qrom/Multi/Curve.lean) accounts for collisions of seeds and public fields.
+For distinct public fields, an addressed hash input identifies at most one user. Thus the proof
+can bound a fresh query using the largest coverage fraction, rather than summing the fractions
+over all users. The [forecast](Proof/Qrom/Multi/Price.lean) takes the smaller of two bounds:
+coverage from pooling the allowed requests, and expected maximum coverage from separate
+full-budget streams. `multiRomAt_forecast` and `multiRomChoiceAt_forecast` use this minimum
+directly; the numerical tables use the certified upper bound `Multi.certPrice`.
+
+For either port model, `multiRom_closed` and `multiRomChoice_closed` give the simpler bound
+
+    min(1, (C · P · q² + 3 · P · q · L) / 2^144 + 2^(-f)).
+
+Here `L` is the randomizer search window: `2^17` for `standard` and 1 for `automated`. Choose a
+population cap `N ≥ n`. The table gives `C` by policy and `f` for both policies.
+
+| Profile | `N` | `C` shared | `C` per user | `f` |
+|---|---:|---:|---:|---:|
+| standard | `2^10` | 79 | 789 | 76 |
+| standard | `2^20` | 79 | 17,758 | 66 |
+| standard | `2^30` | 79 | 253,581 | 56 |
+| standard | `2^40` | 79 | 2,469,280 | 46 |
+| automated | `2^10` | 99 | 321 | 68 |
+| automated | `2^20` | 99 | 3,426 | 58 |
+| automated | `2^30` | 99 | 37,737 | 48 |
+| automated | `2^40` | 99 | 278,521 | 38 |
+
+For **`n ≤ 2^40` and `q ≤ 2^40`**, both profiles and both port models have success probability
+at most `1/2` for work up to **`2^97` shared** or **`2^83` per user**. These are total oracle
+work limits, not work per key (`multiRom_depth40_half`, `multiRomChoice_depth40_half`).
+
+The [tables](Proof/Qrom/Multi/Tables/Data.lean) use depth caps `Q = 2^i` for
+`i = 20, 30, 40, 50, 60, 64`. At each population cap `N` and depth cap `Q`, `multiWidth_boundary`
+proves that the unclipped certified bound is at most `1/2` at `P₀ = Multi.lastWidth` and exceeds
+`1/2` at `P₀ + 1`. This is a boundary of the estimate, not an attack. The work theorems
+`multiRom_work_half` and `multiRomChoice_work_half` allow any `q ≤ Q` with `P · q ≤ P₀ · Q`,
+even if `P > P₀`. The 672 dyadic grid bounds also cover every smaller width and depth up to
+the chosen caps, with width caps `1, 2^10, 2^20, 2^30, 2^40, 2^50, 2^60`.

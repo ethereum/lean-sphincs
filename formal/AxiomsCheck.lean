@@ -355,6 +355,110 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.parallelRpmChoiceWin_depth40_half
 
+/-- info: 'leanSphincs.multiSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiSecure_one
+
+/-- info: 'leanSphincs.multiSecure_one_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiSecure_one_one
+
+/-- info: 'leanSphincs.multiRomAt_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomAt_one
+
+/-- info: 'leanSphincs.multiRomChoiceAt_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoiceAt_one
+
+/-- info: 'leanSphincs.qromMultiUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qromMultiUnforgeability
+
+/-- info: 'leanSphincs.qromMultiUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qromMultiUnforgeabilityStandard
+
+/-- info: 'leanSphincs.qromMultiUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qromMultiUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.qromMultiChoiceUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qromMultiChoiceUnforgeability
+
+/-- info: 'leanSphincs.qromMultiChoiceUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qromMultiChoiceUnforgeabilityStandard
+
+/-- info: 'leanSphincs.qromMultiChoiceUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qromMultiChoiceUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.multiRomAt_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomAt_le
+
+/-- info: 'leanSphincs.multiRomAt_forecast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomAt_forecast
+
+/-- info: 'leanSphincs.multiRomWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomWin_le
+
+/-- info: 'leanSphincs.multiRom_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRom_closed
+
+/-- info: 'leanSphincs.multiRom_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRom_grid
+
+/-- info: 'leanSphincs.multiRom_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRom_work_half
+
+/-- info: 'leanSphincs.multiRom_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRom_depth40_half
+
+/-- info: 'leanSphincs.multiRomChoiceAt_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoiceAt_le
+
+/-- info: 'leanSphincs.multiRomChoiceAt_forecast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoiceAt_forecast
+
+/-- info: 'leanSphincs.multiRomChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoiceWin_le
+
+/-- info: 'leanSphincs.multiRomChoice_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoice_closed
+
+/-- info: 'leanSphincs.multiRomChoice_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoice_grid
+
+/-- info: 'leanSphincs.multiRomChoice_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoice_work_half
+
+/-- info: 'leanSphincs.multiRomChoice_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRomChoice_depth40_half
+
+/-- info: 'leanSphincs.multiWidth_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiWidth_boundary
+
+/-- info: 'leanSphincs.QuantumGame.Multi.secure_widen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumGame.Multi.secure_widen
+
 open Lean in
 run_cmd do
   let env ← getEnv

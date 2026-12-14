@@ -133,6 +133,8 @@ public import Quantum.CoinTargets
 public import Quantum.AnswerLabels
 public import Quantum.WinHits
 public import Quantum.WinCases
+public import Quantum.CoinLabels
+public import Quantum.PoolTargets
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1591,4 +1593,11 @@ with the deferred read-mass bound of §3.6.
   forward chain matches are target hits in the verifier's trace (`answerTargets`).
 * `Quantum/WinCases.lean` (S4): a classified outcome is a target hit, the canonical opening, or
   a paired WOTS+C case (`classifiedOutcome_cases`).
+* `Quantum/CoinLabels.lean` (S4): under the labels of the coin hash, the canonical input of a
+  pool-active position (active, and of a landed index if in FORS) is the honest input of its slot
+  (`answerInput_eq_slotInput`), and its label the value at the slot's output.
+* `Quantum/PoolTargets.lean` (S4): the targets restricted to the pool-active positions are the
+  same at the coin view of every read log (`poolTargets_coinView`), and a classified outcome is a
+  hit on these coin-fixed targets, the canonical opening, or a paired WOTS+C case
+  (`classifiedOutcome_cases_pool`).
 -/

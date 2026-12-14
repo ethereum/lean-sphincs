@@ -365,9 +365,35 @@ single hit uses them (a FORS exception is at a landed index, the other hits are 
 tree positions), so the targets are restricted to the pool-active positions (`poolTargets`).
 These are the coins' at the coin view of every read log (`Quantum/PoolTargets.lean`,
 `poolTargets_coinView`), and a classified outcome is a hit on them, the canonical opening, or a
-paired WOTS+C case (`classifiedOutcome_cases_pool`). Next: the hit as `TargetBad` of the read
-log's databases (on the trace the coin view is the union view of the log), then the read error
-and the event bounds of T3.
+paired WOTS+C case (`classifiedOutcome_cases_pool`). On the verifier's trace the coin view is
+the union view of the log, and the log determines the trace. So a win outside `H` is a hit read
+off the log (an input of the trace, determined by the log, whose union-view hash value is the
+coins' target at it), the canonical opening, or a paired WOTS+C case (`Quantum/LogHits.lean`,
+`winFreeMass_le_evalDistMap_logCase`).
+
+**Open: the per-tail target of the hit (proposal 2026-12-14).** `TargetBad π rateDigest target`
+(T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound
+(`eventWeight_spongeHardwiredRuntime_le`) wants an event on the register (databases, hardwired
+cells, memory) that is upward closed, excludes the start, has a fresh-cell bound, and is charged
+per read call and per program call. The log hit's target is keyed by address and exempts the
+canonical input. A tail's head is the input's first block, which carries the parameter and the
+address, so the target can be read off the head. The open point is the exemption. The signing
+batches program the honest cells of their requests during the run, and an honest input's output
+is the target at its address, so the event must not count the honest tails. Proposal:
+
+* a tail has no target if it is a prefix of the coins' tail of a pool input (the ideal states fix
+  it); otherwise its target is the coins' restricted target at the address in its head;
+* the event is `TargetBad` of the hardwired union `hardwiredView hardwired databases`.
+
+S4 would then show that a log hit puts the final hardwired union into the event. The final union
+extends the log except for the read error. The hit input is not a pool input: it is at a
+structural address and is not that address's canonical input. Its tail is not a prefix of an
+honest tail: by tail injectivity where the log holds the honest path with the coins' values, and
+otherwise by excluding coins where an intermediate ideal rate of a pool input truncates to a
+target, a coin condition of about `R · 2^-144` like `cellsRate`. S5 would add the program cost:
+a programmed honest cell has an exempt tail, but it can also complete an adversarial tail through
+an honest state. That is the flip cost of §3.3 and needs its own count. To decide before the S5
+bound is written.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

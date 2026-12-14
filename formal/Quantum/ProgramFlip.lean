@@ -3,6 +3,7 @@ module
 public import Quantum.EmptyOutcome
 public import Quantum.HardwiredFlipCost
 public import Quantum.ReadCommutator
+public import Quantum.UnionTargetEvent
 public import Quantum.LazyAgreement
 
 @[expose] public section
@@ -17,7 +18,11 @@ returns the old contents. So its flip operator for an event `E` is diagonal,
 `∑ᵣ Kᵣᴴ Q_E Kᵣ = Q_{hardwiredProgramMove⁻¹ E}` (`sum_programKraus_conj_projector`), and its flip cost with
 the trivial projector `P = 0` is at most the weight of the *flip set*
 `{s ∉ E | hardwiredProgramMove cell value s ∈ E}` (`flipCost_programPortKraus_zero_le`): the states the
-call moves into the event.
+call moves into the event. For the event of `TargetBad` of the capped hardwired union, upward
+closure discards the old content of the cell: a flip fills a fresh cell of the union view with
+the programmed cell cleared (`mem_programFlipSet_unionTargetEvent`), so for a state not depending
+on the programmed value it has the fresh-cell bound over that value, when the target does not
+depend on it either.
 
 Status: a toolkit result. No security statement about leanSphincs is proved in this file.
 -/
@@ -242,6 +247,84 @@ theorem flipCost_programPortKraus_zero_le [Nonempty Rate] [Nonempty Capacity]
   by_cases h : i ∈ programFlipSet event port <;> by_cases h1 : i ∈ event <;> simp [h, h1]
 
 end program
+
+section union
+
+variable {Rate Capacity Output : Type} [Fintype Rate] [DecidableEq Rate] [Fintype Capacity]
+  [DecidableEq Capacity] [AddCommGroup Rate] [AddCommGroup Capacity] {Memory : Type}
+  (π : Equiv.Perm (Rate × Capacity)) (truncate : Rate → Output)
+  (target : List Rate → Option Output) (H : ℕ)
+
+/-- Filling a cell does not decrease the size of a database. -/
+theorem _root_.Quantum.Database.size_le_size_update_some {X Y : Type} [Fintype X]
+    [DecidableEq X] (D : Database X Y) (x : X) (y : Y) :
+    D.size ≤ Database.size (Function.update D x (some y)) := by
+  refine Finset.card_le_card fun z hz ↦ ?_
+  rw [Finset.mem_filter] at hz ⊢
+  refine ⟨Finset.mem_univ _, ?_⟩
+  by_cases h : z = x
+  · subst h
+    simp
+  · rw [Function.update_of_ne h]
+    exact hz.2
+
+/-- Fewer hardwired cells stay below the cap. -/
+theorem HardwiredWithin.of_setCell {hardwired : HardwiredCells Rate Capacity}
+    {cell : SpongeCell Rate Capacity} {value : cell.Value}
+    (h : HardwiredWithin H (hardwired.setCell cell (some value))) : HardwiredWithin H hardwired := by
+  obtain ⟨h₁, h₂, h₃⟩ := h
+  cases cell with
+  | capacityKeyIn block =>
+    exact ⟨(Database.size_le_size_update_some _ block value).trans h₁, h₂, h₃⟩
+  | capacityKeyOut rateMid =>
+    exact ⟨h₁, (Database.size_le_size_update_some _ rateMid value).trans h₂, h₃⟩
+  | rateKey capacity =>
+    exact ⟨h₁, h₂, (Database.size_le_size_update_some _ capacity value).trans h₃⟩
+
+/-- The union view after a program call: the union view with the cell set to the value. -/
+theorem hardwiredView_programMove (hardwired : HardwiredCells Rate Capacity)
+    (databases : SpongeDatabaseRegister Rate Capacity) (cell : SpongeCell Rate Capacity)
+    (value : cell.Value) :
+    hardwiredView (hardwired.setCell cell (some value)) (databases.setCell cell none) =
+      (hardwiredView hardwired databases).setCell cell (some value) := by
+  refine SpongeDatabaseRegister.ext_cell fun cell' ↦ ?_
+  rw [hardwiredView_cell]
+  rcases eq_or_ne cell' cell with rfl | hc
+  · simp only [SpongeDatabaseRegister.cell_setCell_self, Option.some_or]
+  · rw [SpongeDatabaseRegister.cell_setCell_of_ne _ hc, SpongeDatabaseRegister.cell_setCell_of_ne _ hc,
+      SpongeDatabaseRegister.cell_setCell_of_ne _ hc, hardwiredView_cell]
+
+/-- A register extends its clearing of a cell. -/
+theorem extendsAll_setCell_none_right (log : HardwiredCells Rate Capacity)
+    (cell : SpongeCell Rate Capacity) :
+    ExtendsAll log.toSpongeDatabases (log.setCell cell none).toSpongeDatabases := by
+  rw [extendsAll_toSpongeDatabases_iff]
+  intro cell' value hv
+  rcases eq_or_ne cell' cell with rfl | hc
+  · rw [SpongeDatabaseRegister.cell_setCell_self] at hv
+    exact absurd hv (by simp)
+  · rwa [SpongeDatabaseRegister.cell_setCell_of_ne _ hc] at hv
+
+/-- **A flip of a program call is a fresh-cell event of the union view.** A state that a program
+call moves into the event of `TargetBad` of the capped hardwired union has a union view whose
+clearing `V` of the programmed cell is outside `TargetBad`, while `V` with the cell set to the
+programmed value is in it: the call fills a fresh cell of `V` (upward closure discards the old
+content). -/
+theorem mem_programFlipSet_unionTargetEvent {port : ProgramPort Rate Capacity}
+    {s : HardwiredRegister Rate Capacity Memory}
+    (hs : s ∈ programFlipSet (unionTargetEvent Memory π truncate target H) port) :
+    HardwiredWithin H (s.2.1.setCell port.cell (some port.value)) ∧
+      ((hardwiredView s.2.1 s.1).setCell port.cell none).toSpongeDatabases ∉
+        TargetBad π truncate target ∧
+      (((hardwiredView s.2.1 s.1).setCell port.cell none).setCell port.cell
+        (some port.value)).toSpongeDatabases ∈ TargetBad π truncate target := by
+  obtain ⟨hnot, hW, hbad⟩ := hs
+  simp only [hardwiredProgramMove, hardwiredUnion, hardwiredView_programMove] at hW hbad
+  rw [SpongeDatabaseRegister.setCell_setCell]
+  refine ⟨hW, fun hV ↦ hnot ⟨hW.of_setCell, ?_⟩, hbad⟩
+  exact TargetBad.mono (extendsAll_setCell_none_right _ _) hV
+
+end union
 
 end leanSphincs.Quantum
 

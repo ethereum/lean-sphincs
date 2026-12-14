@@ -1669,7 +1669,9 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/ProgramFlip.lean` (S5): a program call is classical, `s ↦ hardwiredProgramMove cell
   value s`, so its flip operator for an event is diagonal (`sum_programKraus_conj_projector`) and
   its flip cost with the trivial projector is at most the weight of its flip set, the states
-  outside the event that it moves into it (`flipCost_programPortKraus_zero_le`).
+  outside the event that it moves into it (`flipCost_programPortKraus_zero_le`). For `TargetBad`
+  of the capped union a flip fills a fresh cell of the union view with the programmed cell
+  cleared (`mem_programFlipSet_unionTargetEvent`).
 * `Quantum/TargetBadGame.lean` (S5): the hardwired cells of the compressed runtime grow by at most
   one per classical call (`runsWithin_programmedRuntime_hardwiredWithin`), so the final states of
   the ideal game are below the cap of its classical calls, and the mass of a bad read log is at

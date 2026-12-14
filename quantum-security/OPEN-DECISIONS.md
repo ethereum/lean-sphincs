@@ -430,7 +430,7 @@ below the cap and the mass of a bad read log is at most the graded event bound o
 event, with the flip costs of the read and program calls relative to any projectors, plus the
 read error (`Quantum/TargetBadGame.lean`, `logBadMass_le_flipCost`).
 
-**How the read calls enter the event bound (open, found 2026-12-14).** The graded bound charges
+**How the read calls enter the event bound (found 2026-12-14; option (a) done, see below).** The graded bound charges
 the classical calls additively under one square root, `√w ≤ ∑ √(6 ε_n) + √(∑ cost)`. For a read of
 a cell that is not hardwired this does not give a small cost. On a block (the other cells
 fixed) the event is diagonal, `D` on the cell's register, zero at the empty cell and one on the
@@ -455,6 +455,23 @@ verifier and handle its reads by the read error alone: the verifier's fresh cell
 the databases the event looks at, and the classification would have to be stated at the union
 before the verifier's reads plus its log, which changes S4. (a) is the general fix; (b) avoids
 the verifier's reads but not the signer's.
+
+*Done (option (a), `formal/Quantum/ReadCommutator.lean`).* With the commutators
+`Yₒ = [D, C Pₒ C]` of one block, `∑ₒ ‖Yₒ‖²_F` counts the squared entries of `C Pₒ C` between
+contents of different labels. For each outcome this is `2 A B` with `A + B = 1` (the column of
+`C`), and `A` or `B` is small for every outcome. For the empty outcome `A = |S|/|Value|`. For a
+value of `S`, `B ≤ 2/|Value|`. For a value outside `S`, `A = |S|/|Value|²`. Altogether the sum is
+at most `8 |S| / |Value| ≤ 8 ε` (`sum_readCell_flip_le`). The block Frobenius bound on the
+stacked commutators gives `∑ₒ Yₒᴴ Yₒ ≤ 8 ε` on grades below the fresh-cell bound
+(`posSemidef_readCell_certificate`). The read Kraus operators are classical on the hardwired
+cells and the memory, so for an event that does not depend on the memory the certificate lifts
+to the hardwired register (`posSemidef_readKraus_certificate`), and a hardwired cell commutes
+with the event. The Minkowski inequality over the outcomes then gives `√w' ≤ √w + √(8 ε tr σ)`
+per read (`rpow_inv_two_potential_readPortKraus_le`). The graded bound counts sponge and read
+calls together as the quantum calls, at rate `8 ε n`, and charges only the program calls
+additively (`eventWeight_spongeHardwiredRuntime_le_reads`). For `TargetBad` of the union this is
+`logBadMass_le_programFlipCost` (`Quantum/TargetBadGame.lean`): the reads cost `√(8 ε_n)` like
+the sponge calls, and only the program flip costs remain.
 
 The program calls need the count of §3.3 (an honest cell completing an adversarial tail through
 an honest state): the programmed value is a coin, so the flip is only small on average over the

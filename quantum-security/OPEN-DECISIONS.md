@@ -336,8 +336,8 @@ their computation queries only honest calls (`Quantum/CoinTargets.lean`,
 `evalWithAnswerFn_coinView_simulateQ`; so far the canonical messages and FORS keys of landed
 indices, the roots of the trees of the kept subtree, and the nodes of their kept parts and the
 paths of their kept leaves, and the counter and codeword selected for the canonical message of
-a layer, through a two-oracle form of the counter search). What is left: the chain values at the
-coins, reading the cases as events of the read log's databases
+a layer, through a two-oracle form of the counter search, the chain secrets and the chain
+values of kept keys, and the FORS roots of landed indices). What is left: reading the cases as events of the read log's databases
 with those targets, and bounding them, which bounds `winFreeMass`.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event

@@ -13,6 +13,7 @@ public import Model.Quantum.Parallel.Instances
 public import Model.Quantum.Parallel.One
 public import Model.Quantum.Parallel.SufCma
 public import Model.Quantum.Permutation
+public import Model.Quantum.Security
 public import Model.Quantum.SufCma
 public import Model.Quantum.Xor
 public import Model.RandomPermutationModel
@@ -866,6 +867,12 @@ public import Proof.Qrpm.SupportForce
 public import Proof.Qrpm.Swap
 public import Proof.Qrpm.Switch
 public import Proof.Qrpm.SwitchCore
+public import Proof.Quantum.Bounds.Common
+public import Proof.Quantum.Bounds.Grid
+public import Proof.Quantum.Bounds.Parallel
+public import Proof.Quantum.Bounds.QromTables
+public import Proof.Quantum.Bounds.QrpmTables
+public import Proof.Quantum.Bounds.Scalar
 public import Proof.Quantum.Budget.Game
 public import Proof.Quantum.Budget.Mode
 public import Proof.Quantum.Budget.Stop
@@ -985,6 +992,9 @@ public import Proof.Quantum.Read.Recorded
 public import Proof.Quantum.Read.Refined
 public import Proof.Quantum.Read.Sqrt
 public import Proof.Quantum.Read.Weights
+public import Proof.Quantum.Results.ParallelQrom
+public import Proof.Quantum.Results.ParallelQrpm
+public import Proof.Quantum.Results.Scalar
 public import Proof.Quantum.Reverse.Derandom
 public import Proof.Quantum.Reverse.DerandomStep
 public import Proof.Quantum.Reverse.Eval
@@ -1367,14 +1377,6 @@ public import Scheme.Shake
 public import Scheme.Spec
 public import Statements.Correctness
 public import Statements.Costs
-public import Statements.QuantumBounds.Common
-public import Statements.QuantumBounds.Grid
-public import Statements.QuantumBounds.Parallel
-public import Statements.QuantumBounds.QromTables
-public import Statements.QuantumBounds.QrpmTables
-public import Statements.QuantumBounds.Scalar
-public import Statements.QuantumParallelRpmSecurity
-public import Statements.QuantumParallelSecurity
 public import Statements.QuantumSecurity
 public import Statements.RandomPermutationModel
 public import Statements.Security

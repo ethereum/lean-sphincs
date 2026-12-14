@@ -5,6 +5,18 @@ public import Model.Quantum.Model
 public import Model.Quantum.Encoding
 public import Scheme.Spec
 
+/-!
+# Strong unforgeability against a quantum adversary
+
+Start with `Adversary`: a program given the public key. `runtimeOf` supplies direct oracle access
+and classical signing. `countLawOf` records the forgery, signing transcript and both counts in one
+run. `winsWithin` tests that record; `sampledWinWithin` averages the winning mass over the world
+sampled for the whole run. `Secure` bounds it for every adversary, even one that can exceed a budget.
+
+`Parallel/SufCma.lean` makes one direct call a simultaneous layer. `Security.lean` specializes the
+game to independent random functions, a random permutation and measured permutation queries.
+-/
+
 @[expose] public section
 
 open IPFunctor
@@ -18,11 +30,18 @@ abbrev Seed := Vector UInt8 32
 abbrev PK := Bytes
 abbrev Req := Vector UInt8 MSG_LEN
 abbrev Resp := Option Bytes
-abbrev F := Req × Bytes
+/-- A message and the exact signature bytes offered for verification. -/
+abbrev Forgery := Req × Bytes
+/-- One entry per signing attempt, including repeated requests and failures. -/
 abbrev Log := List (Req × Resp)
-abbrev Output := F × Log
-abbrev U := QReg.of Unit
+abbrev Output := Forgery × Log
+/-- A register with one basis state, carrying no quantum information. -/
+abbrev UnitRegister := QReg.of Unit
 
+abbrev F := Forgery
+abbrev U := UnitRegister
+
+/-- A direct quantum call of port `i` or a classical request to sign `m`. -/
 inductive Port (I : Type) where
   | direct (i : I)
   | sign (m : Req)
@@ -38,11 +57,12 @@ variable {I : Type} (R : I → QReg)
 
 @[reducible] def spec : QuantumOracleSpec.{0,0} where
   Port := Port I
-  In | .direct i => R i | .sign _ => U
-  Out | .direct i => R i | .sign _ => U
+  In | .direct i => R i | .sign _ => UnitRegister
+  Out | .direct i => R i | .sign _ => UnitRegister
   Result | .direct _ => Unit | .sign _ => Resp
 
-abbrev Adversary := PK → QComp (spec R) U U F
+/-- Given the public key, use local operations and oracle calls to produce a forgery. -/
+abbrev Adversary := PK → QComp (spec R) UnitRegister UnitRegister Forgery
 abbrev Action := ∀ i, Equiv.Perm (R i)
 
 variable {R}
@@ -55,7 +75,7 @@ def charge (cost : Port I → ℕ) (A : QReg) : QuantumComp.Cmd .instruments (sp
   | .query i _ _ => cost i
 
 /-- Syntactic budgets on every path of the program tree, an invariant used by reductions. The
-security notion `Secure` counts the paths instead. -/
+security notion `Secure` tests the counts on each run instead. -/
 def Bounded (a : Adversary R) (q s : ℕ) : Prop :=
   ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q ∧
     IFreeM.IsChargeBound (a pk) (charge signing) s
@@ -78,14 +98,22 @@ def counted {A B : QReg} {α : Type} (x : QComp (spec R) A B α) :
     QComp (spec R) A B (α × ℕ × ℕ) :=
   countBy (charge direct) (charge signing) x
 
+/-- The honest algorithms at one fixed key and oracle, shared by all calls of the run. -/
 structure Honest where
   pk : PK
   sign : Req → Resp
-  verify : F → Bool
+  verify : Forgery → Bool
 
-def fresh (o : Output) : Prop := (o.1.1, some o.1.2) ∉ o.2
+/-- Only an identical successful signing response on the same message blocks the forgery. -/
+def fresh (o : Output) : Prop :=
+  let message := o.1.1
+  let signature := o.1.2
+  let transcript := o.2
+  (message, some signature) ∉ transcript
 
-def wins (h : Honest) (o : Output) : Prop := h.verify o.1 = true ∧ fresh o
+def wins (h : Honest) (o : Output) : Prop :=
+  let forgery := o.1
+  h.verify forgery = true ∧ fresh o
 
 /-- The same private oracle register survives every command, including failed signatures. -/
 noncomputable def runtimeOf (O : QuantumRuntime (directSpec R)) (sign : Req → Resp) :
@@ -105,21 +133,25 @@ noncomputable def winOf (O : QuantumRuntime (directSpec R)) (h : Honest) (a : Ad
   lawOf O h a {o | wins h o}
 
 /-- An output with the numbers of direct calls and signing requests on its path. -/
-abbrev CountedOutput := Output × ℕ × ℕ
+abbrev GameResult := Output × ℕ × ℕ
+abbrev CountedOutput := GameResult
 
-def directCount (o : CountedOutput) : ℕ := o.2.1
-def signCount (o : CountedOutput) : ℕ := o.2.2
+def resultOutput (result : GameResult) : Output := result.1
+/-- Direct oracle calls, or rounds for a parallel adversary. -/
+def directCount (result : GameResult) : ℕ := result.2.1
+/-- Signing requests, whether or not the signer returned a signature. -/
+def signCount (result : GameResult) : ℕ := result.2.2
 
 /-- The joint law of the output and the numbers of direct calls and signing requests on its path,
 from the same run as `lawOf`. -/
 noncomputable def countLawOf (O : QuantumRuntime (directSpec R)) (h : Honest) (a : Adversary R) :
-    @MeasureTheory.Measure CountedOutput ⊤ :=
-  letI : MeasurableSpace CountedOutput := ⊤
+    @MeasureTheory.Measure GameResult ⊤ :=
+  letI : MeasurableSpace GameResult := ⊤
   (runtimeOf O h.sign).evalDist₂ .instruments (counted (logged (a h.pk))) (SubState.basis ())
 
 /-- A fresh verifying forgery after at most `q` direct calls and `s` signing requests. -/
-def winsWithin (h : Honest) (q s : ℕ) (o : CountedOutput) : Prop :=
-  wins h o.1 ∧ directCount o ≤ q ∧ signCount o ≤ s
+def winsWithin (h : Honest) (q s : ℕ) (result : GameResult) : Prop :=
+  wins h (resultOutput result) ∧ directCount result ≤ q ∧ signCount result ≤ s
 
 /-- The unconditional mass of the paths that win within the budgets. -/
 noncomputable def winWithin (O : QuantumRuntime (directSpec R)) (h : Honest) (q s : ℕ)
@@ -146,7 +178,7 @@ def Secure {Ω : Type} (μ : Distribution Ω) (O : Ω → QuantumRuntime (direct
   ∀ (q : ℕ) (a : Adversary R), sampledWinWithin μ O h q limit a ≤ bound q
 
 noncomputable def unitaryOracle (act : Action R) : QuantumRuntime (directSpec R) where
-  D := U
+  D := UnitRegister
   init := SubState.basis ()
   step i := (SubInstrument.relabel (act i)).frame Unit
 
@@ -183,7 +215,7 @@ noncomputable def measureAndAnswer {D Y : Type} [Fintype D] [DecidableEq D] [Fin
 
 noncomputable def classicalRpmOracle {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]
     (π : Equiv.Perm S) : QuantumRuntime (directSpec (rpmReg S)) where
-  D := U
+  D := UnitRegister
   init := SubState.basis ()
   step
     | false => (measureAndAnswer π).frame Unit
@@ -192,7 +224,7 @@ noncomputable def classicalRpmOracle {S : Type} [Fintype S] [DecidableEq S] [Add
 noncomputable def classicalRomOracle {D : Type} [Fintype D] [DecidableEq D]
     (H : D → DigestResponse) (X : D → ExpansionResponse) :
     QuantumRuntime (directSpec (romReg D)) where
-  D := U
+  D := UnitRegister
   init := SubState.basis ()
   step
     | false => (measureAndAnswer H).frame Unit

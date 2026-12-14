@@ -110,9 +110,15 @@ complicating the underlying security proofs. This is a sketch: the composition l
 
 ## Quantum adversaries
 
-`Statements/QuantumSecurity.lean` states strong unforgeability for one user and a quantum adversary in three
-models of the primitive: the quantum random oracle model (QROM), the quantum random permutation model (QRPM) and
-the random permutation model with measured queries (RPM). Each has a theorem for `standard` and for `automated`.
+[The seven security theorems](Statements/QuantumSecurity.lean) cover one key. For each profile they
+bound strong forgery in three experiments: two ideal random functions (QROM), a random permutation
+and its inverse (QRPM), and the same permutation with measured queries (RPM). The seventh theorem,
+`parallelSecure_one`, identifies one slot per round with sequential access to a sampled unitary oracle.
+
+[The security predicates](Model/Quantum/Security.lean) specify which adversaries each bound covers.
+`QromSecure` covers both ways of choosing a hash oracle. `QrpmDirectSecure` and `QrpmCoherentSecure`
+distinguish classical and coherent choice of direction. `MeasuredRpmSecure` counts individual measured
+calls. All four test budgets on the winning run.
 
 ### The game
 
@@ -172,6 +178,11 @@ response register, `|x, y⟩ ↦ |x, y + f x⟩`, with XOR on bits.
   `{direct, verifier}` bound is `(q + 829) / 2^143`: the extra 829 pays for final verification in that
   bound, not additional queries available to the adversary.
 
+Names of supplementary results below are relative to `leanSphincs.QuantumEstimates` in the
+[scalar](Proof/Quantum/Results/Scalar.lean), [parallel QROM](Proof/Quantum/Results/ParallelQrom.lean)
+and [parallel QRPM](Proof/Quantum/Results/ParallelQrpm.lean) proof modules. The headline theorems do not
+depend on these estimates in their statements.
+
 ### Coherent choice of port
 
 The ports of `Port` are classical labels. For [coherent choice](Model/Quantum/Choice.lean) the adversary
@@ -182,10 +193,15 @@ fixes, to the other, calls both ports once and undoes the routing. It does not m
 setup call. The winning event counts `q` coherent calls. The scalar bounds `romChoiceWin_le` and
 `rpmChoiceWin_le` evaluate the direct curve at `2q` to pay for the simulation.
 
-### The bounds
+### One slot and the sharper scalar estimates
 
-The QROM and QRPM bounds are the curves `Curves.Qrom.curve p q` and `Curves.Qrpm.curve p q`
-([scalar curves](Statements/QuantumBounds/Scalar.lean)): `(√total + loss)²`, where `total` sums the costs of the proof at `q` direct
+For `P = 1` and `q ≤ 2^64`, the largest quadratic term in the four parallel theorems is at most
+`7350/2^16`. The linear term is at most `1734/2^63` and the constant at most `3/2^46`. Their sum is
+below `1/8`, even for coherent direction choice. The measured model instead has a linear bound.
+
+The [scalar estimates](Proof/Quantum/Results/Scalar.lean) give additional numerical certificates.
+The scalar QROM and QRPM proofs use the curves `Curves.Qrom.curve p q` and `Curves.Qrpm.curve p q`
+([scalar curves](Proof/Quantum/Bounds/Scalar.lean)): `(√total + loss)²`, where `total` sums the costs of the proof at `q` direct
 calls and `loss` is the decoupling of SHAKE256 and the randomizer PRF, capped at 1 above `q = 2^65`.
 `curve_le_half` proves `curve p q ≤ 1/2` for `q ≤ 2^65`, so through `2^64` coherent-choice calls. The curves are
 not linear in `q`, and they do not vanish at `q = 0`: the constant terms (static bad keys, the scan of the
@@ -217,12 +233,13 @@ the sense of the classical theorems.
 
 ## Parallel-depth QROM
 
-`Statements/QuantumParallelSecurity.lean` bounds the one-user forgery probability when the adversary
+[The QROM result](Statements/QuantumSecurity.lean) bounds the one-user forgery probability when the adversary
 can make `P` simultaneous oracle calls per round. The depth `q` counts sequential rounds, not individual
 queries. The work budget `W = P · q` counts available oracle slots, not gates, time, signing requests or
 calls internal to the honest algorithms. For example, **at depth at most `2^40`, both profiles have
 forgery probability at most `1/2` for work at most `2^97`**, even with coherent port choice
-(`parallelRom_depth40_half`, `parallelRomChoice_depth40_half`).
+(`parallelRom_depth40_half`, `parallelRomChoice_depth40_half`). This guarantee uses the tighter
+curve: at the work and depth limits the quadratic term of the automated polynomial alone is `99/128`.
 
 ### One round
 
@@ -254,7 +271,7 @@ by two rounds. The comparison with private expansion and randomizer functions is
 controlled layer. Once the expansion table is independent of the honest expansion material, its public
 queries can be answered locally, leaving at most one layer of digest queries per round.
 
-The curve in [`Statements/QuantumBounds/Parallel.lean`](Statements/QuantumBounds/Parallel.lean) is
+The curve in [`Proof/Quantum/Bounds/Parallel.lean`](Proof/Quantum/Bounds/Parallel.lean) is
 
     min(1, (q · √P · alpha(p) + √(P · q · L / 2^144) + floorAmp(p))²).
 
@@ -292,8 +309,8 @@ that the curve at width `P₀` and depth `Q` is at most `1/2`, and at `P₀ + 1`
 
 For the fixed-width grid, each entry bounds the probability for **all** widths and depths up to its
 column and row, respectively (`parallelRom_grid`, `parallelRomChoice_grid`). A `1` gives only the
-probability cap. [`Grid.lean`](Statements/QuantumBounds/Grid.lean) defines the grid;
-[`QromTables.lean`](Statements/QuantumBounds/QromTables.lean) gives the entries and work thresholds.
+probability cap. [`Grid.lean`](Proof/Quantum/Bounds/Grid.lean) defines the grid;
+[`QromTables.lean`](Proof/Quantum/Bounds/QromTables.lean) gives the entries and work thresholds.
 
 | Profile | Depth | `P = 1` | `2^10` | `2^20` | `2^30` | `2^40` | `2^50` | `2^60` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -312,11 +329,12 @@ probability cap. [`Grid.lean`](Statements/QuantumBounds/Grid.lean) defines the g
 
 ## Parallel-depth QRPM
 
-[The parallel QRPM theorems](Statements/QuantumParallelRpmSecurity.lean) bound the probability of a
+[The parallel QRPM theorems](Statements/QuantumSecurity.lean) bound the probability of a
 strong forgery against one key with access to a uniform random permutation and its inverse. At depth
 at most `2^40`, **both profiles have winning probability at most `1/2` for up to `2^92` direct queries
 or `2^91` coherent-direction queries** (`parallelPermutationWin_depth40_half` and
-`parallelRpmChoiceWin_depth40_half`).
+`parallelRpmChoiceWin_depth40_half`). These limits count logical slots. The proof doubles the width
+for coherent choice, not the depth; the work guarantee uses the tighter curve, not the polynomial.
 
 ### Permutation access
 
@@ -346,7 +364,7 @@ requests and a forgery attempt.
 ### Bounds for arbitrary width and depth
 
 `parallelQrpmUnforgeability` and `parallelQrpmChoiceUnforgeability` use the same
-[probability bound](Statements/QuantumBounds/Parallel.lean) for all natural `P` and `q`. Write `B = P` for
+[probability bound](Proof/Quantum/Bounds/Parallel.lean) for all natural `P` and `q`. Write `B = P` for
 direct access and `B = 2P` for coherent direction choice. The bound is
 
     min(1, (c · q · √B / 2^72 + 17 · √(B · q · L) / 2^72 + 2^(-f))²).
@@ -381,5 +399,5 @@ even when `P > P₀`. Work counts logical oracle slots, not the extra slots in t
 
 For fixed width caps `1, 2^10, 2^20, 2^30, 2^40, 2^50, 2^60`, `parallelPermutationWin_grid` and
 `parallelRpmChoiceWin_grid` bound all widths and depths up to the selected column and row. The
-[168 kernel-checked entries](Statements/QuantumBounds/QrpmTables.lean) use `(n, e)` for `n / 2^e`;
+[168 kernel-checked entries](Proof/Quantum/Bounds/QrpmTables.lean) use `(n, e)` for `n / 2^e`;
 `(1, 0)` gives only the probability cap.

@@ -1,7 +1,7 @@
 module
 
 public import Scheme.Spec
-public import Statements.QuantumBounds.Grid
+public import Proof.Quantum.Bounds.Grid
 
 @[expose] public section
 

@@ -1,7 +1,7 @@
 module
 
 public import Proof.Quantum.Stopped.Basic
-public import Statements.QuantumBounds.Common
+public import Proof.Quantum.Bounds.Common
 
 @[expose] public section
 

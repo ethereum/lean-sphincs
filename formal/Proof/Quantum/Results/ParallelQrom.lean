@@ -2,8 +2,8 @@ module
 
 public import Model.Quantum.Parallel.Instances
 public import Model.Quantum.Parallel.One
-public import Statements.QuantumBounds.Parallel
-public import Statements.QuantumBounds.QromTables
+public import Proof.Quantum.Bounds.Parallel
+public import Proof.Quantum.Bounds.QromTables
 import Proof.Quantum.Parallel.Within
 import Proof.Qrom.Parallel.Security
 import Proof.Qrom.Parallel.Tables.Polynomial
@@ -19,21 +19,14 @@ not individual slots. The same curve holds for classical port vectors and for a 
 port choice on every slot. The signing cap is independent of both width and depth.
 -/
 
-namespace leanSphincs
+namespace leanSphincs.QuantumEstimates
 
 open QuantumGame QuantumBridge Spec
-open _root_.Quantum (QReg)
 open scoped ENNReal
 
 variable {D : Type} [Fintype D] [DecidableEq D]
 
 /-! ## Width one -/
-
-theorem parallelSecure_one {I Ω : Type} {R : I → QReg} (μ : Distribution Ω)
-    (A : Ω → QuantumGame.Action R) (h : Ω → Honest) (s : ℕ) (bound : ℕ → ℝ≥0∞) :
-    Parallel.Secure 1 R μ (fun w => Parallel.oracle 1 (A w)) h s bound ↔
-      QuantumGame.Secure μ (fun w => unitaryOracle (A w)) h s bound :=
-  Parallel.secure_one_iff μ A h s bound
 
 theorem parallelRomAt_one (enc : Bytes → D) (p : Profile) (q s : ℕ)
     (a : Parallel.Adversary 1 (romReg D)) :
@@ -131,6 +124,11 @@ theorem parallelRomChoice_automated_closed (enc : Bytes → D)
       3 * (P : ℝ≥0∞) * (q : ℝ≥0∞) / 2^144 + (2 : ℝ≥0∞)⁻¹ ^ 78 :=
   (parallelRomChoiceAt_le enc hi .automated P q a).trans (Parallel.automated_closed P q)
 
+/-- Combine the two terms with the same denominator in the explicit bounds. -/
+theorem combineBound {w a b d : ℝ≥0∞} {k : ℕ}
+    (h : w ≤ a / d + b / d + (2 : ℝ≥0∞)⁻¹ ^ k) : w ≤ (a + b) / d + 1 / 2^k := by
+  simpa only [ENNReal.add_div, one_div, ENNReal.inv_pow] using h
+
 /-! ## Depth, width and total-work certificates -/
 
 theorem parallelRom_grid (enc : Bytes → D) (hi : Set.InjOn enc {m | m.length ≤ 688})
@@ -176,4 +174,4 @@ theorem parallelWidth_boundary (p : Profile) (i : Fin 6) :
     2⁻¹ < Parallel.raw p (Parallel.lastWidth p i + 1) (Parallel.depth i) :=
   Parallel.boundary p i
 
-end leanSphincs
+end leanSphincs.QuantumEstimates

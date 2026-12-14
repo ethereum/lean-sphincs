@@ -2,7 +2,7 @@ module
 
 public import Proof.Quantum.Curves.Static
 public import Proof.Quantum.StaticWave.WotsBound
-public import Statements.QuantumBounds.Parallel
+public import Proof.Quantum.Bounds.Parallel
 
 @[expose] public section
 

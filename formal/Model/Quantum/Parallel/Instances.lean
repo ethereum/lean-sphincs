@@ -3,6 +3,14 @@ module
 public import Model.Quantum.Parallel.SufCma
 public import Model.Quantum.Choice
 
+/-!
+# Parallel oracle access
+
+A direct layer uses a classical vector of ports. With coherent choice each slot can select its port
+in superposition. All slots and all rounds share the world used by the honest algorithms. The
+observations ending in `Within` count rounds and signing requests in the winning event.
+-/
+
 @[expose] public section
 
 namespace leanSphincs.QuantumGame.Parallel
@@ -51,7 +59,9 @@ noncomputable def romChoiceWinWithin (p : Profile) (q s : ℕ)
   romChoiceAtWithin address p q s a
 
 abbrev Rpm := rpmReg (X × Z)
-abbrev RpmC : Unit → QReg := fun _ => QuantumGame.Choice.rpmChoiceReg (X × Z)
+/-- Each slot selects forward or inverse access coherently. -/
+abbrev CoherentPermutationPorts : Unit → QReg := fun _ => QuantumGame.Choice.rpmChoiceReg (X × Z)
+abbrev RpmC := CoherentPermutationPorts
 
 noncomputable def permutations (P : ℕ) (w : PermWorld) := oracle P (rpmAction w.1)
 
@@ -61,7 +71,7 @@ noncomputable def choicePermutations (P : ℕ) (w : PermWorld) :=
 noncomputable def rpmWin (p : Profile) (a : Adversary P Rpm) : ℝ≥0∞ :=
   sampledWin (uniform PermWorld) (permutations P) (permHonest p) a
 
-noncomputable def rpmChoiceWin (p : Profile) (a : Adversary P RpmC) : ℝ≥0∞ :=
+noncomputable def rpmChoiceWin (p : Profile) (a : Adversary P CoherentPermutationPorts) : ℝ≥0∞ :=
   sampledWin (uniform PermWorld) (choicePermutations P) (permHonest p) a
 
 /-- The permutation is sampled once for the scheme, every lane and both directions. -/
@@ -75,7 +85,7 @@ noncomputable def rpmWinWithin (p : Profile) (q s : ℕ)
   sampledWinWithin (uniform PermWorld) (permutations P) (permHonest p) q s a
 
 noncomputable def rpmChoiceWinWithin (p : Profile) (q s : ℕ)
-    (a : Adversary P RpmC) : ℝ≥0∞ :=
+    (a : Adversary P CoherentPermutationPorts) : ℝ≥0∞ :=
   sampledWinWithin (uniform PermWorld) (choicePermutations P) (permHonest p) q s a
 
 noncomputable def permutationWinWithin {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]

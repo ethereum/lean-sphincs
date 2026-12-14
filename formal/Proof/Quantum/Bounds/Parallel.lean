@@ -1,6 +1,6 @@
 module
 
-public import Statements.QuantumBounds.Common
+public import Proof.Quantum.Bounds.Common
 
 @[expose] public section
 

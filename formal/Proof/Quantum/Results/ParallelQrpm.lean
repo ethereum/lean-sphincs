@@ -2,7 +2,7 @@ module
 
 public import Model.Quantum.Parallel.Instances
 public import Model.Quantum.Parallel.One
-public import Statements.QuantumBounds.QrpmTables
+public import Proof.Quantum.Bounds.QrpmTables
 import Proof.Quantum.Parallel.Within
 import Proof.Qrpm.Parallel.Security
 import Proof.Qrpm.Parallel.Tables.Work
@@ -17,7 +17,7 @@ vector of directions. A coherent layer has independent direction registers and i
 at twice the width, with no depth overhead. All work budgets count logical slots.
 -/
 
-namespace leanSphincs
+namespace leanSphincs.QuantumEstimates
 
 open QuantumGame QuantumBridge Spec Model
 open scoped ENNReal
@@ -167,4 +167,4 @@ theorem parallelRpmChoiceWin_depth40_half (p : Profile) (P q : ℕ)
   Parallel.rpmChoiceWinWithin p q p.limit a ≤ 2⁻¹ :=
   (parallelRpmChoiceWin_le p P q a).trans
     (Parallel.Qrpm.depth40_half_coherent p hq hw)
-end leanSphincs
+end leanSphincs.QuantumEstimates

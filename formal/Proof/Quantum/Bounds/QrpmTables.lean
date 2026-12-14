@@ -1,7 +1,7 @@
 module
 
-public import Statements.QuantumBounds.Grid
-public import Statements.QuantumBounds.Parallel
+public import Proof.Quantum.Bounds.Grid
+public import Proof.Quantum.Bounds.Parallel
 
 @[expose] public section
 

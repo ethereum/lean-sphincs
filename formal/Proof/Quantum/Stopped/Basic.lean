@@ -2,7 +2,7 @@ module
 
 public import Proof.Quantum.Games.Compare
 public import Proof.Quantum.Games.Private
-public import Statements.QuantumBounds.Common
+public import Proof.Quantum.Bounds.Common
 
 @[expose] public section
 

@@ -67,6 +67,8 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.seedRecoveryAutomatedUsers
 
+/-! ## Quantum security headlines -/
+
 /-- info: 'leanSphincs.qromUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.qromUnforgeabilityStandard
@@ -74,22 +76,6 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 /-- info: 'leanSphincs.qromUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.qromUnforgeabilityAutomated
-
-/-- info: 'leanSphincs.romWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romWin_le
-
-/-- info: 'leanSphincs.romWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romWin_half
-
-/-- info: 'leanSphincs.romChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romChoiceWin_le
-
-/-- info: 'leanSphincs.romChoiceWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romChoiceWin_half
 
 /-- info: 'leanSphincs.qrpmUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -99,22 +85,6 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.qrpmUnforgeabilityAutomated
 
-/-- info: 'leanSphincs.permutationWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.permutationWin_le
-
-/-- info: 'leanSphincs.permutationWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.permutationWin_half
-
-/-- info: 'leanSphincs.rpmChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.rpmChoiceWin_le
-
-/-- info: 'leanSphincs.rpmChoiceWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.rpmChoiceWin_half
-
 /-- info: 'leanSphincs.rpmMeasuredUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.rpmMeasuredUnforgeabilityStandard
@@ -123,133 +93,279 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.rpmMeasuredUnforgeabilityAutomated
 
-/-- info: 'leanSphincs.romWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romWin_standard_le
-
-/-- info: 'leanSphincs.romChoiceWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romChoiceWin_standard_le
-
-/-- info: 'leanSphincs.romWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romWin_automated_le
-
-/-- info: 'leanSphincs.romChoiceWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.romChoiceWin_automated_le
-
-/-- info: 'leanSphincs.permutationWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.permutationWin_standard_le
-
-/-- info: 'leanSphincs.rpmChoiceWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.rpmChoiceWin_standard_le
-
-/-- info: 'leanSphincs.permutationWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.permutationWin_automated_le
-
-/-- info: 'leanSphincs.rpmChoiceWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.rpmChoiceWin_automated_le
-
 /-- info: 'leanSphincs.parallelSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.parallelSecure_one
 
-/-- info: 'leanSphincs.parallelRomAt_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomAt_one
+/-! ## Quantum proof regressions -/
 
-/-- info: 'leanSphincs.parallelRomChoiceAt_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.qromUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoiceAt_one
+#print axioms leanSphincs.QuantumEstimates.qromUnforgeabilityStandard
 
-/-- info: 'leanSphincs.qromParallelChoiceUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.qromUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.qromParallelChoiceUnforgeability
+#print axioms leanSphincs.QuantumEstimates.qromUnforgeabilityAutomated
 
-/-- info: 'leanSphincs.qromParallelUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.qromParallelUnforgeability
+#print axioms leanSphincs.QuantumEstimates.romWin_le
 
-/-- info: 'leanSphincs.qromParallelUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.qromParallelUnforgeabilityStandard
+#print axioms leanSphincs.QuantumEstimates.romWin_half
 
-/-- info: 'leanSphincs.qromParallelUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.qromParallelUnforgeabilityAutomated
+#print axioms leanSphincs.QuantumEstimates.romChoiceWin_le
 
-/-- info: 'leanSphincs.qromParallelChoiceUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romChoiceWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.qromParallelChoiceUnforgeabilityStandard
+#print axioms leanSphincs.QuantumEstimates.romChoiceWin_half
 
-/-- info: 'leanSphincs.qromParallelChoiceUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.qrpmUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.qromParallelChoiceUnforgeabilityAutomated
+#print axioms leanSphincs.QuantumEstimates.qrpmUnforgeabilityStandard
 
-/-- info: 'leanSphincs.parallelRomAt_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.qrpmUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomAt_le
+#print axioms leanSphincs.QuantumEstimates.qrpmUnforgeabilityAutomated
 
-/-- info: 'leanSphincs.parallelRomChoiceAt_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.permutationWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoiceAt_le
+#print axioms leanSphincs.QuantumEstimates.permutationWin_le
 
-/-- info: 'leanSphincs.parallelRomWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.permutationWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomWin_le
+#print axioms leanSphincs.QuantumEstimates.permutationWin_half
 
-/-- info: 'leanSphincs.parallelRomChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.rpmChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoiceWin_le
+#print axioms leanSphincs.QuantumEstimates.rpmChoiceWin_le
 
-/-- info: 'leanSphincs.parallelRom_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.rpmChoiceWin_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRom_standard_closed
+#print axioms leanSphincs.QuantumEstimates.rpmChoiceWin_half
 
-/-- info: 'leanSphincs.parallelRom_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRom_automated_closed
+#print axioms leanSphincs.QuantumEstimates.romWin_standard_le
 
-/-- info: 'leanSphincs.parallelRomChoice_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romChoiceWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoice_standard_closed
+#print axioms leanSphincs.QuantumEstimates.romChoiceWin_standard_le
 
-/-- info: 'leanSphincs.parallelRomChoice_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoice_automated_closed
+#print axioms leanSphincs.QuantumEstimates.romWin_automated_le
 
-/-- info: 'leanSphincs.parallelRom_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.romChoiceWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRom_grid
+#print axioms leanSphincs.QuantumEstimates.romChoiceWin_automated_le
 
-/-- info: 'leanSphincs.parallelRomChoice_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.permutationWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoice_grid
+#print axioms leanSphincs.QuantumEstimates.permutationWin_standard_le
 
-/-- info: 'leanSphincs.parallelRom_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.rpmChoiceWin_standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRom_work_half
+#print axioms leanSphincs.QuantumEstimates.rpmChoiceWin_standard_le
 
-/-- info: 'leanSphincs.parallelRomChoice_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.permutationWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoice_work_half
+#print axioms leanSphincs.QuantumEstimates.permutationWin_automated_le
 
-/-- info: 'leanSphincs.parallelRom_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.rpmChoiceWin_automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRom_depth40_half
+#print axioms leanSphincs.QuantumEstimates.rpmChoiceWin_automated_le
 
-/-- info: 'leanSphincs.parallelRomChoice_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomAt_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRomChoice_depth40_half
+#print axioms leanSphincs.QuantumEstimates.parallelRomAt_one
 
-/-- info: 'leanSphincs.parallelWidth_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoiceAt_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelWidth_boundary
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoiceAt_one
+
+/-- info: 'leanSphincs.QuantumEstimates.qromParallelChoiceUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.qromParallelChoiceUnforgeability
+
+/-- info: 'leanSphincs.QuantumEstimates.qromParallelUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.qromParallelUnforgeability
+
+/-- info: 'leanSphincs.QuantumEstimates.qromParallelUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.qromParallelUnforgeabilityStandard
+
+/-- info: 'leanSphincs.QuantumEstimates.qromParallelUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.qromParallelUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.QuantumEstimates.qromParallelChoiceUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.qromParallelChoiceUnforgeabilityStandard
+
+/-- info: 'leanSphincs.QuantumEstimates.qromParallelChoiceUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.qromParallelChoiceUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomAt_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomAt_le
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoiceAt_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoiceAt_le
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomWin_le
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoiceWin_le
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRom_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRom_standard_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRom_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRom_automated_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoice_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoice_standard_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoice_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoice_automated_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRom_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRom_grid
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoice_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoice_grid
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRom_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRom_work_half
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoice_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoice_work_half
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRom_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRom_depth40_half
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRomChoice_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRomChoice_depth40_half
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelWidth_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelWidth_boundary
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelPermutationWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelPermutationWin_one
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmChoiceWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmChoiceWin_one
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmSecure_one
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmChoiceSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmChoiceSecure_one
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmUnforgeability
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmChoiceUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmChoiceUnforgeability
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmUnforgeabilityStandard
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmChoiceUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmChoiceUnforgeabilityStandard
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelQrpmChoiceUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelQrpmChoiceUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmWin_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmWin_eq
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelPermutationWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelPermutationWin_le
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmChoiceWin_le
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelPermutationWin_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelPermutationWin_standard_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelPermutationWin_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelPermutationWin_automated_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmChoiceWin_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmChoiceWin_standard_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmChoiceWin_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmChoiceWin_automated_closed
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelPermutationWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelPermutationWin_grid
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmChoiceWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmChoiceWin_grid
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmWidth_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmWidth_boundary
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelPermutationWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelPermutationWin_work_half
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmChoiceWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmChoiceWin_work_half
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelPermutationWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelPermutationWin_depth40_half
+
+/-- info: 'leanSphincs.QuantumEstimates.parallelRpmChoiceWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumEstimates.parallelRpmChoiceWin_depth40_half
 
 /-- info: 'leanSphincs.QuantumGame.Parallel.Choice.secure_choice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -258,102 +374,6 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 /-- info: 'leanSphincs.QuantumGame.Parallel.secure_widen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumGame.Parallel.secure_widen
-
-/-- info: 'leanSphincs.parallelPermutationWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelPermutationWin_one
-
-/-- info: 'leanSphincs.parallelRpmChoiceWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmChoiceWin_one
-
-/-- info: 'leanSphincs.parallelQrpmSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmSecure_one
-
-/-- info: 'leanSphincs.parallelQrpmChoiceSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmChoiceSecure_one
-
-/-- info: 'leanSphincs.parallelQrpmUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmUnforgeability
-
-/-- info: 'leanSphincs.parallelQrpmChoiceUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmChoiceUnforgeability
-
-/-- info: 'leanSphincs.parallelQrpmUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmUnforgeabilityStandard
-
-/-- info: 'leanSphincs.parallelQrpmUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmUnforgeabilityAutomated
-
-/-- info: 'leanSphincs.parallelQrpmChoiceUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmChoiceUnforgeabilityStandard
-
-/-- info: 'leanSphincs.parallelQrpmChoiceUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelQrpmChoiceUnforgeabilityAutomated
-
-/-- info: 'leanSphincs.parallelRpmWin_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmWin_eq
-
-/-- info: 'leanSphincs.parallelPermutationWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelPermutationWin_le
-
-/-- info: 'leanSphincs.parallelRpmChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmChoiceWin_le
-
-/-- info: 'leanSphincs.parallelPermutationWin_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelPermutationWin_standard_closed
-
-/-- info: 'leanSphincs.parallelPermutationWin_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelPermutationWin_automated_closed
-
-/-- info: 'leanSphincs.parallelRpmChoiceWin_standard_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmChoiceWin_standard_closed
-
-/-- info: 'leanSphincs.parallelRpmChoiceWin_automated_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmChoiceWin_automated_closed
-
-/-- info: 'leanSphincs.parallelPermutationWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelPermutationWin_grid
-
-/-- info: 'leanSphincs.parallelRpmChoiceWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmChoiceWin_grid
-
-/-- info: 'leanSphincs.parallelRpmWidth_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmWidth_boundary
-
-/-- info: 'leanSphincs.parallelPermutationWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelPermutationWin_work_half
-
-/-- info: 'leanSphincs.parallelRpmChoiceWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmChoiceWin_work_half
-
-/-- info: 'leanSphincs.parallelPermutationWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelPermutationWin_depth40_half
-
-/-- info: 'leanSphincs.parallelRpmChoiceWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms leanSphincs.parallelRpmChoiceWin_depth40_half
 
 open Lean in
 run_cmd do
@@ -372,14 +392,11 @@ run_cmd do
 /-!
 ## Statement closure
 
-Starting from the type of every theorem of the three quantum statement modules, never from a proof,
-the audit below follows every constant through types and definition data, and the module of every
-constant from the header of the environment. It fails if a statement depends on a declaration of a
-`Proof` module or on a charge predicate, or if a reachable definition belongs to a module outside
-`Model`, `Scheme` and `Statements.QuantumBounds`. It also checks imports, direct or not and used or
-not: within the library, `Model` and `Scheme` modules may import only `Model` and `Scheme` modules,
-and `Statements.QuantumBounds` modules only these and each other. The required theorems of each
-statement module are listed by name.
+The only public declarations of `Statements.QuantumSecurity` are its seven theorems. Starting at
+their types, follow types and definition data, never theorem proofs. Every library reference must
+belong to `Model` or `Scheme`, even when it names another theorem. Neither module family may
+import other library code. The statement module may import proof modules privately for proofs,
+but may export only model and scheme modules from the library.
 -/
 
 namespace ClosureAudit
@@ -394,13 +411,12 @@ def libraryRoots : List Name :=
 structure Config where
   statements : Array (Name × Array Name)
   /-- The module prefixes that may own a definition reachable from a statement. -/
-  owners : Array Name := #[`Model, `Scheme, `Statements.QuantumBounds]
+  owners : Array Name := #[`Model, `Scheme]
   /-- For each definition module prefix, the prefixes of the library modules it may import,
   directly or not. -/
   imports : Array (Name × Array Name) := #[
     (`Model, #[`Model, `Scheme]),
-    (`Scheme, #[`Model, `Scheme]),
-    (`Statements.QuantumBounds, #[`Model, `Scheme, `Statements.QuantumBounds])]
+    (`Scheme, #[`Model, `Scheme])]
   /-- The charge predicates, on which no statement may depend. -/
   forbidden : Array Name :=
     #[``leanSphincs.QuantumGame.Bounded, ``leanSphincs.QuantumGame.Parallel.Bounded,
@@ -455,9 +471,9 @@ def references (c : ConstantInfo) : Array Name :=
     | c => (#[c.type], [])
   (exprs.forM collect |>.run ({}, names.foldl NameSet.insert {})).2.2.toArray
 
-/-- Why a constant may not occur in the closure of a statement, if it may not. -/
-def violation (cfg : Config) (env : Environment) (external : Array (Option (List Name)))
-    (statementModules : Array Name) (n : Name) : Option String := Id.run do
+/-- References in types and definition data have no exemption for statement modules. -/
+def refViolation (cfg : Config) (env : Environment) (external : Array (Option (List Name)))
+    (n : Name) : Option String := Id.run do
   if cfg.forbidden.contains n then return some "charge predicate"
   let some c := env.find? n | return some "unknown constant"
   let some i := env.getModuleIdxFor? n | return some "not owned by an imported module"
@@ -466,14 +482,9 @@ def violation (cfg : Config) (env : Environment) (external : Array (Option (List
     return external[i.toNat]!.map fun chain =>
       s!"external module importing the library: {arrow (chain.map toString)}"
   if o.getRoot == `Proof then return some "owned by a Proof module"
-  match c with
-  | .thmInfo _ =>
-    if cfg.isOwner o || statementModules.contains o then return none
-    return some "theorem outside the definition and statement modules"
-  | .axiomInfo _ => return some "declaration without a body"
-  | _ =>
-    if cfg.isOwner o then return none
-    return some s!"definition outside {cfg.owners.toList}"
+  unless cfg.isOwner o do return some s!"declaration outside {cfg.owners.toList}"
+  if let .axiomInfo _ := c then return some "declaration without a body"
+  return none
 
 /-- The chain of `parent` links ending at `n`. -/
 partial def ancestry (parent : NameMap Name) (n : Name) (acc : List Name := []) : List Name :=
@@ -505,8 +516,8 @@ def audit (cfg : Config) : CoreM (Nat × Nat) := do
     let some i := env.getModuleIdx? m
       | errors := errors.push s!"{m}: statement module not imported"; continue
     for imp in env.header.moduleData[i]!.imports do
-      if imp.module.getRoot == `Proof && imp.isExported then
-        errors := errors.push s!"{m}: public import of {imp.module}; import proof modules privately"
+      if imp.isExported && isLibrary imp.module && !cfg.isOwner imp.module then
+        errors := errors.push s!"{m}: public import of {imp.module} outside {cfg.owners.toList}"
     let mut listed : NameSet := {}
     for n in inventory do
       if listed.contains n then errors := errors.push s!"{n}: listed twice for {m}"
@@ -516,22 +527,19 @@ def audit (cfg : Config) : CoreM (Nat × Nat) := do
         unless o == m do errors := errors.push s!"{n} [{o}]: required in {m}"
       | some _, _ => errors := errors.push s!"{n}: required theorem of {m} is not a theorem"
       | none, _ => errors := errors.push s!"{n}: required theorem missing from {m}"
-    let theorems := env.header.moduleData[i]!.constNames.filter fun n =>
-      env.find? n matches some (.thmInfo _)
-    if theorems.isEmpty then errors := errors.push s!"{m}: no theorems"
-    roots := roots ++ theorems
-  -- Every reference to a forbidden constant is reported; allowed constants are expanded once,
-  -- library ones through their data, external ones not at all.
-  let violation := violation cfg env external (cfg.statements.map (·.1))
+    let start := roots.size
+    for n in env.header.moduleData[i]!.constNames do
+      unless Lean.isPrivateName n || listed.contains n do
+        errors := errors.push s!"{m}: unlisted public declaration {n}"
+      if let some (.thmInfo _) := env.find? n then roots := roots.push n
+    if roots.size == start then errors := errors.push s!"{m}: no theorems"
+  -- The inventory checks root kinds and owners. A root used by another type is a reference too.
   let mut parent : NameMap Name := {}
   let mut seen : NameSet := {}
   let mut queue : Array Name := #[]
   for n in roots do
-    if let some why := violation n then
-      errors := errors.push s!"{pathTo env parent n}: {why}"
-    else
-      seen := seen.insert n
-      queue := queue.push n
+    seen := seen.insert n
+    queue := queue.push n
   let mut head := 0
   while h : head < queue.size do
     let n := queue[head]
@@ -539,48 +547,25 @@ def audit (cfg : Config) : CoreM (Nat × Nat) := do
     let some c := env.find? n | continue
     unless (env.getModuleIdxFor? n).any (isLibrary names[·]!) do continue
     for r in references c do
-      if seen.contains r then continue
-      if let some why := violation r then
+      if let some why := refViolation cfg env external r then
         let owner := (ownerOf? env r).getD `none
         errors := errors.push s!"{pathTo env parent n} → {r} [{owner}]: {why}"
-      else
-        seen := seen.insert r
-        parent := parent.insert r n
-        queue := queue.push r
+        continue
+      if seen.contains r then continue
+      seen := seen.insert r
+      parent := parent.insert r n
+      queue := queue.push r
   unless errors.isEmpty do
     throwError "statement closure: {errors.size} violations\n{"\n".intercalate errors.toList}"
   return (roots.size, queue.size)
 
-/-- The three quantum statement modules and their public theorems. -/
+/-- The complete public surface of the quantum statement module. -/
 def statements : Config where
   statements := #[
     (`Statements.QuantumSecurity, #[`qromUnforgeabilityStandard, `qromUnforgeabilityAutomated,
-      `romWin_le, `romWin_half, `romChoiceWin_le, `romChoiceWin_half, `qrpmUnforgeabilityStandard,
-      `qrpmUnforgeabilityAutomated, `permutationWin_le, `permutationWin_half, `rpmChoiceWin_le,
-      `rpmChoiceWin_half, `rpmMeasuredUnforgeabilityStandard, `rpmMeasuredUnforgeabilityAutomated,
-      `romWin_standard_le, `romChoiceWin_standard_le, `romWin_automated_le,
-      `romChoiceWin_automated_le, `permutationWin_standard_le, `rpmChoiceWin_standard_le,
-      `permutationWin_automated_le, `rpmChoiceWin_automated_le]),
-    (`Statements.QuantumParallelSecurity, #[`parallelSecure_one, `parallelRomAt_one,
-      `parallelRomChoiceAt_one, `qromParallelChoiceUnforgeability, `qromParallelUnforgeability,
-      `qromParallelUnforgeabilityStandard, `qromParallelUnforgeabilityAutomated,
-      `qromParallelChoiceUnforgeabilityStandard, `qromParallelChoiceUnforgeabilityAutomated,
-      `parallelRomAt_le, `parallelRomChoiceAt_le, `parallelRomWin_le, `parallelRomChoiceWin_le,
-      `parallelRom_standard_closed, `parallelRom_automated_closed,
-      `parallelRomChoice_standard_closed, `parallelRomChoice_automated_closed, `parallelRom_grid,
-      `parallelRomChoice_grid, `parallelRom_work_half, `parallelRomChoice_work_half,
-      `parallelRom_depth40_half, `parallelRomChoice_depth40_half, `parallelWidth_boundary]),
-    (`Statements.QuantumParallelRpmSecurity, #[`parallelPermutationWin_one,
-      `parallelRpmChoiceWin_one, `parallelQrpmSecure_one, `parallelQrpmChoiceSecure_one,
-      `parallelQrpmUnforgeability, `parallelQrpmChoiceUnforgeability,
-      `parallelQrpmUnforgeabilityStandard, `parallelQrpmUnforgeabilityAutomated,
-      `parallelQrpmChoiceUnforgeabilityStandard, `parallelQrpmChoiceUnforgeabilityAutomated,
-      `parallelRpmWin_eq, `parallelPermutationWin_le, `parallelRpmChoiceWin_le,
-      `parallelPermutationWin_standard_closed, `parallelPermutationWin_automated_closed,
-      `parallelRpmChoiceWin_standard_closed, `parallelRpmChoiceWin_automated_closed,
-      `parallelPermutationWin_grid, `parallelRpmChoiceWin_grid, `parallelRpmWidth_boundary,
-      `parallelPermutationWin_work_half, `parallelRpmChoiceWin_work_half,
-      `parallelPermutationWin_depth40_half, `parallelRpmChoiceWin_depth40_half])
+      `qrpmUnforgeabilityStandard, `qrpmUnforgeabilityAutomated,
+      `rpmMeasuredUnforgeabilityStandard, `rpmMeasuredUnforgeabilityAutomated,
+      `parallelSecure_one])
   ].map fun (m, ns) => (m, ns.map (`leanSphincs ++ ·))
 
 end ClosureAudit

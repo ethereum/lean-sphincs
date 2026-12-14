@@ -2,7 +2,7 @@ module
 
 public import Proof.Qrpm.Parallel.Tables.Certificate
 public import Proof.Qrom.Parallel.Tables.Data
-public import Statements.QuantumBounds.QrpmTables
+public import Proof.Quantum.Bounds.QrpmTables
 
 @[expose] public section
 

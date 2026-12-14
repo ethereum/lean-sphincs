@@ -2,7 +2,7 @@ module
 
 public import Proof.Quantum.Games.Observe
 public import Proof.Quantum.Stopped.Basic
-public import Statements.QuantumBounds.Scalar
+public import Proof.Quantum.Bounds.Scalar
 
 @[expose] public section
 

@@ -4,6 +4,14 @@ public import Model.Quantum.Permutation
 public import Model.Quantum.Keccak
 public import Model.Quantum.HashScheme
 
+/-!
+# Sampled worlds and honest algorithms
+
+`HashWorld` supplies the independent tables of the ideal `HashScheme`; `PermWorld` supplies the
+single permutation used by `Spec.scheme`. Both include an independent key seed. Only the public
+key and oracle interfaces are given to the adversary.
+-/
+
 @[expose] public section
 
 namespace leanSphincs.QuantumGame

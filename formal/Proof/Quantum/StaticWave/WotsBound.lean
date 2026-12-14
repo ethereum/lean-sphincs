@@ -7,7 +7,7 @@ public import Proof.Qrom.Simulate
 public import Proof.Qrpm.Material
 public import Proof.Quantum.Games.Observe
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
-public import Statements.QuantumBounds.Common
+public import Proof.Quantum.Bounds.Common
 
 @[expose] public section
 

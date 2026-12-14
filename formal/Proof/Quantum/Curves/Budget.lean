@@ -1,7 +1,7 @@
 module
 
 public import Proof.Quantum.Curves.Root
-public import Statements.QuantumBounds.Scalar
+public import Proof.Quantum.Bounds.Scalar
 
 @[expose] public section
 

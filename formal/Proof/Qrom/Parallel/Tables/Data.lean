@@ -1,7 +1,7 @@
 module
 
 public import Proof.Qrom.Parallel.Tables.Enclosure
-public import Statements.QuantumBounds.QromTables
+public import Proof.Quantum.Bounds.QromTables
 
 @[expose] public section
 

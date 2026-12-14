@@ -578,6 +578,7 @@ public import Quantum.OffPathMass
 public import Quantum.LogHitSplit
 public import Quantum.ReadErrorGame
 public import Quantum.UnionTargetEvent
+public import Quantum.ReadCommutator
 public import Quantum.TargetBadGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage

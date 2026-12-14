@@ -3,6 +3,7 @@ module
 public import Quantum.ReadErrorGame
 public import Quantum.UnionTargetEvent
 public import Quantum.KeccakBounds
+public import Quantum.ReadCommutator
 
 @[expose] public section
 
@@ -27,10 +28,14 @@ shows that the final states of the ideal game stay below the cap and applies the
   of a bad read log is at most `(∑_{n < quantumCalls} √(6 ε_n) + √(∑ flip costs))²` plus the read
   error, with `ε_n` the rates of `preimageRateBound` at `n + 2 · classicalCalls + 1` and the flip
   costs of the read and program calls relative to any projectors.
+* `logBadMass_le_programFlipCost`: the same with the reads charged like queries
+  (`eventWeight_unionTargetEvent_le_reads`, from `Quantum/ReadCommutator.lean`): the sponge and
+  read calls each cost `√(8 ε_n)` in amplitude, with `ε_n` the rates of `preimageRateBound` at
+  `n + programCalls + 1 + classicalCalls`, and only the flip costs of the program calls remain.
 
-**Status.** The flip costs of the read and program calls are not bounded here; they are the
-remaining part of S5 for this event (the read mass and the program cost with the intermediate
-collisions). No security bound is proved here.
+**Status.** The flip costs of the program calls are not bounded here; they are the remaining part
+of S5 for this event (the program cost with the intermediate collisions). No security bound is
+proved here.
 -/
 
 open Matrix
@@ -135,6 +140,75 @@ theorem querySupportedOn_init_programmedRuntime (memory₀ : Memory) {A : Type} 
   exact querySupportedOn_kronecker_single ρ (hardwiredWithin_emptyHardwiredCells m)
 
 end support
+
+
+/-! ## The event bound with the reads charged like queries -/
+
+section reads
+
+universe u v w
+
+variable {Rate Capacity Output : Type} [Fintype Rate] [DecidableEq Rate] [Fintype Capacity]
+  [DecidableEq Capacity] [AddCommGroup Rate] [AddCommGroup Capacity] {Memory : Type}
+  (π : Equiv.Perm (Rate × Capacity)) (truncate : Rate → Output)
+  (target : List Rate → Option Output) (H : ℕ)
+
+/-- The capped event does not look at the memory. -/
+theorem mem_unionTargetEvent_memory {databases : SpongeDatabaseRegister Rate Capacity}
+    {hardwired : HardwiredCells Rate Capacity} {memory : Memory} (memory' : Memory)
+    (h : (databases, hardwired, memory) ∈ unionTargetEvent Memory π truncate target H) :
+    (databases, hardwired, memory') ∈ unionTargetEvent Memory π truncate target H :=
+  h
+
+open scoped Classical in
+/-- **The graded event bound for `TargetBad` of the hardwired union, the reads charged like
+queries**, from the empty hardwired cells. A program making at most `queryCalls` sponge and read
+calls and `programCalls` program calls ends in the event with weight at most
+`(∑_{n < queryCalls} √(8 ε_n) + √(∑ cost))²`, where `ε_n` is `preimageRateBound` at
+`n + programCalls + 1 + H` and `∑ cost` sums along the run the flip costs of the program calls
+relative to the projectors `Pprogram`. -/
+theorem eventWeight_unionTargetEvent_le_reads [Nonempty Rate] [Nonempty Capacity] [Fintype Memory]
+    [DecidableEq Memory] [DecidableEq Output] {bound fiberBound : ℕ}
+    (hπ : GoodPermutation π bound)
+    (hfiber : ∀ output, (Finset.univ.filter fun rate ↦ truncate rate = output).card ≤ fiberBound)
+    (memory₀ : Memory) {queryCalls programCalls : ℕ}
+    (Pprogram : ProgramPort Rate Capacity →
+      Matrix (Unit × HardwiredRegister Rate Capacity Memory)
+        (Unit × HardwiredRegister Rate Capacity Memory) ℂ)
+    (hPprogram : ∀ port, (Pprogram port)ᴴ = Pprogram port)
+    (hPPprogram : ∀ port, Pprogram port * Pprogram port = Pprogram port)
+    {L : LocalSig.{u, v}} (I : L.Interp) {W : QReg → Type w} {A : QReg}
+    (x : QuantumComp L (hardwiredSpec Rate Capacity Memory) W A)
+    (hxq : IFreeM.IsChargeBound x
+      (portCharge fun port ↦ if hardwiredIsProgram port then 0 else 1) queryCalls)
+    (hxK : IFreeM.IsChargeBound x
+      (portCharge fun port ↦ if hardwiredIsProgram port then 1 else 0) programCalls)
+    (ρ : SubState A) :
+    (spongeHardwiredRuntime Rate Capacity (emptyHardwiredCells Rate Capacity) memory₀).eventWeight
+        I (hardwiredProjector (unionTargetEvent Memory π truncate target H)) x
+        (ρ.matrix ⊗ₖ (spongeHardwiredRuntime Rate Capacity (emptyHardwiredCells Rate Capacity)
+          memory₀).init.matrix) ≤
+      (∑ n ∈ Finset.range queryCalls,
+          (8 * preimageRateBound Rate Capacity (n + programCalls + 1 + H) bound fiberBound) ^
+            (2⁻¹ : ℝ) +
+        (spongeHardwiredRuntime Rate Capacity (emptyHardwiredCells Rate Capacity)
+          memory₀).totalWeight I (hardwiredCost (fun _ _ ↦ 0)
+            (fun port σ ↦ flipCost (unionTargetEvent Memory π truncate target H)
+              (programPortKraus port) (Pprogram port) σ)) x
+          (ρ.matrix ⊗ₖ (spongeHardwiredRuntime Rate Capacity (emptyHardwiredCells Rate Capacity)
+            memory₀).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 :=
+  eventWeight_spongeHardwiredRuntime_le_reads (unionTargetEvent Memory π truncate target H)
+    (fun _ _ _ memory' h ↦ mem_unionTargetEvent_memory π truncate target H memory' h)
+    (upwardClosed_eventSlice_unionTargetEvent π truncate target H)
+    (emptyHardwiredCells Rate Capacity) memory₀
+    (hardwiredStart_notMem_unionTargetEvent π truncate target H memory₀)
+    (fun n ↦ preimageRateBound Rate Capacity (n + programCalls + 1 + H) bound fiberBound)
+    (fun _ _ ↦ preimageRateBound_ne_top _ _ _)
+    (fun n _ hardwired memory ↦ freshCellBound_eventSlice_unionTargetEvent π truncate target H hπ
+      hfiber (n + programCalls + 1) hardwired memory)
+    _ (potential_programPortKraus_le _ Pprogram hPprogram hPPprogram) I x hxq hxK ρ
+
+end reads
 
 /-! ## The calls of the outcome of the ideal game -/
 
@@ -256,6 +330,49 @@ theorem logBadMass_le_flipCost [MeasurableSpace OutcomeValue] {coins : Coins}
     (add_le_add (eventWeight_unionTargetEvent_le π rateDigest (coinTailTarget π seed coins)
       classicalCalls hπ (fun digest ↦ (card_fiber_rateDigest digest).le) () Pread hPread hPPread
       Pprogram hPprogram hPPprogram .instruments _ hxq hxK (SubState.basis ())) le_rfl)
+
+open scoped Classical in
+/-- **The mass of a bad read log, the reads charged like queries.** For a permutation with
+`GoodPermutation π bound` and the outcome of the ideal game making at most `queryCalls` sponge
+and read calls, `programCalls` program calls and `classicalCalls` classical calls, the mass of a
+bad read log is at most `(∑_{n < queryCalls} √(8 ε_n) + √(∑ program flip costs))²` plus the read
+error, with `ε_n` the rates of `preimageRateBound` at `n + programCalls + 1 + classicalCalls`
+(the hardwired cells are capped at `classicalCalls`) and the flip costs of the program calls
+relative to the projectors `Pprogram`. -/
+theorem logBadMass_le_programFlipCost [MeasurableSpace OutcomeValue] {coins : Coins}
+    (hmeas : MeasurableSet {o | LogBad π seed coins o}) {bound : ℕ}
+    (hπ : GoodPermutation π bound) {queryCalls programCalls classicalCalls : ℕ}
+    (hxq : IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge fun port ↦ if hardwiredIsProgram port then 0 else 1) queryCalls)
+    (hxP : IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge fun port ↦ if hardwiredIsProgram port then 1 else 0) programCalls)
+    (hxK : IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge classicalCharge) classicalCalls)
+    (Pprogram : ProgramPort RateBits CapacityBits →
+      Matrix (Unit × HardwiredRegister RateBits CapacityBits Unit)
+        (Unit × HardwiredRegister RateBits CapacityBits Unit) ℂ)
+    (hPprogram : ∀ port, (Pprogram port)ᴴ = Pprogram port)
+    (hPPprogram : ∀ port, Pprogram port * Pprogram port = Pprogram port) :
+    finalMass (purifiedHardwiredRuntime RateBits CapacityBits
+        (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
+        (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit (logBadSet π seed coins) ≤
+      (∑ n ∈ Finset.range queryCalls,
+          (8 * preimageRateBound RateBits CapacityBits (n + programCalls + 1 + classicalCalls)
+            bound (2 ^ 944)) ^ (2⁻¹ : ℝ) +
+        (spongeHardwiredRuntime RateBits CapacityBits (emptyHardwiredCells RateBits CapacityBits)
+          ()).totalWeight .instruments (hardwiredCost (fun _ _ ↦ 0)
+            (fun port σ ↦ flipCost
+              (unionTargetEvent Unit π rateDigest (coinTailTarget π seed coins) classicalCalls)
+              (programPortKraus port) (Pprogram port) σ))
+          (hardwiredGameOutcome (coinData π seed coins) A)
+          ((SubState.basis ()).matrix ⊗ₖ (spongeHardwiredRuntime RateBits CapacityBits
+            (emptyHardwiredCells RateBits CapacityBits) ()).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 +
+        (3 * verifyRoundBound : ℕ) * ENNReal.ofReal (2 / 2 ^ 512) :=
+  (logBadMass_le_eventWeight_unionTarget π seed A hmeas hxK).trans
+    (add_le_add (eventWeight_unionTargetEvent_le_reads π rateDigest (coinTailTarget π seed coins)
+      classicalCalls hπ (fun digest ↦ (card_fiber_rateDigest digest).le) () Pprogram hPprogram
+      hPPprogram .instruments (hardwiredGameOutcome (coinData π seed coins) A) hxq hxP
+      (SubState.basis ())) le_rfl)
 
 end leanSphincs.Quantum
 

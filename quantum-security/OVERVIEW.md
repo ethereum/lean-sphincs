@@ -253,25 +253,26 @@ repeats some queries (fixed; design note §7, item 8).
    `OPEN-DECISIONS.md` §1). Every bad fraction is counted against a bound `R` on the number of
    honest hash rounds, so it is about `R · 2^-λ`. It appears additively, as a floor on the forging
    probability that holds for every attacker. Until 2026-12-14 it also appeared once for every
-   oracle call of the game, inside the hybrid's square root, where it contributed about
-   `calls · 2^-27` in amplitude at `λ = 144`. That charge was an artifact and is removed: the
-   hybrid now sums the head weights only over coins satisfying the non-head condition, and its
-   per-call term is the expected Grover-type `≈ 6.3 · calls · 2^(-λ/2)` (`calls` being the total
-   number of oracle calls, which grows like `queries`). What remains is the floor. Lean's `R` at
-   the two pruning profiles is `2^54.4` and `2^62.4` (`Quantum/ProfileRounds.lean`; it charges
-   the counter search's limit of `2^32` attempts and the top tree's path at every landed index),
-   a floor of about `2^-87` and `2^-79`. **Decided (2026-12-14):** the floor is a modelling issue,
-   not a security one, and is absorbed by stating the headline bound for budgets with
-   `queries · depth ≥ W₀`, about `2^45` (standard) and `2^53` (automated) with the estimated
-   `C_grover`. That excludes no attacker, since the budgets are upper bounds and a smaller
-   attacker fits rounded-up ones; like the cap on non-target queries in `main`'s statement, it
-   does not enter the bits of security. What is left: fix `W₀` from the proved constants and
-   write it into the statement. A tighter statement (smaller `W₀`) would need a sharper count of
-   `R` (cap the counter search at `2^18`, count the top tree once: a floor of about `2^-103` and
-   `2^-95`); that is deferred.
+   oracle call of the game, inside the hybrid's square root, where it contributed about `calls ·
+   2^-27` in amplitude at `λ = 144`. That charge was an artifact and is removed: the hybrid now sums
+   the head weights only over coins satisfying the non-head condition, and its per-call term is the
+   expected Grover-type `≈ 6.3 · calls · 2^(-λ/2)` (`calls` being the total number of oracle calls,
+   which grows like `queries`). What remains is the floor. Lean's `R` at the two pruning profiles is
+   `2^54.4` and `2^62.4` (`Quantum/ProfileRounds.lean`; it charges the counter search's limit of
+   `2^32` attempts and the top tree's path at every landed index), a floor of about `2^-87` and
+   `2^-79`. **Decided (2026-12-14):** the floor is a modelling issue, not a security one, and is
+   absorbed by stating the headline bound for budgets with `queries · depth ≥ W_min`, about `2^46`
+   (standard) and `2^54` (automated) with the estimated `C_grover` (`BoundShape.W_min`,
+   `Quantum/Statement.lean`). That excludes no attacker, since the budgets are upper bounds and a
+   smaller attacker fits rounded-up ones; like the cap on non-target queries in `main`'s statement,
+   it does not enter the bits of security. It is in the statement, with the proof that it excludes
+   no attacker; what is left is to fix `W_min` from the proved constants, and to recompute the
+   numbers (`quantum-security/analysis/rounds.py`) when the parameters change. A tighter statement
+   (smaller `W_min`) would need a sharper count of `R` (cap the counter search at `2^18`, count the
+   top tree once: a floor of about `2^-103` and `2^-95`); that is deferred.
 3. **Worst-case versus expected search cost** (`C_floor`). This decides whether the bound has a floor
    for attackers that make few queries. (A floor from `C_floor` could be absorbed by the same lower bound as
-   in item 2, at a larger `W₀`.)
+   in item 2, at a larger `W_min`.)
 4. **Moving to `λ = 160`.** The Lean development is not written for a general `λ`: the parameter
    class fixes the hash length at 18 bytes, and about 40 of the quantum modules use the `λ = 144`
    numbers (`2^-144`, the bound `2^88` on honest rounds, the coverage certificates, the bad

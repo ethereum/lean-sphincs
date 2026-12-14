@@ -141,31 +141,50 @@ bad fractions to be unions over distinct honest cells (the honest slots are alre
 round count, not the hybrid. With both, the floor is far below anything else in the bound for any
 attacker that matters, as the earlier estimate assumed.
 
-**The chosen treatment: a lower bound on the budget (decided 2026-12-14).** The floor is a
+**The chosen treatment: a lower bound on the budget (decided and written into the statement
+2026-12-14).** The floor is a
 modelling issue, not a security one: a real attacker makes far more than the few calls at which
 the floor matters. So the headline statement is stated for budgets with
-`queries · effective_depth ≥ W₀`, and the floor is absorbed into the Grover term there:
-`√ε_bad ≤ C_grover · √W₀ / 2^72`. This excludes no attacker. The budgets are upper bounds
+`queries · effective_depth ≥ W_min`, and the floor is absorbed into the Grover term there:
+`√ε_bad ≤ C_grover · √W_min / 2^72`. This excludes no attacker. The budgets are upper bounds
 (`CallsAtMost`, `DepthAtMost` are monotone in the budget), so an attacker with smaller budgets also
-satisfies rounded-up budgets with `queries · effective_depth = W₀`, and the bound at those budgets
-holds for it. In effect the bound is evaluated at `max(queries · effective_depth, W₀)`. This is
+satisfies rounded-up budgets with `queries · effective_depth = W_min`, and the bound at those budgets
+holds for it. In effect the bound is evaluated at `max(queries · effective_depth, W_min)`. This is
 the counterpart of the extra bound in `main`'s formalization (its cap on the queries that are not
 on the target, inside the event): a side condition of the statement that does not enter the bits
 of security, which are read off the bound at large budgets. Unlike that cap, a lower bound excludes
 no attacker at all.
 
+In Lean (`Quantum/Statement.lean`): `W_min` is a field of `BoundShape`, and
+`QuantumStronglyUnforgeableRpm` has the hypothesis `W_min ≤ queries * effectiveDepth queries
+attacker_depth`. That it excludes no attacker is proved: `winProb_le_of_quantumStronglyUnforgeableRpm`
+bounds every attacker by the bound at its budgets rounded up to `workRoot W_min = ⌊√W_min⌋ + 1`,
+and the classical corollaries are stated at the rounded-up budget. `floor_absorbed` is the
+absorption step: a floor `ε` with `ε · 2^144 ≤ C_grover² · W_min` is at most the `C_grover`
+term at work `W_min`, in amplitude. The hiding step's bound at each profile is
+`rpow_inv_two_avg_gameLaw_le_standardUsersKey` and `…_automatedUsersKey`
+(`Quantum/ProfileRounds.lean`), with the floor at `K = 2` at most `2^-87` and `2^-79`
+(`floor_le_standardUsersKey`, `floor_le_automatedUsersKey`). So the condition is
+`C_grover² · W_min ≥ 2^57` (standard) and `2^65` (automated).
+
 The lower bound has to be on `queries · effective_depth`, not on `queries` alone: the main term is
-`√(queries · effective_depth)`, so a one-round attacker would otherwise need `queries ≈ W₀`. With
+`√(queries · effective_depth)`, so a one-round attacker would otherwise need `queries ≈ W_min`. With
 `C_grover ≈ 50` (the design note's estimate, not proved) and the floor of the table above:
 
-| | `√ε_bad` | `W₀` | a sequential attacker (`depth = queries`) |
-|---|---|---|---|
-| standard | `2^-43.7` | `≈ 2^45` | `queries ≳ 2^23` |
-| automated | `2^-39.7` | `≈ 2^53` | `queries ≳ 2^27` |
+| | floor (`K = 2`) | `C_grover² · W_min` | `W_min` | a sequential attacker (`depth = queries`) |
+|---|---|---|---|---|
+| standard | `≤ 2^-87` | `≥ 2^57` | `≈ 2^45.7` | `queries ≳ 2^23` |
+| automated | `≤ 2^-79` | `≥ 2^65` | `≈ 2^53.7` | `queries ≳ 2^27` |
 
-The final `W₀` follows from the proved constants, and from the uncounted
+**When the parameters change, these numbers have to be recomputed.**
+`quantum-security/analysis/rounds.py` mirrors `honestRoundBound` and prints `R`, the rates, the
+floor and the needed `C_grover² · W_min` per profile; the kernel evaluations of
+`Quantum/ProfileRounds.lean` fail until its exponents are updated to match. For `λ = 160` the
+formulas of the rates change too (they are written for 18-byte hash values).
+
+The final `W_min` follows from the proved constants, and from the uncounted
 `¬ (Clean ∧ IndicesNodup)` fraction, which has to be checked to be of the same order
-`R · 2^-144` once it is counted. If a tighter statement is wanted later (a smaller `W₀`, or none),
+`R · 2^-144` once it is counted. If a tighter statement is wanted later (a smaller `W_min`, or none),
 the sharper count above is the route; it is not needed for this one.
 
 ### 1.5 The decision
@@ -176,18 +195,19 @@ the sharper count above is the route; it is not needed for this one.
 * **Count `R` at the actual parameters, not through the parameter class's limits** (§1.4). Done
   (`Quantum/ProfileRounds.lean`, 2026-12-14): `R` counts worst cases (`2^54.4` and `2^62.4`), a
   floor of about `2^-87` and `2^-79`.
-* **Absorb the floor by a lower bound on the budget** (§1.4). Decided 2026-12-14: the headline
-  statement holds for `queries · effective_depth ≥ W₀`, which excludes no attacker; `W₀ ≈ 2^45`
-  (standard) and `2^53` (automated) with the estimated `C_grover`. This replaces the earlier idea
-  of stating `ε_bad` as its own term of the headline bound.
+* **Absorb the floor by a lower bound on the budget** (§1.4). Decided and done 2026-12-14: the
+  headline statement holds for `queries · effective_depth ≥ W_min`, which provably excludes no
+  attacker; it needs `C_grover² · W_min ≥ 2^57` (standard) and `2^65` (automated), `W_min ≈ 2^46`
+  and `2^54` with the estimated `C_grover`. This replaces the earlier idea of stating `ε_bad` as
+  its own term of the headline bound.
 * **Deferred: sharpen `honestRoundBound`** (cap the counter search at `2^18`, a new bad event of
   probability below `2^-190`; count the top tree's cells once). Only needed for a tighter
-  statement with a smaller `W₀`. Since the parameters are moving to `λ = 160` (§4), the numbers
+  statement with a smaller `W_min`. Since the parameters are moving to `λ = 160` (§4), the numbers
   are best redone with that move.
 
 With (b) fixed and the floor absorbed, the hybrid is sound at the intended size. What is left of
-this item is to fix `W₀` from the proved constants and to write the lower bound into
-`QuantumStronglyUnforgeableRpm`.
+this item is to fix `W_min` from the proved constants (and to check the `¬ (Clean ∧
+IndicesNodup)` fraction against it once that is counted).
 
 ## 2. How to state the win in the idealized game (design note §7.7 (e))
 

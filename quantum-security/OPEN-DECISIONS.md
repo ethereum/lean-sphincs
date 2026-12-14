@@ -371,22 +371,25 @@ off the log (an input of the trace, determined by the log, whose union-view hash
 coins' target at it), the canonical opening, or a paired WOTS+C case (`Quantum/LogHits.lean`,
 `winFreeMass_le_evalDistMap_logCase`). The accepted per-tail target is stated (`Quantum/TailTargets.lean`,
 `coinTailTarget`): the coins' restricted target at the address of the tail's head, none on the
-honest tails (the prefixes of the coins' ideal tails of the pool inputs). A log hit whose tail is
-not honest puts the read log, and every database it extends, into `TargetBad`
-(`mem_targetBad_of_logHit_of_extendsAll`). A hit is no pool input
-(`not_mem_honestPool_of_mem_targets`: a pool input is the canonical input of its address or an
-encoding trial, and no boundary position is a structural slot). So a hit with an honest tail, at
-databases that step along the coins' ideal states over its rounds, ends at an intermediate ideal
-rate of a pool input that truncates to the target at the pool input's first block: a condition on
-the coins (`IntermediateHit`, `intermediateHit_of_honestTail`). The target at a pool input's
-first block is its own hash value, so the condition is a collision of a rate coin no answer reads
-with the final one, counted at `honestRoundBound · 2^-144` of the coins with distinct indices
-(`Quantum/IntermediateHits.lean`, `fraction_intermediateCollision_le`), and the hiding step's
-bound now keeps the ideal laws only at the admissible coins without one, at the added rate
-`2^-56` (`Quantum/IntermediateFraction.lean`,
-`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`). Left for S4: the
-databases stepping along the ideal path where they hold the honest cells, and the read error to
-the final hardwired union.
+honest tails. **Revision (2026-12-14): only the whole ideal tails of the pool inputs are exempt,
+not their prefixes.** Exempting the prefixes would exempt the attacker's own evaluations of them:
+a one-block input whose padded block is the first block of a multi-block pool input has a prefix
+tail, and its output comes from cells the signer need not have programmed. With whole tails
+exempt, a hit is no pool input (`not_mem_honestPool_of_mem_targets`: a pool input is the
+canonical input of its address or an encoding trial, and no boundary position is a structural
+slot), and a determined tail equal to an ideal tail, where the log steps along that ideal path,
+comes from the same input (`eq_of_databaseTail_eq_idealTail`). So a log hit puts the read log,
+and every database it extends, into `TargetBad` (`mem_targetBad_of_logHit_of_stepsIdeal`). The
+price is in S5: an honest path the signer programs reaches its target at a proper prefix only if
+an intermediate ideal rate of a pool input truncates to the target at its first block
+(`IntermediateHit`, `intermediateHit_of_honestTail`), a collision of a rate coin no answer reads
+with the query's hash value. It is counted at `honestRoundBound · 2^-144 ≤ 2^-56` and peeled off
+the ideal laws (`Quantum/IntermediateHits.lean`, `Quantum/IntermediateFraction.lean`,
+`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`). Left for S4: a hit whose tail is a
+whole honest tail while the log leaves that ideal path (matching tail entries then means the
+attacker's rates entering equal the honest query's unread intermediate rates plus its blocks: a
+guess of coins no answer reveals, which needs a lazy-sampling bound like that of `H`), and the
+read error to the final hardwired union.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound
@@ -398,8 +401,9 @@ address, so the target can be read off the head. The point is the exemption. The
 batches program the honest cells of their requests during the run, and an honest input's output
 is the target at its address, so the event must not count the honest tails. Proposal:
 
-* a tail has no target if it is a prefix of the coins' tail of a pool input (the ideal states fix
-  it); otherwise its target is the coins' restricted target at the address in its head;
+* a tail has no target if it is the coins' tail of a pool input (the ideal states fix it);
+  otherwise its target is the coins' restricted target at the address in its head (revised
+  2026-12-14: only whole ideal tails are exempt, not their prefixes, see below);
 * the event is `TargetBad` of the hardwired union `hardwiredView hardwired databases`.
 
 S4 would then show that a log hit puts the final hardwired union into the event. The final union

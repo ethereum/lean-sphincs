@@ -122,6 +122,7 @@ public import Quantum.FinalAgreement
 public import Quantum.HiddenTrace
 public import Quantum.IdealSplit
 public import Quantum.TraceCoverage
+public import Quantum.ReadAgreement
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1537,4 +1538,11 @@ with the deferred read-mass bound of §3.6.
   states of the outcome are ideal public states (`querySupportedOn_run_branch_of_callsWithin`,
   `callsWithin_purified_hardwiredGameOutcome`, `winFreeMass_eq_public`,
   `cells_programmed_of_mem_winFreeSet`).
+* `Quantum/ReadAgreement.lean` (S4): the verifier's read log agrees with the register. A read
+  of the purified runtime returns the value of its cell at the state, the hardwired value at a
+  hardwired cell (`querySupportedOn_purified_read`); through result-dependent supports
+  (`RunsWithin`) the verifier ends with every logged cell holding that value
+  (`runsWithin_verifyReads`), so a win outside `H` has its mass at ideal public states with an
+  agreeing log (`winFreeMass_eq_agree`), where the verifier read the hardwired value at every
+  logged cell of a pool input of its trace (`cell_eq_of_mem_winAgreeSet`).
 -/

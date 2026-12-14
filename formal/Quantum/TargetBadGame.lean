@@ -4,6 +4,7 @@ public import Quantum.ReadErrorGame
 public import Quantum.UnionTargetEvent
 public import Quantum.KeccakBounds
 public import Quantum.ReadCommutator
+public import Quantum.ProgramFlip
 
 @[expose] public section
 
@@ -373,6 +374,45 @@ theorem logBadMass_le_programFlipCost [MeasurableSpace OutcomeValue] {coins : Co
       classicalCalls hπ (fun digest ↦ (card_fiber_rateDigest digest).le) () Pprogram hPprogram
       hPPprogram .instruments (hardwiredGameOutcome (coinData π seed coins) A) hxq hxP
       (SubState.basis ())) le_rfl)
+
+open scoped Classical in
+/-- **The mass of a bad read log by the program flip sets.** As
+`logBadMass_le_programFlipCost` with the trivial projectors: each program call is charged the
+weight of its flip set `programFlipSet`, the states outside the event that it moves into the
+event. -/
+theorem logBadMass_le_programFlipSet [MeasurableSpace OutcomeValue] {coins : Coins}
+    (hmeas : MeasurableSet {o | LogBad π seed coins o}) {bound : ℕ}
+    (hπ : GoodPermutation π bound) {queryCalls programCalls classicalCalls : ℕ}
+    (hxq : IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge fun port ↦ if hardwiredIsProgram port then 0 else 1) queryCalls)
+    (hxP : IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge fun port ↦ if hardwiredIsProgram port then 1 else 0) programCalls)
+    (hxK : IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge classicalCharge) classicalCalls) :
+    finalMass (purifiedHardwiredRuntime RateBits CapacityBits
+        (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
+        (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit (logBadSet π seed coins) ≤
+      (∑ n ∈ Finset.range queryCalls,
+          (8 * preimageRateBound RateBits CapacityBits (n + programCalls + 1 + classicalCalls)
+            bound (2 ^ 944)) ^ (2⁻¹ : ℝ) +
+        (spongeHardwiredRuntime RateBits CapacityBits (emptyHardwiredCells RateBits CapacityBits)
+          ()).totalWeight .instruments (hardwiredCost (fun _ _ ↦ 0)
+            (fun port σ ↦ potential (hardwiredProjector (programFlipSet
+              (unionTargetEvent Unit π rateDigest (coinTailTarget π seed coins) classicalCalls)
+              port)) σ))
+          (hardwiredGameOutcome (coinData π seed coins) A)
+          ((SubState.basis ()).matrix ⊗ₖ (spongeHardwiredRuntime RateBits CapacityBits
+            (emptyHardwiredCells RateBits CapacityBits) ()).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 +
+        (3 * verifyRoundBound : ℕ) * ENNReal.ofReal (2 / 2 ^ 512) := by
+  refine (logBadMass_le_programFlipCost π seed A hmeas hπ hxq hxP hxK (fun _ ↦ 0)
+    (fun _ ↦ conjTranspose_zero) (fun _ ↦ Matrix.zero_mul 0)).trans ?_
+  gcongr
+  refine tsum_le_tsum fun j ↦ QuantumRuntime.queryWeight_mono _ _ ?_ _
+    ((SubState.basis ()).prod _).posSemidef j
+  rintro ((_ | _) | port) σ hσ
+  · exact le_rfl
+  · exact le_rfl
+  · exact flipCost_programPortKraus_zero_le _ _ σ hσ
 
 end leanSphincs.Quantum
 

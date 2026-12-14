@@ -146,6 +146,7 @@ public import Quantum.LogHitSplit
 public import Quantum.ReadErrorGame
 public import Quantum.UnionTargetEvent
 public import Quantum.ReadCommutator
+public import Quantum.ProgramFlip
 public import Quantum.TargetBadGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
@@ -1665,10 +1666,15 @@ with the deferred read-mass bound of §3.6.
   (`rpow_inv_two_potential_readPortKraus_le`). The graded event bound with the reads among the
   queries and only the program calls charged additively
   (`eventWeight_spongeHardwiredRuntime_le_reads`).
+* `Quantum/ProgramFlip.lean` (S5): a program call is classical, `s ↦ hardwiredProgramMove cell
+  value s`, so its flip operator for an event is diagonal (`sum_programKraus_conj_projector`) and
+  its flip cost with the trivial projector is at most the weight of its flip set, the states
+  outside the event that it moves into it (`flipCost_programPortKraus_zero_le`).
 * `Quantum/TargetBadGame.lean` (S5): the hardwired cells of the compressed runtime grow by at most
   one per classical call (`runsWithin_programmedRuntime_hardwiredWithin`), so the final states of
   the ideal game are below the cap of its classical calls, and the mass of a bad read log is at
   most the graded event bound of the capped event plus the read error
   (`logBadMass_le_flipCost`); with the reads charged like queries, only the flip costs of the
-  program calls remain (`logBadMass_le_programFlipCost`).
+  program calls remain (`logBadMass_le_programFlipCost`), at most the weights of their flip sets
+  (`logBadMass_le_programFlipSet`).
 -/

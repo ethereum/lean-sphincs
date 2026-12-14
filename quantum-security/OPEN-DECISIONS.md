@@ -356,10 +356,18 @@ hit in the verifier's trace, the canonical opening, or a landed index with a WOT
 hit only in pairs (encoding match, two linked edges, two contacts, marker with contact;
 `Quantum/WinCases.lean`, `classifiedOutcome_cases`). The targets of two answer functions
 agreeing on the active canonical inputs agree (`graphTable_graphLabels_congr`: the secrets and
-surrogates are SHAKE256 values). Next: under the coins' labels every active canonical input is
-the honest slot input of its address (`slotInput` of the coins, in the honest pool), so the
-targets at the coin view are the coins' (log-independent); then the hit as `TargetBad` of the read
-log's databases.
+surrogates are SHAKE256 values). Under the labels of the coin hash the canonical input of every
+pool-active position (an active position outside FORS, or a FORS position of a landed index) is
+the honest slot input of its address, hence in the honest pool (`Quantum/CoinLabels.lean`,
+`answerInput_eq_slotInput`). The FORS positions of the other indices are active in the canonical
+graph but not computed by the honest calls, so the coin view answers them from the read log. No
+single hit uses them (a FORS exception is at a landed index, the other hits are at chain, leaf and
+tree positions), so the targets are restricted to the pool-active positions (`poolTargets`).
+These are the coins' at the coin view of every read log (`Quantum/PoolTargets.lean`,
+`poolTargets_coinView`), and a classified outcome is a hit on them, the canonical opening, or a
+paired WOTS+C case (`classifiedOutcome_cases_pool`). Next: the hit as `TargetBad` of the read
+log's databases (on the trace the coin view is the union view of the log), then the read error
+and the event bounds of T3.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

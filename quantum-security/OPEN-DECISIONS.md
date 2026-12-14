@@ -369,7 +369,18 @@ paired WOTS+C case (`classifiedOutcome_cases_pool`). On the verifier's trace the
 the union view of the log, and the log determines the trace. So a win outside `H` is a hit read
 off the log (an input of the trace, determined by the log, whose union-view hash value is the
 coins' target at it), the canonical opening, or a paired WOTS+C case (`Quantum/LogHits.lean`,
-`winFreeMass_le_evalDistMap_logCase`).
+`winFreeMass_le_evalDistMap_logCase`). The accepted per-tail target is stated (`Quantum/TailTargets.lean`,
+`coinTailTarget`): the coins' restricted target at the address of the tail's head, none on the
+honest tails (the prefixes of the coins' ideal tails of the pool inputs). A log hit whose tail is
+not honest puts the read log, and every database it extends, into `TargetBad`
+(`mem_targetBad_of_logHit_of_extendsAll`). A hit is no pool input
+(`not_mem_honestPool_of_mem_targets`: a pool input is the canonical input of its address or an
+encoding trial, and no boundary position is a structural slot). So a hit with an honest tail, at
+databases that step along the coins' ideal states over its rounds, ends at an intermediate ideal
+rate of a pool input that truncates to the target at the pool input's first block: a condition on
+the coins (`IntermediateHit`, `intermediateHit_of_honestTail`). Left for S4: counting the coins
+with an `IntermediateHit` (about `R · 2^-144`), the databases stepping along the ideal path where
+they hold the honest cells, and the read error to the final hardwired union.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

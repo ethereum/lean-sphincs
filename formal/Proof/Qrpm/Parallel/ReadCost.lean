@@ -53,7 +53,7 @@ theorem scanCost_zeroOnPath (t : Memo) :
 
 /-- **The potential grows by the scan charge**, under `HStatic8`. -/
 theorem scan_growth (hs : HStatic8 P.toList (rootBytes p y) (keys f).1 (keys f).2 π) (t : Memo) :
-    Prior.Growth (oracle p m₀) (scanPot π p P T y f M t) (scanCost π p P T y f M t) := by
+    Prior.Growth (Pruning.oracle p m₀) (scanPot π p P T y f M t) (scanCost π p P T y f M t) := by
   let _ := p.params
   exact Scan.growth _ _ _ (Scan.weights_le Vector.length_toList (root_length p y) hs t) (∅, m₀)
 
@@ -93,13 +93,13 @@ theorem weights_le_card (P root : Bytes) (k k' : X → Z) (t : Memo) :
 
 /-- **The entry state has potential zero**: setup installs only structural rows. -/
 theorem entry_load :
-    load (A := U) (E := (oracle p m₀).D) (scanPot π p P T y f M) (fun _ ↦ none)
+    load (A := U) (E := (Pruning.oracle p m₀).D) (scanPot π p P T y f M) (fun _ ↦ none)
       (entry π p P T y f m₀) = 0 := by
   let _ := p.params
   have hg := FullPrior.growth (hwH (material p P T) π (keys f).1 (keys f).2 y)
     (hwK (material p P T) y) (hwK' (material p P T) π (keys f).1 (keys f).2 y)
     ((∅ : Finset Paths.Joint.Coord), m₀)
-  have hentry := Cut.growth_run (ρ := (SubState.basis ()).prod (oracle p m₀).init)
+  have hentry := Cut.growth_run (ρ := (SubState.basis ()).prod (Pruning.oracle p m₀).init)
     (t := 0) hg (setup_cost π p P T y f M)
     (FullPrior.supportedOn_init _ _ _ (∅, m₀) (SubState.basis ()).matrix) ()
   refine mean_eq_zero_of_supp (hentry.imp fun a ha ↦ ?_)

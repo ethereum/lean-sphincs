@@ -75,8 +75,8 @@ def SplitPlay (G : ℝ≥0∞) : Prop :=
   ∀ (π : Equiv.Perm (X × Z)) (Pw : Word) (T : Table) (y : @Round p.params → X) (f : JointKey)
     (t : SpongeKeys X Z), SplitUsable π p Pw T y f t →
     letI := p.params
-    Cut.award id (oracle p ()) (world p T y f) (issue π p Pw T keepUs)
-        (FixedSplit.clearOff Unit π p Pw y f (reg π p Pw T y t))
+    Cut.award id (Pruning.oracle p ()) (world p T y f) (issue π p Pw T keepUs)
+        (FixedSplit.clearOff Unit π p Pw y f (DeployTrial.reg π p Pw T y t))
         (paid π p Pw T y f (fun _ ↦ (keepMark : GraphKey.Mark Unit)) ()) (user π p Pw T y b)
         (fun _ ↦ none) (Book.start π p Pw T y f t ()) ≤
       G * Cut.wt (Book.start π p Pw T y f t ())

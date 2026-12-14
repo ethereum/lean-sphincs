@@ -1,7 +1,6 @@
 module
 
-public import Model.Quantum.SufCma
-public import Model.Quantum.Xor
+public import Model.Quantum.Oracles
 
 @[expose] public section
 

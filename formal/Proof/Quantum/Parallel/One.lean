@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Parallel.One
+public import Proof.Quantum.Parallel.OneDef
 public import QuantumFoundations.SubInstrument.Relabel
 
 @[expose] public section
@@ -8,7 +8,7 @@ public import QuantumFoundations.SubInstrument.Relabel
 /-!
 # Width one is the scalar game, width zero is the identity
 
-`reindex j e` (`Model/Quantum/Parallel/One.lean`) moves a program from the ports of `R` to the
+`reindex j e` (`Proof/Quantum/Parallel/OneDef.lean`) moves a program from the ports of `R` to the
 ports of `R'` along `j`, relabelling each called register by `e`. When the two actions correspond,
 `e i (A i x) = A' (j i) (e i x)`, one direct call through the relabelled view followed by the local
 inverse relabel is the original call, framed by the private register (`queryStep_reindex`). Since

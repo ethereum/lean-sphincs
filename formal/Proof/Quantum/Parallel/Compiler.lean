@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Parallel.SufCma
+public import Model.Quantum.SufCma
 public import Proof.Quantum.Compile.Basic
 
 @[expose] public section

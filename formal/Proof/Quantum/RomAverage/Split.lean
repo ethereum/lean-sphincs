@@ -3,7 +3,7 @@ module
 public import Proof.Rom.Game
 public import Proof.Reduction.ShortInputs
 public import Proof.Quantum.Games.Average
-public import Model.Quantum.Encoding
+public import Proof.Quantum.Games.Encoding
 
 @[expose] public section
 

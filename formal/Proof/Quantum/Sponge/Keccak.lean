@@ -5,7 +5,7 @@ public import Proof.Quantum.Sponge.Bound
 public import Mathlib.Data.Nat.Choose.Bounds
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Data.Fintype.BigOperators
-public import Model.Quantum.Keccak
+public import Model.Quantum.Oracles
 
 @[expose] public section
 

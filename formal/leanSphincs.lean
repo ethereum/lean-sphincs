@@ -2,20 +2,10 @@ module
 
 public import Model.Correctness
 public import Model.Costs
-public import Model.Quantum.Choice
-public import Model.Quantum.Counting
-public import Model.Quantum.Encoding
 public import Model.Quantum.HashScheme
-public import Model.Quantum.Instances
-public import Model.Quantum.Keccak
-public import Model.Quantum.Model
-public import Model.Quantum.Parallel.Instances
-public import Model.Quantum.Parallel.One
-public import Model.Quantum.Parallel.SufCma
-public import Model.Quantum.Permutation
+public import Model.Quantum.Oracles
 public import Model.Quantum.Security
 public import Model.Quantum.SufCma
-public import Model.Quantum.Xor
 public import Model.RandomPermutationModel
 public import Model.SeedRecovery
 public import Model.SignatureScheme
@@ -906,6 +896,7 @@ public import Proof.Quantum.Fibers.Rate
 public import Proof.Quantum.Games.Average
 public import Proof.Quantum.Games.Compare
 public import Proof.Quantum.Games.Direct
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Games.HashBridge
 public import Proof.Quantum.Games.Honest
 public import Proof.Quantum.Games.Hybrid
@@ -943,6 +934,7 @@ public import Proof.Quantum.Layout.Block
 public import Proof.Quantum.Layout.Bytes
 public import Proof.Quantum.Layout.GoodKey
 public import Proof.Quantum.Layout.Slots
+public import Proof.Quantum.Model
 public import Proof.Quantum.Parallel.AddressBlocks
 public import Proof.Quantum.Parallel.Backward
 public import Proof.Quantum.Parallel.Batch
@@ -962,6 +954,7 @@ public import Proof.Quantum.Parallel.Labels
 public import Proof.Quantum.Parallel.Live
 public import Proof.Quantum.Parallel.MeanGrowth
 public import Proof.Quantum.Parallel.One
+public import Proof.Quantum.Parallel.OneDef
 public import Proof.Quantum.Parallel.Operator
 public import Proof.Quantum.Parallel.Route
 public import Proof.Quantum.Parallel.Serial

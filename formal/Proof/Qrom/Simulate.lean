@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Compile.Basic
 public import Proof.Quantum.Games.Average
 public import Proof.Quantum.Games.Private

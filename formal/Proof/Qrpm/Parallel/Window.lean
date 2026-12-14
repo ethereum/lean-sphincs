@@ -52,12 +52,12 @@ theorem credit_le (p : Profile) (q : ℕ) {E : Type} [Fintype E] (ρ : SubState 
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
   (p : Profile) (P : Word) (T : Table) (y : @Round p.params → X) (f : JointKey)
-  (us : Req → Mark M) (uv : F → GraphKey.Mark M) (m₀ : M) {b : Adversary Ports} {q : ℕ}
+  (us : Req → Mark M) (uv : F → GraphKey.Mark M) (m₀ : M) {b : QuantumGame.Adversary Ports} {q : ℕ}
 
 /-- **Compressed to pruned.** On the static loads, the eager compressed game exceeds the pruned
 game by at most `√((48 q + 8 Kp + 18 s) L u)` in amplitude, for an adversary with `q` scalar
 queries and at most `s = p.limit` signing requests on every path. -/
-theorem window_pruned (h : Good π p P T y f) (hb : Bounded b q p.limit) :
+theorem window_pruned (h : Good π p P T y f) (hb : QuantumGame.Bounded b q p.limit) :
     avg (compressed π p P T y f us uv m₀ b) ^ (2⁻¹ : ℝ) ≤
       prunedAt π p P T y f us uv m₀ b ^ (2⁻¹ : ℝ) + scanCredit p q ^ (2⁻¹ : ℝ) := by
   refine (qrpm_pruned π p P T y f us uv m₀ (scanPot π p P T y f M) (scanCost π p P T y f M) hb

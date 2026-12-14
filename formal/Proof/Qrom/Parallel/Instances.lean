@@ -1,9 +1,8 @@
 module
 
-public import Model.Quantum.Parallel.SufCma
 public import Proof.Quantum.Choice.Public
 public import Proof.Quantum.Games.Instances
-public import Model.Quantum.Parallel.Instances
+public import Model.Quantum.Security
 public import Proof.Quantum.Games.HashBridge
 
 @[expose] public section

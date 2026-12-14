@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Choice
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Bounds.Scalar
 import Proof.Quantum.Curves.Monotone
 import Proof.Quantum.Games.Within

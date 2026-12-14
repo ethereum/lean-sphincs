@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Encoding
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Selection.Qrom
 
 @[expose] public section

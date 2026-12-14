@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Encoding
+public import Proof.Quantum.Games.Encoding
 public import Proof.Generic.DigestBytes
 public import Proof.Quantum.Windows.Function
 

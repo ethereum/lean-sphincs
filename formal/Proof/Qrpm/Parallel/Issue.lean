@@ -54,8 +54,8 @@ theorem fresh_rule6 (hS : SparseLines π) :
 verifier coefficient `v` and physical room `room`. -/
 theorem issue_rule6 (hp : Prepared π p P T y f t) (hS : SparseLines π) :
     letI := p.params
-    Cut.IssueRule (oracle p m₀) (world p T y f) (Pruning.issue π p P T us)
-      (FixedSplit.clearOff M π p P y f (reg π p P T y t)) (bookR6 π p P T y f t v room m₀) :=
+    Cut.IssueRule (Pruning.oracle p m₀) (world p T y f) (Pruning.issue π p P T us)
+      (FixedSplit.clearOff M π p P y f (DeployTrial.reg π p P T y t)) (bookR6 π p P T y f t v room m₀) :=
   letI := p.params
   Book.issue_ruleWith π p P T y f t us m₀ _ _ v ceiling room hp (laws_bad6 π p P T y f t)
     Book.price6_mono (fresh_rule6 π p P T y f t us m₀ v room hS)

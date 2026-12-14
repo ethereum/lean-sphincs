@@ -143,7 +143,7 @@ on the same run:
 3. `signCount ≤ s`. This count is the length of the signing log. Repeated requests and `none` answers
    each cost one request; `none` does not block a forgery.
 
-[`Counting.lean`](Model/Quantum/Counting.lean) counts calls without measuring the query registers.
+[`countBy`](Model/Quantum/SufCma.lean) counts calls without measuring the query registers.
 `winWithin` is the probability mass of the joint event at a fixed world. `sampledWinWithin` averages it
 over worlds. `Secure μ O h limit bound` requires this mass to be at most `bound q` for **every** adversary
 and every `q`, with `s = limit` (340,000 for `standard`, 32,610,000 for `automated`). An over-budget
@@ -153,8 +153,9 @@ not count toward `q`.
 
 ### The three models
 
-The worlds and oracles are in [`Model/Quantum/Instances.lean`](Model/Quantum/Instances.lean); all oracle calls add the answer into the
-response register, `|x, y⟩ ↦ |x, y + f x⟩`, with XOR on bits.
+The [sampled worlds](Model/Quantum/Security.lean) fix the primitive and key seed. The
+[oracle actions](Model/Quantum/Oracles.lean) add the answer into the response register,
+`|x, y⟩ ↦ |x, y + f x⟩`, with XOR on bits.
 
 * **QROM** (`quantumHashes`, theorems `qromUnforgeabilityStandard` and `qromUnforgeabilityAutomated`). The world
   is two independent uniform functions `H : D → 256 bits` and `X : D → 147,456 bits`, and the seed. Port `false`
@@ -162,14 +163,15 @@ response register, `|x, y⟩ ↦ |x, y + f x⟩`, with XOR on bits.
   the bytes of `H (enc m)` and SHAKE256 of `m` with `l` output bytes as the first `l` of the 18,432 bytes of
   `X (enc m)`; the adversary gets the full answer of `X`. The theorems hold for every finite input type `D` and
   every encoding `enc : Bytes → D` that is injective on strings of at most 688 bytes, the longest input of the
-  signer and of the verifier; longer strings may share points with others. `Model/Quantum/Encoding.lean` gives one
-  such encoding, `address` (the length and the bytes padded with zeros to 688), used by `romWinWithin`.
+  signer and of the verifier; longer strings may share points with others.
+  `romWinWithin` uses the [concrete encoding](Proof/Quantum/Games/Encoding.lean) `address`: the length
+  and the bytes padded with zeros to 688.
 * **QRPM** (`quantumPermutation`, theorems `qrpmUnforgeabilityStandard` and `qrpmUnforgeabilityAutomated`). The
   world is a uniform permutation `π` of the Keccak state and the seed. The register is the state as 1,088 rate and
   512 capacity bits (`X × Z`, `keccakStateEquiv`); port `false` adds `π x`, port `true` adds `π⁻¹ x`. The honest
-  algorithms ([`permHonest`](Model/Quantum/Instances.lean) via [`schemeAt`](Model/Quantum/Permutation.lean))
+  algorithms ([`permHonest`](Model/Quantum/Security.lean) via [`schemeAt`](Model/Quantum/Oracles.lean))
   run [`Spec.scheme`](Scheme/Spec.lean) with the same `π` as Keccak-f.
-  [`Keccak.lean`](Model/Quantum/Keccak.lean) defines the change of register encoding.
+  [`Oracles.lean`](Model/Quantum/Oracles.lean) defines the change of register encoding.
 * **Measured RPM** (`classicalPermutation`, theorems `rpmMeasuredUnforgeabilityStandard` and
   `rpmMeasuredUnforgeabilityAutomated`). The world, registers and honest algorithms are those of the QRPM, but each
   direct call first measures its query input and then adds the answer. The outcome is not given to the
@@ -185,7 +187,7 @@ depend on these estimates in their statements.
 
 ### Coherent choice of port
 
-The ports of `Port` are classical labels. For [coherent choice](Model/Quantum/Choice.lean) the adversary
+The ports of `Port` are classical labels. For [coherent choice](Model/Quantum/Security.lean) the adversary
 calls a single port on a register carrying the choice: `Bool × ((X × Z) × (X × Z))` for QRPM (`Choice.rpmChoiceReg`,
 `false` is `π`), the typed sum of the digest and expansion registers for the QROM (`Choice.romChoiceReg`). A
 compiler routes the register by controlled swaps to the chosen port and a dummy `|x₀⟩ ⊗ |+⟩`, which every oracle
@@ -243,7 +245,7 @@ curve: at the work and depth limits the quadratic term of the automated polynomi
 
 ### One round
 
-`Model/Quantum/Parallel/SufCma.lean` uses the same `QuantumGame.Secure` game with a wider direct
+[`Parallel.Secure`](Model/Quantum/SufCma.lean) uses the same `QuantumGame.Secure` game with a wider direct
 register. In a direct round the adversary selects a classical vector of `P` ports. Slot `j` carries an
 input and response of the type for its own port. `Parallel.act` applies the selected XOR oracle to each
 slot simultaneously. The slots share the **same** sampled `H` and `X` throughout the game. Inputs can
@@ -255,10 +257,11 @@ the same round. `Parallel.choiceHashes` instead lets each slot carry its own coh
 `X` in the sum of the two register types. The tag is not measured. Both games use the finite input type
 `D` and the encoding `enc` injective on inputs of at most 688 bytes described above.
 
-In the [parallel games](Model/Quantum/Parallel/Instances.lean) each direct round costs one unit of depth,
+In the [parallel games](Model/Quantum/Security.lean) each direct round costs one unit of depth,
 regardless of its port vector. Signing requests may be made adaptively before, between or after rounds.
 They cost no depth. Only runs within both the depth and signing limits contribute to the bound, with the
-same acceptance and exact-byte freshness tests. At `P = 1` the [register conversion](Model/Quantum/Parallel/One.lean)
+same acceptance and exact-byte freshness tests. At `P = 1` the
+[register conversion](Proof/Quantum/Parallel/OneDef.lean)
 preserves this event for every pair of budgets (`parallelSecure_one`, `parallelRomAt_one`,
 `parallelRomChoiceAt_one`). At `P = 0` the direct register has one basis state; a direct command still
 costs one round. Signing requests and a final forgery remain possible at depth zero.

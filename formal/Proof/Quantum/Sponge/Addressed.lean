@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Xor
+public import Model.Quantum.Oracles
 public import Proof.Quantum.Sponge.Assembly.Collision
 public import Proof.Quantum.Sponge.Target
 

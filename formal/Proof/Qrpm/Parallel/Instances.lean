@@ -5,7 +5,7 @@ public import Proof.Quantum.Games.Instances
 public import Proof.Quantum.Parallel.DirectToChoice
 public import Proof.Quantum.Parallel.Double
 public import Proof.Quantum.Parallel.One
-public import Model.Quantum.Parallel.Instances
+public import Model.Quantum.Security
 
 @[expose] public section
 

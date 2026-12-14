@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Xor
+public import Model.Quantum.Oracles
 public import Proof.Quantum.Qrom.TableLaw
 
 @[expose] public section

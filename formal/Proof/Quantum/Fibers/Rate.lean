@@ -1,7 +1,7 @@
 module
 
 public import Proof.Quantum.Fibers.Digest
-public import Model.Quantum.Encoding
+public import Model.Quantum.Oracles
 
 @[expose] public section
 

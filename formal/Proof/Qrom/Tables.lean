@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.Encoding
 public import Proof.Qrom.Bytes
 public import Proof.Quantum.Qrom.TableLaw
 public import Proof.Quantum.Games.Compare

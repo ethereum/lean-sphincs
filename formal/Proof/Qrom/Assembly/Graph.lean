@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Stopped.Canonical
 public import Proof.Quantum.Stopped.Bytes
 public import Proof.GraphView.Pruned

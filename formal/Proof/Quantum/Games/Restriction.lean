@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Games.Average
 public import Mathlib.Logic.Equiv.Set
 

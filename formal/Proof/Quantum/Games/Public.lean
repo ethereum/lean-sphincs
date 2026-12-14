@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Instances
+public import Proof.Quantum.Games.Encoding
 public import Proof.Quantum.Games.Honest
 public import Proof.Quantum.Sponge.KeccakBytes
 

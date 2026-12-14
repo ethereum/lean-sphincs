@@ -1,9 +1,8 @@
 module
 
-public import Model.Quantum.Encoding
+public import Model.Quantum.Oracles
 public import Proof.Quantum.Sponge.Addressed
 public import Proof.Spec.LiftSpec
-public import Model.Quantum.Keccak
 
 @[expose] public section
 

@@ -392,8 +392,11 @@ run_cmd do
 /-!
 ## Statement closure
 
-The only public declarations of `Statements.QuantumSecurity` are its seven theorems. Starting at
-their types, follow types and definition data, never theorem proofs. Every library reference must
+The only public declarations of `Statements.QuantumSecurity` are its seven theorems. The game,
+oracle actions, ideal hash scheme and security predicates belong to `Model.Quantum`; concrete
+address encodings and width-one transports belong to `Proof.Quantum`.
+
+Starting at the seven types, follow types and definition data, never theorem proofs. Every library reference must
 belong to `Model` or `Scheme`, even when it names another theorem. Neither module family may
 import other library code. The statement module may import proof modules privately for proofs,
 but may export only model and scheme modules from the library.

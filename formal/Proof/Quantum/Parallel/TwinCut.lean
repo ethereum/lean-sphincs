@@ -172,7 +172,7 @@ theorem twin_dir (dir : Dir) {dc cs b0 : ℕ}
     (hδ : ∀ (A : QReg) t m, t m = none → ∀ ρ : SubState (A × R.D),
       avg (fun w ↦ diagMass (G A m w)ᶜ ρ.matrix + δ * load g (Function.update t m (some w)) ρ) ≤
         δ * load g t ρ + δ * (b0 * wt ρ))
-    (x : QComp (spec (wires ports X Z)) A B α) {q r : ℕ}
+    (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) {q r : ℕ}
     (hq : IFreeM.IsChargeBound x (charge direct) q)
     (hs : b0 + cs ≠ 0 → IFreeM.IsChargeBound x (charge signing) r) (t : Memo)
     (ρ σ : SubState (A × R.D)) {ε : ℝ≥0∞} (h : Twin ρ σ ε) :
@@ -280,7 +280,7 @@ theorem twin_fwd {dc cs b0 : ℕ}
     (hδ : ∀ (A : QReg) t m, t m = none → ∀ ρ : SubState (A × R.D),
       avg (fun w ↦ diagMass (G A m w)ᶜ ρ.matrix + δ * load g (Function.update t m (some w)) ρ) ≤
         δ * load g t ρ + δ * (b0 * wt ρ))
-    (x : QComp (spec (wires ports X Z)) A B α) {q r : ℕ}
+    (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) {q r : ℕ}
     (hq : IFreeM.IsChargeBound x (charge direct) q)
     (hs : b0 + cs ≠ 0 → IFreeM.IsChargeBound x (charge signing) r) (t : Memo)
     (ρ σ : SubState (A × R.D)) {ε : ℝ≥0∞} (h : Twin ρ σ ε) :
@@ -299,7 +299,7 @@ theorem twin_rev {dc cs b0 : ℕ}
     (hδ : ∀ (A : QReg) t m, t m = none → ∀ ρ : SubState (A × R.D),
       avg (fun w ↦ diagMass (G A m w)ᶜ ρ.matrix + δ * load g (Function.update t m (some w)) ρ) ≤
         δ * load g t ρ + δ * (b0 * wt ρ))
-    (x : QComp (spec (wires ports X Z)) A B α) {q r : ℕ}
+    (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) {q r : ℕ}
     (hq : IFreeM.IsChargeBound x (charge direct) q)
     (hs : b0 + cs ≠ 0 → IFreeM.IsChargeBound x (charge signing) r) (t : Memo)
     (ρ σ : SubState (A × R.D)) {ε : ℝ≥0∞} (h : Twin ρ σ ε) :
@@ -321,7 +321,7 @@ theorem twin_cut
     (hδ : ∀ (A : QReg) t m, t m = none → ∀ ρ : SubState (A × R.D),
       avg (fun w ↦ diagMass (G A m w)ᶜ ρ.matrix + δ * load g (Function.update t m (some w)) ρ) ≤
         δ * load g t ρ)
-    (x : QComp (spec (wires ports X Z)) A B α) {q : ℕ}
+    (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) {q : ℕ}
     (hq : IFreeM.IsChargeBound x (charge direct) q) (t : Memo) (ρ σ : SubState (A × R.D))
     {ε : ℝ≥0∞} (h : Twin ρ σ ε) :
     award ports R v sg (fun _ _ _ ↦ Set.univ) F x t ρ ^ (2⁻¹ : ℝ) ≤
@@ -338,7 +338,7 @@ noncomputable def effect (a : α) (τ : SubState (B × R.D)) : ℝ≥0∞ :=
   (R.run₂ .instruments (suffix a)).outcomeMeasure τ W
 
 /-- The pruned game is the award of the actual output effect. -/
-theorem pruned_award (x : QComp (spec (wires ports X Z)) A B α) (t : Memo)
+theorem pruned_award (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) (t : Memo)
     (ρ : SubState (A × R.D)) :
     pruned ports R v sg suffix W G x t ρ = award ports R v sg G (effect R suffix W) x t ρ := by
   induction x using QuantumComp₂.inductionOn generalizing t with
@@ -359,7 +359,7 @@ include hW
 
 /-- **Lazy and eager play agree** at each history: the eager play averaged over all completions of
 the memo is the uncut award of the actual output effect. -/
-theorem play_award (x : QComp (spec (wires ports X Z)) A B α) (t : Memo)
+theorem play_award (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) (t : Memo)
     (ρ : SubState (A × R.D)) :
     avg (fun r ↦ (play ports R v sg suffix (memoFill t r) x).outcomeMeasure ρ W) =
       award ports R v sg (fun _ _ _ ↦ Set.univ) (effect R suffix W) x t ρ := by
@@ -405,7 +405,7 @@ theorem amortized_gen {dc cs b0 : ℕ} (growth : ∀ t, Prior.Growth R (g t) (κ
     (hδ : ∀ (A : QReg) t m, t m = none → ∀ ρ : SubState (A × R.D),
       avg (fun w ↦ diagMass (G A m w)ᶜ ρ.matrix + δ * load g (Function.update t m (some w)) ρ) ≤
         δ * load g t ρ + δ * (b0 * wt ρ))
-    (x : QComp (spec (wires ports X Z)) A B α) {q r : ℕ}
+    (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) {q r : ℕ}
     (hq : IFreeM.IsChargeBound x (charge direct) q)
     (hs : b0 + cs ≠ 0 → IFreeM.IsChargeBound x (charge signing) r) (ρ : SubState (A × R.D)) :
     avg (fun r ↦ (play ports R v sg suffix r x).outcomeMeasure ρ W) ^ (2⁻¹ : ℝ) ≤
@@ -431,7 +431,7 @@ theorem amortized (growth : ∀ t, Prior.Growth R (g t) (κ t))
     (hδ : ∀ (A : QReg) t m, t m = none → ∀ ρ : SubState (A × R.D),
       avg (fun w ↦ diagMass (G A m w)ᶜ ρ.matrix + δ * load g (Function.update t m (some w)) ρ) ≤
         δ * load g t ρ)
-    (x : QComp (spec (wires ports X Z)) A B α) {q : ℕ}
+    (x : QComp (QuantumGame.spec (wires ports X Z)) A B α) {q : ℕ}
     (hq : IFreeM.IsChargeBound x (charge direct) q) (ρ : SubState (A × R.D)) :
     avg (fun r ↦ (play ports R v sg suffix r x).outcomeMeasure ρ W) ^ (2⁻¹ : ℝ) ≤
       pruned ports R v sg suffix W G x (fun _ ↦ none) ρ ^ (2⁻¹ : ℝ) +

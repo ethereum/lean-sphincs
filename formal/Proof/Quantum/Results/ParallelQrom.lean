@@ -1,7 +1,7 @@
 module
 
-public import Model.Quantum.Parallel.Instances
-public import Model.Quantum.Parallel.One
+public import Proof.Quantum.Games.Encoding
+public import Proof.Quantum.Parallel.OneDef
 public import Proof.Quantum.Bounds.Parallel
 public import Proof.Quantum.Bounds.QromTables
 import Proof.Quantum.Parallel.Within

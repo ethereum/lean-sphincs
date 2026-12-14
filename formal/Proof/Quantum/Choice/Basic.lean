@@ -1,7 +1,7 @@
 module
 
 public import Proof.Quantum.Width.Block
-public import Model.Quantum.Choice
+public import Model.Quantum.Security
 
 @[expose] public section
 

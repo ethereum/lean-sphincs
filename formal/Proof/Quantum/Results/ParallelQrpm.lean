@@ -1,7 +1,7 @@
 module
 
-public import Model.Quantum.Parallel.Instances
-public import Model.Quantum.Parallel.One
+public import Model.Quantum.Security
+public import Proof.Quantum.Parallel.OneDef
 public import Proof.Quantum.Bounds.QrpmTables
 import Proof.Quantum.Parallel.Within
 import Proof.Qrpm.Parallel.Security

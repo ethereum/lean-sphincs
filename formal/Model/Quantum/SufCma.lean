@@ -1,9 +1,7 @@
 module
 
-public import Model.Quantum.Counting
-public import Model.Quantum.Model
-public import Model.Quantum.Encoding
 public import Scheme.Spec
+public import VCVio.Quantum.Oracle.Model
 
 /-!
 # Strong unforgeability against a quantum adversary
@@ -13,8 +11,9 @@ and classical signing. `countLawOf` records the forgery, signing transcript and 
 run. `winsWithin` tests that record; `sampledWinWithin` averages the winning mass over the world
 sampled for the whole run. `Secure` bounds it for every adversary, even one that can exceed a budget.
 
-`Parallel/SufCma.lean` makes one direct call a simultaneous layer. `Security.lean` specializes the
-game to independent random functions, a random permutation and measured permutation queries.
+`Parallel.Secure` below counts a simultaneous layer as one direct call. `Oracles.lean` defines the
+registers and actions. `Security.lean` instantiates the game with independent random functions,
+a random permutation and measured permutation queries.
 -/
 
 @[expose] public section
@@ -24,7 +23,49 @@ open scoped ENNReal
 
 namespace leanSphincs.QuantumGame
 
-open Spec _root_.Quantum _root_.Quantum.Qrom
+open Spec _root_.Quantum
+
+/-!
+## Counting the commands of a quantum program
+
+Two charges `c` and `d` on the commands of programs over instruments, such as the direct calls and
+the signing requests. `countFrom` records both totals at the leaf of each path. `countBy` counts
+from `(0, 0)` on a program with a fixed final register. Counting changes only the leaves: the
+commands, their registers and the responses passed to each continuation are unchanged.
+-/
+
+section
+
+variable {spec : QuantumOracleSpec.{0, 0}}
+
+/-- The command functor of programs over instruments. -/
+abbrev Cmds (spec : QuantumOracleSpec.{0, 0}) :=
+  QuantumComp.toIPFunctor LocalSig.instruments.{0} spec
+
+/-- A charge on the commands of programs over instruments. -/
+abbrev Charge (spec : QuantumOracleSpec.{0, 0}) :=
+  (A : QReg) → (Cmds spec).A A → ℕ
+
+/-- Count both charges from `n` along every path, and pass the totals to the leaf. -/
+def countFrom (c d : Charge spec) {X Y : QReg → Type} (leaf : ∀ u, X u → ℕ × ℕ → Y u) :
+    {A : QReg} → IFreeM (Cmds spec) X A → ℕ × ℕ → IFreeM (Cmds spec) Y A
+  | _, .pure x, n => .pure (leaf _ x n)
+  | _, .liftBind a k, n =>
+      .liftBind a fun b ↦ countFrom c d leaf (k b) (n.1 + c _ a, n.2 + d _ a)
+
+/-- The leaf of a counted program on a fixed final register. -/
+abbrev countLeaf {B : QReg} {α : Type} (u : QReg) (l : QuantumComp₂.Leaf B α u) (n : ℕ × ℕ) :
+    QuantumComp₂.Leaf B (α × ℕ × ℕ) u :=
+  ⟨l.1, (l.2, n)⟩
+
+/-- A program on a fixed final register that also returns the totals of `c` and `d` on its path. -/
+def countBy (c d : Charge spec) {A B : QReg} {α : Type} (x : QComp spec A B α) :
+    QComp spec A B (α × ℕ × ℕ) :=
+  countFrom c d countLeaf x (0, 0)
+
+end
+
+/-! ## The signing transcript and the winning event -/
 
 abbrev Seed := Vector UInt8 32
 abbrev PK := Bytes
@@ -190,44 +231,52 @@ noncomputable def countLaw (act : Action R) := countLawOf (unitaryOracle act)
 noncomputable def avg {T : Type} [Fintype T] (f : T → ℝ≥0∞) : ℝ≥0∞ :=
   (Fintype.card T : ℝ≥0∞)⁻¹ * ∑ t, f t
 
-abbrev pair (A B : QReg) : Bool → QReg := fun b ↦ if b then B else A
-abbrev rpmReg (S : Type) [Fintype S] [DecidableEq S] : Bool → QReg :=
-  pair (QReg.of (S × S)) (QReg.of (S × S))
-abbrev romReg (D : Type) [Fintype D] [DecidableEq D] : Bool → QReg :=
-  pair (QReg.of (D × DigestResponse)) (QReg.of (D × ExpansionResponse))
-
-def romAct {D : Type} [Fintype D] [DecidableEq D] (H : D → DigestResponse)
-    (X : D → ExpansionResponse) : Action (romReg D)
-  | false => oracleEquiv H
-  | true => oracleEquiv X
-
-def rpmAct {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S] (π : Equiv.Perm S) :
-    Action (rpmReg S)
-  | false => oracleEquiv π
-  | true => oracleEquiv π.symm
-
-/-- Dephase the query input only. The response register is framed through the
-measurement, then translated; no measurement result is sent to the caller. -/
-noncomputable def measureAndAnswer {D Y : Type} [Fintype D] [DecidableEq D] [Fintype Y]
-    [DecidableEq Y] [AddCommGroup Y] (f : D → Y) : SubInstrument (D × Y) (D × Y) Unit :=
-  ((DSubInstrument.classical (B := fun _ ↦ D) (fun _ : D ↦ ()) id).frame Y).bind
-    fun _ ↦ SubInstrument.relabel (oracleEquiv f)
-
-noncomputable def classicalRpmOracle {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]
-    (π : Equiv.Perm S) : QuantumRuntime (directSpec (rpmReg S)) where
-  D := UnitRegister
-  init := SubState.basis ()
-  step
-    | false => (measureAndAnswer π).frame Unit
-    | true => (measureAndAnswer π.symm).frame Unit
-
-noncomputable def classicalRomOracle {D : Type} [Fintype D] [DecidableEq D]
-    (H : D → DigestResponse) (X : D → ExpansionResponse) :
-    QuantumRuntime (directSpec (romReg D)) where
-  D := UnitRegister
-  init := SubState.basis ()
-  step
-    | false => (measureAndAnswer H).frame Unit
-    | true => (measureAndAnswer X).frame Unit
-
 end leanSphincs.QuantumGame
+
+/-! ## Parallel layers -/
+
+namespace leanSphincs.QuantumGame.Parallel
+
+open _root_.Quantum
+
+variable {I Ω : Type}
+
+abbrev Port (P : ℕ) (I : Type) := QuantumGame.Port (Fin P → I)
+
+/-- One register for the whole layer. The caller retains a joint workspace, but has
+no continuation between the slots. An empty layer has the singleton register. -/
+abbrev reg (P : ℕ) (R : I → QReg) (b : Fin P → I) : QReg :=
+  QReg.of ((j : Fin P) → R (b j))
+
+abbrev spec (P : ℕ) (R : I → QReg) := QuantumGame.spec (reg P R)
+abbrev Adversary (P : ℕ) (R : I → QReg) := QuantumGame.Adversary (reg P R)
+abbrev Honest := QuantumGame.Honest
+
+variable {P : ℕ} {R : I → QReg}
+
+/-- Each direct command costs one layer; signing retains its separate scalar charge. -/
+abbrev Bounded (a : Adversary P R) (q s : ℕ) : Prop := QuantumGame.Bounded a q s
+
+def act (P : ℕ) (A : QuantumGame.Action R) : QuantumGame.Action (reg P R) :=
+  fun b => Equiv.piCongrRight fun j => A (b j)
+
+noncomputable def oracle (P : ℕ) (A : QuantumGame.Action R) :
+    QuantumRuntime (directSpec (reg P R)) := unitaryOracle (act P A)
+
+noncomputable def sampledWin (μ : Distribution Ω)
+    (O : Ω → QuantumRuntime (directSpec (reg P R)))
+    (h : Ω → Honest) (a : Adversary P R) : ℝ≥0∞ :=
+  QuantumGame.sampledWin μ O h a
+
+/-- The winning mass within `q` direct layers and `s` signing requests. -/
+noncomputable def sampledWinWithin (μ : Distribution Ω)
+    (O : Ω → QuantumRuntime (directSpec (reg P R)))
+    (h : Ω → Honest) (q s : ℕ) (a : Adversary P R) : ℝ≥0∞ :=
+  QuantumGame.sampledWinWithin μ O h q s a
+
+def Secure (P : ℕ) (R : I → QReg) (μ : Distribution Ω)
+    (O : Ω → QuantumRuntime (directSpec (reg P R)))
+    (h : Ω → Honest) (s : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
+  QuantumGame.Secure μ O h s bound
+
+end leanSphincs.QuantumGame.Parallel

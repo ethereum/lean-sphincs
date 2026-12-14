@@ -23,7 +23,7 @@ namespace leanSphincs.QuantumGame.Parallel.Qrpm
 
 open _root_.leanSphincs.QuantumGame.Qrpm Paths Core Spec Private StaticWave QuantumBridge Security
   _root_.Quantum _root_.Quantum.Sponge _root_.Quantum.Sponge.Short
-open GraphRuntime.Staged.Pruning (Store oracle)
+open GraphRuntime.Staged.Pruning (Store)
 open scoped Classical ENNReal
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : Profile)
@@ -49,9 +49,9 @@ noncomputable def account6 (v : ℝ≥0∞) (room : ℕ → ℕ) :
   letI := p.params
   Book.accountWith π p P T y f t (bad6 (M := M) π p P T y f t) Book.price6 v ceiling room
 
-/-- `account6` over the register of the comparison runtime `(oracle p m₀).D`. -/
+/-- `account6` over the register of the comparison runtime `(GraphRuntime.Staged.Pruning.oracle p m₀).D`. -/
 noncomputable def bookR6 (v : ℝ≥0∞) (room : ℕ → ℕ) (m₀ : M) :
-    Cut.Account (oracle (M := M) p m₀).D (@Journal p.params) :=
+    Cut.Account (GraphRuntime.Staged.Pruning.oracle (M := M) p m₀).D (@Journal p.params) :=
   letI := p.params
   Book.bookRWith π p P T y f t (bad6 (M := M) π p P T y f t) Book.price6 v ceiling room m₀
 

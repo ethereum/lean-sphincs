@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.SufCma
+public import Model.Quantum.Oracles
 public import Model.RandomPermutationModel
 public import Proof.Quantum.Embedding.ClassicalOn
 

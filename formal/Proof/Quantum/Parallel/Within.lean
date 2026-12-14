@@ -2,7 +2,7 @@ module
 
 public import Proof.Quantum.Games.Within
 public import Proof.Quantum.Parallel.One
-public import Model.Quantum.Parallel.Instances
+public import Proof.Quantum.Games.Encoding
 
 @[expose] public section
 

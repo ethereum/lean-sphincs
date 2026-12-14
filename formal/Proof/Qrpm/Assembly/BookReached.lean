@@ -129,10 +129,10 @@ theorem scanInv_step (m₀ : Finset (@Joint.Coord p.params) × M) (u : Mark M) (
   refine .inr ?_
   -- the history, the page and the guards
   have hcard : L.length < 2^37 := by simp only [List.length_cons] at hlen; omega
-  have hh1 : cutH h.1 = (Trial.pageReg π L).2.2 := by
+  have hh1 : cutH (2^37) h.1 = (Trial.pageReg π L).2.2 := by
     rw [hh, cutH_of_le ((card_initialHist π L).1.trans hcard.le)]
     rfl
-  have hh2 : cutH h.2 = (Trial.pageReg π L).1 := by
+  have hh2 : cutH (2^37) h.2 = (Trial.pageReg π L).1 := by
     rw [hh, cutH_of_le ((card_initialHist π L).2.trans hcard.le)]
     rfl
   have hxL : (Trial.wq π s (z₁, z₂, x₀)).1 ∉ (Trial.pageReg π L).2.2 := fun hm ↦

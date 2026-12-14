@@ -449,3 +449,41 @@ proves that the unclipped certified bound is at most `1/2` at `P₀ = Multi.last
 `multiRom_work_half` and `multiRomChoice_work_half` allow any `q ≤ Q` with `P · q ≤ P₀ · Q`,
 even if `P > P₀`. The 672 dyadic grid bounds also cover every smaller width and depth up to
 the chosen caps, with width caps `1, 2^10, 2^20, 2^30, 2^40, 2^50, 2^60`.
+
+## Multi-user parallel-depth QRPM
+
+[The security theorems](Statements/QuantumMultiUserRpmSecurity.lean) use `Spec.scheme` with one
+uniform random permutation of the 1,600-bit Keccak state, shared by all `n` independently seeded
+keys. The adversary sees all public keys and chooses the target user in its forgery. The exact
+message and signature pair must verify and must not have been returned for that user. Reusing a
+message with a different valid signature counts as a forgery.
+
+Each classical signing request, including a repeat or a failure, counts against both the total
+cap `B` and the requested user's limit `s` (340,000 standard, 32,610,000 automated). The general
+bound accepts any `B`. The tables use `B = s` (shared) or `B = n · s` (per user).
+
+In each of `q` rounds the adversary can query `P` slots simultaneously, with arbitrary entanglement
+and communication between rounds. Each slot uses the permutation or its inverse. A classical vector
+of directions uses width `m = P` in `Multi.Qrpm.curve`; a coherent direction choice in each slot
+uses `m = 2P` at the same depth. In both cases work is `P · q`, counted across all users.
+
+For **`1 ≤ n ≤ 2^40` and `q ≤ 2^40`**, either profile has forgery probability at most `1/2`
+under the following sufficient total work limits (`multiPermutationWin_depth40_half` and
+`multiRpmChoiceWin_depth40_half`):
+
+| Signing budget | Classical directions | Coherent directions |
+| --- | ---: | ---: |
+| Shared | `2^92` | `2^91` |
+| Per user | `2^78` | `2^77` |
+
+For a population cap `N = 2^10, 2^20, 2^30, 2^40`, the closed bounds for `1 ≤ n ≤ N` are
+`min(1, (c₁ · P · q² + c₂ · P · q · L) / 2^144 + 2^(-b))`. Here `Multi.Qrpm.c1` selects the
+coefficient by profile, budget, population cap and direction mode; `c₂` is 1,587 for classical
+and 3,174 for coherent directions. `L` is `2^17` for standard and `1` for automated. The respective
+values of `b` are 44, 34, 24 and 14.
+
+The [certified tables](Proof/Qrpm/Multi/Tables/Data.lean) give finer bounds for depth caps
+`Q = 2^20, 2^30, 2^40, 2^50, 2^60, 2^64`. At `n = N` and `q = Q`, `multiRpmWidth_boundary`
+places the certified curve at or below `1/2` at `P₀ = Multi.Qrpm.lastWidth` and above `1/2`
+at `P₀ + 1`. This is a boundary of the estimate, not an attack. The work theorems cover any
+`q ≤ Q` and `P · q ≤ P₀ · Q`, even when `P > P₀`.

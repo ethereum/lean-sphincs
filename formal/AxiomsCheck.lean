@@ -459,6 +459,122 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumGame.Multi.secure_widen
 
+/-- info: 'leanSphincs.multiPermutationWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_one
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_one
+
+/-- info: 'leanSphincs.multiQrpmSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiQrpmSecure_one
+
+/-- info: 'leanSphincs.multiQrpmChoiceSecure_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiQrpmChoiceSecure_one
+
+/-- info: 'leanSphincs.multiPermutationWin_one_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_one_one
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_one_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_one_one
+
+/-- info: 'leanSphincs.multiQrpmSecure_one_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiQrpmSecure_one_one
+
+/-- info: 'leanSphincs.multiQrpmChoiceSecure_one_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiQrpmChoiceSecure_one_one
+
+/-- info: 'leanSphincs.qrpmMultiUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrpmMultiUnforgeability
+
+/-- info: 'leanSphincs.qrpmMultiUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrpmMultiUnforgeabilityStandard
+
+/-- info: 'leanSphincs.qrpmMultiUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrpmMultiUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.qrpmMultiChoiceUnforgeability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrpmMultiChoiceUnforgeability
+
+/-- info: 'leanSphincs.qrpmMultiChoiceUnforgeabilityStandard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrpmMultiChoiceUnforgeabilityStandard
+
+/-- info: 'leanSphincs.qrpmMultiChoiceUnforgeabilityAutomated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrpmMultiChoiceUnforgeabilityAutomated
+
+/-- info: 'leanSphincs.multiRpmWin_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmWin_eq
+
+/-- info: 'leanSphincs.multiRpmWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmWin_le
+
+/-- info: 'leanSphincs.multiPermutationWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_le
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_le
+
+/-- info: 'leanSphincs.multiPermutationWin_forecast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_forecast
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_forecast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_forecast
+
+/-- info: 'leanSphincs.multiPermutationWin_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_closed
+
+/-- info: 'leanSphincs.multiPermutationWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_grid
+
+/-- info: 'leanSphincs.multiPermutationWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_work_half
+
+/-- info: 'leanSphincs.multiPermutationWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiPermutationWin_depth40_half
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_closed
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_grid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_grid
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_work_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_work_half
+
+/-- info: 'leanSphincs.multiRpmChoiceWin_depth40_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmChoiceWin_depth40_half
+
+/-- info: 'leanSphincs.multiRpmWidth_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiRpmWidth_boundary
+
 open Lean in
 run_cmd do
   let env ← getEnv

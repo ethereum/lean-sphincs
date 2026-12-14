@@ -40,11 +40,13 @@ open scoped Classical ENNReal
 abbrev Hist := Finset X × Finset Z
 
 /-- An overfull history field is dropped. -/
-noncomputable def cutH {α : Type} (A : Finset α) : Finset α := if A.card ≤ 2^37 then A else ∅
+noncomputable def cutH {α : Type} (limit : ℕ) (A : Finset α) : Finset α :=
+  if A.card ≤ limit then A else ∅
 
-theorem cutH_of_le {α : Type} {A : Finset α} (h : A.card ≤ 2^37) : cutH A = A := ite_eq_left h
+theorem cutH_of_le {α : Type} {limit : ℕ} {A : Finset α} (h : A.card ≤ limit) :
+    cutH limit A = A := ite_eq_left h
 
-theorem card_cutH_le {α : Type} (A : Finset α) : (cutH A).card ≤ 2^37 := by
+theorem card_cutH_le {α : Type} (limit : ℕ) (A : Finset α) : (cutH limit A).card ≤ limit := by
   unfold cutH
   split_ifs with h
   · exact h
@@ -87,12 +89,24 @@ noncomputable def frozenH : Finset Z :=
 /-- **The `k'` sites** of a history. -/
 noncomputable def guardX (h : Hist) : Finset X :=
   letI := p.params
-  frozenK' π p P T y f ∪ SkeletonMixed.trialXis (material p P T) y π t.2.1 ∪ cutH h.1
+  frozenK' π p P T y f ∪ SkeletonMixed.trialXis (material p P T) y π t.2.1 ∪ cutH (2^37) h.1
 
 /-- **The `h` sites** of a history. -/
 noncomputable def guardZ (h : Hist) : Finset Z :=
   letI := p.params
-  frozenH π p P T y f ∪ SkeletonMixed.trialCaps (material p P T) y π t.2.1 t.2.2 ∪ cutH h.2
+  frozenH π p P T y f ∪ SkeletonMixed.trialCaps (material p P T) y π t.2.1 t.2.2 ∪ cutH (2^37) h.2
+
+section sites
+variable (rates : Finset X) (caps : Finset Z)
+
+/-- Check both the occupied live cells and an arbitrary registry of static and saved sites. -/
+def rateGuard (s : X × Z) (r₁ : Option Z × (Finset S × M)) : Set (Live.State X Z S M) :=
+  missK rates (wv π s r₁).1
+
+def capGuard (s : X × Z) (r₁ r₂ : Option Z × (Finset S × M)) : Set (Live.State X Z S M) :=
+  {a | a ∈ missH caps (cv π s r₁ r₂) ∧ (wv π s r₁).1 ∉ rates}
+
+end sites
 
 /-- **The first guard**: the sampled rate is fresh and off the `k'` sites. -/
 noncomputable def G₁ (h : Hist) (s : X × Z) (r₁ : Option Z × (Finset S × M)) : Set (Live.State X Z S M) :=
@@ -135,7 +149,7 @@ theorem card_guardX (h : Hist) : (guardX π p P T y f t h).card ≤ 2^77 := by
   have h1 : (frozenK' π p P T y f).card ≤ 2^76 :=
     Finset.card_image_le.trans (Finset.card_univ.trans_le (round_count p))
   have h2 := card_trialXis_le π p P T y t
-  have h3 := card_cutH_le h.1
+  have h3 := card_cutH_le (2^37) h.1
   refine (Finset.card_union_le _ _).trans ((Nat.add_le_add_right
     (Finset.card_union_le _ _) _).trans ?_)
   omega
@@ -145,7 +159,7 @@ theorem card_guardZ (h : Hist) : (guardZ π p P T y f t h).card ≤ 2^77 := by
   have h1 : (frozenH π p P T y f).card ≤ 2^76 :=
     Finset.card_image_le.trans (Finset.card_univ.trans_le (round_count p))
   have h2 := card_trialCaps_le π p P T y t
-  have h3 := card_cutH_le h.2
+  have h3 := card_cutH_le (2^37) h.2
   refine (Finset.card_union_le _ _).trans ((Nat.add_le_add_right
     (Finset.card_union_le _ _) _).trans ?_)
   omega
@@ -197,24 +211,26 @@ private theorem matrix_zero_of_empty {B : QReg} {σ : SubState (B × Live.State 
 
 /-! ## The misses -/
 
-/-- **The guards miss at most `2^-k` per read** on every window of digest inputs, from `Thin π`
-and grade at most `G`, when the occupied rows and the sites fit: `(G + 2^76 + 2^77) 4 2^k ≤ 2^512`. -/
-theorem misses_at (G k : ℕ) (hk : (G + 2^76 + 2^77) * 4 * 2^k ≤ 2^512) (m₀ : Finset S × M)
+/-- The guard price depends on the cardinalities, not on the origin of the excluded sites. -/
+theorem misses_sites {H : Type} (rates : H → Finset X) (caps : H → Finset Z) (G K k : ℕ)
+    (hr : ∀ h, (rates h).card ≤ K) (hc : ∀ h, (caps h).card ≤ K)
+    (hk : (G + 2^76 + K) * 4 * 2^k ≤ 2^512) (m₀ : Finset S × M)
     {A : QReg} (inp : Base → GraphSigner.Input) (ht : Thin π) {Tg : ℕ} (hTg : Tg ≤ G)
     (bs : List Base) :
-    Trial.Misses (A := A) m₀ π (G₁ π p P T y f t) (G₂ π p P T y f t) inp p (material p P T) y f
+    Trial.Misses (A := A) m₀ π (fun h ↦ rateGuard π (rates h))
+      (fun h ↦ capGuard π (rates h) (caps h)) inp p (material p P T) y f
       Tg bs ((2 : ℝ≥0∞)^k)⁻¹ ((2 : ℝ≥0∞)^k)⁻¹ := by
-  have hk' : (G + 2^76 + 2^77) * 2^k ≤ 2^512 :=
+  have hk' : (G + 2^76 + K) * 2^k ≤ 2^512 :=
     le_trans (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (by norm_num))) hk
   refine ⟨fun h b _ σ hσ hg ↦ ?_, fun h b _ r₁ σ hσ hg ↦ ?_⟩
-  · exact bad_k'S_at m₀ π (guardX π p P T y f t h) p (material p P T) y f G (2^77) k hk
-      (card_guardX π p P T y f t h) ht (inState (inp b)) (inState_snd _) hσ hg hTg
-  · by_cases hx : (wv π (inState (inp b)) r₁).1 ∈ guardX π p P T y f t h
-    · have e₁ : G₁ π p P T y f t h (inState (inp b)) r₁ = ∅ := by
+  · exact bad_k'S_at m₀ π (rates h) p (material p P T) y f G K k hk
+      (hr h) ht (inState (inp b)) (inState_snd _) hσ hg hTg
+  · by_cases hx : (wv π (inState (inp b)) r₁).1 ∈ rates h
+    · have e₁ : rateGuard (S := S) (M := M) π (rates h) (inState (inp b)) r₁ = ∅ := by
         ext a
         simp only [Set.mem_empty_iff_false, iff_false]
         intro ha
-        simp only [G₁, missK, Set.mem_ofPred_eq] at ha
+        simp only [rateGuard, missK, Set.mem_ofPred_eq] at ha
         exact ha.2 hx
       have h0 := matrix_zero_of_empty e₁ hσ
       have hq (r₂ : Option Z × (Finset S × M)) :
@@ -222,13 +238,21 @@ theorem misses_at (G k : ℕ) (hk : (G + 2^76 + 2^77) * 4 * 2^k ≤ 2^512) (m₀
         qpost_zero_in m₀ (liftRead (.readK' (wv π (inState (inp b)) r₁).1 keepR)) r₂ h0
       simp only [hq, diagMass_zero, tsum_zero]
       exact zero_le
-    · have e₂ : ∀ r₂ : Option Z × (Finset S × M), G₂ π p P T y f t h (inState (inp b)) r₁ r₂ =
-          missH (guardZ π p P T y f t h) (cv π (inState (inp b)) r₁ r₂) := fun r₂ ↦ by
+    · have e₂ : ∀ r₂ : Option Z × (Finset S × M), capGuard π (rates h) (caps h) (inState (inp b)) r₁ r₂ =
+          missH (caps h) (cv π (inState (inp b)) r₁ r₂) := fun r₂ ↦ by
         ext a
-        simp only [G₂, Set.mem_ofPred_eq, and_iff_left hx]
+        simp only [capGuard, Set.mem_ofPred_eq, and_iff_left hx]
       simp only [e₂]
-      exact bad_hS_at m₀ π (guardZ π p P T y f t h) p (material p P T) y f G (2^77) k hk'
-        (card_guardZ π p P T y f t h) (inState (inp b)) r₁ (hσ.imp fun _ ht ↦ ht.1) hg hTg
+      exact bad_hS_at m₀ π (caps h) p (material p P T) y f G K k hk'
+        (hc h) (inState (inp b)) r₁ (hσ.imp fun _ ht ↦ ht.1) hg hTg
+
+theorem misses_at (G k : ℕ) (hk : (G + 2^76 + 2^77) * 4 * 2^k ≤ 2^512) (m₀ : Finset S × M)
+    {A : QReg} (inp : Base → GraphSigner.Input) (ht : Thin π) {Tg : ℕ} (hTg : Tg ≤ G)
+    (bs : List Base) :
+    Trial.Misses (A := A) m₀ π (G₁ π p P T y f t) (G₂ π p P T y f t) inp p (material p P T) y f
+      Tg bs ((2 : ℝ≥0∞)^k)⁻¹ ((2 : ℝ≥0∞)^k)⁻¹ :=
+  misses_sites π p P T y f _ _ G (2^77) k (card_guardX π p P T y f t)
+    (card_guardZ π p P T y f t) hk m₀ inp ht hTg bs
 
 /-- **The guards miss at most `2^-400` per read** on every window of digest inputs, from `Thin π`
 and grade at most `2^72`. -/

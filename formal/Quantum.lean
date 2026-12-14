@@ -138,6 +138,7 @@ public import Quantum.PoolTargets
 public import Quantum.LogHits
 public import Quantum.TailTargets
 public import Quantum.IntermediateHits
+public import Quantum.IntermediateFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1616,4 +1617,8 @@ with the deferred read-mass bound of §3.6.
   answer reads with the query's hash value (`intermediateCollision_of_intermediateHit`), at most
   a `honestRoundBound · 2^-144` fraction of the coins with distinct indices
   (`fraction_intermediateCollision_le`).
+* `Quantum/IntermediateFraction.lean` (S4): the coins with an intermediate hit are at most a
+  `honestRoundBound · 2^-144 ≤ 2^-56` fraction (`fraction_intermediateHit_le`), and the hiding
+  step's bound keeps the ideal laws only at the admissible coins without an intermediate
+  collision (`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`).
 -/

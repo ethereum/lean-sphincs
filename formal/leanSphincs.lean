@@ -571,6 +571,7 @@ public import Quantum.PoolTargets
 public import Quantum.LogHits
 public import Quantum.TailTargets
 public import Quantum.IntermediateHits
+public import Quantum.IntermediateFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

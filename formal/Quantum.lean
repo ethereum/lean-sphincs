@@ -118,6 +118,7 @@ public import Quantum.HonestStructure
 public import Quantum.CleanFraction
 public import Quantum.ProfileRounds
 public import Quantum.FinalView
+public import Quantum.FinalAgreement
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1507,4 +1508,11 @@ with the deferred read-mass bound of §3.6.
   undisclosed hidden value in a set not depending on it add up over the hidden values to at most
   `κ` times the traces (`sum_finalMass_adaptive_le`; for one family of labelled states,
   `sum_diagonalMass_adaptive_le`, and leaf by leaf, `sum_tsum_diagonalMass_adaptive_le`).
+* `Quantum/FinalAgreement.lean` (S4): the lazy-sampling property of the final states from the
+  agreement of the runs (`run_branch_apply_self_eq_of_agreeUntil`,
+  `finalLazilySampled_of_agreeUntil_base`, `finalLazilySampled_programmedRuntime_domain`), for
+  the ideal game (`finalLazilySampled_hardwiredGame_coinData`) and for its outcome, the game with
+  the forgery, the signing log and the verifier's read log at its leaves
+  (`hardwiredGameOutcome`, `hardwiredGame_eq_bind_outcome`,
+  `finalLazilySampled_hardwiredGameOutcome_coinData`).
 -/

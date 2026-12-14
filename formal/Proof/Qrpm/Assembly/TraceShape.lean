@@ -10,14 +10,14 @@ public import Proof.Qrom.Assembly.EventTrace
 
 Every input the typed verifier (`Concrete.verify`) queries, at any Keccak-256, any public key,
 message and signature, carries its structural position's payload length whenever it reads as a
-tweakable input `P ‖ ADRS ‖ pl` at a structural position with `|pl| ≠ 92` (`traceShaped`):
+tweakable input `P ‖ ADRS ‖ pl` at a structural position with `|pl| ≠ 78` (`traceShaped`):
 
 * a chain step, a WOTS+C public key, a tree node, a FORS leaf, a FORS node and `T_k` are the
   tweakable hashes of the positions `chain`, `leaf`, `node`, `fleaf`, `fnode` and `froots` with
-  `1`, `v`, `2`, `1`, `2` and `k` values of 18 bytes (the address names the position,
+  `1`, `v`, `2`, `1`, `2` and `k` values of 20 bytes (the address names the position,
   `Position.fields_injective`);
 * the WOTS+C encoding has type `7`, the type of no structural position;
-* the message digest input has `132 = 40 + 92` bytes.
+* the message digest input has `120 = 42 + 78` bytes.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.JudgeCases.TraceShape
@@ -28,10 +28,10 @@ open Paths
 variable [Params]
 
 /-- An input that, read as a tweakable input at a structural position with a payload of other than
-`92` bytes, carries the position's payload length. -/
+`78` bytes, carries the position's payload length. -/
 def Shaped (P : PublicParameter) (x : HashInput) : Prop :=
-  ∀ (s : Position) (pl : HashInput), pl.length ≠ 2 * hashBytes + 56 →
-    x = tweakableHashInput P s.domain pl → pl.length = 18 * slotCount s
+  ∀ (s : Position) (pl : HashInput), pl.length ≠ 2 * hashBytes + 38 →
+    x = tweakableHashInput P s.domain pl → pl.length = 20 * slotCount s
 
 variable [ShakeTable]
 
@@ -44,7 +44,7 @@ variable {P : PublicParameter}
 omit [ShakeTable] in
 /-- The tweakable input at a structural position's address with the position's payload length. -/
 theorem shaped_position (P' : PublicParameter) (s₀ : Position) {d : HashDomain} (hd : s₀.domain = d)
-    {q : HashInput} (hq : q.length = 18 * slotCount s₀) : Shaped P (tweakableHashInput P' d q) := by
+    {q : HashInput} (hq : q.length = 20 * slotCount s₀) : Shaped P (tweakableHashInput P' d q) := by
   intro s pl _ h
   obtain ⟨hf, -, rfl⟩ := tweakableInput_injective h
   subst hd
@@ -60,7 +60,7 @@ theorem shaped_encoding (P' : PublicParameter) (lay : Layer) (tree : TreeIndex) 
   cases s <;> simp [Position.domain, hashDomainFields, treeFields, instanceFields] at ht
 
 omit [ShakeTable] in
-/-- The message digest input has `40 + 92` bytes. -/
+/-- The message digest input has `42 + 78` bytes. -/
 theorem shaped_digest (P' : PublicParameter) (root : Digest) (message : Message)
     (randomness : Randomness) : Shaped P (messageDigestInput P' root message randomness) := by
   intro s pl hpl h
@@ -103,7 +103,7 @@ theorem Run.query {x : HashInput} (h : Shaped P x) :
 
 omit [ShakeTable] in
 theorem Run.tweakableHash (P' : PublicParameter) (s₀ : Position) {d : HashDomain}
-    (hd : s₀.domain = d) {q : HashInput} (hq : q.length = 18 * slotCount s₀) :
+    (hd : s₀.domain = d) {q : HashInput} (hq : q.length = 20 * slotCount s₀) :
     Run P (Concrete.tweakableHash P' d q : OracleComp HashSpec Digest) := by
   unfold Concrete.tweakableHash
   exact Run.bind (Run.query (shaped_position P' s₀ hd hq)) fun _ ↦ Run.pure' _
@@ -189,7 +189,7 @@ theorem Run.treeFold (P' : PublicParameter) (lay : Layer) (tree : TreeIndex) (le
     rw [Concrete.treeFold]
     refine Run.bind (Run.treeFold P' lay tree leaf path levels (by omega) value) fun current ↦ ?_
     have hlt : levels < maxLayerHeight := by omega
-    have hq : ∀ a b : Digest, (nodePayload a b).length = 18 * slotCount (.node lay tree
+    have hq : ∀ a b : Digest, (nodePayload a b).length = 20 * slotCount (.node lay tree
         ⟨levels, hlt⟩ ⟨leaf.val / 2 ^ (levels + 1),
           Nat.lt_of_le_of_lt (Nat.div_le_self _ _) leaf.isLt⟩) := fun a b ↦ by
       rw [slotCount_node, nodePayload_length, hashBytes_eq]
@@ -213,7 +213,7 @@ theorem Run.forsFold (P' : PublicParameter) (index : Index) (κ : FTree) (leaf :
       rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← Nat.pow_add,
         Nat.sub_add_cancel (by omega)]
       exact leaf.isLt
-    have hq : ∀ a b : Digest, (nodePayload a b).length = 18 * slotCount
+    have hq : ∀ a b : Digest, (nodePayload a b).length = 20 * slotCount
         (.fnode index κ ⟨levels, hlevel⟩ ⟨leaf.val / 2 ^ (levels + 1), hnd⟩) := fun a b ↦ by
       rw [nodePayload_length, hashBytes_eq]
       simp only [slotCount, Position.children]

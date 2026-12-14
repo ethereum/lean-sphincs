@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Parallel.SufCma
+public import Model.Quantum.SufCma
 public import Proof.Qrom.Parallel.Instances
 public import Proof.Qrom.Simulate
 public import Proof.Quantum.Choice.Public

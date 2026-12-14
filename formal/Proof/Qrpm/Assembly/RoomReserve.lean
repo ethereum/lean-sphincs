@@ -61,9 +61,9 @@ theorem initial_room_of (p : Profile) (q : ℕ) (w : ℝ≥0∞) {T : ℕ} (hT :
   let _ := p.params
   have hq := fresh_room_le p q hT (le_refl p.limit)
   have hf := forecast_room_root p hT (le_refl p.limit)
-  have hp : p.limit ≤ 2^25 := by cases p <;> decide
-  have hc : ((p.limit : ℝ≥0∞) ≤ 2^25) := by exact_mod_cast hp
-  have hk : (2 : ℝ≥0∞)^12 * (4 / 2^72) + ((2^44)⁻¹ + 2^25 * (2^57)⁻¹) ≤ (2^30)⁻¹ := by
+  have hp : p.limit ≤ 2^26 := by cases p <;> decide
+  have hc : ((p.limit : ℝ≥0∞) ≤ 2^26) := by exact_mod_cast hp
+  have hk : (2 : ℝ≥0∞)^12 * (4 / 2^80) + ((2^44)⁻¹ + 2^26 * (2^57)⁻¹) ≤ (2^30)⁻¹ := by
     ennreal_num
   unfold reserve chargeR
   rw [ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), zero_add,

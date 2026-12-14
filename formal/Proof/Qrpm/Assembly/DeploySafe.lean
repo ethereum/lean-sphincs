@@ -376,7 +376,7 @@ noncomputable def issued (tr : List (Base × HashOutput)) : @Batch p.params :=
   letI := p.params
   match accepted digestLands tr with
   | none => none
-  | some a => (foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^18)
+  | some a => (foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^19)
       a).map fun g ↦ (a, g)
 
 /-- The installed batches after the tail: the issued batch, if any, pushed. -/
@@ -398,7 +398,7 @@ theorem moveR_eq (tr : List (Base × HashOutput)) :
   | none => rfl
   | some a =>
     dsimp only
-    generalize foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^18) a = o
+    generalize foundAt π t (Pruning.world p T y f) (schedule p P T) (material p P T).P (2^19) a = o
     cases o <;> rfl
 
 variable (hi : Function.Injective (@capAt p.params (material p P T) π y f))

@@ -3,7 +3,7 @@ module
 public import Proof.Quantum.Multi.Account
 public import Proof.Quantum.Multi.Memo
 public import Proof.Quantum.Games.Direct
-public import Model.Quantum.Multi.SufCma
+public import Model.Quantum.MultiSufCma
 
 @[expose] public section
 

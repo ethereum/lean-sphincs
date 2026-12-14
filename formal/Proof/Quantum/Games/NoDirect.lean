@@ -46,7 +46,7 @@ theorem Secure.qrpm_zero {p : Profile} {s : ℕ} {b : ℕ → ℝ≥0∞}
     (H : Secure (uniform PermWorld) classicalPermutation (permHonest p) s b)
     {a : Adversary (rpmReg (X × Z))} (ha : Bounded a 0 s) : rpmWin p a ≤ b 0 := by
   rw [← permutationWin_eq, ← sampledWin_qrpm, sampledWin_no_direct ha]
-  exact H 0 a ha
+  exact H.apply_bounded 0 a ha
 
 theorem Secure.qrpm_choice_zero {p : Profile} {s : ℕ} {b : ℕ → ℝ≥0∞}
     (H : Secure (uniform PermWorld) classicalPermutation (permHonest p) s b)

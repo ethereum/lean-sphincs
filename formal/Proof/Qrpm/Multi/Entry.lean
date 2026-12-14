@@ -28,7 +28,7 @@ global registry `gReg` (`startJ`):
 * `startJ_support`: register `initJ`, every database empty off the registry; `startJ_onRegistry`
   in diagonal form.
 * `startJ_fixed` (the sector cut is idempotent), `startJ_total` (no decompressed `⊥`),
-  `startJ_graded` (global grade at most the registry size, `≤ 3 n 2^47`).
+  `startJ_graded` (global grade at most the registry size, `≤ 3 n 2^50`).
 * `validJ_startJ`, `validJ_startJ_budget`: the valid book of the common store at the empty journals,
   log and memo.
 * `decNoBot_entryAt`: the joint setup state has no decompressed `⊥`.
@@ -417,10 +417,10 @@ theorem startJ_graded (hi : Function.Injective (Pages.capJ π p A T y f)) :
   exact Nat.add_le_add (Nat.add_le_add (Book.dbGrade_le_of_off h1) (Book.dbGrade_le_of_off h2))
     (Book.dbGrade_le_of_off h3)
 
-/-- The global registry has at most `3 n 2^47` cells. -/
+/-- The global registry has at most `3 n 2^50` cells. -/
 theorem card_regJ_le :
     (regJ π p A T y t).1.card + (regJ π p A T y t).2.1.card + (regJ π p A T y t).2.2.card ≤
-      3 * (n * 2^47) := by
+      3 * (n * 2^50) := by
   let _ := p.params
   have ht := card_gTrials_le (n := n) (Qrom.Assembly.Commit.keyBound_profile_le p)
   have h1 := card_gCaps_le (M := mats p A T) (y := y) π t.2.1 t.2.2
@@ -435,26 +435,26 @@ under the ceiling `C` with `c` further calls and `s` attempts. -/
 theorem validJ_startJ (hi : Function.Injective (Pages.capJ π p A T y f))
     (hB : DeployTrial.OffW (regJ π p A T y t) (Pages.fullJ π p A T y f)) {C c s : ℕ}
     (hC : (regJ π p A T y t).1.card + (regJ π p A T y t).2.1.card + (regJ π p A T y t).2.2.card +
-      c + Book.calls p s ≤ C) (hs : s * limit p ≤ 2^76) :
+      c + Book.calls p s ≤ C) (hs : s * limit p ≤ 2^77) :
     Pages.ValidJ π p A T y f t (regJ π p A T y t) C c (fun _ ↦ @Journal.start p.params) []
       (fun _ ↦ none) s (startJ π p A T y f t m₀) :=
   Pages.validJ_start hi hB ((startJ_support hi).imp fun _ h ↦ h.1) startJ_fixed startJ_total
     (startJ_graded hi) hC hs
 
-/-- **The valid book with the global budget**: ceiling `2^139`, `6 P q` physical calls for
-`P q ≤ 2^135`, and the capped attempts of `n ≤ 2^40` users. -/
+/-- **The valid book with the global budget**: ceiling `2^155`, `6 P q` physical calls for
+`P q ≤ 2^151`, and the capped attempts of `n ≤ 2^40` users. -/
 theorem validJ_startJ_budget (hi : Function.Injective (Pages.capJ π p A T y f))
     (hB : DeployTrial.OffW (regJ π p A T y t) (Pages.fullJ π p A T y f)) (hn : n ≤ 2^40)
-    {P q B : ℕ} (hPq : P * q ≤ 2^135) :
-    Pages.ValidJ π p A T y f t (regJ π p A T y t) (2^139) (6 * P * q)
+    {P q B : ℕ} (hPq : P * q ≤ 2^151) :
+    Pages.ValidJ π p A T y f t (regJ π p A T y t) (2^155) (6 * P * q)
       (fun _ ↦ @Journal.start p.params) [] (fun _ ↦ none) (Multi.attempts p n B)
       (startJ π p A T y f t m₀) := by
   have ha : Multi.attempts p n B ≤ n * p.limit := min_le_right _ _
-  have hl : p.limit ≤ 2^25 := by cases p <;> decide
+  have hl : p.limit ≤ 2^26 := by cases p <;> decide
   have hm : (regJ π p A T y t).1.card + (regJ π p A T y t).2.1.card +
-      (regJ π p A T y t).2.2.card ≤ 2^89 :=
-    card_regJ_le.trans (by have := Nat.mul_le_mul_right (2^47) hn; omega)
-  have hs : Multi.attempts p n B ≤ 2^65 :=
+      (regJ π p A T y t).2.2.card ≤ 2^92 :=
+    card_regJ_le.trans (by have := Nat.mul_le_mul_right (2^50) hn; omega)
+  have hs : Multi.attempts p n B ≤ 2^66 :=
     ha.trans ((Nat.mul_le_mul hn hl).trans_eq (by norm_num))
   refine validJ_startJ hi hB (Pages.room_arithJ (p := p) hm ?_ hs) (Pages.pages_start hn ha)
   rw [Nat.mul_assoc]

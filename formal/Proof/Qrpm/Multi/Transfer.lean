@@ -19,7 +19,7 @@ witness is taken in the reference runtime **before** any pruning or projection, 
 values as the scalar expansion.
 
 `spongeBound_programmedₙ`, `readBound_programmedₙ`: the uncut scalar expansion makes at most
-`6 P q` sponge calls and `3 (B (L + 3J) + 829)` reads (`Kp` at the total signing count `B`).
+`6 P q` sponge calls and `3 (B (L + 3J) + 920)` reads (`Kp` at the total signing count `B`).
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -73,14 +73,14 @@ theorem spongeBound_programmedₙ {q B s : ℕ} {b : Adversary n P Parallel.Rpm}
   (programmedₙ_charge π p A (clockₙ p) (d := 1) (r := 0) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) hb R us w).mono (by simp)
 
-/-- **At most `3 (B (L + 3J) + 829)` reads** on every path, for `B` requests in total over all
+/-- **At most `3 (B (L + 3J) + 920)` reads** on every path, for `B` requests in total over all
 users, rejected trials and repeats included. -/
 theorem readBound_programmedₙ {q B s : ℕ} {b : Adversary n P Parallel.Rpm}
     (hb : Bounded b q B s) (R : Fin n → Bases) (us : Req → Mark M) (w : @World p.params n) :
     letI := p.params
     IFreeM.IsChargeBound (realizeT w (programmedₙ π p A R us b)) (portCharge fun i ↦
       if Qrom.Mass.readPort (X := X) (Z := Z) (S := Coord n) (M' := Fin n → M) i then 1 else 0)
-      (3 * (B * (scanCutoff p + @numLayers p.params * 2 ^ 18) + 829)) := by
+      (3 * (B * (scanCutoff p + @numLayers p.params * 2 ^ 19) + 920)) := by
   let _ := p.params
   refine (programmedₙ_charge π p A _ (d := 0) (r := 1) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ ↦ le_rfl) (fun _ ↦ Nat.zero_le _) hb R us w).mono (le_of_eq ?_)

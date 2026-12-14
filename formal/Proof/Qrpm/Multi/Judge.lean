@@ -16,7 +16,7 @@ user's table `table w i`, through the three read ports of the one shared hardwir
 joint machine `Machineₙ`. The marks keep the memory. The tagged log only decides freshness
 (`Multi.Shared.Won`, through `localLog`).
 
-* `judgeₙ_calls`, `judgeₙ_nonKeep`: at most `3 · 829` calls on every path, all reads keeping the
+* `judgeₙ_calls`, `judgeₙ_nonKeep`: at most `3 · 920` calls on every path, all reads keeping the
   memory;
 * `judgeₙ_heldD`: along every path, every database view holding the path's log runs the selected
   user's verifier (`heldEval`) to the path's verdict; hence the judge is held for the decompressed
@@ -50,9 +50,9 @@ noncomputable def judgeₙ (o : Multi.Output n) :
         (verifyProg (A o.1.1) (table w o.1.1) (judgeKey p (A o.1.1) (ys w o.1.1)) o.1.2))
   realizeT w z
 
-/-- **The judge makes at most `3 · 829` calls** on every path. -/
+/-- **The judge makes at most `3 · 920` calls** on every path. -/
 theorem judgeₙ_calls (o : Multi.Output n) :
-    IFreeM.IsChargeBound (judgeₙ (M := M) π p A w o) (portCharge fun _ ↦ 1) (3 * 829) := by
+    IFreeM.IsChargeBound (judgeₙ (M := M) π p A w o) (portCharge fun _ ↦ 1) (3 * 920) := by
   let := p.params
   unfold judgeₙ
   dsimp only
@@ -95,7 +95,7 @@ theorem judgeₙ_nonKeep (o : Multi.Output n) :
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine (FreeM₂.isChargeBound_bind (charge_readLift _ _ (isChargeBound_compile _ _
-    (fun x ↦ GraphCost.isChargeBound_map _ (htp _ _ fun _ _ _ ↦ rfl)) _ 829
+    (fun x ↦ GraphCost.isChargeBound_map _ (htp _ _ fun _ _ _ ↦ rfl)) _ 920
       (GraphCost.within_verifyProg _ _ _ o.1.2))) fun _ ↦ IFreeM.isChargeBound_pure _ 0).mono
     (by omega)
 
@@ -113,14 +113,14 @@ theorem judgeₙ_heldD (o : Multi.Output n) (B : Set (@Storeₙ p.params M n))
       fresh (localOut o) → ∀ s : @Storeₙ p.params M n, Inv s.2 →
         DbReg.Agrees L (hwView s.2.1 s.1) → s ∈ B) :
     Held (T := recSpec (@Coord p.params n) (Fin n → M))
-      (LeafGoodD B Inv I Shared.Won 829 829 829) (judgeₙ (M := M) π p A w o) [] := by
+      (LeafGoodD B Inv I Shared.Won 920 920 920) (judgeₙ (M := M) π p A w o) [] := by
   let := p.params
   unfold judgeₙ
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine Held.bind ((held_tag w π U (keepMark : leanSphincs.QuantumGame.Qrpm.GraphKey.Mark (Fin n → M))
     (fun _ _ _ _ ↦ rfl) (verifyProg (A o.1.1) (table w o.1.1) (judgeKey p (A o.1.1) (ys w o.1.1))
-      o.1.2) _ 829 [] (GraphCost.within_verifyProg _ _ _ o.1.2) fun _ _ ↦ rfl).mono
+      o.1.2) _ 920 [] (GraphCost.within_verifyProg _ _ _ o.1.2) fun _ _ ↦ rfl).mono
     fun L r ⟨h1, h2, h3, h4⟩ ↦ ?_)
   intro hw
   obtain ⟨hr, hfr⟩ := (Shared.mem_Won o r).1 hw

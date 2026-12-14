@@ -311,7 +311,7 @@ theorem fors_td (s : RomReg Address DigestResponse M) (fA fG : QueryImpl HashSpe
     rfl
   have hval' : truncateHash (out y) = truncateHash (labels sur v (.froots index)) := by
     rw [← hfy, ← hev]; exact hval
-  have hplen : (rootsPayload roots).length ≠ 2 * hashBytes + 56 := by
+  have hplen : (rootsPayload roots).length ≠ 2 * hashBytes + 38 := by
     rw [rootsPayload, flatMap_digests_length, List.length_ofFn, hashBytes_eq]
     omega
   rcases step_hit (root := root) (S := S) (ex := ex) (sel := sel) (hard := hard)

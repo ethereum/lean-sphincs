@@ -18,7 +18,7 @@ theorem rowGrid_standard_shared_3_coherent : RowGrid .standard .shared 3 .cohere
   unfold RowGrid
   decide +kernel
 
-/-- Row standard/shared/2^40, exact direct boundaries. -/
+/-- Row standard/shared/2^40, exact boundaries of both modes. -/
 theorem rowBoundary_standard_shared_3 : RowBoundary .standard .shared 3 := by
   unfold RowBoundary
   decide +kernel

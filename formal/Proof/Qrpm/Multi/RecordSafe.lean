@@ -111,7 +111,7 @@ theorem book_eq (hι : ∀ s, ι.emb s = tagAt ι.user s) (d : Book X Z (Coord n
   Prod.ext rfl (Finset.ext fun s ↦ by rw [mem_book, mem_projBook, hι])
 
 variable {π : Equiv.Perm (X × Z)} {mat : Fin n → Paths.Mat} {y : Fin n → Paths.Round → X}
-  {f : JointKey} {hsb : shakeBytes = 18432}
+  {f : JointKey} {hsb : shakeBytes = 20480}
 
 /-- Other users keep their private records along a lane of `tagAt`. -/
 theorem privKept_ext (hι : ∀ s, ι.emb s = tagAt ι.user s) {d₀ e : Book X Z (Coord n)}

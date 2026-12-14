@@ -29,12 +29,12 @@ variable (p : Profile) (P : Word) (w : @World p.params) (H : Digests) (j : @Jour
 
 open scoped Classical in
 /-- **The terminal judge against the registry event `event p P w H j d`.** -/
-theorem judge_le_event (d : Multiset (@ForsPrice.View p.params)) {N t : ℕ} (htn : t + 829 ≤ N)
+theorem judge_le_event (d : Multiset (@ForsPrice.View p.params)) {N t : ℕ} (htn : t + 920 ≤ N)
     (Inv : Hw DigestResponse Address × (Finset (@Coord p.params) × @Selector.Memory p.params) →
       Prop) (I : @Store p.params → Prop)
     (hx : letI := p.params
       Held (T := recSpec (@Coord p.params) (@Selector.Memory p.params))
-        (LeafGoodD (event p P w H j d) Inv I Won 829 0 0) (judge p P w o) [])
+        (LeafGoodD (event p P w H j d) Inv I Won 920 0 0) (judge p P w o) [])
     (ρ : SubState (U × @Store p.params))
     (hs : QuerySupportedOn (fun m : U × @Store p.params ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
       (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ compressReg DigestResponse Address
@@ -43,11 +43,11 @@ theorem judge_le_event (d : Multiset (@ForsPrice.View p.params)) {N t : ℕ} (ht
     letI := p.params
     letI : MeasurableSpace (Output × Bool) := ⊤
     (oracle.run₂ .instruments (judge p P w o)).outcomeMeasure ρ Won ≤
-      ((829 : ℕ) * (rateH d * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
+      ((920 : ℕ) * (rateH d * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
         (QuantumRuntime.potential (hwProjector (event p P w H j d)) ρ.matrix +
-          (829 : ℕ) * keepCost DigestResponse Address (rateH d) *
+          (920 : ℕ) * keepCost DigestResponse Address (rateH d) *
             ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError DigestResponse Address 829 0 0) *
+        ENNReal.ofReal (readError DigestResponse Address 920 0 0) *
           ENNReal.ofReal ρ.matrix.trace.re := by
   let := p.params
   exact judge_le p P w o (event p P w H j d)

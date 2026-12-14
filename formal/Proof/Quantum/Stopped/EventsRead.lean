@@ -7,7 +7,7 @@ public import Proof.Quantum.Sponge.Assembly.Collision
 
 @[expose] public section
 
-/-! # End reads: upward-closed database events and the 829-call verifier
+/-! # End reads: upward-closed database events and the 920-call verifier
 
 The final classical verification is a deterministic read algorithm. Its acceptance and C1's event
 are turned into database events in two ways.
@@ -18,7 +18,7 @@ are turned into database events in two ways.
   explicit end-read error `2 l / |Y|` for `l` reads (`qrom_endRead_heldUp`, from
   `qromEvalDistMap_withReads_le`).
 * **QRPM, the verifier's basis footprint.** Over partial tables of basis answers, `VerdictHeld pk f b`
-  holds the answers of a footprint of at most `829` permutation calls on which the verdict `b` of the
+  holds the answers of a footprint of at most `920` permutation calls on which the verdict `b` of the
   forgery `f` depends (`Games.Verifier.verifier_footprint`). It is upward closed
   (`verdictHeld_mono`, `verdictHeld_fill`), contains every table holding a reference permutation's
   answers on its footprint (`exists_footprint_mem_verdictHeld`), and fixes the verdict of every
@@ -27,7 +27,7 @@ are turned into database events in two ways.
   is assumed.
 * **Changing the permutation under the verifier.** Over a family of permutations differing from the
   reference at each basis query with averaged probability `δ`, the averaged event is at most the
-  reference win plus `829 δ` (`avg_event_le_verifier`).
+  reference win plus `920 δ` (`avg_event_le_verifier`).
 -/
 
 open MeasureTheory OracleSpec OracleComp
@@ -118,10 +118,10 @@ def Completes (D : BasisDb) (τ : Equiv.Perm KeccakState) : Prop :=
 def verdict (τ : Equiv.Perm KeccakState) (pk : PK) (f : F) : Bool :=
   (Gen.verify (hashesOf τ) pk f.1.toList f.2).run
 
-/-- The tables holding a footprint of at most `829` basis answers of some permutation, on which
+/-- The tables holding a footprint of at most `920` basis answers of some permutation, on which
 the verdict `b` depends. -/
 def VerdictHeld (pk : PK) (f : F) (b : Bool) : Set BasisDb :=
-  {D | ∃ π : Equiv.Perm KeccakState, ∃ L : List BasisQuery, L.length ≤ 829 ∧ verdict π pk f = b ∧
+  {D | ∃ π : Equiv.Perm KeccakState, ∃ L : List BasisQuery, L.length ≤ 920 ∧ verdict π pk f = b ∧
     (∀ τ : Equiv.Perm KeccakState, (∀ t ∈ L, basisAnswer π t = basisAnswer τ t) →
       verdict τ pk f = verdict π pk f) ∧
     ∀ t ∈ L, D t = some (basisAnswer π t)}
@@ -143,10 +143,10 @@ theorem verdictHeld_fill {pk : PK} {f : F} {b : Bool} {D : BasisDb} (h : D ∈ V
     contradiction
   rw [Function.update_of_ne hne, ht']
 
-/-- **Every table holding a permutation's answers on its verifier footprint** (at most `829`
+/-- **Every table holding a permutation's answers on its verifier footprint** (at most `920`
 basis calls) is in the event of its verdict. -/
 theorem exists_footprint_mem_verdictHeld (π : Equiv.Perm KeccakState) (pk : PK) (f : F) :
-    ∃ L : List BasisQuery, L.length ≤ 829 ∧
+    ∃ L : List BasisQuery, L.length ≤ 920 ∧
       ∀ D : BasisDb, (∀ t ∈ L, D t = some (basisAnswer π t)) →
         D ∈ VerdictHeld pk f (verdict π pk f) := by
   obtain ⟨L, hL, hdep⟩ := verifier_footprint π pk f
@@ -195,13 +195,13 @@ open _root_.Quantum in
 /-- **The verifier under a changed permutation.** If the reference game verifies with `π` and the
 compared games with `τ θ` under the same public key, and each basis query's answer changes with
 averaged probability at most `δ`, the averaged compared event is at most the reference win plus
-`829 δ`. The forgery may depend arbitrarily on the reference interaction. -/
+`920 δ`. The forgery may depend arbitrarily on the reference interaction. -/
 theorem avg_event_le_verifier {I Θ : Type} [Fintype Θ] [Nonempty Θ] {R : I → QReg}
     (A : Action R) (h : Honest) (g : Θ → Honest) (a : Adversary R) (π : Equiv.Perm KeccakState)
     (τ : Θ → Equiv.Perm KeccakState) (pk : PK) (hh : ∀ f, h.verify f = verdict π pk f)
     (hg : ∀ θ f, (g θ).verify f = verdict (τ θ) pk f) {δ : ℝ≥0∞}
     (hc : ∀ t, avg (fun θ ↦ flag (basisAnswer π t ≠ basisAnswer (τ θ) t)) ≤ δ) :
-    avg (fun θ ↦ Compare.event A h a (g θ)) ≤ win A h a + 829 * δ :=
+    avg (fun θ ↦ Compare.event A h a (g θ)) ≤ win A h a + 920 * δ :=
   Compare.avg_event A h g a fun f ↦ by
     simp only [hh, hg]
     exact avg_changed_verifier π τ hc pk f

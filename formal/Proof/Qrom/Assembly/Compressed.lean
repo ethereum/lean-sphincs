@@ -26,15 +26,15 @@ private theorem shift {ι : Type} [Fintype ι] [Nonempty ι] (f : ι → ℝ≥0
   simpa only [avg_const, Grades.rpow_inv_two_sq, add_assoc] using h
 
 theorem rankedWin_le_emptyWin {b : Adversary OnlyH} (hb : Bounded b q p.limit) :
-    Graph.rankedWin p b ≤ (emptyWin p b ^ (2⁻¹ : ℝ) + 2 * q / 2^72 + (2^42)⁻¹)^2 := by
+    Graph.rankedWin p b ≤ (emptyWin p b ^ (2⁻¹ : ℝ) + 2 * q / 2^80 + (2^42)⁻¹)^2 := by
   let m : @Selector.Memory p.params := (∅, fun _ ↦ none)
   let f := fun P R ↦ compressed p P R m b
   refine (rankedWin_le_compressed p m hb).trans ?_
-  exact (avg_mono fun P ↦ shift (f P) (2 * q / 2^72) (2^42)⁻¹).trans
+  exact (avg_mono fun P ↦ shift (f P) (2 * q / 2^80) (2^42)⁻¹).trans
     (shift (fun P ↦ avg (f P)) _ _)
 
 noncomputable def comparison (q : ℕ) (b : Adversary OnlyH) : ℝ≥0∞ :=
-  romReduction p q ((emptyWin p b ^ (2⁻¹ : ℝ) + 2 * q / 2^72 + (2^42)⁻¹)^2)
+  romReduction p q ((emptyWin p b ^ (2⁻¹ : ℝ) + 2 * q / 2^80 + (2^42)⁻¹)^2)
 
 private theorem transfer {b : Adversary OnlyH} (hb : Bounded b q p.limit) :
     romReduction p q (Graph.rankedWin p b) ≤ comparison p q b := by
@@ -48,7 +48,7 @@ theorem romWin_to_emptyWin {a : Adversary Ports} (ha : Bounded a q p.limit) :
   exact ⟨b,hb,h.trans (transfer p hb)⟩
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 include hinj
 
 theorem romAt_to_emptyWin {a : Adversary (romReg D)} (ha : Bounded a q p.limit) :

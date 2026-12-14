@@ -24,10 +24,10 @@ noncomputable def prunedWin (b : Adversary Ports) : ℝ≥0∞ :=
   avg fun w : Word × Table ↦ avg fun π ↦ avg fun y ↦ avg fun f ↦ prunedAt π p w.1 w.2 y f us uv m₀ b
 
 noncomputable def scanAmp (q : ℕ) : ℝ≥0∞ :=
-  p.limit * Grades.priorRate (48*q + 2^50) (limit p) ^ (2⁻¹ : ℝ)
+  p.limit * Grades.priorRate (108*q + 2^53) (limit p) ^ (2⁻¹ : ℝ)
 
 theorem scanAmp_le (q : ℕ) : scanAmp p q ≤ (Curves.Qrpm.budget p q).scan := by
-  change scanAmp p q ≤ Grades.priorBudget p.limit (48*q + 2^50) (limit p)
+  change scanAmp p q ≤ Grades.priorBudget p.limit (108*q + 2^53) (limit p)
   unfold scanAmp Grades.priorBudget
   exact mul_le_mul_right (Compare.root_mono (le_mul_of_one_le_left' (by norm_num : (1 : ℝ≥0∞) ≤ 4))) _
 
@@ -46,7 +46,7 @@ theorem combine {ι : Type} [Fintype ι] [Nonempty ι] (f g bad : ι → ℝ≥0
 charged outside the squared amplitude, without conditioning the permutation. -/
 theorem compressed_bound {b : Adversary Ports} {q : ℕ} (hb : Bounded b q p.limit) :
     compressedWin p us uv m₀ b ≤
-      (prunedWin p us uv m₀ b ^ (2⁻¹ : ℝ) + scanAmp p q)^2 + ((2 : ℝ≥0∞)^148)⁻¹ := by
+      (prunedWin p us uv m₀ b ^ (2⁻¹ : ℝ) + scanAmp p q)^2 + ((2 : ℝ≥0∞)^92)⁻¹ := by
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   let bad := fun (w : Word × Table) π y f ↦ flag (¬Good π p w.1 w.2 y f)

@@ -18,7 +18,7 @@ untouched. The global grade is kept by an instrument and raised by at most one p
 (`gradedJ_flow`), so a layer of `6 P` calls is paid from the physical room `6 P (h + 1) → 6 P h`.
 
 **Bank.** An instrument contracts the bank at every completion. A layer is the six synchronized
-sublayers; with the pointwise fresh step at `B6` (`bareRule_bad6ₙ`: one rate `price6ₙ d` for
+sublayers; with the pointwise fresh step at `B7` (`bareRule_bad7ₙ`: one rate `price6ₙ d` for
 the whole layer, injective public words) at every completion and the live grade read off the room,
 the forecast bank grows by `6 √P` (`simLayer_grows`), once per layer, never once per lane.
 
@@ -213,9 +213,9 @@ theorem bookₙ_layer (hA : Function.Injective A) (hπ : PermGood π 18) (hS : S
       gradedJ_flow m₀ _ (StaticWave.Cut.compiledMacro_charge_signing id (simCompiler π) d E ℓ)
         (sim_macro_charge_direct π d E ℓ) ρ hm'
   · refine simLayer_grows Tp res _
-      (fun g e ↦ bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t g e)
-      _ _ _ _ _ (Cl := 2 ^ 139)
-      (fun g e ↦ bareRule_bad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) (P := P)
+      (fun g e ↦ bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t g e)
+      _ _ _ _ _ (Cl := 2 ^ 157)
+      (fun g e ↦ bareRule_bad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) (P := P)
         (T := T) (y := y) hA hπ hS hF (staticSelₙ π p A T y t) (fun i ↦ Book.visited p (g i)) e) m₀ π d E ℓ j cap ρ (k := m) ?_ ?_
     · have : 6 * P ≤ 6 * P * (h + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos h)
       omega

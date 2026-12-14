@@ -82,7 +82,7 @@ theorem projBook_advance_record {M : Type} (i : Fin n) (d : Book X Z (Coord n))
 section transport
 
 variable (π : Equiv.Perm (X × Z)) (mat : Paths.Mat) (y : Paths.Round → X) (f : JointKey)
-  (hsb : shakeBytes = 18432)
+  (hsb : shakeBytes = 20480)
 
 /-- The private coordinates recorded in `e` were recorded in `d`. -/
 def PrivKept (d e : Ledger) : Prop := ∀ s, NonKey s → s ∈ e.2 → s ∈ d.2
@@ -118,7 +118,7 @@ end transport
 section global
 
 variable (π : Equiv.Perm (X × Z)) (mat : Fin n → Paths.Mat) (y : Fin n → Paths.Round → X)
-  (f : JointKey) (hsb : shakeBytes = 18432)
+  (f : JointKey) (hsb : shakeBytes = 20480)
 
 /-- **Every user's projection is guarded.** -/
 def Guardedₙ (d : Book X Z (Coord n)) : Prop :=

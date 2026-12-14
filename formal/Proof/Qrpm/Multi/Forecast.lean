@@ -13,12 +13,12 @@ public import Proof.Qrpm.Parallel.Arithmetic
 At zero initial bank the metered induction leaves
 `(verify + q c) √(rate wt) + (fixed + t fee) √wt` (`metered_initial`). With the terminal verifier
 coefficient `4096`, the whole-macro layer coefficient `c = 6 √P`, the fixed terminal amplitude
-`2^-42`, a per-attempt fee at most `φ` and an initial rate at most `6 (u + d + 2^-160)`, this is
+`2^-42`, a per-attempt fee at most `φ` and an initial rate at most `6 (u + d + 2^-168)`, this is
 `bankAmp P q t d φ · √wt` with
 
-`bankAmp P q t d φ = (6 q √P + 4096) √(6 (u + d + 2^-160)) + 2^-42 + t φ`
+`bankAmp P q t d φ = (6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`
 
-(`bound_le_bankAmp`). The constant part of the rate is `rateFloor = u + 2^-160`.
+(`bound_le_bankAmp`). The constant part of the rate is `rateFloor = u + 2^-168`.
 
 For the forecast-averaged metered books at an empty journal the initial rate is the completion
 average of the rate, of the pooled tapes at the residual total `t = min B (n s)`
@@ -33,10 +33,10 @@ namespace leanSphincs.QuantumGame.Multi.Qrpm
 open _root_.Quantum StaticWave.Cut Security ForsPrice Quantum.Expectation Spec
 open scoped ENNReal
 
-/-- The constant part `u + 2^-160` of the fresh rate. -/
-noncomputable abbrev rateFloor : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 144)⁻¹ + ((2 : ℝ≥0∞) ^ 160)⁻¹
+/-- The constant part `u + 2^-168` of the fresh rate. -/
+noncomputable abbrev rateFloor : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 160)⁻¹ + ((2 : ℝ≥0∞) ^ 168)⁻¹
 
-/-- The bank and judge amplitude `(6 q √P + 4096) √(6 (u + d + 2^-160)) + 2^-42 + t φ`. -/
+/-- The bank and judge amplitude `(6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`. -/
 noncomputable def bankAmp (P q t : ℕ) (d φ : ℝ≥0∞) : ℝ≥0∞ :=
   (6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 4096) * Parallel.Qrpm.portRateAt d + (2 ^ 42)⁻¹ + t * φ
 
@@ -52,12 +52,12 @@ theorem bound_le_bankAmp {D : QReg} {C H Q : Type} (book : MeterBook D C H Q) {P
     (hr : book.rate g cap ≤ 6 * (rateFloor + d)) (h0 : book.bank g cap ρ = 0) :
     book.bound (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)) g q t cap ρ ≤ bankAmp P q t d φ * wt ρ ^ (2⁻¹ : ℝ) := by
   rw [book.bound_zero_bank _ q t h0, rate_wt_root]
-  have hr' : book.rate g cap ≤ 6 * (((2 : ℝ≥0∞) ^ 144)⁻¹ + d + ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
+  have hr' : book.rate g cap ≤ 6 * (((2 : ℝ≥0∞) ^ 160)⁻¹ + d + ((2 : ℝ≥0∞) ^ 168)⁻¹) :=
     hr.trans_eq (by rw [add_right_comm])
   calc (book.verify + q * (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ))) *
         (book.rate g cap ^ (2⁻¹ : ℝ) * wt ρ ^ (2⁻¹ : ℝ)) + (book.fixed + t * book.fee) * wt ρ ^ (2⁻¹ : ℝ)
       ≤ (4096 + q * (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ))) *
-          ((6 * (((2 : ℝ≥0∞) ^ 144)⁻¹ + d + ((2 : ℝ≥0∞) ^ 160)⁻¹)) ^ (2⁻¹ : ℝ) *
+          ((6 * (((2 : ℝ≥0∞) ^ 160)⁻¹ + d + ((2 : ℝ≥0∞) ^ 168)⁻¹)) ^ (2⁻¹ : ℝ) *
             wt ρ ^ (2⁻¹ : ℝ)) + ((2 ^ 42)⁻¹ + t * φ) * wt ρ ^ (2⁻¹ : ℝ) := by
         gcongr
     _ = bankAmp P q t d φ * wt ρ ^ (2⁻¹ : ℝ) := by

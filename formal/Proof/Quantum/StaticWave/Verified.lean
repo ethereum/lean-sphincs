@@ -63,7 +63,7 @@ theorem qrpm_private_le_verified (b : Adversary Qrpm.Ports) :
     Qrpm.privateWin p b ≤
       (avg fun P ↦ avg fun T ↦ avg fun π ↦ verified p P T (rpmAction π) (Surrogates.forget p b)
         (Qrpm.publicH π)) + qrpmWotsLoss p + windowLoss p := by
-  refine le_trans ?_ (add_le_add (add_le_add le_rfl (qrpmWotsBad_le p)) le_rfl)
+  refine le_trans ?_ (add_le_add (add_le_add le_rfl (qrpmWotsBad_le_exposed p)) le_rfl)
   unfold qrpmWotsBad
   simp only [← avg_add]
   exact qrpm_privateWin_le_of p b fun P T π hg ↦ scan_le_verified p P T _ b _ (Qrpm.publicH_length π) hg

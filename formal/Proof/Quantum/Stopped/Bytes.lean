@@ -37,7 +37,7 @@ namespace Wire
 variable {D Y : Type}
 
 theorem window_add (addr : Base → D) (b : Base) (L n : ℕ) :
-    window addr b (L + n) = window addr b L ++ window addr (b + BitVec.ofNat 144 L) n := by
+    window addr b (L + n) = window addr b L ++ window addr (b + BitVec.ofNat 160 L) n := by
   simp only [window, List.range_add, List.map_append, List.map_map]
   congr 1
   refine List.map_congr_left fun i _ ↦ ?_
@@ -60,11 +60,11 @@ theorem grindR_append {hit : Y → Bool} {read : D → Y} :
 /-- A window that lands within its first `L` cells reads only those. -/
 theorem grindR_window_cutoff {hit : Y → Bool} {read : D → Y} {addr : Base → D} (b : Base)
     {L n : ℕ} (hLn : L ≤ n) {k : ℕ} (hk : k < L)
-    (h : hit (read (addr (b + BitVec.ofNat 144 k))) = true) :
+    (h : hit (read (addr (b + BitVec.ofNat 160 k))) = true) :
     grindR hit read (window addr b n) = grindR hit read (window addr b L) := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hLn
   rw [window_add]
-  exact grindR_append _ ⟨addr (b + BitVec.ofNat 144 k),
+  exact grindR_append _ ⟨addr (b + BitVec.ofNat 160 k),
     List.mem_map.mpr ⟨k, List.mem_range.mpr hk, rfl⟩, h⟩
 
 /-! ### Bytes -/
@@ -107,12 +107,12 @@ theorem toNat_succ (b : Base) : (b.toNat + 1) % 2 ^ (8 * N) = (b + 1).toNat := b
   rfl
 
 theorem toNat_add_ofNat (b : Base) (k : ℕ) :
-    (b.toNat + k) % 2 ^ (8 * N) = (b + BitVec.ofNat 144 k).toNat := by
+    (b.toNat + k) % 2 ^ (8 * N) = (b + BitVec.ofNat 160 k).toNat := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.add_mod_mod]
   rfl
 
 theorem length_hmsgInput (R : ℕ) (P root m : Bytes) :
-    (Windows.hmsgInput R P root m).length = N + P.length + root.length + 42 + m.length := by
+    (Windows.hmsgInput R P root m).length = N + P.length + root.length + 20 + m.length := by
   simp only [Windows.hmsgInput, List.length_append, be_length, FRAME_length]
 
 end Wire
@@ -128,16 +128,16 @@ def addr (P root : Bytes) (m : Req) : Base → Bytes :=
 /-- The landing test of a digest. -/
 def hit (b : ℕ) (d : Bytes) : Bool := decide (Windows.Lands b d)
 
-theorem toNat_word (w : Word) : toNat w.toList < 2 ^ 144 := by
+theorem toNat_word (w : Word) : toNat w.toList < 2 ^ 160 := by
   have h := toNat_lt w.toList
   rw [Vector.length_toList] at h
   exact lt_of_lt_of_eq h (by norm_num)
 
-theorem length_be_word (x : ℕ) : (be N x).length = 18 := be_length N x
+theorem length_be_word (x : ℕ) : (be N x).length = 20 := be_length N x
 
-/-- A private 18-byte word is a base, big-endian. -/
+/-- A private 20-byte word is a base, big-endian. -/
 def base : Word ≃ Base where
-  toFun w := BitVec.ofNat 144 (toNat w.toList)
+  toFun w := BitVec.ofNat 160 (toNat w.toList)
   invFun b := vec (be N b.toNat) (length_be_word b.toNat)
   left_inv w := by
     apply Vector.toList_inj.mp
@@ -152,7 +152,7 @@ def base : Word ≃ Base where
     exact Nat.mod_eq_of_lt b.isLt
 
 theorem base_toNat (w : Word) : (base w).toNat = toNat w.toList := by
-  change (BitVec.ofNat 144 (toNat w.toList)).toNat = _
+  change (BitVec.ofNat 160 (toNat w.toList)).toNat = _
   rw [BitVec.toNat_ofNat]
   exact Nat.mod_eq_of_lt (toNat_word w)
 
@@ -161,7 +161,7 @@ theorem avg_base (f : Base → ℝ≥0∞) : avg (fun w : Word ↦ f (base w)) =
   avg_equiv base f
 
 theorem length_addr {P root : Bytes} (hP : P.length = N) (hr : root.length = N) (m : Req)
-    (b : Base) : (addr P root m b).length = 132 := by
+    (b : Base) : (addr P root m b).length = 120 := by
   rw [addr, length_hmsgInput, hP, hr, Vector.length_toList]
   rfl
 
@@ -181,7 +181,7 @@ theorem addr_injective (P root : Bytes) (m : Req) : Function.Injective (addr P r
 
 /-- The digest of `Gen.digest` from the `H_msg` output. -/
 def digOut (d : Bytes) : ℕ × List ℕ :=
-  (Windows.digestIndex d, (List.range K).map fun c ↦ toNat (d.take 20) / 2 ^ (160 - A * (c + 1)) % 2 ^ A)
+  (Windows.digestIndex d, (List.range K).map fun c ↦ toNat (d.take 22) / 2 ^ (176 - A * (c + 1)) % 2 ^ A)
 
 /-- The randomizer and digest of an accepted cell. -/
 def out (a : Bytes × Bytes) : Bytes × ℕ × List ℕ := (a.1.take N, digOut a.2)
@@ -244,7 +244,7 @@ theorem randomizer_cutoff (X : Hashes Id) (sk : SecretKey) {L n : ℕ}
     (hw : Windows.WindowHit X sk.P sk.root sk.b L) (hLn : L ≤ n) {m : Bytes}
     (hm : m.length = MSG_LEN) {R : ℕ} (hR : R < 2 ^ (8 * N)) :
     Id.run (Gen.randomizer X sk m n R) = Id.run (Gen.randomizer X sk m L R) := by
-  have e : (BitVec.ofNat 144 R).toNat = R := by
+  have e : (BitVec.ofNat 160 R).toNat = R := by
     rw [BitVec.toNat_ofNat]
     exact Nat.mod_eq_of_lt hR
   rw [← e, randomizer_grindR, randomizer_grindR, grindR_cutoff X hw hLn hm]
@@ -279,7 +279,7 @@ theorem sign_run (X : Hashes Id) (sk : SecretKey) {m : Bytes} (hm : m.length = M
 /-! ### The private reply -/
 
 /-- Constant bases, used to name the fixed key and continuation. -/
-def zeroBases : Bases := fun _ ↦ Vector.replicate 18 0
+def zeroBases : Bases := fun _ ↦ Vector.replicate 20 0
 
 /-- The fixed honest secret key of `Private.detached`: the bases are not consulted. -/
 def key (p : Profile) (H : Hash) (P : Word) (T : Table) : SecretKey :=
@@ -378,13 +378,13 @@ theorem reply_eq_scan_attempts (p : Profile) {H : Hash} (len : ∀ x, (H x).leng
       grindR (hit p.b) H (window (addr P.toList (root p H P T) m) (base w) ATTEMPTS) := by
     refine grindR_congr _ fun d hd ↦ ?_
     obtain ⟨i, -, rfl⟩ := List.mem_map.1 hd
-    have hx' : (Windows.hmsgInput (base w + BitVec.ofNat 144 i).toNat P.toList (key p H P T).root
-        m.toList).length ≠ 128 := by
+    have hx' : (Windows.hmsgInput (base w + BitVec.ofNat 160 i).toNat P.toList (key p H P T).root
+        m.toList).length ≠ 112 := by
       rw [length_hmsgInput, hrN, Vector.length_toList, Vector.length_toList]
       decide
-    have e : withBases H (fun _ ↦ w) (Windows.hmsgInput (base w + BitVec.ofNat 144 i).toNat
+    have e : withBases H (fun _ ↦ w) (Windows.hmsgInput (base w + BitVec.ofNat 160 i).toNat
         P.toList (key p H P T).root m.toList) = H (Windows.hmsgInput
-          (base w + BitVec.ofNat 144 i).toNat P.toList (key p H P T).root m.toList) := by
+          (base w + BitVec.ofNat 160 i).toNat P.toList (key p H P T).root m.toList) := by
       simp only [withBases, dite_eq_right hx']
     exact e
   have hfin : ∀ o : Option (Bytes × Bytes),

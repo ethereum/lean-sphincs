@@ -98,8 +98,8 @@ end Foot
 /-- Both hash functions of the family `H` have footprints at `π`, within the counted calls. -/
 structure Leaves (π : Equiv.Perm KeccakState) (H : Equiv.Perm KeccakState → Hashes Id) :
     Prop where
-  keccak256 : ∀ x, Foot π ((counted (H π)).keccak256 x) fun τ ↦ (H τ).keccak256 x
-  shake256 : ∀ x n, Foot π ((counted (H π)).shake256 x n) fun τ ↦ (H τ).shake256 x n
+  keccak256 : ∀ x, Foot π ((Spec.counted (H π)).keccak256 x) fun τ ↦ (H τ).keccak256 x
+  shake256 : ∀ x n, Foot π ((Spec.counted (H π)).shake256 x n) fun τ ↦ (H τ).shake256 x n
 
 variable {π : Equiv.Perm KeccakState}
 
@@ -120,37 +120,37 @@ variable {H : Equiv.Perm KeccakState → Hashes Id} (hH : Leaves π H)
 include hH
 
 theorem foot_th (P address x : Bytes) :
-    Foot π (Gen.th (counted (H π)) P address x) fun τ ↦ Gen.th (H τ) P address x :=
+    Foot π (Gen.th (Spec.counted (H π)) P address x) fun τ ↦ Gen.th (H τ) P address x :=
   (hH.keccak256 _).map _
 
 theorem foot_secrets (P S : Bytes) (count : ℕ) (address : Bytes) :
-    Foot π (Gen.secrets (counted (H π)) P S count address)
+    Foot π (Gen.secrets (Spec.counted (H π)) P S count address)
       fun τ ↦ Gen.secrets (H τ) P S count address :=
   (hH.shake256 _ _).map _
 
 theorem foot_chain (P : Bytes) (layer tree leaf i : ℕ) (value : Bytes) (start stop : ℕ) :
-    Foot π (Gen.chain (counted (H π)) P layer tree leaf i value start stop)
+    Foot π (Gen.chain (Spec.counted (H π)) P layer tree leaf i value start stop)
       fun τ ↦ Gen.chain (H τ) P layer tree leaf i value start stop :=
   Foot.foldlM (fun _ _ ↦ foot_th hH _ _ _) _ _
 
 theorem foot_digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes) :
-    Foot π (Gen.digits (counted (H π)) P layer tree leaf M counter)
+    Foot π (Gen.digits (Spec.counted (H π)) P layer tree leaf M counter)
       fun τ ↦ Gen.digits (H τ) P layer tree leaf M counter :=
   ((hH.keccak256 _).map _).bind fun _ ↦ Foot.of_pure _
 
 theorem foot_wotsSecrets (P S : Bytes) (layer tree leaf : ℕ) :
-    Foot π (Gen.wotsSecrets (counted (H π)) P S layer tree leaf)
+    Foot π (Gen.wotsSecrets (Spec.counted (H π)) P S layer tree leaf)
       fun τ ↦ Gen.wotsSecrets (H τ) P S layer tree leaf :=
   foot_secrets hH _ _ _ _
 
 theorem foot_wotsPk (P S : Bytes) (layer tree leaf : ℕ) :
-    Foot π (Gen.wotsPk (counted (H π)) P S layer tree leaf)
+    Foot π (Gen.wotsPk (Spec.counted (H π)) P S layer tree leaf)
       fun τ ↦ Gen.wotsPk (H τ) P S layer tree leaf :=
   (foot_wotsSecrets hH _ _ _ _ _).bind fun _ ↦
     (Foot.mapM (fun ⟨_, _⟩ ↦ foot_chain hH _ _ _ _ _ _ _ _) _).bind fun _ ↦ foot_th hH _ _ _
 
 theorem foot_wotsCounter (P : Bytes) (layer tree leaf : ℕ) (M : Bytes) : ∀ attempts c : ℕ,
-    Foot π (Gen.wotsCounter (counted (H π)) P layer tree leaf M attempts c)
+    Foot π (Gen.wotsCounter (Spec.counted (H π)) P layer tree leaf M attempts c)
       fun τ ↦ Gen.wotsCounter (H τ) P layer tree leaf M attempts c
   | 0, _ => Foot.of_pure _
   | attempts + 1, c => by
@@ -159,7 +159,7 @@ theorem foot_wotsCounter (P : Bytes) (layer tree leaf : ℕ) (M : Bytes) : ∀ a
       Foot.ite (Foot.of_pure _) (foot_wotsCounter P layer tree leaf M attempts (c + 1))
 
 theorem foot_wotsSign (P S : Bytes) (layer tree leaf : ℕ) (M : Bytes) :
-    Foot π (Gen.wotsSign (counted (H π)) P S layer tree leaf M)
+    Foot π (Gen.wotsSign (Spec.counted (H π)) P S layer tree leaf M)
       fun τ ↦ Gen.wotsSign (H τ) P S layer tree leaf M := by
   unfold Gen.wotsSign
   exact (foot_wotsCounter hH _ _ _ _ _ _ _).bind fun r ↦
@@ -170,17 +170,17 @@ theorem foot_wotsSign (P S : Bytes) (layer tree leaf : ℕ) (M : Bytes) :
           Foot.of_pure _
 
 theorem foot_treeNode (P : Bytes) (layer tree z i : ℕ) (x : Bytes) :
-    Foot π (Gen.treeNode (counted (H π)) P layer tree z i x)
+    Foot π (Gen.treeNode (Spec.counted (H π)) P layer tree z i x)
       fun τ ↦ Gen.treeNode (H τ) P layer tree z i x :=
   foot_th hH _ _ _
 
 theorem foot_forsNode (P : Bytes) (tree leaf c z i : ℕ) (x : Bytes) :
-    Foot π (Gen.forsNode (counted (H π)) P tree leaf c z i x)
+    Foot π (Gen.forsNode (Spec.counted (H π)) P tree leaf c z i x)
       fun τ ↦ Gen.forsNode (H τ) P tree leaf c z i x :=
   foot_th hH _ _ _
 
 theorem foot_forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) :
-    Foot π (Gen.forsSign (counted (H π)) P S tree leaf indices)
+    Foot π (Gen.forsSign (Spec.counted (H π)) P S tree leaf indices)
       fun τ ↦ Gen.forsSign (H τ) P S tree leaf indices :=
   (Foot.foldlM (fun ⟨_, _⟩ ⟨_, c⟩ ↦
     (foot_secrets hH _ _ _ _).bind fun _ ↦
@@ -189,11 +189,11 @@ theorem foot_forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) :
     _ _).bind fun ⟨_, _⟩ ↦ (foot_th hH _ _ _).bind fun _ ↦ Foot.of_pure _
 
 theorem foot_digest (R P root m : Bytes) :
-    Foot π (Gen.digest (counted (H π)) R P root m) fun τ ↦ Gen.digest (H τ) R P root m :=
+    Foot π (Gen.digest (Spec.counted (H π)) R P root m) fun τ ↦ Gen.digest (H τ) R P root m :=
   (hH.keccak256 _).bind fun _ ↦ Foot.of_pure _
 
 theorem foot_keygen (S : Bytes) (b : ℕ) :
-    Foot π (Gen.keygen (counted (H π)) S b) fun τ ↦ Gen.keygen (H τ) S b := by
+    Foot π (Gen.keygen (Spec.counted (H π)) S b) fun τ ↦ Gen.keygen (H τ) S b := by
   unfold Gen.keygen
   refine (hH.shake256 _ _).bind fun _ ↦
     (Foot.mapM (fun _ ↦ foot_wotsPk hH _ _ _ _ _) _).bind fun _ ↦
@@ -204,7 +204,7 @@ theorem foot_keygen (S : Bytes) (b : ℕ) :
       Foot.of_pure _
 
 theorem foot_randomizer (sk : SecretKey) (m : Bytes) : ∀ attempts R : ℕ,
-    Foot π (Gen.randomizer (counted (H π)) sk m attempts R)
+    Foot π (Gen.randomizer (Spec.counted (H π)) sk m attempts R)
       fun τ ↦ Gen.randomizer (H τ) sk m attempts R
   | 0, _ => Foot.of_pure _
   | attempts + 1, R => by
@@ -213,7 +213,7 @@ theorem foot_randomizer (sk : SecretKey) (m : Bytes) : ∀ attempts R : ℕ,
       Foot.ite (Foot.of_pure _) (foot_randomizer sk m attempts _)
 
 theorem foot_signLayer (sk : SecretKey) (index layer : ℕ) (M : Bytes) :
-    Foot π (Gen.signLayer (counted (H π)) sk index layer M)
+    Foot π (Gen.signLayer (Spec.counted (H π)) sk index layer M)
       fun τ ↦ Gen.signLayer (H τ) sk index layer M := by
   unfold Gen.signLayer
   rcases position index layer with ⟨tree, leaf⟩
@@ -226,7 +226,7 @@ theorem foot_signLayer (sk : SecretKey) (index layer : ℕ) (M : Bytes) :
         (Foot.of_pure _)
 
 theorem foot_sign (sk : SecretKey) (m : Bytes) :
-    Foot π (Gen.sign (counted (H π)) sk m) fun τ ↦ Gen.sign (H τ) sk m := by
+    Foot π (Gen.sign (Spec.counted (H π)) sk m) fun τ ↦ Gen.sign (H τ) sk m := by
   unfold Gen.sign
   refine Foot.ite (Foot.of_pure _) ((hH.keccak256 _).bind fun _ ↦
     (foot_randomizer hH _ _ _ _).bind fun r ↦ ?_)

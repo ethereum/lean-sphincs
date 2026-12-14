@@ -46,14 +46,14 @@ theorem judge_heldD (B : Set (Store p M))
       fresh o → ∀ s : Store p M, Inv s.2 → DbReg.Agrees L (hwView s.2.1 s.1) → s ∈ B) :
     letI := p.params
     Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-      (LeafGoodD B Inv I Won 829 829 829)
+      (LeafGoodD B Inv I Won 920 920 920)
       (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] := by
   let := p.params
   unfold judge
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine Held.bind ((held_tag (world p T y f) π U keepMark (fun _ _ _ _ ↦ rfl)
-    (verifyProg P T (P.toList ++ rootBytes p y) o.1) _ 829 []
+    (verifyProg P T (P.toList ++ rootBytes p y) o.1) _ 920 []
     (GraphCost.within_verifyProg P T _ o.1) fun _ _ ↦ rfl).mono fun L r ⟨h1, h2, h3, h4⟩ ↦ ?_)
   intro hw
   simp only [readCount, List.countP_nil, zero_add] at h1 h2 h3
@@ -134,7 +134,7 @@ theorem leaf_held_of (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
     Held (T := recSpec (@Paths.Joint.Coord p.params) M)
       (LeafGoodD (B ∪ contactJ (M := M) π p P T y f)
         (fun Wm ↦ Deploy.SafeW π p P T y f j.batches Wm.1) (leafI (M := M) π p P T y f t j L)
-        Won 829 829 829)
+        Won 920 920 920)
       (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] := by
   let _ : Params := p.params
   let _ : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
@@ -212,7 +212,7 @@ theorem leaf_held (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
     Held (T := recSpec (@Paths.Joint.Coord p.params) M)
       (LeafGoodD (Book.bad (M := M) π p P T y f t j j.seen ∪ contactJ (M := M) π p P T y f)
         (fun Wm ↦ Deploy.SafeW π p P T y f j.batches Wm.1) (leafI (M := M) π p P T y f t j L)
-        Won 829 829 829)
+        Won 920 920 920)
       (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [] :=
   letI := p.params
   leaf_held_of o t hP hSur hfit hsaved _ fun s hs ↦

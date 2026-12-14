@@ -53,12 +53,12 @@ theorem owns_absorbTail_tweak (φ : Equiv.Perm (X × Z)) (P : PublicParameter) (
 tail owned by the parameter of the input. -/
 theorem reaches_graphTgt_own {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X → Z} {y : Round → X}
     (hT : (table M π k k').tab h = y) {U : Dbs X Z} {P : PublicParameter} {s : Position}
-    {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hne : blocks (tweakableHashInput P s.domain pl) ≠ bl M y s)
     (hread : ∀ e ∈ spongeReads π h k k' (blocks (tweakableHashInput P s.domain pl)), e.HeldBy U)
     (hhit : truncateHash (spongeKeccak (spongePerm (h, k, k') π)
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) :
-    ∃ t v, Owns P t ∧ graphTgt M y t = some v ∧ Reaches π U truncate144 t v := by
+    ∃ t v, Owns P t ∧ graphTgt M y t = some v ∧ Reaches π U truncate160 t v := by
   set x := tweakableHashInput P s.domain pl
   have hlen : (blocks x).length = nBlk s := by
     rw [length_blocks, length_tweak, hpl]
@@ -66,7 +66,7 @@ theorem reaches_graphTgt_own {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X 
   have hnil : blocks x ≠ [] := List.ne_nil_of_length_pos (by rw [hlen]; exact nBlk_pos s)
   obtain ⟨hag, hh⟩ := agreesRounds_of_heldBy π h k k' hread
   obtain ⟨c, l, hcl⟩ := List.exists_cons_of_ne_nil hnil
-  refine ⟨absorbTail (spongePerm (h, k, k') π) (blocks x), tgt144 (lab M y s),
+  refine ⟨absorbTail (spongePerm (h, k, k') π) (blocks x), tgt160 (lab M y s),
     owns_absorbTail_tweak _ P s.domain pl, graphTgt_eq_some_iff.2 ⟨s, ?_, ?_, ?_, rfl⟩, ?_⟩
   · refine slotOf_eq_some (b := c) ?_ ⟨P, pl, hpl, by rw [hcl]; rfl⟩
     rw [head?_absorbTail, hcl]
@@ -74,11 +74,11 @@ theorem reaches_graphTgt_own {π : Equiv.Perm (X × Z)} {h : Z → X} {k k' : X 
   · rw [length_absorbTail, hlen]
   · rw [← absorbTail_bl M hT s]
     exact fun e ↦ hne (absorbTail_injective _ e)
-  · have r := reaches_of_agrees π h k k' (out := truncate144) hnil hag (hh hnil)
-    rwa [truncate144_eq_tgt144 (x := spongeHash (spongePerm (h, k, k') π) (blocks x)) hhit] at r
+  · have r := reaches_of_agrees π h k k' (out := truncate160) hnil hag (hh hnil)
+    rwa [truncate160_eq_tgt160 (x := spongeHash (spongePerm (h, k, k') π) (blocks x)) hhit] at r
 
 variable {π : Equiv.Perm (X × Z)} {y : Round → X} {f : JointKey} {Mem : Type}
-  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
@@ -89,7 +89,7 @@ theorem hit_of_graphHit_own (hf : Function.Injective (capAt M π y f)) (t : Spon
     {F' : Hw X Z} {E D : DbReg X Z} (hU : ExtendsAll (union F' D) (union (frozen M π y f) E))
     {m : Mem} {P : PublicParameter}
     (hst : ∀ t v, Owns P t → graphTgt M y t = some v → structTgt F' m t = some v)
-    {s : Position} {pl : HashInput} (hpl : pl.length = 18 * slotCount s)
+    {s : Position} {pl : HashInput} (hpl : pl.length = 20 * slotCount s)
     (hread : ∀ e ∈ spongeReads π (overwrite (frozen M π y f) t).1
         (overwrite (frozen M π y f) t).2.1 (overwrite (frozen M π y f) t).2.2
         (blocks (tweakableHashInput P s.domain pl)),
@@ -98,7 +98,7 @@ theorem hit_of_graphHit_own (hf : Function.Injective (capAt M π y f)) (t : Spon
       (tweakableHashInput P s.domain pl)) = truncateHash (lab M y s)) :
     ShadowHit π F' structTgt covTail d D m ∨
       (tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y) ∧
-        truncate144 (y (lastR s)) = tgt144 (lab M y s)) := by
+        truncate160 (y (lastR s)) = tgt160 (lab M y s)) := by
   rw [keccakOf_toKeccak] at hhit
   by_cases hc : tweakableHashInput P s.domain pl = canonicalGraphInput M.P M.ots M.fts s (lab M y)
   · refine .inr ⟨hc, ?_⟩
@@ -106,7 +106,7 @@ theorem hit_of_graphHit_own (hf : Function.Injective (capAt M π y f)) (t : Spon
     have e := spongeHash_bl M π (overwrite (frozen M π y f) t).2.1
       (overwrite (frozen M π y f) t).2.2 (overwrite (frozen M π y f) t).1 s
     rw [GraphLabels.tab_overwrite M π y hf t] at e
-    exact truncate144_eq_tgt144 (x := y (lastR s)) (by rw [← e]; exact hhit)
+    exact truncate160_eq_tgt160 (x := y (lastR s)) (by rw [← e]; exact hhit)
   · left
     obtain ⟨tl, v, ho, ht, hr⟩ := reaches_graphTgt_own (GraphLabels.tab_overwrite M π y hf t) hpl
       (blocks_ne_bl hpl hc) hread hhit
@@ -118,7 +118,7 @@ section event
 
 variable [Params] [ShakeTable] {M : Mat} {π : Equiv.Perm (X × Z)} {y : Round → X} {f : JointKey}
   {Mem : Type}
-  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
@@ -220,9 +220,9 @@ theorem event_hit_own (hf : Function.Injective (capAt M π y f)) (t : SpongeKeys
   · obtain ⟨-, hsigned, hdig, hcov' | ⟨i, κ, l, hl, hxl⟩⟩ := hfresh
     · -- covered fresh pair
       set x := messageDigestInput pk.parameter pk.root msg sg.randomness with hxdef
-      have hlen : x.length = 3 * hashBytes + 78 :=
+      have hlen : x.length = 3 * hashBytes + 60 :=
         Security.messageDigestInput_length' pk.parameter pk.root msg sg.randomness
-      have h18 := hashBytes_eq
+      have h20 := hashBytes_eq
       have hk : fK x = Spec.keccakOf (toKeccak (spongePerm (overwrite (frozen M π y f) t) π)) x :=
         keccakTable_withBases_eq _ R _ (by omega)
       have hv1 : leanSphincs.Quantum.Fibers.rateView
@@ -275,7 +275,7 @@ theorem judge_hit_own (π : Equiv.Perm (X × Z)) (p : Profile) (P : Private.Word
     let tr := o.2.map fun e ↦ (decMessage e.1, e.2.map (decSignature p))
     let idx := index fK pk msg sg
     ∀ {Mem : Type}
-      {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)}
+      {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)}
       {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
       {d : Multiset Security.ForsPrice.View} {F' : Hw X Z} {m : Mem}
       {visited : Message → Randomness → Prop} {Wp Ep : DbReg X Z},
@@ -379,22 +379,22 @@ theorem reaches_ownMixed_of_encHit {h : Z → X} {k k' : X → Z} {U : Dbs X Z}
     (hread : ∀ e ∈ spongeReads π h k k' (blocks x), e.HeldBy U)
     (hhit : Qrom.Assembly.encDigest sel K (address x) =
       some (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x))) :
-    ∃ t v, ownMixed M y sel t = some v ∧ Reaches π U truncate144 t v := by
+    ∃ t v, ownMixed M y sel t = some v ∧ Reaches π U truncate160 t v := by
   have hl := hx.length
   have hnil : blocks x ≠ [] := List.ne_nil_of_length_pos (by rw [hl]; exact Nat.one_pos)
   obtain ⟨hag, hh⟩ := agreesRounds_of_heldBy π h k k' hread
-  refine ⟨blocks x, dig144 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)), ?_, ?_⟩
+  refine ⟨blocks x, dig160 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)), ?_, ?_⟩
   · rw [ownMixed_of_encOpen hx, mixed_of_encOpen hx, hhit, Option.map_some]
-  · have r := reaches_of_agrees π h k k' (out := truncate144) hnil hag (hh hnil)
-    have e : truncate144 (spongeHash (spongePerm (h, k, k') π) (blocks x)) =
-        dig144 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)) :=
-      truncate144_eq_dig144 rfl
+  · have r := reaches_of_agrees π h k k' (out := truncate160) hnil hag (hh hnil)
+    have e : truncate160 (spongeHash (spongePerm (h, k, k') π) (blocks x)) =
+        dig160 (truncateHash (spongeKeccak (spongePerm (h, k, k') π) x)) :=
+      truncate160_eq_dig160 rfl
     rwa [absorbTail_of_length_one _ hl, e] at r
 
 /-- **A WOTS+C encoding match of the shadow world is a shadow hit of the owner-filtered mixed
 target** (`hit_of_encodingMatch`, the opening owned by `M.P`). -/
 theorem hit_of_encodingMatch_own (t : SpongeKeys X Z) {fK f' : QueryImpl HashSpec Id}
-    (hfK : ∀ x : HashInput, x.length ≠ 128 →
+    (hfK : ∀ x : HashInput, x.length ≠ 112 →
       fK x = Spec.keccakOf (toKeccak (spongePerm (overwrite (frozen M π y f) t) π)) x)
     (hc : Committed M.P (GraphView.publicData (lab M y)) f')
     (hag : AgreeTrials M.P (GraphView.publicData (lab M y)) fK f')

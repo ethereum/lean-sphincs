@@ -7,7 +7,7 @@ public import Proof.Qrpm.Assembly.FixedSplitBoundClear
 @[expose] public section
 
 /-!
-# Clean windows for all users: the global `16 N` exception count
+# Clean windows for all users: the global `1024 N` exception count
 
 The keyed pruned game (`Keyed.pruned`) makes one clear projection per **first** request of a key
 `(i, m)`, averaged over its private word. If two clear families agree off a set of bad words
@@ -18,12 +18,12 @@ nothing again (`keyBad`, `keyBad_eq_rest`).
 
 **Exceptions.** The bad words of key `(i, m)` are those whose window meets a digest label of user
 `i` and message `m` with its frozen `h` cell in the registry capacities `S` (`KeyBad`). A label is
-in the window of at most `L` bases (`avg_keyBad_le`: mass `keyHits κ · L / 2^144`), and the counts
+in the window of at most `L` bases (`avg_keyBad_le`: mass `keyHits κ · L / 2^160`), and the counts
 of the keys not yet requested sum to Load's remaining allowance `trialHits t`
 (`keyBad_le_trialHits`). There is no fixed bound of eight trial intersections: on the global load
-sixteen the allowance is at most `16 #S` (`keyBad_le_load`), so for the caps of all users' trials
-(`#S ≤ n · 2^47`) the total surcharge is at most `16 N L u ≤ n · 2^-76` (`keyBad_le_users`,
-`prunedK_clear_le`), paid once over the whole run.
+`G = 1024` the allowance is at most `1024 #S` (`keyBad_le_load`), so for the caps of all users'
+trials (`#S ≤ n · 2^50`) the total surcharge is at most `G N L u ≤ n · 2^-80` (`keyBad_le_users`,
+`prunedK_clear_le`), debited once over the whole keyed trace.
 -/
 
 open Finset
@@ -170,17 +170,17 @@ label of user `i` with its frozen `h` cell in the registry capacities `S`. -/
 def KeyBad (κ : Keyed.Key n) : Set Word :=
   {w | ∃ d ∈ window (Prod.mk κ.2) (base w) L, Load.capCell k k' π (gIn P root (κ.1, d)) ∈ S}
 
-/-- **One key**: its bad words have mass at most `keyHits κ · L / 2^144`. -/
+/-- **One key**: its bad words have mass at most `keyHits κ · L / 2^160`. -/
 theorem avg_keyBad_le (κ : Keyed.Key n) :
     avg (fun w : Word ↦ flag (w ∈ KeyBad P root k k' π S L κ)) ≤
-      keyHits P root k k' π S κ * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+      keyHits P root k k' π S κ * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   obtain ⟨i, m⟩ := κ
   let E : Finset Load.Lab :=
     univ.filter fun d : Load.Lab ↦ d.1 = m ∧ Load.capCell k k' π (gIn P root (i, d)) ∈ S
   have hb (d : Load.Lab) :
-      avg (fun w : Word ↦ flag (base w ∈ Mass.windowBases d.2 L)) ≤ L * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+      avg (fun w : Word ↦ flag (base w ∈ Mass.windowBases d.2 L)) ≤ L * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
     rw [avg_equiv base (fun b ↦ flag (b ∈ Mass.windowBases d.2 L)), FixedSplit.avg_flag_mem,
-      show Fintype.card Base = 2 ^ 144 from Fintype.card_bitVec 144, mul_comm, Nat.cast_pow,
+      show Fintype.card Base = 2 ^ 160 from Fintype.card_bitVec 160, mul_comm, Nat.cast_pow,
       Nat.cast_ofNat]
     exact mul_le_mul' (by exact_mod_cast Mass.card_windowBases_le d.2 L) le_rfl
   have hk : (keyHits P root k k' π S (i, m) : ℝ≥0∞) = #E := by
@@ -197,7 +197,7 @@ theorem avg_keyBad_le (κ : Keyed.Key n) :
         exact ⟨h1, hS⟩
     _ = ∑ d ∈ E, avg (fun w : Word ↦ flag (base w ∈ Mass.windowBases d.2 L)) :=
         FixedSplit.avg_finset_sum E _
-    _ ≤ ∑ _d ∈ E, (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := Finset.sum_le_sum fun d _ ↦ hb d
+    _ ≤ ∑ _d ∈ E, (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := Finset.sum_le_sum fun d _ ↦ hb d
     _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
 
 /-- The counts of the keys not yet requested sum to the remaining allowance. -/
@@ -223,14 +223,14 @@ theorem sum_keyHits_eq (t : Keyed.Memo (Keyed.Key n)) :
     exact ht (h.2 ▸ h.1.1)
 
 /-- **The bad-word mass of the keys not yet requested is at most the remaining allowance** times
-`L / 2^144`. -/
+`L / 2^160`. -/
 theorem keyBad_le_trialHits (t : Keyed.Memo (Keyed.Key n)) :
     keyBad (KeyBad P root k k' π S L) t ≤
-      trialHits P root k k' π S t * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+      trialHits P root k k' π S t * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   unfold keyBad
   rw [tsum_fintype]
   calc _ ≤ ∑ κ : Keyed.Key n, (if t κ = none then (keyHits P root k k' π S κ : ℝ≥0∞) else 0) *
-        (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+        (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
         refine Finset.sum_le_sum fun κ _ ↦ ?_
         cases ht : t κ with
         | none => simpa using avg_keyBad_le P root k k' π S L κ
@@ -242,26 +242,26 @@ theorem keyBad_le_trialHits (t : Keyed.Memo (Keyed.Key n)) :
 
 variable {P root k k' π}
 
-/-- **On the global digest load**: at most `16 #S · L / 2^144`, at every memo. -/
-theorem keyBad_le_load (hs : DigestLoad16 P root k k' π) (t : Keyed.Memo (Keyed.Key n)) :
-    keyBad (KeyBad P root k k' π S L) t ≤ 16 * #S * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+/-- **On the global digest load**: at most `1024 #S · L / 2^160`, at every memo. -/
+theorem keyBad_le_load (hs : DigestLoad1024 P root k k' π) (t : Keyed.Memo (Keyed.Key n)) :
+    keyBad (KeyBad P root k k' π S L) t ≤ 1024 * #S * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   refine (keyBad_le_trialHits P root k k' π S L t).trans (mul_le_mul' ?_ le_rfl)
   exact_mod_cast trialHits_le S hs t
 
-/-- **For the caps of all users' trials**: `16 N L u ≤ n · 2^-76`. -/
-theorem keyBad_le_users (hs : DigestLoad16 P root k k' π) (hS : #S ≤ n * 2 ^ 47)
-    (hL : L ≤ 2 ^ 17) (t : Keyed.Memo (Keyed.Key n)) :
-    keyBad (KeyBad P root k k' π S L) t ≤ n * ((2 : ℝ≥0∞) ^ 76)⁻¹ := by
+/-- **For the caps of all users' trials**: `1024 N L u ≤ n · 2^-80`. -/
+theorem keyBad_le_users (hs : DigestLoad1024 P root k k' π) (hS : #S ≤ n * 2 ^ 50)
+    (hL : L ≤ 2 ^ 20) (t : Keyed.Memo (Keyed.Key n)) :
+    keyBad (KeyBad P root k k' π S L) t ≤ n * ((2 : ℝ≥0∞) ^ 80)⁻¹ := by
   refine (keyBad_le_load S L hs t).trans (le_of_eq_of_le ?_ (surcharge_le hS hL))
   rw [div_eq_mul_inv]
 
-/-- **At the ledger count**: for at most `N'` registry capacities, `16 N' L / 2^144`. -/
-theorem keyBad_le_count {N' : ℕ} (hs : DigestLoad16 P root k k' π) (hS : #S ≤ N')
+/-- **At the ledger count**: for at most `N'` registry capacities, `1024 N' L / 2^160`. -/
+theorem keyBad_le_count {N' : ℕ} (hs : DigestLoad1024 P root k k' π) (hS : #S ≤ N')
     (t : Keyed.Memo (Keyed.Key n)) :
-    keyBad (KeyBad P root k k' π S L) t ≤ 16 * N' * L * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
-  calc keyBad (KeyBad P root k k' π S L) t ≤ 16 * #S * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) :=
+    keyBad (KeyBad P root k k' π S L) t ≤ 1024 * N' * L * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
+  calc keyBad (KeyBad P root k k' π S L) t ≤ 1024 * #S * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
         keyBad_le_load S L hs t
-    _ ≤ 16 * N' * (L * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by gcongr
+    _ ≤ 1024 * N' * (L * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by gcongr
     _ = _ := (mul_assoc _ _ _).symm
 
 end window
@@ -282,31 +282,31 @@ variable {X' Z' : Type} [Fintype X'] [DecidableEq X'] [Fintype Z'] [DecidableEq 
   (suffix : α → QComp (recHwSpec X' Z' S' M) B C β)
   [MeasurableSpace β] (W : Set β) (G G' : ∀ A : QReg, Keyed.Key n → Word → Set (A × R.D))
 
-/-- **Clean windows only, for all users, from the global load sixteen.** If the clear families
+/-- **Clean windows only, for all users, from the global load `1024`.** If the clear families
 agree off the bad words of the trial caps `S` of all users, replacing one by the other costs at
-most `16 #S · L / 2^144 ≤ n · 2^-76` times the weight, over the whole run. -/
+most `1024 #S · L / 2^160 ≤ n · 2^-80` times the weight, over the whole run. -/
 theorem prunedK_clear_le {P root : Fin n → Spec.Bytes} {k k' : X → Z} {π : Equiv.Perm (X × Z)}
     (S : Finset Z) (L : ℕ) (hW : MeasurableSet W)
     (hGG : ∀ A κ w, w ∉ KeyBad P root k k' π S L κ → G A κ w = G' A κ w)
-    (hs : DigestLoad16 P root k k' π) (hS : #S ≤ n * 2 ^ 47) (hL : L ≤ 2 ^ 17) {A : QReg}
+    (hs : DigestLoad1024 P root k k' π) (hS : #S ≤ n * 2 ^ 50) (hL : L ≤ 2 ^ 20) {A : QReg}
     (x : QComp (taggedSpec n (wires ports X' Z')) A B α) (ρ : SubState (A × R.D)) :
     Keyed.pruned ports R v sg suffix W G x (fun _ ↦ none) ρ ≤
       Keyed.pruned ports R v sg suffix W G' x (fun _ ↦ none) ρ +
-        n * ((2 : ℝ≥0∞) ^ 76)⁻¹ * Cut.wt ρ :=
+        n * ((2 : ℝ≥0∞) ^ 80)⁻¹ * Cut.wt ρ :=
   (prunedK_le_off ports R v sg suffix W G G' _ hW hGG x _ ρ).trans
     (add_le_add le_rfl (mul_le_mul' (keyBad_le_users S L hs hS hL _) le_rfl))
 
 /-- **Clean windows only, at the ledger count**: for at most `N'` trial caps the replacement costs
-at most `16 N' L / 2^144` times the weight (the `bookCost` summand `16 N L u` at
+at most `1024 N' L / 2^160` times the weight (the `bookCost` summand `G N L u` at
 `N' = trialBound n`, `L = limit p`). -/
 theorem prunedK_clear_count {P root : Fin n → Spec.Bytes} {k k' : X → Z} {π : Equiv.Perm (X × Z)}
     (S : Finset Z) (L : ℕ) {N' : ℕ} (hW : MeasurableSet W)
     (hGG : ∀ A κ w, w ∉ KeyBad P root k k' π S L κ → G A κ w = G' A κ w)
-    (hs : DigestLoad16 P root k k' π) (hS : #S ≤ N') {A : QReg}
+    (hs : DigestLoad1024 P root k k' π) (hS : #S ≤ N') {A : QReg}
     (x : QComp (taggedSpec n (wires ports X' Z')) A B α) (ρ : SubState (A × R.D)) :
     Keyed.pruned ports R v sg suffix W G x (fun _ ↦ none) ρ ≤
       Keyed.pruned ports R v sg suffix W G' x (fun _ ↦ none) ρ +
-        16 * N' * L * ((2 : ℝ≥0∞) ^ 144)⁻¹ * Cut.wt ρ :=
+        1024 * N' * L * ((2 : ℝ≥0∞) ^ 160)⁻¹ * Cut.wt ρ :=
   (prunedK_le_off ports R v sg suffix W G G' _ hW hGG x _ ρ).trans
     (add_le_add le_rfl (mul_le_mul' (keyBad_le_count S L hs hS _) le_rfl))
 

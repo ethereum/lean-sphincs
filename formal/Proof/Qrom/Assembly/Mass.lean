@@ -10,7 +10,7 @@ public import Proof.Quantum.Codec.Rom
 
 The joint structural mass of `Stopped.StructureMass` charges every dependency of the addressed
 position (`sum_queryWeight_secret_le`, `κ = ∑ₛ' |carry| / |Y|`), so a WOTS public-key compression
-with 36 dependencies would cost 36 units. A query matches the cell of a position only if it
+with 40 dependencies would cost 40 units. A query matches the cell of a position only if it
 matches **every** dependency the cell carries, so one unrevealed dependency suffices as the source.
 The source is read off the queried input and its label alone (`srcOne`: the addressed position's
 chosen unrevealed dependency), so the adaptive view lemma (`sum_queryWeight_view_le`) applies with a
@@ -20,13 +20,13 @@ single source per call.
   `c` values, the hidden masses add up over the table values to at most `c / |Y|` times the traces,
   whatever the arity of the positions; `sum_range_queryWeight_secret_one_le` over `n` calls;
   `avg_queryWeight_secret_one_le` on average over the uniform table.
-* **The 256-bit XOR digest.** A projection of `DigestResponse` determining the low `144`
-  coordinates has fibers of at most `2^112` responses (`card_fiber_le`); the 18-byte truncation of
-  the honest byte reading (`low18 y = (bytesLE 32 ((bitsEquiv 256).symm y)).take 18`) is one
-  (`low18_bit`). Hence `hiddenRate = 2^-144` per call
+* **The 256-bit XOR digest.** A projection of `DigestResponse` determining the low `160`
+  coordinates has fibers of at most `2^96` responses (`card_fiber_le`); the 20-byte truncation of
+  the honest byte reading (`low20 y = (bytesLE 32 ((bitsEquiv 256).symm y)).take 20`) is one
+  (`low20_bit`). Hence `hiddenRate = 2^-160` per call
   (`sum_queryWeight_secret_digest_le`, `sum_range_queryWeight_secret_digest_le`,
   `avg_queryWeight_secret_digest_le`) for any ranked table over `DigestResponse` whose cells carry
-  the 18-byte truncation of every dependency, at any rank and arity.
+  the 20-byte truncation of every dependency, at any rank and arity.
 -/
 
 open Matrix
@@ -181,72 +181,72 @@ end one
 
 /-! ## The 256-bit XOR digest -/
 
-/-- The high `112` coordinates of a response. -/
-def high (y : DigestResponse) : Bits 112 := fun j ↦ y ⟨144 + j.val, by omega⟩
+/-- The high `96` coordinates of a response. -/
+def high (y : DigestResponse) : Bits 96 := fun j ↦ y ⟨160 + j.val, by omega⟩
 
-/-- **Fibers of a low-bit projection.** A projection of the responses determining their low `144`
-coordinates has at most `2^112` responses in each fiber. -/
+/-- **Fibers of a low-bit projection.** A projection of the responses determining their low `160`
+coordinates has at most `2^96` responses in each fiber. -/
 theorem card_fiber_le {W : Type} [DecidableEq W] (proj : DigestResponse → W)
-    (hproj : ∀ y y', proj y = proj y' → ∀ i : Fin 256, i.val < 144 → y i = y' i) (w : W) :
-    (Finset.univ.filter fun y ↦ proj y = w).card ≤ 2 ^ 112 := by
+    (hproj : ∀ y y', proj y = proj y' → ∀ i : Fin 256, i.val < 160 → y i = y' i) (w : W) :
+    (Finset.univ.filter fun y ↦ proj y = w).card ≤ 2 ^ 96 := by
   rw [← Fintype.card_subtype]
   refine (Fintype.card_le_of_injective (fun y : {y // proj y = w} ↦ high y.1) ?_).trans
-    (card_bits 112).le
+    (card_bits 96).le
   rintro ⟨y, hy⟩ ⟨y', hy'⟩ he
   simp only at he
   apply Subtype.ext
   funext i
-  by_cases hi : i.val < 144
+  by_cases hi : i.val < 160
   · exact hproj y y' (hy.trans hy'.symm) i hi
-  · have := congrFun he ⟨i.val - 144, by omega⟩
+  · have := congrFun he ⟨i.val - 160, by omega⟩
     simp only [high] at this
-    rwa [show (⟨144 + (i.val - 144), by omega⟩ : Fin 256) = i from Fin.ext (by simp; omega)]
+    rwa [show (⟨160 + (i.val - 160), by omega⟩ : Fin 256) = i from Fin.ext (by simp; omega)]
       at this
 
-/-- The first 18 bytes of the honest reading of a response: what a structural cell carries of each
+/-- The first 20 bytes of the honest reading of a response: what a structural cell carries of each
 dependency. -/
-def low18 (y : DigestResponse) : List UInt8 :=
-  (bytesLE 32 ((bitsEquiv 256).symm y)).take 18
+def low20 (y : DigestResponse) : List UInt8 :=
+  (bytesLE 32 ((bitsEquiv 256).symm y)).take 20
 
 theorem zmod2_eq_of_decide {a b : ZMod 2} (h : decide (a = 1) = decide (b = 1)) : a = b := by
   revert a b
   decide
 
-theorem low18_testBit (z : DigestResponse) (i : Fin 256) (hi : i.val < 144) :
-    ((low18 z).getD (i.val / 8) 0).toNat.testBit (i.val % 8) = decide (z i = 1) := by
-  have hb : i.val / 8 < 18 := by omega
+theorem low20_testBit (z : DigestResponse) (i : Fin 256) (hi : i.val < 160) :
+    ((low20 z).getD (i.val / 8) 0).toNat.testBit (i.val % 8) = decide (z i = 1) := by
+  have hb : i.val / 8 < 20 := by omega
   have hj : i.val % 8 < 8 := Nat.mod_lt _ (by norm_num)
-  have h1 : (low18 z).getD (i.val / 8) 0 =
+  have h1 : (low20 z).getD (i.val / 8) 0 =
       (bytesLE 32 ((bitsEquiv 256).symm z)).getD (i.val / 8) 0 := by
-    simp only [low18, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hb]
+    simp only [low20, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hb]
   have h2 : 8 * (i.val / 8) + i.val % 8 = i.val := by omega
   have h3 := leanSphincs.Quantum.Codec.testBit_bytesLE (n := 32) ((bitsEquiv 256).symm z)
     (i := i.val / 8) (j := i.val % 8) (by omega) hj
   rw [h2] at h3
   rw [h1, h3, getLsbD_bitsEquiv_symm 256 z i.val i.isLt]
 
-/-- **The 18-byte truncation determines the low 144 coordinates.** -/
-theorem low18_bit {y y' : DigestResponse} (h : low18 y = low18 y') (i : Fin 256)
-    (hi : i.val < 144) : y i = y' i := by
-  have hy := low18_testBit y i hi
+/-- **The 20-byte truncation determines the low 160 coordinates.** -/
+theorem low20_bit {y y' : DigestResponse} (h : low20 y = low20 y') (i : Fin 256)
+    (hi : i.val < 160) : y i = y' i := by
+  have hy := low20_testBit y i hi
   rw [h] at hy
-  exact zmod2_eq_of_decide (hy.symm.trans (low18_testBit y' i hi))
+  exact zmod2_eq_of_decide (hy.symm.trans (low20_testBit y' i hi))
 
 /-- **The carried set of a dependency**: the responses with the carried truncation. -/
-def carry18 {D Pos : Type} (carried : D → Pos → List UInt8) (z : D) (s' : Pos) :
+def carry20 {D Pos : Type} (carried : D → Pos → List UInt8) (z : D) (s' : Pos) :
     Finset DigestResponse :=
-  Finset.univ.filter fun y ↦ low18 y = carried z s'
+  Finset.univ.filter fun y ↦ low20 y = carried z s'
 
-theorem card_carry18_le {D Pos : Type} (carried : D → Pos → List UInt8) (z : D) (s' : Pos) :
-    (carry18 carried z s').card ≤ 2 ^ 112 :=
-  card_fiber_le low18 (fun _ _ h ↦ low18_bit h) _
+theorem card_carry20_le {D Pos : Type} (carried : D → Pos → List UInt8) (z : D) (s' : Pos) :
+    (carry20 carried z s').card ≤ 2 ^ 96 :=
+  card_fiber_le low20 (fun _ _ h ↦ low20_bit h) _
 
-/-- **The hidden rate of a call**: `2^-144`. -/
-noncomputable def hiddenRate : ℝ≥0∞ := (2 ^ 144 : ℝ≥0∞)⁻¹
+/-- **The hidden rate of a call**: `2^-160`. -/
+noncomputable def hiddenRate : ℝ≥0∞ := (2 ^ 160 : ℝ≥0∞)⁻¹
 
-theorem rate_eq : ((2 ^ 112 : ℕ) : ℝ≥0∞) * (Fintype.card DigestResponse : ℝ≥0∞)⁻¹ = hiddenRate := by
+theorem rate_eq : ((2 ^ 96 : ℕ) : ℝ≥0∞) * (Fintype.card DigestResponse : ℝ≥0∞)⁻¹ = hiddenRate := by
   rw [card_bits, hiddenRate, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat,
-    show (2 : ℝ≥0∞) ^ 256 = 2 ^ 112 * 2 ^ 144 by rw [← pow_add],
+    show (2 : ℝ≥0∞) ^ 256 = 2 ^ 96 * 2 ^ 160 by rw [← pow_add],
     ENNReal.mul_inv (by simp) (by simp), ← mul_assoc,
     ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
 
@@ -257,8 +257,8 @@ variable {Pos D : Type} (T : RankedTable Pos D DigestResponse) [Fintype Pos] [De
   (I : L.Interp) {Ω : QReg → Type w} {A : QReg}
 
 /-- **The QROM hidden mass of one call**: for a ranked table over the 256-bit XOR responses whose
-cells carry the 18-byte truncation of each dependency (`carried`), the masses of the inputs counting
-the cell of a position with a secret dependency add up over the table values to at most `2^-144`
+cells carry the 20-byte truncation of each dependency (`carried`), the masses of the inputs counting
+the cell of a position with a secret dependency add up over the table values to at most `2^-160`
 times the traces, at any rank and arity. -/
 theorem sum_queryWeight_secret_digest_le (lab : R.D → Finset Pos)
     (x : (Pos → DigestResponse) → QuantumComp L spec Ω A)
@@ -267,16 +267,16 @@ theorem sum_queryWeight_secret_digest_le (lab : R.D → Finset Pos)
     (hview : ViewByOn (D := fun _ : Pos ↦ DigestResponse) R I P lab x ρ j)
     (cellAt : ∀ i, spec.In i × R.D → Option D) (hcell : ∀ i p, ¬ P i → cellAt i p = none)
     (carried : D → Pos → List UInt8)
-    (hcarried : ∀ s v, ∀ s' ∈ T.deps s, carried (T.cell s v) s' = low18 (v s')) :
+    (hcarried : ∀ s v, ∀ s' ∈ T.deps s, carried (T.cell s v) s' = low20 (v s')) :
     ∑ v, R.queryWeight I (fun i ↦ diagMass (T.secretSet cellAt (fun _ p ↦ lab p.2) v i))
         (x v) (ρ v) j ≤
       hiddenRate * ∑ v, ENNReal.ofReal (ρ v).trace.re := by
   have h := sum_queryWeight_secret_one_le T R I lab x ρ hρ j P hview cellAt hcell
-    (carry18 carried) (fun s v s' hs' ↦ by simp [carry18, hcarried s v s' hs'])
-    (2 ^ 112) (card_carry18_le carried)
+    (carry20 carried) (fun s v s' hs' ↦ by simp [carry20, hcarried s v s' hs'])
+    (2 ^ 96) (card_carry20_le carried)
   rwa [rate_eq] at h
 
-/-- **The QROM hidden mass over the first `n` calls**: `n · 2^-144` times the traces. -/
+/-- **The QROM hidden mass over the first `n` calls**: `n · 2^-160` times the traces. -/
 theorem sum_range_queryWeight_secret_digest_le (lab : R.D → Finset Pos)
     (x : (Pos → DigestResponse) → QuantumComp L spec Ω A)
     (ρ : (Pos → DigestResponse) → Matrix (A × R.D) (A × R.D) ℂ) (hρ : ∀ v, (ρ v).PosSemidef)
@@ -284,17 +284,17 @@ theorem sum_range_queryWeight_secret_digest_le (lab : R.D → Finset Pos)
     (hview : ∀ j < n, ViewByOn (D := fun _ : Pos ↦ DigestResponse) R I P lab x ρ j)
     (cellAt : ∀ i, spec.In i × R.D → Option D) (hcell : ∀ i p, ¬ P i → cellAt i p = none)
     (carried : D → Pos → List UInt8)
-    (hcarried : ∀ s v, ∀ s' ∈ T.deps s, carried (T.cell s v) s' = low18 (v s')) :
+    (hcarried : ∀ s v, ∀ s' ∈ T.deps s, carried (T.cell s v) s' = low20 (v s')) :
     ∑ j ∈ Finset.range n, ∑ v,
         R.queryWeight I (fun i ↦ diagMass (T.secretSet cellAt (fun _ p ↦ lab p.2) v i))
           (x v) (ρ v) j ≤
       n * hiddenRate * ∑ v, ENNReal.ofReal (ρ v).trace.re := by
   have h := sum_range_queryWeight_secret_one_le T R I lab x ρ hρ n P hview cellAt hcell
-    (carry18 carried) (fun s v s' hs' ↦ by simp [carry18, hcarried s v s' hs'])
-    (2 ^ 112) (card_carry18_le carried)
+    (carry20 carried) (fun s v s' hs' ↦ by simp [carry20, hcarried s v s' hs'])
+    (2 ^ 96) (card_carry20_le carried)
   rwa [rate_eq] at h
 
-/-- **The QROM hidden mass on average over the uniform table**: at most `2^-144` per call. -/
+/-- **The QROM hidden mass on average over the uniform table**: at most `2^-160` per call. -/
 theorem avg_queryWeight_secret_digest_le (lab : R.D → Finset Pos)
     (x : (Pos → DigestResponse) → QuantumComp L spec Ω A)
     (ρ : (Pos → DigestResponse) → Matrix (A × R.D) (A × R.D) ℂ) (hρ : ∀ v, (ρ v).PosSemidef)
@@ -302,7 +302,7 @@ theorem avg_queryWeight_secret_digest_le (lab : R.D → Finset Pos)
     (hview : ViewByOn (D := fun _ : Pos ↦ DigestResponse) R I P lab x ρ j)
     (cellAt : ∀ i, spec.In i × R.D → Option D) (hcell : ∀ i p, ¬ P i → cellAt i p = none)
     (carried : D → Pos → List UInt8)
-    (hcarried : ∀ s v, ∀ s' ∈ T.deps s, carried (T.cell s v) s' = low18 (v s')) :
+    (hcarried : ∀ s v, ∀ s' ∈ T.deps s, carried (T.cell s v) s' = low20 (v s')) :
     (Fintype.card (Pos → DigestResponse) : ℝ≥0∞)⁻¹ *
         ∑ v, R.queryWeight I (fun i ↦ diagMass (T.secretSet cellAt (fun _ p ↦ lab p.2) v i))
           (x v) (ρ v) j ≤

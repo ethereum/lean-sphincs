@@ -8,16 +8,17 @@ public import Proof.Quantum.Multi.Products
 /-!
 # The joint PRF switch
 
-For a fixed vector of public key words `A` and tables `T`, all `n · 2^288` one-block PRF inputs
-`k_i ‖ A_i ‖ FRAME ‖ msg` are switched at once over the cells `Fin n × Req` (`N_n = n · 2^288`).
-The cells are an injection exactly when `A` is: a first block determines `A_i` at `[32, 50)`
+For a fixed vector of public key words `A` and tables `T`, all `n · 2^320` one-block PRF inputs
+`k_i ‖ A_i ‖ FRAME ‖ msg` are switched at once over the cells `Fin n × Req` (`N_n = n · 2^320`).
+The secret key occupies `[0, 32)`. The cells are an injection exactly when `A` is: a first block
+determines `A_i` at `[32, 52)`
 and the message, hence the user (`prfJoint_injective`). This uses only `Function.Injective A`,
 never distinct PRF keys; every statement below carries `Function.Injective A` as a premise.
 
 * **Collision.** Only a collision of the uniform outputs: `N_n² / 2^1600` (`prf_collision_joint`).
 * **Support.** A fixed input names at most one user before it guesses that user's secret key,
-  `2^-256`, or it hits one of the `N_n` hidden 1456-bit tails as an output: `N_n / 2^1456`
-  (`prf_support_joint`). Only the 144-bit heads are exposed.
+  `2^-256`, or it hits one of the `N_n` hidden 1440-bit tails as an output: `N_n / 2^1440`
+  (`prf_support_joint`). Only the 160-bit heads are exposed.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -46,9 +47,9 @@ def detachedN (p : Profile) (A : Fin n → Word) (T : Fin n → Table) (R : Fin 
     (π : Permutation) : Honest n :=
   fun i ↦ detached p (publicH π) (A i) (T i) (R i)
 
-noncomputable def requests (n : ℕ) : ℝ≥0∞ := n * 2^288
+noncomputable def requests (n : ℕ) : ℝ≥0∞ := n * 2^320
 
-noncomputable def prfHitN (n : ℕ) : ℝ≥0∞ := (2^256)⁻¹ + requests n * (2^1456)⁻¹
+noncomputable def prfHitN (n : ℕ) : ℝ≥0∞ := (2^256)⁻¹ + requests n * (2^1440)⁻¹
 
 noncomputable def prfBadN (n : ℕ) : ℝ≥0∞ := requests n ^ 2 * (2^1600)⁻¹
 
@@ -81,7 +82,8 @@ theorem prfJoint_unique (A : Fin n → Word) (k : Fin n → Seed) : UniqueFit (p
   rfl
 
 theorem prfJoint_agree (p : Profile) (A : Fin n → Word) (T : Fin n → Table) (k : Fin n → Seed)
-    (v : Fin n × Req → KeccakState) (π : Permutation) (h : Fits (prfJoint A k v) v π) :
+    (v : Fin n × Req → KeccakState) (π : Permutation)
+    (h : QuantumGame.Qrpm.Fits (prfJoint A k v) v π) :
     middleN p A k T π = detachedN p A T (Function.curry (project headEquiv v)) π :=
   funext fun i ↦ prf_agree p (A i) (T i) (k i) (row v i) π fun m ↦ h (i, m)
 
@@ -122,7 +124,7 @@ theorem prf_support_joint {A : Fin n → Word} (hA : Function.Injective A)
       (prfJoint A θ.1 (reassemble headEquiv r θ.2)) (reassemble headEquiv r θ.2) π t h
   have hv : avg (fun θ : (Fin n → Seed) × (Fin n × Req → Tail) ↦
       flag (∃ j, reassemble headEquiv r θ.2 j = outPoint π t)) ≤
-        requests n * (2 ^ 1456 : ℝ≥0∞)⁻¹ :=
+        requests n * (2 ^ 1440 : ℝ≥0∞)⁻¹ :=
     (avg_hidden_hit (fun j (c : Tail) ↦ headEquiv.symm (r j, c))
       (fun j _ _ h ↦ congrArg Prod.snd (headEquiv.symm.injective h)) _).trans_eq
       (by rw [card_requests, card_tail])

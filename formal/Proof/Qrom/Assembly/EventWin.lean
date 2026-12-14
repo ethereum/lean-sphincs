@@ -14,7 +14,7 @@ output whose log is the signer's answers lands in one of four classes, each read
 trace against the digest oracle `H : Address → DigestResponse` (`win_classes`):
 
 * **a cell in its fixed structural target**: a queried input `x` whose cell `address x` holds
-  `H (address x) ∈ structTgt …` (`EventTargets`, fresh fraction `2^-144`), relative to the
+  `H (address x) ∈ structTgt …` (`EventTargets`, fresh fraction `2^-160`), relative to the
   structural table `v` and surrogates `sur` of the honest graph;
 * **a WOTS+C encoding match** at a landed key (selection);
 * **a hidden chain predecessor** at a landed key (hidden mass);
@@ -84,7 +84,7 @@ theorem win_classes (p : Profile) (H : Digests) (P : Private.Word) (T : Private.
   · exact Or.inr (Or.inr (Or.inr h))
 /-- **Consistency from table agreement.** If the digest oracle holds the table value at the honest
 cell of every retained position, the canonical labels are consistent with the private game's
-Keccak-256: canonical inputs have `40 + 18 k` bytes, never `128`. -/
+Keccak-256: canonical inputs have `42 + 20 k` bytes, never `112`. -/
 theorem consistent_of_agree (p : Profile) (H : Digests) (R : Private.Bases)
     (P : @PublicParameter p.params) (seed : MasterSeed) (sh : HashInput → @ShakeOutput p.params)
     (sur : @Fin (@maxLayerHeight p.params) → @Digest p.params) (v : @Act p.params → DigestResponse) :
@@ -100,7 +100,7 @@ theorem consistent_of_agree (p : Profile) (H : Digests) (R : Private.Bases)
   obtain ⟨k, hk, hlen⟩ := length_input P (otsSecrets (keccakFn H R) P seed)
     (ftsSecrets (keccakFn H R) P seed) sur s v
   have h128 : (input P (otsSecrets (keccakFn H R) P seed) (ftsSecrets (keccakFn H R) P seed) sur s
-      v).length ≠ 128 := by omega
+      v).length ≠ 112 := by omega
   change labels sur v s.1 = keccakFn H R (input P (otsSecrets (keccakFn H R) P seed)
     (ftsSecrets (keccakFn H R) P seed) sur s v)
   rw [keccakFn_of_ne H R h128, labels_active]

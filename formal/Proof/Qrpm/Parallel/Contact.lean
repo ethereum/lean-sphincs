@@ -13,7 +13,7 @@ state carries the potential and supplies the discarded diagonal mass; only the t
 comparison is reversed. The common suffix is the verifier, a contraction. On the static loads
 `Pruning.Good`,
 
-`√(residual clear) ≤ √(residual uncut) + √((48 q + 8 Kp + 18 s) L u)`,
+`√(residual clear) ≤ √(residual uncut) + √((108 q + 18 Kp + 38 s) L u)`,
 
 the same credit as `window_pruned`, with no product of the number of requests and the number of
 queries.
@@ -30,12 +30,12 @@ open scoped Classical ENNReal
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
   (p : Profile) (P : Word) (T : Table) (y : @Round p.params → X) (f : JointKey)
-  (us : Req → Mark M) (uv : F → GraphKey.Mark M) (m₀ : M) {b : Adversary Ports} {q : ℕ}
+  (us : Req → Mark M) (uv : F → GraphKey.Mark M) (m₀ : M) {b : QuantumGame.Adversary Ports} {q : ℕ}
 
 /-- **The contact residual of the cut game.** On the static loads, the contact residual with the
-clear projections exceeds the uncut contact residual by at most `√((48 q + 8 Kp + 18 s) L u)` in
+clear projections exceeds the uncut contact residual by at most `√((108 q + 18 Kp + 38 s) L u)` in
 amplitude, for an adversary with `q` scalar queries and at most `s = p.limit` signing requests. -/
-theorem contact_gentle (h : Good π p P T y f) (hb : Bounded b q p.limit) :
+theorem contact_gentle (h : Good π p P T y f) (hb : QuantumGame.Bounded b q p.limit) :
     residual π p P T y f us uv m₀ b (clear π p P y f M) (entry π p P T y f m₀) ^ (2⁻¹ : ℝ) ≤
       residual π p P T y f us uv m₀ b (fun _ _ _ ↦ Set.univ) (entry π p P T y f m₀) ^ (2⁻¹ : ℝ) +
         scanCredit p q ^ (2⁻¹ : ℝ) := by

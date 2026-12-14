@@ -6,15 +6,16 @@ public import Proof.Scheme.Search
 @[expose] public section
 
 /-!
-# The acceptance rate of the WOTS+C code: `α ≥ 1/1720`
+# The acceptance rate of the WOTS+C code: `α ≥ 1/2018`
 
-`α = [z^340](1 + … + z^15)^36 / 2^144`, the share of `144`-bit digit strings with digit sum `340`.
+`α = [z^375](1 + … + z^15)^40 / 2^160`, the share of `160`-bit digit strings with digit sum `375`.
 The certificate (`two_pow_le_codeCount_mul`) reads the coefficient off one power of `2^193` (the
 existing `codeCount_target`), so the kernel checks one multiplication of big numbers. Against the real
-encoding of `256`-bit outputs (`TargetSum.decodeOutput`), at least `2^256 / 1720` outputs decode
-(`two_pow_le_card_accepting_mul`), at most `1719 · 2^256 / 1720` are rejected
-(`card_rejecting_mul_le`), and one trial rejects with probability at most `1719/1720`
-(`failMass_decode_le`).
+encoding of `256`-bit outputs (`TargetSum.decodeOutput`), at least `2^256 / 2018` outputs decode
+(`two_pow_le_card_accepting_mul`), at most `2017 · 2^256 / 2018` are rejected
+(`card_rejecting_mul_le`), and one trial rejects with probability at most `2017/2018`
+(`failMass_decode_le`). The estimates downstream use the uniform rate `2047/2048 ≥ 2017/2018`
+(`failMass_decode_le_uniform`), which also covers the rate after exposures.
 -/
 
 open Finset ENNReal
@@ -27,19 +28,19 @@ variable [Params]
 
 open Completeness TargetSum
 
-/-- The acceptance rate of the target-sum code on `144`-bit strings. -/
+/-- The acceptance rate of the target-sum code on `160`-bit strings. -/
 noncomputable def alpha : ℝ := (codeCount targetSum : ℝ) / 2 ^ (numChains * winternitzBits)
 
 set_option exponentiation.threshold 1024 in
-/-- The code count certificate: at least one codeword in `1720` strings. -/
+/-- The code count certificate: at least one codeword in `2018` strings. -/
 theorem two_pow_le_codeCount_mul :
-    2 ^ (numChains * winternitzBits) ≤ 1720 * codeCount targetSum := by
+    2 ^ (numChains * winternitzBits) ≤ 2018 * codeCount targetSum := by
   rw [codeCount_target, Nat.geomSum_eq (by decide)]
   rw [winternitzBits_eq, chainLength_eq, numChains_eq, targetSum_eq]
   decide
 
-theorem alpha_ge : (1 / 1720 : ℝ) ≤ alpha := by
-  have h : (2 : ℝ) ^ (numChains * winternitzBits) ≤ 1720 * codeCount targetSum := by
+theorem alpha_ge : (1 / 2018 : ℝ) ≤ alpha := by
+  have h : (2 : ℝ) ^ (numChains * winternitzBits) ≤ 2018 * codeCount targetSum := by
     exact_mod_cast two_pow_le_codeCount_mul
   rw [alpha, le_div_iff₀ (by positivity)]
   linarith
@@ -50,7 +51,7 @@ def accepting : Finset HashOutput := univ.filter fun u => (decodeOutput u).isSom
 /-- The rejected outputs. -/
 def rejecting : Finset HashOutput := univ.filter fun u => decodeOutput u = none
 
-/-- Every codeword, followed by every value of the remaining `112` bits, decodes. -/
+/-- Every codeword, followed by every value of the remaining `96` bits, decodes. -/
 theorem codeCount_mul_le_card_accepting :
     codeCount targetSum * 2 ^ (256 - numChains * winternitzBits) ≤ accepting.card := by
   have hS : ((univ.filter fun x : Encoding => TargetSum.sum x = targetSum) ×ˢ
@@ -73,14 +74,14 @@ theorem codeCount_mul_le_card_accepting :
 
 theorem card_hashOutput : Fintype.card HashOutput = 2 ^ 256 := Fintype.card_bitVec 256
 
-/-- At least one output in `1720` decodes. -/
-theorem two_pow_le_card_accepting_mul : 2 ^ 256 ≤ 1720 * accepting.card := by
+/-- At least one output in `2018` decodes. -/
+theorem two_pow_le_card_accepting_mul : 2 ^ 256 ≤ 2018 * accepting.card := by
   have hle := numChains_mul_winternitzBits_le
   calc 2 ^ 256 = 2 ^ (numChains * winternitzBits) * 2 ^ (256 - numChains * winternitzBits) := by
         rw [← pow_add, Nat.add_sub_cancel' (hle.trans (by decide))]
-    _ ≤ 1720 * codeCount targetSum * 2 ^ (256 - numChains * winternitzBits) :=
+    _ ≤ 2018 * codeCount targetSum * 2 ^ (256 - numChains * winternitzBits) :=
         Nat.mul_le_mul_right _ two_pow_le_codeCount_mul
-    _ ≤ 1720 * accepting.card := by
+    _ ≤ 2018 * accepting.card := by
         rw [Nat.mul_assoc]
         exact Nat.mul_le_mul_left _ codeCount_mul_le_card_accepting
 
@@ -91,18 +92,28 @@ theorem card_accepting_add_rejecting : accepting.card + rejecting.card = 2 ^ 256
   rw [card_univ, card_hashOutput] at h
   exact h
 
-/-- At most `1719` outputs in `1720` are rejected. -/
-theorem card_rejecting_mul_le : 1720 * rejecting.card ≤ 1719 * 2 ^ 256 := by
+/-- At most `2017` outputs in `2018` are rejected. -/
+theorem card_rejecting_mul_le : 2018 * rejecting.card ≤ 2017 * 2 ^ 256 := by
   have h1 := two_pow_le_card_accepting_mul
   have h2 := card_accepting_add_rejecting
   omega
 
-/-- One fresh trial rejects with probability at most `1719/1720`. -/
-theorem failMass_decode_le : failMass decodeOutput ≤ 1719 / 1720 := by
+/-- One fresh trial rejects with probability at most `2017/2018`. -/
+theorem failMass_decode_le : failMass decodeOutput ≤ 2017 / 2018 := by
   have h := card_rejecting_mul_le
   rw [failMass, card_hashOutput]
   have hrej : (univ.filter fun u : HashOutput => decodeOutput u = none) = rejecting := rfl
   rw [hrej, ENNReal.div_le_iff (by positivity) (by simp), mul_comm, ← mul_div_assoc,
     ENNReal.le_div_iff_mul_le (by norm_num) (by norm_num)]
   rw [mul_comm]
-  exact_mod_cast (show 1720 * rejecting.card ≤ 2 ^ 256 * 1719 by omega)
+  exact_mod_cast (show 2018 * rejecting.card ≤ 2 ^ 256 * 2017 by omega)
+
+/-- The uniform rate: one fresh trial rejects with probability at most `2047/2048`. -/
+theorem failMass_decode_le_uniform : failMass decodeOutput ≤ 2047 / 2048 := by
+  have h := card_rejecting_mul_le
+  rw [failMass, card_hashOutput]
+  have hrej : (univ.filter fun u : HashOutput => decodeOutput u = none) = rejecting := rfl
+  rw [hrej, ENNReal.div_le_iff (by positivity) (by simp), mul_comm, ← mul_div_assoc,
+    ENNReal.le_div_iff_mul_le (by norm_num) (by norm_num)]
+  rw [mul_comm]
+  exact_mod_cast (show 2048 * rejecting.card ≤ 2 ^ 256 * 2047 by omega)

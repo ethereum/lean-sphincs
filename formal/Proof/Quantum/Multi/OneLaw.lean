@@ -1,6 +1,7 @@
 module
 
-public import Model.Quantum.Multi.SufCma
+public import Model.Quantum.MultiSufCma
+public import Proof.Quantum.Budget.Game
 
 @[expose] public section
 
@@ -28,6 +29,13 @@ index. The fixed-runtime laws of the full outputs (forgery and chronological log
 forward along `oneOutput` and `tagOutput 0` (`lawOf_toParallel`, `lawOf_ofParallel`), and the
 winning events correspond, so the winning masses are equal (`winOf_toParallel`,
 `winOf_ofParallel`).
+
+Counting passes through both translations (`OneUser.countFrom_forget`, `OneUser.countFrom_tag`),
+so the counted laws are pushed forward the same way, with the counts unchanged
+(`countLawOf_toParallel`, `countLawOf_ofParallel`). At one user every log entry belongs to the
+unique user, and the signing count is the log length on almost every path, so the in-budget
+winning mass with total cap `B` and per-user cap `s` is the single-key in-budget mass with cap
+`min B s` (`winWithin_toParallel`, `winWithin_ofParallel`).
 -/
 
 open IPFunctor
@@ -296,6 +304,62 @@ theorem scalar_imap_logSigns (leaf : ∀ A, X A → QuantumGame.Log → Y A) (g 
 
 end logs
 
+/-! ## Counts -/
+
+section counts
+
+variable {X Y Z : QReg → Type}
+
+/-- Counting passes through `forget`: every command keeps its direct and signing charge. -/
+theorem countFrom_forget (leaf : ∀ A, X A → ℕ × ℕ → Y A) {A : QReg}
+    (x : QuantumComp LocalSig.instruments (taggedSpec n T) X A) (k : ℕ × ℕ) :
+    QuantumGame.countFrom (QuantumGame.charge (R := T) QuantumGame.direct)
+        (QuantumGame.charge QuantumGame.signing) leaf (forget x) k =
+      forget (QuantumGame.countFrom (charge direct) (charge signing) leaf x k) := by
+  induction x using QuantumComp.inductionOn generalizing k with
+  | pure _ y => rfl
+  | primBind _ o f ih => exact congrArg (IFreeM.liftBind _) (funext fun b ↦ ih b.down _)
+  | queryBind _ i E ℓ f ih =>
+    cases i with
+    | direct b => exact congrArg (IFreeM.liftBind _) (funext fun r ↦ ih r.down _)
+    | sign u m => exact congrArg (IFreeM.liftBind _) (funext fun r ↦ ih r.down _)
+
+/-- Counting passes through `tag u`: every command keeps its direct and signing charge. -/
+theorem countFrom_tag (u : Fin n) (leaf : ∀ A, X A → ℕ × ℕ → Y A) {A : QReg}
+    (x : QuantumComp LocalSig.instruments (QuantumGame.spec T) X A) (k : ℕ × ℕ) :
+    QuantumGame.countFrom (charge (T := T) direct) (charge signing) leaf (tag u x) k =
+      tag u (QuantumGame.countFrom (QuantumGame.charge QuantumGame.direct)
+        (QuantumGame.charge QuantumGame.signing) leaf x k) := by
+  induction x using QuantumComp.inductionOn generalizing k with
+  | pure _ y => rfl
+  | primBind _ o f ih => exact congrArg (IFreeM.liftBind _) (funext fun b ↦ ih b.down _)
+  | queryBind _ i E ℓ f ih =>
+    cases i with
+    | direct b => exact congrArg (IFreeM.liftBind _) (funext fun r ↦ ih r.down _)
+    | sign m => exact congrArg (IFreeM.liftBind _) (funext fun r ↦ ih r.down _)
+
+/-- Relabelling the leaves before counting is counting with the relabelled leaf handler. -/
+theorem countFrom_imap_leaf {spec : QuantumOracleSpec.{0, 0}} (c d : QuantumGame.Charge spec)
+    (f : ∀ A, X A → Y A) (leaf : ∀ A, Y A → ℕ × ℕ → Z A) {A : QReg}
+    (x : IFreeM (QuantumGame.Cmds spec) X A) (k : ℕ × ℕ) :
+    QuantumGame.countFrom c d leaf (x.imap f) k =
+      QuantumGame.countFrom c d (fun A y m ↦ leaf A (f A y) m) x k := by
+  induction x using IFreeM.inductionOn generalizing k with
+  | pure _ _ => rfl
+  | liftBind _ a g ih => exact congrArg (IFreeM.liftBind a) (funext fun b ↦ ih b _)
+
+/-- Relabelling the leaves after counting is counting with the relabelled leaf handler. -/
+theorem imap_countFrom {spec : QuantumOracleSpec.{0, 0}} (c d : QuantumGame.Charge spec)
+    (leaf : ∀ A, X A → ℕ × ℕ → Y A) (g : ∀ A, Y A → Z A) {A : QReg}
+    (x : IFreeM (QuantumGame.Cmds spec) X A) (k : ℕ × ℕ) :
+    (QuantumGame.countFrom c d leaf x k).imap g =
+      QuantumGame.countFrom c d (fun A y m ↦ g A (leaf A y m)) x k := by
+  induction x using IFreeM.inductionOn generalizing k with
+  | pure _ _ => rfl
+  | liftBind _ a f ih => exact congrArg (IFreeM.liftBind a) (funext fun b ↦ ih b _)
+
+end counts
+
 /-! ## Outputs -/
 
 /-- The single-key output of a tagged output: the forged pair and the untagged log. -/
@@ -317,6 +381,30 @@ theorem wins_tagOutput (h : Honest n) (u : Fin n) (o : QuantumGame.Output) :
     wins h (tagOutput u o) ↔ QuantumGame.wins (h u) o := by
   rw [QuantumGame.wins, QuantumGame.fresh, wins, tagOutput]
   exact and_congr Iff.rfl (not_congr (mem_tagLog u o.2 _))
+
+/-- At one user every log entry is a request to the unique user. -/
+theorem userCount_one (u : Fin 1) (z : GameResult 1) : userCount u z = z.1.2.length := by
+  rw [userCount, List.filter_eq_self.2 fun e _ ↦ decide_eq_true (Subsingleton.elim e.1 u)]
+
+/-- At one user, a signing count within `min B s` is, on the paths where the count is the log
+length, a count within `B` with at most `s` log entries. -/
+theorem countLawOf_min (O : QuantumRuntime (directSpec T)) (h : QuantumGame.Honest)
+    (a : QuantumGame.Adversary T) (W : QuantumGame.Output → Prop) (q B s : ℕ) :
+    QuantumGame.countLawOf O h a {y | W y.1 ∧ y.2.1 ≤ q ∧ y.2.2 ≤ min B s} =
+      QuantumGame.countLawOf O h a {y | W y.1 ∧ y.2.1 ≤ q ∧ y.2.2 ≤ B ∧ y.1.2.length ≤ s} := by
+  let _ : MeasurableSpace QuantumGame.GameResult := ⊤
+  have hn : QuantumGame.countLawOf O h a {y | y.2.2 = y.1.2.length}ᶜ = 0 :=
+    QuantumGame.countLawOf_signs_ne_length O h a
+  rw [← MeasureTheory.measure_inter_conull hn,
+    ← MeasureTheory.measure_inter_conull (s := {y | W y.1 ∧ y.2.1 ≤ q ∧ y.2.2 ≤ B ∧
+      y.1.2.length ≤ s}) hn]
+  refine congrArg _ (Set.ext fun y ↦ ?_)
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, le_min_iff]
+  constructor
+  · rintro ⟨⟨hw, hq, hB, hs⟩, he⟩
+    exact ⟨⟨hw, hq, hB, he.symm.le.trans hs⟩, he⟩
+  · rintro ⟨⟨hw, hq, hB, hs⟩, he⟩
+    exact ⟨⟨hw, hq, hB, he.le.trans hs⟩, he⟩
 
 end OneUser
 
@@ -356,6 +444,30 @@ theorem logged_ofParallel (a : QuantumGame.Adversary T) (pk : Fin 1 → PK) :
         (fun _ (l : QuantumComp₂.Leaf U F _) log ↦ ⟨l.1, (l.2, log)⟩)
         (fun _ (p : QuantumComp₂.Leaf U QuantumGame.Output _) ↦ ⟨p.1, tagOutput 0 p.2⟩)
         (a (pk 0)) []).symm)
+
+theorem counted_logged_toParallel (a : TaggedAdversary 1 T) (pk : PK) :
+    QuantumGame.counted (QuantumGame.logged (toParallel a pk)) =
+      forget (QuantumComp₂.map (fun z : GameResult 1 ↦ (oneOutput z.1, z.2))
+        (counted (logged (a fun _ ↦ pk)))) := by
+  rw [logged_toParallel]
+  exact (countFrom_forget _ _ _).trans (congrArg forget
+    ((countFrom_imap_leaf _ _ _ _ _ _).trans (imap_countFrom (charge direct) (charge signing)
+      QuantumGame.countLeaf (fun _ (p : QuantumComp₂.Leaf U (Output 1 × ℕ × ℕ) _) ↦
+        (⟨p.1, (oneOutput p.2.1, p.2.2)⟩ : QuantumComp₂.Leaf U QuantumGame.GameResult _))
+        (logged (a fun _ ↦ pk)) (0, 0)).symm))
+
+theorem counted_logged_ofParallel (a : QuantumGame.Adversary T) (pk : Fin 1 → PK) :
+    counted (logged (ofParallel a pk)) =
+      tag 0 (QuantumComp₂.map (fun y : QuantumGame.GameResult ↦
+        ((tagOutput 0 y.1, y.2) : GameResult 1))
+          (QuantumGame.counted (QuantumGame.logged (a (pk 0))))) := by
+  rw [logged_ofParallel]
+  exact (countFrom_tag 0 _ _ _).trans (congrArg (tag 0)
+    ((countFrom_imap_leaf _ _ _ _ _ _).trans (imap_countFrom (QuantumGame.charge
+      QuantumGame.direct) (QuantumGame.charge QuantumGame.signing) QuantumGame.countLeaf
+        (fun _ (p : QuantumComp₂.Leaf U (QuantumGame.Output × ℕ × ℕ) _) ↦
+          (⟨p.1, (tagOutput 0 p.2.1, p.2.2)⟩ : QuantumComp₂.Leaf U (GameResult 1) _))
+        (QuantumGame.logged (a (pk 0))) (0, 0)).symm))
 
 /-- **Fixed-runtime law, one user to single key.** Against any direct runtime, with its private
 register, the single-key law of `toParallel a` is the one-user law of `a` pushed forward along
@@ -403,6 +515,84 @@ theorem lawOf_ofParallel_apply (O : QuantumRuntime (directSpec T)) (h : Honest 1
   let _ : MeasurableSpace QuantumGame.Output := ⊤
   rw [lawOf_ofParallel]
   exact MeasureTheory.Measure.map_apply measurable_from_top MeasurableSpace.measurableSet_top
+
+/-- **Counted law, one user to single key**: the counts are unchanged and the output is pushed
+forward along `oneOutput`. -/
+theorem countLawOf_toParallel (O : QuantumRuntime (directSpec T)) (h : QuantumGame.Honest)
+    (a : TaggedAdversary 1 T) :
+    QuantumGame.countLawOf O h (toParallel a) =
+      @MeasureTheory.Measure.map _ _ ⊤ ⊤ (fun z : GameResult 1 ↦ (oneOutput z.1, z.2))
+        (countLawOf O (fun _ ↦ h) a) := by
+  let _ : MeasurableSpace (GameResult 1) := ⊤
+  let _ : MeasurableSpace QuantumGame.GameResult := ⊤
+  have hr : (QuantumGame.runtimeOf O h.sign).run₂ .instruments
+      (QuantumGame.counted (QuantumGame.logged (toParallel a h.pk))) =
+        ((runtimeOf O fun _ : Fin 1 ↦ h.sign).run₂ .instruments
+          (counted (logged (a fun _ ↦ h.pk)))).map
+            fun z : GameResult 1 ↦ (oneOutput z.1, z.2) := by
+    rw [counted_logged_toParallel, run₂_forget, QuantumRuntime.run₂_map]
+  exact (congrArg (fun p ↦ DSubInstrument.outcomeMeasure p ((SubState.basis ()).prod O.init))
+    hr).trans (SubInstrument.outcomeMeasure_map_eq_map measurable_from_top _ _)
+
+/-- **Counted law, single key to one user**: the counts are unchanged and the output is pushed
+forward along `tagOutput 0`. -/
+theorem countLawOf_ofParallel (O : QuantumRuntime (directSpec T)) (h : Honest 1)
+    (a : QuantumGame.Adversary T) :
+    countLawOf O h (ofParallel a) =
+      @MeasureTheory.Measure.map _ _ ⊤ ⊤
+        (fun y : QuantumGame.GameResult ↦ ((tagOutput 0 y.1, y.2) : GameResult 1))
+        (QuantumGame.countLawOf O (h 0) a) := by
+  let _ : MeasurableSpace (GameResult 1) := ⊤
+  let _ : MeasurableSpace QuantumGame.GameResult := ⊤
+  have hr : (runtimeOf O fun u ↦ (h u).sign).run₂ .instruments
+      (counted (logged (ofParallel a fun u ↦ (h u).pk))) =
+        ((QuantumGame.runtimeOf O (h 0).sign).run₂ .instruments
+          (QuantumGame.counted (QuantumGame.logged (a (h 0).pk)))).map
+            fun y : QuantumGame.GameResult ↦ ((tagOutput 0 y.1, y.2) : GameResult 1) := by
+    rw [counted_logged_ofParallel, run₂_tag, QuantumRuntime.run₂_map]
+  exact (congrArg (fun p ↦ DSubInstrument.outcomeMeasure p ((SubState.basis ()).prod O.init))
+    hr).trans (SubInstrument.outcomeMeasure_map_eq_map measurable_from_top _ _)
+
+/-- **In-budget winning mass, one user to single key**, against any direct runtime: the total
+cap `B` and the per-user cap `s` are the single cap `min B s`. -/
+theorem winWithin_toParallel (O : QuantumRuntime (directSpec T)) (h : QuantumGame.Honest)
+    (q B s : ℕ) (a : TaggedAdversary 1 T) :
+    QuantumGame.winWithin O h q (min B s) (toParallel a) = winWithin O (fun _ ↦ h) q B s a := by
+  let _ : MeasurableSpace (GameResult 1) := ⊤
+  let _ : MeasurableSpace QuantumGame.GameResult := ⊤
+  refine (countLawOf_min O h (toParallel a) (QuantumGame.wins h) q B s).trans ?_
+  rw [countLawOf_toParallel,
+    MeasureTheory.Measure.map_apply measurable_from_top MeasurableSpace.measurableSet_top,
+    winWithin]
+  refine congrArg _ (Set.ext fun z ↦ ?_)
+  have hl : (untag z.1.2).length = z.1.2.length := by rw [untag, List.length_map]
+  change QuantumGame.wins h (oneOutput z.1) ∧ z.2.1 ≤ q ∧ z.2.2 ≤ B ∧
+      (untag z.1.2).length ≤ s ↔
+    wins (fun _ ↦ h) z.1 ∧ z.2.1 ≤ q ∧ z.2.2 ≤ B ∧ ∀ u, userCount u z ≤ s
+  rw [hl, wins_oneOutput]
+  exact and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl
+    ⟨fun hs u ↦ (userCount_one u z).trans_le hs,
+      fun hs ↦ (userCount_one 0 z).symm.trans_le (hs 0)⟩))
+
+/-- **In-budget winning mass, single key to one user**, against any direct runtime. -/
+theorem winWithin_ofParallel (O : QuantumRuntime (directSpec T)) (h : Honest 1) (q B s : ℕ)
+    (a : QuantumGame.Adversary T) :
+    winWithin O h q B s (ofParallel a) = QuantumGame.winWithin O (h 0) q (min B s) a := by
+  let _ : MeasurableSpace (GameResult 1) := ⊤
+  let _ : MeasurableSpace QuantumGame.GameResult := ⊤
+  refine Eq.trans ?_ (countLawOf_min O (h 0) a (QuantumGame.wins (h 0)) q B s).symm
+  rw [winWithin, countLawOf_ofParallel,
+    MeasureTheory.Measure.map_apply measurable_from_top MeasurableSpace.measurableSet_top]
+  refine congrArg _ (Set.ext fun y ↦ ?_)
+  have hl : (tagLog (0 : Fin 1) y.1.2).length = y.1.2.length := by rw [tagLog, List.length_map]
+  have hu (u : Fin 1) : userCount u ((tagOutput 0 y.1, y.2) : GameResult 1) = y.1.2.length :=
+    (userCount_one u _).trans hl
+  change wins h (tagOutput 0 y.1) ∧ y.2.1 ≤ q ∧ y.2.2 ≤ B ∧
+      (∀ u, userCount u ((tagOutput 0 y.1, y.2) : GameResult 1) ≤ s) ↔
+    QuantumGame.wins (h 0) y.1 ∧ y.2.1 ≤ q ∧ y.2.2 ≤ B ∧ y.1.2.length ≤ s
+  rw [wins_tagOutput]
+  exact and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl
+    ⟨fun hs ↦ (hu 0).symm.trans_le (hs 0), fun hs u ↦ (hu u).trans_le hs⟩))
 
 /-- **Equal winning mass, one user to single key**, against any direct runtime. -/
 theorem winOf_toParallel (O : QuantumRuntime (directSpec T)) (h : QuantumGame.Honest)

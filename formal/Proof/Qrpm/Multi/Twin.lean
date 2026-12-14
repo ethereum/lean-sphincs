@@ -14,23 +14,23 @@ memory `M` (in particular the global tagged coordinates of all users), with
 * the keyed clear family `clearKey` of the frozen digest labels of all users,
 * the global potential `gPot` at the incidence weights of the keys not yet requested, off
   arbitrary exclusion sets `Hh, Hk, Hk'` (the global structural rows),
-* the port charge `Scan.wCost Hh Hk Hk' 16`: sixteen on every sponge and read port and on a
-  program off the exclusion sets, nothing on an excluded program or a record,
+* the port charge `Scan.wCost Hh Hk Hk' G`, `G = 1024`: `G` on every sponge and read port and on
+  a program off the exclusion sets, nothing on an excluded program or a record,
 
-at the charges `(16, cs, 18)` and the scale `L u`, `u = 2^-144`. In both directions the uncut
+at the charges `(G, cs, 38)` and the scale `L u`, `u = 2^-160`. In both directions the uncut
 state carries the potential; only the terminal comparison is oriented.
 
 The static side conditions are collected in `CutReady`: global rate injection and cap load
-sixteen of the digest labels of all users (`DigestLoad16`), at most two incident bases per key for
-the exclusion sets, and the local `SelfLoad16` of every user. These are the conditions on the
+`G` of the digest labels of all users (`DigestLoad1024`), at most two incident bases per key for
+the exclusion sets, and the local `SelfLoad36` of every user. These are the conditions on the
 reference coordinates paid by `E_cut`; the proof tracks the actual adaptive reads separately.
 
-* `ScanGrowth.gPot_growth`: on `DigestLoad16` the potential grows by at most the charge at every
-  port; `wCost16_le`: a direct call costs `16`.
-* `live_retire`: the retirement hypothesis of the twin, with slack `18`.
+* `ScanGrowth.gPot_growth`: on `DigestLoad1024` the potential grows by at most the charge at
+  every port; `wCost_le_gDirect`: a direct call costs `G`.
+* `live_retire`: the retirement hypothesis of the twin, with slack `38`.
 * `live_twin`: the comparison in either direction; `live_fwd`, `live_rev`.
 * `live_amortized`: from any state, the eager play exceeds the pruned game by at most
-  `√(L u (Φ(ρ) + (16 q + r (18 + cs)) wt ρ))` in amplitude.
+  `√(L u (Φ(ρ) + (G q + r (38 + cs)) wt ρ))` in amplitude.
 -/
 
 open Finset
@@ -47,7 +47,7 @@ open Keyed (Memo Key load)
 open scoped ENNReal
 
 /-- The scale `δ = L u` of the potential. -/
-noncomputable abbrev liveScale (L : ℕ) : ℝ≥0∞ := (L : ℝ≥0∞) / 2 ^ 144
+noncomputable abbrev liveScale (L : ℕ) : ℝ≥0∞ := (L : ℝ≥0∞) / 2 ^ 160
 
 section ready
 
@@ -55,13 +55,13 @@ variable {n : ℕ} (P root : Fin n → Bytes) (k k' : X → Z) (π : Equiv.Perm 
   (Hh : Finset Z) (Hk Hk' : Finset X)
 
 /-- **The static side conditions of the cut**, on the reference coordinates of all users: global
-cap load sixteen, at most two incident bases per key for the exclusion sets, and the local
-self-load of every user. -/
+cap load `G = 1024`, at most two incident bases per key for the exclusion sets, and the local
+self-load thirty-six of every user. -/
 structure CutReady : Prop where
-  digest : DigestLoad16 P root k k' π
+  digest : DigestLoad1024 P root k k' π
   hw : ∀ κ : Key n, ∃ S : Finset Base, #S ≤ 2 ∧
     ∀ b, Hit (P κ.1) (root κ.1) k k' π Hh Hk Hk' (κ.2, b) → b ∈ S
-  self : ∀ i, SelfLoad16 (P i) (root i) k k' π
+  self : ∀ i, SelfLoad36 (P i) (root i) k k' π
 
 end ready
 
@@ -90,7 +90,7 @@ variable (v : (s : S) → D s) (sg : Word → Fin n → Answer (tmplSpec X Z S D
 
 /-- **The keyed QRPM twin cut**, in either direction. With at most `q` direct calls and `r`
 signing requests on every path, each signing block costing at most `cs`, the squared discrepancy
-grows by at most `L u (Φ_t(ρ) + (16 q + r (18 + cs)) wt ρ)`, on the uncut `ρ`. -/
+grows by at most `L u (Φ_t(ρ) + (G q + r (38 + cs)) wt ρ)`, on the uncut `ρ`. -/
 theorem live_twin (dir : Dir) (P root : Fin n → Bytes) (k k' : X → Z) (π : Equiv.Perm (X × Z))
     (Hh : Finset Z) (Hk Hk' : Finset X) (L : ℕ)
     (F : α → SubState (B × HwReg X Z (Finset S × M)) → ℝ≥0∞)
@@ -113,7 +113,7 @@ theorem live_twin (dir : Dir) (P root : Fin n → Bytes) (k k' : X → Z) (π : 
     (gPot P root k k' π Hh Hk Hk') (fun _ ↦ Parallel.Qrpm.Scan.wCost Hh Hk Hk' gDirect)
     (liveScale L)
     dir hF (fun t ↦ gPot_growth Hh Hk Hk' hP hr hinj h.digest m₀ t)
-    (fun _ _ ↦ wCost16_le Hh Hk Hk' _)
+    (fun _ _ ↦ wCost_le_gDirect Hh Hk Hk' _)
     (fun _ u m w _ A ↦ hc w u m A) (fun A t κ ht ρ ↦ live_retire h L A t κ ht ρ) x hq
     (fun _ ↦ hs) t ρ σ hε
 
@@ -164,7 +164,7 @@ variable (suffix : α → QComp (recHwSpec X Z S M) B C β) [MeasurableSpace β]
 include hW
 
 /-- **The keyed QRPM amortized window bound.** The eager play from `ρ`, averaged over the private
-words of all keys, exceeds the pruned game by at most `√(L u (Φ(ρ) + (16 q + r (18 + cs)) wt ρ))`
+words of all keys, exceeds the pruned game by at most `√(L u (Φ(ρ) + (G q + r (38 + cs)) wt ρ))`
 in amplitude. -/
 theorem live_amortized (P root : Fin n → Bytes) (k k' : X → Z) (π : Equiv.Perm (X × Z))
     (Hh : Finset Z) (Hk Hk' : Finset X) (L : ℕ)
@@ -185,7 +185,7 @@ theorem live_amortized (P root : Fin n → Bytes) (k k' : X → Z) (π : Equiv.P
     (gPot P root k k' π Hh Hk Hk') (fun _ ↦ Parallel.Qrpm.Scan.wCost Hh Hk Hk' gDirect)
     (liveScale L)
     suffix W hW (fun t ↦ gPot_growth Hh Hk Hk' hP hr hinj h.digest m₀ t)
-    (fun _ _ ↦ wCost16_le Hh Hk Hk' _)
+    (fun _ _ ↦ wCost_le_gDirect Hh Hk Hk' _)
     (fun _ u m w _ A ↦ hc w u m A) (fun A t κ ht ρ ↦ live_retire h L A t κ ht ρ) x hq
     (fun _ ↦ hs) ρ
 

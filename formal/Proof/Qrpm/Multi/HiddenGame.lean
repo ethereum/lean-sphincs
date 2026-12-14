@@ -14,8 +14,8 @@ of width `P` with `q` layers and total signing cap `B` (per-user cap `p.limit`),
 unprojected** reference game:
 
 * `hidden_programmedₙ`: `E restrictedₙ ≤ (√(E bareₙ) + groupedRow p n B P q)²`, the `6 q`
-  graded structural hybrid `12 q √P / 2^72 + √(Kp u)` with `Kp = reads p n B`;
-* `contact_programmedₙ`: `E w(contactSetₙ) ≤ (6 P q + Kp) u`; `contact_programmedₙ_root`: its root
+  graded structural hybrid `12 √2 q √P / 2^80 + √(2 Kp u)` with `Kp = reads p n B`;
+* `contact_programmedₙ`: `E w(contactSetₙ) ≤ (6 P q + Kp) 2u`; `contact_programmedₙ_root`: its root
   is at most the ledger row `contactRow p n B P q`;
 * `monitoredJ_le_hidden`: from the monitored joint game (one frozen forest of all users, outer flag
   of injective words) through real-to-restricted, the disabled layer and the grouped hybrid,
@@ -44,13 +44,13 @@ theorem readBound_reads (hb : Bounded b q B p.limit) :
     ReadBound p (programmedₙ π p A R us b) (reads p n B) := by
   intro w
   have h := readBound_programmedₙ (M := M) π p A (Bounded.tighten hb) R us w
-  have hL : scanCutoff p + @numLayers p.params * 2 ^ 18 = limit p + 3 * 2 ^ 18 := by
+  have hL : scanCutoff p + @numLayers p.params * 2 ^ 19 = limit p + 3 * 2 ^ 19 := by
     cases p <;> rfl
   rw [hL] at h
   exact h
 
 /-- **The grouped hidden comparison of the multi-user game**: `6 q` quantum sublayers at total
-lane mass `6 P q u` and read mass `Kp u`, on the uncut linked program. -/
+lane mass `12 P q u` and read mass `2 Kp u`, on the uncut linked program. -/
 theorem hidden_programmedₙ (hb : Bounded b q B p.limit) :
     avg (restrictedₙ π p A m₀ (programmedₙ π p A R us b)) ≤
       (avg (bareₙ p m₀ (programmedₙ π p A R us b)) ^ (2⁻¹ : ℝ) + groupedRow p n B P q) ^ 2 := by
@@ -59,15 +59,15 @@ theorem hidden_programmedₙ (hb : Bounded b q B p.limit) :
     (spongeBound_programmedₙ π p A hb R us) (readBound_reads π p A R us hb)
     (grouped_programₙ π p A hb R us m₀)
 
-/-- **The global contact mass of the multi-user game**: `E w(Contact) ≤ (6 P q + Kp) u` with the
+/-- **The global contact mass of the multi-user game**: `E w(Contact) ≤ (6 P q + Kp) 2u` with the
 same uncut scalar weights. -/
 theorem contact_programmedₙ (hb : Bounded b q B p.limit) :
     avg (contactWeightₙ π p A m₀ (programmedₙ π p A R us b)) ≤
-      (6 * ((P * q : ℕ) : ℝ≥0∞) + reads p n B) * ((2 : ℝ≥0∞) ^ 144)⁻¹ :=
+      (6 * ((P * q : ℕ) : ℝ≥0∞) + reads p n B) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
   contactₙ_of (programmedₙ_legal π p A R us b).disc (programmedₙ_support π p A R us m₀)
     (spongeBound_programmedₙ π p A hb R us) (readBound_reads π p A R us hb)
 
-/-- **The contact row**: `√(E w(Contact)) ≤ √((6 W + Kp) u)`. -/
+/-- **The contact row**: `√(E w(Contact)) ≤ √((6 W + Kp) 2u)`. -/
 theorem contact_programmedₙ_root (hb : Bounded b q B p.limit) :
     avg (contactWeightₙ π p A m₀ (programmedₙ π p A R us b)) ^ (2⁻¹ : ℝ) ≤
       contactRow p n B P q :=

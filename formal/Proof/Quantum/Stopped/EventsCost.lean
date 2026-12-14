@@ -2,6 +2,7 @@ module
 
 public import Proof.Quantum.Games.Observe
 public import Proof.Quantum.Stopped.Basic
+public import Proof.Quantum.Bounds.Scalar
 
 @[expose] public section
 
@@ -13,7 +14,7 @@ The charged meetings of the event analysis are of two kinds, which must not be m
   that qualifies at rate `α`; it costs `1/α` times its selection weight `w` times the cell fraction
   `u`.
 * **Fresh fixed targets** (`Target.fixed`): a meeting with a target fixed before a fresh uniform
-  value is drawn; it costs `u = 2^-144` (`avg_flag_eq_base`, `avg_flag_mem_base_le`), with no `1/α`.
+  value is drawn; it costs `u = 2^-160` (`avg_flag_eq_base`, `avg_flag_mem_base_le`), with no `1/α`.
 
 `avg_flag_targets_le`: the averaged union of the meetings of a list is at most
 `(1/α) · (∑ selected weights) · u + #fixed · u` (`sum_cost`); the selection factor multiplies only
@@ -95,56 +96,27 @@ theorem avg_flag_targets_le {T : Type} (L : List T) (kind : T → Target) (P : T
 
 /-! ### The fresh fixed-target cost of a base -/
 
-theorem card_base : Fintype.card Base = 2 ^ 144 := by
-  rw [Fintype.card_congr (BitVec.equivFin (m := 144)).toEquiv, Fintype.card_fin]
+theorem card_base : Fintype.card Base = 2 ^ 160 := by
+  rw [Fintype.card_congr (BitVec.equivFin (m := 160)).toEquiv, Fintype.card_fin]
 
-/-- **A fresh base meets a fixed target with probability `2^-144`.** -/
-theorem avg_flag_eq_base (b₀ : Base) : avg (fun b : Base ↦ flag (b = b₀)) = (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+/-- **A fresh base meets a fixed target with probability `2^-160`.** -/
+theorem avg_flag_eq_base (b₀ : Base) : avg (fun b : Base ↦ flag (b = b₀)) = (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   unfold avg
   rw [Finset.sum_eq_single (f := fun b : Base ↦ flag (b = b₀)) b₀ (fun b _ hb ↦ flag_false hb)
     (fun h ↦ absurd (Finset.mem_univ b₀) h), flag_true rfl, mul_one, card_base]
   norm_num
 
-/-- A fresh base meets a fixed set of `c` targets with probability at most `c · 2^-144`. -/
+/-- A fresh base meets a fixed set of `c` targets with probability at most `c · 2^-160`. -/
 theorem avg_flag_mem_base_le (s : Finset Base) :
-    avg (fun b : Base ↦ flag (b ∈ s)) ≤ s.card * (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+    avg (fun b : Base ↦ flag (b ∈ s)) ≤ s.card * (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   have h := avg_flag_targets_le (Θ := Base) s.toList (fun _ ↦ Target.fixed) (fun b₀ b ↦ b = b₀)
-    0 (2 ^ 144 : ℝ≥0∞)⁻¹ fun b₀ _ ↦ (avg_flag_eq_base b₀).le
+    0 (2 ^ 160 : ℝ≥0∞)⁻¹ fun b₀ _ ↦ (avg_flag_eq_base b₀).le
   have hc : fixedCount (s.toList.map fun _ ↦ Target.fixed) = s.card := by
     simp [fixedCount, Target.isFixed]
   rw [hc, zero_mul, zero_mul, zero_add] at h
   refine le_trans (avg_mono fun b ↦ flag_mono fun hb ↦ ⟨b, Finset.mem_toList.mpr hb, rfl⟩) h
 
 /-! ### The staged ledger -/
-
-/-- The separately bounded components of the event analysis. -/
-structure CostLedger where
-  /-- Selecting reads, at `1/α`. -/
-  selection : ℝ≥0∞
-  /-- Re-grinding jumps. -/
-  jump : ℝ≥0∞
-  /-- Recorded first meetings with fixed targets and prior records. -/
-  recorded : ℝ≥0∞
-  /-- Programming. -/
-  program : ℝ≥0∞
-  /-- Fresh transitions (amplitude). -/
-  fresh : ℝ≥0∞
-  /-- The final verifier (amplitude). -/
-  verifier : ℝ≥0∞
-  /-- Linear charges. -/
-  linear : ℝ≥0∞
-  /-- Event errors, including output measurement. -/
-  errors : ℝ≥0∞
-  /-- Hidden mass (amplitude). -/
-  hidden : ℝ≥0∞
-  /-- Read errors (amplitude). -/
-  reads : ℝ≥0∞
-  /-- The prior-scan term (amplitude). -/
-  scan : ℝ≥0∞
-  /-- Comparisons (amplitude). -/
-  comparisons : ℝ≥0∞
-  /-- Static bad fractions, paid once. -/
-  bad : ℝ≥0∞
 
 namespace CostLedger
 
@@ -154,18 +126,6 @@ def Le (a b : CostLedger) : Prop :=
     a.fresh ≤ b.fresh ∧ a.verifier ≤ b.verifier ∧ a.linear ≤ b.linear ∧ a.errors ≤ b.errors ∧
     a.hidden ≤ b.hidden ∧ a.reads ≤ b.reads ∧ a.scan ≤ b.scan ∧ a.comparisons ≤ b.comparisons ∧
     a.bad ≤ b.bad
-
-/-- The classical cost. -/
-noncomputable def classical (l : CostLedger) : ℝ≥0∞ :=
-  ((l.selection + l.jump) ^ (2⁻¹ : ℝ) + l.recorded ^ (2⁻¹ : ℝ)) ^ 2 + l.program
-
-/-- The event weight. -/
-noncomputable def event (l : CostLedger) : ℝ≥0∞ :=
-  (l.fresh + l.verifier + (l.classical + l.linear) ^ (2⁻¹ : ℝ)) ^ 2 + l.errors
-
-/-- The final bound. -/
-noncomputable def total (l : CostLedger) : ℝ≥0∞ :=
-  (l.event ^ (2⁻¹ : ℝ) + l.hidden + l.reads + l.scan + l.comparisons + l.bad ^ (2⁻¹ : ℝ)) ^ 2
 
 theorem classical_mono {a b : CostLedger} (h : a.Le b) : a.classical ≤ b.classical := by
   obtain ⟨hs, hj, hr, hp, -⟩ := h

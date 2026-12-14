@@ -278,7 +278,7 @@ theorem dsupp_rep_iff_drep (tr : List (Base × HashOutput))
 theorem cell_ne {msg' : Message} (hm : msg ≠ msg') (b b' : Base) :
     cell A d msg b ≠ cell A d msg' b' := by
   intro h
-  have hl : ∀ m b, (digestInput A d m b).val.length = 132 := fun m b ↦ by
+  have hl : ∀ m b, (digestInput A d m b).val.length = 120 := fun m b ↦ by
     change (messageDigestInput A d.root m (toRand b)).length = _
     rw [messageDigestInput_length', hashBytes_eq]
   exact hm (digestAddr_injective (address_inj ((hl msg b).trans_le (by decide))

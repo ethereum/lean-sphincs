@@ -12,7 +12,7 @@ public import Proof.Quantum.Curves.Root
 # The P1 loss in closed form and the private game at the serial expansion
 
 Each hop has lane densities `δ ≤ 4 / 2^256` and bad masses `β ≤ 4 / 2^256` (the scalar
-`shakeHit_le`, `shakeBad_le`, `prfHit_le`, `prfBad_le`). With `s ≤ 2^25` signing requests, a hop
+`shakeHit_le`, `shakeBad_le`, `prfHit_le`, `prfBad_le`). With `s ≤ 2^26` signing requests, a hop
 costs `(4 q √P + 2^33) / 2^128` (`hop_le`), both hops `(8 q √P + 2^34) / 2^128` (`loss_le`). The
 fixed history terms are exactly the scalar ones at depth zero; only the layer term sees `P`.
 

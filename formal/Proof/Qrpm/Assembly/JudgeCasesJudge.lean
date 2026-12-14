@@ -140,7 +140,7 @@ theorem judge_hit (π : Equiv.Perm (X × Z)) (p : Profile) (P : Private.Word)
     let tr := o.2.map fun e ↦ (decMessage e.1, e.2.map (decSignature p))
     let idx := index fK pk msg sg
     ∀ {Mem : Type}
-      {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)}
+      {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)}
       {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
       {d : Multiset Security.ForsPrice.View} {F' : Hw X Z} {m : Mem}
       {visited : Message → Randomness → Prop} {Wp Ep : DbReg X Z},
@@ -247,7 +247,7 @@ theorem judge_shadow (π : Equiv.Perm (X × Z)) (p : Profile) (P : Private.Word)
     let tr := o.2.map fun e ↦ (decMessage e.1, e.2.map (decSignature p))
     let idx := index fK pk msg sg
     ∀ {Mem : Type} {N : ℕ}
-      {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)}
+      {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)}
       {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
       {d : Multiset Security.ForsPrice.View} {F' : Hw X Z} {m : Mem}
       {visited : Message → Randomness → Prop} {Wp Ep : DbReg X Z},

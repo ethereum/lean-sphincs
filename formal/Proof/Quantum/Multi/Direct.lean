@@ -66,8 +66,8 @@ theorem secure_of_choice (e : C ≃ R false ⊕ R true) {μ : Distribution Ω}
     {A : Ω → QuantumGame.Action R} {h : Ω → Honest n} {B s : ℕ} {bound : ℕ → ℝ≥0∞}
     (hs : Secure n P (Parallel.choiceFam C) μ
       (fun w ↦ Parallel.oracle P (Choice.choiceAct e (A w))) h B s bound) :
-    Secure n P R μ (fun w ↦ Parallel.oracle P (A w)) h B s bound := fun q a ha ↦
-  (sampledWin_directToChoice e μ A h a).symm.trans_le
-    (hs q (directToChoice e a) (bounded_directToChoice e ha))
+    Secure n P R μ (fun w ↦ Parallel.oracle P (A w)) h B s bound :=
+  Secure.of_bounded fun q a ha ↦ (sampledWin_directToChoice e μ A h a).symm.trans_le
+    (hs.apply_bounded q (directToChoice e a) (bounded_directToChoice e ha))
 
 end leanSphincs.QuantumGame.Multi

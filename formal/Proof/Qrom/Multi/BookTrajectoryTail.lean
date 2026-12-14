@@ -140,14 +140,14 @@ noncomputable abbrev tailStageₙ :=
   letI := p.params
   tailP (askₙ p A w u (B := B)) (tagPlan u (Staged.schedule p (A u) (tab (restrict w u))))
     (Staged.par p (A u) (tab (restrict w u))) (Option.map encSignature)
-    (fun a f ↦ liftU u (Staged.install p (A u) (tab (restrict w u)) B (some (a, f)))) (2^18) tr
+    (fun a f ↦ liftU u (Staged.install p (A u) (tab (restrict w u)) B (some (a, f)))) (2^19) tr
 
 /-- The lifted continuation at the answers of `H`. -/
 noncomputable abbrev detTailStageₙ :=
   letI := p.params
   detTailP (askₙ p A w u (B := B)) (tagPlan u (Staged.schedule p (A u) (tab (restrict w u))))
     (Staged.par p (A u) (tab (restrict w u))) (Option.map encSignature)
-    (fun a f ↦ liftU u (Staged.install p (A u) (tab (restrict w u)) B (some (a, f)))) (2^18) H tr
+    (fun a f ↦ liftU u (Staged.install p (A u) (tab (restrict w u)) B (some (a, f)))) (2^19) H tr
 
 /-- The workspace relabelling returning `r`, in the joint machine. -/
 noncomputable abbrev relabelRun (r : Resp) :=
@@ -168,7 +168,7 @@ theorem tailRunₙ_eq_bind :
   let _ := p.params
   have h : liftU u (tailStage (Staged.schedule p (A u) (tab (restrict w u)))
       (Staged.par p (A u) (tab (restrict w u))) (Option.map encSignature)
-      (fun a f ↦ Staged.install p (A u) (tab (restrict w u)) B (some (a, f))) (2^18) tr) =
+      (fun a f ↦ Staged.install p (A u) (tab (restrict w u)) B (some (a, f))) (2^19) tr) =
       tailStageₙ p A w u (B := B) tr :=
     liftU_tailP u _ _ _ _ _ _ tr
   unfold tailRunₙ tailProg
@@ -184,7 +184,7 @@ theorem allCalls_worldₙ :
       AllCalls (fun x ↦ address x.val ∈ trialsₙ p A w)
         (GraphSigner.trials (Staged.par p (A u) (tab (restrict w u)))
           (((tagPlan u (Staged.schedule p (A u) (tab (restrict w u)))).messages (ix a)).get w)
-          a (2^18)) := by
+          a (2^19)) := by
   let _ := p.params
   intro a h
   exact AllCalls.mono (fun x hx ↦ trialsAt_subset u hx) (allCalls_world p (A u) (restrict w u) tr a h)
@@ -208,11 +208,11 @@ theorem returns_detTailRunₙ :
   have h1 := returnsT_detTailP (v := w) (m₀ := emptyₙ n) (H := H) (port := askₙ p A w u (B := B))
     (tagPlan u (Staged.schedule p (A u) (tab (restrict w u))))
     (Staged.par p (A u) (tab (restrict w u))) (Option.map encSignature)
-    (fun a f ↦ liftU u (Staged.install p (A u) (tab (restrict w u)) B (some (a, f)))) (2^18) tr
+    (fun a f ↦ liftU u (Staged.install p (A u) (tab (restrict w u)) B (some (a, f)))) (2^19) tr
   have h2 := returnsT_act_relabel (X := DigestResponse) (Z := Address) (good := fun _ ↦ True)
     (C := QReg.of (U × E)) w (emptyₙ n) e
     (tailAnswer w (tagPlan u (Staged.schedule p (A u) (tab (restrict w u))))
-      (Staged.par p (A u) (tab (restrict w u))) (Option.map encSignature) (2^18) H tr)
+      (Staged.par p (A u) (tab (restrict w u))) (Option.map encSignature) (2^19) H tr)
   unfold ReturnsT at h1
   exact Returns.bind h1 h2
 
@@ -236,7 +236,7 @@ theorem movesE_detTailRunₙ :
     letI := p.params
     MovesE (emptyₙ n) (trialsₙ p A w) (detTailRunₙ p A w u e H tr)
       (tailMove (restrict w u) (Staged.schedule p (A u) (tab (restrict w u)))
-        (Staged.par p (A u) (tab (restrict w u))) (2^18) H
+        (Staged.par p (A u) (tab (restrict w u))) (2^19) H
         (fun a f ↦ stamp (cells p (A u) (restrict w u) (some (a, f)))
           (table p (A u) (restrict w u))) tr) := by
   let _ := p.params

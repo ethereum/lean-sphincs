@@ -9,14 +9,14 @@ public import Proof.Quantum.Stopped.GradesRuntime
 /-!
 # Live fibers and the window charge of a first request
 
-Every message `m` owns a fiber of `2^144` cells, `loc m b` for the bases `b`. The fibers of
+Every message `m` owns a fiber of `2^160` cells, `loc m b` for the bases `b`. The fibers of
 distinct messages are disjoint. A fiber is **live** under a memo `t` while `t m = none`. The live
 grade of a pair of databases counts their nonempty live cells, both stores counted, so it bounds
 the size of their union even when a cell is present in both.
 
 `avg_window_live`: at the first request for `m`, the average mass of the basis states whose
-compressed or hardwired cells meet the fresh `L`-window of `m`, plus `L / 2^144` times the live
-grade after `m` is removed from the live fibers, is at most `L / 2^144` times the live grade
+compressed or hardwired cells meet the fresh `L`-window of `m`, plus `L / 2^160` times the live
+grade after `m` is removed from the live fibers, is at most `L / 2^160` times the live grade
 before. Each occupied cell of the fiber lies in at most `L` windows; it leaves the grade when the
 fiber does.
 -/
@@ -107,9 +107,9 @@ theorem avg_window_live {α Y : Type} [Fintype α] (db₁ db₂ : α → Databas
     (hinj : ∀ m m' b b', loc m b = loc m' b' → m = m') (hb : ∀ m, Function.Injective (loc m))
     {t : Memo} {m : Req} (hm : t m = none) (w : Word) (L : ℕ) (σ : Matrix α α ℂ) :
     avg (fun b ↦ diagMass {a | ∃ z ∈ window (loc m) b L, (db₁ a z).isSome ∨ (db₂ a z).isSome} σ) +
-        (L / 2 ^ 144 : ℝ≥0∞) * mean (fun a ↦ liveGrade loc (Function.update t m (some w))
+        (L / 2 ^ 160 : ℝ≥0∞) * mean (fun a ↦ liveGrade loc (Function.update t m (some w))
           (db₁ a) (db₂ a)) σ ≤
-      (L / 2 ^ 144 : ℝ≥0∞) * mean (fun a ↦ liveGrade loc t (db₁ a) (db₂ a)) σ := by
+      (L / 2 ^ 160 : ℝ≥0∞) * mean (fun a ↦ liveGrade loc t (db₁ a) (db₂ a)) σ := by
   let recs (a : α) := (supp (db₁ a) ∪ supp (db₂ a)) ∩ fiber loc m
   have hset (b : Base) : {a | ∃ z ∈ window (loc m) b L, (db₁ a z).isSome ∨ (db₂ a z).isSome} =
       {a | ∃ d ∈ recs a, d ∈ window (loc m) b L} := by

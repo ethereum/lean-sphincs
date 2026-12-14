@@ -18,17 +18,17 @@ theorem hit_par [Par] (o : HashOutput) : hit Par.b (bytesLE 32 o) = landedHit o 
   let _ := Rpm.idHash (fun _ ↦ o)
   let _ := Rpm.idShake (fun _ ↦ 0)
   have he : Windows.digestIndex (bytesLE 32 o) = (blockIndex o).val := by
-    have h3 := sign_digestInt o 20 3 (by omega)
-    have hb : digestInt (truncateMessageDigest fun _ : DigestCall ↦ o) 23 1 =
-        ((bytesLE 32 o).getD 23 0).toNat := by
-      erw [sign_toNat_getD_bytesLE 32 o 23 (by omega), ← sign_digestByte o 23 (by omega), digestInt]
+    have h4 := sign_digestInt o 22 4 (by omega)
+    have hb : digestInt (truncateMessageDigest fun _ : DigestCall ↦ o) 26 1 =
+        ((bytesLE 32 o).getD 26 0).toNat := by
+      erw [sign_toNat_getD_bytesLE 32 o 26 (by omega), ← sign_digestByte o 26 (by omega), digestInt]
       simp
     have hi : digestIndex (truncateMessageDigest fun _ : DigestCall ↦ o) = blockIndex o :=
       digestIndex_truncate _
     rw [← hi]
     show _ = digestTree _ * 2 ^ bottomHeight + digestKeypair _
     rw [digestTree, digestKeypair, sign_forsMessageBytes, sign_treeIndexBytes, sign_leafIndexBytes,
-      sign_bottomHeight, h3, hb]
+      sign_bottomHeight, h4, hb]
     rfl
   apply Bool.eq_iff_iff.mpr
   simp only [hit, landedHit, decide_eq_true_eq, Windows.Lands, he]
@@ -116,7 +116,7 @@ theorem detached {I : Type} {Rg : I → QReg} (len : ∀ x, (H x).length = 32)
     (hw : Windows.WindowHit (hashes H P zeros T) P.toList (root p H P T) p.b (limit p))
     (O : QuantumRuntime (directSpec Rg)) (a : Adversary Rg) :
     avg (fun R ↦ winOf O (Private.detached p H P T R) a) =
-      let h := Private.detached p H P T (fun _ ↦ Vector.replicate 18 0)
+      let h := Private.detached p H P T (fun _ ↦ Vector.replicate 20 0)
       ∑' o, flag (h.verify o.1 = true ∧ fresh o) * memoWeight O h.pk a o *
         (engine p H P T id).check (start (read p H P T)) o.2 :=
   (engine p H P T id).detached_eq p len P T O a _ base

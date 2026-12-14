@@ -5,7 +5,7 @@ public import Proof.Qrpm.Parallel.Hidden
 @[expose] public section
 
 /-!
-# The grouped hybrid from one hidden source per cell
+# The grouped hybrid from hidden sources of bounded multiplicity
 
 The clean hardware comparison of the parallel QRPM proof (`Parallel.Qrpm.hybrid_of`) does not use
 the scalar program: it needs only a program `y` over a template signature with
@@ -20,8 +20,10 @@ Then (`grouped_hybrid`), for every extra layer `L v` covered by the absent sets,
   `E restricted ≤ (√(E bare) + √(4 g (W κ)) + √(r κ))²`.
 
 This is instantiated at the linked tagged program of all users in `Multi.Qrpm.Hidden`. The term
-of the multi-user game (`hiddenAmpₙ`) has `g = 6 q`, `W = 6 P q`, `r = Kp`, `κ = 2^-144`:
-`hiddenAmpₙ_le`: `√(4 · 6q · 6Pq u) + √(Kp u) = 12 q √P / 2^72 + √(Kp u)`.
+of the multi-user game (`hiddenAmpₙ`) has `g = 6 q`, `W = 6 P q`, `r = Kp` and `κ = 2u`,
+`u = 2^-160`: a masked capacity names at most two candidate labels (`Sources`), so
+`hiddenAmpₙ_eq`: `√(4 · 6q · 6Pq · 2u) + √(2 Kp u) = 12 √2 q √P / 2^80 + √(2 Kp u)`. The leading
+coefficient is `12 √2`, not `12` and not `12 √n`.
 -/
 
 open IPFunctor Matrix
@@ -110,18 +112,26 @@ end generic
 
 /-! ## The term of the multi-user game -/
 
-/-- **The grouped hybrid term of the multi-user game**: `√(4 · 6q · μ) + √ν` at `μ = 6 W u`,
-`ν = Kp u`, `W = P q`, `u = 2^-144`, for `Kp` reads in total over all users. -/
+/-- **The grouped hybrid term of the multi-user game**: `√(4 · 6q · μ) + √ν` at `μ = 6 W κ`,
+`ν = Kp κ`, `W = P q`, `κ = 2u`, `u = 2^-160`, for `Kp` reads in total over all users. -/
 noncomputable def hiddenAmpₙ (Kp P q : ℕ) : ℝ≥0∞ :=
-  (4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹))) ^ (2⁻¹ : ℝ) +
-    ((Kp : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ)
+  (4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹)))) ^
+      (2⁻¹ : ℝ) +
+    ((Kp : ℝ≥0∞) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹)) ^ (2⁻¹ : ℝ)
 
-/-- **The search term is `12 q √P / 2^72`**: neither the number of users nor the signing caps
-enter it; the reads enter only through `√(Kp u)`. -/
+/-- **The search term is `12 √2 q √P / 2^80`**: neither the number of users nor the signing caps
+enter it; the reads enter only through `√(2 Kp u)`. -/
 theorem hiddenAmpₙ_eq (Kp P q : ℕ) :
-    hiddenAmpₙ Kp P q = 12 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2 ^ 72 +
-      ((Kp : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ) := by
-  rw [hiddenAmpₙ, Parallel.Qrpm.hiddenAmp_search]
+    hiddenAmpₙ Kp P q = 12 * (2 : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)) / 2 ^ 80 +
+      ((Kp : ℝ≥0∞) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹)) ^ (2⁻¹ : ℝ) := by
+  have h : 4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) *
+      (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹))) =
+      2 * (4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * (P * q) : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹))) := by
+    ring
+  rw [hiddenAmpₙ, h, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Parallel.Qrpm.hiddenAmp_search]
+  congr 1
+  simp only [div_eq_mul_inv]
+  ring
 
 /-- The read term is monotone in the read budget. -/
 theorem hiddenAmpₙ_mono {Kp Kp' : ℕ} (h : Kp ≤ Kp') (P q : ℕ) :

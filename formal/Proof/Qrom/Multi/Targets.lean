@@ -12,7 +12,7 @@ For distinct public fields `A`, a value in the judge's target `tgtH` of user `u`
 forces `owner A z = some u` (`owner_of_mem_tgtH`), whatever `z` is:
 
 * a structural target needs `parseFields` to succeed, so the bytes are `P ‖ ADRS ‖ payload` with
-  a payload of other than `2 n + 56` bytes, hence not of length `132` (`owner_of_mem_targets`);
+  a payload of other than `2 n + 38` bytes, hence not of length `120` (`owner_of_mem_targets`);
 * a coverage target is at a digest cell, an encoding target at an encoding cell and a label
   target at a structural cell of `u`, all with field `P`.
 
@@ -40,8 +40,8 @@ theorem owner_of_mem_targets (hA : Function.Injective A) {u : Fin n} {P : Public
   | none => simp [TargetAssignment.targets, hp] at h
   | some fields =>
     obtain ⟨pl, hpl, he⟩ := (TargetAssignment.parseFields_some_iff _ _ _).1 hp
-    have h18 := hashBytes_eq
-    have hb : (bytesLE hashBytes P).length = 18 := (bytesLE_length hashBytes P).trans h18
+    have h20 := hashBytes_eq
+    have hb : (bytesLE hashBytes P).length = 20 := (bytesLE_length hashBytes P).trans h20
     have hf : (fieldBytes fields).length = 22 := fieldBytes_length fields
     refine (owner_eq_some_iff hA).2 ?_
     rw [he, List.append_assoc, field_prefix hb (by

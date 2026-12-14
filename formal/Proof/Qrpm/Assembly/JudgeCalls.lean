@@ -97,9 +97,9 @@ theorem retAll_keccakProg (x : Bytes) :
 /-- **The verifier program is the byte-call verifier with each call run as Keccak-256.** -/
 theorem verifyProg_eq_subst (P : Word) (T : Table) (pk : Bytes) (f : QuantumGame.F) :
     verifyProg P T pk f = subst keccakProg (Gen.verify byteHashes pk f.1.toList f.2) := by
-  have e : ∀ x : Bytes, x.length ≠ 128 →
+  have e : ∀ x : Bytes, x.length ≠ 112 →
       (hashesP zeroBases P T).keccak256 x = keccakProg x >>= fun y ↦ Prog.pure y := fun x hx ↦ by
-    show (if hx : x.length = 128 then _ else keccakProg x) = _
+    show (if hx : x.length = 112 then _ else keccakProg x) = _
     rw [dite_eq_right_iff.2 fun h ↦ absurd h hx]
     exact (bind_pure _).symm
   refine (Qrom.Assembly.Staged.same_verify (hashesP zeroBases P T)

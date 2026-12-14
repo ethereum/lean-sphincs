@@ -36,7 +36,7 @@ attribute [local instance] automatedUsersKey
 
 theorem prob_signerBad_xor_automated [ShakeTable] [SampleableType DigestTable] (seed : MasterSeed) :
     Pr{let H ← $ᵗ DigestTable}[SignerBad (xorTable H) (generatedKey seed (xorTable H))
-      (scanCutoff .automated)] ≤ ((2 : ℝ≥0∞) ^ 191)⁻¹ :=
+      (scanCutoff .automated)] ≤ ((2 : ℝ≥0∞) ^ 337)⁻¹ :=
   prob_bad_automated ($ᵗ DigestTable) xorTable seed
     ((prob_not_wotsGood_xor (fixedParameter seed) seed).trans automated_bound)
 
@@ -49,7 +49,7 @@ attribute [local instance] standardUsersKey
 /-- Both truncations at the generated key, without conditioning on its table-dependent root. -/
 theorem prob_signerBad_xor_standard [ShakeTable] [SampleableType DigestTable] (seed : MasterSeed) :
     Pr{let H ← $ᵗ DigestTable}[SignerBad (xorTable H) (generatedKey seed (xorTable H))
-      (scanCutoff .standard)] ≤ ((2 : ℝ≥0∞) ^ 199)⁻¹ + (2 ^ 164)⁻¹ := by
+      (scanCutoff .standard)] ≤ ((2 : ℝ≥0∞) ^ 347)⁻¹ + (2 ^ 800)⁻¹ := by
   refine prob_bad_standard ($ᵗ DigestTable) xorTable seed
     ((prob_not_wotsGood_xor (fixedParameter seed) seed).trans standard_bound) ?_
   let rootOf := fun H ↦ bytesLE hashBytes (generatedKey seed (xorTable H)).root

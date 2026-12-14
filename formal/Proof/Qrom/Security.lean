@@ -10,7 +10,7 @@ open Spec QuantumBridge StaticWave _root_.Quantum.Qrom
 open scoped ENNReal
 
 variable (p : Profile) {D : Type} [Fintype D] [DecidableEq D]
-  (enc : Bytes → D) (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (enc : Bytes → D) (hinj : Set.InjOn enc {m | m.length ≤ 842})
 
 include hinj in
 theorem secure :
@@ -20,7 +20,7 @@ theorem secure :
 include hinj in
 theorem romAt_le {q : ℕ} {a : Adversary (romReg D)} (ha : Bounded a q p.limit) :
     romAt enc p a ≤ Curves.Qrom.curve p q := by
-  have h := secure p enc hinj q a ha
+  have h := (secure p enc hinj).apply_bounded q a ha
   rwa [sampledWin_qrom] at h
 
 theorem romWin_le {q : ℕ} {a : Adversary Ports} (ha : Bounded a q p.limit) :
@@ -59,12 +59,12 @@ theorem romChoiceWin_half {q : ℕ} (hq : q ≤ 2^64)
 
 include hinj in
 theorem secure_standard :
-    Secure (uniform (HashWorld D)) quantumHashes (hashHonest enc .standard) 340_000
+    Secure (uniform (HashWorld D)) quantumHashes (hashHonest enc .standard) 130_687
       (Curves.Qrom.curve .standard) := secure .standard enc hinj
 
 include hinj in
 theorem secure_automated :
-    Secure (uniform (HashWorld D)) quantumHashes (hashHonest enc .automated) 32_610_000
+    Secure (uniform (HashWorld D)) quantumHashes (hashHonest enc .automated) 33_981_680
       (Curves.Qrom.curve .automated) := secure .automated enc hinj
 
 end leanSphincs.QuantumGame.Qrom

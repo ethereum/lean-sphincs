@@ -14,7 +14,7 @@ three-stage split of the common initial database (`Stages.le_avg`, with the stat
 `UsableAll ∧ enabledₙ ∧ Ok'` turned into `exceptionalₙ` by `le_sector_exceptional`) bounds the
 pruned game by the weighted sector payoff of the restricted clear family on the non-contact part,
 the exceptional weight (the triples outside the joint prepared world, a disabled extra layer
-`¬enabledₙ`, the surcharge `16 N L u`) and the contact residual of the pruned game itself
+`¬enabledₙ`, the surcharge `G N L u`) and the contact residual of the pruned game itself
 (`SectorSplitHyp`).
 
 **The join** (`sector_total`): with the injectivity indicator kept inside every average,
@@ -22,10 +22,13 @@ the exceptional weight (the triples outside the joint prepared world, a disabled
 `√E[1_inj · compressed] ≤ √(E[1_inj · sector] + E_book)
   + √E[1_inj · uncutContact] + 2 √S + √E_cut`,
 
-where `S = (96 W + 16 Kp + 18 t) L u` and `E_book` is the ledger's `bookCost` at the count
+where `S` is the scan credit `liveCredit` and `E_book` is the ledger's `bookCost` at the count
 majorants `roundBound n`, `trialBound n`, `labelBound n`, `singleBound n`: the exceptional weight
-averages to `preparedCost n + disabledCost (singleBound n) + 16 N L u` (`avg_exceptionalₙ_le`,
-`avg_disabled_le`), a part of `bookCost` (`exceptional_le_bookCost`). This holds for every `n`. The contact term is compared once against the uncut game
+averages to `preparedCost n + disabledCost n (singleBound n) + G N L u` (`avg_exceptionalₙ_le`,
+`avg_disabled_le`), a part of `bookCost` (`exceptional_le_bookCost`). A disabled extra layer is
+paid on the bare flag with the entering key outside and `π`, `k'` uniform inside, over the
+common `f`-average (`avg_disabled_le`). This holds for every `n`. The contact term is compared
+once against the uncut game
 (`cut_total`), never per tape or user; the exceptional weight is averaged once over the common
 world (`avg_exceptionalₙ_le`), the joint conditions not conditioned on a successful preparation.
 -/
@@ -57,21 +60,20 @@ def SectorSplitHyp
 
 variable {p us m₀ b}
 
-/-- **A disabled extra layer** costs `disabledCost (singleBound n)` once, averaged over the
-common world with the injectivity indicator of the public words inside. -/
+/-- **A disabled extra layer** costs `disabledCost n (singleBound n)` once, averaged over the
+common world with the injectivity indicator of the public words inside: the flag reads only the
+words, `π` and the shared keys `f`, whose average keeps the entering key outside and `π`, `k'`
+uniform inside (`avg_keys_disabled_le`). -/
 theorem avg_disabled_le :
     (avg fun A : Fin n → Word ↦ avg fun T : Fin n → Table ↦ avg fun π : Equiv.Perm (X × Z) ↦
       avg fun y : Fin n → @Round p.params → X ↦ avg fun f : JointKey ↦
         flag (Function.Injective A ∧ ¬enabledₙ π p A (worldOf p T y f))) ≤
-      disabledCost (singleBound n) := by
+      disabledCost n (singleBound n) := by
   let _ := p.params
   refine avg_le fun A ↦ avg_le fun T ↦ ?_
   by_cases hA : Function.Injective A
-  · simp only [hA, true_and]
-    rw [avg_comm]
-    refine avg_le fun y ↦ ?_
-    rw [avg_comm]
-    exact avg_le fun f ↦ unique_bad_sharp (card_position_lt p).le (paramₙ_injective p hA) f
+  · simp only [hA, true_and, enabledₙ, worldOf, fs_assign, avg_const]
+    exact avg_keys_disabled_le p A hA
   · simp only [hA, false_and, not_false_eq_true, flag_false, avg_const]
     exact zero_le
 

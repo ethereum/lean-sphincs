@@ -14,7 +14,7 @@ public import Proof.Qrpm.Multi.Prf
   (`avg_extracted`: the exposed rates of all users have exactly this product law).
 * `privateWin`: after the PRF hop, private uniform bases `R i : Bases` replace the PRF; the
   public hash stays `publicH π`. The flag `Function.Injective A` is an outer factor: the event of
-  colliding key words is paid separately, at `C(n, 2) / 2^144` (`avg_field_split`), and never
+  colliding key words is paid separately, at `C(n, 2) / 2^160` (`avg_field_split`), and never
   conditioned on.
 -/
 
@@ -42,12 +42,14 @@ noncomputable def privateWin (p : Profile) (a : Adversary n P Parallel.Rpm) : �
     winOf (Parallel.oracle P (rpmAction π)) (detachedN p A T R π) a
 
 /-- Probability of colliding public key words. -/
-noncomputable def fieldBad (n : ℕ) : ℝ≥0∞ := n.choose 2 * (2^144)⁻¹
+noncomputable def fieldBad (n : ℕ) : ℝ≥0∞ := n.choose 2 * (2^160)⁻¹
 
 theorem rpmWin_eq_original (p : Profile) (a : Adversary n P Parallel.Rpm) :
     rpmWin p a = originalWin p a := by
-  rw [rpmWin, sampledWin_uniform]
-  exact avg_prod _
+  rw [rpmWin, sampledWin_uniform, avg_prod]
+  exact avg_congr fun σ ↦ avg_congr fun z ↦
+    congrArg (fun h ↦ winOf (Parallel.oracle P (rpmAction σ)) h a)
+      (funext fun i ↦ schemeAt_eq p (z i) σ)
 
 /-- The key material read from one user's rates is uniform and independent. -/
 theorem avg_material_tuple (f : Word × Seed × Table → ℝ≥0∞) :
@@ -84,8 +86,8 @@ theorem avg_extracted (p : Profile) (a : Adversary n P Parallel.Rpm) :
       middleWin p a :=
   avg_rates fun A k T ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (middleN p A k T π) a
 
-theorem card_word : (Fintype.card Word : ℝ≥0∞) = 2 ^ 144 :=
-  (card_bytes 18).trans (by norm_num)
+theorem card_word : (Fintype.card Word : ℝ≥0∞) = 2 ^ 160 :=
+  (card_bytes 20).trans (by norm_num)
 
 /-- **Public-field split.** Colliding public key words are paid once; the payoff is kept on the
 injective event as an outer factor. -/

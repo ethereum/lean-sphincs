@@ -22,9 +22,9 @@ The masses `μ` (sponge ports) and `ν` (read ports) of the graded hybrid
   dependencies or a sealed secret); the cell fixes each such coordinate into a set `F` of at most
   `κ |Dv|` values. The source is one coordinate of `rd` that is not disclosed, whatever the arity:
   `κ` per call, not `|rd| κ`.
-* **The 256-bit XOR digest and 144-bit secrets** (`frac_carry18_le`, `frac_word_le`): a structural
-  dependency whose 18-byte truncation the cell carries, or a 144-bit secret the cell carries in
-  full, costs `hiddenRate = 2^-144`.
+* **The 256-bit XOR digest and 160-bit secrets** (`frac_carry20_le`, `frac_word_le`): a structural
+  dependency whose 20-byte truncation the cell carries, or a 160-bit secret the cell carries in
+  full, costs `hiddenRate = 2^-160`.
 * **The averaged masses** (`uavg_spongeMass_le`, `uavg_readMass_le`, `uavg_readMass_le_reads`):
   `μ ≤ q κ`, `ν ≤ c κ` for at most `q` sponge calls and `c` classical (resp. read) calls on every
   path, in exactly the form of `uavg_win_runtime1R_le_graded_total`'s `hμ`, `hν`.
@@ -345,18 +345,18 @@ noncomputable def oneSources (lab : HwReg X Z (Finset S × M') → Finset Sv)
 
 end one
 
-/-! ## The rates of the XOR digest and of 144-bit secrets -/
+/-! ## The rates of the XOR digest and of 160-bit secrets -/
 
-/-- A structural dependency whose 18-byte truncation a cell carries costs `2^-144`. -/
-theorem frac_carry18_le {D Pos : Type} (carried : D → Pos → List UInt8) (z : D) (s' : Pos) :
-    ((carry18 carried z s').card : ℝ≥0∞) *
+/-- A structural dependency whose 20-byte truncation a cell carries costs `2^-160`. -/
+theorem frac_carry20_le {D Pos : Type} (carried : D → Pos → List UInt8) (z : D) (s' : Pos) :
+    ((carry20 carried z s').card : ℝ≥0∞) *
       (Fintype.card _root_.Quantum.Qrom.DigestResponse : ℝ≥0∞)⁻¹ ≤ hiddenRate := by
   rw [← rate_eq]
   gcongr
-  exact_mod_cast card_carry18_le carried z s'
+  exact_mod_cast card_carry20_le carried z s'
 
-/-- A secret of `2^144` values that a cell carries in full costs `2^-144`. -/
-theorem frac_word_le {W : Type} [Fintype W] [DecidableEq W] (hW : Fintype.card W = 2 ^ 144)
+/-- A secret of `2^160` values that a cell carries in full costs `2^-160`. -/
+theorem frac_word_le {W : Type} [Fintype W] [DecidableEq W] (hW : Fintype.card W = 2 ^ 160)
     (w : W) : (({w} : Finset W).card : ℝ≥0∞) * (Fintype.card W : ℝ≥0∞)⁻¹ ≤ hiddenRate := by
   rw [Finset.card_singleton, hW, hiddenRate, Nat.cast_one, one_mul, Nat.cast_pow, Nat.cast_ofNat]
 

@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Encoding
+public import Proof.Quantum.Games.Encoding
 public import Proof.Generic.DigestBytes
 public import Proof.Quantum.Windows.Function
 
@@ -37,21 +37,21 @@ def windowHashes (shake : Bytes → ℕ → Bytes) : DigestTable → Hashes Id :
 
 def miss : Finset DigestResponse := univ.filter fun y ↦ ¬Lands 10 (digestRead y).toList
 
-theorem card_miss : #miss = 255 * 256 ^ 31 := by
+theorem card_miss : #miss = 1023 * 2 ^ 246 := by
   refine Eq.trans ?_ card_miss_digest
   rw [Fintype.card_subtype]
   exact card_equiv digestRead fun y ↦ by simp [miss]
 
-theorem miss_fraction : (#miss : ℝ≥0∞) / Fintype.card DigestResponse = 255 / 256 := by
+theorem miss_fraction : (#miss : ℝ≥0∞) / Fintype.card DigestResponse = 1023 / 1024 := by
   rw [card_miss, card_bits, ENNReal.div_eq_div_iff (by positivity) (by simp) (by norm_num)
     (by norm_num)]
   norm_num
 
 theorem prob_miss_xor [SampleableType DigestTable] (xs : List Address) (hxs : xs.Nodup) :
-    Pr{let H ← $ᵗ DigestTable}[∀ x ∈ xs, H x ∈ miss] = (255 / 256 : ℝ≥0∞) ^ xs.length := by
+    Pr{let H ← $ᵗ DigestTable}[∀ x ∈ xs, H x ∈ miss] = (1023 / 1024 : ℝ≥0∞) ^ xs.length := by
   rw [Sampling.prob_forall_mem_list_fun xs hxs miss, miss_fraction]
 
-theorem address_inj_132 : EncInj address :=
+theorem address_inj_120 : EncInj address :=
   fun _ _ hx hy ↦ address_inj (by omega) (by omega)
 
 theorem covers_miss : Covers (fun y ↦ (digestRead y).toList) miss := by
@@ -67,16 +67,16 @@ variable [SampleableType DigestTable]
 /-- Every start and message for a fixed public pair. -/
 theorem prob_miss_xor_fixed (shake : Bytes → ℕ → Bytes) {P root : Bytes}
     (hP : P.length = N) (hr : root.length = N) :
-    Pr{let H ← $ᵗ DigestTable}[¬WindowHit (windowHashes shake H) P root 10 (2 ^ 17)] <
-      ((2 : ℝ≥0∞) ^ 308)⁻¹ :=
-  qrom_window_cutoff (reads_xor shake) address_inj_132 covers_miss miss_fraction hP hr
+    Pr{let H ← $ᵗ DigestTable}[¬WindowHit (windowHashes shake H) P root 10 (2 ^ 20)] <
+      ((2 : ℝ≥0∞) ^ 960)⁻¹ :=
+  qrom_window_cutoff (reads_xor shake) address_inj_120 covers_miss miss_fraction hP hr
 
 /-- The root may be an arbitrary function of the table, including the key-generation root. -/
 theorem prob_miss_xor_rootOf (shake : Bytes → ℕ → Bytes) {P : Bytes} (hP : P.length = N)
     (rootOf : DigestTable → Bytes) (hr : ∀ H, (rootOf H).length = N) :
-    Pr{let H ← $ᵗ DigestTable}[¬WindowHit (windowHashes shake H) P (rootOf H) 10 (2 ^ 17)] <
-      ((2 : ℝ≥0∞) ^ 164)⁻¹ :=
-  qrom_window_cutoff_rootOf (reads_xor shake) address_inj_132 covers_miss miss_fraction hP rootOf hr
+    Pr{let H ← $ᵗ DigestTable}[¬WindowHit (windowHashes shake H) P (rootOf H) 10 (2 ^ 20)] <
+      ((2 : ℝ≥0∞) ^ 800)⁻¹ :=
+  qrom_window_cutoff_rootOf (reads_xor shake) address_inj_120 covers_miss miss_fraction hP rootOf hr
 
 end leanSphincs.Quantum.Windows
 

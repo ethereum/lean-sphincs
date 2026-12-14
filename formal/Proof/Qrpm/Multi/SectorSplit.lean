@@ -21,7 +21,7 @@ cell the keyed game is the sum over the tables on the registry of the game on th
 for the global trial registry `R₁ = gRates`, `R₂ a = gXis (kOf a)`, `R₃ a b = gCaps`. Given the
 stage splits, the stage weights `|Z|⁻¹^#R₁`, `|Z|⁻¹^#R₂`, `|X|⁻¹^#R₃` of the zero-charge entry,
 the replacement of the clear family before the `h` split at a cost `ε` times the weight (for all
-users, `ε = n · 2^-76` by `prunedK_clear_le`), and a sector assumption bounding the game on every
+users, `ε = n · 2^-80` by `prunedK_clear_le`), and a sector assumption bounding the game on every
 sector of a full triple satisfying `Ok`, the game is at most
 `avg k, avg k', avg h, (flag ¬Ok + Gv) + ε + cr entry`. A sector failing a condition needed by
 the next stage pays its full weight through `flag ¬Ok = 1` on every completion of the sector, with

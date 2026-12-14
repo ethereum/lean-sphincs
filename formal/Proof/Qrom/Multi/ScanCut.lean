@@ -10,10 +10,10 @@ public import Proof.Qrom.Multi.LiveCells
 On the hardwired record runtime `runtimeR m₀` with digest cells `Address`, for any record
 coordinates `S` and memory `M` (in particular the tagged coordinates and the vector of users'
 selector memories), the uncut eager play of a tagged scalar expansion with at most `j` direct
-calls on every path exceeds the pruned game by at most `√(j L / 2^144)` in amplitude, where the
+calls on every path exceeds the pruned game by at most `√(j L / 2^160)` in amplitude, where the
 pruned game projects onto the clear `L`-window at the first request of each key `(u, m)`:
 
-`√E play ≤ √pruned + √(j L / 2^144)`  (`scan_cut`, `scan_cut_entry`).
+`√E play ≤ √pruned + √(j L / 2^160)`  (`scan_cut`, `scan_cut_entry`).
 
 The potential is the keyed live prior grade (`liveG`). It vanishes at entry whenever the setup is
 free (`entry_live`), grows by at most the weight at each direct call (`PriorGrade.growth`), never
@@ -68,9 +68,9 @@ theorem scan_cut (hP : Function.Injective P) (L : ℕ)
     (ρ : SubState (A × (runtimeR m₀).D)) (h0 : load (liveG P d) (fun _ ↦ none) ρ = 0) :
     avg (fun r ↦ (Keyed.play ports (runtimeR m₀) v sg suffix r x).outcomeMeasure ρ W) ^ (2⁻¹ : ℝ) ≤
       Keyed.pruned ports (runtimeR m₀) v sg suffix W (fun B k w ↦ clear P d L B (Finset S × M) k w)
-        x (fun _ ↦ none) ρ ^ (2⁻¹ : ℝ) + ((j : ℝ≥0∞) * L / 2 ^ 144) ^ (2⁻¹ : ℝ) := by
+        x (fun _ ↦ none) ρ ^ (2⁻¹ : ℝ) + ((j : ℝ≥0∞) * L / 2 ^ 160) ^ (2⁻¹ : ℝ) := by
   have h := Keyed.amortized ports (runtimeR m₀) v sg (fun B k w ↦ clear P d L B (Finset S × M) k w)
-    (liveG P d) (fun t ↦ priorCost (excl (loc P d) t)) ((L : ℝ≥0∞) / 2 ^ 144) suffix W hW
+    (liveG P d) (fun t ↦ priorCost (excl (loc P d) t)) ((L : ℝ≥0∞) / 2 ^ 160) suffix W hW
     (fun t ↦ growth (excl (loc P d) t) m₀) (fun _ i ↦ priorCost_sponge_le _ (ports i)) hc
     (fun B t k hk ρ ↦ window_live P d hP L B hk ρ) x hq ρ
   refine h.trans (add_le_add le_rfl (Compare.root_mono ?_))
@@ -92,7 +92,7 @@ theorem scan_cut_entry (hP : Function.Injective P) (L : ℕ)
       Keyed.pruned ports (runtimeR m₀) v sg suffix W (fun B k w ↦ clear P d L B (Finset S × M) k w)
         x (fun _ ↦ none)
         (Cut.after (runtimeR m₀) setup ((SubState.basis ()).prod (runtimeR m₀).init)) ^ (2⁻¹ : ℝ) +
-        ((j : ℝ≥0∞) * L / 2 ^ 144) ^ (2⁻¹ : ℝ) :=
+        ((j : ℝ≥0∞) * L / 2 ^ 160) ^ (2⁻¹ : ℝ) :=
   scan_cut P d ports m₀ v sg suffix W hW hP L hc x hq _ (entry_live P d m₀ hs)
 
 end leanSphincs.QuantumGame.Multi.Scan

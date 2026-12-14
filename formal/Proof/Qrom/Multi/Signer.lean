@@ -12,7 +12,7 @@ public import Proof.Qrom.Multi.Setup
 selector memory; it programs the same physical cells as the local signer.
 
 * `issueₙ_cost`: one ledger unit `r` per read, record and program ports free:
-  `r (scanCutoff p + numLayers 2^18)` per request (`issueₙ_scalar`: no quantum call;
+  `r (scanCutoff p + numLayers 2^19)` per request (`issueₙ_scalar`: no quantum call;
   `issueₙ_reads`: at most `L + 3J` reads, `issue_reads_eq`).
 * `issueₙ_legal`, `framed_liftₙ`.
 * `issueₙ_erases`: on the shared hardwiring, a request erases to the graph signer of the user on
@@ -81,7 +81,7 @@ theorem issueₙ_cost
     (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ r) (w : @Worldₙ p.params n) (u : Fin n) (m : Req)
     (B : QReg) :
     IFreeM.IsChargeBound (realizeT w (issueₙ p A data R u m B)) (portCharge κ)
-      (r * (scanCutoff p + @numLayers p.params * 2 ^ 18)) := by
+      (r * (scanCutoff p + @numLayers p.params * 2 ^ 19)) := by
   let _ := p.params
   refine liftₙ_cost u κ w ?_
   let κu := fun i ↦ κ (Multi.recPort u i)
@@ -99,16 +99,16 @@ theorem issueₙ_scalar (w : @Worldₙ p.params n) (u : Fin n) (m : Req) (B : QR
         (S := @Coordₙ p.params n) (M := Fin n → @Selector.Memory p.params))) 0 := by
   simpa using issueₙ_cost p A data R _ (r := 0) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ le_rfl) w u m B
 
-/-- **At most `scanCutoff p + numLayers 2^18` reads per request.** -/
+/-- **At most `scanCutoff p + numLayers 2^19` reads per request.** -/
 theorem issueₙ_reads (w : @Worldₙ p.params n) (u : Fin n) (m : Req) (B : QReg) :
     IFreeM.IsChargeBound (realizeT w (issueₙ p A data R u m B))
       (portCharge fun i ↦ if QuantumGame.Qrom.Mass.readPort (X := DigestResponse) (Z := Address)
         (S := @Coordₙ p.params n) (M' := Fin n → @Selector.Memory p.params) i then 1 else 0)
-      (scanCutoff p + @numLayers p.params * 2 ^ 18) := by
+      (scanCutoff p + @numLayers p.params * 2 ^ 19) := by
   simpa using issueₙ_cost p A data R _ (r := 1) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ le_rfl) w u m B
 
 /-- The read budget of a request is `L + 3J`. -/
-theorem issue_reads_eq : scanCutoff p + @numLayers p.params * 2 ^ 18 = limit p + 3 * 2 ^ 18 := by
+theorem issue_reads_eq : scanCutoff p + @numLayers p.params * 2 ^ 19 = limit p + 3 * 2 ^ 19 := by
   cases p <;> rfl
 
 variable {A} (hA : Function.Injective A)

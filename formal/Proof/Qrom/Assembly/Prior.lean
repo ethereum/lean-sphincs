@@ -18,7 +18,7 @@ variable (p : Profile) (H : Digests) (P : Word) (T : Table)
 def label (d : Digest.Cell) : Address := address (Digest.wire p (publicH H) P T d)
 
 theorem label_injective : Function.Injective (label p H P T) := by
-  have hl : ∀ d, (Digest.wire p (publicH H) P T d).length ≤ 688 := by
+  have hl : ∀ d, (Digest.wire p (publicH H) P T d).length ≤ 842 := by
     intro d
     have hr := (key_spec p (publicH_length H) P T zeroBases).2.2.2.2.2
     exact (length_addr (P := P.toList) Vector.length_toList hr d.1 d.2).trans_le (by decide)

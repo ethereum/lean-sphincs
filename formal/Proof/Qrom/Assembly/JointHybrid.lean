@@ -14,7 +14,7 @@ For a template `y` over the coordinates of the private structural table (`Coordi
 of the private game at the combined value `w` (`(Graph.Tg p P (tab w)).toLazy.hwOf (rows w)`),
 averaged over `w`, wins at most
 
-  `(√(E runtimeR) + 2q / 2^72 + (budget p q).reads)²`
+  `(√(E runtimeR) + 2q / 2^80 + (budget p q).reads)²`
 
 given at most `q` sponge calls and `2^60` read calls on every path, and the cell invariant
 `CellInv` (a position whose reads are all disclosed has its cell hardwired) on the inputs of the
@@ -35,7 +35,7 @@ open scoped ENNReal Kronecker
 
 section params
 
-variable [Params] (P : Word) (hsb : shakeBytes = 18432)
+variable [Params] (P : Word) (hsb : shakeBytes = 20480)
 
 /-- **The cell invariant**: in the register state `r`, every position whose reads are all
 disclosed (in the memory label) has its cell at `w` hardwired. -/
@@ -90,7 +90,7 @@ theorem uavg_win_le_budget (m₀ : letI := p.params; Finset Coord × Selector.Me
       (uavg (fun w : (s : Coord) → Val s ↦
         (runtimeR (X := DigestResponse) (Z := Address) m₀).evalDist₂ .instruments (realizeT w y)
           (SubState.basis ()) Won) ^ (2⁻¹ : ℝ) +
-        2 * q / 2^72 + (Curves.Qrom.budget p q).reads) ^ 2 := by
+        2 * q / 2^80 + (Curves.Qrom.budget p q).reads) ^ 2 := by
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   have hsb := shakeBytes_profile p
@@ -136,7 +136,7 @@ theorem uavg_win_le_budget (m₀ : letI := p.params; Finset Coord × Selector.Me
   refine (le_of_eq (congrArg uavg (funext h₁))).trans (h.trans ?_)
   rw [congrArg uavg (funext h₂)]
   gcongr
-  · rw [Mass.hidden_amp_eq, Mass.hiddenRate, Curves.root_inv_pow' 72 144 rfl, div_eq_mul_inv]
+  · rw [Mass.hidden_amp_eq, Mass.hiddenRate, Curves.root_inv_pow' 80 160 rfl, div_eq_mul_inv]
   · exact Mass.read_amp_le_budget p q le_rfl
 
 /-- **The graded hybrid in the QROM budget, with the invariant at every port.** -/
@@ -163,7 +163,7 @@ theorem uavg_win_le_budget_all (m₀ : letI := p.params; Finset Coord × Selecto
       (uavg (fun w : (s : Coord) → Val s ↦
         (runtimeR (X := DigestResponse) (Z := Address) m₀).evalDist₂ .instruments (realizeT w y)
           (SubState.basis ()) Won) ^ (2⁻¹ : ℝ) +
-        2 * q / 2^72 + (Curves.Qrom.budget p q).reads) ^ 2 :=
+        2 * q / 2^80 + (Curves.Qrom.budget p q).reads) ^ 2 :=
   uavg_win_le_budget p P m₀ y hy q hq hc
     (fun w ↦ (hA w).mono .instruments fun _ _ _ h _ ↦ h trivial)
     (fun w ↦ (hA w).mono .instruments fun _ _ _ h _ ↦ h trivial)

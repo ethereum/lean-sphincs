@@ -97,7 +97,7 @@ theorem reprogram (e : KeccakState ≃ A × B) (u : K → (J → KeccakState) �
     (f : K → Permutation → Honest n) (g : (J → A) → Permutation → Honest n)
     {a : Adversary n P Parallel.Rpm} {q t s : ℕ} (ha : Bounded a q t s) {β δ : ℝ≥0∞}
     (unique : ∀ k, UniqueFit (u k))
-    (agree : ∀ k v π, Fits (u k v) v π → f k π = g (project e v) π)
+    (agree : ∀ k v π, QuantumGame.Qrpm.Fits (u k v) v π → f k π = g (project e v) π)
     (collision : avg (fun k ↦ avg fun v ↦ flag (¬Good (u k v) v)) ≤ β)
     (support : ∀ r π t,
       avg (fun θ ↦ flag (basisAnswer π t ≠ basisAnswer (swapAt e u r π θ) t)) ≤ δ)

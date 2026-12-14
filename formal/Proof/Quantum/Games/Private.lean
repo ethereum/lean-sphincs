@@ -7,21 +7,21 @@ public import Proof.Spec.CountBlocks
 
 /-! Intermediate games use the same signing and verification code as the public games. The
 expansion material is indexed by the whole compressed address, not by a signature number.
-The only message-dependent private table is indexed by the exact 36-byte request. -/
+The only message-dependent private table is indexed by the exact 40-byte request. -/
 
 namespace leanSphincs.QuantumGame.Private
 
 open Spec
 
-abbrev Word := Vector UInt8 18
-abbrev Stream := Vector UInt8 18432
+abbrev Word := Vector UInt8 20
+abbrev Stream := Vector UInt8 20480
 abbrev Slot := {a : Vector UInt8 22 // a.toList ≠ adrs 0 0 KEYS}
 abbrev Table := Slot → Stream
 abbrev Bases := Req → Word
 abbrev Hash := Bytes → Bytes
 
 def keyInput (p : Profile) (s : Seed) : Bytes :=
-  TAG ++ List.replicate 6 0 ++ be 1 p.b ++ adrs 0 0 KEYS ++ s.toList
+  TAG ++ List.replicate 8 0 ++ be 1 p.b ++ adrs 0 0 KEYS ++ s.toList
 
 def slotInput (P : Word) (s : Seed) (i : Slot) : Bytes :=
   P.toList ++ i.val.toList ++ s.toList
@@ -55,7 +55,7 @@ def readSlot (P : Word) (k : Seed) (T : Table) (a : Bytes) : Bytes :=
   else []
 
 def expansion (P : Word) (k : Seed) (T : Table) (x : Bytes) (n : ℕ) : Bytes :=
-  resize (readSlot P k T ((x.drop 18).take 22)) n
+  resize (readSlot P k T ((x.drop 20).take 22)) n
 
 def hashes (H : Hash) (P : Word) (k : Seed) (T : Table) : Hashes Id :=
   ⟨H, expansion P k T⟩
@@ -64,12 +64,12 @@ def hashes (H : Hash) (P : Word) (k : Seed) (T : Table) : Hashes Id :=
 def middle (p : Profile) (H : Hash) (P : Word) (k : Seed) (T : Table) : Honest :=
   honest p zeros (hashes H P k T)
 
-/-- On valid honest traces the only 128-byte call is PRF_msg. Only its first 18 bytes are
-read; the remaining 14 bytes here are not public oracle responses. -/
+/-- On valid honest traces the only 112-byte call is PRF_msg. Only its first 20 bytes are
+read; the remaining 12 bytes here are not public oracle responses. -/
 def withBases (H : Hash) (R : Bases) (x : Bytes) : Bytes :=
-  if hx : x.length = 128 then
-    (R (vec (x.drop 92) (by rw [List.length_drop, hx]; rfl))).toList ++
-      List.replicate 14 0
+  if hx : x.length = 112 then
+    (R (vec (x.drop 72) (by rw [List.length_drop, hx]; rfl))).toList ++
+      List.replicate 12 0
   else H x
 
 def detached (p : Profile) (H : Hash) (P : Word) (T : Table) (R : Bases) : Honest :=
@@ -85,19 +85,19 @@ theorem length_withBases {H : Hash} (hH : ∀ x, (H x).length = 32) (R : Bases) 
   · simp
   · exact hH x
 
-theorem length_keyInput (p : Profile) (s : Seed) : (keyInput p s).length = 72 := by
+theorem length_keyInput (p : Profile) (s : Seed) : (keyInput p s).length = 74 := by
   simp [keyInput, adrs_length, TAG_length, be]
 
-theorem length_slotInput (P : Word) (s : Seed) (i : Slot) : (slotInput P s i).length = 72 := by
+theorem length_slotInput (P : Word) (s : Seed) (i : Slot) : (slotInput P s i).length = 74 := by
   simp [slotInput]
 
-theorem length_prfInput (P : Word) (k : Seed) (m : Req) : (prfInput P k m).length = 128 := by
+theorem length_prfInput (P : Word) (k : Seed) (m : Req) : (prfInput P k m).length = 112 := by
   simp only [prfInput, List.length_append, Vector.length_toList, FRAME_length]
   rfl
 
 theorem expansion_keys (P : Word) (k : Seed) (T : Table) (p : Profile) (s : Seed) :
     expansion P k T (keyInput p s) (N + 32) = P.toList ++ k.toList := by
-  have e : ((keyInput p s).drop 18).take 22 = adrs 0 0 KEYS := by
+  have e : ((keyInput p s).drop 20).take 22 = adrs 0 0 KEYS := by
     unfold keyInput
     rw [List.append_assoc, List.drop_left' (by simp [TAG_length, be]),
       List.take_left' (adrs_length ..)]
@@ -105,8 +105,8 @@ theorem expansion_keys (P : Word) (k : Seed) (T : Table) (p : Profile) (s : Seed
     resize_eq (by simp [N]), List.take_of_length_le (by simp [N])]
 
 theorem expansion_slot (P : Word) (k : Seed) (T : Table) (s : Seed) (i : Slot) {n : ℕ}
-    (hn : n ≤ 18432) : expansion P k T (slotInput P s i) n = (T i).toList.take n := by
-  have e : ((slotInput P s i).drop 18).take 22 = i.val.toList := by
+    (hn : n ≤ 20480) : expansion P k T (slotInput P s i) n = (T i).toList.take n := by
+  have e : ((slotInput P s i).drop 20).take 22 = i.val.toList := by
     rw [slotInput, List.append_assoc, List.drop_left' (Vector.length_toList ..),
       List.take_left' (Vector.length_toList ..)]
   rw [expansion, e, readSlot, dite_eq_left (Vector.length_toList ..), dite_eq_left i.property]
@@ -116,20 +116,20 @@ theorem expansion_slot (P : Word) (k : Seed) (T : Table) (s : Seed) (i : Slot) {
 
 theorem withBases_prf (H : Hash) (R : Bases) (P : Word) (k : Seed) (m : Req) :
     (withBases H R (prfInput P k m)).take N = (R m).toList := by
-  have e : (prfInput P k m).drop 92 = m.toList := by
+  have e : (prfInput P k m).drop 72 = m.toList := by
     rw [prfInput, List.drop_left' (by simp [FRAME_length])]
-  have em : vec ((prfInput P k m).drop 92) (n := MSG_LEN)
+  have em : vec ((prfInput P k m).drop 72) (n := MSG_LEN)
       (by rw [e, Vector.length_toList]) = m := Vector.toList_inj.mp (by simp [e])
   rw [withBases, dite_eq_left (length_prfInput ..), em, N,
-    List.take_left' (show (R m).toList.length = 18 from Vector.length_toList)]
+    List.take_left' (show (R m).toList.length = 20 from Vector.length_toList)]
 
 /-- Conditions on the actual calls needed to replace the expansion material and the PRF.
 No relation on SHAKE at another seed, and no public disclosure of the PRF key. -/
 structure Matches (p : Profile) (s : Seed) (H : Hashes Id) (G : Hash) (P : Word)
     (k k' : Seed) (T : Table) : Prop where
   keys : (H.shake256 (keyInput p s) (N + 32)).run = P.toList ++ k.toList
-  slots : ∀ i n, n ≤ 18432 → (H.shake256 (slotInput P s i) n).run = (T i).toList.take n
-  same : ∀ x : Bytes, x.length ≠ 128 → (H.keccak256 x).run = G x
+  slots : ∀ i n, n ≤ 20480 → (H.shake256 (slotInput P s i) n).run = (T i).toList.take n
+  same : ∀ x : Bytes, x.length ≠ 112 → (H.keccak256 x).run = G x
   length : ∀ x, (G x).length = 32
   bases : ∀ m, ((H.keccak256 (prfInput P k m)).run).take N = (G (prfInput P k' m)).take N
 

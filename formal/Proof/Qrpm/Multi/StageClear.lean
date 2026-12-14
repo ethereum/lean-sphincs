@@ -62,13 +62,13 @@ theorem charge_caps (hg : good3 π p A T y f a b) (ρ : SubState (U × @Storeₙ
     let w := worldOf p T y f
     prunedWithₙ π p A w us m₀ adv (clearAt π p A w) ρ ≤
       prunedWithₙ π p A w us m₀ adv (clearOffₙ π p A w (stageB3 (mats p A T) y π a b)) ρ +
-        16 * trialBound n * limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹ * Cut.wt ρ := by
+        1024 * trialBound n * limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹ * Cut.wt ρ := by
   let _ := p.params
   let _ : MeasurableSpace (Multi.Output n × Bool) := ⊤
   obtain ⟨_,_,_,hu,_,_⟩ := hg
   let w := worldOf p T y f
   let R := stageB3 (mats p A T) y π a b
-  have hc : R.1.card ≤ n * 2^47 := by
+  have hc : R.1.card ≤ n * 2^50 := by
     refine Finset.card_image_le.trans ?_
     rw [card_gTrials]
     exact Nat.mul_le_mul_left _ (card_trials_le p)

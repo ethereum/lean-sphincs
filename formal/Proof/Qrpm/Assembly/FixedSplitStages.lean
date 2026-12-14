@@ -278,7 +278,7 @@ theorem committed_extend_iff (a : ↥(rates A data) → Z) (b : ↥(xis A data �
 caps, all but a `2^-73` fraction of the tables on the caps give a committed honest table. -/
 theorem avg_caps_not_committed_le (a : ↥(rates A data) → Z) (b : ↥(xis A data π a) → Z)
     (hinj : FixedTrial.CapInj A data π (kOf A data a) (kOf' A data π a b))
-    (hkeys : keyBound ≤ 2 ^ 29) :
+    (hkeys : keyBound ≤ 2 ^ 31) :
     avg (fun c : ↥(caps A data π a b) → X ↦ flag (¬Committed A data
       (FixedTrial.keccakAt π (kOf A data a) (kOf' A data π a b)
         (Sector.extendFn (caps A data π a b) c)))) ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ := by

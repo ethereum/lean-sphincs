@@ -1,7 +1,7 @@
 module
 
 public import Proof.Quantum.Fibers.Digest
-public import Model.Quantum.Encoding
+public import Model.Quantum.Oracles
 
 @[expose] public section
 
@@ -11,9 +11,10 @@ public import Model.Quantum.Encoding
 In the permutation model a digest call ends with the rate part of the state, `1088` bits
 (`Rate = Fin 1088 → ZMod 2`, the sponge's `KeccakRate`); the output is its first `256` bits
 (`rateOutput`, the sponge's `keccakOut` read as a little-endian bit vector: output bit `i` is rate
-bit `i`). Every output has `2^832` rates (`card_rateOutput_fiber`), so every view has
-`2^(1088 - (h + k a))` rates (`card_rateView_fiber`), `2^900` for both keys, and every kept view
-as many landed rates (`card_landed_rateKept_fiber`).
+bit `i`). Every full 256-bit output has `2^832` rates (`card_rateOutput_fiber`), so every view has
+`2^(1088 - (h + k a))` rates (`card_rateView_fiber`), `2^888` for both keys (`h + k a = 200`), and
+every kept view as many landed rates (`card_landed_rateKept_fiber`). The fixed word, the first `n = 20`
+output bytes, has `2^(1088 - 160) = 2^928` rates (`card_rateWord_fiber_eq_two_pow_928`).
 -/
 
 open Finset
@@ -95,13 +96,30 @@ theorem card_landed_rateKept (P : KeptDigestView → Prop) [DecidablePred P] :
       2 ^ (1088 - viewBits) * #(univ.filter P) :=
   card_filter_and_comp _ rateKept _ card_landed_rateKept_fiber P
 
-theorem card_rateView_fiber_eq_two_pow_900 (hbits : viewBits = 188) (v : FullDigestView) :
-    #(univ.filter fun x : Rate => rateView x = v) = 2 ^ 900 := by
+theorem card_rateView_fiber_eq_two_pow_888 (hbits : viewBits = 200) (v : FullDigestView) :
+    #(univ.filter fun x : Rate => rateView x = v) = 2 ^ 888 := by
   rw [card_rateView_fiber, hbits]
 
-theorem card_landed_rateKept_fiber_eq_two_pow_900 (hbits : viewBits = 188) (w : KeptDigestView) :
-    #(univ.filter fun x : Rate => Landed (rateView x).1 ∧ rateKept x = w) = 2 ^ 900 := by
+theorem card_landed_rateKept_fiber_eq_two_pow_888 (hbits : viewBits = 200) (w : KeptDigestView) :
+    #(univ.filter fun x : Rate => Landed (rateView x).1 ∧ rateKept x = w) = 2 ^ 888 := by
   rw [card_landed_rateKept_fiber, hbits]
+
+/-! ## The fixed word of a rate -/
+
+/-- **Every word has `2^(1088 - 8 n)` rates.** -/
+theorem card_rateWord_fiber (d : Digest) :
+    #(univ.filter fun x : Rate => truncateHash (rateOutput x) = d) = 2 ^ (1088 - digestBits) := by
+  have hle := digestBits_le_output
+  unfold hashOutputBits at hle
+  have h := card_rate_comp (fun y => truncateHash y = d)
+  rw [card_truncateHash_fiber, ← pow_add] at h
+  refine h.trans ?_
+  unfold hashOutputBits
+  exact congrArg (2 ^ ·) (by omega)
+
+theorem card_rateWord_fiber_eq_two_pow_928 (d : Digest) :
+    #(univ.filter fun x : Rate => truncateHash (rateOutput x) = d) = 2 ^ 928 := by
+  rw [card_rateWord_fiber, digestBits_eq]
 
 end leanSphincs.Quantum.Fibers
 

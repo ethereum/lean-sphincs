@@ -14,7 +14,7 @@ The metered tagged induction (`metered_backward`) of the joint book `bookₙ`, w
 same valuation. Of the four laws of `MeterRules`:
 
 * `prim` and `layer` are proved here (`bookₙ_prim`, `bookₙ_layer`): a local instrument keeps the
-  book; a layer of width `P` is paid `6 √P` once, by the pointwise fresh step at `B6` averaged over
+  book; a layer of width `P` is paid `6 √P` once, by the pointwise fresh step at `B7` averaged over
   the forecast;
 * the terminal law (`BookLeaf`) and the signing law (`BookRequest`) are the contracts of the
   judge and of the tagged signer; `bookₙ_rules` assembles the four.
@@ -26,7 +26,7 @@ global trial registry (zero initial bank at the start hardware `startHwJ`), ever
 bounded adversary unfolding along `simLayer` satisfies
 
 `val ≤ bankAmp P q t d★ fSign ² · wt`,
-`bankAmp P q t d φ = (6 q √P + 4096) √(6 (u + d + 2^-160)) + 2^-42 + t φ`,
+`bankAmp P q t d φ = (6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`,
 
 at the forecast price `d★ = forecastPrice p n B` (the minimum of the pooled and separate
 analyses, taken after both full inequalities) and the per-attempt fee `fSign p`.
@@ -127,7 +127,7 @@ theorem book_award (p : Profile) {π : Equiv.Perm (QuantumBridge.X × QuantumBri
       t (letI := p.params; gReg (mats p A T) y π t) P) (increment P) separateCost)
     {a : Adversary n P (rpmReg (QuantumBridge.X × QuantumBridge.Z))} {q B : ℕ}
     (ha : Bounded a q B p.limit) (pk : Fin n → PK) (ρ : SubState (U × QReg.of (StoreJ p n M)))
-    (hi : Pages.ValidJ π p A T y f t (letI := p.params; gReg (mats p A T) y π t) (2 ^ 139)
+    (hi : Pages.ValidJ π p A T y f t (letI := p.params; gReg (mats p A T) y π t) (2 ^ 155)
       (6 * P * q) (fun _ ↦ @Journal.start p.params) [] (fun _ ↦ none) (attempts p n B) ρ)
     (hρ : ∀ a, ρ.matrix a a ≠ 0 → OnRegistry p A T y π t a.2.1) :
     val (a pk) ([], fun _ ↦ none) ρ ≤
@@ -136,7 +136,7 @@ theorem book_award (p : Profile) {π : Equiv.Perm (QuantumBridge.X × QuantumBri
   have hπ : PermGood π 18 := (hU.user ⟨0, hn⟩).perm
   have hS := hU.sparseLines ⟨0, hn⟩
   have hF := (dbGrade_startJ_profile p hn40 (mats p A T) y π f t.2.1 t.2.2 t.1).trans
-    (by norm_num : (2 : ℕ) ^ 101 ≤ 2 ^ 119)
+    (by norm_num : (2 : ℕ) ^ 105 ≤ 2 ^ 119)
   have h0 : ∀ {Q : Type} (Tp : Tapes n (@ForsPrice.View p.params)) (res : (Q → ℕ) → Tp.Res)
       (cap : Q → ℕ),
       tapeBank Tp res (@Shared.seenₙ p.params n)

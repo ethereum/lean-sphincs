@@ -14,7 +14,7 @@ public import Proof.Qrpm.Multi.RequestFactor
   bound of `bookₙ` at the journal vector `j`, `r + 1` attempts and residual `cap`, as soon as every
   reachable leaf of the transcript `tr` is within the bound of the journals pushed at `u` by the
   page of `tr`, `r` attempts and the post-request residual `cap'`. The scan pays the per-attempt
-  fee `fSign p` (crossings `crossings6ₙ`, guard misses `Guards.misses`), the kept view is
+  fee `fSign p` (crossings `crossings7ₙ`, guard misses `Guards.misses`), the kept view is
   disclosed to `u` only, and the event shrinks with the page.
 -/
 
@@ -47,7 +47,7 @@ theorem scan_bookₙ (hA : Function.Injective A) (hπ : PermGood π 18) (hS : Sp
         (window id (base z) (limit p)))) ρ.matrix)
     (hoff : letI := p.params; ∀ b ∈ window id (base z) (limit p),
       F.2.1 (Trial.inState (Trial.dinp p (A u) (T u) (y u) f m b)).1 = none)
-    (hg : Pages.GradedJ π p A T y f g ρ) (hT : g + 3 * 2 ^ 100 + 3 * limit p ≤ 2 ^ 140)
+    (hg : Pages.GradedJ π p A T y f g ρ) (hT : g + 3 * 2 ^ 104 + 3 * limit p ≤ 2 ^ 156)
     (hfin : letI := p.params; ∀ tr (σ : SubState (D × QReg.of (StoreJ p n M))),
       Trial.Reached (((∅ : Finset (Coord n)), m₀)) π (Guards.first π p A T y f t)
         (Guards.second π p A T y f t) (Book.upd π) (Trial.dinp p (A u) (T u) (y u) f m)

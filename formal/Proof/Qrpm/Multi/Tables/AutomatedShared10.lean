@@ -18,7 +18,7 @@ theorem rowGrid_automated_shared_0_coherent : RowGrid .automated .shared 0 .cohe
   unfold RowGrid
   decide +kernel
 
-/-- Row automated/shared/2^10, exact direct boundaries. -/
+/-- Row automated/shared/2^10, exact boundaries of both modes. -/
 theorem rowBoundary_automated_shared_0 : RowBoundary .automated .shared 0 := by
   unfold RowBoundary
   decide +kernel

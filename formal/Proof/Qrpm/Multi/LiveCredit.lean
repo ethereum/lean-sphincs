@@ -8,15 +8,16 @@ public import Proof.Qrpm.Multi.Arithmetic
 /-!
 # The credit of the keyed QRPM cut
 
-With `W` permutation slots (`6 W` physical direct calls of charge `16`), at most
+With `W` permutation slots (`6 W` physical direct calls of charge `G = 1024`), at most
 `t = attempts p n B` signing attempts of all users, each costing at most
-`gSign p = 48 (L + 3 J)` (three cells per hash read, `L + 3 J` reads per attempt, charge `16`)
-and retiring with slack `18`, at a zero entry potential the squared amplitude of the cut is
+`gSign p = 3 G (L + 3 J)` (three cells per hash read, `L + 3 J` reads per attempt, charge `G`,
+`J = 2^19`) and retiring with slack `38`, at a zero entry potential the squared amplitude of the
+cut is
 
-`S² = (96 W + 16 Kp + 18 t) L u`,  `Kp = reads p n B = 3 (t (L + 3 J) + 829)`,  `u = 2^-144`
+`S² = (6 G W + G Kp + 38 t) L u`,  `Kp = reads p n B = 3 (t (L + 3 J) + 920)`,  `u = 2^-160`
 
-(`liveCredit`, `credit_le`). The live part is `96 W L u`; honest work only adds
-`(16 Kp + 18 t) L u`, with no factor of the number of users in the query term.
+(`liveCredit`, `credit_le`). The live part is `6 G W L u`; honest work only adds
+`(G Kp + 38 t) L u`, with no factor of the number of users in the query term.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -25,29 +26,29 @@ open Spec Stopped _root_.Quantum
 open StaticWave.Cut (wt)
 open scoped ENNReal
 
-/-- The charge of one signing attempt is `48 (L + 3 J)`: sixteen per cell read, three cells per
+/-- The charge of one signing attempt is `3 G (L + 3 J)`: `G` per cell read, three cells per
 hash read, at most `L + 3 J` hash reads (both profiles have three layers). -/
-theorem gSign_three (p : Profile) : gSign p = 48 * (limit p + 3 * 2 ^ 18) := by
+theorem gSign_three (p : Profile) : gSign p = 3072 * (limit p + 3 * 2 ^ 19) := by
   cases p <;> rfl
 
-/-- **The squared amplitude of the cut**, `(96 W + 16 Kp + 18 t) L u`. -/
+/-- **The squared amplitude of the cut**, `(6 G W + G Kp + 38 t) L u`. -/
 noncomputable def liveCredit (p : Profile) (n B W : ℕ) : ℝ≥0∞ :=
-  liveScale (limit p) * ((96 * W + 16 * reads p n B + 18 * attempts p n B : ℕ) : ℝ≥0∞)
+  liveScale (limit p) * ((6144 * W + 1024 * reads p n B + 38 * attempts p n B : ℕ) : ℝ≥0∞)
 
 /-- The charges of the cut at `6 W` direct calls and at most `t` signing attempts. -/
 theorem charge_le (p : Profile) (n B W : ℕ) {r : ℕ} (hr : r ≤ attempts p n B) :
     gDirect * (6 * W) + r * (gSlack + gSign p) ≤
-      96 * W + 16 * reads p n B + 18 * attempts p n B := by
+      6144 * W + 1024 * reads p n B + 38 * attempts p n B := by
   set t := attempts p n B
-  set a := limit p + 3 * 2 ^ 18
-  have h1 : r * (gSlack + gSign p) ≤ t * (18 + 48 * a) := by
+  set a := limit p + 3 * 2 ^ 19
+  have h1 : r * (gSlack + gSign p) ≤ t * (38 + 3072 * a) := by
     rw [gSign_three]
     exact Nat.mul_le_mul_right _ hr
-  have h0 : gDirect * (6 * W) = 96 * W := by unfold gDirect; ring
-  have h2 : 16 * reads p n B = 48 * (t * a) + 48 * 829 := by
+  have h0 : gDirect * (6 * W) = 6144 * W := by unfold gDirect; ring
+  have h2 : 1024 * reads p n B = 3072 * (t * a) + 3072 * 920 := by
     unfold reads readCount
     ring
-  have h3 : t * (18 + 48 * a) = 18 * t + 48 * (t * a) := by ring
+  have h3 : t * (38 + 3072 * a) = 38 * t + 3072 * (t * a) := by ring
   omega
 
 /-- **The credit at a zero entry potential** is at most `liveCredit`. -/
@@ -77,7 +78,7 @@ include hW
 
 /-- **The keyed QRPM scan cut at a zero entry potential.** With `6 W'` direct calls, at most
 `t = attempts p n B` signing attempts each of charge `gSign p`, the eager play averaged over the
-private words of all keys exceeds the pruned game by at most `√((96 W' + 16 Kp + 18 t) L u)`. -/
+private words of all keys exceeds the pruned game by at most `√((6 G W' + G Kp + 38 t) L u)`. -/
 theorem live_amortized_entry (p : Profile) {nU nB W' : ℕ} (P root : Fin n → Bytes)
     (k k' : X → Z) (π : Equiv.Perm (X × Z)) (Hh : Finset Z) (Hk Hk' : Finset X)
     (hP : ∀ i, (P i).length = N) (hr : ∀ i, (root i).length = N) (hinj : Function.Injective P)

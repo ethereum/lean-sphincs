@@ -30,7 +30,7 @@ theorem private_ranked (b : Adversary P OnlyH) :
 
 variable {D : Type} [Fintype D] [DecidableEq D]
 
-theorem public_bound (enc : Bytes → D) (hinj : Set.InjOn enc {m | m.length ≤ 688})
+theorem public_bound (enc : Bytes → D) (hinj : Set.InjOn enc {m | m.length ≤ 842})
     (inner : ∀ b : Adversary P OnlyH, Bounded b q p.limit → privateWin p b ≤ privateBound p P q)
     {a : Adversary P (choiceReg D)} (ha : Bounded a q p.limit) :
     romChoiceAt enc p a ≤ curve p P q := by

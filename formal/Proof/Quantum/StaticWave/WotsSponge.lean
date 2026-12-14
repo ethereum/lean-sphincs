@@ -18,9 +18,9 @@ returns `keyMessageValue` over `σ` (`run_keyProg`) and queries at most `keyMess
 (`qcount_keyProg`).
 
 **No query is an encoding trial unless an answer has zero capacity** (`safe_keyProg`). A trial
-state is the first permutation input of a one-block `62`-byte encoding input, with zero capacity
+state is the first permutation input of a one-block `66`-byte encoding input, with zero capacity
 lanes (`TrialState`). The first input of a sponge call of the derivations is not a trial state: its
-input is not `62` bytes long, or is not one block and does not start with the address of an encoding
+input is not `66` bytes long, or is not one block and does not start with the address of an encoding
 (`Clear`, `firstInput_not_trial`). Every later input of a sponge call has the capacity of an answer of
 the permutation (`absorbWith`), and so is not a trial state as long as no answer has zero capacity
 (`ZeroCap`, at most `2^1088` states).
@@ -79,7 +79,7 @@ theorem firstInput_not_trial [Params] {x : HashInput} (hx : Clear x) :
     ¬TrialState (firstInput padFirst x) := by
   rintro ⟨parameter, lay, tree, leaf, payload, hp, h⟩
   have hb := firstInput_inj.mp h
-  have hy : (tweakableHashInput parameter (.encoding lay tree leaf) payload).length = 62 := by
+  have hy : (tweakableHashInput parameter (.encoding lay tree leaf) payload).length = 66 := by
     rw [Short.tweakableHashInput_length, hp, hashBytes_eq]
   rcases hx.2 with hlt | hpre
   · have e := (firstBlock_inj_of_lt (by decide) (by decide) hlt (by omega) hb).1

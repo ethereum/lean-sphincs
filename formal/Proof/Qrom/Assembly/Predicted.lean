@@ -17,7 +17,7 @@ variable [Params]
   (fts : ForsSecrets) (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse)
   (root : Digest) (ex : Address → Prop) (sel : SelMem) (hard static : Address → Prop)
 
-noncomputable def rateH (d : Multiset ForsPrice.View) : ℝ≥0∞ := (2 ^ 144)⁻¹ + ForsPrice.price d
+noncomputable def rateH (d : Multiset ForsPrice.View) : ℝ≥0∞ := (2 ^ 160)⁻¹ + ForsPrice.price d
 
 theorem rateH_ne_top (d : Multiset ForsPrice.View) : rateH d ≠ ⊤ :=
   ENNReal.add_ne_top.mpr ⟨by simp, ForsPrice.price_ne_top d⟩
@@ -84,7 +84,7 @@ theorem tgtH_exempt (S : KeptDisclosures) {z : Address} (hz : DigestCell P root 
   rintro y (((hs | hc) | henc) | hl)
   · obtain ⟨m,r,rfl⟩ := hz
     have h := messageDigestInput_length' P root m r
-    have hle : (messageDigestInput P root m r).length ≤ 688 := by rw [h, hashBytes_eq]; decide
+    have hle : (messageDigestInput P root m r).length ≤ 842 := by rw [h, hashBytes_eq]; decide
     unfold structTgt at hs
     rw [unaddr_address hle, targets_length _ _ _ h] at hs
     exact Finset.notMem_empty _ hs

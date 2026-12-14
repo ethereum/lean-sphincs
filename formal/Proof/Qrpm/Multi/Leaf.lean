@@ -26,14 +26,14 @@ global start register `startₙ = fullJ` over `gStatic`.
 The scalar classification is rerun at the hit construction (`Hit.judge_hit_own`), with the owned
 targets `strAt … i` and the coverage tails `covAt … i` of `i` only. Its shadow hit on the projected
 databases is a shadow hit on the global databases (`union_startₙ_hwOff`), hence in the joint event
-(`mem_shadow6ₙ_of_hit`). Only one user is selected; there is no union over possible targets.
+(`mem_shadow7ₙ_of_hit`). Only one user is selected; there is no union over possible targets.
 
 * `contactₙ`, `noContact_fullJ`: the global contact (live cells at absent addresses of the
   global structural layer); outside it, no live cell sits at a row of the shared frozen forest.
 * `startₙ`, `leafIₙ`: the global start register and the decompressed invariant (global hardware,
   global trial sector, saved calls).
-* `leaf_heldₙ`: the judge is held for `LeafGoodD (bookBad6ₙ … j (seen) ∪ contactₙ) SafeJ leafIₙ
-  Won 829 829 829`.
+* `leaf_heldₙ`: the judge is held for `LeafGoodD (bookBad7ₙ … j (seen) ∪ contactₙ) SafeJ leafIₙ
+  Won 920 920 920`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -408,7 +408,7 @@ variable (π p A w t)
 
 open scoped Classical in
 /-- **The terminal leaf of the joint journal is held** in the joint short event of the journals'
-disclosures `bookBad6ₙ … j (fun i ↦ (j i).seen)` at the global start register, or the global
+disclosures `bookBad7ₙ … j (fun i ↦ (j i).seen)` at the global start register, or the global
 contact: on a jointly usable world (every user prepared, the joint forest separated) with the
 global structural layer enabled and no surrogate coordinate hit of any user, for journals fitting
 the tagged log and memo slice by slice and saved with the one global list of calls `L`. -/
@@ -424,11 +424,11 @@ theorem leaf_heldₙ (hU : UsableAll π p A (@table p.params n w) (@ys p.params 
     (hsaved : SavedJ π p A (@table p.params n w) (@ys p.params n w) (@fs p.params n w) j L) :
     letI := p.params
     Held (T := recSpec (@Coord p.params n) (Fin n → M))
-      (LeafGoodD (bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A
+      (LeafGoodD (bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A
           (@table p.params n w) (@ys p.params n w) (startₙ π p A w t) t j (fun i ↦ (j i).seen) ∪
           contactₙ π p A w)
         (fun Wm ↦ SafeJ π p A (@table p.params n w) (@ys p.params n w) (@fs p.params n w) (batchesJ j) Wm.1)
-        (leafIₙ (M := M) π p A w t j L) Shared.Won 829 829 829)
+        (leafIₙ (M := M) π p A w t j L) Shared.Won 920 920 920)
       (judgeₙ (M := M) π p A w o) [] := by
   let _ : Params := p.params
   set i := o.1.1 with hi_def
@@ -493,12 +493,12 @@ theorem leaf_heldₙ (hU : UsableAll π p A (@table p.params n w) (@ys p.params 
         (staticSelₙ π p A (table w) (ys w) (h, k, k')) i)
       (fun _ _ ↦ covAt p A (table w) (ys w) (fun i ↦ Book.visited p (j i)) i) (j i).seen
       (hwView (hwOff Fi s.2.1) s.1) s.2.2 →
-      s ∈ bookBad6ₙ (M := Finset (Coord n) × (Fin n → M)) π p A (table w) (ys w)
+      s ∈ bookBad7ₙ (M := Finset (Coord n) × (Fin n → M)) π p A (table w) (ys w)
         (startₙ π p A w (h, k, k')) (h, k, k') j (fun i ↦ (j i).seen) := by
     intro hh
     unfold ShadowHit at hh
     rw [union_startₙ_hwOff hFJ hInv.1] at hh
-    exact mem_shadow6ₙ_of_hit (π := π) (F := startₙ π p A w (h, k, k'))
+    exact mem_shadow7ₙ_of_hit (π := π) (F := startₙ π p A w (h, k, k'))
       (str := strAt p A (table w) (ys w) (staticSelₙ π p A (table w) (ys w) (h, k, k')))
       (cov := covAt p A (table w) (ys w) (fun i ↦ Book.visited p (j i)))
       (d := fun i ↦ (j i).seen) i (fun _ _ ↦ length_le_of_strAt)

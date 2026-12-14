@@ -14,14 +14,14 @@ public import Proof.Qrpm.Parallel.ReadCost
 
 The cut charges every physical port of the joint machine by `Scan.wCost` at the **global**
 structural sets `gHwH, gHwK, gHwK'` (the union of the structural rows of all users, at the shared
-`π` and keys): sixteen per sponge and read port and per program off these sets, nothing on a
+`π` and keys): `G = 1024` per sponge and read port and per program off these sets, nothing on a
 structural program of any user or on a record. A lifted stage of user `i` acts on the same physical
 cells as the local stage (`wCost_recPort`, `fullCost_recPort`), and user `i`'s structural rows lie
 in the global sets (`zeroOnPath_user`).
 
 * `publish_live`, `issue_live`: a realized signature of user `i`, a repeat or a failed scan
   included, reads at most `3 (L + 3 J)` cells and installs only structural rows, so it costs at most
-  `gSign p = 48 (L + 3 J)`, in the joint machine as well.
+  `gSign p = 3 G (L + 3 J)`, in the joint machine as well.
 * `setup_live`, `setupR_live`: the setup of user `i` is free, also lifted.
 * `entry_zero`: after any setup free for the full charge at the exclusion sets, the global
   potential vanishes at every memo; `setupPrefix_live`, `entry_live`: the joint setup prefix of all
@@ -123,7 +123,7 @@ noncomputable abbrev liveFull (S M : Type) : (recHwSpec X Z S M).Port → ℕ :=
     (gHwK' (mats p A T) π (keys f).1 (keys f).2 y)
 
 /-- **A realized signature of user `i` costs at most `gSign p`**, a repeat or a failed scan
-included: at most `3 (L + 3 J)` read cells of charge `16`, structural installs free. -/
+included: at most `3 (L + 3 J)` read cells of charge `G`, structural installs free. -/
 theorem publish_live (i : Fin n) (R : Bases) (m : Req) (B : QReg) :
     letI := p.params
     IFreeM.IsChargeBound (realizeT (GraphSigner.assign (V := Val) (assignment (y i) f) (T i))
@@ -132,7 +132,7 @@ theorem publish_live (i : Fin n) (R : Bases) (m : Req) (B : QReg) :
   let _ := p.params
   rw [gSign_eq]
   exact Parallel.Qrpm.publish_cost_le π p (A i) (T i) (y i) f us
-    (zeroOnPath_user_w (mats p A T) π y f M i gDirect) (r := 16) (fun _ ↦ le_rfl) R m B
+    (zeroOnPath_user_w (mats p A T) π y f M i gDirect) (r := gDirect) (fun _ ↦ le_rfl) R m B
 
 /-- **The setup of user `i` is free** for any charge vanishing on records and on the structural
 programs of user `i`. -/

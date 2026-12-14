@@ -20,7 +20,7 @@ trial reads `h` at its `h` cell `κ = trialCap` only, through the projection `ou
   searches and the static selection memory are the same (`committed_congr_caps`,
   `selection_congr_caps`, `encodingsWith_congr_caps`, `staticSel_congr_caps`). The private game's
   Keccak-256 at bases (`keccakTable (withBases (publicH σ) R)`) agrees with `keccakAt` on the
-  trials (`agreeTrials_withBases`, `62 ≠ 128` bytes).
+  trials (`agreeTrials_withBases`, `66 ≠ 112` bytes).
 * **No co-hit** (`staticSel_spec_caps`): on a committed table, the memory of a valid key is its
   first accepted trial, and no other trial below the cutoff carries the selected digest, in the
   projected form.
@@ -127,8 +127,8 @@ theorem agreeTrials_withBases (h : Z → X) (R : Private.Bases) :
         (publicH (Core.toKeccak (spongePerm (h, k, k') π))) R))
       (keccakAt π k k' h) := fun i _ l c _ ↦
   GraphLabels.keccakTable_withBases_eq _ R _ (by
-    show (keyTrial P data (keyAt i l) c).length ≠ 128
-    rw [keyTrial_length62]
+    show (keyTrial P data (keyAt i l) c).length ≠ 112
+    rw [keyTrial_length66]
     norm_num)
 
 /-! ### The shift -/
@@ -178,8 +178,8 @@ theorem keccakAt_keyTrial_shift (hinj : CapInj P data π k k') (h : Z → X) {ke
 caps, the union over the active keys of the per-key budget. -/
 theorem avg_not_committed_le_budget (hinj : CapInj P data π k k') :
     avg (fun h : Z → X ↦ flag (¬Committed P data (keccakAt π k k' h))) ≤
-      (#activeKeys : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-        ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+      (#activeKeys : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+        ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   let _ : SampleableType (Z → X) := SampleableType.ofFintype _
   let E : (Z → X) → Prop := fun G ↦ ∃ key ∈ activeKeys, KeyBad selectionCutoff fun c ↦
     Quantum.Fibers.rateOutput (G (trialCap P data π k k' key c))
@@ -194,16 +194,16 @@ theorem avg_not_committed_le_budget (hinj : CapInj P data π k k') :
     _ = avg (fun G : Z → X ↦ flag (E G)) :=
         avg_equiv (Equiv.addLeft (shift P data π k k')) fun G ↦ flag (E G)
     _ = Pr{let G ← $ᵗ (Z → X)}[E G] := StaticWave.Wots.avg_flag_eq_prob E
-    _ ≤ (#activeKeys : ℝ≥0∞) * (((1719 : ℝ≥0∞) / 1720) ^ selectionCutoff +
-          ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 144)⁻¹) :=
+    _ ≤ (#activeKeys : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+          ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
         prob_exists_keyBad_le Quantum.Fibers.rateOutput _ Quantum.Fibers.card_rateOutput_fiber
           activeKeys (fun key c ↦ trialCap P data π k k' key c)
           fun key hk c hc c' hc' e ↦ (hinj key hk key hk c hc c' hc' e).2
 
 /-- **The committed-table bound for fixed `(π, k, k')`.** On injective trial caps, a uniform `h`
 gives an actual Keccak-256 table that is not committed with probability at most `2^-73`, whenever
-there are at most `2^29` active keys. -/
-theorem avg_not_committed_le (hinj : CapInj P data π k k') (hkeys : keyBound ≤ 2 ^ 29) :
+there are at most `2^31` active keys. -/
+theorem avg_not_committed_le (hinj : CapInj P data π k k') (hkeys : keyBound ≤ 2 ^ 31) :
     avg (fun h : Z → X ↦ flag (¬Committed P data (keccakAt π k k' h))) ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
   (avg_not_committed_le_budget hinj).trans (budget_le (card_activeKeys_le.trans hkeys))
 

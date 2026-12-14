@@ -17,7 +17,7 @@ updated state in the shadow event). From an off-event state:
 * the excluded set is empty when the cell is hardwired in `F` (`exclK_eq_empty_of_hw`);
 * otherwise it is counted by the `k` / `k'` parts of the sponge target growth bounds
   (`card_targetBad_updateK_le`, `card_targetBad_updateK'_le`) for the structural and the coverage
-  target event separately: `card_exclK_le`, `card_exclK'_le` (no `2^-144` or `price d` term);
+  target event separately: `card_exclK_le`, `card_exclK'_le` (no `2^-160` or `price d` term);
 * at `dbGrade F ≤ 2^80`, `dbGrade D ≤ 2^72`: the excluded fraction is at most `2^-240`
   (`exclK_frac_le`, `exclK'_frac_le`), uniformly in `str`, `cov`, `N`, `d`;
 * pointwise: outside the excluded set the updated state is off the event, at every actual
@@ -106,15 +106,15 @@ def covTgtC (cov : List KeccakRate → Bool) (t : List KeccakRate) : Option Bool
 
 /-- The shadow event with constant targets, read on the union. -/
 def KeyBad (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : ℕ)
-    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 144))
+    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 160))
     (cov : List KeccakRate → Bool) (d : Multiset Security.ForsPrice.View)
     (U : Dbs KeccakRate KeccakCapacity) : Prop :=
-  dbGrade F ≤ N ∧ (U ∈ TargetBad π truncate144 str ∨ U ∈ TargetBad π (covOut d) (covTgtC cov))
+  dbGrade F ≤ N ∧ (U ∈ TargetBad π truncate160 str ∨ U ∈ TargetBad π (covOut d) (covTgtC cov))
 
 open scoped Classical in
 /-- The values of a fresh `k` cell `x` putting the state in the shadow event. -/
 noncomputable def exclK (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : ℕ)
-    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 144))
+    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 160))
     (cov : List KeccakRate → Bool) (d : Multiset Security.ForsPrice.View)
     (D : DbReg KeccakRate KeccakCapacity) (x : KeccakRate) : Finset KeccakCapacity :=
   univ.filter fun y ↦ KeyBad π N F str cov d (union F (D.1, Function.update D.2.1 x (some y), D.2.2))
@@ -122,7 +122,7 @@ noncomputable def exclK (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : �
 open scoped Classical in
 /-- The values of a fresh `k'` cell `x` putting the state in the shadow event. -/
 noncomputable def exclK' (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : ℕ)
-    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 144))
+    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 160))
     (cov : List KeccakRate → Bool) (d : Multiset Security.ForsPrice.View)
     (D : DbReg KeccakRate KeccakCapacity) (x : KeccakRate) : Finset KeccakCapacity :=
   univ.filter fun y ↦ KeyBad π N F str cov d (union F (D.1, D.2.1, Function.update D.2.2 x (some y)))
@@ -130,7 +130,7 @@ noncomputable def exclK' (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : �
 open scoped Classical in
 /-- The values of a fresh `h` cell `c` putting the state in the shadow event. -/
 noncomputable def exclH (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : ℕ)
-    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 144))
+    (F : Hw KeccakRate KeccakCapacity) (str : List KeccakRate → Option (Bits 160))
     (cov : List KeccakRate → Bool) (d : Multiset Security.ForsPrice.View)
     (D : DbReg KeccakRate KeccakCapacity) (c : KeccakCapacity) : Finset KeccakRate :=
   univ.filter fun v ↦ KeyBad π N F str cov d (union F (Function.update D.1 c (some v), D.2.1, D.2.2))
@@ -138,7 +138,7 @@ noncomputable def exclH (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : �
 open scoped Classical
 
 variable {M : Type} {π : Equiv.Perm (KeccakRate × KeccakCapacity)} {N : ℕ}
-  {F : Hw KeccakRate KeccakCapacity} {str : List KeccakRate → Option (Bits 144)}
+  {F : Hw KeccakRate KeccakCapacity} {str : List KeccakRate → Option (Bits 160)}
   {cov : List KeccakRate → Bool} {d : Multiset Security.ForsPrice.View}
 
 /-- **The shadow event with constant targets is `KeyBad` of the union.** -/
@@ -220,7 +220,7 @@ theorem card_exclK_le (hπ : PermGood π 18) {D : DbReg KeccakRate KeccakCapacit
   swap
   · rw [show exclK π N F str cov d D x = ∅ from filter_false_of_mem fun y _ h ↦ hN h.1]
     exact Nat.zero_le _
-  have h1 : union F D ∉ TargetBad π truncate144 str := fun h ↦ hD ⟨hN, .inl h⟩
+  have h1 : union F D ∉ TargetBad π truncate160 str := fun h ↦ hD ⟨hN, .inl h⟩
   have h2 : union F D ∉ TargetBad π (covOut d) (covTgtC cov) := fun h ↦ hD ⟨hN, .inr h⟩
   cases hF : F.2.1 x with
   | some w =>
@@ -253,7 +253,7 @@ theorem card_exclK'_le (hπ : PermGood π 18) {D : DbReg KeccakRate KeccakCapaci
   swap
   · rw [show exclK' π N F str cov d D x = ∅ from filter_false_of_mem fun y _ h ↦ hN h.1]
     exact Nat.zero_le _
-  have h1 : union F D ∉ TargetBad π truncate144 str := fun h ↦ hD ⟨hN, .inl h⟩
+  have h1 : union F D ∉ TargetBad π truncate160 str := fun h ↦ hD ⟨hN, .inl h⟩
   have h2 : union F D ∉ TargetBad π (covOut d) (covTgtC cov) := fun h ↦ hD ⟨hN, .inr h⟩
   cases hF : F.2.2 x with
   | some w =>
@@ -320,7 +320,7 @@ theorem not_mem_shadowBad_updateH {D : DbReg KeccakRate KeccakCapacity}
   rw [mem_shadowBad_iff_keyBad]
   rw [mem_shadowBad_iff_keyBad] at hD
   rintro ⟨hN, hb⟩
-  have h1 : union F D ∉ TargetBad π truncate144 str := fun h ↦ hD ⟨hN, .inl h⟩
+  have h1 : union F D ∉ TargetBad π truncate160 str := fun h ↦ hD ⟨hN, .inl h⟩
   have h2 : union F D ∉ TargetBad π (covOut d) (covTgtC cov) := fun h ↦ hD ⟨hN, .inr h⟩
   cases hF : F.1 c with
   | some w =>

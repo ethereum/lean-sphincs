@@ -25,8 +25,8 @@ def CompiledBank : Prop :=
     (j : Journal) (s : ℕ) (ρ : SubState (A × Store p Unit)) (n : ℕ),
     n + 6*N ≤ ceiling → Trial.Graded π p (material p P T) y f n ρ →
     let σ := Cut.flow id (Pruning.oracle p ()) (Cut.compiledMacro id (simCompiler π) i E e) ρ ()
-    Cut.predicted (Short.bad6 π p P T y f t j) j.seen s σ ^ (2⁻¹ : ℝ) ≤
-      Cut.predicted (Short.bad6 π p P T y f t j) j.seen s ρ ^ (2⁻¹ : ℝ) +
+    Cut.predicted (Short.bad7 π p P T y f t j) j.seen s σ ^ (2⁻¹ : ℝ) ≤
+      Cut.predicted (Short.bad7 π p P T y f t j) j.seen s ρ ^ (2⁻¹ : ℝ) +
         increment N * (Cut.forecast Book.price6 j.seen s * Cut.wt ρ) ^ (2⁻¹ : ℝ)
 
 theorem rules (hu : SplitUsable π p P T y f t) (h : CompiledBank π p P T y f t N) :
@@ -44,7 +44,7 @@ theorem rules (hu : SplitUsable π p P T y f t) (h : CompiledBank π p P T y f t
   · intro A o j l mo q s ρ hv
     change Book.ValidAt π p P T y f t ceiling q j l mo s ρ at hv
     exact ⟨fun b ↦ Book.valid_primAt o hv b,
-      Cut.predicted_frame (Short.bad6 π p P T y f t j) j.seen s ρ o⟩
+      Cut.predicted_frame (Short.bad7 π p P T y f t j) j.seen s ρ o⟩
   · intro A i E e j l mo q s ρ hv
     change Book.ValidAt π p P T y f t ceiling (q+6*N) j l mo s ρ at hv
     refine ⟨Book.valid_macro6 () i E e ρ hv, ?_⟩
@@ -52,12 +52,12 @@ theorem rules (hu : SplitUsable π p P T y f t) (h : CompiledBank π p P T y f t
     exact h i E e j s ρ n (by omega) hg
   · intro k
     apply Cut.IssueRule.issueAt_room
-    exact issue_rule6 π p P T y f t keepUs () (2^12 + k * increment N) (fun q ↦ 6*N*k + q)
+    exact issue_rule7 π p P T y f t keepUs () (2^12 + k * increment N) (fun q ↦ 6*N*k + q)
       hu.1.1 hu.2
 
 /-- A prepared sector pays the book row once against its actual subnormalised weight. -/
 theorem sector_award (hu : SplitUsable π p P T y f t) (h : CompiledBank π p P T y f t N)
-    {a : Adversary N Rpm} {q : ℕ} (hw : N*q ≤ 2^135) (ha : Bounded a q p.limit) :
+    {a : Adversary N Rpm} {q : ℕ} (hw : N*q ≤ 2^151) (ha : Bounded a q p.limit) :
     letI := p.params
     Cut.award id (Pruning.oracle p ()) (world p T y f) (Pruning.issue π p P T keepUs)
       (FixedSplit.clearOff Unit π p P y f (DeployTrial.reg π p P T y t))

@@ -13,7 +13,7 @@ scan answers the page digests with no new sample (`Pages.scan_repeat_bookJ`), ke
 completion of the memory-blind joint event and the weight; the request consumes the residual and
 discloses nothing, so the unused forecast head is discarded (`tapes_memo`).
 
-* `memBlind_bookBad6ₙ`: the joint event reads only the databases.
+* `memBlind_bookBad7ₙ`: the joint event reads only the databases.
 * `repeat_scan_bookₙ`: if every state the repeated scan reaches (book state at the same saved
   list, grade raised by the window reads) has its continuation within the bound of the same
   journal vector at the post-request residual `cap'` and `r` attempts, the repeated scan is within
@@ -33,10 +33,10 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : 
   (F : Hw X Z) (t : SpongeKeys X Z) (B : Triple.Registry X Z) (P : ℕ)
 
 /-- **The joint event reads only the databases.** -/
-theorem memBlind_bookBad6ₙ (j : Fin n → @Journal p.params)
+theorem memBlind_bookBad7ₙ (j : Fin n → @Journal p.params)
     (d : Fin n → Multiset (@ForsPrice.View p.params)) :
     Trial.MemBlind
-      (bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d) := by
+      (bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d) := by
   rintro ⟨D, W, m⟩ ⟨D', W', m'⟩ h1 _
   cases h1
   exact evₙ_blind j d
@@ -68,9 +68,9 @@ theorem repeat_scan_bookₙ (m₀ : Fin n → M) (us : Req → GraphRuntime.Stag
   have hscan := Pages.scan_repeat_bookJ (((∅ : Finset (Coord n)), m₀))
     (liftMark u (us m)) hst hsav hpg hg hpay
     (Pages.kept_bankOf (D := D) (((∅ : Finset (Coord n)), m₀)) π (fun τ : Tp.Tape (res cap') ↦
-      bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j
+      bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j
         (Tp.complete (res cap') τ (Shared.seenₙ j)))
-      fun _ ↦ memBlind_bookBad6ₙ π p A T y F t j _)
+      fun _ ↦ memBlind_bookBad7ₙ π p A T y F t j _)
     (c := Tp.expect (res cap') (Shared.seenₙ j) price6ₙ) (κ := 4096 + h * c)
     (e := ((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) fun σ hσ hgσ ↦ by
       have hb := hfin σ hσ hgσ

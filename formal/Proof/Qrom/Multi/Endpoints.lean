@@ -37,7 +37,7 @@ variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
 
 /-- It suffices to bound the fixed-field ranked game; the private-oracle and static losses
 are added outside this estimate and the same price is used for the whole sampled game. -/
-theorem choice_of_ranked (hi : Set.InjOn enc {m | m.length ≤ 688}) {d : ℝ≥0∞}
+theorem choice_of_ranked (hi : Set.InjOn enc {m | m.length ≤ 842}) {d : ℝ≥0∞}
     (inner : ∀ {A : Fin n → Word} (hA : Function.Injective A) {b : Adversary n P OnlyH},
       Bounded b q (min B (n*p.limit)) p.limit →
         Ranked.rankedWin p hA Shared.scalar (serial P (Shared.regroup b)) ^ (2⁻¹ : ℝ) ≤

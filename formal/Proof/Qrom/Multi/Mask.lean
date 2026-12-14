@@ -7,7 +7,7 @@ public import Proof.Qrom.Multi.FillH
 /-! # Masking the joint PRF fill
 
 The short address is not injective on unbounded byte lists, so `fillHs` is extended off the
-reachable set by `maskedAll`: the filled public hash on 128-byte inputs, the original one
+reachable set by `maskedAll`: the filled public hash on 112-byte inputs, the original one
 elsewhere. Every user's honest algorithms agree on both (`middle_maskedAll`), since no reachable
 input of another length is a PRF cell. At distinct public fields user `u` then reads its bases
 from its own row `row w u` (`matchHs`), with all non-PRF calls on the public `H`: the whole
@@ -20,10 +20,10 @@ open scoped ENNReal
 
 variable {n : ℕ}
 
-/-- The joint fill on 128-byte inputs, the public hash elsewhere. -/
+/-- The joint fill on 112-byte inputs, the public hash elsewhere. -/
 noncomputable def maskedAll (A : Fin n → Word) (k : Fin n → Seed)
     (w : Fin n × Req → DigestResponse) (H : Digests) : Hash := fun x ↦
-  if x.length = 128 then publicH (fillHs A k w H) x else publicH H x
+  if x.length = 112 then publicH (fillHs A k w H) x else publicH H x
 
 theorem middle_maskedAll (p : Profile) (A : Fin n → Word) (k : Fin n → Seed)
     (w : Fin n × Req → DigestResponse) (H : Digests) (T : Fin n → Table) (u : Fin n) :

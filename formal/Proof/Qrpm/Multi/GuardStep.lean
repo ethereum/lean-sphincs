@@ -59,14 +59,9 @@ theorem g₃_zero (hb : (wv π s r₁).1 ∈ guardX π p A T y f t h ∨
     by_contra hn
     have ha := (supp_g₂ m₀ π (first π p A T y f t h) (second π p A T y f t h) s ρ r₁ r₂ a a' hn).1
     exact hb.elim ha.2 ha.1.2
-  have zero_read (c : HwRead X Z (Finset S × M)) (r : c.Result)
-      {σ : SubState (D × Live.State X Z S M)} (hσ : σ.matrix = 0) :
-      (qpost m₀ c σ r).matrix = 0 := by
-    show (((runtimeR (X := X) (Z := Z) m₀).queryStep (rport c) D (rsplit c D)).post σ r).matrix = 0
-    erw [DSubInstrument.matrix_post, hσ, map_zero]
   have hq : (qH m₀ (cv π s r₁ r₂) (u ((wv π s r₁).1, cv π s r₁ r₂))
       (g₂ m₀ π (first π p A T y f t h) (second π p A T y f t h) s ρ r₁ r₂) r₃).matrix = 0 :=
-    zero_read (liftRead (.readH (cv π s r₁ r₂) (u ((wv π s r₁).1, cv π s r₁ r₂)))) r₃ hz
+    zero_read m₀ (liftRead (.readH (cv π s r₁ r₂) (u ((wv π s r₁).1, cv π s r₁ r₂)))) r₃ hz
   rw [g₃, join_eq, hq]
   rfl
 

@@ -8,8 +8,8 @@ public import Proof.Qrom.Assembly.PriorGrade
 # The prior charge of installing and publishing
 
 The prior grade (`PriorGrade.priorGrade nonDigest`) charges a program port of cell `z` only when `z`
-is the address of a `132`-byte input. A realized fetch continues only with the actual reply, and an
-honest table input there has `40 + 18 k ≤ 688` bytes, never `132`; so the realized installation of
+is the address of a `120`-byte input. A realized fetch continues only with the actual reply, and an
+honest table input there has `42 + 20 k ≤ 842` bytes, never `120`; so the realized installation of
 a batch costs nothing (`install_prior_cost`), and a signing request costs at most one per trial of
 the staged signer (`publish_prior_cost`).
 -/
@@ -39,24 +39,24 @@ theorem fetch_cost_get (v : (s : S) → D s) (κ : (recHwSpec X Z S M).Port → 
 
 end fetch
 
-/-- A cell off `132`-byte inputs is free. -/
-theorem cellCost_nonDigest {z : Address} (h : z.1 ≠ 132) :
+/-- A cell off `120`-byte inputs is free. -/
+theorem cellCost_nonDigest {z : Address} (h : z.1 ≠ 120) :
     PriorGrade.cellCost PriorGrade.nonDigest z = 0 := by
   simp [PriorGrade.cellCost, PriorGrade.nonDigest, h]
 
-/-- An input of `40 + 18 k ≤ 688` bytes is not a `132`-byte input. -/
-theorem length_ne_digest {x : List UInt8} {k : ℕ} (hl : x.length = 40 + 18 * k)
-    (hle : x.length ≤ 688) : (x.length : ZMod 689) ≠ 132 := fun h ↦ by
-  have h₁ : (132 : ZMod 689).val = 132 := ZMod.val_ofNat_of_lt (by norm_num)
+/-- An input of `42 + 20 k ≤ 842` bytes is not a `120`-byte input. -/
+theorem length_ne_digest {x : List UInt8} {k : ℕ} (hl : x.length = 42 + 20 * k)
+    (hle : x.length ≤ 842) : (x.length : ZMod 843) ≠ 120 := fun h ↦ by
+  have h₁ : (120 : ZMod 843).val = 120 := ZMod.val_ofNat_of_lt (by norm_num)
   have h₂ := congrArg ZMod.val h
   rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega), hl, h₁] at h₂
   omega
 
 variable (p : Profile) (P : Word)
 
-/-- An honest cell of the private game's table is not the address of a `132`-byte input. -/
+/-- An honest cell of the private game's table is not the address of a `120`-byte input. -/
 theorem Tg_cell_ne_digest (T : Table) (s : @Graph.Act p.params)
-    (v : @Graph.Act p.params → DigestResponse) : ((Graph.Tg p P T).cell s v).1 ≠ 132 := by
+    (v : @Graph.Act p.params → DigestResponse) : ((Graph.Tg p P T).cell s v).1 ≠ 120 := by
   let _ := p.params
   obtain ⟨k, -, hl⟩ := Graph.length_input (Graph.parT (Graph.shakeOf P T) (decSeed zeros))
     (Graph.otsT (Graph.shakeOf P T) (decSeed zeros)) (Graph.ftsT (Graph.shakeOf P T) (decSeed zeros))
@@ -79,7 +79,7 @@ theorem emit_prior_cost (B : QReg) (w : @World p.params) (s : @Graph.Act p.param
     IFreeM.IsChargeBound (realizeT w (emit B (par p P (tab w)) (reader p P (tab w)) s))
       (portCharge (PriorGrade.priorCost PriorGrade.nonDigest)) 0 := by
   let _ := p.params
-  have hx : (address (((reader p P (tab w)).payload (par p P (tab w)) s.val).get w)).1 ≠ 132 := by
+  have hx : (address (((reader p P (tab w)).payload (par p P (tab w)) s.val).get w)).1 ≠ 120 := by
     have he := payload_eq p P (tab w) (rows w) s
     rw [assign_rows_tab] at he
     rw [he]
@@ -100,7 +100,7 @@ theorem publish_prior_cost (R : Bases) (w : @World p.params) (m : Req) (B : QReg
     letI := p.params
     IFreeM.IsChargeBound (realizeT w (publishSign p P (tab w) R m B))
       (portCharge (PriorGrade.priorCost PriorGrade.nonDigest))
-      (Stopped.limit p + numLayers * 2 ^ 18) := by
+      (Stopped.limit p + numLayers * 2 ^ 19) := by
   have hl : scanCutoff p = Stopped.limit p := by cases p <;> rfl
   let _ := p.params
   have hr : ∀ c, PriorGrade.priorCost (X := DigestResponse) (Z := Address)

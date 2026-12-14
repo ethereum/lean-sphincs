@@ -3,6 +3,7 @@ module
 public import Proof.Quantum.Curves.Static
 public import Proof.Qrom.Assembly.Reduction
 public import Proof.Qrpm.Assembly.Reduction
+public import Proof.Quantum.Budget.Game
 
 @[expose] public section
 
@@ -28,7 +29,7 @@ def RpmEventBound : Prop :=
 section ROM
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688}) (he : RomEventBound p)
+  (hinj : Set.InjOn enc {m | m.length ≤ 842}) (he : RomEventBound p)
 include he
 
 theorem qrom_private_of_events {q : ℕ} (hq : q ≤ 2 ^ 65) (b : Adversary Qrom.OnlyH)
@@ -54,6 +55,7 @@ include hinj
 
 theorem secure_qrom_of_events :
     Secure (uniform (HashWorld D)) quantumHashes (hashHonest enc p) p.limit (Curves.Qrom.curve p) := by
+  apply QuantumGame.Secure.of_bounded
   intro q a ha
   rw [sampledWin_qrom]
   exact romAt_of_events p enc hinj he ha
@@ -87,6 +89,7 @@ theorem rpmWin_of_events {q : ℕ} {a : Adversary Qrpm.Ports} (ha : Bounded a q 
 
 theorem secure_qrpm_of_events :
     Secure (uniform PermWorld) quantumPermutation (permHonest p) p.limit (Curves.Qrpm.curve p) := by
+  apply QuantumGame.Secure.of_bounded
   intro q a ha
   rw [sampledWin_qrpm, permutationWin_eq]
   exact rpmWin_of_events p he ha

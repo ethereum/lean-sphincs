@@ -25,7 +25,7 @@ open scoped Kronecker Classical
 section lone
 
 variable [Params] (π : Equiv.Perm (X × Z)) (mat : Mat) (y : Paths.Round → X) (f : JointKey)
-  (hsb : shakeBytes = 18432)
+  (hsb : shakeBytes = 20480)
 
 /-- The round's path is a single block with an undisclosed private input: the location of its
 secret or the last round of its only, active, child. -/

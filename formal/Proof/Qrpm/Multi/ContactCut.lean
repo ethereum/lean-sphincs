@@ -17,7 +17,7 @@ contraction, and only the terminal comparison is reversed.
 * `contact_twin`: from any pair of twin states and any memo.
 * `contact_cut`: from a common state, `√(residual clear) ≤ √(residual uncut) + √(credit)`.
 * `contact_cut_entry`: at a zero entry potential, `6 W` direct calls and at most `t` attempts,
-  `√(residual clear) ≤ √(residual uncut) + √((96 W + 16 Kp + 18 t) L u)`.
+  `√(residual clear) ≤ √(residual uncut) + √((6 G W + G Kp + 38 t) L u)`, `G = 1024`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm

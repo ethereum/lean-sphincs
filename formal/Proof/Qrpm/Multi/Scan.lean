@@ -11,7 +11,7 @@ public import Proof.Qrpm.Multi.CutLoad
 The keyed twin needs the static side conditions `CutReady` on the reference coordinates of all
 users; they hold on the joint load certificate `CutGood` (`CutGood.cutReady`), at the actual
 global structural sets of all users. Off it, the payoff in `[0, 1]` is paid by the failure flag,
-once, after averaging (`root_ready`): with `S² = (96 W + 16 Kp + 18 t) L u`,
+once, after averaging (`root_ready`): with `S² = (6 G W + G Kp + 38 t) L u`, `G = 1024`,
 
 `√compressed ≤ √pruned + S + √E_cut`.
 

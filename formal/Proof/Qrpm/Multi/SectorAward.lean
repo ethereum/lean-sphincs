@@ -42,7 +42,7 @@ theorem paid_leaf (hA : Function.Injective A) (hn : n ≤ 2^40)
 /-- Inside a prepared sector the actual keyed game is dominated by the forecast bank
 and the contact residual, without dividing by the sector probability. -/
 theorem sector_award {b : Multi.Adversary n P Parallel.Rpm} (hb : Bounded b q B p.limit)
-    (hA : Function.Injective A) (h₀ : 0 < n) (hn : n ≤ 2^40) (hw : P*q ≤ 2^135)
+    (hA : Function.Injective A) (h₀ : 0 < n) (hn : n ≤ 2^40) (hw : P*q ≤ 2^151)
     (hu : UsableAll π p A T y f t) (he : enabledₙ π p A (worldOf p T y f))
     (G : ∀ D : QReg, Keyed.Key n → Word → Set (D × @Storeₙ p.params M n))
     (hp : letI := p.params; let w := worldOf p T y f

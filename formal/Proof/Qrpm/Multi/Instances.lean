@@ -1,7 +1,8 @@
 module
 
+public import Model.Quantum.MultiRpmSecurity
 public import Proof.Qrpm.Parallel.Instances
-public import Proof.Qrom.Multi.Instances
+public import Proof.Qrom.Multi.One
 public import Proof.Quantum.Multi.Widen
 
 @[expose] public section
@@ -11,17 +12,10 @@ namespace leanSphincs.QuantumGame.Multi
 open _root_.Quantum QuantumBridge Model Spec
 open scoped ENNReal
 
-abbrev PermWorld (n : ℕ) := World n (Equiv.Perm KeccakState)
-
 variable {n P : ℕ}
 
-noncomputable def permutations (P : ℕ) (w : PermWorld n) := Parallel.oracle P (rpmAction w.1)
-
-noncomputable def choicePermutations (P : ℕ) (w : PermWorld n) :=
-  Parallel.oracle P (Choice.choiceAct (Choice.rpmSplit (X × Z)) (rpmAction w.1))
-
-def permHonest (p : Profile) (w : PermWorld n) : Honest n :=
-  fun i ↦ QuantumGame.permHonest p (w.1, w.2 i)
+/-! The uncounted observations below are proof tools only; the security predicates of
+`Model.Quantum.MultiRpmSecurity` test the counted run. -/
 
 noncomputable def rpmWin (p : Profile) (a : Adversary n P Parallel.Rpm) : ℝ≥0∞ :=
   sampledWin (uniform (PermWorld n)) (permutations P) (permHonest p) a
@@ -36,12 +30,38 @@ noncomputable def permutationWin {S : Type} [Fintype S] [DecidableEq S] [AddComm
   avg fun σ : Equiv.Perm KeccakState ↦ avg fun z : Fin n → Seed ↦
     winOf (Parallel.oracle P (rpmAct (e.symm.trans (σ.trans e)))) (fun i ↦ schemeAt p (z i) σ) a
 
+/-- The counted observation: winning within `q` rounds, `B` signing requests and `s` requests
+to every user, averaged over the shared permutation and the seed vector. -/
+noncomputable def permutationWinWithin {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]
+    (e : KeccakState ≃ S) (p : Profile) (q B s : ℕ) (a : Adversary n P (rpmReg S)) : ℝ≥0∞ :=
+  avg fun σ : Equiv.Perm KeccakState ↦ avg fun z : Fin n → Seed ↦
+    winWithin (Parallel.oracle P (rpmAct (e.symm.trans (σ.trans e))))
+      (fun i ↦ schemeAt p (z i) σ) q B s a
+
 theorem rpmWin_eq (p : Profile) (a : Adversary n P Parallel.Rpm) :
     rpmWin p a = permutationWin keccakStateEquiv p a := by
   rw [rpmWin, sampledWin_uniform, avg_prod]
-  simp only [permutationWin, schemeAt_eq]
   rfl
 
+/-- **Counted expansion.** The public direct observation is the average over the shared
+permutation and the seed vector, with the identical action. -/
+theorem rpmWinWithin_eq (p : Profile) (q B s : ℕ) (a : Adversary n P Parallel.Rpm) :
+    rpmWinWithin p q B s a = permutationWinWithin keccakStateEquiv p q B s a := by
+  rw [rpmWinWithin, sampledWinWithin_uniform, avg_prod]
+  rfl
+
+/-- The counted direct observation is the uncounted one of the stopped adversary. -/
+theorem rpmWinWithin_eq_stop (p : Profile) (q B s : ℕ) (a : Adversary n P Parallel.Rpm) :
+    rpmWinWithin p q B s a = rpmWin p (stop q B s a) :=
+  sampledWinWithin_eq_stop _ _ _ q B s a
+
+theorem rpmChoiceWinWithin_eq_stop (p : Profile) (q B s : ℕ)
+    (a : Adversary n P Parallel.RpmC) :
+    rpmChoiceWinWithin p q B s a = rpmChoiceWin p (stop q B s a) :=
+  sampledWinWithin_eq_stop _ _ _ q B s a
+
+/-- Coherent direction choice at width `P` from direct rounds of width `2 * P`, with the
+same users, depth, signing caps and bound. -/
 theorem rpmSecure_widen (p : Profile) {B s : ℕ} {b : ℕ → ℝ≥0∞}
     (h : Secure n (2 * P) Parallel.Rpm (uniform (PermWorld n)) (permutations (2 * P))
       (permHonest p) B s b) :
@@ -50,5 +70,16 @@ theorem rpmSecure_widen (p : Profile) {B s : ℕ} {b : ℕ → ℝ≥0∞}
     (A := fun w : PermWorld n ↦ rpmAction w.1)
     (fun w ↦ Choice.rpmDummies_fixed 0 (keccakStateEquiv.symm.trans
       (w.1.trans keccakStateEquiv))) h
+
+/-- A `Secure` bound gives the public direct predicate at each depth. -/
+theorem QrpmDirectSecure.of_secure {p : Profile} {B s : ℕ} {f : ℕ → ℝ≥0∞}
+    (h : Secure n P Parallel.Rpm (uniform (PermWorld n)) (permutations P) (permHonest p) B s f)
+    (q : ℕ) : QrpmDirectSecure p n P q B s (f q) :=
+  fun a ↦ h q a
+
+theorem QrpmCoherentSecure.of_secure {p : Profile} {B s : ℕ} {f : ℕ → ℝ≥0∞}
+    (h : Secure n P Parallel.RpmC (uniform (PermWorld n)) (choicePermutations P)
+      (permHonest p) B s f) (q : ℕ) : QrpmCoherentSecure p n P q B s (f q) :=
+  fun a ↦ h q a
 
 end leanSphincs.QuantumGame.Multi

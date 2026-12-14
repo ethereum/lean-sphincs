@@ -12,8 +12,8 @@ open scoped ENNReal
 /-- Cost in square-root probability. The reference path of a single request can use all
 four 32-bit search windows. Neither these calls nor verification are quantum calls. -/
 noncomputable def cost (q s : ℕ) (δ : ℝ≥0∞) : ℝ≥0∞ :=
-  (829 * δ) ^ (2⁻¹ : ℝ) + 2 * q * δ ^ (2⁻¹ : ℝ) +
-    (s * (2^35 * δ)) ^ (2⁻¹ : ℝ) + (2^28 * δ) ^ (2⁻¹ : ℝ)
+  (920 * δ) ^ (2⁻¹ : ℝ) + 2 * q * δ ^ (2⁻¹ : ℝ) +
+    (s * (2^35 * δ)) ^ (2⁻¹ : ℝ) + (2^30 * δ) ^ (2⁻¹ : ℝ)
 
 def Preserves (π τ : Permutation) (L : List BasisQuery) : Prop :=
   ∀ t ∈ L, basisAnswer π t = basisAnswer τ t
@@ -24,9 +24,9 @@ structure Histories (π : Permutation) (g : Permutation → Honest) where
   key : List BasisQuery
   sign : Req → List BasisQuery
   verify : F → List BasisQuery
-  key_length : key.length ≤ 2^28
+  key_length : key.length ≤ 2^30
   sign_length : ∀ m, (sign m).length ≤ 2^35
-  verify_length : ∀ f, (verify f).length ≤ 829
+  verify_length : ∀ f, (verify f).length ≤ 920
   pk : ∀ τ, Preserves π τ key → (g π).pk = (g τ).pk
   signed : ∀ m τ, Preserves π τ key → Preserves π τ (sign m) → (g π).sign m = (g τ).sign m
   checked : ∀ f τ, Preserves π τ key → Preserves π τ (verify f) → (g π).verify f = (g τ).verify f
@@ -52,7 +52,7 @@ theorem compare_histories (π : Permutation) (τ : Θ → Permutation)
       win (rpmAction π) (g π) a ^ (2⁻¹ : ℝ) + cost q s δ := by
   classical
   let bad (θ : Θ) := ¬ Preserves π (τ θ) c.key
-  have hk : avg (fun θ ↦ flag (bad θ)) ≤ 2^28 * δ := by
+  have hk : avg (fun θ ↦ flag (bad θ)) ≤ 2^30 * δ := by
     simpa only [Nat.cast_pow, Nat.cast_ofNat] using prob_history π τ hc c.key_length
       (P := bad) (fun _ h hn ↦ hn h)
   have hs (m : Req) : avg (fun θ ↦ flag (¬bad θ ∧ (g π).sign m ≠ (g (τ θ)).sign m)) ≤
@@ -61,7 +61,7 @@ theorem compare_histories (π : Permutation) (τ : Θ → Permutation)
       (P := fun θ ↦ ¬bad θ ∧ (g π).sign m ≠ (g (τ θ)).sign m)
       (fun θ h hn ↦ hn.2 (c.signed m (τ θ) (not_not.mp hn.1) h))
   have hv (f : F) : avg (fun θ ↦ flag (¬bad θ ∧ (g π).verify f ≠ (g (τ θ)).verify f)) ≤
-      829 * δ := by
+      920 * δ := by
     simpa only [Nat.cast_ofNat] using prob_history π τ hc (c.verify_length f)
       (P := fun θ ↦ ¬bad θ ∧ (g π).verify f ≠ (g (τ θ)).verify f)
       (fun θ h hn ↦ hn.2 (c.checked f (τ θ) (not_not.mp hn.1) h))

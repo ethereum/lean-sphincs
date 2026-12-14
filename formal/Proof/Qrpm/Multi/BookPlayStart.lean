@@ -11,7 +11,7 @@ public import Proof.Qrpm.Multi.PreparedHardware
 
 `book_award` at the actual entry `startJ` of the joint book (the joint setup state cut by the one
 static trial sector of the global registry): on a prepared world the entry is valid with all `q`
-layers of width `P` (`P q ≤ 2^135`) and all `attempts p n B` attempts (`validJ_startJ_budget`), and
+layers of width `P` (`P q ≤ 2^151`) and all `attempts p n B` attempts (`validJ_startJ_budget`), and
 its live databases lie on the global registry (`startJ_onRegistry`), so the bank starts at zero.
 What remains are the terminal and signing laws of both forecast books.
 -/
@@ -27,7 +27,7 @@ open scoped ENNReal Classical
 variable {M : Type} [Fintype M] [DecidableEq M] {n P : ℕ}
 
 /-- **The sector award at the entry.** For a bounded adversary of `0 < n ≤ 2^40` users with
-distinct public words on a prepared world, `P q ≤ 2^135`, a valuation unfolding along the direct
+distinct public words on a prepared world, `P q ≤ 2^151`, a valuation unfolding along the direct
 layer `simLayer m₀ π` with the terminal and signing laws of both forecast books is at most
 `bankAmp P q t d★ fSign ² · wt` at the entry `startJ`. -/
 theorem book_award_start (p : Profile) {π : Equiv.Perm (QuantumBridge.X × QuantumBridge.Z)}
@@ -48,7 +48,7 @@ theorem book_award_start (p : Profile) {π : Equiv.Perm (QuantumBridge.X × Quan
       (letI := p.params; startHwJ (mats p A T) y π f t) t (regJ π p A T y t) P) (increment P)
       separateCost)
     {a : Adversary n P (rpmReg (QuantumBridge.X × QuantumBridge.Z))} {q B : ℕ}
-    (ha : Bounded a q B p.limit) (hPq : P * q ≤ 2 ^ 135) (pk : Fin n → PK) :
+    (ha : Bounded a q B p.limit) (hPq : P * q ≤ 2 ^ 151) (pk : Fin n → PK) :
     val (a pk) ([], fun _ ↦ none) (startJ π p A T y f t m₁) ≤
       bankAmp P q (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2 *
         wt (startJ π p A T y f t m₁) :=

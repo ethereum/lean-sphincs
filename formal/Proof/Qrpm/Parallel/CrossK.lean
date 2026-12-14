@@ -7,7 +7,7 @@ public import Proof.Qrpm.Parallel.Cross
 /-!
 # A fresh `k` row: the sharp short crossing count
 
-Plan §5.2, first bullet. Start from a short good database `D` (`Good6`), with each table of size
+§5.4, the `CrossK` count. Start from a short good database `D` (`Good7`), with each table of size
 at most `T`, a fresh cell `D.k x = none`, a permutation with `PermGood π 18` and `SparseLines π`.
 Setting `D.k x := y` is harmless unless `y` lies in `crossK π D x`: for some short predecessor
 capacity `z` the new intermediate pair `π (x, z + y)`
@@ -18,10 +18,10 @@ capacity `z` the new intermediate pair `π (x, z + y)`
 * shares its rate with `π (x, z' + y)` for another predecessor `z'` (`18 T` by `PermGood.pair`).
 
 With at most `T + 1` short predecessor capacities this is at most `2^16 (T + 1)^2` values
-(`card_crossK_le`). Outside `crossK` the short tails are unchanged and `Good6` is kept
-(`tail6_update_k_iff`, `good6_update_k`), so the update has no new short reach
-(`reach6_update_k`) and stays outside every short target event that `D` avoids, for every output
-map and target simultaneously (`not_mem_targetBad6_update_k`).
+(`card_crossK_le`). Outside `crossK` the short tails are unchanged and `Good7` is kept
+(`tail7_update_k_iff`, `good7_update_k`), so the update has no new short reach
+(`reach7_update_k`) and stays outside every short target event that `D` avoids, for every output
+map and target simultaneously (`not_mem_targetBad7_update_k`).
 -/
 
 namespace Quantum.Sponge.Short
@@ -35,18 +35,18 @@ open Classical in
 /-- The values `y` of a fresh `k` row at `x` that may create a short tail, a short intermediate
 pair of an old rate, or two short intermediate pairs of one rate. -/
 noncomputable def crossK (π : Equiv.Perm (X × Z)) (D : Dbs X Z) (x : X) : Finset Z :=
-  (tail6Finset π D).biUnion fun z ↦
+  (tail7Finset π D).biUnion fun z ↦
     ((domK' D).biUnion fun xi ↦ univ.filter fun y ↦ (π (x, z + y)).1 = xi) ∪
       ((domK D).biUnion fun x' ↦ univ.filter fun y ↦
         ∃ b, (x, z + y) ≠ (x', b) ∧ (π (x, z + y)).1 = (π (x', b)).1) ∪
-      ((tail6Finset π D).erase z).biUnion fun z' ↦
+      ((tail7Finset π D).erase z).biUnion fun z' ↦
         univ.filter fun y ↦ (π (x, z + y)).1 = (π (x, z' + y)).1
 
 /-- The `k` crossing count: at most `(T + 1) (G T + 8192 T + G T)` values. -/
-theorem card_crossK_le (hD : Good6 π D) (hπ : PermGood π G) (hS : SparseLines π)
+theorem card_crossK_le (hD : Good7 π D) (hπ : PermGood π G) (hS : SparseLines π)
     (hk : D.k.size ≤ T) (hk' : D.k'.size ≤ T) :
     #(crossK π D x) ≤ (T + 1) * (T * G + T * 8192 + T * G) := by
-  have hT : #(tail6Finset π D) ≤ T + 1 := (card_tail6Finset_le hD).trans (by omega)
+  have hT : #(tail7Finset π D) ≤ T + 1 := (card_tail7Finset_le hD).trans (by omega)
   refine (card_biUnion_le_card_mul _ _ (T * G + T * 8192 + T * G) fun z hz ↦ ?_).trans
     (Nat.mul_le_mul_right _ hT)
   refine (card_union_le _ _).trans
@@ -62,54 +62,54 @@ theorem card_crossK_le (hD : Good6 π D) (hπ : PermGood π G) (hS : SparseLines
       omega
 
 /-- Outside `crossK` every short tail of a fresh `k` row update is an old short tail. -/
-theorem tail6_of_update_k (hx : D.k x = none) (hy : y ∉ crossK π D x) {t : List X} {z : Z}
+theorem tail7_of_update_k (hx : D.k x = none) (hy : y ∉ crossK π D x) {t : List X} {z : Z}
     (h : IsTail π { D with k := Function.update D.k x (some y) } t z) :
-    t.length ≤ 6 → Tail6 π D t z := by
+    t.length ≤ 7 → Tail7 π D t z := by
   induction h with
   | nil => exact fun _ ↦ ⟨.nil, by simp⟩
   | @snoc t zp xp xi a zi b _ hka hπ' hb ih =>
     intro hl
     simp only [List.length_append, List.length_singleton] at hl
-    have ht : Tail6 π D t zp := ih (by omega)
+    have ht : Tail7 π D t zp := ih (by omega)
     by_cases hxp : xp = x
     · subst hxp
       obtain rfl : y = a := by simpa using hka
-      refine absurd (mem_biUnion.2 ⟨zp, mem_tail6Finset.2 ⟨t, ht⟩, mem_union_left _
+      refine absurd (mem_biUnion.2 ⟨zp, mem_tail7Finset.2 ⟨t, ht⟩, mem_union_left _
         (mem_union_left _ (mem_biUnion.2 ⟨xi, mem_domK'_of_eq hb, mem_filter.2
           ⟨mem_univ y, by rw [hπ']⟩⟩))⟩) hy
     · exact ⟨.snoc ht.1 (by simpa [hxp] using hka) hπ' hb, by simp; omega⟩
 
 /-- Outside `crossK` a fresh `k` row adds no short tail. -/
-theorem tail6_update_k_iff (hx : D.k x = none) (hy : y ∉ crossK π D x) (t : List X) (z : Z) :
-    Tail6 π { D with k := Function.update D.k x (some y) } t z ↔ Tail6 π D t z :=
-  ⟨fun h ↦ tail6_of_update_k hx hy h.1 h.2, fun h ↦ ⟨h.1.mono (extends_update_k hx), h.2⟩⟩
+theorem tail7_update_k_iff (hx : D.k x = none) (hy : y ∉ crossK π D x) (t : List X) (z : Z) :
+    Tail7 π { D with k := Function.update D.k x (some y) } t z ↔ Tail7 π D t z :=
+  ⟨fun h ↦ tail7_of_update_k hx hy h.1 h.2, fun h ↦ ⟨h.1.mono (extends_update_k hx), h.2⟩⟩
 
 /-- Outside `crossK` the short intermediate pairs of the update are old ones or the new pairs
 `π (x, z + y)` of short predecessor capacities `z`. -/
-theorem ip6_update_k (hx : D.k x = none) (hy : y ∉ crossK π D x) {s : X × Z}
-    (hs : s ∈ IP6 π { D with k := Function.update D.k x (some y) }) :
-    s ∈ IP6 π D ∨ ∃ z ∈ tail6Finset π D, π (x, z + y) = s := by
+theorem ip7_update_k (hx : D.k x = none) (hy : y ∉ crossK π D x) {s : X × Z}
+    (hs : s ∈ IP7 π { D with k := Function.update D.k x (some y) }) :
+    s ∈ IP7 π D ∨ ∃ z ∈ tail7Finset π D, π (x, z + y) = s := by
   obtain ⟨t, zp, xp, a, ht, hl, hka, rfl⟩ := hs
-  have ht' := ((tail6_update_k_iff hx hy t zp).1 ⟨ht, hl.le⟩).1
+  have ht' := ((tail7_update_k_iff hx hy t zp).1 ⟨ht, hl.le⟩).1
   by_cases hxp : xp = x
   · subst hxp
     obtain rfl : y = a := by simpa using hka
-    exact .inr ⟨zp, mem_tail6Finset.2 ⟨t, ht', hl.le⟩, rfl⟩
+    exact .inr ⟨zp, mem_tail7Finset.2 ⟨t, ht', hl.le⟩, rfl⟩
   · exact .inl ⟨t, zp, xp, a, ht', hl, by simpa [hxp] using hka, rfl⟩
 
-/-- Outside `crossK` a fresh `k` row keeps `Good6`. -/
-theorem good6_update_k (hD : Good6 π D) (hx : D.k x = none) (hy : y ∉ crossK π D x) :
-    Good6 π { D with k := Function.update D.k x (some y) } := by
-  have hT := tail6_update_k_iff hx hy
-  have cross : ∀ z ∈ tail6Finset π D, ∀ s ∈ IP6 π D, (π (x, z + y)).1 ≠ s.1 := by
+/-- Outside `crossK` a fresh `k` row keeps `Good7`. -/
+theorem good7_update_k (hD : Good7 π D) (hx : D.k x = none) (hy : y ∉ crossK π D x) :
+    Good7 π { D with k := Function.update D.k x (some y) } := by
+  have hT := tail7_update_k_iff hx hy
+  have cross : ∀ z ∈ tail7Finset π D, ∀ s ∈ IP7 π D, (π (x, z + y)).1 ≠ s.1 := by
     rintro z hz _ ⟨t, zp, xp, a, -, -, hka, rfl⟩ he
     have hne : x ≠ xp := by rintro rfl; simp [hx] at hka
     exact hy (mem_biUnion.2 ⟨z, hz, mem_union_left _ (mem_union_right _ (mem_biUnion.2
       ⟨xp, mem_domK_of_eq hka, mem_filter.2
         ⟨mem_univ _, zp + a, fun h ↦ hne (Prod.mk.inj h).1, he⟩⟩))⟩)
   refine ⟨fun z t t' h h' ↦ hD.1 z t t' ((hT t z).1 h) ((hT t' z).1 h'), fun s hs s' hs' h ↦ ?_⟩
-  rcases ip6_update_k hx hy hs with hs | ⟨z, hz, rfl⟩ <;>
-    rcases ip6_update_k hx hy hs' with hs' | ⟨z', hz', rfl⟩
+  rcases ip7_update_k hx hy hs with hs | ⟨z, hz, rfl⟩ <;>
+    rcases ip7_update_k hx hy hs' with hs' | ⟨z', hz', rfl⟩
   · exact hD.2 s hs s' hs' h
   · exact absurd h.symm (cross z' hz' s hs)
   · exact absurd h (cross z hz s' hs')
@@ -119,22 +119,22 @@ theorem good6_update_k (hD : Good6 π D) (hx : D.k x = none) (hy : y ∉ crossK 
         ⟨z', mem_erase.2 ⟨Ne.symm hzz, hz'⟩, mem_filter.2 ⟨mem_univ y, h⟩⟩)⟩) hy
 
 /-- Any set of values of a fresh `k` row inside `crossK` has at most `2^16 (T + 1)^2` elements. -/
-theorem card_le_crossBound_updateK (hD : Good6 π D) (hπ : PermGood π 18) (hS : SparseLines π)
+theorem card_le_crossBound_updateK (hD : Good7 π D) (hπ : PermGood π 18) (hS : SparseLines π)
     (hk : D.k.size ≤ T) (hk' : D.k'.size ≤ T) {B : Z → Prop} [DecidablePred B]
     (hB : ∀ y, B y → y ∈ crossK π D x) : #(univ.filter B) ≤ crossBound T :=
   ((card_le_card fun y hy ↦ hB y (mem_filter.1 hy).2).trans
     (card_crossK_le hD hπ hS hk hk')).trans (crossK_count_le T)
 
 /-- Outside `crossK` a fresh `k` row is a harmless update. -/
-theorem harmless_update_k (hD : Good6 π D) (hx : D.k x = none) (hy : y ∉ crossK π D x) :
+theorem harmless_update_k (hD : Good7 π D) (hx : D.k x = none) (hy : y ∉ crossK π D x) :
     Harmless π D { D with k := Function.update D.k x (some y) } :=
-  ⟨extends_update_k hx, rfl, good6_update_k hD hx hy,
-    fun t z h ↦ .inl ((tail6_update_k_iff hx hy t z).1 h)⟩
+  ⟨extends_update_k hx, rfl, good7_update_k hD hx hy,
+    fun t z h ↦ .inl ((tail7_update_k_iff hx hy t z).1 h)⟩
 
 open Classical in
 /-- **The `k` port count**: at most `2^16 (T + 1)^2` values of a fresh `k` row give an update that
 is not harmless. -/
-theorem card_not_harmless_updateK_le (hD : Good6 π D) (hπ : PermGood π 18) (hS : SparseLines π)
+theorem card_not_harmless_updateK_le (hD : Good7 π D) (hπ : PermGood π 18) (hS : SparseLines π)
     (hk : D.k.size ≤ T) (hk' : D.k'.size ≤ T) (hx : D.k x = none) :
     #(univ.filter fun y : Z ↦ ¬ Harmless π D { D with k := Function.update D.k x (some y) }) ≤
       crossBound T :=
@@ -146,17 +146,17 @@ section Targets
 variable [AddCommGroup X] {out : X → Y}
 
 /-- **No new short output** after a fresh `k` row outside `crossK`. -/
-theorem reach6_update_k (hx : D.k x = none) (hy : y ∉ crossK π D x) {t : List X} {w : Y}
-    (h : Reach6 π { D with k := Function.update D.k x (some y) } out t w) :
-    Reach6 π D out t w :=
-  h.of_tails6 (extends_update_k hx) rfl fun t z h ↦ .inl ((tail6_update_k_iff hx hy t z).1 h)
+theorem reach7_update_k (hx : D.k x = none) (hy : y ∉ crossK π D x) {t : List X} {w : Y}
+    (h : Reach7 π { D with k := Function.update D.k x (some y) } out t w) :
+    Reach7 π D out t w :=
+  h.of_tails7 (extends_update_k hx) rfl fun t z h ↦ .inl ((tail7_update_k_iff hx hy t z).1 h)
 
 /-- Outside `crossK` a fresh `k` row stays outside every short target event `D` avoids. -/
-theorem not_mem_targetBad6_update_k {tgt : List X → Option Y} (hD : D ∉ TargetBad6 π out tgt)
+theorem not_mem_targetBad7_update_k {tgt : List X → Option Y} (hD : D ∉ TargetBad7 π out tgt)
     (hx : D.k x = none) (hy : y ∉ crossK π D x) :
-    { D with k := Function.update D.k x (some y) } ∉ TargetBad6 π out tgt := by
-  have hD' : ¬ (¬ Good6 π D ∨ _) := hD
-  exact (harmless_update_k (not_not.1 (not_or.1 hD').1) hx hy).not_mem_targetBad6 hD
+    { D with k := Function.update D.k x (some y) } ∉ TargetBad7 π out tgt := by
+  have hD' : ¬ (¬ Good7 π D ∨ _) := hD
+  exact (harmless_update_k (not_not.1 (not_or.1 hD').1) hx hy).not_mem_targetBad7 hD
 
 end Targets
 
@@ -168,34 +168,34 @@ variable [AddCommGroup X] {Y₁ Y₂ : Type} {out₁ : X → Y₁} {tgt₁ : Lis
 open Classical in
 /-- **The `k` port count for both targets jointly**: a fresh `k` row moves a database outside
 two short target events into either for at most `2^16 (T + 1)^2` values. -/
-theorem card_targetBad6_pair_updateK_le (hπ : PermGood π 18) (hS : SparseLines π)
-    (hD₁ : D ∉ TargetBad6 π out₁ tgt₁) (hD₂ : D ∉ TargetBad6 π out₂ tgt₂) (hk : D.k.size ≤ T)
+theorem card_targetBad7_pair_updateK_le (hπ : PermGood π 18) (hS : SparseLines π)
+    (hD₁ : D ∉ TargetBad7 π out₁ tgt₁) (hD₂ : D ∉ TargetBad7 π out₂ tgt₂) (hk : D.k.size ≤ T)
     (hk' : D.k'.size ≤ T) (hx : D.k x = none) :
     #(univ.filter fun y : Z ↦ { D with k := Function.update D.k x (some y) } ∈
-        TargetBad6 π out₁ tgt₁ ∨
-      { D with k := Function.update D.k x (some y) } ∈ TargetBad6 π out₂ tgt₂) ≤
+        TargetBad7 π out₁ tgt₁ ∨
+      { D with k := Function.update D.k x (some y) } ∈ TargetBad7 π out₂ tgt₂) ≤
         crossBound T := by
-  have hD : ¬ (¬ Good6 π D ∨ _) := hD₁
+  have hD : ¬ (¬ Good7 π D ∨ _) := hD₁
   refine card_le_crossBound_updateK (x := x) (not_not.1 (not_or.1 hD).1) hπ hS hk hk'
     fun y h ↦ ?_
   by_contra hy
   rcases h with h | h
-  · exact not_mem_targetBad6_update_k hD₁ hx hy h
-  · exact not_mem_targetBad6_update_k hD₂ hx hy h
+  · exact not_mem_targetBad7_update_k hD₁ hx hy h
+  · exact not_mem_targetBad7_update_k hD₂ hx hy h
 
 open Classical in
 /-- The `k` port count for one short target event. -/
-theorem card_targetBad6_updateK_le (hπ : PermGood π 18) (hS : SparseLines π)
-    (hD : D ∉ TargetBad6 π out₁ tgt₁) (hk : D.k.size ≤ T) (hk' : D.k'.size ≤ T)
+theorem card_targetBad7_updateK_le (hπ : PermGood π 18) (hS : SparseLines π)
+    (hD : D ∉ TargetBad7 π out₁ tgt₁) (hk : D.k.size ≤ T) (hk' : D.k'.size ≤ T)
     (hx : D.k x = none) :
     #(univ.filter fun y : Z ↦
-      { D with k := Function.update D.k x (some y) } ∈ TargetBad6 π out₁ tgt₁) ≤
+      { D with k := Function.update D.k x (some y) } ∈ TargetBad7 π out₁ tgt₁) ≤
         crossBound T := by
-  have hD' : ¬ (¬ Good6 π D ∨ _) := hD
+  have hD' : ¬ (¬ Good7 π D ∨ _) := hD
   refine card_le_crossBound_updateK (x := x) (not_not.1 (not_or.1 hD').1) hπ hS hk hk'
     fun y h ↦ ?_
   by_contra hy
-  exact not_mem_targetBad6_update_k hD hx hy h
+  exact not_mem_targetBad7_update_k hD hx hy h
 
 end Targets
 

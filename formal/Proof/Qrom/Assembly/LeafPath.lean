@@ -50,7 +50,7 @@ theorem oc_verify (P : Word) (T : Table) (pk : PK) (f : QuantumGame.F) :
       change (liftM (RSpec.query (address x)) >>= fun y ↦ pure (digestBytes y) : OracleComp RSpec Bytes) = _
       exact bind_pure_comp _ _
     exact congrArg (fun k ↦ Hashes.mk k (fun _ _ ↦ pure [])) (funext h)
-  have hk (x : Bytes) (hx : x.length ≠ 128) : SameProg ((progHashes P T zeroBases).keccak256 x)
+  have hk (x : Bytes) (hx : x.length ≠ 112) : SameProg ((progHashes P T zeroBases).keccak256 x)
       (rawHashes.keccak256 x) (fun y ↦ N ≤ y.length) := by
     refine ⟨?_,(same_keccak_progHashes P T zeroBases zeroBases x hx).2⟩
     simp only [progHashes, rawHashes, ite_eq_right hx]
@@ -128,13 +128,13 @@ theorem judge_path (B : Set (@Store p.params))
       fresh o → ∀ s : @Store p.params, Inv s.2 → DbReg.Agrees L (hwView s.2.1 s.1) → s ∈ B) :
     letI := p.params
     Held (T := recSpec (@Coord p.params) (@Selector.Memory p.params))
-      (LeafGoodD B Inv I Won 829 0 0) (judge p P w o) [] := by
+      (LeafGoodD B Inv I Won 920 0 0) (judge p P w o) [] := by
   let := p.params
   unfold judge
   dsimp only
   rw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
   refine Held.bind ((held_path w U (Gen.verify (progHashes P (tab w) zeroBases)
-    (publicBytes p P w) o.1.1.toList o.1.2) 829
+    (publicBytes p P w) o.1.1.toList o.1.2) 920
     (within_verify _ _ _ _ _ _) []).mono fun L r h ↦ ?_)
   intro hw
   obtain ⟨-, hh, hk, hk', hV⟩ := h

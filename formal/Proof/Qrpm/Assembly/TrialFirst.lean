@@ -62,7 +62,7 @@ theorem payoff_tailF {F : Resp → SubState (QReg.of (U × E) × St) → ℝ≥0
 noncomputable def contR (tr : List (Base × HashOutput)) : QComp (Kit (@Values p.params) M) A A Resp :=
   letI := p.params
   pubCont (schedule p P T) (material p P T).P (ask π (us m) A) (Option.map encSignature)
-    (fun a g ↦ install π p P T A (some (a, g))) (2^18) tr
+    (fun a g ↦ install π p P T A (some (a, g))) (2^19) tr
 
 /-- **The request, scan by scan**, actual (`pr = false`) or with the fresh projections
 (`pr = true`). -/

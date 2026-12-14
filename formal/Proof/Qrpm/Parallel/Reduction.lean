@@ -30,13 +30,13 @@ theorem static_bound (b : Adversary P Ports)
 
 /-- There is no positive-work assumption on the width or the depth. -/
 theorem public_bound {a : Adversary P Ports} (ha : Bounded a q p.limit)
-    (hf : P*q ≤ 2^135 → ∀ b : Adversary P Ports, Bounded b q p.limit →
+    (hf : P*q ≤ 2^151 → ∀ b : Adversary P Ports, Bounded b q p.limit →
       avg (Load.frozenWin p (serial P b)) ^ (2⁻¹ : ℝ) ≤ frozenAmount p P q) :
     rpmWin p a ≤ curve p P q := by
   have h1 : rpmWin p a ≤ 1 := by
     rw [rpmWin_eq, permutationWin]
     exact avg_le fun _ ↦ avg_le fun _ ↦ Compare.win_le_one _ _ _
-  rcases le_or_gt (P*q) (2^135) with hw | hw
+  rcases le_or_gt (P*q) (2^151) with hw | hw
   · obtain ⟨b,hb,h⟩ := sampledWin_to_frozenWin p ha
     exact le_min h1 (h.trans ((pow_le_pow_left' (add_le_add
       (static_bound p b (hf hw b hb)) le_rfl) 2).trans (ledger_sq_le p P q)))

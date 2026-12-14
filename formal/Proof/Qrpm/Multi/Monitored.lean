@@ -71,7 +71,7 @@ noncomputable def monitoredJ : ℝ≥0∞ :=
     avg (monitoredAt p A b π R)
 
 private theorem mask_le (ha : Function.Injective A) :
-    @maskBadJ p.params n (mats p A T) ≤ maskCost (n * 2^60) := by
+    @maskBadJ p.params n (mats p A T) ≤ maskCost (n * 2^64) := by
   let _ := p.params
   refine (maskBadJ_le (mats p A T) (mats_P_inj p T ha) Load.two_le_card_state).trans
     (le_trans ?_ (maskCost_mono (card_rows_le p n)))
@@ -103,7 +103,7 @@ private theorem patched_graph_eq :
 private theorem private_at_le (ha : Function.Injective A) :
     (avg fun R ↦ avg fun σ ↦ winOf (Parallel.oracle P (rpmAction σ)) (detachedN p A T R σ) b) ≤
       frozenWorld p (fun a t ↦ cappedValue p a t (fun σ ↦ Parallel.oracle P (rpmAction σ))
-        (forgetₙ p b)) A T + staticCost p n (n * 2^60) := by
+        (forgetₙ p b)) A T + staticCost p n (n * 2^64) := by
   let _ := p.params
   rw [avg_comm]
   refine (detached_le_capped p A T (fun σ ↦ Parallel.oracle P (rpmAction σ)) b).trans ?_
@@ -114,7 +114,7 @@ private theorem private_at_le (ha : Function.Injective A) :
     (mask_le p A T ha))
 
 theorem privateWin_le_monitored :
-    privateWin p b ≤ monitoredJ p (forgetₙ p b) + staticCost p n (n * 2^60) := by
+    privateWin p b ≤ monitoredJ p (forgetₙ p b) + staticCost p n (n * 2^64) := by
   let _ := p.params
   unfold privateWin monitoredJ
   rw [← avg_const (T := Fin n → Word) (staticCost p n _), ← avg_add]

@@ -281,8 +281,8 @@ theorem secure_widen {μ : Distribution Ω} {A : Ω → Action R} (hD : ∀ ω, 
     {h : Ω → Honest} {s : ℕ} {bound : ℕ → ℝ≥0∞}
     (hs : Secure (2 * P) R μ (fun ω ↦ oracle (2 * P) (A ω)) h s bound) :
     Secure P (choiceFam C) μ (fun ω ↦ oracle P (Choice.choiceAct e (A ω))) h s bound :=
-  fun q a ha ↦ (sampledWin_widen e D μ hD h a).symm.trans_le
-    (hs q (widen e D a) (bounded_widen e D ha))
+  QuantumGame.Secure.of_bounded fun q a ha ↦ (sampledWin_widen e D μ hD h a).symm.trans_le
+    (QuantumGame.Secure.apply_bounded hs q (widen e D a) (bounded_widen e D ha))
 
 end leanSphincs.QuantumGame.Parallel
 

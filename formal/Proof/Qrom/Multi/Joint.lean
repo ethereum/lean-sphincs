@@ -18,7 +18,7 @@ open scoped ENNReal Kronecker
 section
 variable [Params] {n : ℕ}
 
-def guardedAll (A : Fin n → Word) (w : Worldₙ n) (hsb : shakeBytes = 18432)
+def guardedAll (A : Fin n → Word) (w : Worldₙ n) (hsb : shakeBytes = 20480)
     (d : Book DigestResponse Address (Coordₙ n)) : Prop :=
   ∀ s, rdₙ hsb s ⊆ d.2 → d.1.1 (cellOfₙ A w s) ≠ none
 
@@ -102,7 +102,7 @@ theorem layer_cost (n B P q : ℕ) :
       (readCount p n B * Mass.hiddenRate) ^ (2⁻¹ : ℝ) = hiddenAmp p n B P q := by
   rw [Nat.cast_mul, mul_right_comm (P : ℝ≥0∞), mul_comm (P * Mass.hiddenRate : ℝ≥0∞),
     Mass.hidden_amp_eq, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hiddenAmp,
-    Mass.hiddenRate, Curves.root_inv_pow' 72 144 rfl, ← mul_assoc]
+    Mass.hiddenRate, Curves.root_inv_pow' 80 160 rfl, ← mul_assoc]
   simp only [div_eq_mul_inv]
 
 end leanSphincs.QuantumGame.Multi.Shared

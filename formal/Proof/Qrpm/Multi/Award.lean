@@ -13,7 +13,7 @@ attempts, the two metered analyses of the same valuation (pooled tapes at `t`, s
 `fun _ => s`) give the bank amplitude at the forecast price `d★ = forecastPrice p n B`
 (`profile_bankAmp`), and with the per-attempt fee `fSign p` of every signing attempt
 (`profile_fSign`). In probability this is `bankAmp² · wt` (`profile_fSign_sq`). The fee row is
-at most `n 2^-65` in total (`bankAmp_fSign_le`); the fee is never multiplied by a rounded scalar
+at most `n 2^-48` in total (`bankAmp_fSign_le`); the fee is never multiplied by a rounded scalar
 constant.
 -/
 
@@ -22,11 +22,11 @@ namespace leanSphincs.QuantumGame.Multi.Qrpm
 open _root_.Quantum StaticWave.Cut Security ForsPrice Quantum.Expectation Spec
 open scoped ENNReal
 
-/-- **`t fSign ≤ n 2^-65`** inside the bank amplitude. -/
+/-- **`t fSign ≤ n 2^-48`** inside the bank amplitude. -/
 theorem bankAmp_fSign_le (p : Profile) (n B P q : ℕ) (d : ℝ≥0∞) :
     bankAmp P q (attempts p n B) d (fSign p) ≤
       (6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 4096) * Parallel.Qrpm.portRateAt d + (2 ^ 42)⁻¹ +
-        n * ((2 : ℝ≥0∞) ^ 65)⁻¹ := by
+        n * ((2 : ℝ≥0∞) ^ 48)⁻¹ := by
   unfold bankAmp
   exact add_le_add le_rfl (attempts_mul_fSign_le p n B)
 

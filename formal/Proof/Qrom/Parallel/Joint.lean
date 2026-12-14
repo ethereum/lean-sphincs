@@ -79,6 +79,6 @@ theorem layer_cost (P q : ℕ) :
       (Parallel.reads p * Mass.hiddenRate) ^ (2⁻¹ : ℝ) = Parallel.hidden p P q := by
   rw [Nat.cast_mul, mul_right_comm (P : ℝ≥0∞), mul_comm (P * Mass.hiddenRate : ℝ≥0∞),
     Mass.hidden_amp_eq, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Parallel.hidden,
-    Mass.hiddenRate, Curves.root_inv_pow' 72 144 rfl, ← mul_assoc, div_eq_mul_inv, div_eq_mul_inv]
+    Mass.hiddenRate, Curves.root_inv_pow' 80 160 rfl, ← mul_assoc, div_eq_mul_inv, div_eq_mul_inv]
 
 end leanSphincs.QuantumGame.Qrom.Assembly.Staged

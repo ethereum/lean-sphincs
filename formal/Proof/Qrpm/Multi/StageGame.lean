@@ -54,7 +54,7 @@ noncomputable def gameStages :
     cut3 := fun a z c ↦ cut (stageB3 D y π a z) (stageTri3 D y π a z c)
     V₀ := V G, cr₀ := cr G, V₃ := fun a z ↦ V (H a z), cr₃ := fun a z ↦ cr (H a z)
     good1 := good1 π p A T y f, good2 := good2 π p A T y f, good3 := good3 π p A T y f
-    ε := 16 * trialBound n * Stopped.limit p * ((2 : ℝ≥0∞)^144)⁻¹
+    ε := 1024 * trialBound n * Stopped.limit p * ((2 : ℝ≥0∞)^160)⁻¹
     V₀_le := prunedWithₙ_bound π p A us m₀ b w G
     V₃_le := fun a z ↦ prunedWithₙ_bound π p A us m₀ b w (H a z)
     entry_le := FixedSplit.wt_le_one E

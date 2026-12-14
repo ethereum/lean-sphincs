@@ -13,18 +13,18 @@ public import Proof.Qrpm.Assembly.RoomGrade
 /-!
 # The terminal rule of the joint book
 
-The judge of the selected user (`judgeₙ`) is paid once against the **joint** short event `B6` of
+The judge of the selected user (`judgeₙ`) is paid once against the **joint** short event `B7` of
 all journals at their disclosures, off the global contact:
 
 * `paidₙ`: the winning weight of `judgeₙ` on `o` off `contactₙ`;
 * `paidₙ_le_of`: for any terminal event `B` with upward closed slices and the fresh bound `ε` below
-  `N + 1` entries, from grade at most `t`, `t + 3 · 829 ≤ N`, the held leaves give
+  `N + 1` entries, from grade at most `t`, `t + 3 · 920 ≤ N`, the held leaves give
   `√paidₙ ≤ reserve (mass B ρ) (6 ε wt) wt 2¹² 2⁻⁴²` (`JudgeCreditBound`, the scalar fresh port
-  bound and the keep corrections; the verifier makes `3 · 829` memory-keeping reads);
+  bound and the keep corrections; the verifier makes `3 · 920` memory-keeping reads);
 * `startₙ_eq`: the global start register is the start hardware `startHwJ` of the whole forest;
-* `freshBound_bookBad6ₙ`: every slice of `bookBad6ₙ` at the start hardware has the fresh rate
-  `u + topPrice d + 2^-160` below `2^139 + 3 · 829 + 1` entries (owners unique at injective words,
-  the frozen forest of at most `2^101` rows per table);
+* `freshBound_bookBad7ₙ`: every slice of `bookBad7ₙ` at the start hardware has the fresh rate
+  `u + topPrice d + 2^-168` below `2^155 + 3 · 920 + 1` entries (owners unique at injective words,
+  the frozen forest of at most `2^105` rows per table);
 * `supp_of_stateJ`: the decompressed support of the common book state;
 * `paidₙ_le_bookₙ`: **the terminal rule**: on a valid joint book state (either forecast), the paid
   part of the judge is at most the book's bound with no layer left,
@@ -57,14 +57,14 @@ noncomputable def paidₙ (m₀ : Finset (@Coord p.params n) × (Fin n → M)) (
       Shared.Won.indicator 1 r
 
 /-- **The joint judge's paid part against a terminal event** `B` with upward closed slices and the
-fresh bound `ε` below `N + 1` entries, from grade at most `t`, `t + 3 · 829 ≤ N`. -/
+fresh bound `ε` below `N + 1` entries, from grade at most `t`, `t + 3 · 920 ≤ N`. -/
 theorem paidₙ_le_of (m₀ : Finset (@Coord p.params n) × (Fin n → M)) (o : Multi.Output n)
     (B : Set (@Storeₙ p.params M n)) (hup : ∀ W m, UpClosed (slice B W m)) {N t : ℕ}
     {ε : ℝ≥0∞} (hεtop : ε ≠ ⊤) (hε : ∀ W m, FreshBound (slice B W m) (N + 1) ε)
-    (htN : t + 3 * 829 ≤ N) (Inv : Hw X Z × (Finset (@Coord p.params n) × (Fin n → M)) → Prop)
+    (htN : t + 3 * 920 ≤ N) (Inv : Hw X Z × (Finset (@Coord p.params n) × (Fin n → M)) → Prop)
     (I : @Storeₙ p.params M n → Prop)
     (hx : Held (T := recSpec (@Coord p.params n) (Fin n → M))
-      (LeafGoodD (B ∪ contactₙ π p A w) Inv I Shared.Won 829 829 829)
+      (LeafGoodD (B ∪ contactₙ π p A w) Inv I Shared.Won 920 920 920)
       (judgeₙ (M := M) π p A w o) [])
     (ρ : SubState (U × @Storeₙ p.params M n))
     (hs : QuerySupportedOn (fun m : U × @Storeₙ p.params M n ↦ m.2)
@@ -82,7 +82,7 @@ theorem paidₙ_le_of (m₀ : Finset (@Coord p.params n) × (Fin n → M)) (o : 
     unfold keepCost
     ring
   rw [hk] at h
-  exact closeG (3 * 829) _ two_mul_half42 calls_le keccak_small_a keccak_small_c h
+  exact closeG (3 * 920) _ two_mul_half42 calls_le keccak_small_a keccak_small_c h
 
 variable {π p A w}
 
@@ -95,21 +95,21 @@ theorem startₙ_eq (t : SpongeKeys X Z)
   rw [frozenJ_eq_fullJ π p A _ _ _ hi]
 
 /-- **The fresh bound of the joint terminal event**: at the start hardware of the forest, injective
-words and a usable world, every slice of `bookBad6ₙ` has the rate `u + topPrice d + 2^-160` below
-`2^139 + 3 · 829 + 1` entries. -/
-theorem freshBound_bookBad6ₙ (hA : Function.Injective A) (hn : n ≤ 2 ^ 40) (i : Fin n)
+words and a usable world, every slice of `bookBad7ₙ` has the rate `u + topPrice d + 2^-168` below
+`2^155 + 3 · 920 + 1` entries. -/
+theorem freshBound_bookBad7ₙ (hA : Function.Injective A) (hn : n ≤ 2 ^ 40) (i : Fin n)
     {t : SpongeKeys X Z}
     (hU : UsableAll π p A (@table p.params n w) (@ys p.params n w) (@fs p.params n w) t)
     (j : Fin n → @StaticWave.Journal p.params)
     (d : Fin n → Multiset (@ForsPrice.View p.params)) (W : Hw X Z)
     (m : Finset (@Coord p.params n) × (Fin n → M)) :
     letI := p.params
-    FreshBound (slice (bookBad6ₙ (M := Finset (Coord n) × (Fin n → M)) π p A (table w) (ys w)
-        (startHwJ (mats p A (table w)) (ys w) π (fs w) t) t j d) W m) (2 ^ 139 + 3 * 829 + 1)
-      (shortHₙ d + (2 ^ 160 : ℝ≥0∞)⁻¹) := by
+    FreshBound (slice (bookBad7ₙ (M := Finset (Coord n) × (Fin n → M)) π p A (table w) (ys w)
+        (startHwJ (mats p A (table w)) (ys w) π (fs w) t) t j d) W m) (2 ^ 155 + 3 * 920 + 1)
+      (shortHₙ d + (2 ^ 168 : ℝ≥0∞)⁻¹) := by
   let := p.params
   obtain ⟨h, k, k'⟩ := t
-  exact freshBound_slice_shadow6ₙ_ceil (hU.user i).perm (hU.sparseLines i)
+  exact freshBound_slice_shadow7ₙ_ceil (hU.user i).perm (hU.sparseLines i)
     (ownerUnique_strAt_covAt p A (table w) (ys w) hA _ _)
     (dbGrade_startJ_profile p hn _ _ π _ k k' h) (by norm_num) W m
 
@@ -172,12 +172,12 @@ theorem paidₙ_le_bookₙ (hA : Function.Injective A) (hn : n ≤ 2 ^ 40) {t : 
   have hx := leaf_heldₙ (M := M) π p A w t hU he (fun i ↦ hU.apart i) o hfit hsaved
   rw [startₙ_eq t hi] at hx
   obtain ⟨mg, hmg, hgr⟩ := hroom.space
-  have hg : QuerySupportedOn (fun m : U × Storeₙ M n ↦ dbGrade m.2.1) (Set.Iic (2 ^ 139))
+  have hg : QuerySupportedOn (fun m : U × Storeₙ M n ↦ dbGrade m.2.1) (Set.Iic (2 ^ 155))
       ρ.matrix :=
     (Room.supported_live _ _ _ hgr).mono fun _ hm ↦ Set.mem_Iic.2 ((Set.mem_Iic.1 hm).trans (by omega))
-  have hpaid := paidₙ_le_of π p A w m₀ o _ (fun W m ↦ upClosed_slice_shadow6ₙ W m)
-    (N := 2 ^ 139 + 3 * 829) (ENNReal.add_ne_top.2 ⟨shortHₙ_ne_top _, by simp⟩)
-    (fun W m ↦ freshBound_bookBad6ₙ hA hn o.1.1 hU j (Shared.seenₙ j) W m) le_rfl _ _ hx ρ
+  have hpaid := paidₙ_le_of π p A w m₀ o _ (fun W m ↦ upClosed_slice_shadow7ₙ W m)
+    (N := 2 ^ 155 + 3 * 920) (ENNReal.add_ne_top.2 ⟨shortHₙ_ne_top _, by simp⟩)
+    (fun W m ↦ freshBound_bookBad7ₙ hA hn o.1.1 hU j (Shared.seenₙ j) W m) le_rfl _ _ hx ρ
     (supp_of_stateJ t hst) hg
   refine hpaid.trans ?_
   rw [bookₙ_bound]

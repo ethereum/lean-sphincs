@@ -12,7 +12,7 @@ public import Proof.Qrpm.Assembly.GraphCapped
 permutation is at most its average over the base permutation `π`, the coordinates
 `y : Fin n → Round → X` of all users and one joint key `f`, on the joint cap-injectivity indicator,
 of the run against the frozen hardware of the whole forest with fresh `t`, plus the joint mask's
-bad mass (`avg_perm_le_frozenJ`). Per profile the patch is paid once, `≤ 2^-310` for `n ≤ 2^40`
+bad mass (`avg_perm_le_frozenJ`). Per profile the patch is paid once, `≤ 2^-302` for `n ≤ 2^40`
 users with injective public words (`avg_perm_le_frozenJ_profile`, `patch_world_le`), replacing,
 not multiplying, the scalar `2^-358`.
 
@@ -93,7 +93,7 @@ end scheme
 
 /-! ## Per profile -/
 
-/-- **The global patch per profile**: paid once, `2^-310` for `n ≤ 2^40` injective public words. -/
+/-- **The global patch per profile**: paid once, `2^-302` for `n ≤ 2^40` injective public words. -/
 theorem avg_perm_le_frozenJ_profile (p : Profile) {n : ℕ} (hn : n ≤ 2 ^ 40) {A : Fin n → Word}
     (T : Fin n → Table) (hA : Function.Injective A) (F : @Permutation → ℝ≥0∞)
     (hF : ∀ σ, F σ ≤ 1) :
@@ -101,7 +101,7 @@ theorem avg_perm_le_frozenJ_profile (p : Profile) {n : ℕ} (hn : n ≤ 2 ^ 40) 
     avg F ≤ (avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : Fin n → Round → X ↦ avg fun f ↦
       flag (Function.Injective (capJ (mats p A T) π y f)) * avg fun t ↦
         F (toKeccak (spongePerm (overwrite (frozenJ (mats p A T) π y f) t) π))) +
-      ((2 : ℝ≥0∞) ^ 310)⁻¹ :=
+      ((2 : ℝ≥0∞) ^ 302)⁻¹ :=
   letI := p.params
   (avg_perm_le_frozenJ (mats p A T) F hF).trans (add_le_add le_rfl (maskBadJ_profile p hn T hA))
 
@@ -116,16 +116,16 @@ noncomputable def frozenWorld (p : Profile) {n : ℕ} (G : (Fin n → Word) → 
 
 /-- **One full-payoff patch over the private worlds.** For any payoff `G ≤ 1` of the private
 material of all users and the shared permutation, with the public-word injectivity kept as an
-outer flag, the global patch costs `2^-310` once. -/
+outer flag, the global patch costs `2^-302` once. -/
 theorem patch_world_le (p : Profile) {n : ℕ} (hn : n ≤ 2 ^ 40)
     (G : (Fin n → Word) → (Fin n → Table) → Permutation → ℝ≥0∞) (hG : ∀ A T σ, G A T σ ≤ 1) :
     (avg fun A : Fin n → Word ↦ avg fun T : Fin n → Table ↦
       flag (Function.Injective A) * avg fun σ : Permutation ↦ G A T σ) ≤
       (avg fun A : Fin n → Word ↦ avg fun T : Fin n → Table ↦
-        flag (Function.Injective A) * frozenWorld p G A T) + ((2 : ℝ≥0∞) ^ 310)⁻¹ := by
+        flag (Function.Injective A) * frozenWorld p G A T) + ((2 : ℝ≥0∞) ^ 302)⁻¹ := by
   have h1 : ∀ A : Fin n → Word, ∀ T : Fin n → Table,
       flag (Function.Injective A) * avg (fun σ : Permutation ↦ G A T σ) ≤
-        flag (Function.Injective A) * frozenWorld p G A T + ((2 : ℝ≥0∞) ^ 310)⁻¹ := by
+        flag (Function.Injective A) * frozenWorld p G A T + ((2 : ℝ≥0∞) ^ 302)⁻¹ := by
     intro A T
     by_cases hA : Function.Injective A
     · rw [flag_true hA, one_mul, one_mul]
@@ -133,7 +133,7 @@ theorem patch_world_le (p : Profile) {n : ℕ} (hn : n ≤ 2 ^ 40)
     · rw [flag_false hA, zero_mul, zero_mul, zero_add]
       exact zero_le
   calc _ ≤ avg fun A : Fin n → Word ↦ avg fun T : Fin n → Table ↦
-          (flag (Function.Injective A) * frozenWorld p G A T + ((2 : ℝ≥0∞) ^ 310)⁻¹) :=
+          (flag (Function.Injective A) * frozenWorld p G A T + ((2 : ℝ≥0∞) ^ 302)⁻¹) :=
         avg_mono fun A ↦ avg_mono fun T ↦ h1 A T
     _ = _ := by simp only [avg_add, avg_const]
 

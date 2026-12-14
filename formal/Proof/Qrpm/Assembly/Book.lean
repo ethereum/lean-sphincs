@@ -163,8 +163,8 @@ theorem agree_withBases {f : JointKey} {k k' : X → Z} {h : Z → X} {D₀ : Db
   let _ := p.params
   intro i hi l c hc
   refine (keccakTable_withBases_eq _ R _ ?_).trans (agree_static hD hok i hi l c hc)
-  show (keyTrial _ _ (keyAt i l) c).length ≠ 128
-  rw [FixedTrial.keyTrial_length62]
+  show (keyTrial _ _ (keyAt i l) c).length ≠ 112
+  rw [FixedTrial.keyTrial_length66]
   norm_num
 
 /-! ## Successful replies are private signatures -/

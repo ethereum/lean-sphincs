@@ -28,8 +28,8 @@ open Spec QuantumBridge _root_.Quantum.Qrom leanSphincs.Quantum.Codec
 theorem shakeFn_eq_shakeOf (p : Profile) (P : Private.Word) (T : Private.Table) :
     shakeFn p P T = @shakeOf p.params P T := by
   funext x
-  have key : ∀ (n : ℕ) (hn : n = 18432) (h : 8 * 18432 = 8 * n),
-      (ofBytesLE 18432 (Private.expansion P Private.zeros T x 18432)).cast h =
+  have key : ∀ (n : ℕ) (hn : n = 20480) (h : 8 * 20480 = 8 * n),
+      (ofBytesLE 20480 (Private.expansion P Private.zeros T x 20480)).cast h =
         ofBytesLE n (Private.expansion P Private.zeros T x n) := by
     rintro n rfl h
     rfl

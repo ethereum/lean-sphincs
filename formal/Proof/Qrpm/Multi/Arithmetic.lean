@@ -7,21 +7,23 @@ public import Proof.Qrpm.Multi.Curve
 /-!
 # Counts and profile constants of the multi-user QRPM ledger
 
-Scalar arithmetic only; nothing here is a statement about a game. `u = 2^-144`, `L = limit p`,
-`s = p.limit`, `t = attempts p n B = min B (n s)`, `J = 2^18`.
+Scalar arithmetic only; nothing here is a statement about a game. `u = 2^-160`, `L = limit p`,
+`s = p.limit`, `t = attempts p n B = min B (n s)`, `J = 2^19`.
 
-* `reads p n B = 3 (t (L + 3 J) + 829) = Kp`: the classical reads of every honest signing attempt,
+* `reads p n B = 3 (t (L + 3 J) + 920) = Kp`: the classical reads of every honest signing attempt,
   rejected trials and repeats included, and of the one judge.
-* The count majorants of the joint index sets: `roundBound n = n 2^60` structural rows (`R`),
-  `trialBound n = n 2^47` static trials (`N`), `labelBound n = n 2^432` digest labels (`D₀`),
-  `edgeBound n = n 2^184` SHAKE sources (`M_n`), `requestBound n = n 2^288` PRF requests
-  (`N_n`), `singleBound n = n 2^201` one-block candidate labels (`#Singleₙ`).
-* Profile bounds, for `0 < n`: `attempts_le` (`t ≤ n 2^25`), `attempts_mul_limit_le`
-  (`t L ≤ n 2^36`), `reads_le` (`Kp ≤ n 2^47`), `reads_mul_limit_le` (`Kp L ≤ n 2^57`).
+* The count majorants of the joint index sets: `roundBound n = n 2^64` structural rows (`R`),
+  `trialBound n = n 2^50` static trials (`Nₜ`), `labelBound n = n 2^480` digest labels (`D`),
+  `edgeBound n = n 2^184` SHAKE sources (`M`), `requestBound n = n 2^320` PRF requests
+  (`Y`), `singleBound n = n 2^221` one-block candidate labels (`S`).
+* Profile bounds, for `0 < n`: `attempts_le` (`t ≤ n 2^26`), `attempts_mul_limit_le`
+  (`t L ≤ n 2^37`), `reads_le` (`Kp ≤ n 2^48`), `reads_mul_limit_le` (`Kp L ≤ n 2^60`).
 * `certPrice_le`: below `2^40` keys, every certified price, the zero-attempt branch included, is
-  at most `2^-126 = 2^18 u`; `entry_le`: then `4096 √(6 (u + d + 2^-160)) ≤ 2^-49`.
-* `fSign p = L (5 · 2^-104 + 2 · 2^-184)`, the per-attempt amplitude fee;
-  `attempts_mul_fSign_le`: `t fSign ≤ n 2^-65`.
+  at most `2^-140`; `portRateAt_le`: then `ρ = √(6 (u + d + 2^-168)) ≤ 2^-68` and `entry_le`:
+  `4096 ρ ≤ 2^-56`.
+* `fSign p = L (5 · 2^-88 + 2 · 2^-176)`, the per-attempt amplitude fee;
+  `attempts_mul_fSign_le_six`: `t fSign ≤ n · 6 · 2^-51`, hence `≤ n 2^-48`
+  (`attempts_mul_fSign_le`).
 * Root helpers: `root_mul`, `one_le_root`, `natCast_le_root` (`n ≤ √n 2^20` below `2^40`),
   `sq_le_users` (a square of a count `R ≤ n 2^a` is at most `n 2^(40 + 2 a)`).
 -/
@@ -31,30 +33,31 @@ namespace leanSphincs.QuantumGame.Multi.Qrpm
 open Spec Stopped Curves
 open scoped ENNReal
 
-/-- `Kp = 3 (t (L + 3 J) + 829)`. -/
+/-- `Kp = 3 (t (L + 3 J) + 920)`. -/
 def reads (p : Profile) (n B : ℕ) : ℕ := 3 * readCount p n B
 
-/-- `R = n 2^60`: structural rows `Fin n × Round`. -/
-def roundBound (n : ℕ) : ℕ := n * 2 ^ 60
+/-- `R = n 2^64`: structural rows `Fin n × Round`. -/
+def roundBound (n : ℕ) : ℕ := n * 2 ^ 64
 
-/-- `N = n 2^47`: static trials `(i, key, counter)`. -/
-def trialBound (n : ℕ) : ℕ := n * 2 ^ 47
+/-- `Nₜ = n 2^50`: static trials `(i, key, counter)`, `2^31 · 2^19` per user. -/
+def trialBound (n : ℕ) : ℕ := n * 2 ^ 50
 
-/-- `D₀ = n 2^432`: digest labels `Fin n × Req × Base`. -/
-def labelBound (n : ℕ) : ℕ := n * 2 ^ 432
+/-- `D = n 2^480`: digest labels `Fin n × Req × Base`, `2^(320 + 160)` per user. -/
+def labelBound (n : ℕ) : ℕ := n * 2 ^ 480
 
-/-- `M_n = n 2^184`: SHAKE sources `Fin n × Edge`. -/
+/-- `M = n 2^184`: SHAKE sources `Fin n × Edge`. -/
 def edgeBound (n : ℕ) : ℕ := n * 2 ^ 184
 
-/-- `N_n = n 2^288`: PRF requests `Fin n × Req`. -/
-def requestBound (n : ℕ) : ℕ := n * 2 ^ 288
+/-- `Y = n 2^320`: PRF requests `Fin n × Req`. -/
+def requestBound (n : ℕ) : ℕ := n * 2 ^ 320
 
-/-- `#Singleₙ ≤ n 2^201`: one-block candidate labels `Fin n × (Position × Digest)`. -/
-def singleBound (n : ℕ) : ℕ := n * 2 ^ 201
+/-- `S = n 2^221`: one-block candidate labels `Fin n × (Position × Digest)`, `2^61 · 2^160` per
+user. -/
+def singleBound (n : ℕ) : ℕ := n * 2 ^ 221
 
 /-! ## Profile bounds -/
 
-theorem limit_le (p : Profile) : limit p ≤ 2 ^ 17 := by
+theorem limit_le (p : Profile) : limit p ≤ 2 ^ 20 := by
   cases p <;> decide
 
 theorem one_le_limit (p : Profile) : 1 ≤ limit p := by
@@ -63,35 +66,35 @@ theorem one_le_limit (p : Profile) : 1 ≤ limit p := by
 theorem attempts_le_mul (p : Profile) (n B : ℕ) : attempts p n B ≤ n * p.limit :=
   min_le_right _ _
 
-theorem attempts_le (p : Profile) (n B : ℕ) : attempts p n B ≤ n * 2 ^ 25 :=
+theorem attempts_le (p : Profile) (n B : ℕ) : attempts p n B ≤ n * 2 ^ 26 :=
   (attempts_le_mul p n B).trans (Nat.mul_le_mul_left n (by cases p <;> decide))
 
-theorem attempts_mul_limit_le (p : Profile) (n B : ℕ) : attempts p n B * limit p ≤ n * 2 ^ 36 :=
+theorem attempts_mul_limit_le (p : Profile) (n B : ℕ) : attempts p n B * limit p ≤ n * 2 ^ 37 :=
   calc attempts p n B * limit p ≤ n * p.limit * limit p :=
         Nat.mul_le_mul_right _ (attempts_le_mul p n B)
     _ = n * (p.limit * limit p) := Nat.mul_assoc _ _ _
-    _ ≤ n * 2 ^ 36 := Nat.mul_le_mul_left n (by cases p <;> decide)
+    _ ≤ n * 2 ^ 37 := Nat.mul_le_mul_left n (by cases p <;> decide)
 
 private theorem reads_le_mul (p : Profile) {n : ℕ} (B : ℕ) (hn : 0 < n) :
-    reads p n B ≤ n * (3 * (p.limit * (limit p + 3 * 2 ^ 18) + 829)) := by
+    reads p n B ≤ n * (3 * (p.limit * (limit p + 3 * 2 ^ 19) + 920)) := by
   have ht := attempts_le_mul p n B
   unfold reads readCount
-  calc 3 * (attempts p n B * (limit p + 3 * 2 ^ 18) + 829) ≤
-        3 * (n * p.limit * (limit p + 3 * 2 ^ 18) + 829 * n) := by
+  calc 3 * (attempts p n B * (limit p + 3 * 2 ^ 19) + 920) ≤
+        3 * (n * p.limit * (limit p + 3 * 2 ^ 19) + 920 * n) := by
         gcongr
         omega
-    _ = n * (3 * (p.limit * (limit p + 3 * 2 ^ 18) + 829)) := by ring
+    _ = n * (3 * (p.limit * (limit p + 3 * 2 ^ 19) + 920)) := by ring
 
-theorem reads_le (p : Profile) {n : ℕ} (B : ℕ) (hn : 0 < n) : reads p n B ≤ n * 2 ^ 47 :=
+theorem reads_le (p : Profile) {n : ℕ} (B : ℕ) (hn : 0 < n) : reads p n B ≤ n * 2 ^ 48 :=
   (reads_le_mul p B hn).trans (Nat.mul_le_mul_left n (by cases p <;> decide))
 
 theorem reads_mul_limit_le (p : Profile) {n : ℕ} (B : ℕ) (hn : 0 < n) :
-    reads p n B * limit p ≤ n * 2 ^ 57 :=
+    reads p n B * limit p ≤ n * 2 ^ 60 :=
   calc reads p n B * limit p
-      ≤ n * (3 * (p.limit * (limit p + 3 * 2 ^ 18) + 829)) * limit p :=
+      ≤ n * (3 * (p.limit * (limit p + 3 * 2 ^ 19) + 920)) * limit p :=
         Nat.mul_le_mul_right _ (reads_le_mul p B hn)
-    _ = n * (3 * (p.limit * (limit p + 3 * 2 ^ 18) + 829) * limit p) := Nat.mul_assoc _ _ _
-    _ ≤ n * 2 ^ 57 := Nat.mul_le_mul_left n (by cases p <;> decide)
+    _ = n * (3 * (p.limit * (limit p + 3 * 2 ^ 19) + 920) * limit p) := Nat.mul_assoc _ _ _
+    _ ≤ n * 2 ^ 60 := Nat.mul_le_mul_left n (by cases p <;> decide)
 
 theorem reads_mono (p : Profile) {n n' B B' : ℕ} (hn : n ≤ n') (hB : B ≤ B') :
     reads p n B ≤ reads p n' B' :=
@@ -138,6 +141,12 @@ theorem cast_sq_le_users {R n a : ℕ} (hR : R ≤ n * 2 ^ a) (hn : n ≤ 2 ^ 40
     (R : ℝ≥0∞) ^ 2 ≤ n * 2 ^ (40 + 2 * a) := by
   exact_mod_cast sq_le_users hR hn
 
+/-- A count `R ≤ n 2^a` with `n ≤ 2^40` is at most `2^(40 + a)`. -/
+theorem cast_le_abs {R n a : ℕ} (hR : R ≤ n * 2 ^ a) (hn : n ≤ 2 ^ 40) :
+    (R : ℝ≥0∞) ≤ 2 ^ (40 + a) := by
+  have : R ≤ 2 ^ (40 + a) := hR.trans (by rw [pow_add]; gcongr)
+  exact_mod_cast this
+
 /-- `2^a 2^-(a + c) = 2^-c`. -/
 theorem pow_mul_inv_pow (a c : ℕ) : (2 : ℝ≥0∞) ^ a * ((2 : ℝ≥0∞) ^ (a + c))⁻¹ = (2 ^ c)⁻¹ := by
   rw [pow_add, ENNReal.mul_inv (.inl (by positivity)) (.inl (by finiteness)), ← mul_assoc,
@@ -150,44 +159,54 @@ theorem mul_pow_mul_inv_pow (x : ℝ≥0∞) (a c : ℕ) :
 
 /-! ## The certified price and the port rate -/
 
-/-- **Below `2^40` keys every certified price is at most `2^-126`**, i.e. `2^144 d ≤ 2^18`. -/
+/-- **Below `2^40` keys every certified price is at most `2^-140`.** -/
 theorem certPrice_le (p : Profile) {n : ℕ} (B : ℕ) (hn : n ≤ 2 ^ 40) :
-    certPrice p n B ≤ ((2 : ℝ≥0∞) ^ 126)⁻¹ := by
+    certPrice p n B ≤ ((2 : ℝ≥0∞) ^ 140)⁻¹ := by
   refine (certPrice_le_tierPrice_of_le p B hn).trans
     ((tierPrice_mono p (show tierAt n ≤ 3 from Fin.le_last _)).trans ?_)
   cases p <;> simp only [tierPrice, tierNum, tierExp] <;> norm_num <;> ennreal_num
 
-theorem portRateAt_le {d : ℝ≥0∞} (hd : d ≤ ((2 : ℝ≥0∞) ^ 126)⁻¹) :
-    Parallel.Qrpm.portRateAt d ≤ ((2 : ℝ≥0∞) ^ 61)⁻¹ :=
+/-- `ρ = √(6 (u + d + 2^-168)) ≤ 2^-68` at `d ≤ 2^-140`. -/
+theorem portRateAt_le {d : ℝ≥0∞} (hd : d ≤ ((2 : ℝ≥0∞) ^ 140)⁻¹) :
+    Parallel.Qrpm.portRateAt d ≤ ((2 : ℝ≥0∞) ^ 68)⁻¹ :=
   (Parallel.Qrpm.rate_mono hd).trans (root_le_of_le_sq (by ennreal_num))
 
-/-- **The terminal credit's port term**: `4096 √(6 (u + d + 2^-160)) ≤ 2^-49` at `d ≤ 2^-126`. -/
-theorem entry_le {d : ℝ≥0∞} (hd : d ≤ ((2 : ℝ≥0∞) ^ 126)⁻¹) :
-    4096 * Parallel.Qrpm.portRateAt d ≤ ((2 : ℝ≥0∞) ^ 49)⁻¹ :=
+/-- **The terminal credit's port term**: `4096 √(6 (u + d + 2^-168)) ≤ 2^-56` at `d ≤ 2^-140`. -/
+theorem entry_le {d : ℝ≥0∞} (hd : d ≤ ((2 : ℝ≥0∞) ^ 140)⁻¹) :
+    4096 * Parallel.Qrpm.portRateAt d ≤ ((2 : ℝ≥0∞) ^ 56)⁻¹ :=
   (mul_le_mul' le_rfl (portRateAt_le hd)).trans (by ennreal_num)
 
 /-! ## The per-attempt fee -/
 
-/-- **`fSign = L (5 · 2^-104 + 2 · 2^-184)`**, the amplitude fee of one signing attempt: the
+/-- **`fSign = L (5 · 2^-88 + 2 · 2^-176)`**, the amplitude fee of one signing attempt: the
 crossings and witness corrections of its `L` stopped reads and both guards. -/
 noncomputable def fSign (p : Profile) : ℝ≥0∞ :=
-  limit p * (5 * ((2 : ℝ≥0∞) ^ 104)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 184)⁻¹)
+  limit p * (5 * ((2 : ℝ≥0∞) ^ 88)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹)
 
-/-- **`t fSign ≤ n 2^-65`.** -/
-theorem attempts_mul_fSign_le (p : Profile) (n B : ℕ) :
-    (attempts p n B : ℝ≥0∞) * fSign p ≤ n * ((2 : ℝ≥0∞) ^ 65)⁻¹ := by
-  have h : ((attempts p n B * limit p : ℕ) : ℝ≥0∞) ≤ n * 2 ^ 36 := by
+/-- **`t fSign ≤ n · 6 · 2^-51`.** -/
+theorem attempts_mul_fSign_le_six (p : Profile) (n B : ℕ) :
+    (attempts p n B : ℝ≥0∞) * fSign p ≤ n * (6 * ((2 : ℝ≥0∞) ^ 51)⁻¹) := by
+  have h : ((attempts p n B * limit p : ℕ) : ℝ≥0∞) ≤ n * 2 ^ 37 := by
     exact_mod_cast attempts_mul_limit_le p n B
   unfold fSign
-  calc (attempts p n B : ℝ≥0∞) * (limit p * (5 * ((2 : ℝ≥0∞) ^ 104)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 184)⁻¹))
+  calc (attempts p n B : ℝ≥0∞) * (limit p * (5 * ((2 : ℝ≥0∞) ^ 88)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹))
       = ((attempts p n B * limit p : ℕ) : ℝ≥0∞) *
-          (5 * ((2 : ℝ≥0∞) ^ 104)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 184)⁻¹) := by push_cast; ring
-    _ ≤ (n * 2 ^ 36) * (5 * ((2 : ℝ≥0∞) ^ 104)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 184)⁻¹) := by gcongr
-    _ = n * (2 ^ 36 * (5 * ((2 : ℝ≥0∞) ^ 104)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 184)⁻¹)) := by ring
-    _ ≤ _ := by gcongr; ennreal_num
+          (5 * ((2 : ℝ≥0∞) ^ 88)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) := by push_cast; ring
+    _ ≤ (n * 2 ^ 37) * (5 * ((2 : ℝ≥0∞) ^ 88)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) := by gcongr
+    _ = n * (2 ^ 37 * (5 * ((2 : ℝ≥0∞) ^ 88)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹)) := by ring
+    _ ≤ _ := mul_le_mul' le_rfl (by ennreal_num)
+
+/-- `t fSign ≤ n 2^-48`. -/
+theorem attempts_mul_fSign_le (p : Profile) (n B : ℕ) :
+    (attempts p n B : ℝ≥0∞) * fSign p ≤ n * ((2 : ℝ≥0∞) ^ 48)⁻¹ :=
+  (attempts_mul_fSign_le_six p n B).trans (mul_le_mul' le_rfl (by ennreal_num))
+
+theorem portRateAt_le_certPrice (p : Profile) {n B : ℕ} {d : ℝ≥0∞} (hn : n ≤ 2 ^ 40)
+    (hd : d ≤ certPrice p n B) : Parallel.Qrpm.portRateAt d ≤ ((2 : ℝ≥0∞) ^ 68)⁻¹ :=
+  portRateAt_le (hd.trans (certPrice_le p B hn))
 
 theorem entry_le_certPrice (p : Profile) {n B : ℕ} {d : ℝ≥0∞} (hn : n ≤ 2 ^ 40)
-    (hd : d ≤ certPrice p n B) : 4096 * Parallel.Qrpm.portRateAt d ≤ ((2 : ℝ≥0∞) ^ 49)⁻¹ :=
+    (hd : d ≤ certPrice p n B) : 4096 * Parallel.Qrpm.portRateAt d ≤ ((2 : ℝ≥0∞) ^ 56)⁻¹ :=
   entry_le (hd.trans (certPrice_le p B hn))
 
 end leanSphincs.QuantumGame.Multi.Qrpm

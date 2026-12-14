@@ -14,8 +14,8 @@ public import Proof.Rpm.Bridge
 In `Qrom.privateWin` the honest `H_msg` is `Qrom.publicH H` for the uniform digest table `H`, the
 private material `P, T` is independent of `H`, and the window condition is taken at the actual
 root of the honest key, a function of `H, P, T`. For fixed `P, T` the root is a function of `H`,
-covered by the union over all `2^144` roots (`Windows.prob_miss_xor_rootOf`): no independence
-between the root and `H` is assumed. Hence `qromBad .standard < 2^-164` and `qromBad .automated = 0`.
+covered by the union over all `2^160` roots (`Windows.prob_miss_xor_rootOf`): no independence
+between the root and `H` is assumed. Hence `qromBad .standard < 2^-800` and `qromBad .automated = 0`.
 
 `privateWin_le` bounds `Qrom.privateWin` by the flagged stopped scan of `Stopped.Digest.detached`
 plus `qromBad`; the automated private win is the stopped scan exactly (`privateWin_automated`).
@@ -54,7 +54,7 @@ noncomputable def qromBad (p : Profile) : ℝ≥0∞ :=
     flag (¬ Good p (Qrom.publicH H) P T)
 
 /-- **Standard QROM window cutoff**, at the honest key's root computed from `H`. -/
-theorem qromBad_standard_lt : qromBad .standard < (2 ^ 164)⁻¹ := by
+theorem qromBad_standard_lt : qromBad .standard < (2 ^ 800)⁻¹ := by
   let := SampleableType.ofFintype Qrom.Digests
   unfold qromBad
   rw [avg_comm (fun (H : Qrom.Digests) (P : Word) ↦ avg fun T : Table ↦

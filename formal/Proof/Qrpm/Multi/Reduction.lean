@@ -21,7 +21,7 @@ noncomputable def residual (n B P q : ℕ) : ℝ≥0∞ :=
 /-- The global payoff uses one switch per primitive and one monitored forest for all users.
 No work guard, lower bound on the population or cap on the depth is needed at the public game. -/
 theorem public_forecast {a : Adversary n P Parallel.Rpm} (ha : Bounded a q B p.limit)
-    (h : 0 < n → n ≤ 2^40 → P * q ≤ 2^135 → ∀ b : Adversary n P Parallel.Rpm,
+    (h : 0 < n → n ≤ 2^40 → P * q ≤ 2^151 → ∀ b : Adversary n P Parallel.Rpm,
       Bounded b q B p.limit → monitoredJ p b ^ (2⁻¹ : ℝ) ≤
         residual p n B P q + groupedRow p n B P q + projectionRow p n) :
     rpmWin p a ≤ min 1 (rawAt p n B P q (forecastPrice p n B)) := by

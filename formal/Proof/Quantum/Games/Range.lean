@@ -37,14 +37,14 @@ A padding code unused by the honest implementation is still queryable by the adv
 theorem honest_rom_eq {D E : Type} (p : Profile) (s : Seed) (d : Bytes → D) (e : Bytes → E)
     {H : D → DigestResponse} {H' : E → DigestResponse}
     {X : D → ExpansionResponse} {X' : E → ExpansionResponse}
-    (hh : ∀ m : Bytes, m.length ≤ 688 → H (d m) = H' (e m))
-    (hx : ∀ m : Bytes, m.length ≤ 688 → X (d m) = X' (e m)) :
+    (hh : ∀ m : Bytes, m.length ≤ 842 → H (d m) = H' (e m))
+    (hx : ∀ m : Bytes, m.length ≤ 842 → X (d m) = X' (e m)) :
     honest p s (romHashes d H X) = honest p s (romHashes e H' X') := by
   apply honest_agree p s (shakeLe_romHashes d H X)
   constructor
   · intro m hm
     simp only [romHashes, hh m hm]
   · intro m l hm _
-    simp only [romHashes, hx m (le_trans hm (by decide : shakeCap ≤ 688))]
+    simp only [romHashes, hx m (le_trans hm (by decide : shakeCap ≤ 842))]
 
 end leanSphincs.QuantumGame

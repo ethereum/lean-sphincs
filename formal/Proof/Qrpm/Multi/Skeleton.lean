@@ -19,7 +19,7 @@ user `i`'s rounds and trials, entering `π` at `xF M y`, with the within-user pa
   `I² ρ + (I + 1)² / |Z| + (I (I + 1))² ρ` of `(π, f, T, T')`, `ρ = |Z| / (|X × Z| - 1)`:
   the joint `k` table `ktableJ` makes the structural capacities uniform, independent of `π`.
 * `avg_not_goodF_le`: over uniform `y` as well, `GoodF` (injective static rates and `Separated`)
-  fails for at most `(R² + R N) / |X|` plus that; `avg_not_goodF_profile`: `≤ 2^-309` for
+  fails for at most `(R² + R N) / |X|` plus that; `avg_not_goodF_profile`: `≤ 2^-300` for
   `n ≤ 2^40` injective public words.
 * `tailF`, `goodF`: on `Separated` every static tail of a database of skeleton rows (`Rows`) is the
   honest path `pathF` of its actual parent chain (an honest structural prefix of one user, or a
@@ -207,26 +207,26 @@ end bounds
 
 open Spec Private in
 /-- **The joint mixed skeleton per profile**: for `n ≤ 2^40` users with injective public words,
-`GoodF` fails for at most `2^-309` of `(y, π, f, T, T')`. -/
+`GoodF` fails for at most `2^-300` of `(y, π, f, T, T')`: `I + 1 ≤ 2^105` static rows. -/
 theorem avg_not_goodF_profile (p : Profile) {n : ℕ} (hn : n ≤ 2 ^ 40) {A : Fin n → Word}
     (Tb : Fin n → Table) (hA : Function.Injective A) :
     letI := p.params
     avg (fun y : Fin n → Round → X ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun f : JointKey ↦
       avg fun T : X → Z ↦ avg fun T' : X → Z ↦ flag (¬GoodF (mats p A Tb) y π f T T')) ≤
-      ((2 : ℝ≥0∞) ^ 309)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 300)⁻¹ := by
   let _ := p.params
   refine (avg_not_goodF_le (mats p A Tb) (mats_P_inj p Tb hA)).trans ?_
   have hR := card_rows_le_pow p hn
-  have hN : n * #trials ≤ 2 ^ 87 :=
+  have hN : n * #trials ≤ 2 ^ 90 :=
     (Nat.mul_le_mul hn (card_trials_le p)).trans_eq (by norm_num)
   have hI := card_forest_le_pow p hn
-  have hO : Fintype.card (Option (Fin n × Idx)) ≤ 2 ^ 101 := by
+  have hO : Fintype.card (Option (Fin n × Idx)) ≤ 2 ^ 105 := by
     rw [Fintype.card_option]
-    have := (card_forest_le p n).trans (Nat.mul_le_mul_right (2 ^ 60 + 2 ^ 47) hn)
-    have e : 2 ^ 40 * (2 ^ 60 + 2 ^ 47) + 1 ≤ 2 ^ 101 := by norm_num
+    have := (card_forest_le p n).trans (Nat.mul_le_mul_right (2 ^ 64 + 2 ^ 50) hn)
+    have e : 2 ^ 40 * (2 ^ 64 + 2 ^ 50) + 1 ≤ 2 ^ 105 := by norm_num
     omega
-  have hPr : Fintype.card ((Fin n × Idx) × Option (Fin n × Idx)) ≤ 2 ^ 202 := by
-    rw [Fintype.card_prod, show 202 = 101 + 101 from rfl, pow_add]
+  have hPr : Fintype.card ((Fin n × Idx) × Option (Fin n × Idx)) ≤ 2 ^ 210 := by
+    rw [Fintype.card_prod, show 210 = 105 + 105 from rfl, pow_add]
     exact Nat.mul_le_mul hI hO
   have sq {a m : ℕ} (h : a ≤ 2 ^ m) : a ^ 2 ≤ 2 ^ (m * 2) :=
     (Nat.pow_le_pow_left h 2).trans_eq (pow_mul 2 m 2).symm
@@ -238,26 +238,26 @@ theorem avg_not_goodF_profile (p : Profile) {n : ℕ} (hn : n ≤ 2 ^ 40) {A : F
   have hZ : (Fintype.card Z : ℝ≥0∞)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 512)⁻¹ := by
     rw [Load.card_capacity, Nat.cast_pow, Nat.cast_ofNat]
   have t1 : (Fintype.card (Fin n × Round) : ℝ≥0∞) ^ 2 * (Fintype.card X : ℝ≥0∞)⁻¹ ≤
-      ((2 : ℝ≥0∞) ^ 312)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 303)⁻¹ := by
     rw [← Nat.cast_pow]; exact term (sq hR) (by norm_num) hX
   have t2 : ((n * #trials : ℕ) : ℝ≥0∞) * (Fintype.card (Fin n × Round) *
-      (Fintype.card X : ℝ≥0∞)⁻¹) ≤ ((2 : ℝ≥0∞) ^ 312)⁻¹ := by
+      (Fintype.card X : ℝ≥0∞)⁻¹) ≤ ((2 : ℝ≥0∞) ^ 303)⁻¹ := by
     rw [← mul_assoc, ← Nat.cast_mul]
-    exact term (m := 187) ((Nat.mul_le_mul hN hR).trans_eq (by norm_num)) (by norm_num) hX
+    exact term (m := 194) ((Nat.mul_le_mul hN hR).trans_eq (by norm_num)) (by norm_num) hX
   have t3 : (Fintype.card (Fin n × Idx) : ℝ≥0∞) ^ 2 * Skeleton.rateCost X Z ≤
-      ((2 : ℝ≥0∞) ^ 312)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 303)⁻¹ := by
     rw [← Nat.cast_pow]; exact term (sq hI) (by norm_num) rateCost_le
   have t4 : (Fintype.card (Option (Fin n × Idx)) : ℝ≥0∞) ^ 2 * (Fintype.card Z : ℝ≥0∞)⁻¹ ≤
-      ((2 : ℝ≥0∞) ^ 310)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 302)⁻¹ := by
     rw [← Nat.cast_pow]; exact term (sq hO) (by norm_num) hZ
   have t5 : (Fintype.card ((Fin n × Idx) × Option (Fin n × Idx)) : ℝ≥0∞) ^ 2 *
-      Skeleton.rateCost X Z ≤ ((2 : ℝ≥0∞) ^ 312)⁻¹ := by
+      Skeleton.rateCost X Z ≤ ((2 : ℝ≥0∞) ^ 303)⁻¹ := by
     rw [← Nat.cast_pow]; exact term (sq hPr) (by norm_num) rateCost_le
   unfold sepCost
   refine (add_le_add (add_le_add t1 t2) (add_le_add t3 (add_le_add t4 t5))).trans ?_
-  have e1 : ((2 : ℝ≥0∞) ^ 310)⁻¹ = 2 ^ 2 * ((2 : ℝ≥0∞) ^ 312)⁻¹ := (Load.two_pow_mul_inv 2 310).symm
-  have e2 : ((2 : ℝ≥0∞) ^ 309)⁻¹ = 2 ^ 3 * ((2 : ℝ≥0∞) ^ 312)⁻¹ := (Load.two_pow_mul_inv 3 309).symm
-  rw [e1, e2]
-  exact le_of_eq (by ring)
+  have e1 : ((2 : ℝ≥0∞) ^ 302)⁻¹ = 2 ^ 1 * ((2 : ℝ≥0∞) ^ 303)⁻¹ := (Load.two_pow_mul_inv 1 302).symm
+  calc _ = 6 * ((2 : ℝ≥0∞) ^ 303)⁻¹ := by rw [e1]; ring
+    _ ≤ 2 ^ 3 * ((2 : ℝ≥0∞) ^ 303)⁻¹ := by gcongr; norm_num
+    _ = ((2 : ℝ≥0∞) ^ 300)⁻¹ := Load.two_pow_mul_inv 3 300
 
 end leanSphincs.QuantumGame.Multi.Qrpm

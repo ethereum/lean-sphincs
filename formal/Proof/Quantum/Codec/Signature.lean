@@ -142,7 +142,7 @@ theorem SIG_pos : 0 < SIG := by decide
 
 /-! ### Messages -/
 
-/-- A message of the proofs as a signing request: its 36 bytes. -/
+/-- A message of the proofs as a signing request: its 40 bytes. -/
 def reqOf (m : Message) : Req := ⟨(encMessage m).toArray, by simp [encMessage]; rfl⟩
 
 theorem toList_reqOf (m : Message) : (reqOf m).toList = encMessage m := by
@@ -150,7 +150,7 @@ theorem toList_reqOf (m : Message) : (reqOf m).toList = encMessage m := by
 
 theorem decMessage_reqOf (m : Message) : decMessage (reqOf m) = m := by
   rw [decMessage, toList_reqOf]
-  exact ofBytesLE_bytesLE (n := 36) m
+  exact ofBytesLE_bytesLE (n := 40) m
 
 theorem reqOf_decMessage (r : Req) : reqOf (decMessage r) = r :=
   Vector.toList_inj.mp ((toList_reqOf _).trans (encMessage_decMessage r))

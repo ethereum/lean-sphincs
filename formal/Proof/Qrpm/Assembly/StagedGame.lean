@@ -36,7 +36,7 @@ variable (p : Profile) (P : Word) (T : Table) (R : Bases) (plan : @Plan p.params
 
 noncomputable def sign (A : @PublicParameter p.params) : Answer (Kit D M) :=
   letI := p.params
-  fun m B ↦ staged plan A (ask π (us m) B) (Option.map encSignature) (2^18)
+  fun m B ↦ staged plan A (ask π (us m) B) (Option.map encSignature) (2^19)
     (leanSphincs.Quantum.Truncation.scanCutoff p) (base (R m)) (decMessage m)
 
 theorem sign_legal (A : @PublicParameter p.params) (m : Req) (B : QReg) :

@@ -11,7 +11,7 @@ public import Proof.Qrpm.Assembly.PathCharge
 * `run_grade`, `run_grade_one`: a program charged `n` by the actual port charge (or by one per
   port) takes support `t` of the actual grade to `t + n` on every outcome.
 * `request_grade`: **an actual request** (the realized `publishSign` of one message) takes support
-  `t` to `t + 3 (limit p + numLayers 2^18)`, the per-sign budget of `graphReads`.
+  `t` to `t + 3 (limit p + numLayers 2^19)`, the per-sign budget of `graphReads`.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.Room
@@ -57,14 +57,14 @@ variable {M : Type} [Fintype M] [DecidableEq M] (P : Word) (T : Table) (R : Base
   {ρ : SubState (B × HwReg X Z (Finset (@Joint.Coord p.params) × M))}
 
 /-- **An actual request**: the realized signature of one message takes support `t` of the actual
-grade to `t + 3 (limit p + numLayers 2^18)`. -/
+grade to `t + 3 (limit p + numLayers 2^19)`. -/
 theorem request_grade
     (hs : letI := p.params;
       QuerySupportedOn (fun a ↦ grade π (material p P T) y f a.2) (Set.Iic t) ρ.matrix)
     (a : Resp) :
     letI := p.params;
     QuerySupportedOn (fun a ↦ grade π (material p P T) y f a.2)
-      (Set.Iic (t + 3 * (limit p + numLayers * 2^18)))
+      (Set.Iic (t + 3 * (limit p + numLayers * 2^19)))
       (((runtimeR m₀).run₂ .instruments (realizeT (GraphSigner.assign (V := Val) (assignment y f) T)
         (publishSign π p P T R us m B))).post ρ a).matrix := by
   let _ := p.params

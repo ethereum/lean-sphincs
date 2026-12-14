@@ -63,7 +63,7 @@ theorem detached_eq {I : Type} {Rg : I → QReg} (p : Profile) {H : Hash}
     (f : D → Y) (decode : Word ≃ Base)
     (h : ∀ m w, Private.reply p H P T m w = (e.scan m (decode w) f).answer) :
     avg (fun R ↦ winOf O (detached p H P T R) a) =
-      let h₀ := detached p H P T (fun _ ↦ Vector.replicate 18 0)
+      let h₀ := detached p H P T (fun _ ↦ Vector.replicate 20 0)
       ∑' o, flag (h₀.verify o.1 = true ∧ QuantumGame.fresh o) * memoWeight O h₀.pk a o *
         e.check (start f) o.2 := by
   rw [detached_lazy p len P T O a]

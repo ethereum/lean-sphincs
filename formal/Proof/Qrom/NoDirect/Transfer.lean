@@ -126,7 +126,9 @@ theorem transfer (t : PK → Reverse.Tree) (hf : ∀ pk, (t pk).Fits 0 p.limit) 
   rw [← romWin_embed, romWin, romAt, avg_prod]
   refine avg_mono fun H ↦ ?_
   rw [avg_prod]
-  exact avg_mono fun X ↦ avg_mono fun s ↦ flag_le_win t hf H X s
+  refine avg_mono fun X ↦ avg_mono fun s ↦ ?_
+  simp only [hashHonest, hashScheme_eq]
+  exact flag_le_win t hf H X s
 
 end leanSphincs.QuantumGame.Qrom.NoDirect
 

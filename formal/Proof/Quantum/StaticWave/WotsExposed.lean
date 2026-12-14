@@ -8,21 +8,24 @@ public import Proof.Quantum.StaticWave.WotsBound
 /-!
 # The WOTS+C cutoff in the QRPM, exposed along the honest structural computation
 
-The static QRPM estimate (`prob_bad_qrpm`) charges every one of the `2^144` digests a key might
+The coarse QRPM estimate (`prob_bad_qrpm`) charges every one of the `2^160` digests a key might
 sign, because the permutation also computes what the key signs. Here the computation itself is
 exposed instead: what a key signs is the result of the adaptive forward program `keyProg` (the
 honest sponge calls of the derivations below the key), and
 
-* along the program, by the exposure invariant (`prob_fail_le`), the key's `2^18` trials, fresh
-  states outside everything the program queried, all land in the `1719/1720` rejected outputs with
-  probability at most `(|bad| / (N − n))^(2^18)`, `n` the queries of the program;
+* along the program, by the exposure invariant (`prob_fail_le`), the key's `2^19` trials, fresh
+  states outside everything the program queried, all land in the at most `2017/2018` rejected
+  states with probability at most `(|bad| / (N − n))^(2^19) ≤ (2047/2048)^(2^19)`, `n ≤ 2^40` the
+  queries of the program (`exposed_rate_pow_le`, since `2^18 · 2^40 ≤ N`);
 * the trials can only meet a query if some answer of the program has zero capacity
   (`safe_keyProg`), which happens with probability at most `n 2^1088 / (N − n)` (`prob_hit_le`).
 
 No independence of what a key signs from the permutation is assumed. A union over the active keys
-(`prob_not_wotsGood_exposed`), with `n ≤ 2^40` for both keys (`keyMessageCost_le`), gives
-`2^-191 + 2^-440` for the automated key and `2^-199 + 2^-440` for the standard key
-(`prob_bad_qrpm_exposed`), at every private material `P, T` of `Qrpm.privateWin`.
+(`prob_not_wotsGood_exposed`), with `n ≤ 2^40` for both keys (`keyMessageCost_automated`,
+`keyMessageCost_standard`) and fewer than `2^31` keys, gives `W₀ + 2^-440` with `W₀ = 2^-337` for
+the automated key and `W₀ = 2^-347` for the standard key (`prob_bad_qrpm_exposed`), at every
+private material `P, T` of `Qrpm.privateWin`: the charged loss `qrpmWotsLoss`
+(`qrpmWotsBad_le_exposed`).
 -/
 
 open OracleComp OracleSpec Finset
@@ -110,7 +113,7 @@ theorem prob_hit_keyProg_le (parameter : PublicParameter) (seed : MasterSeed) (k
   rwa [prob_agrees_empty, prob_agrees_empty_one, mul_one, card_empty, zero_add] at h
 
 /-- **The exposed QRPM cutoff, union over the active keys**, for `n` bounding the queries of every
-derivation: `keyBound · ((|bad| / (N − n))^(2^18) + n 2^1088 / (N − n))`. -/
+derivation: `keyBound · ((|bad| / (N − n))^(2^19) + n 2^1088 / (N − n))`. -/
 theorem prob_not_wotsGood_exposed (parameter : PublicParameter) (seed : MasterSeed) (n : ℕ)
     (hn : ∀ lay, keyMessageCost lay ≤ n) (hnN : n < Fintype.card KeccakState) :
     Pr{let σ ← $ᵗ Equiv.Perm KeccakState}[¬WotsGood (Spec.keccakOf σ) parameter seed] ≤
@@ -148,14 +151,6 @@ omit [Params] [ShakeTable] [SampleableType (Equiv.Perm KeccakState)] in
 theorem lt_aux (a b : ℕ) : 2 ^ a < 2 ^ (a + b + 1) :=
   Nat.pow_lt_pow_right (by norm_num) (by omega)
 
-omit [Params] [ShakeTable] [SampleableType (Equiv.Perm KeccakState)] in
-theorem exposed_aux (b : ℕ) : (1719 * 2 ^ 20 + 1) * 2 ^ 40 ≤ 2 ^ (31 + 40 + b) := by
-  rw [pow_add, pow_add]
-  have h1 : 1 ≤ 2 ^ b := Nat.one_le_two_pow
-  have h2 : 1719 * 2 ^ 20 + 1 ≤ (2 : ℕ) ^ 31 := by norm_num
-  calc (1719 * 2 ^ 20 + 1) * 2 ^ 40 ≤ 2 ^ 31 * 2 ^ 40 := Nat.mul_le_mul_right _ h2
-    _ ≤ 2 ^ 31 * 2 ^ 40 * 2 ^ b := Nat.le_mul_of_pos_right _ h1
-
 omit [ShakeTable] [SampleableType (Equiv.Perm KeccakState)] in
 theorem card_sub_ge : 2 ^ 1599 ≤ Fintype.card KeccakState - 2 ^ 40 := by
   rw [card_keccakState, show (1600 : ℕ) = 40 + 1559 + 1 from rfl,
@@ -163,9 +158,9 @@ theorem card_sub_ge : 2 ^ 1599 ≤ Fintype.card KeccakState - 2 ^ 40 := by
   exact sub_ge_aux 40 1559
 
 omit [ShakeTable] [SampleableType (Equiv.Perm KeccakState)] in
-theorem exposed_le : (1719 * 2 ^ 20 + 1) * 2 ^ 40 ≤ Fintype.card KeccakState := by
-  rw [card_keccakState, show (1600 : ℕ) = 31 + 40 + 1529 from rfl]
-  exact exposed_aux 1529
+theorem exposed_le : 2 ^ 18 * 2 ^ 40 ≤ Fintype.card KeccakState := by
+  rw [card_keccakState, ← pow_add, show (1600 : ℕ) = 18 + 40 + 1541 + 1 from rfl]
+  exact (lt_aux (18 + 40) 1541).le
 
 omit [ShakeTable] [SampleableType (Equiv.Perm KeccakState)] in
 theorem two_pow_div_two_pow (a b : ℕ) :
@@ -174,29 +169,27 @@ theorem two_pow_div_two_pow (a b : ℕ) :
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top), mul_one]
 
 omit [ShakeTable] [SampleableType (Equiv.Perm KeccakState)] in
-/-- The zero-capacity term of `2^29` keys with `2^40` queries each. -/
-theorem hit_le (hk : keyBound ≤ 2 ^ 29) :
+/-- The zero-capacity term of `2^31` keys with `2^40` queries each:
+`2^31 · 2^40 · 2^1088 / (2^1600 − 2^40) ≤ 2^-440`. -/
+theorem hit_le (hk : keyBound ≤ 2 ^ 31) :
     (keyBound : ℝ≥0∞) * (((2 ^ 40 * 2 ^ 1088 : ℕ) : ℝ≥0∞) /
       (Fintype.card KeccakState - 2 ^ 40 : ℕ)) ≤ ((2 : ℝ≥0∞) ^ 440)⁻¹ := by
   have hden : (2 : ℝ≥0∞) ^ 1599 ≤ ((Fintype.card KeccakState - 2 ^ 40 : ℕ) : ℝ≥0∞) := by
     exact_mod_cast card_sub_ge
-  have hk' : (keyBound : ℝ≥0∞) ≤ 2 ^ 29 := by exact_mod_cast hk
+  have hk' : (keyBound : ℝ≥0∞) ≤ 2 ^ 31 := by exact_mod_cast hk
   calc (keyBound : ℝ≥0∞) * (((2 ^ 40 * 2 ^ 1088 : ℕ) : ℝ≥0∞) /
         (Fintype.card KeccakState - 2 ^ 40 : ℕ))
-      ≤ 2 ^ 29 * ((2 : ℝ≥0∞) ^ 1128 / 2 ^ 1599) := by
+      ≤ 2 ^ 31 * ((2 : ℝ≥0∞) ^ 1128 / 2 ^ 1599) := by
         refine mul_le_mul' hk' (ENNReal.div_le_div (le_of_eq ?_) hden)
         rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat, ← pow_add]
-    _ = (2 : ℝ≥0∞) ^ 1157 / 2 ^ (1157 + 442) := by
+    _ = (2 : ℝ≥0∞) ^ 1159 / 2 ^ (1159 + 440) := by
         rw [← mul_div_assoc, ← pow_add]
-    _ = ((2 : ℝ≥0∞) ^ 442)⁻¹ := two_pow_div_two_pow 1157 442
-    _ ≤ ((2 : ℝ≥0∞) ^ 440)⁻¹ :=
-        ENNReal.inv_le_inv.2 (pow_le_pow_right₀ (by norm_num) (by norm_num))
+    _ = ((2 : ℝ≥0∞) ^ 440)⁻¹ := two_pow_div_two_pow 1159 440
 
-/-- The exposed estimate with `2^40` queries per derivation and at most `2^29` keys. -/
+/-- The exposed estimate with `2^40` queries per derivation and at most `2^31` keys. -/
 theorem prob_not_wotsGood_exposed_le (parameter : PublicParameter) (seed : MasterSeed)
-    (hn : ∀ lay, keyMessageCost lay ≤ 2 ^ 40) (hk : keyBound ≤ 2 ^ 29) {L : ℝ≥0∞}
-    (hL : (keyBound : ℝ≥0∞) *
-      (((1719 * 2 ^ 20 + 1 : ℕ) : ℝ≥0∞) / (1720 * 2 ^ 20 : ℕ)) ^ (2 ^ 18) ≤ L) :
+    (hn : ∀ lay, keyMessageCost lay ≤ 2 ^ 40) (hk : keyBound ≤ 2 ^ 31) {L : ℝ≥0∞}
+    (hL : (keyBound : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ (2 ^ 19) ≤ L) :
     Pr{let σ ← $ᵗ Equiv.Perm KeccakState}[¬WotsGood (Spec.keccakOf σ) parameter seed] ≤
       L + ((2 : ℝ≥0∞) ^ 440)⁻¹ := by
   have hnN : 2 ^ 40 < Fintype.card KeccakState := by
@@ -219,38 +212,34 @@ theorem keyMessageCost_standard :
     ∀ lay : @Layer standardUsersKey, @keyMessageCost standardUsersKey lay ≤ 2 ^ 40 := by
   decide
 
-/-- The exposed WOTS+C loss of a profile in the QRPM. -/
-noncomputable def qrpmExposedLoss : Spec.Profile → ℝ≥0∞
-  | .standard => ((2 : ℝ≥0∞) ^ 199)⁻¹ + ((2 : ℝ≥0∞) ^ 440)⁻¹
-  | .automated => ((2 : ℝ≥0∞) ^ 191)⁻¹ + ((2 : ℝ≥0∞) ^ 440)⁻¹
-
 open Spec Private in
 /-- **The exposed QRPM WOTS+C cutoff at the private material**, for every `P, T`: what each key
 signs is computed by the one permutation itself, along its honest derivation. -/
 theorem prob_bad_qrpm_exposed (p : Profile) (P : Word) (T : Table) :
-    Pr{let π ← uniformPermutation}[Bad p (Qrpm.publicH π) P T] ≤ qrpmExposedLoss p := by
+    Pr{let π ← uniformPermutation}[Bad p (Qrpm.publicH π) P T] ≤ qrpmWotsLoss p := by
   let _ := SampleableType.ofFintype (Equiv.Perm KeccakState)
   cases p
   · let _ := Profile.standard.params
     let _ : ShakeTable := ⟨shakeTable P T⟩
     simp only [Bad, keccakTable_qrpm]
     exact prob_not_wotsGood_exposed_le _ _ keyMessageCost_standard
-      (by rw [keyBound_standard]; norm_num) standard_exposed_bound
+      (by rw [keyBound_standard]; norm_num) standard_bound
   · let _ := Profile.automated.params
     let _ : ShakeTable := ⟨shakeTable P T⟩
     simp only [Bad, keccakTable_qrpm]
     exact prob_not_wotsGood_exposed_le _ _ keyMessageCost_automated
-      (by rw [keyBound_automated]; norm_num) automated_exposed_bound
+      (by rw [keyBound_automated]; norm_num) automated_bound
 
 open Spec Private in
 theorem qrpm_avg_bad_le_exposed (p : Profile) (P : Word) (T : Table) :
-    avg (fun π : Qrpm.Permutation ↦ flag (Bad p (Qrpm.publicH π) P T)) ≤ qrpmExposedLoss p := by
+    avg (fun π : Qrpm.Permutation ↦ flag (Bad p (Qrpm.publicH π) P T)) ≤ qrpmWotsLoss p := by
   let _ := SampleableType.ofFintype Qrpm.Permutation
   rw [avg_flag_eq_prob]
   exact prob_bad_qrpm_exposed p P T
 
-/-- **The QRPM WOTS+C failure of the private material**, exposed along the honest derivations. -/
-theorem qrpmWotsBad_le_exposed (p : Spec.Profile) : qrpmWotsBad p ≤ qrpmExposedLoss p :=
+/-- **The QRPM WOTS+C failure of the private material**, exposed along the honest derivations:
+the charged loss `W₀ + 2^-440`. -/
+theorem qrpmWotsBad_le_exposed (p : Spec.Profile) : qrpmWotsBad p ≤ qrpmWotsLoss p :=
   avg_le fun P ↦ avg_le fun T ↦ qrpm_avg_bad_le_exposed p P T
 
 end leanSphincs.QuantumGame.StaticWave.Wots

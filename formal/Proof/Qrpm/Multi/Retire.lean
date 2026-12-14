@@ -10,17 +10,17 @@ public import Proof.Quantum.Multi.Twin
 
 At a first request for the key `(i, m)` the window of `L` bases of user `i` starting at a uniform
 base `w` is cut (`clearKey`: no label of `(i, m)` touched by the live databases, by the actual
-hardwire or self-aliased lies in the window). A fixed base belongs to at most `L` of the `2^144`
+hardwire or self-aliased lies in the window). A fixed base belongs to at most `L` of the `2^160`
 windows, and the request retires the incidences of `(i, m)` from the **global** potential `gPot`;
-the remaining labels of `(i, m)` are at most `2 + 16` (`retire_count`). Summing over the input
+the remaining labels of `(i, m)` are at most `2 + 36` (`retire_count`). Summing over the input
 diagonal, with `δ = L u`,
 
-`E_w [mass(¬clear(i, m, w), ρ) + δ Φ_t'(ρ)] ≤ δ Φ_t(ρ) + 18 δ wt(ρ)`.
+`E_w [mass(¬clear(i, m, w), ρ) + δ Φ_t'(ρ)] ≤ δ Φ_t(ρ) + 38 δ wt(ρ)`.
 
-The exclusion sets are arbitrary (the global structural rows); the count `18` has no factor `n`.
+The exclusion sets are arbitrary (the global structural rows); the count `38` has no factor `n`.
 
 * `retire_window_key`: the averaged inequality, in the shape of `Keyed.twin_dir`'s retirement
-  hypothesis with `b0 = 18`.
+  hypothesis with `b0 = 38`.
 -/
 
 open Finset
@@ -46,18 +46,18 @@ variable (Hh : Finset Z) (Hk Hk' : Finset X)
 
 /-- **The keyed retirement inequality** for the global potential: at a key not yet requested, the
 mean discarded window mass plus the scaled new potential is at most the scaled old potential plus
-`18 δ` times the weight, `δ = L / 2^144`. -/
+`38 δ` times the weight, `δ = L / 2^160`. -/
 theorem retire_window_key (L : ℕ) {A : QReg} {N : Type} [Fintype N] [DecidableEq N]
     {t : Keyed.Memo (Keyed.Key n)}
     {κ : Keyed.Key n} (ht : t κ = none)
     (hload : ∃ S : Finset Base, #S ≤ 2 ∧
       ∀ b, Hit (P κ.1) (root κ.1) k k' π Hh Hk Hk' (κ.2, b) → b ∈ S)
-    (ha : SelfLoad16 (P κ.1) (root κ.1) k k' π) (ρ : SubState (A × HwReg X Z N)) :
+    (ha : SelfLoad36 (P κ.1) (root κ.1) k k' π) (ρ : SubState (A × HwReg X Z N)) :
     avg (fun w ↦ diagMass (clearKey P root k k' π L A N κ w)ᶜ ρ.matrix +
-        (L : ℝ≥0∞) / 2 ^ 144 *
+        (L : ℝ≥0∞) / 2 ^ 160 *
           Keyed.load (gPot P root k k' π Hh Hk Hk') (Function.update t κ (some w)) ρ) ≤
-      (L : ℝ≥0∞) / 2 ^ 144 * Keyed.load (gPot P root k k' π Hh Hk Hk') t ρ +
-        (L : ℝ≥0∞) / 2 ^ 144 * (18 * wt ρ) := by
+      (L : ℝ≥0∞) / 2 ^ 160 * Keyed.load (gPot P root k k' π Hh Hk Hk') t ρ +
+        (L : ℝ≥0∞) / 2 ^ 160 * (38 * wt ρ) := by
   obtain ⟨i, m⟩ := κ
   have hwt : wt ρ = ∑ a, ENNReal.ofReal (ρ.matrix a a).re := by
     classical

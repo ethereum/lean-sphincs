@@ -2,6 +2,7 @@ module
 
 public import Proof.Quantum.Games.Compare
 public import Proof.Quantum.Games.Private
+public import Proof.Quantum.Bounds.Common
 
 @[expose] public section
 
@@ -9,14 +10,10 @@ namespace leanSphincs.QuantumGame.Stopped
 
 open Spec
 
-def limit : Profile → ℕ
-  | .standard => 2^17
-  | .automated => 1
-
-abbrev Base := BitVec 144
+abbrev Base := BitVec 160
 
 def window {D : Type} (addr : Base → D) (b : Base) (L : ℕ) : List D :=
-  (List.range L).map fun i ↦ addr (b + BitVec.ofNat 144 i)
+  (List.range L).map fun i ↦ addr (b + BitVec.ofNat 160 i)
 
 variable {D Y V : Type}
 

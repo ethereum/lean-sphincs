@@ -26,10 +26,10 @@ projections read:
   one), `query_grade` (any register `A`, any port, support `t` gives `t + 1` on every branch),
   `direct_cost` (a compiled sponge call costs exactly `1`).
 * Budgets: `request_budget` (the six direct calls per query and the signing reads, as in
-  `pruned_at_bound`), `budget_room` (with `q ≤ 2^65` and `2^48` rows of static key projection,
+  `pruned_at_bound`), `budget_room` (with `q ≤ 2^65` and `2^52` rows of static key projection,
   `≤ 2^72`), `budget_static` (then the hardwired triple is below `2^77`).
 * `qrpmRate_le_wide`: the QRPM fresh rate at up to `2^80` entries,
-  `≤ 2^-144 + price d + 2 · 2^-265`, from `qrpmRate_le_cube`; `qrpmRate_le_room`: at `2^79`
+  `≤ 2^-160 + price d + 2 · 2^-265`, from `qrpmRate_le_cube`; `qrpmRate_le_room`: at `2^79`
   hardwired cells and `2^79` database entries.
 -/
 
@@ -286,14 +286,14 @@ theorem query_grade (m₀ : Finset S × M) {B : QReg} (i : (recHwSpec X Z S M).P
 requests, as in `pruned_at_bound`. -/
 theorem request_budget (q : ℕ) :
     letI := p.params;
-    0 + 1 * (6 * q) + (3 * (limit p + numLayers * 2^18)) * p.limit ≤ 6 * q + GraphCost.graphReads p := by
+    0 + 1 * (6 * q) + (3 * (limit p + numLayers * 2^19)) * p.limit ≤ 6 * q + GraphCost.graphReads p := by
   rw [Nat.zero_add, one_mul, GraphCost.graphReads, Nat.mul_assoc 3 _ p.limit,
     Nat.mul_comm _ p.limit]
-  exact Nat.add_le_add_left (Nat.mul_le_mul_left 3 (Nat.le_add_right _ 829)) _
+  exact Nat.add_le_add_left (Nat.mul_le_mul_left 3 (Nat.le_add_right _ 920)) _
 
-/-- **Room**: `q ≤ 2^65` queries, the graph reads and `2^48` rows of static key projection stay
+/-- **Room**: `q ≤ 2^65` queries, the graph reads and `2^52` rows of static key projection stay
 below `2^72`. -/
-theorem budget_room {q : ℕ} (hq : q ≤ 2^65) : 6 * q + GraphCost.graphReads p + 2^48 ≤ 2^72 := by
+theorem budget_room {q : ℕ} (hq : q ≤ 2^65) : 6 * q + GraphCost.graphReads p + 2^52 ≤ 2^72 := by
   have := GraphCost.graphReads_add_le p
   omega
 
@@ -329,16 +329,16 @@ theorem cube_div_le_wide {T : ℕ} (hT : T ≤ 2 ^ 80) :
 
 variable [Params]
 
-/-- **The fresh rate at up to `2^80` entries**: `qrpmRate T d ≤ 2^-144 + price d + 2 · 2^-265`. -/
+/-- **The fresh rate at up to `2^80` entries**: `qrpmRate T d ≤ 2^-160 + price d + 2 · 2^-265`. -/
 theorem qrpmRate_le_wide {T : ℕ} (hT : T ≤ 2 ^ 80) (d : Multiset Security.ForsPrice.View) :
-    qrpmRate T d ≤ (2 ^ 144 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ :=
+    qrpmRate T d ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ :=
   (qrpmRate_le_cube T d).trans (by gcongr; exact cube_div_le_wide hT)
 
 /-- **The fresh rate of the room**: at most `2^79` hardwired cells and `2^79` database entries. -/
 theorem qrpmRate_le_room {Nh T : ℕ} (hN : Nh ≤ 2 ^ 79) (hT : T ≤ 2 ^ 79)
     (d : Multiset Security.ForsPrice.View) :
     qrpmRate (Nh + T) d ≤
-      (2 ^ 144 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ :=
+      (2 ^ 160 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ :=
   qrpmRate_le_wide (by omega) d
 
 end rate

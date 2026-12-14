@@ -49,20 +49,20 @@ theorem surrogateRoot_eq {node node' : ℕ → ℕ → Bytes → Id Bytes}
 
 /-- Key generation at fixed hashes, unfolded after its first SHAKE256 call. -/
 theorem keygen_run (K : Hashes Id) (S : Bytes) (b : ℕ) {o : Bytes}
-    (ho : Id.run (K.shake256 (TAG ++ List.replicate 6 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32))
+    (ho : Id.run (K.shake256 (TAG ++ List.replicate 8 0 ++ be 1 b ++ adrs 0 0 KEYS ++ S) (N + 32))
       = o) :
     Id.run (Gen.keygen K S b) =
       let P := o.take N
       let node := Gen.treeNode K P 2 0
       let kept := Id.run (Gen.merkle node b
         (Id.run ((List.range (2 ^ b)).mapM fun j ↦ Gen.wotsPk K P S 2 0 j)))
-      let sur := Id.run (if b < 18 then Gen.secrets K P S (18 - b) (adrs 2 0 SURROGATE)
+      let sur := Id.run (if b < 20 then Gen.secrets K P S (20 - b) (adrs 2 0 SURROGATE)
         else pure [])
       let root := Id.run (surrogateRoot node b sur ((kept.getD b []).getD 0 []))
       (P ++ root, ⟨S, P, o.drop N, root, b, kept, sur⟩) := by
   subst ho
   unfold Gen.keygen
-  by_cases hb : b < 18 <;> simp only [hb, ↓reduceIte] <;> rfl
+  by_cases hb : b < 20 <;> simp only [hb, ↓reduceIte] <;> rfl
 
 /-- Key generation at the honest hashes with seed `s` and at the middle hashes with seed `zeros`:
 the same public key and the same secret key, but for the seed and the PRF key. Only the
@@ -107,14 +107,14 @@ theorem Matched.keygen {p : Profile} {s : Seed} {H : Hashes Id} {G : Hash} {P : 
     rw [List.getD_eq_getElem _ _ (by omega)]
     exact hk2 lv hm _ (List.getElem_mem _)
   obtain ⟨sur, e1, e2, hsl⟩ : ∃ sur : List Bytes,
-      Id.run (if p.b < 18 then Gen.secrets H P.toList s.toList (18 - p.b) (adrs 2 0 SURROGATE)
+      Id.run (if p.b < 20 then Gen.secrets H P.toList s.toList (20 - p.b) (adrs 2 0 SURROGATE)
         else pure []) = sur ∧
-      Id.run (if p.b < 18 then Gen.secrets (hashes G P k' T) P.toList zeros.toList (18 - p.b)
+      Id.run (if p.b < 20 then Gen.secrets (hashes G P k' T) P.toList zeros.toList (20 - p.b)
         (adrs 2 0 SURROGATE) else pure []) = sur ∧ ∀ x ∈ sur, x.length = N := by
-    by_cases hb : p.b < 18
+    by_cases hb : p.b < 20
     · simp only [hb, ↓reduceIte]
       have e := mm.secrets_eq (a := adrs 2 0 SURROGATE) (adrs_length ..) (adrs_ne_keys (by decide))
-        (count := 18 - p.b) (by simp only [N]; omega)
+        (count := 20 - p.b) (by simp only [N]; omega)
       rw [e.1]
       exact ⟨_, rfl, rfl, e.2⟩
     · simp only [hb, ↓reduceIte]

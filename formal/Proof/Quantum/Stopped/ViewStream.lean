@@ -155,12 +155,12 @@ section Automated
 attribute [local instance] automatedUsersKey
 
 /-- Automated key: at most `Spec.Profile.limit .automated` stopped searches on fresh outputs have
-expected FORS price at most `1.3343 · 2^-144`. -/
+expected FORS price at most `1.5668 · 2^-160`. -/
 theorem avg_stopped_price_automated_le {D : Type} [Fintype D] [DecidableEq D] {n : ℕ}
     (hn : n ≤ Spec.Profile.limit .automated) (ds : Fin n → List D) (hds : ∀ i, (ds i).Nodup) :
     avg (fun F : Fin n → D → HashOutput =>
         ForsPrice.price (stoppedDisclosed landedHit Quantum.Fibers.outputKept ds F)) ≤
-      ENNReal.ofReal (13343 / 10000 / 2 ^ 144) :=
+      ENNReal.ofReal (15668 / 10000 / 2 ^ 160) :=
   (avg_stopped_landed_price_le ds hds).trans
     (Quantum.Expectation.streamPrice_automated_le_of_le hn)
 
@@ -171,12 +171,12 @@ section Standard
 attribute [local instance] standardUsersKey
 
 /-- Standard key: at most `Spec.Profile.limit .standard` stopped searches on fresh outputs have
-expected FORS price at most `1.2395 · 2^-145`. -/
+expected FORS price at most `0.4242 · 2^-160`. -/
 theorem avg_stopped_price_standard_le {D : Type} [Fintype D] [DecidableEq D] {n : ℕ}
     (hn : n ≤ Spec.Profile.limit .standard) (ds : Fin n → List D) (hds : ∀ i, (ds i).Nodup) :
     avg (fun F : Fin n → D → HashOutput =>
         ForsPrice.price (stoppedDisclosed landedHit Quantum.Fibers.outputKept ds F)) ≤
-      ENNReal.ofReal (12395 / 10000 / 2 ^ 145) :=
+      ENNReal.ofReal (4242 / 10000 / 2 ^ 160) :=
   (avg_stopped_landed_price_le ds hds).trans
     (Quantum.Expectation.streamPrice_standard_le_of_le hn)
 

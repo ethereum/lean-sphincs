@@ -25,7 +25,7 @@ open Paths Core GraphLabels Load Spec Private Stopped StaticWave QuantumBridge F
 open scoped ENNReal Classical
 
 /-- The pointwise Book price of a sector, the square of the ledger row `bookRow`,
-`(6 q √P √(6 (u + priceBound p + 2^-160)) + 2^-33)^2`. -/
+`(6 q √P √(6 (u + priceBound p + 2^-168)) + 2^-33)^2`. -/
 noncomputable def bookPrice (p : Profile) (P q : ℕ) : ℝ≥0∞ := bookRow p P q ^ 2
 
 section sector
@@ -41,7 +41,7 @@ def SplitUsable (t : SpongeKeys X Z) : Prop :=
 /-- The full mass of the projections that are not `SplitUsable`, and the static surcharge. -/
 noncomputable def splitExceptional : ℝ≥0∞ :=
   avg (fun k : X → Z ↦ avg fun k' : X → Z ↦ avg fun h : Z → X ↦
-    flag (¬SplitUsable π p Pw T y f (h,k,k'))) + 8 * (limit p * ((2 : ℝ≥0∞)^144)⁻¹)
+    flag (¬SplitUsable π p Pw T y f (h,k,k'))) + 2^55 * (limit p * ((2 : ℝ≥0∞)^160)⁻¹)
 
 /-- **The sector assumption** at price `G`, only on `SplitUsable` projections. The objective
 includes the contact residual, not its square root. -/
@@ -75,8 +75,8 @@ def SplitPlay (G : ℝ≥0∞) : Prop :=
   ∀ (π : Equiv.Perm (X × Z)) (Pw : Word) (T : Table) (y : @Round p.params → X) (f : JointKey)
     (t : SpongeKeys X Z), SplitUsable π p Pw T y f t →
     letI := p.params
-    Cut.award id (oracle p ()) (world p T y f) (issue π p Pw T keepUs)
-        (FixedSplit.clearOff Unit π p Pw y f (reg π p Pw T y t))
+    Cut.award id (Pruning.oracle p ()) (world p T y f) (issue π p Pw T keepUs)
+        (FixedSplit.clearOff Unit π p Pw y f (DeployTrial.reg π p Pw T y t))
         (paid π p Pw T y f (fun _ ↦ (keepMark : GraphKey.Mark Unit)) ()) (user π p Pw T y b)
         (fun _ ↦ none) (Book.start π p Pw T y f t ()) ≤
       G * Cut.wt (Book.start π p Pw T y f t ())

@@ -11,7 +11,7 @@ public import Proof.Quantum.Parallel.Forecast
 
 The global targets `targetsₙ` are frozen during a direct layer. Their density bound
 `card_targetsₙ_div_le` gives the fresh bound of every slice at every grade
-(`freshBound_eventₙ`), with the rate `rateₙ d = 2^-144 + sup_u price (d u)` and no
+(`freshBound_eventₙ`), with the rate `rateₙ d = 2^-160 + sup_u price (d u)` and no
 user-dependent prefactor. The generic layer theorem
 `Quantum.Parallel.rpow_inv_two_potential_serialOp_cellTargetBad_le` then gives, for the `P`
 framed calls of a layer on the one shared hardwired register, any spectator and any positive

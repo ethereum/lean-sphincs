@@ -39,20 +39,29 @@ instance hwDecEq : DecidableEq (Hw DigestResponse Address) := DbReg.instDecidabl
 instance hwRegDecEq : DecidableEq (Unit × Hw DigestResponse Address × M) :=
   @instDecidableEqProd _ _ _ (@instDecidableEqProd _ _ hwDecEq _)
 
+variable {D : Type} [Fintype D] [DecidableEq D]
+
+/-- Keep the domain abstract during kernel checking of the hardwired register. -/
+abbrev DigestPort (D : Type) [Fintype D] [DecidableEq D] : Unit → QReg :=
+  fun _ ↦ QReg.of (D × DigestResponse)
+
+def digestAct (H : D → DigestResponse) : Action (DigestPort D) := fun _ ↦ oracleEquiv H
+
 /-- A signing request for `m`, as a read-port program `sgn m` beside the workspace followed by
 the relabelling `ℓ` of the request register. -/
-noncomputable def signCallQ (sgn : Req → ∀ B : QReg, QComp (Rd M) B B Resp) (m : Req) (E : QReg)
-    {A : QReg} (ℓ : A ≃ (spec OnlyH).In (.sign m) × E) :
-    QComp (Rd M) A (QReg.of ((spec OnlyH).Out (.sign m) × E)) Resp :=
+noncomputable def signCallQ
+    (sgn : Req → ∀ B : QReg, QComp (hwReadSpec DigestResponse D M) B B Resp) (m : Req) (E : QReg)
+    {A : QReg} (ℓ : A ≃ (spec (DigestPort D)).In (.sign m) × E) :
+    QComp (hwReadSpec DigestResponse D M) A (QReg.of ((spec (DigestPort D)).Out (.sign m) × E)) Resp :=
   (sgn m A).bind fun r ↦
-    (QComp.act (A := A) (B := QReg.of ((spec OnlyH).Out (.sign m) × E))
+    (QComp.act (A := A) (B := QReg.of ((spec (DigestPort D)).Out (.sign m) × E))
       (SubInstrument.relabel ℓ)).bind fun _ ↦ QuantumComp₂.pure r
 
 /-- **The translated adversary.** Direct calls go to the sponge port `h`, signing requests to the
 read-port programs `sgn`. -/
-noncomputable def readSigns (sgn : Req → ∀ B : QReg, QComp (Rd M) B B Resp) {α : Type}
-    {B : QReg} : {A : QReg} → IFreeM (SignTree (spec OnlyH)) (QuantumComp₂.Leaf B α) A →
-      IFreeM (SignTree (Rd M)) (QuantumComp₂.Leaf B α) A
+noncomputable def readSigns (sgn : Req → ∀ B : QReg, QComp (hwReadSpec DigestResponse D M) B B Resp)
+    {α : Type} {B : QReg} : {A : QReg} → IFreeM (SignTree (spec (DigestPort D))) (QuantumComp₂.Leaf B α) A →
+      IFreeM (SignTree (hwReadSpec DigestResponse D M)) (QuantumComp₂.Leaf B α) A
   | _, .pure x => .pure x
   | _, .liftBind (.prim o) k => .liftBind (.prim o) fun b ↦ readSigns sgn (k b)
   | _, .liftBind (.query (.direct _) E e) k =>
@@ -70,49 +79,50 @@ theorem one_kronecker_basisMatrix {l m n : Type*} [DecidableEq l] [DecidableEq n
 
 omit [Fintype M] in
 /-- The column of the block `((), W, m)` is the basis matrix of the constant map. -/
-theorem blockCol_eq (W : Hw DigestResponse Address) (m : M) :
-    blockCol W m = basisMatrix fun _ : Unit ↦ (((), W, m) : Unit × Hw DigestResponse Address × M) := by
+theorem blockCol_eq (W : Hw DigestResponse D) (m : M) :
+    blockCol W m = basisMatrix fun _ : Unit ↦ (((), W, m) : Unit × Hw DigestResponse D × M) := by
   ext s ⟨⟩
   by_cases h : s = ((), W, m) <;> simp [blockCol, rowAt, h, conjTranspose_apply]
 
 /-- The table oracle on the block `((), W, m)` is the oracle unitary of the function there. -/
-theorem tableOracle_mul_blockCol (f : Unit × Hw DigestResponse Address × M → Address → DigestResponse)
-    (W : Hw DigestResponse Address) (m : M) :
-    tableOracle f * ((1 : Matrix (Address × DigestResponse) (Address × DigestResponse) ℂ) ⊗ₖ
+theorem tableOracle_mul_blockCol (f : Unit × Hw DigestResponse D × M → D → DigestResponse)
+    (W : Hw DigestResponse D) (m : M) :
+    tableOracle f * ((1 : Matrix (D × DigestResponse) (D × DigestResponse) ℂ) ⊗ₖ
         blockCol W m) =
-      ((1 : Matrix (Address × DigestResponse) (Address × DigestResponse) ℂ) ⊗ₖ blockCol W m) *
+      ((1 : Matrix (D × DigestResponse) (D × DigestResponse) ℂ) ⊗ₖ blockCol W m) *
         (oracleUnitary (f ((), W, m)) ⊗ₖ (1 : Matrix Unit Unit ℂ)) := by
+  let _ : DecidableEq (Hw DigestResponse D) := DbReg.instDecidableEq
   rw [blockCol_eq, one_kronecker_basisMatrix, tableOracle, oracleUnitary, basisMatrix_kronecker_one,
     ← basisMatrix_comp, ← basisMatrix_comp]
   rfl
 
-variable (t : (Address → DigestResponse) × (DigestResponse → Address) × (DigestResponse → Address))
-  (W₀ : Hw DigestResponse Address) (m₀ : M)
+variable [AddCommGroup D] (t : (D → DigestResponse) × (DigestResponse → D) × (DigestResponse → D))
+  (W₀ : Hw DigestResponse D) (m₀ : M)
 
 /-- **A direct call on the block** is a call of the oracle of `(overwrite W₀ t).1`. -/
 theorem intertwines_step_h (r : Unit) :
-    ((spongeFnReadRuntime DigestResponse Address t W₀ m₀).step (.inl .h)).branch r ∘ₗ
-        (blockAt W₀ m₀).amplifyLeft (Address × DigestResponse) =
-      (blockAt W₀ m₀).amplifyLeft (Address × DigestResponse) ∘ₗ
-        ((unitaryOracle (hAct (overwrite W₀ t).1)).step ()).branch r := by
+    ((spongeFnReadRuntime DigestResponse D t W₀ m₀).step (.inl .h)).branch r ∘ₗ
+        (blockAt W₀ m₀).amplifyLeft (D × DigestResponse) =
+      (blockAt W₀ m₀).amplifyLeft (D × DigestResponse) ∘ₗ
+        ((unitaryOracle (digestAct (overwrite W₀ t).1)).step ()).branch r := by
   cases r
-  have hO := Embedding.answersBy_unitaryOracle (hAct (overwrite W₀ t).1) ()
+  have hO := Embedding.answersBy_unitaryOracle (digestAct (overwrite W₀ t).1) ()
   rw [hO]
-  change MatrixMap.conj (tableOracle fun u : Unit × Hw DigestResponse Address × M ↦
+  change MatrixMap.conj (tableOracle fun u : Unit × Hw DigestResponse D × M ↦
       (overwrite u.2.1 t).1) ∘ₗ
-        (MatrixMap.conj (blockCol W₀ m₀)).amplifyLeft (Address × DigestResponse) =
-      (MatrixMap.conj (blockCol W₀ m₀)).amplifyLeft (Address × DigestResponse) ∘ₗ
+        (MatrixMap.conj (blockCol W₀ m₀)).amplifyLeft (D × DigestResponse) =
+      (MatrixMap.conj (blockCol W₀ m₀)).amplifyLeft (D × DigestResponse) ∘ₗ
         MatrixMap.conj (oracleUnitary (overwrite W₀ t).1 ⊗ₖ (1 : Matrix Unit Unit ℂ))
   rw [MatrixMap.amplifyLeft_conj, ← MatrixMap.conj_mul, ← MatrixMap.conj_mul,
     tableOracle_mul_blockCol]
 
 /-- A read-port program with a certain result on the block intertwines with returning it. -/
-theorem ReadsFrom.intertwines {B : QReg} {α : Type} {x : QComp (Rd M) B B α} {a₀ : α}
+theorem ReadsFrom.intertwines {B : QReg} {α : Type} {x : QComp (hwReadSpec DigestResponse D M) B B α} {a₀ : α}
     (hx : ReadsFrom t W₀ m₀ W₀ m₀ m₀ x a₀) :
     DSubInstrument.Intertwines ((blockAt W₀ m₀).amplifyLeft B)
       (fun _ ↦ (blockAt W₀ m₀).amplifyLeft B)
       (SubInstrument.pure a₀ : SubInstrument (B × Unit) (B × Unit) α)
-      ((spongeFnReadRuntime DigestResponse Address t W₀ m₀).run₂ .instruments x) := fun a ↦ by
+      ((spongeFnReadRuntime DigestResponse D t W₀ m₀).run₂ .instruments x) := fun a ↦ by
   classical
   rw [branch_pure_eq_ite]
   by_cases ha : a = a₀
@@ -125,17 +135,18 @@ theorem ReadsFrom.intertwines {B : QReg} {α : Type} {x : QComp (Rd M) B B α} {
 /-- **The translated adversary runs as the original against fixed functions.** If every `sgn m`
 returns `sign m` with certainty on the block `((), W₀, m₀)` and keeps it, the translated program
 against `spongeFnReadRuntime t W₀ m₀` intertwines, through `blockAt W₀ m₀`, with the original
-against `runtimeOf (unitaryOracle (hAct (overwrite W₀ t).1)) sign`. -/
-theorem intertwines_readSigns (sign : Req → Resp) (sgn : Req → ∀ B : QReg, QComp (Rd M) B B Resp)
+against `runtimeOf (unitaryOracle (digestAct (overwrite W₀ t).1)) sign`. -/
+theorem intertwines_readSigns (sign : Req → Resp)
+    (sgn : Req → ∀ B : QReg, QComp (hwReadSpec DigestResponse D M) B B Resp)
     (hsgn : ∀ m B, ReadsFrom t W₀ m₀ W₀ m₀ m₀ (sgn m B) (sign m)) {α : Type} {A B : QReg}
-    (x : QComp (spec OnlyH) A B α) :
+    (x : QComp (spec (DigestPort D)) A B α) :
     DSubInstrument.Intertwines ((blockAt W₀ m₀).amplifyLeft A)
       (fun _ ↦ (blockAt W₀ m₀).amplifyLeft B)
-      ((runtimeOf (unitaryOracle (hAct (overwrite W₀ t).1)) sign).run₂ .instruments x)
-      ((spongeFnReadRuntime DigestResponse Address t W₀ m₀).run₂ .instruments
+      ((runtimeOf (unitaryOracle (digestAct (overwrite W₀ t).1)) sign).run₂ .instruments x)
+      ((spongeFnReadRuntime DigestResponse D t W₀ m₀).run₂ .instruments
         (readSigns sgn x)) := by
-  set O := unitaryOracle (hAct (overwrite W₀ t).1)
-  set Rr := spongeFnReadRuntime DigestResponse Address t W₀ m₀
+  set O := unitaryOracle (digestAct (overwrite W₀ t).1)
+  set Rr := spongeFnReadRuntime DigestResponse D t W₀ m₀
   set V := blockAt (M := M) W₀ m₀
   induction x using QuantumComp₂.inductionOn with
   | pure A a =>
@@ -154,12 +165,12 @@ theorem intertwines_readSigns (sign : Req → Resp) (sgn : Req → ∀ B : QReg,
         (QuantumComp₂.queryBind (.inl .h) E ℓ fun b ↦ readSigns sgn (k b)))
       erw [QuantumRuntime.run₂_queryBind, QuantumRuntime.run₂_queryBind]
       have hq : DSubInstrument.Intertwines (V.amplifyLeft A)
-          (fun _ ↦ V.amplifyLeft (QReg.of ((spec OnlyH).Out (.direct i) × E)))
+          (fun _ ↦ V.amplifyLeft (QReg.of ((spec (DigestPort D)).Out (.direct i) × E)))
           ((runtimeOf O sign).queryStep (.direct i) E ℓ) (Rr.queryStep (.inl .h) E ℓ) := by
         unfold QuantumRuntime.queryStep
         exact (QuantumRuntime.intertwines_relabel_queryEquivIn V ℓ).bind fun _ ↦
-          ((show DSubInstrument.Intertwines (V.amplifyLeft (Address × DigestResponse))
-              (fun _ ↦ V.amplifyLeft (Address × DigestResponse))
+          ((show DSubInstrument.Intertwines (V.amplifyLeft (D × DigestResponse))
+              (fun _ ↦ V.amplifyLeft (D × DigestResponse))
               ((runtimeOf O sign).step (.direct i)) (Rr.step (.inl .h)) from
             fun r ↦ intertwines_step_h t W₀ m₀ r).frame E).bind fun r ↦
           (QuantumRuntime.intertwines_relabel_queryEquivOut V _ E).bind fun _ ↦

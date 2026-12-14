@@ -23,7 +23,7 @@ theorem programmed_charge {d r : ℕ} (hz : ∀ T, κ (.inr T) = 0) (hp : ∀ w,
     (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ r) (hd : ∀ i, κ (.inl (.inl (.inl i))) ≤ d)
     (hb : Bounded b q s) (w : (j : @Joint.Coord p.params) → @Values p.params j) :
     IFreeM.IsChargeBound (realizeT w (programmed π p P R us uv b)) (portCharge κ)
-      (d * (6 * q) + (3*r) * (scanCutoff p + @numLayers p.params * 2^18) * s + (3*r) * 829) := by
+      (d * (6 * q) + (3*r) * (scanCutoff p + @numLayers p.params * 2^19) * s + (3*r) * 920) := by
   let _ := p.params
   refine Fetch.cost w κ hz _ fun t ↦ ?_
   unfold start
@@ -32,7 +32,7 @@ theorem programmed_charge {d r : ℕ} (hz : ∀ T, κ (.inr T) = 0) (hp : ∀ w,
     fun _ ↦ Fetch.cost w κ hz _ fun d' ↦ ?_) (Nat.zero_add _).le
   have hs (m : Req) (B : QReg) :
       IFreeM.IsChargeBound (realizeT w (publishSign π p P t R us m B)) (portCharge κ)
-        ((3*r) * (scanCutoff p + numLayers * 2^18)) :=
+        ((3*r) * (scanCutoff p + numLayers * 2^19)) :=
     publishing_cost κ _ _ _ _ _ _ _ hz (fun x ↦ ask_charge w κ hr π (us m) B x)
       (fun _ _ ↦ install_charge π p P t B w κ hz hp _)
   dsimp only [recorded]

@@ -15,8 +15,8 @@ encoding cell (`dumTgt`), so a selection only adds targets:
 
 * **The event** `BadS = BadE ∪ dummy hits` (`tgtS`, `badE_subset_badS`): every `BadE` state is in
   `BadS`, so an event bound for `BadS` bounds the forgery event.
-* **Fresh fraction** `2^-144 + coverFraction S + 2^-144` (`card_tgtS_div_le`): one more digest.
-* **An encoding cell** has at most two digests in its target, `2 · 2^112` values
+* **Fresh fraction** `2^-160 + coverFraction S + 2^-160` (`card_tgtS_div_le`): one more digest.
+* **An encoding cell** has at most two digests in its target, `2 · 2^96` values
   (`card_tgtS_encCell_le`): it has no structural target (`structTgt_encCell`) and is no
   message-digest cell (`not_digestCell_of_encCell`), so no coverage target.
 * **The graded event bound** of runtime 2 for `BadS` (`eventWeight_runtimeR_badS_le`).
@@ -42,7 +42,7 @@ theorem not_digestCell_of_encCell {P : PublicParameter} {K : OtsKey} {z : Addres
   rintro ⟨m, r, hz⟩
   obtain ⟨msg, c, hm, rfl⟩ := h
   have hl := length_encInput P K c hm
-  have hd : (messageDigestInput P root m r).length = 3 * hashBytes + 78 :=
+  have hd : (messageDigestInput P root m r).length = 3 * hashBytes + 60 :=
     messageDigestInput_length' P root m r
   have := hashBytes_eq
   have e := address_inj (hl.le.trans (by norm_num)) (by omega) hz
@@ -87,10 +87,10 @@ theorem mem_tgtS_encCell {Sr : Type} {K : OtsKey} {z : Address} (hz : EncCell P 
   · exact absurd h.1 (not_digestCell_of_encCell root hz)
   · exact .inr h.2
 
-/-- **An encoding cell has at most two target digests**: at most `2 · 2^112` values. -/
+/-- **An encoding cell has at most two target digests**: at most `2 · 2^96` values. -/
 theorem card_tgtS_encCell_le {Sr : Type} {K : OtsKey} {z : Address} (hz : EncCell P K z)
     (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) (B : Finset DigestResponse)
-    (hB : ∀ y ∈ B, y ∈ tgtS P ots fts sur v root S ex W m z) : B.card ≤ 2 * 2 ^ 112 := by
+    (hB : ∀ y ∈ B, y ∈ tgtS P ots fts sur v root S ex W m z) : B.card ≤ 2 * 2 ^ 96 := by
   classical
   have hsub := subset_univ_filter (q := fun y ↦
       y ∈ encTgt P m.2.2 z ∨ truncateHash (out y) = pack ReferenceChoice.dummyWord)
@@ -98,16 +98,16 @@ theorem card_tgtS_encCell_le {Sr : Type} {K : OtsKey} {z : Address} (hz : EncCel
   rw [Finset.filter_or] at hsub
   calc B.card ≤ _ := Finset.card_le_card hsub
     _ ≤ _ := Finset.card_union_le _ _
-    _ ≤ 2 ^ 112 + 2 ^ 112 := Nat.add_le_add (card_encTgt_le P m.2.2 z)
+    _ ≤ 2 ^ 96 + 2 ^ 96 := Nat.add_le_add (card_encTgt_le P m.2.2 z)
         (card_filter_le_of_imp _ _ fun _ h ↦ h)
-    _ = 2 * 2 ^ 112 := by ring
+    _ = 2 * 2 ^ 96 := by ring
 
-/-- **The fresh fraction of `BadS`**: `2^-144 + coverFraction S + 2^-144`. -/
+/-- **The fresh fraction of `BadS`**: `2^-160 + coverFraction S + 2^-160`. -/
 theorem card_tgtS_div_le {Sr : Type} (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem))
     (z : Address) {inst : DecidablePred (· ∈ tgtS P ots fts sur v root S ex W m z)} :
     ((Finset.univ.filter fun y ↦ y ∈ tgtS P ots fts sur v root S ex W m z).card : ℝ≥0∞) /
         Fintype.card DigestResponse ≤
-      (2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 144 : ℝ≥0∞)⁻¹ := by
+      (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 160 : ℝ≥0∞)⁻¹ := by
   classical
   have hsub := filter_sub (fun y ↦ y ∈ tgtS P ots fts sur v root S ex W m z)
     (fun y ↦ y ∈ tgtE P ots fts sur v root S ex W m z ∨
@@ -119,7 +119,7 @@ theorem card_tgtS_div_le {Sr : Type} (W : Hw DigestResponse Address) (m : Finset
   rw [Finset.filter_or] at hsub
   have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
   have h1 : (((Finset.univ.filter fun y ↦
-      truncateHash (out y) = pack ReferenceChoice.dummyWord).card : ℕ) : ℝ≥0∞) ≤ 2 ^ 112 := by
+      truncateHash (out y) = pack ReferenceChoice.dummyWord).card : ℕ) : ℝ≥0∞) ≤ 2 ^ 96 := by
     exact_mod_cast card_filter_le_of_imp _ _ fun _ h ↦ h
   calc _ ≤ (((Finset.univ.filter fun y ↦ y ∈ tgtE P ots fts sur v root S ex W m z).card : ℝ≥0∞) +
           (Finset.univ.filter fun y ↦
@@ -136,7 +136,7 @@ theorem card_tgtS_div_le {Sr : Type} (W : Hw DigestResponse Address) (m : Finset
         rw [card_digestResponse, ← two_pow_inv_eq]
         exact ENNReal.div_le_div_right h1 _
 
-theorem epsS_ne_top : (2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 144 : ℝ≥0∞)⁻¹ ≠ ⊤ :=
+theorem epsS_ne_top : (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 160 : ℝ≥0∞)⁻¹ ≠ ⊤ :=
   ENNReal.add_ne_top.2 ⟨eps_ne_top S, ENNReal.inv_ne_top.2 (pow_ne_zero _ two_ne_zero)⟩
 
 variable (Sr : Type)
@@ -158,7 +158,7 @@ theorem empty_not_mem_badS (m₀ : Finset Sr × (M × SelMem)) :
 
 theorem freshBound_badS (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) (t : ℕ) :
     FreshBound (slice (BadS P ots fts sur v root S ex Sr) W m) t
-      ((2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 144 : ℝ≥0∞)⁻¹) :=
+      ((2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 160 : ℝ≥0∞)⁻¹) :=
   freshBound_slice_cellTargetBad W m (fun z _ ↦ card_tgtS_div_le P ots fts sur v root S ex W m z) t
 
 section bound
@@ -171,7 +171,7 @@ variable [Fintype Sr] [DecidableEq Sr] [Fintype M] [DecidableEq M]
   {L : LocalSig.{u, u}} {Wf : QReg → Type w} {A : QReg}
 
 /-- **The graded event bound for the selection-monotone event** in runtime 2 with record ports, at
-the fresh fraction `2^-144 + coverFraction S + 2^-144`. -/
+the fresh fraction `2^-160 + coverFraction S + 2^-160`. -/
 theorem eventWeight_runtimeR_badS_le (m₀ : Finset Sr × (M × SelMem)) {q K : ℕ}
     (dR : HwRead DigestResponse Address (Finset Sr × (M × SelMem)) →
       Matrix (Unit × HwReg DigestResponse Address (Finset Sr × (M × SelMem)))
@@ -196,14 +196,14 @@ theorem eventWeight_runtimeR_badS_le (m₀ : Finset Sr × (M × SelMem)) {q K : 
     (runtimeR m₀).eventWeight I (hwProjector (BadS P ots fts sur v root S ex Sr)) x
         (Matrix.kronecker ρ.matrix
           (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ≤
-      (q * (6 * ((2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 144 : ℝ≥0∞)⁻¹)) ^ (2⁻¹ : ℝ) +
+      (q * (6 * ((2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 160 : ℝ≥0∞)⁻¹)) ^ (2⁻¹ : ℝ) +
         (runtimeR m₀).totalWeight I (extWeight (hwCost dR dP)) x
           (Matrix.kronecker ρ.matrix
             (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 := by
   have h := eventWeight_runtimeR_le (BadS P ots fts sur v root S ex Sr)
     (labelFree_badS P ots fts sur v root S ex Sr) (upClosed_badS P ots fts sur v root S ex Sr) m₀
     (empty_not_mem_badS P ots fts sur v root S ex Sr m₀) (q := q) (K := K)
-    (fun _ ↦ (2 ^ 144 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 144 : ℝ≥0∞)⁻¹)
+    (fun _ ↦ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S + (2 ^ 160 : ℝ≥0∞)⁻¹)
     (fun _ _ ↦ epsS_ne_top S) (fun _ _ W m ↦ freshBound_badS P ots fts sur v root S ex Sr W m _)
     dR dP hdR hdP I x hxq hxK ρ
   rwa [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h

@@ -8,18 +8,18 @@ public import Proof.Quantum.Sponge.Assembly.Prep
 /-!
 # A small positive witness of the short event
 
-Every member of `TargetBad6 π out tgt` holds a list of at most `24` rows (`SpongeRead`s held by
+Every member of `TargetBad7 π out tgt` holds a list of at most `28` rows (`SpongeRead`s held by
 the databases) such that every database holding these rows is again a member: two short tails of
-one capacity use at most `2 · 6` rows each, two short intermediate pairs of one rate at most
-`2 · 5 + 1` each, and a short reach at most `2 · 6 + 1`. The witness is positive: it lists only
+one capacity use at most `2 · 7` rows each, two short intermediate pairs of one rate at most
+`2 · 6 + 1` each, and a short reach at most `2 · 7 + 1`. The witness is positive: it lists only
 present rows and reads no absent row.
 
-* `isTail_witness`, `mem_IP6_witness`, `Reach6.witness`, `not_good6_witness`: the pieces;
-* `targetBad6_witness`: the witness of length at most `24`;
-* `wit6`: **one** fixed witness per member (`wit6_length_le`, `held_wit6`, `mem_of_held_wit6`);
-* `mem_of_sameAt_wit6`: databases agreeing with a member at the points of its witness are members;
+* `isTail_witness`, `mem_IP7_witness`, `Reach7.witness`, `not_good7_witness`: the pieces;
+* `targetBad7_witness`: the witness of length at most `28`;
+* `wit7`: **one** fixed witness per member (`wit7_length_le`, `held_wit7`, `mem_of_held_wit7`);
+* `mem_of_sameAt_wit7`: databases agreeing with a member at the points of its witness are members;
   `mem_of_update_k`, `mem_of_update_k'`, `mem_of_update_h`: a change of one row whose point is not
-  among the witness's `k` (`k'`, `h`) keys (`kKeys`, `k'Keys`, `hKeys`, each at most `24`) keeps a
+  among the witness's `k` (`k'`, `h`) keys (`kKeys`, `k'Keys`, `hKeys`, each at most `28`) keeps a
   member in the event.
 -/
 
@@ -131,17 +131,17 @@ theorem isTail_witness {t : List X} {z : Z} (h : IsTail π D t z) :
       · exact hk'
     · exact .snoc (hw D' h.left) (h.right (.k xp a) (by simp)) hπ (h.right (.k' xi b) (by simp))
 
-/-- **A short tail is witnessed by at most `12` rows.** -/
-theorem Tail6.witness {t : List X} {z : Z} (h : Tail6 π D t z) :
-    ∃ l : List (SpongeRead X Z), l.length ≤ 12 ∧ Held D l ∧
-      ∀ D' : Dbs X Z, Held D' l → Tail6 π D' t z := by
+/-- **A short tail is witnessed by at most `14` rows.** -/
+theorem Tail7.witness {t : List X} {z : Z} (h : Tail7 π D t z) :
+    ∃ l : List (SpongeRead X Z), l.length ≤ 14 ∧ Held D l ∧
+      ∀ D' : Dbs X Z, Held D' l → Tail7 π D' t z := by
   obtain ⟨l, hl, hD, hw⟩ := isTail_witness h.1
   exact ⟨l, by rw [hl]; have := h.2; omega, hD, fun D' h' ↦ ⟨hw D' h', h.2⟩⟩
 
-/-- **A short intermediate pair is witnessed by at most `2 · 5 + 1` rows.** -/
-theorem mem_IP6_witness {s : X × Z} (h : s ∈ IP6 π D) :
-    ∃ l : List (SpongeRead X Z), l.length ≤ 11 ∧ Held D l ∧
-      ∀ D' : Dbs X Z, Held D' l → s ∈ IP6 π D' := by
+/-- **A short intermediate pair is witnessed by at most `2 · 6 + 1` rows.** -/
+theorem mem_IP7_witness {s : X × Z} (h : s ∈ IP7 π D) :
+    ∃ l : List (SpongeRead X Z), l.length ≤ 13 ∧ Held D l ∧
+      ∀ D' : Dbs X Z, Held D' l → s ∈ IP7 π D' := by
   obtain ⟨t, zp, xp, a, ht, hlt, hk, rfl⟩ := h
   obtain ⟨l, hl, hD, hw⟩ := isTail_witness ht
   refine ⟨l ++ [.k xp a], by simp [hl]; omega, hD.append ?_, fun D' h' ↦
@@ -150,12 +150,12 @@ theorem mem_IP6_witness {s : X × Z} (h : s ∈ IP6 π D) :
   rw [List.mem_singleton.1 he]
   exact hk
 
-/-- **Failure of short goodness is witnessed by at most `24` rows.** -/
-theorem not_good6_witness (h : ¬Good6 π D) :
-    ∃ l : List (SpongeRead X Z), l.length ≤ 24 ∧ Held D l ∧
-      ∀ D' : Dbs X Z, Held D' l → ¬Good6 π D' := by
-  have h' : (∃ z t t', Tail6 π D t z ∧ Tail6 π D t' z ∧ t ≠ t') ∨
-      ∃ s ∈ IP6 π D, ∃ s' ∈ IP6 π D, s.1 = s'.1 ∧ s ≠ s' := by
+/-- **Failure of short goodness is witnessed by at most `28` rows.** -/
+theorem not_good7_witness (h : ¬Good7 π D) :
+    ∃ l : List (SpongeRead X Z), l.length ≤ 28 ∧ Held D l ∧
+      ∀ D' : Dbs X Z, Held D' l → ¬Good7 π D' := by
+  have h' : (∃ z t t', Tail7 π D t z ∧ Tail7 π D t' z ∧ t ≠ t') ∨
+      ∃ s ∈ IP7 π D, ∃ s' ∈ IP7 π D, s.1 = s'.1 ∧ s ≠ s' := by
     by_contra hc
     refine h ⟨fun z t t' ht ht' ↦ ?_, fun s hs s' hs' e ↦ ?_⟩
     · by_contra hne
@@ -166,18 +166,18 @@ theorem not_good6_witness (h : ¬Good6 π D) :
   · obtain ⟨l, hl, hD, hw⟩ := ht.witness
     obtain ⟨l', hl', hD', hw'⟩ := ht'.witness
     exact ⟨l ++ l', by simp; omega, hD.append hD', fun D' h ↦
-      not_good6_of_tails (hw D' h.left) (hw' D' h.right) hne⟩
-  · obtain ⟨l, hl, hD, hw⟩ := mem_IP6_witness hs
-    obtain ⟨l', hl', hD', hw'⟩ := mem_IP6_witness hs'
+      not_good7_of_tails (hw D' h.left) (hw' D' h.right) hne⟩
+  · obtain ⟨l, hl, hD, hw⟩ := mem_IP7_witness hs
+    obtain ⟨l', hl', hD', hw'⟩ := mem_IP7_witness hs'
     exact ⟨l ++ l', by simp; omega, hD.append hD', fun D' h ↦
-      not_good6_of_ip6 (hw D' h.left) (hw' D' h.right) he hne⟩
+      not_good7_of_ip7 (hw D' h.left) (hw' D' h.right) he hne⟩
 
 variable [AddCommGroup X] {out : X → Y}
 
-/-- **A short reach is witnessed by at most `2 · 6 + 1` rows**: its tail and the final `h` row. -/
-theorem Reach6.witness {t : List X} {y : Y} (h : Reach6 π D out t y) :
-    ∃ l : List (SpongeRead X Z), l.length ≤ 13 ∧ Held D l ∧
-      ∀ D' : Dbs X Z, Held D' l → Reach6 π D' out t y := by
+/-- **A short reach is witnessed by at most `2 · 7 + 1` rows**: its tail and the final `h` row. -/
+theorem Reach7.witness {t : List X} {y : Y} (h : Reach7 π D out t y) :
+    ∃ l : List (SpongeRead X Z), l.length ≤ 15 ∧ Held D l ∧
+      ∀ D' : Dbs X Z, Held D' l → Reach7 π D' out t y := by
   obtain ⟨⟨z, xi, w, ⟨t0, zp, xp, a, zi, b, rfl, ht, hk, hπ, hk', rfl⟩, hw, rfl⟩, hlen⟩ := h
   obtain ⟨l, hl, hD, hW⟩ := isTail_witness ht
   refine ⟨l ++ [.k xp a, .k' xi b, .h (zi + b) w], ?_, hD.append ?_, fun D' h' ↦ ⟨⟨zi + b, xi, w,
@@ -201,89 +201,89 @@ section Witness
 variable [AddCommGroup X] {π : Equiv.Perm (X × Z)} {out : X → Y} {tgt : List X → Option Y}
   {D : Dbs X Z}
 
-/-- **Every member of the short event has a positive witness of at most `24` rows.** -/
-theorem targetBad6_witness (h : D ∈ TargetBad6 π out tgt) :
-    ∃ l : List (SpongeRead X Z), l.length ≤ 24 ∧ Held D l ∧
-      ∀ D' : Dbs X Z, Held D' l → D' ∈ TargetBad6 π out tgt := by
+/-- **Every member of the short event has a positive witness of at most `28` rows.** -/
+theorem targetBad7_witness (h : D ∈ TargetBad7 π out tgt) :
+    ∃ l : List (SpongeRead X Z), l.length ≤ 28 ∧ Held D l ∧
+      ∀ D' : Dbs X Z, Held D' l → D' ∈ TargetBad7 π out tgt := by
   rcases h with h | ⟨t, y, ht, hr⟩
-  · obtain ⟨l, hl, hD, hw⟩ := not_good6_witness h
+  · obtain ⟨l, hl, hD, hw⟩ := not_good7_witness h
     exact ⟨l, hl, hD, fun D' h' ↦ .inl (hw D' h')⟩
   · obtain ⟨l, hl, hD, hw⟩ := hr.witness
     exact ⟨l, by omega, hD, fun D' h' ↦ .inr ⟨t, y, ht, hw D' h'⟩⟩
 
 open Classical in
 /-- **The fixed witness** of a member of the short event (empty off the event). -/
-noncomputable def wit6 (π : Equiv.Perm (X × Z)) (out : X → Y) (tgt : List X → Option Y)
+noncomputable def wit7 (π : Equiv.Perm (X × Z)) (out : X → Y) (tgt : List X → Option Y)
     (D : Dbs X Z) : List (SpongeRead X Z) :=
-  if h : D ∈ TargetBad6 π out tgt then (targetBad6_witness h).choose else []
+  if h : D ∈ TargetBad7 π out tgt then (targetBad7_witness h).choose else []
 
-theorem wit6_spec (h : D ∈ TargetBad6 π out tgt) :
-    (wit6 π out tgt D).length ≤ 24 ∧ Held D (wit6 π out tgt D) ∧
-      ∀ D' : Dbs X Z, Held D' (wit6 π out tgt D) → D' ∈ TargetBad6 π out tgt := by
-  unfold wit6
+theorem wit7_spec (h : D ∈ TargetBad7 π out tgt) :
+    (wit7 π out tgt D).length ≤ 28 ∧ Held D (wit7 π out tgt D) ∧
+      ∀ D' : Dbs X Z, Held D' (wit7 π out tgt D) → D' ∈ TargetBad7 π out tgt := by
+  unfold wit7
   simp only [h, ↓reduceDIte]
-  exact (targetBad6_witness h).choose_spec
+  exact (targetBad7_witness h).choose_spec
 
-theorem wit6_length_le : (wit6 π out tgt D).length ≤ 24 := by
-  by_cases h : D ∈ TargetBad6 π out tgt
-  · exact (wit6_spec h).1
-  · unfold wit6
+theorem wit7_length_le : (wit7 π out tgt D).length ≤ 28 := by
+  by_cases h : D ∈ TargetBad7 π out tgt
+  · exact (wit7_spec h).1
+  · unfold wit7
     simp only [h, ↓reduceDIte]
     exact Nat.zero_le _
 
-theorem held_wit6 : Held D (wit6 π out tgt D) := by
-  by_cases h : D ∈ TargetBad6 π out tgt
-  · exact (wit6_spec h).2.1
-  · unfold wit6
+theorem held_wit7 : Held D (wit7 π out tgt D) := by
+  by_cases h : D ∈ TargetBad7 π out tgt
+  · exact (wit7_spec h).2.1
+  · unfold wit7
     simp only [h, ↓reduceDIte]
     exact held_nil D
 
-theorem mem_of_held_wit6 (h : D ∈ TargetBad6 π out tgt) {D' : Dbs X Z}
-    (h' : Held D' (wit6 π out tgt D)) : D' ∈ TargetBad6 π out tgt :=
-  (wit6_spec h).2.2 D' h'
+theorem mem_of_held_wit7 (h : D ∈ TargetBad7 π out tgt) {D' : Dbs X Z}
+    (h' : Held D' (wit7 π out tgt D)) : D' ∈ TargetBad7 π out tgt :=
+  (wit7_spec h).2.2 D' h'
 
 /-- **Rows off the witness do not matter**: a database with the rows of a member at the points of
 its witness is a member. -/
-theorem mem_of_sameAt_wit6 (h : D ∈ TargetBad6 π out tgt) {D' : Dbs X Z}
-    (hs : ∀ e ∈ wit6 π out tgt D, e.SameAt D D') : D' ∈ TargetBad6 π out tgt :=
-  mem_of_held_wit6 h (held_wit6.of_sameAt hs)
+theorem mem_of_sameAt_wit7 (h : D ∈ TargetBad7 π out tgt) {D' : Dbs X Z}
+    (hs : ∀ e ∈ wit7 π out tgt D, e.SameAt D D') : D' ∈ TargetBad7 π out tgt :=
+  mem_of_held_wit7 h (held_wit7.of_sameAt hs)
 
 /-- The same at the keys of the witness. -/
-theorem mem_of_keys_wit6 (h : D ∈ TargetBad6 π out tgt) {D' : Dbs X Z}
-    (hh : ∀ z ∈ hKeys (wit6 π out tgt D), D'.h z = D.h z)
-    (hk : ∀ x ∈ kKeys (wit6 π out tgt D), D'.k x = D.k x)
-    (hk' : ∀ x ∈ k'Keys (wit6 π out tgt D), D'.k' x = D.k' x) : D' ∈ TargetBad6 π out tgt :=
-  mem_of_sameAt_wit6 h (sameAt_of_keys hh hk hk')
+theorem mem_of_keys_wit7 (h : D ∈ TargetBad7 π out tgt) {D' : Dbs X Z}
+    (hh : ∀ z ∈ hKeys (wit7 π out tgt D), D'.h z = D.h z)
+    (hk : ∀ x ∈ kKeys (wit7 π out tgt D), D'.k x = D.k x)
+    (hk' : ∀ x ∈ k'Keys (wit7 π out tgt D), D'.k' x = D.k' x) : D' ∈ TargetBad7 π out tgt :=
+  mem_of_sameAt_wit7 h (sameAt_of_keys hh hk hk')
 
-theorem kKeys_wit6_length_le : (kKeys (wit6 π out tgt D)).length ≤ 24 :=
-  (kKeys_length_le _).trans wit6_length_le
+theorem kKeys_wit7_length_le : (kKeys (wit7 π out tgt D)).length ≤ 28 :=
+  (kKeys_length_le _).trans wit7_length_le
 
-theorem k'Keys_wit6_length_le : (k'Keys (wit6 π out tgt D)).length ≤ 24 :=
-  (k'Keys_length_le _).trans wit6_length_le
+theorem k'Keys_wit7_length_le : (k'Keys (wit7 π out tgt D)).length ≤ 28 :=
+  (k'Keys_length_le _).trans wit7_length_le
 
-theorem hKeys_wit6_length_le : (hKeys (wit6 π out tgt D)).length ≤ 24 :=
-  (hKeys_length_le _).trans wit6_length_le
+theorem hKeys_wit7_length_le : (hKeys (wit7 π out tgt D)).length ≤ 28 :=
+  (hKeys_length_le _).trans wit7_length_le
 
 /-- **A `k` row off the witness**: changing `D.k` at a key `x` not among the witness's `k` keys
 keeps a member in the event. -/
-theorem mem_of_update_k [DecidableEq X] (h : D ∈ TargetBad6 π out tgt) {x : X}
-    (hx : x ∉ kKeys (wit6 π out tgt D)) (v : Option Z) :
-    ({ D with k := Function.update D.k x v } : Dbs X Z) ∈ TargetBad6 π out tgt :=
-  mem_of_keys_wit6 h (fun _ _ ↦ rfl)
+theorem mem_of_update_k [DecidableEq X] (h : D ∈ TargetBad7 π out tgt) {x : X}
+    (hx : x ∉ kKeys (wit7 π out tgt D)) (v : Option Z) :
+    ({ D with k := Function.update D.k x v } : Dbs X Z) ∈ TargetBad7 π out tgt :=
+  mem_of_keys_wit7 h (fun _ _ ↦ rfl)
     (fun x' hx' ↦ Function.update_of_ne (by rintro rfl; exact hx hx') _ _) fun _ _ ↦ rfl
 
 /-- **A `k'` row off the witness.** -/
-theorem mem_of_update_k' [DecidableEq X] (h : D ∈ TargetBad6 π out tgt) {x : X}
-    (hx : x ∉ k'Keys (wit6 π out tgt D)) (v : Option Z) :
-    ({ D with k' := Function.update D.k' x v } : Dbs X Z) ∈ TargetBad6 π out tgt :=
-  mem_of_keys_wit6 h (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+theorem mem_of_update_k' [DecidableEq X] (h : D ∈ TargetBad7 π out tgt) {x : X}
+    (hx : x ∉ k'Keys (wit7 π out tgt D)) (v : Option Z) :
+    ({ D with k' := Function.update D.k' x v } : Dbs X Z) ∈ TargetBad7 π out tgt :=
+  mem_of_keys_wit7 h (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
     fun x' hx' ↦ Function.update_of_ne (by rintro rfl; exact hx hx') _ _
 
 /-- **An `h` row off the witness.** -/
-theorem mem_of_update_h [DecidableEq Z] (h : D ∈ TargetBad6 π out tgt) {z : Z}
-    (hz : z ∉ hKeys (wit6 π out tgt D)) (v : Option X) :
-    ({ D with h := Function.update D.h z v } : Dbs X Z) ∈ TargetBad6 π out tgt :=
-  mem_of_keys_wit6 h (fun z' hz' ↦ Function.update_of_ne (by rintro rfl; exact hz hz') _ _)
+theorem mem_of_update_h [DecidableEq Z] (h : D ∈ TargetBad7 π out tgt) {z : Z}
+    (hz : z ∉ hKeys (wit7 π out tgt D)) (v : Option X) :
+    ({ D with h := Function.update D.h z v } : Dbs X Z) ∈ TargetBad7 π out tgt :=
+  mem_of_keys_wit7 h (fun z' hz' ↦ Function.update_of_ne (by rintro rfl; exact hz hz') _ _)
     (fun _ _ ↦ rfl) fun _ _ ↦ rfl
 
 end Witness

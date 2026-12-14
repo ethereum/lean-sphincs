@@ -11,7 +11,7 @@ public import Proof.Qrpm.Multi.FloorSwitch
 The proved loss of both joint switches and of the public-field split (`decouple`) is at most the
 numerical switch row `switchRow p n B P q (edgeBound n) (requestBound n)` at the total signing
 budget `attempts p n B = min B (n s)` and the physical width `P`: the SHAKE cells number at most
-`n 2^184` (`cells_le_edgeBound`), the PRF cells exactly `n 2^288`, and each hop's
+`n 2^184` (`cells_le_edgeBound`), the PRF cells exactly `n 2^320`, and each hop's
 `cost + √β` is one `H(δ, β)` (`cost_add_le_switchAmp`).
 -/
 

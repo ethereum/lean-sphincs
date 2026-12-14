@@ -18,7 +18,7 @@ theorem rowGrid_standard_perUser_3_coherent : RowGrid .standard .perUser 3 .cohe
   unfold RowGrid
   decide +kernel
 
-/-- Row standard/perUser/2^40, exact direct boundaries. -/
+/-- Row standard/perUser/2^40, exact boundaries of both modes. -/
 theorem rowBoundary_standard_perUser_3 : RowBoundary .standard .perUser 3 := by
   unfold RowBoundary
   decide +kernel

@@ -11,11 +11,11 @@ public import Proof.Reduction.ShortInputs
 The local classification behind the selection cutoff.
 
 * **Distinct trials.** The counters `c < 2^32` of one key and message give distinct encoding inputs
-  (`trial_injective`), each of `encLength = n + 22 + n + 4 = 62` bytes (`trial_length`).
+  (`trial_injective`), each of `encLength = n + 22 + n + 4 = 66` bytes (`trial_length`).
 * **Fixed messages.** What a key signs is computed (`Seeded.keyMessage`: the FORS key, or the root of
-  the tree below) by queries that are short and never `62` bytes long (`Within.keyMessage`): chain,
+  the tree below) by queries that are short and never `66` bytes long (`Within.keyMessage`): chain,
   leaf, node, FORS leaf, FORS node and FORS roots hashes have `n + 22 + n k` bytes and the SHAKE
-  derivations `n + 54`. So the message is a function of the table off the `62`-byte inputs
+  derivations `n + 54`. So the message is a function of the table off the `66`-byte inputs
   (`keyMessageValue_congr`), and it is `rootPayload` of a hash value (`keyMessageValue_eq_rootPayload`).
 -/
 
@@ -27,11 +27,11 @@ variable [Params] [ShakeTable]
 
 open Concrete Security
 
-/-- The bytes of an encoding input of an `n`-byte message: `62`. -/
+/-- The bytes of an encoding input of an `n`-byte message: `66`. -/
 def encLength : Nat := hashBytes + 22 + (hashBytes + 4)
 
 omit [ShakeTable] in
-theorem encLength_eq : encLength = 62 := by
+theorem encLength_eq : encLength = 66 := by
   rw [encLength, hashBytes_eq]
 
 /-- Trial `c` of key `(lay, tree, leaf)` for a message. -/
@@ -138,7 +138,7 @@ end Within
 
 /-! ### The message computations avoid the encoding inputs -/
 
-/-- A short input that is not `62` bytes long: never an encoding trial. -/
+/-- A short input that is not `66` bytes long: never an encoding trial. -/
 def Clean (input : HashInput) : Prop := Short.IsShort input ∧ input.length ≠ encLength
 
 instance : DecidablePred Clean := fun input =>

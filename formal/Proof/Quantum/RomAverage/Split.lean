@@ -3,7 +3,7 @@ module
 public import Proof.Rom.Game
 public import Proof.Reduction.ShortInputs
 public import Proof.Quantum.Games.Average
-public import Model.Quantum.Encoding
+public import Proof.Quantum.Games.Encoding
 
 @[expose] public section
 
@@ -13,7 +13,7 @@ public import Model.Quantum.Encoding
 In the game of `Proof/Rom/Game.lean` Keccak-256 and SHAKE256 are lazily sampled random oracles on all
 byte strings. Every computation over them (`prEvent_lazy`) sees the same law of events as the average,
 over two uniform tables `H : Address → DigestResponse` and `X : Address → ExpansionResponse`, of runs in
-which a short input `x` (`Short.IsShort`, at most `688` bytes) is answered by `eH (H (address x))`, resp.
+which a short input `x` (`Short.IsShort`, at most `842` bytes) is answered by `eH (H (address x))`, resp.
 `eX (X (address x))`, and a long input by the lazy oracle (`splitImpl`). Both answer types are converted by
 arbitrary equivalences `eH`, `eX`; `address` is injective on short inputs. The tables are averaged with
 `QuantumGame.avg`, a finite sum; no sampler of a table is unfolded.
@@ -218,7 +218,7 @@ noncomputable def splitFrom {α : Type} (oa : OracleComp HashWorld α) (c : Cach
     (X : Address → _root_.Quantum.Qrom.ExpansionResponse) : ProbComp α :=
   (simulateQ (splitImpl (keccakOv eH c H) (shakeOv eX c X)) oa).run' (longPart c)
 
-theorem keccakOv_cacheQuery_short (hb : bound ≤ 688) (c : Cache) {x : HashInput}
+theorem keccakOv_cacheQuery_short (hb : bound ≤ 842) (c : Cache) {x : HashInput}
     (hx : IsShort x) (hc : c (.inl x) = none) (H : Address → _root_.Quantum.Qrom.DigestResponse)
     (u : HashOutput) (y : HashInput) (hy : IsShort y) :
     keccakOv eH (c.cacheQuery (.inl x) u) H y =
@@ -232,7 +232,7 @@ theorem keccakOv_cacheQuery_short (hb : bound ≤ 688) (c : Cache) {x : HashInpu
     simp only [keccakOv, keccakAt, QueryCache.cacheQuery_of_ne _ _ hne,
       Function.update_of_ne ha]
 
-theorem shakeOv_cacheQuery_short (hb : bound ≤ 688) (c : Cache) {x : HashInput}
+theorem shakeOv_cacheQuery_short (hb : bound ≤ 842) (c : Cache) {x : HashInput}
     (hx : IsShort x) (hc : c (.inr x) = none) (X : Address → _root_.Quantum.Qrom.ExpansionResponse)
     (u : ShakeOutput) (y : HashInput) (hy : IsShort y) :
     shakeOv eX (c.cacheQuery (.inr x) u) X y =
@@ -259,7 +259,7 @@ theorem shakeOv_cacheQuery_other (c : Cache) {t : HashesSpec.Domain}
   simp only [shakeOv, QueryCache.cacheQuery_of_ne _ _ (h y hy)]
 
 /-- Lazy sampling from any cache is the average over tables of the split run. -/
-theorem prEvent_lazy_from (hb : bound ≤ 688) {α : Type} (oa : OracleComp HashWorld α)
+theorem prEvent_lazy_from (hb : bound ≤ 842) {α : Type} (oa : OracleComp HashWorld α)
     (p : α → Prop) (c : Cache) :
     prEvent (p <$> (simulateQ lazyImpl oa).run' c) =
       avg fun H => avg fun X => prEvent (p <$> splitFrom eH eX oa c H X) := by
@@ -391,7 +391,7 @@ theorem prEvent_lazy_from (hb : bound ≤ 688) {α : Type} (oa : OracleComp Hash
 /-- **Lazy sampling is the average over tables.** From empty caches, every event of a computation
 over the lazy oracles has the probability of the average, over uniform tables `H` and `X` on addresses,
 of the run answering short inputs from the tables and long inputs lazily. -/
-theorem prEvent_lazy (hb : bound ≤ 688) {α : Type} (oa : OracleComp HashWorld α) (p : α → Prop) :
+theorem prEvent_lazy (hb : bound ≤ 842) {α : Type} (oa : OracleComp HashWorld α) (p : α → Prop) :
     prEvent (p <$> (simulateQ lazyImpl oa).run' ∅) =
       avg fun H => avg fun X =>
         prEvent (p <$> (simulateQ (splitImpl (keccakAt eH H) (shakeAt eX X)) oa).run' ∅) := by

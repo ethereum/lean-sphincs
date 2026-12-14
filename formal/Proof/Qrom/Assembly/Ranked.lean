@@ -34,7 +34,7 @@ theorem trials_free (v : @Act p.params → DigestResponse) (m : Req) (b : Base) 
   let _ := p.params
   intro z hz
   obtain ⟨i, _, rfl⟩ := Diagonal.mem_window.mp hz
-  have hr : (rootV p v).length = 18 := by
+  have hr : (rootV p v).length = 20 := by
     rw [rootV, List.length_take, bytesLE_length 32 (out (v (@rootAct p.params)))]
     rfl
   exact window_free (parT (shakeOf P T) (decSeed zeros)) (otsT (shakeOf P T) (decSeed zeros))

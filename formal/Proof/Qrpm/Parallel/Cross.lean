@@ -9,10 +9,10 @@ public import Proof.Qrpm.Parallel.SparseDef
 # Short crossings: what a fresh capacity row must avoid
 
 Common part of the two capacity counts of the parallel QRPM transition (`CrossK`, `CrossKPrime`).
-A fresh `k` or `k'` row is harmless for the short event `TargetBad6` once it keeps `Good6` and
+A fresh `k` or `k'` row is harmless for the short event `TargetBad7` once it keeps `Good7` and
 every short tail of the update is an old short tail or ends at a capacity outside the domain of
 `D.h`: then every short reach of the update is an old short reach, for **every** output map and
-target at once (`Reach6.of_tails6`, `not_mem_targetBad6_of_tails6`).
+target at once (`Reach7.of_tails7`, `not_mem_targetBad7_of_tails7`).
 
 * `domK D`, `domK' D`: the occupied keys of `D.k`, `D.k'`;
 * `card_lineShift_le`: on `SparseLines π`, at most `8192` shifts `y` send `(x, c + y)` to the rate
@@ -55,7 +55,7 @@ theorem mem_domK'_of_eq [Fintype X] {x : X} {b : Z} (h : D.k' x = some b) : x �
 /-- `D'` is a **harmless** update of `D`: it extends `D` on `k`, `k'` with the same `h`, is short
 good, and each of its short tails is an old short tail or ends outside the domain of `D.h`. -/
 def Harmless (π : Equiv.Perm (X × Z)) (D D' : Dbs X Z) : Prop :=
-  Extends D' D ∧ D'.h = D.h ∧ Good6 π D' ∧ ∀ t z, Tail6 π D' t z → Tail6 π D t z ∨ D.h z = none
+  Extends D' D ∧ D'.h = D.h ∧ Good7 π D' ∧ ∀ t z, Tail7 π D' t z → Tail7 π D t z ∨ D.h z = none
 
 section Transfer
 
@@ -63,9 +63,9 @@ variable [AddCommGroup X] {out : X → Y}
 
 /-- If `D'` extends `D` with the same `h`, and every short tail of `D'` is a short tail of `D` or
 ends outside the domain of `D.h`, every short reach of `D'` is a short reach of `D`. -/
-theorem Reach6.of_tails6 (hE : Extends D' D) (hh : D'.h = D.h)
-    (hT : ∀ t z, Tail6 π D' t z → Tail6 π D t z ∨ D.h z = none) {t : List X} {y : Y}
-    (h : Reach6 π D' out t y) : Reach6 π D out t y := by
+theorem Reach7.of_tails7 (hE : Extends D' D) (hh : D'.h = D.h)
+    (hT : ∀ t z, Tail7 π D' t z → Tail7 π D t z ∨ D.h z = none) {t : List X} {y : Y}
+    (h : Reach7 π D' out t y) : Reach7 π D out t y := by
   obtain ⟨⟨z, xi, w, hht, hw, rfl⟩, hl⟩ := h
   rw [hh] at hw
   rcases hT t z ⟨hht.isTail, hl⟩ with ht | hz
@@ -74,19 +74,19 @@ theorem Reach6.of_tails6 (hE : Extends D' D) (hh : D'.h = D.h)
 
 /-- **No new short output.** A good update whose short tails are old or end outside `D.h` stays
 outside every short target event that `D` avoids. -/
-theorem not_mem_targetBad6_of_tails6 {tgt : List X → Option Y} (hD : D ∉ TargetBad6 π out tgt)
-    (hE : Extends D' D) (hh : D'.h = D.h) (hG : Good6 π D')
-    (hT : ∀ t z, Tail6 π D' t z → Tail6 π D t z ∨ D.h z = none) :
-    D' ∉ TargetBad6 π out tgt := by
+theorem not_mem_targetBad7_of_tails7 {tgt : List X → Option Y} (hD : D ∉ TargetBad7 π out tgt)
+    (hE : Extends D' D) (hh : D'.h = D.h) (hG : Good7 π D')
+    (hT : ∀ t z, Tail7 π D' t z → Tail7 π D t z ∨ D.h z = none) :
+    D' ∉ TargetBad7 π out tgt := by
   rintro (h | ⟨t, y, ht, hr⟩)
   · exact h hG
-  · exact hD (.inr ⟨t, y, ht, hr.of_tails6 hE hh hT⟩)
+  · exact hD (.inr ⟨t, y, ht, hr.of_tails7 hE hh hT⟩)
 
 /-- A harmless update stays outside every short target event `D` avoids, for every output map
 and target at once. -/
-theorem Harmless.not_mem_targetBad6 {tgt : List X → Option Y} (h : Harmless π D D')
-    (hD : D ∉ TargetBad6 π out tgt) : D' ∉ TargetBad6 π out tgt :=
-  not_mem_targetBad6_of_tails6 hD h.1 h.2.1 h.2.2.1 h.2.2.2
+theorem Harmless.not_mem_targetBad7 {tgt : List X → Option Y} (h : Harmless π D D')
+    (hD : D ∉ TargetBad7 π out tgt) : D' ∉ TargetBad7 π out tgt :=
+  not_mem_targetBad7_of_tails7 hD h.1 h.2.1 h.2.2.1 h.2.2.2
 
 end Transfer
 

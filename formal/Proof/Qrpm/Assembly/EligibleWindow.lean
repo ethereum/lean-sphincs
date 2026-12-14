@@ -9,20 +9,22 @@ public import Proof.Qrpm.Assembly.Freeze
 /-!
 # The prior window with the structural hardwire
 
-`Load.prior_window` charges every database cell as eight `H_msg` labels (`touched_card`), so the
-live database `D` and the earlier programs `W` must stay below `6 q + K`, `K < 2^47`. A database
-carrying the frozen structural table (`Paths.frozen`, one row per round, `R ≤ 2^76`) would cost
-`8 R` labels per request this way. Here such cells are charged by their **actual label fibers**:
+`Load.prior_window` charges every database cell as eighteen `H_msg` labels (`touched_card`), so
+the live database `D` and the earlier programs `W` must stay below `6 q + K`, `K + 38 ≤ 2^48`. A
+database carrying the frozen structural table (`Paths.frozen`, one row per round, `R ≤ 2^64`)
+would cost `18 R` labels per request this way. Here such cells are charged by their **actual
+label fibers**:
 
 * `Covered D D₀ Hh Hk Hk'`: every cell of `D` is a cell of `D₀` or lies in the hardwired sets
   `Hh, Hk, Hk'` (`frozen_covered`: the frozen table lies in the structural sets `hwH, hwK, hwK'` of
   `EligibleStruct`, whatever the remaining database).
 * `prior_window_hw`: if `D` and `W` are covered by `D₀`, `W₀` of size at most `6 q + K` and the
   labels of each request incident to the hardwired sets lie in at most two bases (`hload`), the
-  prior-window mass is still `priorRate (48 q + 2^50) (limit p)` times the trace, for both profiles.
+  prior-window mass is still `priorRate (108 q + 2^53) (limit p)` times the trace, for both
+  profiles: `18 (6 q + K) + 36 + 2 ≤ 108 q + 2^53`, the self-aliases and the two hardwired bases.
   Only the request's own fiber is charged: the window of request `m` meets only labels `(m, ·)`.
 * `prior_window_struct`: the same with the structural sets of `(π, k, k', y)` under the static
-  event `HwLoad2` (`EligibleLoad`), which fails for at most `2^-149` of uniform `(y, π, k, k')`
+  event `HwLoad2` (`EligibleLoad`), which fails for at most `2^-94` of uniform `(y, π, k, k')`
   with an arbitrary root (`avg_not_hwLoad2_masked_le`).
 -/
 
@@ -67,8 +69,8 @@ at most two bases. -/
 theorem prior_window_hw (p : Profile) {α : Type} [Fintype α] (m : α → Req)
     (D W D₀ W₀ : α → DbReg X Z) {P root : Bytes} {k k' : X → Z} {π : Equiv.Perm (X × Z)}
     {Hh : Finset Z} {Hk Hk' : Finset X} (hp : P.length = N) (hr : root.length = N)
-    (hs : HStatic8 P root k k' π) (ha : SelfLoad16 P root k k' π)
-    {q K : ℕ} (hk : K + 8 ≤ 2 ^ 47) {σ : Matrix α α ℂ} (hσ : σ.PosSemidef)
+    (hs : HStatic18 P root k k' π) (ha : SelfLoad36 P root k k' π)
+    {q K : ℕ} (hk : K + 38 ≤ 2 ^ 48) {σ : Matrix α α ℂ} (hσ : σ.PosSemidef)
     (hD : ∀ a, Covered (D a) (D₀ a) Hh Hk Hk') (hW : ∀ a, Covered (W a) (W₀ a) Hh Hk Hk')
     (hsize : ∀ a, 0 < (σ a a).re → size (D₀ a) + size (W₀ a) ≤ 6*q + K)
     (hload : ∀ m : Req, ∃ S : Finset Base, #S ≤ 2 ∧
@@ -76,7 +78,7 @@ theorem prior_window_hw (p : Profile) {α : Type} [Fintype α] (m : α → Req)
     avg (fun b ↦ diagMass {a | ∃ d ∈ touched P root k k' π (D a) ∪
         touched P root k k' π (W a) ∪ aliasLabels P root k k' π (m a),
         d ∈ window (Prod.mk (m a)) b (limit p)} σ) ≤
-      priorRate (48*q + 2 ^ 50) (limit p) * ENNReal.ofReal σ.trace.re := by
+      priorRate (108*q + 2 ^ 53) (limit p) * ENNReal.ofReal σ.trace.re := by
   choose S hS hSm using hload
   have hsub : ∀ b, {a | ∃ d ∈ touched P root k k' π (D a) ∪ touched P root k k' π (W a) ∪
       aliasLabels P root k k' π (m a), d ∈ window (Prod.mk (m a)) b (limit p)} ⊆
@@ -103,7 +105,7 @@ theorem prior_window_hw (p : Profile) {α : Type} [Fintype α] (m : α → Req)
   have hD₀ := touched_card hp hr hs (D₀ a)
   have hW₀ := touched_card hp hr hs (W₀ a)
   have h := hsize a hpos
-  have hal : #(aliasLabels P root k k' π (m a)) ≤ 16 :=
+  have hal : #(aliasLabels P root k k' π (m a)) ≤ 36 :=
     card_image_le.trans (ha (m a))
   have him : #((S (m a)).image (Prod.mk (m a))) ≤ 2 := card_image_le.trans (hS (m a))
   refine (card_union_le _ _).trans ((Nat.add_le_add_right ((card_union_le _ _).trans
@@ -141,15 +143,15 @@ theorem hload_of_hwLoad2 {P root : Bytes} {π : Equiv.Perm (X × Z)} {k k' : X �
 theorem prior_window_struct (p : Profile) {α : Type} [Fintype α] (m : α → Req)
     (D W D₀ W₀ : α → DbReg X Z) {P root : Bytes} {k k' : X → Z} {π : Equiv.Perm (X × Z)}
     {y : Round → X} (hp : P.length = N) (hr : root.length = N)
-    (hs : HStatic8 P root k k' π) (ha : SelfLoad16 P root k k' π) (hL : HwLoad2 M P π k k' y)
-    {q K : ℕ} (hk : K + 8 ≤ 2 ^ 47) {σ : Matrix α α ℂ} (hσ : σ.PosSemidef)
+    (hs : HStatic18 P root k k' π) (ha : SelfLoad36 P root k k' π) (hL : HwLoad2 M P π k k' y)
+    {q K : ℕ} (hk : K + 38 ≤ 2 ^ 48) {σ : Matrix α α ℂ} (hσ : σ.PosSemidef)
     (hD : ∀ a, Covered (D a) (D₀ a) (hwH M π k k' y) (hwK M y) (hwK' M π k k' y))
     (hW : ∀ a, Covered (W a) (W₀ a) (hwH M π k k' y) (hwK M y) (hwK' M π k k' y))
     (hsize : ∀ a, 0 < (σ a a).re → size (D₀ a) + size (W₀ a) ≤ 6*q + K) :
     avg (fun b ↦ diagMass {a | ∃ d ∈ touched P root k k' π (D a) ∪
         touched P root k k' π (W a) ∪ aliasLabels P root k k' π (m a),
         d ∈ window (Prod.mk (m a)) b (limit p)} σ) ≤
-      priorRate (48*q + 2 ^ 50) (limit p) * ENNReal.ofReal σ.trace.re :=
+      priorRate (108*q + 2 ^ 53) (limit p) * ENNReal.ofReal σ.trace.re :=
   prior_window_hw p m D W D₀ W₀ hp hr hs ha hk hσ hD hW hsize (hload_of_hwLoad2 M hL hr)
 
 /-! ## The frozen table lies in the structural sets -/

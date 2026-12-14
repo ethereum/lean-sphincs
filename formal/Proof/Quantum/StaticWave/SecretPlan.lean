@@ -12,7 +12,7 @@ open Private Stopped Security Security.GraphView Security.Graph Security.PrunedG
 
 variable {J : Type} [DecidableEq J] {V : J → Type}
 
-/-- A coordinate is either one of the oracle-specific rows, or exactly one 18-byte
+/-- A coordinate is either one of the oracle-specific rows, or exactly one 20-byte
 private word. In particular this does not use `Private.Stream` as a reveal label. -/
 abbrev Field (V : J → Type) : J ⊕ Loc → Type
   | .inl j => V j
@@ -33,7 +33,7 @@ def splitEquiv (V : J → Type) : (((j : J) → V j) × Table) ≃ ((s : J ⊕ L
     | inl => rfl
     | inr c => exact congrFun (split.apply_symm_apply (fun c ↦ v (.inr c))) c
 
-variable [Params] (hsb : shakeBytes = 18432)
+variable [Params] (hsb : shakeBytes = 20480)
   (row : Position → Fetch (Field V) HashOutput)
 
 noncomputable def secretReader : Reader (Field V) where

@@ -1,149 +1,148 @@
 module
 
-public import Proof.Qrom.Security
-public import Proof.Qrpm.Security
-public import Proof.Quantum.Curves.TablesQrom
-public import Proof.Quantum.Curves.TablesQrpm
-public import Proof.Quantum.Reverse.Security
+public import Model.Quantum.Security
+import Proof.Quantum.Parallel.Within
+import Proof.Quantum.Results.ParallelQrom
+import Proof.Quantum.Results.ParallelQrpm
+import Proof.Quantum.Reverse.Security
+
+/-!
+# Strong unforgeability against quantum adversaries
+
+For one key, bound the probability that the adversary produces a fresh, verifying forgery **and**
+stays within both budgets. The budgets are tested on the run; the adversary may exceed them.
+`Model/Quantum/Security.lean` specifies the experiments. Signing requests are classical, counted
+separately even if repeated or unsuccessful, and may be interleaved with direct oracle calls.
+
+In the first four theorems, `P` slots share one sampled oracle per primitive. The adversary can
+entangle their inputs and communicate freely between rounds. Depth `q` counts rounds; `P * q`
+counts available slots, not gates. Each theorem gives a bound for all widths and depths and a
+separate half-success bound at limited depth. The latter uses the sharper estimates in
+`Proof/Quantum/Results/`, not the displayed polynomial.
+-/
 
 @[expose] public section
 
-/-!
-# Single-user strong unforgeability with quantum adversaries
-
-`QuantumGame.Secure` charges direct oracle calls and signing requests separately. The choice
-of a direct port is classical. Coherent port choice uses the same bound at `2*q` queries.
-The last eight theorems give explicit bounds throughout the interval `0 ≤ q ≤ 2^64`.
--/
-
 namespace leanSphincs
 
-open QuantumGame QuantumBridge Spec
+open QuantumGame
 open scoped ENNReal
 
-/-! ## Independent random functions, queried by XOR -/
+/-! ## Independent random functions (QROM) -/
 
-section
-variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
-include hinj
+/-- With at most 130,687 signing requests, the standard profile satisfies the same bound for
+classical and coherent selection of the two hash oracles in each slot. At depth at most `2^40`,
+up to `2^114` slots give forgery probability at most one half. -/
+theorem qromUnforgeabilityStandard (P q : ℕ) :
+    QromSecure .standard P q (limit := 130_687)
+      ((73 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3 * P * q * 2^20) / 2^160 + 1 / 2^84) ∧
+    (q ≤ 2^40 → P * q ≤ 2^114 →
+      QromSecure .standard P q (limit := 130_687) (1 / 2)) := by
+  constructor
+  · intro D _ _ enc hi
+    exact ⟨fun a ↦ QuantumEstimates.combineBound
+        (QuantumEstimates.parallelRom_standard_closed enc hi P q a),
+      fun a ↦ QuantumEstimates.combineBound
+        (QuantumEstimates.parallelRomChoice_standard_closed enc hi P q a)⟩
+  · intro hq hw D _ _ enc hi
+    rw [one_div]
+    exact ⟨QuantumEstimates.parallelRom_depth40_half enc hi .standard P q hq hw,
+      QuantumEstimates.parallelRomChoice_depth40_half enc hi .standard P q hq hw⟩
 
-theorem qromUnforgeabilityStandard :
-    Secure (uniform (QuantumGame.HashWorld D)) quantumHashes (hashHonest enc .standard) 340_000
-      (Curves.Qrom.curve .standard) :=
-  Qrom.secure_standard enc hinj
+/-- With at most 33,981,680 signing requests, the automated profile satisfies the same bound for
+classical and coherent selection of the two hash oracles in each slot. At depth at most `2^40`,
+up to `2^113` slots give forgery probability at most one half. -/
+theorem qromUnforgeabilityAutomated (P q : ℕ) :
+    QromSecure .automated P q (limit := 33_981_680)
+      ((106 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3 * P * q) / 2^160 + 1 / 2^84) ∧
+    (q ≤ 2^40 → P * q ≤ 2^113 →
+      QromSecure .automated P q (limit := 33_981_680) (1 / 2)) := by
+  constructor
+  · intro D _ _ enc hi
+    exact ⟨fun a ↦ QuantumEstimates.combineBound
+        (QuantumEstimates.parallelRom_automated_closed enc hi P q a),
+      fun a ↦ QuantumEstimates.combineBound
+        (QuantumEstimates.parallelRomChoice_automated_closed enc hi P q a)⟩
+  · intro hq hw D _ _ enc hi
+    rw [one_div]
+    exact ⟨QuantumEstimates.parallelRom_depth40_half enc hi .automated P q hq hw,
+      QuantumEstimates.parallelRomChoice_depth40_half enc hi .automated P q hq hw⟩
 
-theorem qromUnforgeabilityAutomated :
-    Secure (uniform (QuantumGame.HashWorld D)) quantumHashes (hashHonest enc .automated) 32_610_000
-      (Curves.Qrom.curve .automated) :=
-  Qrom.secure_automated enc hinj
+/-! ## A uniform permutation of the Keccak state (QRPM) -/
 
-end
+/-- With at most 130,687 signing requests, the standard profile has the following bounds for
+classically chosen directions and for coherent direction choice, respectively. At depth at most
+`2^40`, forgery probability is at most one half for `2^109` direct or `2^108` coherent slots. -/
+theorem qrpmUnforgeabilityStandard (P q : ℕ) :
+    QrpmDirectSecure .standard P q (limit := 130_687)
+      ((2700 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1728 * P * q * 2^20) / 2^160 + 3 / 2^56) ∧
+    QrpmCoherentSecure .standard P q (limit := 130_687)
+      ((5400 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3456 * P * q * 2^20) / 2^160 + 3 / 2^56) ∧
+    (q ≤ 2^40 → P * q ≤ 2^109 →
+      QrpmDirectSecure .standard P q (limit := 130_687) (1 / 2)) ∧
+    (q ≤ 2^40 → P * q ≤ 2^108 →
+      QrpmCoherentSecure .standard P q (limit := 130_687) (1 / 2)) := by
+  refine ⟨?_, QuantumEstimates.parallelRpmChoiceWin_standard_closed P q, ?_, ?_⟩
+  · intro a
+    rw [Parallel.rpmWinWithin_eq]
+    exact QuantumEstimates.parallelPermutationWin_standard_closed P q a
+  · intro hq hw a
+    rw [Parallel.rpmWinWithin_eq, one_div]
+    exact QuantumEstimates.parallelPermutationWin_depth40_half .standard P q hq hw a
+  · intro hq hw a
+    rw [one_div]
+    exact QuantumEstimates.parallelRpmChoiceWin_depth40_half .standard P q hq hw a
 
-variable (p : Profile) {q : ℕ}
+/-- With at most 33,981,680 signing requests, the automated profile has the following bounds for
+classically chosen directions and for coherent direction choice, respectively. At depth at most
+`2^40`, forgery probability is at most one half for `2^108` direct or `2^107` coherent slots. -/
+theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
+    QrpmDirectSecure .automated P q (limit := 33_981_680)
+      ((3888 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 1728 * P * q) / 2^160 + 3 / 2^56) ∧
+    QrpmCoherentSecure .automated P q (limit := 33_981_680)
+      ((7776 * (P : ℝ≥0∞) * (q : ℝ≥0∞)^2 + 3456 * P * q) / 2^160 + 3 / 2^56) ∧
+    (q ≤ 2^40 → P * q ≤ 2^108 →
+      QrpmDirectSecure .automated P q (limit := 33_981_680) (1 / 2)) ∧
+    (q ≤ 2^40 → P * q ≤ 2^107 →
+      QrpmCoherentSecure .automated P q (limit := 33_981_680) (1 / 2)) := by
+  refine ⟨?_, QuantumEstimates.parallelRpmChoiceWin_automated_closed P q, ?_, ?_⟩
+  · intro a
+    rw [Parallel.rpmWinWithin_eq]
+    exact QuantumEstimates.parallelPermutationWin_automated_closed P q a
+  · intro hq hw a
+    rw [Parallel.rpmWinWithin_eq, one_div]
+    exact QuantumEstimates.parallelPermutationWin_depth40_half .automated P q hq hw a
+  · intro hq hw a
+    rw [one_div]
+    exact QuantumEstimates.parallelRpmChoiceWin_depth40_half .automated P q hq hw a
 
-theorem romWin_le {a : Adversary (romReg Address)} (ha : Bounded a q p.limit) :
-    romWin p a ≤ Curves.Qrom.curve p q := Qrom.romWin_le p ha
+/-! ## Measured permutation queries -/
 
-theorem romWin_half (hq : q ≤ 2^64) {a : Adversary (romReg Address)} (ha : Bounded a q p.limit) :
-    romWin p a ≤ 2⁻¹ := Qrom.romWin_half p hq ha
-
-theorem romChoiceWin_le {a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)}
-    (ha : Bounded a q p.limit) : Choice.romChoiceWin p a ≤ Curves.Qrom.curve p (2*q) :=
-  Qrom.romChoiceWin_le p ha
-
-theorem romChoiceWin_half (hq : q ≤ 2^64) {a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)}
-    (ha : Bounded a q p.limit) : Choice.romChoiceWin p a ≤ 2⁻¹ :=
-  Qrom.romChoiceWin_half p hq ha
-
-/-! ## A uniform permutation with forward and inverse XOR ports -/
-
-theorem qrpmUnforgeabilityStandard :
-    Secure (uniform PermWorld) quantumPermutation (permHonest .standard) 340_000
-      (Curves.Qrpm.curve .standard) := Qrpm.secure_standard
-
-theorem qrpmUnforgeabilityAutomated :
-    Secure (uniform PermWorld) quantumPermutation (permHonest .automated) 32_610_000
-      (Curves.Qrpm.curve .automated) := Qrpm.secure_automated
-
-/-- `permutationWin` runs `Spec.scheme` over a permutation of the 25 Keccak lanes. -/
-theorem permutationWin_le {a : Adversary (rpmReg (X × Z))} (ha : Bounded a q p.limit) :
-    permutationWin keccakStateEquiv p a ≤ Curves.Qrpm.curve p q := by
-  rw [← sampledWin_qrpm]
-  exact Qrpm.secure p q a ha
-
-theorem permutationWin_half (hq : q ≤ 2^64) {a : Adversary (rpmReg (X × Z))}
-    (ha : Bounded a q p.limit) : permutationWin keccakStateEquiv p a ≤ 2⁻¹ :=
-  (permutationWin_le p ha).trans (Curves.Qrpm.curve_le_half p (hq.trans (by decide)))
-
-theorem rpmChoiceWin_le {a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))}
-    (ha : Bounded a q p.limit) : Choice.rpmChoiceWin p a ≤ Curves.Qrpm.curve p (2*q) :=
-  Qrpm.rpmChoiceWin_le p ha
-
-theorem rpmChoiceWin_half (hq : q ≤ 2^64) {a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))}
-    (ha : Bounded a q p.limit) : Choice.rpmChoiceWin p a ≤ 2⁻¹ :=
-  Qrpm.rpmChoiceWin_half p hq ha
-
-/-! ## The same permutation with measured inputs -/
-
+/-- For the standard profile, with at most 130,687 signing requests and `q` measured forward or
+inverse calls, the probability of a strong forgery is at most `(q + 920) · 2^-159`. The 920 calls
+account for final verification, not additional queries available to the adversary. -/
 theorem rpmMeasuredUnforgeabilityStandard :
-    Secure (uniform PermWorld) classicalPermutation (permHonest .standard) 340_000
-      (fun q ↦ ((q + 829 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 143) := Reverse.secure_standard
+    MeasuredRpmSecure .standard (limit := 130_687)
+      (fun q ↦ ((q + 920 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 159) :=
+  Reverse.secure_standard
 
+/-- For the automated profile, with at most 33,981,680 signing requests and `q` measured forward or
+inverse calls, the probability of a strong forgery is at most `(q + 920) · 2^-159`. The 920 calls
+account for final verification, not additional queries available to the adversary. -/
 theorem rpmMeasuredUnforgeabilityAutomated :
-    Secure (uniform PermWorld) classicalPermutation (permHonest .automated) 32_610_000
-      (fun q ↦ ((q + 829 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 143) := Reverse.secure_automated
+    MeasuredRpmSecure .automated (limit := 33_981_680)
+      (fun q ↦ ((q + 920 : ℕ) : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 159) :=
+  Reverse.secure_automated
 
-/-! ## Uniform numerical bounds through `2^64` direct or coherent queries -/
+/-! ## Sequential access -/
 
-private theorem qrom_mono {n : ℕ} (h : q ≤ n) (hn : n ≤ 2^65) :
-    Curves.Qrom.curve p q ≤ Curves.Qrom.curve p n := by
-  rw [Curves.Qrom.curve_eq p (h.trans hn), Curves.Qrom.curve_eq p hn]
-  exact Curves.Qrom.raw_mono p h
-
-private theorem qrpm_mono {n : ℕ} (h : q ≤ n) (hn : n ≤ 2^65) :
-    Curves.Qrpm.curve p q ≤ Curves.Qrpm.curve p n := by
-  rw [Curves.Qrpm.curve_eq p (h.trans hn), Curves.Qrpm.curve_eq p hn]
-  exact Curves.Qrpm.raw_mono p h
-
-theorem romWin_standard_le (hq : q ≤ 2^64) {a : Adversary (romReg Address)}
-    (ha : Bounded a q 340_000) : romWin .standard a ≤ 797 / 2^20 :=
-  (romWin_le .standard ha).trans ((qrom_mono .standard hq (by decide)).trans
-    Curves.Qrom.standard_direct_64)
-
-theorem romChoiceWin_standard_le (hq : q ≤ 2^64) {a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)}
-    (ha : Bounded a q 340_000) : Choice.romChoiceWin .standard a ≤ 794 / 2^18 :=
-  (romChoiceWin_le .standard ha).trans ((qrom_mono .standard (Nat.mul_le_mul_left 2 hq) (by decide)).trans
-    Curves.Qrom.standard_coherent_64)
-
-theorem romWin_automated_le (hq : q ≤ 2^64) {a : Adversary (romReg Address)}
-    (ha : Bounded a q 32_610_000) : romWin .automated a ≤ 788 / 2^20 :=
-  (romWin_le .automated ha).trans ((qrom_mono .automated hq (by decide)).trans
-    Curves.Qrom.automated_direct_64)
-
-theorem romChoiceWin_automated_le (hq : q ≤ 2^64) {a : Adversary (fun _ : Unit ↦ Choice.romChoiceReg Address)}
-    (ha : Bounded a q 32_610_000) : Choice.romChoiceWin .automated a ≤ 787 / 2^18 :=
-  (romChoiceWin_le .automated ha).trans ((qrom_mono .automated (Nat.mul_le_mul_left 2 hq) (by decide)).trans
-    Curves.Qrom.automated_coherent_64)
-
-theorem permutationWin_standard_le (hq : q ≤ 2^64) {a : Adversary (rpmReg (X × Z))}
-    (ha : Bounded a q 340_000) : permutationWin keccakStateEquiv .standard a ≤ 519 / 2^13 :=
-  (permutationWin_le .standard ha).trans ((qrpm_mono .standard hq (by decide)).trans
-    Curves.Qrpm.standard_direct_64)
-
-theorem rpmChoiceWin_standard_le (hq : q ≤ 2^64) {a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))}
-    (ha : Bounded a q 340_000) : Choice.rpmChoiceWin .standard a ≤ 517 / 2^11 :=
-  (rpmChoiceWin_le .standard ha).trans ((qrpm_mono .standard (Nat.mul_le_mul_left 2 hq) (by decide)).trans
-    Curves.Qrpm.standard_coherent_64)
-
-theorem permutationWin_automated_le (hq : q ≤ 2^64) {a : Adversary (rpmReg (X × Z))}
-    (ha : Bounded a q 32_610_000) : permutationWin keccakStateEquiv .automated a ≤ 597 / 2^13 :=
-  (permutationWin_le .automated ha).trans ((qrpm_mono .automated hq (by decide)).trans
-    Curves.Qrpm.automated_direct_64)
-
-theorem rpmChoiceWin_automated_le (hq : q ≤ 2^64) {a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))}
-    (ha : Bounded a q 32_610_000) : Choice.rpmChoiceWin .automated a ≤ 597 / 2^11 :=
-  (rpmChoiceWin_le .automated ha).trans ((qrpm_mono .automated (Nat.mul_le_mul_left 2 hq) (by decide)).trans
-    Curves.Qrpm.automated_coherent_64)
+/-- For a sampled unitary oracle, one slot per round gives exactly the sequential security
+notion, for every signing limit and bound. One round corresponds to one scalar query in either
+direction of the equivalence, with no change to the signing transcript. -/
+theorem parallelSecure_one {I Ω : Type} {R : I → _root_.Quantum.QReg} (μ : Distribution Ω)
+    (A : Ω → Action R) (h : Ω → Honest) (limit : ℕ) (bound : ℕ → ℝ≥0∞) :
+    Parallel.Secure 1 R μ (Parallel.oracle 1 ∘ A) h limit bound ↔
+      QuantumGame.Secure μ (unitaryOracle ∘ A) h limit bound :=
+  Parallel.secure_one_iff μ A h limit bound
 
 end leanSphincs

@@ -7,20 +7,20 @@ public import Proof.Qrpm.Assembly.FixedTrialStatic
 @[expose] public section
 
 /-!
-# Digest labels on the trial registry of all users: the `16 N` surcharge
+# Digest labels on the trial registry of all users: the `1024 N` surcharge
 
 The trial registry carries at most `N = n · #trials` capacities (`S`). No independence of the
 digest labels from that registry is required:
 
 * `card_capLoad_preimage_le`: under cap load `m`, at most `m · #S` labels have their cell in `S`
-  (summing the fibers over `S`); `card_trialHits_le`: on `DigestLoad16`, at most `16 N` digest
+  (summing the fibers over `S`); `card_trialHits_le`: on `DigestLoad1024`, at most `1024 N` digest
   labels of **all** users have their `h` cell in the registry.
 * `trialHits t`: the labels of keys not yet requested with their cell in `S`. A first request for
   `κ` removes exactly its own count `keyHits κ` (`trialHits_update`), a memo hit removes nothing; so
-  charging `L u` per such label at its first request costs at most `16 N L u` in total
-  (`trialHits_le`), and `surcharge_le`: `16 N L u ≤ n 2^-76` for `N ≤ n 2^47`, `L ≤ 2^17`.
+  charging `L u` per such label at its first request costs at most `1024 N L u` in total
+  (`trialHits_le`), and `surcharge_le`: `1024 N L u ≤ n 2^-80` for `N ≤ n 2^50`, `L ≤ 2^20`.
 * `DigK'J`: some trial middle rate of some user is the reference middle rate of some digest label
-  of some user. `avg_digK'J_le`: for fixed `k`, `K0` and data, at most `N D₀ 2^-1087 ≤ n² 2^-608` of
+  of some user. `avg_digK'J_le`: for fixed `k`, `K0` and data, at most `N D₀ 2^-1087 ≤ n² 2^-557` of
   `π` (a trial and a label always enter `π` at distinct points: their padded lengths differ).
 -/
 
@@ -47,10 +47,10 @@ theorem card_capLoad_preimage_le {L Z' : Type} [Fintype L] [DecidableEq L] [Deci
 
 variable {n : ℕ} (P root : Fin n → Bytes) (k k' : X → Z) (π : Equiv.Perm (X × Z)) (S : Finset Z)
 
-/-- **On the global digest load, at most `16 #S` digest labels of all users have their `h` cell
+/-- **On the global digest load, at most `1024 #S` digest labels of all users have their `h` cell
 in the registry `S`.** -/
-theorem card_trialHits_le {P root k k' π} (hs : DigestLoad16 P root k k' π) (S : Finset Z) :
-    #(univ.filter fun d : GLab n ↦ capCell k k' π (gIn P root d) ∈ S) ≤ 16 * #S :=
+theorem card_trialHits_le {P root k k' π} (hs : DigestLoad1024 P root k k' π) (S : Finset Z) :
+    #(univ.filter fun d : GLab n ↦ capCell k k' π (gIn P root d) ∈ S) ≤ 1024 * #S :=
   card_capLoad_preimage_le hs.2 S
 
 /-- The labels of keys not yet requested with their `h` cell in the registry. -/
@@ -63,9 +63,9 @@ def keyHits (κ : Keyed.Key n) : ℕ :=
 
 variable {P root k k' π}
 
-/-- **The remaining allowance is at most `16 #S`**, at every memo. -/
-theorem trialHits_le (hs : DigestLoad16 P root k k' π) (t : Keyed.Memo (Keyed.Key n)) :
-    trialHits P root k k' π S t ≤ 16 * #S :=
+/-- **The remaining allowance is at most `1024 #S`**, at every memo. -/
+theorem trialHits_le (hs : DigestLoad1024 P root k k' π) (t : Keyed.Memo (Keyed.Key n)) :
+    trialHits P root k k' π S t ≤ 1024 * #S :=
   (card_le_card fun _ hd ↦ mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hd).2.2⟩).trans
     (card_trialHits_le hs S)
 
@@ -90,19 +90,19 @@ theorem trialHits_charge {t : Keyed.Memo (Keyed.Key n)} {κ : Keyed.Key n} (ht :
       δ * trialHits P root k k' π S t := by
   rw [trialHits_update S ht w, Nat.cast_add, mul_add, add_comm]
 
-/-- **The total surcharge**: `16 N L u ≤ n 2^-76`, for `N ≤ n 2^47` registry capacities and
-`L ≤ 2^17`. -/
-theorem surcharge_le {N' L : ℕ} (hN : N' ≤ n * 2 ^ 47) (hL : L ≤ 2 ^ 17) :
-    16 * (N' : ℝ≥0∞) * ((L : ℝ≥0∞) / 2 ^ 144) ≤ n * ((2 : ℝ≥0∞) ^ 76)⁻¹ := by
-  have h1 : (N' : ℝ≥0∞) ≤ n * 2 ^ 47 := by exact_mod_cast hN
-  have h2 : (L : ℝ≥0∞) ≤ 2 ^ 17 := by exact_mod_cast hL
-  calc 16 * (N' : ℝ≥0∞) * ((L : ℝ≥0∞) / 2 ^ 144)
-      ≤ 2 ^ 4 * (n * 2 ^ 47) * (2 ^ 17 * ((2 : ℝ≥0∞) ^ 144)⁻¹) := by
+/-- **The total surcharge**: `1024 N L u ≤ n 2^-80`, for `N ≤ n 2^50` registry capacities and
+`L ≤ 2^20`. -/
+theorem surcharge_le {N' L : ℕ} (hN : N' ≤ n * 2 ^ 50) (hL : L ≤ 2 ^ 20) :
+    1024 * (N' : ℝ≥0∞) * ((L : ℝ≥0∞) / 2 ^ 160) ≤ n * ((2 : ℝ≥0∞) ^ 80)⁻¹ := by
+  have h1 : (N' : ℝ≥0∞) ≤ n * 2 ^ 50 := by exact_mod_cast hN
+  have h2 : (L : ℝ≥0∞) ≤ 2 ^ 20 := by exact_mod_cast hL
+  calc 1024 * (N' : ℝ≥0∞) * ((L : ℝ≥0∞) / 2 ^ 160)
+      ≤ 2 ^ 10 * (n * 2 ^ 50) * (2 ^ 20 * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
         rw [div_eq_mul_inv]
         gcongr
         norm_num
-    _ = n * (2 ^ 68 * ((2 : ℝ≥0∞) ^ (68 + 76))⁻¹) := by
-        rw [show (68 + 76 : ℕ) = 144 from rfl, show (68 : ℕ) = 4 + 47 + 17 from rfl, pow_add,
+    _ = n * (2 ^ 80 * ((2 : ℝ≥0∞) ^ (80 + 80))⁻¹) := by
+        rw [show (80 + 80 : ℕ) = 160 from rfl, show (80 : ℕ) = 10 + 50 + 20 from rfl, pow_add,
           pow_add]
         ring
     _ = _ := by rw [two_pow_mul_inv]
@@ -123,13 +123,13 @@ def DigK'J (Pm : Fin n → leanSphincs.PublicParameter) (data : Fin n → leanSp
 
 open FixedTrial in
 /-- **The global `DigK'` averaged over `π`**: for fixed `k`, `K0`, data and words, at most
-`N D₀ 2^-1087 ≤ n² 2^-608`. -/
+`N D₀ 2^-1087 ≤ n² 2^-557` (`N ≤ n 2^50` trials, `D₀ = n 2^480` labels). -/
 theorem avg_digK'J_le (Pm : Fin n → leanSphincs.PublicParameter) (data : Fin n → leanSphincs.Security.GraphView.PublicData)
     (k : X → Z) {P root : Fin n → Bytes} (hP : ∀ i, (P i).length = N)
     (hr : ∀ i, (root i).length = N) (K0 : X → Z)
-    (hkeys : leanSphincs.Quantum.Selection.keyBound ≤ 2 ^ 29) :
+    (hkeys : leanSphincs.Quantum.Selection.keyBound ≤ 2 ^ 31) :
     avg (fun π : Equiv.Perm (X × Z) ↦ flag (DigK'J Pm data π k P root K0)) ≤
-      (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 608)⁻¹ := by
+      (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 557)⁻¹ := by
   have hpair : ∀ q ∈ (univ : Finset (Fin n)) ×ˢ trials, ∀ z : GLab n,
       avg (fun π : Equiv.Perm (X × Z) ↦ flag (trialXi (Pm q.1) (data q.1) π k q.2.1 q.2.2 =
         rateOut K0 π (gIn P root z))) ≤ ((2 : ℝ≥0∞) ^ 1087)⁻¹ := by
@@ -139,18 +139,18 @@ theorem avg_digK'J_le (Pm : Fin n → leanSphincs.PublicParameter) (data : Fin n
     intro e
     exact hmIn_fst_ne_trialRate (Pm q.1) (data q.1) q.2.1 q.2.2 (hP z.1) (hr z.1) z.2
       (congrArg Prod.fst e).symm
-  have hS : #((univ : Finset (Fin n)) ×ˢ trials) ≤ n * 2 ^ 47 := by
+  have hS : #((univ : Finset (Fin n)) ×ˢ trials) ≤ n * 2 ^ 50 := by
     rw [card_product, card_univ, Fintype.card_fin]
     exact Nat.mul_le_mul le_rfl (FixedTrial.card_trials_le hkeys)
   refine (avg_flag_exists2_le _ _ hpair).trans ?_
-  have hS' : (#((univ : Finset (Fin n)) ×ˢ trials) : ℝ≥0∞) ≤ n * 2 ^ 47 := by exact_mod_cast hS
+  have hS' : (#((univ : Finset (Fin n)) ×ˢ trials) : ℝ≥0∞) ≤ n * 2 ^ 50 := by exact_mod_cast hS
   rw [card_glab]
-  calc (#((univ : Finset (Fin n)) ×ˢ trials) : ℝ≥0∞) * (n * 2 ^ 432 * ((2 : ℝ≥0∞) ^ 1087)⁻¹)
-      ≤ (n * 2 ^ 47) * (n * 2 ^ 432 * ((2 : ℝ≥0∞) ^ 1087)⁻¹) := mul_le_mul' hS' le_rfl
-    _ = (n : ℝ≥0∞) ^ 2 * (2 ^ 479 * ((2 : ℝ≥0∞) ^ (479 + 608))⁻¹) := by
-        rw [show (479 + 608 : ℕ) = 1087 from rfl, show (479 : ℕ) = 47 + 432 from rfl, pow_add]
-        generalize (2 : ℝ≥0∞) ^ 47 = a
-        generalize (2 : ℝ≥0∞) ^ 432 = b
+  calc (#((univ : Finset (Fin n)) ×ˢ trials) : ℝ≥0∞) * (n * 2 ^ 480 * ((2 : ℝ≥0∞) ^ 1087)⁻¹)
+      ≤ (n * 2 ^ 50) * (n * 2 ^ 480 * ((2 : ℝ≥0∞) ^ 1087)⁻¹) := mul_le_mul' hS' le_rfl
+    _ = (n : ℝ≥0∞) ^ 2 * (2 ^ 530 * ((2 : ℝ≥0∞) ^ (530 + 557))⁻¹) := by
+        rw [show (530 + 557 : ℕ) = 1087 from rfl, show (530 : ℕ) = 50 + 480 from rfl, pow_add]
+        generalize (2 : ℝ≥0∞) ^ 50 = a
+        generalize (2 : ℝ≥0∞) ^ 480 = b
         ring
     _ = _ := by rw [two_pow_mul_inv]
 
@@ -162,7 +162,7 @@ theorem avg_digK'J_profile_le (p : Profile) (Pm : Fin n → @leanSphincs.PublicP
     {P root : Fin n → Bytes} (hP : ∀ i, (P i).length = N) (hr : ∀ i, (root i).length = N)
     (K0 : X → Z) :
     avg (fun π : Equiv.Perm (X × Z) ↦ flag (letI := p.params; DigK'J Pm data π k P root K0)) ≤
-      (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 608)⁻¹ :=
+      (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 557)⁻¹ :=
   @avg_digK'J_le n p.params Pm data k P root hP hr K0
     (_root_.leanSphincs.QuantumGame.Qrom.Assembly.Commit.keyBound_profile_le p)
 

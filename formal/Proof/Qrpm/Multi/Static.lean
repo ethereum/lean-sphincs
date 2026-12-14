@@ -35,9 +35,9 @@ variable (A : Fin n → Word) (T : Fin n → Table)
 /-- All keys share the same permutation. No conditioning on the other keys' good events. -/
 theorem exposed_union :
     (avg fun σ : Permutation ↦ ∑ u, failFlag p (publicH σ) (A u) (T u)) ≤
-      n * (qrpmExposedLoss p + windowLoss p) := by
+      n * (qrpmWotsLoss p + windowLoss p) := by
   rw [Multi.Qrom.avg_sum_fin]
-  calc _ ≤ ∑ _ : Fin n, (qrpmExposedLoss p + windowLoss p) := by
+  calc _ ≤ ∑ _ : Fin n, (qrpmWotsLoss p + windowLoss p) := by
           refine Finset.sum_le_sum fun u _ ↦ ?_
           simp only [failFlag]
           rw [avg_add, add_comm]
@@ -58,7 +58,7 @@ theorem cappedValue_le (σ : Permutation) : cappedValue p A T O b σ ≤ 1 :=
 
 theorem detached_le_capped :
     avg (detachedValue p A T O b) ≤ avg (cappedValue p A T O (forgetₙ p b)) +
-      n * (qrpmExposedLoss p + windowLoss p) := by
+      n * (qrpmWotsLoss p + windowLoss p) := by
   refine le_trans ?_ (add_le_add le_rfl (exposed_union p A T))
   rw [← avg_add]
   refine avg_mono fun σ ↦ ?_
@@ -75,7 +75,7 @@ noncomputable def spongeValue : ℝ≥0∞ :=
 theorem detached_le_sponge :
     flag (Function.Injective A) * avg (detachedValue p A T O b) ≤
       flag (Function.Injective A) * spongeValue p A T O (forgetₙ p b) +
-        n * (qrpmExposedLoss p + windowLoss p) := by
+        n * (qrpmWotsLoss p + windowLoss p) := by
   let _ := p.params
   by_cases hi : Function.Injective A
   · rw [flag_true hi, one_mul, one_mul, spongeValue, ← avg_perm]

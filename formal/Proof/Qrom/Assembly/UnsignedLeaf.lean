@@ -11,7 +11,7 @@ recovered leaf is the honest leaf (the tree above folds to the honest root), the
 compares the decoded word with the honest *selected* word. For a key that was never signed that
 comparison is useless (the honest selection is unknown to everyone), and it is not needed:
 
-* the decoded word is a codeword, so its digit sum is `T = 340 < 36 · 15` and some digit is below the
+* the decoded word is a codeword, so its digit sum is `T = 375 < 40 · 15` and some digit is below the
   top `w - 1 = 15` (`exists_digit_lt`);
 * the endpoints are the honest endpoints, or a distinct endpoint vector reaches the honest leaf
   (a leaf output match);
@@ -42,7 +42,7 @@ variable [Params]
 /-- The top word: every chain at its last position `w - 1`. -/
 def topWord : Encoding := fun _ ↦ ⟨chainLength - 1, Nat.sub_lt (Nat.two_pow_pos _) Nat.one_pos⟩
 
-/-- **A codeword has a digit below the top**: `T = 340 < 36 · 15`. -/
+/-- **A codeword has a digit below the top**: `T = 375 < 40 · 15`. -/
 theorem exists_digit_lt {word : Encoding} (h : TargetSum.Valid word) :
     ∃ i, (word i).val < chainLength - 1 := by
   by_contra hall

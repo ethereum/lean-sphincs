@@ -137,9 +137,9 @@ theorem rateₙ6_mono : Monotone (rateₙ6 p (n := n)) := fun _ _ h ↦ by
 theorem rateₙ6_ne_top (d : Fin n → Multiset (@ForsPrice.View p.params)) : rateₙ6 p d ≠ ⊤ :=
   ENNReal.mul_ne_top (by norm_num) (rateₙ_ne_top p d)
 
-/-- The rate is the fresh rate of `Forecast` at `x = 2^-144`. -/
+/-- The rate is the fresh rate of `Forecast` at `x = 2^-160`. -/
 theorem rateₙ6_eq_freshRate (d : Fin n → Multiset (@ForsPrice.View p.params)) :
-    rateₙ6 p d = @freshRate p.params n (2 ^ 144)⁻¹ d :=
+    rateₙ6 p d = @freshRate p.params n (2 ^ 160)⁻¹ d :=
   rfl
 
 section terminal

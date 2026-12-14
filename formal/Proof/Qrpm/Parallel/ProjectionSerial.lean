@@ -52,7 +52,7 @@ theorem frozen_root_le_sectors {P q : ℕ} {a : Parallel.Adversary P Ports}
         projectionRow p := by
   have hb := Parallel.bounded_serial ha
   have hS := scanCredit_root p P q
-  let C := ((6 * ((P * q : ℕ) : ℝ≥0∞) + graphReads p) * ((2 : ℝ≥0∞) ^ 144)⁻¹) ^ (2⁻¹ : ℝ)
+  let C := ((6 * ((P * q : ℕ) : ℝ≥0∞) + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ)
   have hp := splitWin_le p us uv m (Parallel.serial P a) (C := C)
     (fun π Pw T y f h ↦ (contact_gentle π p Pw T y f us uv m h hb).trans_eq (by rw [hS])) hs
     (Compare.root_mono (avg_uncutContact_le_work p us uv m _ hb))
@@ -68,7 +68,7 @@ theorem frozen_root_le_sectors {P q : ℕ} {a : Parallel.Adversary P Ports}
     rfl
   calc
     _ ≤ _ := (Compare.root_mono hf).trans (Curves.root_sq_add_le _ _)
-    _ ≤ (C + scanAmp p P q + (bookRow p P q + unusableRow)) + scanAmp p P q + (2^74)⁻¹ +
+    _ ≤ (C + scanAmp p P q + (bookRow p P q + unusableRow)) + scanAmp p P q + (2^46)⁻¹ +
         groupedRow p P q + projectionRow p := by
       gcongr
       rfl

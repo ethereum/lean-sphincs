@@ -7,15 +7,15 @@ public import Proof.Quantum.InputCap.Agree
 
 /-! # The verifier never reads the private PRF bases
 
-`progHashes P T R` answers 128-byte Keccak inputs from the bases `R` and every other input by a
+`progHashes P T R` answers 112-byte Keccak inputs from the bases `R` and every other input by a
 call. Every Keccak input of the byte verifier has another length, along every path and for every
-key, message and signature (malformed ones included): the tweakable hash reads `18 + 22` bytes
-before an input that is one or two values (`≤ 36` bytes), `36` WOTS+ values (`648` bytes) or a
-multiple of `18` bytes (the FORS roots), the WOTS+C digits read at most `62` bytes and the message
-digest `132`. So the verifier programs at two bases are the same program (`verify_no_prf`).
+key, message and signature (malformed ones included): the tweakable hash reads `20 + 22` bytes
+before an input that is one or two values (`≤ 40` bytes), `40` WOTS+ values (`800` bytes) or a
+multiple of `20` bytes (the FORS roots), the WOTS+C digits read at most `66` bytes and the message
+digest `120`. So the verifier programs at two bases are the same program (`verify_no_prf`).
 
 * `SameProg x y P`: `x = y` and every return value of `x` has property `P`, for any answers.
-* `same_verify`: two Keccak programs that agree off `128`-byte inputs, with answers of at least
+* `same_verify`: two Keccak programs that agree off `112`-byte inputs, with answers of at least
   `N` bytes there, give the same verifier program.
 -/
 
@@ -118,16 +118,16 @@ theorem same_climb {node₁ node₂ : ℕ → ℕ → Bytes → Prog Q O Bytes}
 
 end generic
 
-/-! ### The verifier over two Keccak programs that agree off `128`-byte inputs -/
+/-! ### The verifier over two Keccak programs that agree off `112`-byte inputs -/
 
 section verify
 
 variable {Q O : Type} (H₁ H₂ : Hashes (Prog Q O))
-  (hk : ∀ x : Bytes, x.length ≠ 128 →
+  (hk : ∀ x : Bytes, x.length ≠ 112 →
     SameProg (H₁.keccak256 x) (H₂.keccak256 x) fun y ↦ N ≤ y.length)
 include hk
 
-theorem same_th (P a x : Bytes) (h : (P ++ a ++ x).length ≠ 128) :
+theorem same_th (P a x : Bytes) (h : (P ++ a ++ x).length ≠ 112) :
     SameProg (Gen.th H₁ P a x) (Gen.th H₂ P a x) fun y ↦ y.length = N := by
   unfold Gen.th
   exact (hk _ h).map _ fun y hy ↦ by rw [List.length_take]; omega
@@ -224,8 +224,8 @@ theorem same_digest (R P root m : Bytes) (hR : R.length = N) (hP : P.length = N)
     FRAME_length, hR, hP, hroot]
   decide
 
-/-- **The verifier makes no `128`-byte Keccak call**: over two Keccak programs that agree off
-`128`-byte inputs (with answers of at least `N` bytes there), it is the same program, for every
+/-- **The verifier makes no `112`-byte Keccak call**: over two Keccak programs that agree off
+`112`-byte inputs (with answers of at least `N` bytes there), it is the same program, for every
 key, message and signature. -/
 theorem same_verify (pk m sig : Bytes) :
     SameProg (Gen.verify H₁ pk m sig) (Gen.verify H₂ pk m sig) fun _ ↦ True := by
@@ -233,8 +233,8 @@ theorem same_verify (pk m sig : Bytes) :
   refine SameProg.ite (fun _ ↦ SameProg.pure trivial) fun hlen ↦ ?_
   simp only [not_or, not_not] at hlen
   obtain ⟨hpk, hm, hsig⟩ := hlen
-  have hS : SIG = 18 + 16 * 11 * 18 + ((4 + 36 * 18 + 5 * 18) + (4 + 36 * 18 + 5 * 18) +
-      (4 + 36 * 18 + 18 * 18)) := rfl
+  have hS : SIG = 20 + 17 * 11 * 20 + ((4 + 40 * 20 + 5 * 20) + (4 + 40 * 20 + 5 * 20) +
+      (4 + 40 * 20 + 20 * 20)) := rfl
   have hP : (pk.take N).length = N := by rw [List.length_take, hpk]; omega
   have hroot : (pk.drop N).length = N := by rw [List.length_drop, hpk]; omega
   refine (same_digest H₁ H₂ hk _ _ _ _ (by rw [List.length_take, hsig, hS]; decide) hP hroot
@@ -251,7 +251,7 @@ theorem same_verify (pk m sig : Bytes) :
   · simp only [List.length_take, List.length_drop, hsig, hS]; decide
   rcases r1 with _ | M2
   · exact SameProg.pure trivial
-  refine (same_verifyLayer H₁ H₂ hk _ _ _ _ _ 18 hP (h1 M2 rfl) ?_).bind fun r2 _ ↦ ?_
+  refine (same_verifyLayer H₁ H₂ hk _ _ _ _ _ 20 hP (h1 M2 rfl) ?_).bind fun r2 _ ↦ ?_
   · simp only [List.length_drop, hsig, hS]; decide
   rcases r2 with _ | M3
   · exact SameProg.pure trivial
@@ -259,10 +259,10 @@ theorem same_verify (pk m sig : Bytes) :
 
 end verify
 
-/-- Off `128`-byte inputs the hashes of `progHashes` are one call, of `32`-byte answers,
+/-- Off `112`-byte inputs the hashes of `progHashes` are one call, of `32`-byte answers,
 whatever the bases. -/
 theorem same_keccak_progHashes (P : Word) (T : Table) (R R' : Bases) (x : Bytes)
-    (hx : x.length ≠ 128) :
+    (hx : x.length ≠ 112) :
     SameProg ((progHashes P T R).keccak256 x) ((progHashes P T R').keccak256 x)
       fun y ↦ N ≤ y.length := by
   unfold progHashes

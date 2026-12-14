@@ -105,10 +105,10 @@ variable {M : Type} [Fintype M] [DecidableEq M] {π : Equiv.Perm (X × Z)} {p : 
   {A : Fin n → Word} {T : Fin n → Table} {y : Fin n → @Round p.params → X} {F : Hw X Z}
   {t : SpongeKeys X Z} {m₀ : Finset (@Coord p.params n) × (Fin n → M)}
 
-theorem bookBad6ₙ_db (j : Fin n → @Journal p.params) (d : Fin n → Multiset (@ForsPrice.View p.params))
+theorem bookBad7ₙ_db (j : Fin n → @Journal p.params) (d : Fin n → Multiset (@ForsPrice.View p.params))
     (s s' : StoreJ p n M) (h1 : s'.1 = s.1)
-    (hs : s' ∈ bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d) :
-    s ∈ bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d := by
+    (hs : s' ∈ bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d) :
+    s ∈ bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d := by
   obtain ⟨D₀, W, m⟩ := s
   obtain ⟨D₁, W', m'⟩ := s'
   change D₁ = D₀ at h1
@@ -120,7 +120,7 @@ theorem tsum_evₙ_join_rpost (j : Fin n → @Journal p.params)
     (d : Fin n → Multiset (@ForsPrice.View p.params)) (c : Finset (@Coord p.params n))
     (ρ : SubState (D × QReg.of (StoreJ p n M))) :
     ∑' r, evₙ π p A T y F t j d (Trial.join (Trial.rpost m₀ c ρ r)) ≤ evₙ π p A T y F t j d ρ :=
-  tsum_mass_join_rpost _ (bookBad6ₙ_db j d) c ρ
+  tsum_mass_join_rpost _ (bookBad7ₙ_db j d) c ρ
 
 /-- **The forecast bank does not rise across the record port.** -/
 theorem tsum_expect_evₙ_join_rpost (Tp : Tapes n (@ForsPrice.View p.params)) (R : Tp.Res)
@@ -128,7 +128,7 @@ theorem tsum_expect_evₙ_join_rpost (Tp : Tapes n (@ForsPrice.View p.params)) (
     (c : Finset (@Coord p.params n)) (ρ : SubState (D × QReg.of (StoreJ p n M))) :
     ∑' r, Tp.expect R d (fun e ↦ evₙ π p A T y F t j e (Trial.join (Trial.rpost m₀ c ρ r))) ≤
       Tp.expect R d (fun e ↦ evₙ π p A T y F t j e ρ) :=
-  tsum_expect_join_rpost Tp R d _ (fun e ↦ bookBad6ₙ_db j e) c ρ
+  tsum_expect_join_rpost Tp R d _ (fun e ↦ bookBad7ₙ_db j e) c ρ
 
 end bank
 

@@ -8,7 +8,7 @@ public import Proof.Qrom.Multi.Price
 /-!
 # Multi-user QROM curve
 
-Scalar arithmetic only. `rawAt p n B P q d` is the squared amplitude ledger of §3 for `n` keys, `B`
+Scalar arithmetic only. `rawAt p n B P q d` is the squared amplitude ledger for `n` keys, `B`
 signing attempts in total, `P`-wide layers, depth `q` and a forecast price `d`; `rawAt_eq` regroups
 it as `(q √P α + √(P q L x) + β)²`. Only the 256-bit seed search and the exceptional floors carry
 the number of users. `raw` and `curve` evaluate it at the certified price `certPrice`;
@@ -39,21 +39,21 @@ def attempts (p : Profile) (n B : ℕ) : ℕ := min B (n * p.limit)
 /-- Unordered pairs of keys, `C = n choose 2`. -/
 def pairCount (n : ℕ) : ℕ := n.choose 2
 
-/-- Honest reads `r = t (L + 3 J) + 829`, `J = 2^18`. -/
-def readCount (p : Profile) (n B : ℕ) : ℕ := attempts p n B * (limit p + 3 * 2^18) + 829
+/-- Honest reads `r = t (L + 3 J) + 920`, `J = 2^19`, with one selected verifier. -/
+def readCount (p : Profile) (n B : ℕ) : ℕ := attempts p n B * (limit p + 3 * 2^19) + 920
 
 noncomputable section
 
-/-- `f(d) = √(6 (x + d))`, `x = 2^-144`. -/
-def freshAmp (d : ℝ≥0∞) : ℝ≥0∞ := (6 * ((2^144)⁻¹ + d)) ^ (2⁻¹ : ℝ)
+/-- `f(d) = √(6 (x + d))`, `x = 2^-160`. -/
+def freshAmp (d : ℝ≥0∞) : ℝ≥0∞ := (6 * ((2^160)⁻¹ + d)) ^ (2⁻¹ : ℝ)
 
 def keyAmp (n P q : ℕ) : ℝ≥0∞ :=
   ((pairCount n : ℝ≥0∞) / 2^256) ^ (2⁻¹ : ℝ) +
     2 * q * ((P : ℝ≥0∞) * n) ^ (2⁻¹ : ℝ) / 2^128 +
-    ((pairCount n : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ) + 2 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2^128
+    ((pairCount n : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ) + 2 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2^128
 
 def hiddenAmp (p : Profile) (n B P q : ℕ) : ℝ≥0∞ :=
-  2 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2^72 + ((readCount p n B : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ)
+  2 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2^80 + ((readCount p n B : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ)
 
 /-- `√(P q L x)`, the scan amplitude of the single-key curve. -/
 abbrev scanAmp (p : Profile) (P q : ℕ) : ℝ≥0∞ := Parallel.scan p P q
@@ -70,13 +70,13 @@ def rawAt (p : Profile) (n B P q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
 
 /-- Coefficient of `q √P`. -/
 def alpha (n : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
-  freshAmp d + 2 / 2^72 + 2 * ((n : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 1) / 2^128
+  freshAmp d + 2 / 2^80 + 2 * ((n : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 1) / 2^128
 
 /-- Costs independent of width and depth. -/
 def beta (p : Profile) (n B : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
-  4096 * freshAmp d + (2^44)⁻¹ + ((readCount p n B : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ) +
+  4096 * freshAmp d + (2^44)⁻¹ + ((readCount p n B : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ) +
     staticAmp p n + ((pairCount n : ℝ≥0∞) / 2^256) ^ (2⁻¹ : ℝ) +
-    ((pairCount n : ℝ≥0∞) / 2^144) ^ (2⁻¹ : ℝ)
+    ((pairCount n : ℝ≥0∞) / 2^160) ^ (2⁻¹ : ℝ)
 
 theorem rawAt_def (p : Profile) (n B P q : ℕ) (d : ℝ≥0∞) :
     rawAt p n B P q d =

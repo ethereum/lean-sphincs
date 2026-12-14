@@ -42,8 +42,8 @@ variable [Params]
 
 /-- Every tweaked input of the trace carries its position's payload length. -/
 def TraceShaped (P : PublicParameter) (trace : List HashInput) : Prop :=
-  ∀ x ∈ trace, ∀ (s : Position) (pl : HashInput), pl.length ≠ 2 * hashBytes + 56 →
-    x = tweakableHashInput P s.domain pl → pl.length = 18 * slotCount s
+  ∀ x ∈ trace, ∀ (s : Position) (pl : HashInput), pl.length ≠ 2 * hashBytes + 38 →
+    x = tweakableHashInput P s.domain pl → pl.length = 20 * slotCount s
 
 /-- **A structural target of the reference table** is the label of an active position at a
 non-canonical input, or a boundary value. -/
@@ -52,7 +52,7 @@ theorem decode_targets {P : PublicParameter}
     {act : Position → Prop} {bd : Position → Option Digest} {labels : CanonicalGraphLabels}
     {x : HashInput} {v : Digest}
     (h : v ∈ targets P (referenceTable P ots fts act bd labels) x) :
-    ∃ s pl, pl.length ≠ 2 * hashBytes + 56 ∧ x = tweakableHashInput P s.domain pl ∧
+    ∃ s pl, pl.length ≠ 2 * hashBytes + 38 ∧ x = tweakableHashInput P s.domain pl ∧
       ((act s ∧ x ≠ canonicalGraphInput P ots fts s labels ∧ v = truncateHash (labels s)) ∨
         (¬act s ∧ bd s = some v)) := by
   classical
@@ -92,7 +92,7 @@ noncomputable abbrev shadowFn (M : Mat) (π : Equiv.Perm (X × Z)) (y : Round �
 
 variable [ShakeTable] {M : Mat} {π : Equiv.Perm (X × Z)} {y : Round → X} {f : JointKey}
   {Mem : Type} {N : ℕ}
-  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 144)}
+  {structTgt : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Option (Bits 160)}
   {covTail : Hw KeccakRate KeccakCapacity → Mem → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
@@ -192,9 +192,9 @@ theorem event_hit (hf : Function.Injective (capAt M π y f)) (t : SpongeKeys X Z
   · obtain ⟨-, hsigned, hdig, hcov' | ⟨i, κ, l, hl, hxl⟩⟩ := hfresh
     · -- covered fresh pair
       set x := messageDigestInput pk.parameter pk.root msg sg.randomness with hxdef
-      have hlen : x.length = 3 * hashBytes + 78 :=
+      have hlen : x.length = 3 * hashBytes + 60 :=
         Security.messageDigestInput_length' pk.parameter pk.root msg sg.randomness
-      have h18 := hashBytes_eq
+      have h20 := hashBytes_eq
       have hk : fK x = Spec.keccakOf (toKeccak (spongePerm (overwrite (frozen M π y f) t) π)) x :=
         keccakTable_withBases_eq _ R _ (by omega)
       have hv1 : leanSphincs.Quantum.Fibers.rateView

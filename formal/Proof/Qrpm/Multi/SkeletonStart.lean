@@ -18,7 +18,7 @@ it is good (`good_startJ`), reaches only canonical paths (`reaches_startJ`) and 
 for a target vanishing on them (`not_bad_startJ`), also below databases adding nothing to its
 view (`union_not_bad_startJ`). On `¬KHitJ` and `Separated` its frozen and static cells never
 overlap (`frozen_off_staticJ`, `frozen_static_compatJ`). It has at most `R + N` cells per
-function (`dbGrade_startJ_le`), `≤ 2^101` for `n ≤ 2^40` (`dbGrade_startJ_profile`).
+function (`dbGrade_startJ_le`), `≤ 2^105` for `n ≤ 2^40` (`dbGrade_startJ_profile`).
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -322,16 +322,17 @@ theorem frozen_static_compatJ (hK : ¬KHitJ M y)
 
 end scheme
 
-/-- **Per profile**: at most `2^101` cells per function for `n ≤ 2^40` users. -/
+/-- **Per profile**: at most `2^105` cells per function for `n ≤ 2^40` users
+(`R ≤ 2^104`, `N ≤ 2^90`). -/
 theorem dbGrade_startJ_profile (p : Spec.Profile) {n : ℕ} (hn : n ≤ 2 ^ 40) :
     letI := p.params
     ∀ (M : Fin n → Mat) (y : Fin n → Round → X) (π : Equiv.Perm (X × Z)) (f : JointKey)
-      (T T' : X → Z) (H : Z → X), dbGrade (startHwJ M y π f (H, T, T')) ≤ 2 ^ 101 :=
+      (T T' : X → Z) (H : Z → X), dbGrade (startHwJ M y π f (H, T, T')) ≤ 2 ^ 105 :=
   letI := p.params
   fun M y π f T T' H ↦ by
     have h1 := dbGrade_startJ_le M y π f T T' H
     have h2 := card_rows_le_pow p hn
-    have h3 : n * #(trials : Finset (OtsKey × ℕ)) ≤ 2 ^ 87 :=
+    have h3 : n * #(trials : Finset (OtsKey × ℕ)) ≤ 2 ^ 90 :=
       (Nat.mul_le_mul hn (card_trials_le p)).trans_eq (by norm_num)
     omega
 

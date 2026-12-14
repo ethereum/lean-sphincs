@@ -43,7 +43,7 @@ variable [Params] {M : Mat} {π : Equiv.Perm (X × Z)} {y : Round → X} {f : Jo
 
 /-- **A WOTS+C encoding match of the shadow world is a shadow hit of the mixed target.** -/
 theorem hit_of_encodingMatch (t : SpongeKeys X Z) {fK f' : QueryImpl HashSpec Id}
-    (hfK : ∀ x : HashInput, x.length ≠ 128 →
+    (hfK : ∀ x : HashInput, x.length ≠ 112 →
       fK x = Spec.keccakOf (toKeccak (spongePerm (overwrite (frozen M π y f) t) π)) x)
     (hc : Committed M.P (GraphView.publicData (lab M y)) f')
     (hag : AgreeTrials M.P (GraphView.publicData (lab M y)) fK f')
@@ -78,7 +78,7 @@ theorem hit_of_encodingMatch (t : SpongeKeys X Z) {fK f' : QueryImpl HashSpec Id
 
 /-- **A WOTS+C encoding match of the shadow world is a shadow hit of the mixed target.** -/
 theorem shadow_of_encodingMatch (t : SpongeKeys X Z) {fK f' : QueryImpl HashSpec Id}
-    (hfK : ∀ x : HashInput, x.length ≠ 128 →
+    (hfK : ∀ x : HashInput, x.length ≠ 112 →
       fK x = Spec.keccakOf (toKeccak (spongePerm (overwrite (frozen M π y f) t) π)) x)
     (hc : Committed M.P (GraphView.publicData (lab M y)) f')
     (hag : AgreeTrials M.P (GraphView.publicData (lab M y)) fK f')

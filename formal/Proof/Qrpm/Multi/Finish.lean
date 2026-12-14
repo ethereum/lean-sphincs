@@ -81,7 +81,7 @@ theorem finish_boundₙ (hu : UsableAll π p A T Y K t) (hf : ∀ cl' a, Payoff 
     (hcont : ∀ cl' a j' τ, (Bk).valid j' cl' h r cap τ → F cl' a τ ^ (2⁻¹ : ℝ) ≤ (Bk).bound c j' h r cap τ)
     {z : Word} (hm : cl.2 (u,m) = none)
     (hfit : FitsJ π p A T Y t j cl.1 cl.2) (hsav : SavedJ π p A T Y K j L)
-    (hroom : RoomJ π p A T Y K (2^139) (6*P*h) (r+1) L ρ)
+    (hroom : RoomJ π p A T Y K (2^155) (6*P*h) (r+1) L ρ)
     (hst : letI := p.params; StateJ π p A T Y K t Reg (batchesJ j) L ρ)
     (hfresh : letI := p.params; QuerySupportedOn Prod.snd (Trial.FreshAll (Trial.cells Inp
       (window id (base z) (limit p)))) ρ.matrix)
@@ -96,7 +96,7 @@ theorem finish_boundₙ (hu : UsableAll π p A T Y K t) (hf : ∀ cl' a, Payoff 
   let _ := p.params
   have hv₀ := valid_reached (w := w) (us := us) (m₀ := m₀) (cl := cl) (u := u) (m := m)
     (z := z) (p := p) (A := A) (t := t) (π := π) (j := j) (L := L) (ρ := ρ) (σ := σ)
-    (C := 2^139) (c := 6*P*h) (r := r) (tr := tr) hu hm hfit hsav hroom hst hfresh hr
+    (C := 2^155) (c := 6*P*h) (r := r) (tr := tr) hu hm hfit hsav hroom hst hfresh hr
   rcases hv₀ with hz | ⟨hfix,hv⟩
   · let G := fun a ↦ F (cl.1 ++ [(u,m,a)], Function.update cl.2 (u,m) (some z)) a
     have hG : ∀ a, Payoff (G a) := fun a ↦ hf _ _
@@ -112,8 +112,8 @@ journal. The log still gains one entry, and the remaining attempt budget decreas
 theorem finish_repeatₙ (hu : UsableAll π p A T Y K t) (hf : ∀ cl' a, Payoff (F cl' a))
     (hcont : ∀ cl' a j' τ, (Bk).valid j' cl' h r cap τ → F cl' a τ ^ (2⁻¹ : ℝ) ≤ (Bk).bound c j' h r cap τ)
     (hfit : FitsJ π p A T Y t j cl.1 cl.2) (hsav : SavedJ π p A T Y K j L)
-    {g : ℕ} (hspace : g + 6*P*h + Book.calls p (r+1) ≤ 2^139)
-    (hpages : L.length + (r+1)*limit p ≤ 2^76) {pg : @Page p.params}
+    {g : ℕ} (hspace : g + 6*P*h + Book.calls p (r+1) ≤ 2^155)
+    (hpages : L.length + (r+1)*limit p ≤ 2^77) {pg : @Page p.params}
     (hpg : letI := p.params; pg ∈ (j u).pages) (hmsg : letI := p.params; pg.msg = m)
     (hσ : letI := p.params; StateJ π p A T Y K t Reg (batchesJ j) L σ)
     (hg : GradedJ π p A T Y K (g + 3*limit p) σ) :

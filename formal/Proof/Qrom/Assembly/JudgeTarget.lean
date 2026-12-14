@@ -9,7 +9,7 @@ public import Proof.Qrom.Assembly.SelectionCostEvent
 `tgtH` extends the QROM forgery targets by **label targets** (`labTgtH`): at the honest cell
 `cell t v` of a retained position `t` outside the installed rows `hard`, the values whose truncation
 is the label of `t`. Every cell has at most one structural, one encoding and one label digest, so
-the fresh fraction stays `3 · 2^-144` plus the coverage fraction (`card_labTgtH_le`). The target
+the fresh fraction stays `3 · 2^-160` plus the coverage fraction (`card_labTgtH_le`). The target
 reads neither the hardwired cells nor the memory.
 
 The encoding targets use a *static* selection memory `sel` (one honest selection per key, read
@@ -55,9 +55,9 @@ abbrev BadH {M : Type} : Set (RomReg Address DigestResponse M) :=
   CellTargetBad (fun (_ : Hw DigestResponse Address) (_ : M) z ↦
     tgtH P ots fts sur v root S ex sel hard static z)
 
-/-- A label target has one digest: at most `2^112` values. -/
+/-- A label target has one digest: at most `2^96` values. -/
 theorem card_labTgtH_le (z : Address) :
-    (Finset.univ.filter fun y ↦ y ∈ labTgtH P ots fts sur v hard z).card ≤ 2 ^ 112 := by
+    (Finset.univ.filter fun y ↦ y ∈ labTgtH P ots fts sur v hard z).card ≤ 2 ^ 96 := by
   classical
   by_cases h : ∃ t : Act, z = cell P ots fts sur t v
   · obtain ⟨t, rfl⟩ := h
@@ -95,8 +95,8 @@ theorem mem_badH_of_lab {s : RomReg Address DigestResponse M} {z : Address} {y :
 entry, answering the label of `t`, is a hit, or the canonical input of a retained `t` at an
 installed cell. -/
 theorem step_hit (s : RomReg Address DigestResponse M) (t : Position) (pl : HashInput)
-    (hpl : pl.length ≠ 2 * hashBytes + 56)
-    (hlen : (tweakableHashInput P t.domain pl).length ≤ 688) {y : DigestResponse}
+    (hpl : pl.length ≠ 2 * hashBytes + 38)
+    (hlen : (tweakableHashInput P t.domain pl).length ≤ 842) {y : DigestResponse}
     (hy : unionH s (address (tweakableHashInput P t.domain pl)) = some y)
     (hval : truncateHash (out y) = truncateHash (labels sur v t))
     (hab : active t ∨ ∃ d, boundary sur t = some d) :

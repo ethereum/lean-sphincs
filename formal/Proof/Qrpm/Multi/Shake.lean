@@ -11,7 +11,7 @@ All `n` key expansions are switched at once on the one shared permutation, over 
 `Fin n × Edge` (`M_n = n · |Edge|`). User `i`'s cells are the scalar SHAKE edges of its own seed
 (`shakeJoint`). Fits are coordinatewise (`shakeJoint_unique`, `shakeJoint_agree`).
 
-* **Collision.** A first absorb carries its seed in bytes `[40, 72)`, so equal first absorbs of
+* **Collision.** A first absorb carries its seed in bytes `[42, 74)`, so equal first absorbs of
   two users mean equal seeds (`absorbs_seed`); a first absorb has zero capacity, so it is never a
   squeezed output of an injective table without zero-capacity outputs. Hence the joint source is
   injective for distinct seeds (`shakeJoint_injective`), and the bad probability is at most
@@ -63,8 +63,8 @@ theorem card_cells : (Fintype.card (Fin n × Edge) : ℝ≥0∞) = cells n := by
   rfl
 
 theorem fits_row {p : Profile} {z : Fin n → Seed} {v : Fin n × Edge → KeccakState}
-    {π : Permutation} (h : Fits (shakeJoint p z v) v π) (i : Fin n) :
-    Fits (shakeSource p (z i) (row v i)) (row v i) π :=
+    {π : Permutation} (h : QuantumGame.Qrpm.Fits (shakeJoint p z v) v π) (i : Fin n) :
+    QuantumGame.Qrpm.Fits (shakeSource p (z i) (row v i)) (row v i) π :=
   fun e ↦ h (i, e)
 
 theorem shakeJoint_unique (p : Profile) (z : Fin n → Seed) : UniqueFit (shakeJoint p z) := by
@@ -73,7 +73,7 @@ theorem shakeJoint_unique (p : Profile) (z : Fin n → Seed) : UniqueFit (shakeJ
   exact congrFun (shake_unique p (z j.1) _ _ π (fits_row hv j.1) (fits_row hw j.1)) j.2
 
 theorem shakeJoint_agree (p : Profile) (z : Fin n → Seed) (v : Fin n × Edge → KeccakState)
-    (π : Permutation) (h : Fits (shakeJoint p z v) v π) :
+    (π : Permutation) (h : QuantumGame.Qrpm.Fits (shakeJoint p z v) v π) :
     originalN p z π = extractedN p (project rateEquiv v) π :=
   funext fun i ↦ shake_agree p (z i) (row v i) π (fits_row h i)
 

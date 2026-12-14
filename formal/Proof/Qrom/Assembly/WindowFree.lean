@@ -17,10 +17,10 @@ section domain
 
 variable [Params] (A : PublicParameter) (d : PublicData)
 
-theorem trial_length {z : Address} (hz : z ∈ Commit.trialAddrs A d) : z.1 = 62 := by
+theorem trial_length {z : Address} (hz : z ∈ Commit.trialAddrs A d) : z.1 = 66 := by
   obtain ⟨i,_,l,c,_,rfl⟩ := (Commit.mem_trialCells A d address).1 hz
   rw [Commit.trialInput_val]
-  change ((Commit.keyTrial A d _ c).length : ZMod 689) = _
+  change ((Commit.keyTrial A d _ c).length : ZMod 843) = _
   rw [Commit.keyTrial_length, leanSphincs.Quantum.Selection.encLength_eq]
   decide
 
@@ -29,9 +29,9 @@ theorem window_outside_trials (m : Req) (w : Word) (L : ℕ) {z : Address}
   obtain ⟨i,_,rfl⟩ := Diagonal.mem_window.mp hz
   intro ht
   have hl := trial_length A d ht
-  change ((digestInput A d _ _).val.length : ZMod 689) = 62 at hl
+  change ((digestInput A d _ _).val.length : ZMod 843) = 66 at hl
   rw [location_len] at hl
-  exact (by decide : (132 : ZMod 689) ≠ 62) hl
+  exact (by decide : (120 : ZMod 843) ≠ 66) hl
 
 theorem clear_outside_trials (m : Req) (w : Word) (L : ℕ) (B : QReg) (x x' : B × Store)
     (h : ∀ z ∉ Commit.trialAddrs A d, x.2.1.1 z = x'.2.1.1 z) (hh : x.2.2 = x'.2.2) :
@@ -104,7 +104,7 @@ theorem emit_free (B : QReg) (s : @Graph.Act p.params) :
     (Graph.otsT (Graph.shakeOf P (tab w)) (decSeed zeros))
     (Graph.ftsT (Graph.shakeOf P (tab w)) (decSeed zeros))
     (Graph.surT (Graph.shakeOf P (tab w)) (decSeed zeros)) s (rows w)
-  have hne : ∀ n : ℕ, n = 40 + 18*k → (n : ZMod 689) ≠ 62 := by
+  have hne : ∀ n : ℕ, n = 42 + 20*k → (n : ZMod 843) ≠ 66 := by
     intro n hn heq
     have hv := congrArg ZMod.val heq
     rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega), ZMod.val_ofNat_of_lt (by norm_num)] at hv

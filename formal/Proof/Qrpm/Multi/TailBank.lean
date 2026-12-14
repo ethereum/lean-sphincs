@@ -20,7 +20,7 @@ rise.
 
 * `CoversReg`, `startHwJ_coversReg`: a frozen register holding every cell of a registry; the
   initial hardwire of the whole forest covers the global registry.
-* `mem_bookBad6ₙ_eraseB`, `mem_bookBad6ₙ_within`: the joint event ignores the erased cells and is
+* `mem_bookBad7ₙ_eraseB`, `mem_bookBad7ₙ_within`: the joint event ignores the erased cells and is
   upward closed in the databases.
 * `tail_evₙ_le`: **the bank event does not rise through the tail**, for every covering register.
 * `tail_bank_leₙ`: **the forecast bank does not rise through the tail**, at the initial hardwire.
@@ -71,27 +71,27 @@ variable {M : Type} [Fintype M] [DecidableEq M] {π : Equiv.Perm (X × Z)} {p : 
 
 /-- **The joint event ignores the erased cells** of a registry covered by the frozen register,
 whatever the hardwired cells and memory. -/
-theorem mem_bookBad6ₙ_eraseB {B : Triple.Registry X Z} (hF : CoversReg F B)
+theorem mem_bookBad7ₙ_eraseB {B : Triple.Registry X Z} (hF : CoversReg F B)
     (j : Fin n → @Journal p.params) (d : Fin n → Multiset (@ForsPrice.View p.params))
     (s : StoreJ p n M) (W : Hw X Z) (m : Finset (@Coord p.params n) × (Fin n → M)) :
     ((eraseB B (dw s)).1, W, m) ∈
-        bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d ↔
-      s ∈ bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d := by
+        bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d ↔
+      s ∈ bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d := by
   obtain ⟨D, W', m'⟩ := s
-  refine mem_liveHit6_congr_masked (fun z hz ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
+  refine mem_liveHit7_congr_masked (fun z hz ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
   · exact ite_eq_right_iff.2 fun h ↦ (hF.1 z h hz).elim
   · exact ite_eq_right_iff.2 fun h ↦ (hF.2.1 x h hx).elim
   · exact ite_eq_right_iff.2 fun h ↦ (hF.2.2 x h hx).elim
 
 /-- **The joint event is upward closed in the databases**, whatever the hardwired cells and
 memories. -/
-theorem mem_bookBad6ₙ_within {D D' : DbReg X Z} (h : Within D D') {W W' : Hw X Z}
+theorem mem_bookBad7ₙ_within {D D' : DbReg X Z} (h : Within D D') {W W' : Hw X Z}
     {m m' : Finset (@Coord p.params n) × (Fin n → M)} (j : Fin n → @Journal p.params)
     (d : Fin n → Multiset (@ForsPrice.View p.params))
-    (hs : (D, W, m) ∈ bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d) :
-    (D', W', m') ∈ bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d :=
-  mem_liveHit6_iff.2 (HitBad6.mono (Event.extendsAll_union F h.1 h.2.1 h.2.2)
-    (mem_liveHit6_iff.1 hs))
+    (hs : (D, W, m) ∈ bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d) :
+    (D', W', m') ∈ bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t j d :=
+  mem_liveHit7_iff.2 (HitBad7.mono (Event.extendsAll_union F h.1 h.2.1 h.2.2)
+    (mem_liveHit7_iff.1 hs))
 
 end event
 
@@ -118,12 +118,12 @@ theorem tail_evₙ_le
       evₙ π p A (table w) (ys w) F t j d ρ := by
   let _ := p.params
   let B := gReg (mats p A (table w)) (ys w) π t
-  let E := bookBad6ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A (table w) (ys w) F t j d
+  let E := bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A (table w) (ys w) F t j d
   let C : Set (DbReg X Z × Hw X Z) := {c | (c.1, c.2, ((∅ : Finset (@Coord p.params n)), m₀)) ∈ E}
   let σ := ((oracleₙ p m₀).run₂ .instruments (contRₙ π p A w us u m tr)).post ρ
     (Pages.responseₙ π p A w t u tr)
   have he : {a : D × @Storeₙ p.params M n | a.2 ∈ E} = {a | eraseB B (dw a.2) ∈ C} :=
-    Set.ext fun a ↦ (mem_bookBad6ₙ_eraseB hF j d a.2 _ _).symm
+    Set.ext fun a ↦ (mem_bookBad7ₙ_eraseB hF j d a.2 _ _).symm
   have h := Pages.tail_mass_eq (us := us) (m := m) (m₀ := m₀) hU.capJ_injective
     (reg_le_gReg p A (table w) (ys w) π t u) tr ρ.matrix ρ.posSemidef hρ C
   have h1 : evₙ π p A (table w) (ys w) F t j d σ =
@@ -138,9 +138,9 @@ theorem tail_evₙ_le
   have h4 : diagMass {a : D × @Storeₙ p.params M n |
         moveR π p (A u) (table w u) (ys w u) (fs w) t tr (eraseB B (dw a.2)) ∈ C} ρ.matrix ≤
       diagMass {a : D × @Storeₙ p.params M n | a.2 ∈ E} ρ.matrix :=
-    diagMass_mono (fun a ha ↦ (mem_bookBad6ₙ_eraseB hF j d a.2 (eraseB B (dw a.2)).2
+    diagMass_mono (fun a ha ↦ (mem_bookBad7ₙ_eraseB hF j d a.2 (eraseB B (dw a.2)).2
       ((∅ : Finset (@Coord p.params n)), m₀)).1
-      (mem_bookBad6ₙ_within (Book.move_sub π p (A u) (table w u) (ys w u) (fs w) t tr _) j d ha)) _
+      (mem_bookBad7ₙ_within (Book.move_sub π p (A u) (table w u) (ys w u) (fs w) t tr _) j d ha)) _
   rw [h1, h2, h3]
   exact h.trans_le h4
 

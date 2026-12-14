@@ -14,7 +14,7 @@ open scoped Classical
 
 section ledger
 variable [Params] (π : Equiv.Perm (X × Z)) (mat : Mat) (y : Round → X) (f : JointKey)
-  (hsb : shakeBytes = 18432)
+  (hsb : shakeBytes = 20480)
 
 abbrev Ledger := Book X Z Joint.Coord
 

@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Multi.SufCma
+public import Model.Quantum.MultiSufCma
 public import Proof.Qrom.Material
 public import Proof.Quantum.Multi.Products
 

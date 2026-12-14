@@ -17,7 +17,8 @@ machine (`law_factorₙ`). The pruned game projects, at the first request of eac
 the keyed clear window of the digest labels of user `i` (`clearAt`); repeats and failed scans run
 the actual signer without a second cut. With `q` layers of width `P` (`W = P q` slots, `6 W`
 scalar sponge calls), at most `t = min B (n s)` signing attempts in total and
-`S = (96 W + 16 Kp + 18 t) L u` (`liveCredit`), on the joint load certificate `CutGood`:
+`S = (6 G W + G Kp + 38 t) L u`, `G = 1024` (`liveCredit`), on the joint load certificate
+`CutGood`:
 
 * `pruned_at_live`, `compressed_pruned`: `√compressed ≤ √prunedAtₙ + √S`;
 * `contact_at_live`: for any terminal contact set `J`,
@@ -32,7 +33,7 @@ outside the games and the certificate is paid once by its failure probability:
   good samples the pruned game is at most a sector payoff plus its contact residual, then
   `√E[1_inj compressed] ≤ √E[1_inj sec] + √E[1_inj uncutContact] + 2 √S + √E_cut`.
 
-The square roots are taken once; there is no factor of `n` or `t` in the live part `96 W L u`.
+The square roots are taken once; there is no factor of `n` or `t` in the live part `6 G W L u`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -200,7 +201,7 @@ theorem flag_le_one (P : Prop) : flag P ≤ 1 := by
 /-- **The forward cut over any common world.** The injectivity flag of the public words stays
 outside the games; the joint load certificate is paid once by its failure probability:
 
-`√E[1_inj · compressed] ≤ √E[1_inj · pruned] + √((96 W + 16 Kp + 18 t) L u) + √E[bad]`. -/
+`√E[1_inj · compressed] ≤ √E[1_inj · pruned] + √((6 G W + G Kp + 38 t) L u) + √E[bad]`. -/
 theorem scan_world (hb : Multi.Bounded b q (min B (n * p.limit)) p.limit) :
     (avg fun θ ↦ flag (Function.Injective (Aθ θ)) *
       compressedAtₙ (πθ θ) p (Aθ θ) (wθ p Tθ yθ fθ θ) us m₀ b) ^ (2⁻¹ : ℝ) ≤
@@ -253,7 +254,7 @@ plus the contact residual of the pruned game, then
 
 `√E[1_inj · compressed] ≤ √E[1_inj · sec] + √E[1_inj · uncutContact] + 2 √S + √E[bad]`,
 
-`S = (96 W + 16 Kp + 18 t) L u`, `W = P q`. -/
+`S = (6 G W + G Kp + 38 t) L u`, `W = P q`. -/
 theorem cut_world (hb : Multi.Bounded b q (min B (n * p.limit)) p.limit)
     (sec : Θ → ℝ≥0∞) (J : Θ → Set (@Storeₙ p.params M n))
     (hsplit : ∀ θ, Function.Injective (Aθ θ) → CutGood p (Aθ θ) (Tθ θ) (yθ θ) (πθ θ) (fθ θ) →

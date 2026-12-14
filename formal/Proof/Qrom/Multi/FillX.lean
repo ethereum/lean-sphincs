@@ -11,7 +11,7 @@ public import Proof.Qrom.Multi.Collision
 For a vector `S : Fin n → Seed` of distinct seeds, the SHAKE cells of all users form one lazy
 table on `Fin n × Option Slot` (`shakeTables`): the key cell `(u, none)` of user `u` comes first,
 the slot cells `(u, some i)` read only `Pof (v (u, none))` of the same user. Within a user the
-cells differ by `shakeInput_injective`; across users their bytes `40..72` are the distinct seeds.
+cells differ by `shakeInput_injective`; across users their bytes `42..74` are the distinct seeds.
 
 `fillXs` overwrites all these cells at once, and is the identity on repeated seeds. Overwriting a
 uniform table this way is uniform for every seed vector (`avg_fillXs`). At distinct seeds every
@@ -47,7 +47,7 @@ noncomputable def shakeTables (p : Profile) (S : Fin n → Seed) (hS : Function.
     rintro ⟨u, o⟩ ⟨u', o'⟩ h
     have e := address_inj (by rw [length_shakeInput]; omega) (by rw [length_shakeInput]; omega) h
     obtain rfl : u = u' := hS (Vector.toList_inj.mp ((shakeInput_seed p (S u) _ o).symm.trans
-      ((congrArg (List.drop 40) e).trans (shakeInput_seed p (S u') _ o'))))
+      ((congrArg (List.drop 42) e).trans (shakeInput_seed p (S u') _ o'))))
     exact Prod.ext rfl (shakeInput_injective p (S u) _ e)
 
 theorem shakeTables_cell (p : Profile) (S : Fin n → Seed) (hS : Function.Injective S)
@@ -91,10 +91,10 @@ theorem avg_fillXs (p : Profile) (S : Fin n → Seed) (f : Expansions → ℝ≥
   · simp only [fillXs_of_not_injective hS]
     exact (avg_const (T := Fin n × Option Slot → ExpansionResponse) (avg f)).symm
 
-/-- A changed cell carries the seed of some user in its bytes `40..72`. -/
+/-- A changed cell carries the seed of some user in its bytes `42..74`. -/
 theorem carries_of_fillXs_ne {p : Profile} {S : Fin n → Seed}
     {v : Fin n × Option Slot → ExpansionResponse} {X : Expansions} {z : Address}
-    (h : fillXs p S v X z ≠ X z) : ∃ u, Carries (List.drop 40) 72 (S u) z := by
+    (h : fillXs p S v X z ≠ X z) : ∃ u, Carries (List.drop 42) 74 (S u) z := by
   by_cases hS : Function.Injective S
   · rw [fillXs_of_injective hS] at h
     by_contra hc

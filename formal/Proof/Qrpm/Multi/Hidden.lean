@@ -18,13 +18,13 @@ one hardware memory, shared structural keys) with
 * at most `6 W = 6 P q` scalar sponge calls and `Kp` reads on every path, and
 * a grouped witness with at most `6 q` quantum calls on every path,
 
-the global sources `sourcesₙ` (one hidden source of weight `u = 2^-144` per global cell, no union
-over users) give, on the **uncut, unprojected** game:
+the global sources `sourcesₙ` (hidden sources of weight `κ = 2u`, `u = 2^-160`, per global cell
+from capacity load two, no union over users) give, on the **uncut, unprojected** game:
 
 * `hiddenₙ_of`: `E restrictedₙ ≤ (√(E bareₙ) + hiddenAmpₙ Kp P q)²` against the full structural
-  union `layerₙ`, with `hiddenAmpₙ Kp P q = 12 q √P / 2^72 + √(Kp u)` (`hiddenAmpₙ_eq_groupedRow`:
-  the ledger row `groupedRow` at `Kp = reads p n B`);
-* `contactₙ_of`: `E w(contactSetₙ) ≤ (6 W + Kp) u` by the same scalar weights
+  union `layerₙ`, with `hiddenAmpₙ Kp P q = 12 √2 q √P / 2^80 + √(2 Kp u)`
+  (`hiddenAmpₙ_eq_groupedRow`: the ledger row `groupedRow` at `Kp = reads p n B`);
+* `contactₙ_of`: `E w(contactSetₙ) ≤ (6 W + Kp) 2u` by the same scalar weights
   (`contact_le_row`: its root is the ledger row `contactRow`).
 -/
 
@@ -66,7 +66,7 @@ def ReadBound (x : QComp (@Kitₙ p.params M n) U U (Output n × Bool)) (r : ℕ
 variable {π p A m₀}
 
 /-- **The grouped hidden comparison of the linked program**: against the global structural
-union, at most `12 q √P / 2^72 + √(Kp u)` in amplitude. -/
+union, at most `12 √2 q √P / 2^80 + √(2 Kp u)` in amplitude. -/
 theorem hiddenₙ_of {x : QComp (@Kitₙ p.params M n) U U (Output n × Bool)} (hy : Disc x ∅)
     (hs : SupportWitness π p A m₀ x) {Kp P q : ℕ} (hW : SpongeBound p x (6 * (P * q)))
     (hr : ReadBound p x Kp)
@@ -92,13 +92,13 @@ noncomputable def contactWeightₙ (x : QComp (@Kitₙ p.params M n) U U (Output
     ((SubState.basis ()).matrix ⊗ₖ
       (runtimeR (X := X) (Z := Z) ((∅ : Finset (Coord n)), m₀)).init.matrix)
 
-/-- **The global contact mass**: `E w(Contact) ≤ (6 W + Kp) u` with the same uncut scalar weights
+/-- **The global contact mass**: `E w(Contact) ≤ (6 W + Kp) 2u` with the same uncut scalar weights
 as the grouped comparison. -/
 theorem contactₙ_of {x : QComp (@Kitₙ p.params M n) U U (Output n × Bool)} (hy : Disc x ∅)
     (hs : SupportWitness π p A m₀ x) {Kp P q : ℕ} (hW : SpongeBound p x (6 * (P * q)))
     (hr : ReadBound p x Kp) :
     avg (contactWeightₙ π p A m₀ x) ≤
-      (6 * ((P * q : ℕ) : ℝ≥0∞) + Kp) * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+      (6 * ((P * q : ℕ) : ℝ≥0∞) + Kp) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   let _ := p.params
   have h := contact_sources ((∅ : Finset (Coord n)), m₀) x hy (validₙ π p A) hs
     (absentHₙ π p A) (absentKₙ π p A) (absentK'ₙ π p A) _ (sourcesₙ π p A (Fin n → M)) hW hr
@@ -110,11 +110,11 @@ theorem contactₙ_of {x : QComp (@Kitₙ p.params M n) U U (Output n × Bool)} 
 /-- **The grouped term is the ledger row** at the read budget `Kp = reads p n B` and width `P`. -/
 theorem hiddenAmpₙ_eq_groupedRow (p : Profile) (n B P q : ℕ) :
     hiddenAmpₙ (reads p n B) P q = groupedRow p n B P q := by
-  rw [hiddenAmpₙ_eq, groupedRow, readsAmp, mul_assoc]
+  rw [hiddenAmpₙ_eq, groupedRow, readsAmp]
 
 /-- **The contact amplitude is the ledger row** at `Kp = reads p n B` and width `P`. -/
 theorem contact_le_row (p : Profile) (n B P q : ℕ) {c : ℝ≥0∞}
-    (h : c ≤ (6 * ((P * q : ℕ) : ℝ≥0∞) + reads p n B) * ((2 : ℝ≥0∞) ^ 144)⁻¹) :
+    (h : c ≤ (6 * ((P * q : ℕ) : ℝ≥0∞) + reads p n B) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹)) :
     c ^ (2⁻¹ : ℝ) ≤ contactRow p n B P q :=
   ENNReal.rpow_le_rpow h (by norm_num)
 

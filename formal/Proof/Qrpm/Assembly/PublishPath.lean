@@ -62,7 +62,7 @@ theorem openThrough_erases (j : ℕ) (hj : j < nBlk s) (k : X × Z → QComp (Ci
     rw [he]
     exact openRound_erases π mat y f hi (atBlock s (j+1) hj) hk
 
-/-- Exact erasure on every canonical path, including all six `WOTS_PK` blocks and the
+/-- Exact erasure on every canonical path, including all seven `WOTS_PK` blocks and the
 three `FORS_ROOTS` blocks. No injectivity of the `k` or `k'` inputs is required. -/
 theorem openPath_erases (k : X → QComp (Circuit M) A B α)
     {z : QComp (hwReadSpec X Z Unit) A B α}

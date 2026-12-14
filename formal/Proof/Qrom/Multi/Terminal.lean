@@ -12,7 +12,7 @@ public import Proof.Qrom.Multi.Journal
 
 The selected user's verifier is run **once** on the output branch, against the one shared
 register. With the held leaf of `heldₙ`, the global event `eventₙ` (up-closed slices, fresh bound
-`rateₙ d = 2⁻¹⁴⁴ + ⨆ u, price (d u)` at every grade) and at most `829` memory-keeping reads, the
+`rateₙ d = 2⁻¹⁶⁰ + ⨆ u, price (d u)` at every grade) and at most `920` memory-keeping reads, the
 read transport of `JudgeStaged.runtimeR_le_keep` at the tagged coordinates and per-user memories
 gives the squared bound (`judgeₙ_le_event`). `JudgeClose.close` turns it into
 
@@ -41,12 +41,12 @@ variable (p : Profile) {n : ℕ} (A : Fin n → Word) (w : Fin n → @Staged.Wor
 open scoped Classical in
 /-- **The selected user's judge against the global event**, squared form. -/
 theorem judgeₙ_le_event (o : Multi.Output n) (d : Fin n → Multiset (@ForsPrice.View p.params))
-    {N t : ℕ} (htn : t + 829 ≤ N)
+    {N t : ℕ} (htn : t + 920 ≤ N)
     (Inv : Hw DigestResponse Address × (Finset (@Coordₙ p.params n) ×
       (Fin n → @Selector.Memory p.params)) → Prop) (I : @Storeₙ p.params n → Prop)
     (hx : letI := p.params
       Held (T := recSpec (@Coordₙ p.params n) (Fin n → @Selector.Memory p.params))
-        (LeafGoodD (eventₙ p A w H j d) Inv I Won 829 0 0) (judgeₙ p A w o) [])
+        (LeafGoodD (eventₙ p A w H j d) Inv I Won 920 0 0) (judgeₙ p A w o) [])
     (ρ : SubState (U × @Storeₙ p.params n))
     (hs : QuerySupportedOn (fun m : U × @Storeₙ p.params n ↦ m.2)
       {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
@@ -57,11 +57,11 @@ theorem judgeₙ_le_event (o : Multi.Output n) (d : Fin n → Multiset (@ForsPri
     letI := p.params
     letI : MeasurableSpace (Multi.Output n × Bool) := ⊤
     ((oracleₙ n).run₂ .instruments (judgeₙ p A w o)).outcomeMeasure ρ Won ≤
-      ((829 : ℕ) * (rateₙ p d * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
+      ((920 : ℕ) * (rateₙ p d * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
         (QuantumRuntime.potential (hwProjector (eventₙ p A w H j d)) ρ.matrix +
-          (829 : ℕ) * keepCost DigestResponse Address (rateₙ p d) *
+          (920 : ℕ) * keepCost DigestResponse Address (rateₙ p d) *
             ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError DigestResponse Address 829 0 0) *
+        ENNReal.ofReal (readError DigestResponse Address 920 0 0) *
           ENNReal.ofReal ρ.matrix.trace.re := by
   let := p.params
   let : MeasurableSpace (Multi.Output n × Bool) := ⊤
@@ -74,12 +74,12 @@ theorem judgeₙ_le_event (o : Multi.Output n) (d : Fin n → Multiset (@ForsPri
 open scoped Classical in
 /-- **The selected user's judge in square-root form against the global event.** -/
 theorem judgeₙ_sqrt_event (o : Multi.Output n) (d : Fin n → Multiset (@ForsPrice.View p.params))
-    {N t : ℕ} (htn : t + 829 ≤ N)
+    {N t : ℕ} (htn : t + 920 ≤ N)
     (Inv : Hw DigestResponse Address × (Finset (@Coordₙ p.params n) ×
       (Fin n → @Selector.Memory p.params)) → Prop) (I : @Storeₙ p.params n → Prop)
     (hx : letI := p.params
       Held (T := recSpec (@Coordₙ p.params n) (Fin n → @Selector.Memory p.params))
-        (LeafGoodD (eventₙ p A w H j d) Inv I Won 829 0 0) (judgeₙ p A w o) [])
+        (LeafGoodD (eventₙ p A w H j d) Inv I Won 920 0 0) (judgeₙ p A w o) [])
     (ρ : SubState (U × @Storeₙ p.params n))
     (hs : QuerySupportedOn (fun m : U × @Storeₙ p.params n ↦ m.2)
       {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}

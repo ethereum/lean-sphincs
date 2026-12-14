@@ -25,12 +25,12 @@ variable (p : Profile) (P : Word) (w : @World p.params) (H : Digests) (j : @Jour
 
 open scoped Classical in
 /-- **The terminal judge in square-root form against the registry event.** -/
-theorem judge_sqrt_event (d : Multiset (@ForsPrice.View p.params)) {N t : ℕ} (htn : t + 829 ≤ N)
+theorem judge_sqrt_event (d : Multiset (@ForsPrice.View p.params)) {N t : ℕ} (htn : t + 920 ≤ N)
     (Inv : Hw DigestResponse Address × (Finset (@Coord p.params) × @Selector.Memory p.params) →
       Prop) (I : @Store p.params → Prop)
     (hx : letI := p.params
       Held (T := recSpec (@Coord p.params) (@Selector.Memory p.params))
-        (LeafGoodD (event p P w H j d) Inv I Won 829 0 0) (judge p P w o) [])
+        (LeafGoodD (event p P w H j d) Inv I Won 920 0 0) (judge p P w o) [])
     (ρ : SubState (U × @Store p.params))
     (hs : QuerySupportedOn (fun m : U × @Store p.params ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
       (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ compressReg DigestResponse Address

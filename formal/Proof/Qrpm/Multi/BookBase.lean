@@ -16,10 +16,10 @@ user as record and the chronological tagged log and tagged memo as classical con
 (`CtxJ n`). It is the forecast-averaged metered book (`meterTape`) of
 
 * the disclosures `seenₙ j` of the journals;
-* the bank event `evₙ π p A T y F t`, the mass of the joint short event `B6` at the completed
+* the bank event `evₙ π p A T y F t`, the mass of the joint short event `B7` at the completed
   disclosure vector;
-* the rate `price6ₙ d = 6 (2^-144 + topPrice d + 2^-160)`, one rate for the whole layer;
-* the validity `validBookₙ`: `ValidJ` of the common store under the ceiling `2^139`, with the physical
+* the rate `price6ₙ d = 6 (2^-160 + topPrice d + 2^-168)`, one rate for the whole layer;
+* the validity `validBookₙ`: `ValidJ` of the common store under the ceiling `2^155`, with the physical
   room `6 P h` of the `h` remaining direct layers of width `P` and the `r` remaining attempts;
 * verifier coefficient `4096`, fixed terminal amplitude `2^-42` and per-attempt fee `fSign p`.
 
@@ -50,12 +50,12 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (QuantumBridge.
   (F : Hw QuantumBridge.X QuantumBridge.Z) (t : SpongeKeys QuantumBridge.X QuantumBridge.Z)
   (B : Triple.Registry QuantumBridge.X QuantumBridge.Z) (P : ℕ)
 
-/-- **Validity**: `ValidJ` of the common store under the ceiling `2^139`, with room for the `6 P h`
+/-- **Validity**: `ValidJ` of the common store under the ceiling `2^155`, with room for the `6 P h`
 physical calls of the remaining layers and the `r` remaining attempts. The residual capacity is
 unused. -/
 def validBookₙ {Q : Type} : ∀ {D : QReg}, (Fin n → @Journal p.params) → CtxJ n → ℕ → ℕ → (Q → ℕ) →
     SubState (D × QReg.of (StoreJ p n M)) → Prop :=
-  fun j cl h r _ ρ ↦ Pages.ValidJ π p A T y f t B (2 ^ 139) (6 * P * h) j cl.1 cl.2 r ρ
+  fun j cl h r _ ρ ↦ Pages.ValidJ π p A T y f t B (2 ^ 155) (6 * P * h) j cl.1 cl.2 r ρ
 
 /-- **The joint book of a forecast** `Tp` at the residual map `res`. -/
 noncomputable def bookₙ {Q : Type} (Tp : Tapes n (@ForsPrice.View p.params))
@@ -80,7 +80,7 @@ variable {π p A T y f F t B P} {Q : Type} {Tp : Tapes n (@ForsPrice.View p.para
 theorem bookₙ_valid {D : QReg} {j : Fin n → @Journal p.params} {cl : CtxJ n} {h r : ℕ}
     {cap : Q → ℕ} {ρ : SubState (D × QReg.of (StoreJ p n M))} :
     (bookₙ π p A T y f F t B P Tp res).valid j cl h r cap ρ ↔
-      Pages.ValidJ π p A T y f t B (2 ^ 139) (6 * P * h) j cl.1 cl.2 r ρ :=
+      Pages.ValidJ π p A T y f t B (2 ^ 155) (6 * P * h) j cl.1 cl.2 r ρ :=
   Iff.rfl
 
 theorem bookₙ_bank {D : QReg} (j : Fin n → @Journal p.params) (cap : Q → ℕ)
@@ -120,7 +120,7 @@ theorem price6ₙ_le_bookₙ_rate (j : Fin n → @Journal p.params) (cap : Q →
 /-- **Zero bank** on a register sector outside the event at every completion. -/
 theorem bookₙ_bank_eq_zero {D : QReg} {ρ : SubState (D × QReg.of (StoreJ p n M))}
     (j : Fin n → @Journal p.params)
-    (h : ∀ a, ρ.matrix a a ≠ 0 → ∀ d, a.2 ∉ bookBad6ₙ π p A T y F t j d) (cap : Q → ℕ) :
+    (h : ∀ a, ρ.matrix a a ≠ 0 → ∀ d, a.2 ∉ bookBad7ₙ π p A T y F t j d) (cap : Q → ℕ) :
     (bookₙ π p A T y f F t B P Tp res).bank j cap ρ = 0 := by
   rw [bookₙ_bank]
   unfold Tapes.expect

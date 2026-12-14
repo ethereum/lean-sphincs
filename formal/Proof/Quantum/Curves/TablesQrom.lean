@@ -16,8 +16,8 @@ at resolution `2^-100`) and an exact rational comparison. Columns: the count pas
 
 | mode, profile | 0 | 2^30 | 2^31 | 2^40 | 2^41 | 2^50 | 2^51 | 2^60 | 2^61 | 2^64 | 2^65 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Qrom automated | 1.39e-14 | 1.39e-14 | 1.39e-14 | 1.45e-14 | 1.51e-14 | 4.62e-12 | 1.61e-11 | 2.97e-06 | 1.18e-05 | 0.000751 | 0.003 |
-| Qrom standard | 1.93e-13 | 1.93e-13 | 1.93e-13 | 1.98e-13 | 2.02e-13 | 1.21e-11 | 3.43e-11 | 3.12e-06 | 1.22e-05 | 0.00076 | 0.00303 |
+| Qrom automated | 5.87e-18 | 5.87e-18 | 5.87e-18 | 5.92e-18 | 5.96e-18 | 1.09e-16 | 3.14e-16 | 4.54e-11 | 1.81e-10 | 1.15e-08 | 4.58e-08 |
+| Qrom standard | 1.45e-17 | 1.45e-17 | 1.45e-17 | 1.47e-17 | 1.48e-17 | 2.6e-16 | 6.58e-16 | 4.79e-11 | 1.88e-10 | 1.16e-08 | 4.62e-08 |
 -/
 
 open scoped ENNReal
@@ -29,135 +29,135 @@ open Spec Stopped
 
 namespace Qrom
 
-theorem automated_direct_0 : curve .automated (0) ≤ 1001 / 2 ^ 56 := by
+theorem automated_direct_0 : curve .automated (0) ≤ 866 / 2 ^ 67 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 4503599627370496 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 17592186044416 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_direct_30 : curve .automated (2 ^ 30) ≤ 1001 / 2 ^ 56 := by
+theorem automated_direct_30 : curve .automated (2 ^ 30) ≤ 866 / 2 ^ 67 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 4503633986977793 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 17592320261633 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_coherent_30 : curve .automated (2 * 2 ^ 30) ≤ 1001 / 2 ^ 56 := by
+theorem automated_coherent_30 : curve .automated (2 * 2 ^ 30) ≤ 866 / 2 ^ 67 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 4503668346322952 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 17592454477825 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_direct_40 : curve .automated (2 ^ 40) ≤ 522 / 2 ^ 55 := by
+theorem automated_direct_40 : curve .automated (2 ^ 40) ≤ 873 / 2 ^ 67 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 4538647623875281 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 17729092280763 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_coherent_40 : curve .automated (2 * 2 ^ 40) ≤ 544 / 2 ^ 55 := by
+theorem automated_coherent_40 : curve .automated (2 * 2 ^ 40) ≤ 880 / 2 ^ 67 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 4573427041482764 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 17864949380793 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_direct_50 : curve .automated (2 ^ 50) ≤ 650 / 2 ^ 47 := by
+theorem automated_direct_50 : curve .automated (2 ^ 50) ≤ 1001 / 2 ^ 63 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 18568816959140892 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 72534441246645 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_coherent_50 : curve .automated (2 * 2 ^ 50) ≤ 565 / 2 ^ 45 := by
+theorem automated_coherent_50 : curve .automated (2 * 2 ^ 50) ≤ 723 / 2 ^ 61 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 25871210194355137 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 101059414821700 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_direct_60 : curve .automated (2 ^ 60) ≤ 798 / 2 ^ 28 := by
+theorem automated_direct_60 : curve .automated (2 ^ 60) ≤ 799 / 2 ^ 44 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 576478344221040640 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 2251868532113440 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_coherent_60 : curve .automated (2 * 2 ^ 60) ≤ 794 / 2 ^ 26 := by
+theorem automated_coherent_60 : curve .automated (2 * 2 ^ 60) ≤ 795 / 2 ^ 42 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 815251053542441973 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 3184574427900164 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_direct_64 : curve .automated (2 ^ 64) ≤ 788 / 2 ^ 20 := by
+theorem automated_direct_64 : curve .automated (2 ^ 64) ≤ 788 / 2 ^ 36 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 2305847407256010760 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 9007216434593793 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem automated_coherent_64 : curve .automated (2 * 2 ^ 64) ≤ 787 / 2 ^ 18 := by
+theorem automated_coherent_64 : curve .automated (2 * 2 ^ 64) ≤ 787 / 2 ^ 34 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .automated _ 3260957566220224620 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .automated _ 12738115493047753 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_direct_0 : curve .standard (0) ≤ 869 / 2 ^ 52 := by
+theorem standard_direct_0 : curve .standard (0) ≤ 535 / 2 ^ 65 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 1630477228166597777 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 18014398509481984 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_direct_30 : curve .standard (2 ^ 30) ≤ 870 / 2 ^ 52 := by
+theorem standard_direct_30 : curve .standard (2 ^ 30) ≤ 535 / 2 ^ 65 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 1630489667673192908 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 18014535947911172 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_coherent_30 : curve .standard (2 * 2 ^ 30) ≤ 870 / 2 ^ 52 := by
+theorem standard_coherent_30 : curve .standard (2 * 2 ^ 30) ≤ 535 / 2 ^ 65 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 1630502107084883946 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 18014673385291808 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_direct_40 : curve .standard (2 ^ 40) ≤ 890 / 2 ^ 52 := by
+theorem standard_direct_40 : curve .standard (2 ^ 40) ≤ 541 / 2 ^ 65 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 1643165958276311897 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 18154590495501122 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_coherent_40 : curve .standard (2 * 2 ^ 40) ≤ 910 / 2 ^ 52 := by
+theorem standard_coherent_40 : curve .standard (2 * 2 ^ 40) ≤ 547 / 2 ^ 65 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 1655757452438728717 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 18293708165931055 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_direct_50 : curve .standard (2 ^ 50) ≤ 850 / 2 ^ 46 := by
+theorem standard_direct_50 : curve .standard (2 ^ 50) ≤ 600 / 2 ^ 61 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 6722629831895189191 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 74275267836563568 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_coherent_50 : curve .standard (2 * 2 ^ 50) ≤ 603 / 2 ^ 44 := by
+theorem standard_coherent_50 : curve .standard (2 * 2 ^ 50) ≤ 759 / 2 ^ 60 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 9366378580956700131 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 103484840777420545 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_direct_60 : curve .standard (2 ^ 60) ≤ 837 / 2 ^ 28 := by
+theorem standard_direct_60 : curve .standard (2 ^ 60) ≤ 842 / 2 ^ 44 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 208707454159815990879 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 2305913376884162559 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_coherent_60 : curve .standard (2 * 2 ^ 60) ≤ 821 / 2 ^ 26 := by
+theorem standard_coherent_60 : curve .standard (2 * 2 ^ 60) ≤ 825 / 2 ^ 42 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 295152408744620982263 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 3261004214169767891 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_direct_64 : curve .standard (2 ^ 64) ≤ 797 / 2 ^ 20 := by
+theorem standard_direct_64 : curve .standard (2 ^ 64) ≤ 799 / 2 ^ 36 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 834805933082697695680 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 9223389629024043040 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 
-theorem standard_coherent_64 : curve .standard (2 * 2 ^ 64) ≤ 794 / 2 ^ 18 := by
+theorem standard_coherent_64 : curve .standard (2 * 2 ^ 64) ≤ 794 / 2 ^ 34 := by
   rw [curve_eq _ (by norm_num)]
-  refine (raw_le_num .standard _ 1180592746616781275648 (by norm_num [limit])).trans ?_
+  refine (raw_le_num .standard _ 13043830264880898479 (by norm_num [limit])).trans ?_
   simp only [envelope, Profile.limit]
   ennreal_num
 

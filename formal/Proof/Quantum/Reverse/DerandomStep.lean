@@ -103,11 +103,12 @@ theorem value_pure (w : PermWorld) {A : QReg} (l : QuantumComp₂.Leaf U F A) (l
   change (DSubInstrument.ret (fun o : Out ↦ o.1 × U) ⟨A, tag A l log⟩).outcomeMeasure ρ _ = _
   rw [DSubInstrument.outcomeMeasure_ret, smul_apply,
     Measure.dirac_apply' _ (MeasurableSpace.measurableSet_top), smul_eq_mul]
+  have he : (⟨A, tag A l log⟩ : Out) ∈ {o : Out | wins (permHonest p w) o.2.2} ↔
+      wins (permHonest p w) (l.2, log) := Iff.rfl
   by_cases hw : wins (permHonest p w) (l.2, log)
-  · rw [flag_true hw, Set.indicator_of_mem (show _ ∈ {o : Out | wins (permHonest p w) o.2.2} from hw)]
+  · rw [flag_true hw, Set.indicator_of_mem (he.mpr hw)]
     rfl
-  · rw [flag_false hw, Set.indicator_of_notMem
-      (show _ ∉ {o : Out | wins (permHonest p w) o.2.2} from hw)]
+  · rw [flag_false hw, Set.indicator_of_notMem (he.not.mpr hw)]
 
 /-- The post-state of a local operation; it does not depend on the world. -/
 noncomputable def primPost {A : QReg} (o : LocalSig.instruments.Op A) (ρ : SubState (A × U))

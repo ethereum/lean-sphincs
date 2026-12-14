@@ -8,15 +8,15 @@ public import Proof.Qrpm.Parallel.ReadCost
 # The amortized window cut of the scalar QRPM program
 
 `qrpm_pruned` at the scan potential of the frozen digest labels. With `q` scalar queries and
-`s = p.limit` requests the compiled program makes `6 q` direct calls of charge `8`, every request
-costs `24 (L + numLayers 2^18) ≤ 8 Kp / s` and retires with slack `18`, and the entry potential is
+`s = p.limit` requests the compiled program makes `6 q` direct calls of charge `18`, every request
+costs `54 (L + numLayers 2^19) ≤ 18 Kp / s` and retires with slack `38`, and the entry potential is
 zero. Thus, on the static loads `Pruning.Good`,
 
-`√(E compressed) ≤ √prunedAt + √((48 q + 8 Kp + 18 s) L u)`,  `Kp = graphReads p`, `u = 2^-144`,
+`√(E compressed) ≤ √prunedAt + √((108 q + 18 Kp + 38 s) L u)`,  `Kp = graphReads p`, `u = 2^-160`,
 
 with no product of the number of requests and the number of queries.
 
-* `scanCredit`: the squared amplitude `(48 q + 8 Kp + 18 s) L u`.
+* `scanCredit`: the squared amplitude `(108 q + 18 Kp + 38 s) L u`.
 * `credit_le`: the credit of `qrpm_pruned` at a zero entry potential is at most `scanCredit`.
 * `window_pruned`: compressed to pruned.
 -/
@@ -30,16 +30,16 @@ open IPFunctor Paths Core GraphLabels GraphCost Spec Private Stopped StaticWave
   GraphRuntime.Staged GraphRuntime.Staged.Pruning Load
 open scoped Classical ENNReal
 
-/-- **The scan credit** `(48 q + 8 Kp + 18 s) L u` of `q` scalar queries. -/
+/-- **The scan credit** `(108 q + 18 Kp + 38 s) L u` of `q` scalar queries. -/
 noncomputable def scanCredit (p : Profile) (q : ℕ) : ℝ≥0∞ :=
-  (limit p : ℝ≥0∞) / 2^144 * ((48 * q + 8 * graphReads p + 18 * p.limit : ℕ) : ℝ≥0∞)
+  (limit p : ℝ≥0∞) / 2^160 * ((108 * q + 18 * graphReads p + 38 * p.limit : ℕ) : ℝ≥0∞)
 
 theorem charge_le (p : Profile) (q : ℕ) :
     twinDirect * (6 * q) + p.limit * (twinSlack + twinSign p) ≤
-      48 * q + 8 * graphReads p + 18 * p.limit := by
+      108 * q + 18 * graphReads p + 38 * p.limit := by
   let _ := p.params
   unfold graphReads twinDirect twinSlack twinSign
-  nlinarith [Nat.zero_le (p.limit * (limit p + numLayers * 2 ^ 18))]
+  nlinarith [Nat.zero_le (p.limit * (limit p + numLayers * 2 ^ 19))]
 
 /-- The credit of the amortized comparison at a zero entry potential. -/
 theorem credit_le (p : Profile) (q : ℕ) {E : Type} [Fintype E] (ρ : SubState E) :
@@ -52,12 +52,12 @@ theorem credit_le (p : Profile) (q : ℕ) {E : Type} [Fintype E] (ρ : SubState 
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
   (p : Profile) (P : Word) (T : Table) (y : @Round p.params → X) (f : JointKey)
-  (us : Req → Mark M) (uv : F → GraphKey.Mark M) (m₀ : M) {b : Adversary Ports} {q : ℕ}
+  (us : Req → Mark M) (uv : F → GraphKey.Mark M) (m₀ : M) {b : QuantumGame.Adversary Ports} {q : ℕ}
 
 /-- **Compressed to pruned.** On the static loads, the eager compressed game exceeds the pruned
-game by at most `√((48 q + 8 Kp + 18 s) L u)` in amplitude, for an adversary with `q` scalar
+game by at most `√((108 q + 18 Kp + 38 s) L u)` in amplitude, for an adversary with `q` scalar
 queries and at most `s = p.limit` signing requests on every path. -/
-theorem window_pruned (h : Good π p P T y f) (hb : Bounded b q p.limit) :
+theorem window_pruned (h : Good π p P T y f) (hb : QuantumGame.Bounded b q p.limit) :
     avg (compressed π p P T y f us uv m₀ b) ^ (2⁻¹ : ℝ) ≤
       prunedAt π p P T y f us uv m₀ b ^ (2⁻¹ : ℝ) + scanCredit p q ^ (2⁻¹ : ℝ) := by
   refine (qrpm_pruned π p P T y f us uv m₀ (scanPot π p P T y f M) (scanCost π p P T y f M) hb

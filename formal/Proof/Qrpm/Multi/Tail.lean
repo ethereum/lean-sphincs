@@ -115,7 +115,7 @@ noncomputable abbrev pubₙ (tr : List (Base × HashOutput)) :
   letI := p.params
   Trial.pubCont (liftPlan u (schedule p (A u) (table w u))) (material p (A u) (table w u)).P
     (ask π (liftMark u (us m)) D) (Option.map encSignature)
-    (fun a g ↦ liftₙ u (install π p (A u) (table w u) D (some (a, g)))) (2^18) tr
+    (fun a g ↦ liftₙ u (install π p (A u) (table w u) D (some (a, g)))) (2^19) tr
 
 /-- **The lifted tail is the joint publishing tail.** -/
 theorem liftR_contR (tr : List (Base × HashOutput)) :
@@ -131,7 +131,7 @@ theorem liftR_contR (tr : List (Base × HashOutput)) :
 noncomputable abbrev responseₙ (tr : List (Base × HashOutput)) : Resp :=
   letI := p.params
   response π t w (liftPlan u (schedule p (A u) (table w u))) (material p (A u) (table w u)).P
-    (Option.map encSignature) (2^18) tr
+    (Option.map encSignature) (2^19) tr
 
 /-- A registry inside another. -/
 def RegLe (B B' : Triple.Registry X Z) : Prop :=
@@ -150,7 +150,7 @@ theorem allCalls_tail (hsub : letI := p.params; RegLe (reg π p (A u) (table w u
     letI := p.params
     ∀ a, accepted digestLands tr = some a →
       AllCalls (InReg π t B) (trials (material p (A u) (table w u)).P
-        (((liftPlan u (schedule p (A u) (table w u))).messages (ix a)).get w) a (2^18)) := by
+        (((liftPlan u (schedule p (A u) (table w u))).messages (ix a)).get w) a (2^19)) := by
   let _ := p.params
   intro a ha
   have e : ((liftPlan u (schedule p (A u) (table w u))).messages (ix a)).get w =
@@ -174,7 +174,7 @@ theorem tail_branch_eq (hsub : letI := p.params; RegLe (reg π p (A u) (table w 
     ((Rt).run₂ .instruments (tailₙ π p A w us m u tr)).branch r ρ =
       ((Rt).run₂ .instruments (realizeT w (detCont π t (liftPlan u (schedule p (A u) (table w u)))
         (material p (A u) (table w u)).P (liftMark u (us m)) (Option.map encSignature)
-        (fun a g ↦ liftₙ u (install π p (A u) (table w u) D (some (a, g)))) (2^18) tr))).branch
+        (fun a g ↦ liftₙ u (install π p (A u) (table w u) D (some (a, g)))) (2^19) tr))).branch
         r ρ := by
   let _ := p.params
   rw [liftR_contR]
@@ -193,7 +193,7 @@ theorem tail_branch_eq_zero (hsub : letI := p.params; RegLe (reg π p (A u) (tab
 /-- The move of the lifted tail is the scalar move of `u`. -/
 theorem move_tail (tr : List (Base × HashOutput)) :
     letI := p.params
-    move π t w (liftPlan u (schedule p (A u) (table w u))) (material p (A u) (table w u)).P (2^18)
+    move π t w (liftPlan u (schedule p (A u) (table w u))) (material p (A u) (table w u)).P (2^19)
         (fun a g ↦ stampOf π p (A u) (table w u) (ys w u) (fs w) (some (a, g))) tr =
       moveR π p (A u) (table w u) (ys w u) (fs w) t tr := by
   let _ := p.params
@@ -220,7 +220,7 @@ theorem tail_mass_eq (hi : letI := p.params; Function.Injective (capJ π p A (ta
   have hrun : RunsB w ((∅ : Finset (@Coord p.params n)), m₀) B
       (detCont π t (liftPlan u (schedule p (A u) (table w u))) (material p (A u) (table w u)).P
         (liftMark u (us m)) (Option.map encSignature)
-        (fun a g ↦ liftₙ u (install π p (A u) (table w u) D (some (a, g)))) (2^18) tr)
+        (fun a g ↦ liftₙ u (install π p (A u) (table w u) D (some (a, g)))) (2^19) tr)
       (moveR π p (A u) (table w u) (ys w u) (fs w) t tr) := by
     rw [← move_tail]
     refine runsB_detCont π t w _ B _ _ _ _ _ _ _ (fun a g ↦ ?_) tr (allCalls_tail hsub tr)
@@ -295,7 +295,7 @@ theorem tail_sector (hi : letI := p.params; Function.Injective (capJ π p A (tab
 theorem gradedJ_tail (tr : List (Base × HashOutput)) {g : ℕ} {ρ : SubState (D × (Rt).D)}
     (hg : letI := p.params; GradedJ π p A (table w) (ys w) (fs w) g ρ) (r : Resp) :
     letI := p.params
-    GradedJ π p A (table w) (ys w) (fs w) (g + 3 * (numLayers * 2^18))
+    GradedJ π p A (table w) (ys w) (fs w) (g + 3 * (numLayers * 2^19))
       (((Rt).run₂ .instruments (tailₙ π p A w us m u tr)).post ρ r) := by
   let _ := p.params
   have hr : restrict w u = Pruning.world p (table w u) (ys w u) (fs w) := restrict_eq w u
@@ -312,7 +312,7 @@ theorem gradedJ_tail (tr : List (Base × HashOutput)) {g : ℕ} {ρ : SubState (
     · rfl
   have hx : IFreeM.IsChargeBound (tailₙ π p A w us m u (D := D) tr)
       (portCharge (FullPrior.fullCost (S := Coord n) (M := Fin n → M) Hh Hk Hk'))
-      (3 * (numLayers * 2^18)) := by
+      (3 * (numLayers * 2^19)) := by
     show IFreeM.IsChargeBound (liftRₙ u (realizeT (restrict w u) _)) _ _
     rw [hr]
     refine liftRₙ_cost u _ ?_
@@ -383,7 +383,7 @@ theorem stateJ_tail (hi : letI := p.params; Function.Injective (capJ π p A (tab
 
 theorem pages_of {C c s : ℕ} {L L' : List Trial.Call} {ρ₀ : SubState (D × (Rt).D)}
     (hroom : letI := p.params; RoomJ π p A (table w) (ys w) (fs w) C c (s + 1) L ρ₀)
-    (hlen : L'.length ≤ L.length + limit p) : L'.length + s * limit p ≤ 2^76 := by
+    (hlen : L'.length ≤ L.length + limit p) : L'.length + s * limit p ≤ 2^77 := by
   have h := hroom.pages
   rw [Nat.succ_mul] at h
   omega
@@ -400,7 +400,7 @@ theorem validJ_tail_to (hi : letI := p.params; Function.Injective (capJ π p A (
       (DeployTrial.issued π p (A u) (table w u) (ys w u) (fs w) t tr :: @batchesJ n p.params j u) v)
     (hfit : letI := p.params; FitsJ π p A (table w) (ys w) t j' l mo)
     (hsav : letI := p.params; SavedJ π p A (table w) (ys w) (fs w) j' L')
-    (hpages : L'.length + s * limit p ≤ 2^76) (g : ℕ) (hspace : g + c + Book.calls p (s + 1) ≤ C)
+    (hpages : L'.length + s * limit p ≤ 2^77) (g : ℕ) (hspace : g + c + Book.calls p (s + 1) ≤ C)
     (hσ : letI := p.params; StateJ π p A (table w) (ys w) (fs w) t B (@batchesJ n p.params j) L' σ)
     (hgσ : letI := p.params; GradedJ π p A (table w) (ys w) (fs w) (g + 3 * limit p) σ)
     (r : Resp) :
@@ -408,7 +408,7 @@ theorem validJ_tail_to (hi : letI := p.params; Function.Injective (capJ π p A (
     ValidJ π p A (table w) (ys w) (fs w) t B C c j' l mo s
       (((Rt).run₂ .instruments (tailₙ π p A w us m u tr)).post σ r) := by
   let _ := p.params
-  have e : g + 3 * limit p + 3 * (numLayers * 2^18) = g + Book.calls p 1 := by
+  have e : g + 3 * limit p + 3 * (numLayers * 2^19) = g + Book.calls p 1 := by
     unfold Book.calls
     ring
   refine ⟨hfit, L', hsav, ⟨hpages, g + Book.calls p 1, ?_, ?_⟩, ?_⟩

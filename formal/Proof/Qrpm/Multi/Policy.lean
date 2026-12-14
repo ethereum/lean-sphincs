@@ -31,7 +31,7 @@ def Issues (π : Equiv.Perm (X × Z)) (p : Profile) (A : Fin n → Word) (w : @W
     (increment P) separateCost
 
 theorem pays_of_issues {b : Multi.Adversary n P Parallel.Rpm} (hb : Bounded b q B p.limit)
-    (hA : Function.Injective A) (h₀ : 0 < n) (hn : n ≤ 2^40) (hw : P*q ≤ 2^135)
+    (hA : Function.Injective A) (h₀ : 0 < n) (hn : n ≤ 2^40) (hw : P*q ≤ 2^151)
     (hu : UsableAll π p A T y f t) (he : enabledₙ π p A (worldOf p T y f))
     (hi : Issues us m₀ π p A (worldOf p T y f) t P) :
     Pays p us m₀ b π A T y f t (bankAmp P q (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2) := by

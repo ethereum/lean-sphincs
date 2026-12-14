@@ -22,8 +22,8 @@ public import Proof.Qrpm.Multi.Tables.AutomatedPerUser40
 /-!
 # The sixteen row leaves
 
-All 1,344 grid cells (`16` rows, `2` modes, `6` depths, `7` widths) and the 96 exact direct
-boundaries, by case elimination over the leaves.
+All 1,568 grid cells (`16` rows, `2` modes, `7` depths, `7` widths) and the 224 exact boundaries
+(`16` rows, `2` modes, `7` depths), by case elimination over the leaves.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm.Tables

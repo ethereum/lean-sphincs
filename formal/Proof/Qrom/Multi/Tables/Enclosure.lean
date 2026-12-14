@@ -25,7 +25,7 @@ theorem root_users (k : Fin 4) : (users k : ℝ≥0∞) ^ (2⁻¹ : ℝ) = 2 ^ (
     ring
   rw [h, Grades.rpow_inv_two_sq]
 
-theorem two_div_pow72 : (2 : ℝ≥0∞) / 2^72 = dyad (2^137) 208 := by
+theorem two_div_pow80 : (2 : ℝ≥0∞) / 2^80 = dyad (2^129) 208 := by
   apply le_antisymm <;> unfold dyad <;> ennreal_num
 
 theorem inv_pow44 : ((2 : ℝ≥0∞)^44)⁻¹ = dyad (2^164) 208 := by
@@ -39,7 +39,7 @@ theorem key_term (m : ℕ) :
   rw [ENNReal.mul_div_mul_right _ _ (by positivity) (by finiteness)]
 
 def slope (p : Profile) (l : Policy) (k : Fin 4) : ℕ :=
-  (coeff p l k).fresh + 2^137 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80)
+  (coeff p l k).fresh + 2^129 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80)
 
 def offset (p : Profile) (l : Policy) (k : Fin 4) : ℕ :=
   let c := coeff p l k
@@ -47,15 +47,15 @@ def offset (p : Profile) (l : Policy) (k : Fin 4) : ℕ :=
 
 theorem alpha_bracket (p : Profile) (l : Policy) (k : Fin 4) :
     Bracket (alpha (users k) (rowPrice p l k)) (slope p l k) := by
-  have h (n : ℕ) : dyad n 208 + 2 / 2^72 + 2 * ((users k : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 1) / 2^128 =
-      dyad (n + 2^137 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80)) 208 := by
-    rw [root_users, two_div_pow72, key_term, dyad_add, dyad_add]
+  have h (n : ℕ) : dyad n 208 + 2 / 2^80 + 2 * ((users k : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 1) / 2^128 =
+      dyad (n + 2^129 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80)) 208 := by
+    rw [root_users, two_div_pow80, key_term, dyad_add, dyad_add]
   obtain ⟨hl, hu⟩ := fresh_bracket p l k
   constructor
   · rw [slope, ← h, alpha]
     gcongr
-  · rw [slope, show (coeff p l k).fresh + 2^137 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80) + 1 =
-      (coeff p l k).fresh + 1 + 2^137 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80) by ring,
+  · rw [slope, show (coeff p l k).fresh + 2^129 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80) + 1 =
+      (coeff p l k).fresh + 1 + 2^129 + 2 * (2^(5 * (k.val + 1)) * 2^80 + 2^80) by ring,
       ← h, alpha]
     gcongr
 

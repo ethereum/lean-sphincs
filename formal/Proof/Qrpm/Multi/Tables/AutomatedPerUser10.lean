@@ -18,7 +18,7 @@ theorem rowGrid_automated_perUser_0_coherent : RowGrid .automated .perUser 0 .co
   unfold RowGrid
   decide +kernel
 
-/-- Row automated/perUser/2^10, exact direct boundaries. -/
+/-- Row automated/perUser/2^10, exact boundaries of both modes. -/
 theorem rowBoundary_automated_perUser_0 : RowBoundary .automated .perUser 0 := by
   unfold RowBoundary
   decide +kernel

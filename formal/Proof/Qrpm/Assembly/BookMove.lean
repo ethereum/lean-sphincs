@@ -108,7 +108,7 @@ theorem cont_mass (hp : Prepared π p P T y f t) (ρ : SubState (A × Store p M)
 theorem cont_charge (A : QReg) :
     letI := p.params
     IFreeM.IsChargeBound (realizeT (world p T y f) (Trial.contR π p P T us m (A := A) tr))
-      (portCharge (Pruning.cost π (material p P T) y f M)) (3 * (numLayers * 2^18)) := by
+      (portCharge (Pruning.cost π (material p P T) y f M)) (3 * (numLayers * 2^19)) := by
   let _ := p.params
   let v := world p T y f
   let κ := Pruning.cost π (material p P T) y f M
@@ -119,7 +119,7 @@ theorem cont_charge (A : QReg) :
   · refine Fetch.cost v κ hz.record _ fun d' ↦ ?_
     refine IFreeM.IsChargeBound.mono (run_cost v κ (fun x ↦ ask_charge v κ (fun _ ↦ le_rfl)
       π (us m) A x) (n := 0) (fun a ↦ ?_) _ _
-      (within_sequence _ (fun l ↦ within_tryWord (material p P T).P d' _ l (2^18) 0))) (Nat.add_zero _).le
+      (within_sequence _ (fun l ↦ within_tryWord (material p P T).P d' _ l (2^19) 0))) (Nat.add_zero _).le
     split
     · exact IFreeM.isChargeBound_pure _ _
     · rw [realizeT_bind₂]
@@ -129,7 +129,7 @@ theorem cont_charge (A : QReg) :
 theorem cont_grade {n : ℕ} {ρ : SubState (A × Store p M)}
     (hg : Trial.Graded π p (material p P T) y f n ρ) (a : Resp) :
     letI := p.params
-    Trial.Graded π p (material p P T) y f (n + 3 * (numLayers * 2^18))
+    Trial.Graded π p (material p P T) y f (n + 3 * (numLayers * 2^19))
       ((afterScan π p P T y f us m₀ m tr A).post ρ a) := by
   let _ := p.params
   exact Room.run_grade p π y f (material p P T) ((∅ : Finset Paths.Joint.Coord),m₀)

@@ -116,7 +116,7 @@ theorem split_transcript_seed (H : Address → _root_.Quantum.Qrom.DigestRespons
 /-- **The transcript law.** Every event of the forgery, the signing log and the verification bit of the
 lazy two-oracle game has the probability of the average, over uniform tables on addresses and a uniform
 seed, of the internalized run with the verification at the fixed functions. -/
-theorem transcript_eq (hb : Security.Short.bound ≤ 688) (adv : Game.Adversary)
+theorem transcript_eq (hb : Security.Short.bound ≤ 842) (adv : Game.Adversary)
     (E : (SignedMessage × QueryLog SigningSpec) × Bool → Prop) :
     Pr{let z ← (simulateQ lazyImpl (transcriptGame adv)).run' ∅}[E z] =
       avg fun H => avg fun X => avg fun s : QuantumGame.Seed =>
@@ -133,7 +133,7 @@ theorem transcript_eq (hb : Security.Short.bound ≤ 688) (adv : Game.Adversary)
   rw [h, Functor.map_map]
 
 /-- **The game of `Proof/Rom/Game.lean` as an average.** -/
-theorem forgeAdvantage_eq (hb : Security.Short.bound ≤ 688) (adv : Game.Adversary) :
+theorem forgeAdvantage_eq (hb : Security.Short.bound ≤ 842) (adv : Game.Adversary) :
     Game.forgeAdvantage adv = avg fun H => avg fun X => avg fun s : QuantumGame.Seed =>
       Pr{let z ← internalRun eH eX H X s adv}[winOf (z, verifyAt eH eX H X s z.1) = true] := by
   have hfst : Prod.fst <$> (simulateQ Game.countedOracle (Game.gameCore adv)).run =

@@ -18,15 +18,16 @@ background triple `t = (h, k, k')`. `UsableAll π p A Tb y f t` asks:
 * every user's scalar `Prepared` and `ApartBoundary` on its own projection `(A i, Tb i, π, y i, f, t)`;
 * the joint skeleton `GoodF`: injective static entering rates and separation of the forest of all
   users' rounds and trials, including wrong parents across users;
-* the global digest load `DigestLoad16` of all users' labels at the frozen keys;
+* the global digest load `DigestLoad1024` of all users' labels at the frozen keys;
 * no trial middle rate of any user is the frozen `k'` row of any user's digest label (`DigK'J`);
 * sparse lines, whenever `π` is `PermGood π 18` (implied by any user's preparation).
 
 **Failure** (`avg_not_prepared_le`): with injective public words kept as an indicator inside the
 average, the joint condition fails for at most `preparedCost n`, the ledger summands at the
 count majorants `R = roundBound n`, `N = trialBound n`, `D₀ = labelBound n`:
-`n (2^-62 + 2^-140) + (R² + R N) 2^-1088 + E_sep (R + N) + D₀² 2^-1087 + D₀^17 2^-8192
-+ N D₀ 2^-1087 + 2^-1856`, for every number of users. Dropping the other users' indicators gives exactly the scalar marginals
+`n (2^-62 + 2^-140) + (R² + R N) 2^-1088 + E_sep (R + N) + D₀² 2^-1087 + E_occ(D₀)
++ N D₀ 2^-1087 + 2^-1856`, for every number of users. Dropping the other users' indicators gives
+exactly the scalar marginals
 (`jointAvg_coord`); the joint terms are paid once, never per user. All are unconditional
 intersections.
 
@@ -99,7 +100,7 @@ structure UsableAll : Prop where
   user : ∀ i, Prepared π p (A i) (Tb i) (y i) f t
   apart : ∀ i, ApartBoundary p (A i) (Tb i) (y i)
   forest : letI := p.params; GoodF (mats p A Tb) y π f t.2.1 t.2.2
-  digest : DigestLoad16 (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i))
+  digest : DigestLoad1024 (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i))
     (keys f).1 (keys f).2 π
   digK' : letI := p.params; ¬DigK'J (fun i ↦ (mats p A Tb i).P) (dataJ (mats p A Tb) y) π t.2.1
     (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i)) (keys f).1
@@ -132,7 +133,7 @@ theorem flag_not_prepared_le (hA : Function.Injective A) (k k' : X → Z) (h : Z
       (∑ i, flag (¬Prepared π p (A i) (Tb i) (y i) f (h, k, k')) +
         ∑ i, flag (¬ApartBoundary p (A i) (Tb i) (y i))) +
       (flag (letI := p.params; ¬GoodF (mats p A Tb) y π f k k') +
-      (flag (¬DigestLoad16 (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i))
+      (flag (¬DigestLoad1024 (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i))
           (keys f).1 (keys f).2 π) +
       (flag (letI := p.params; DigK'J (fun i ↦ (mats p A Tb i).P) (dataJ (mats p A Tb) y) π k
           (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i)) (keys f).1) +
@@ -144,7 +145,7 @@ theorem flag_not_prepared_le (hA : Function.Injective A) (k k' : X → Z) (h : Z
     · refine le_add_left ?_
       by_cases h3 : GoodF (mats p A Tb) y π f k k'
       · refine le_add_left ?_
-        by_cases h4 : DigestLoad16 (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i))
+        by_cases h4 : DigestLoad1024 (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i))
             (keys f).1 (keys f).2 π
         · refine le_add_left ?_
           by_cases h5 : DigK'J (fun i ↦ (mats p A Tb i).P) (dataJ (mats p A Tb) y) π k
@@ -274,8 +275,7 @@ noncomputable def preparedCost (n : ℕ) : ℝ≥0∞ :=
   n * (((2 : ℝ≥0∞) ^ 62)⁻¹ + ((2 : ℝ≥0∞) ^ 140)⁻¹) +
     ((((roundBound n : ℕ) : ℝ≥0∞) ^ 2 + (roundBound n : ℕ) * (trialBound n : ℕ)) *
       ((2 : ℝ≥0∞) ^ 1088)⁻¹ + sepCeiling (roundBound n + trialBound n)) +
-    (((labelBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ +
-      ((labelBound n : ℕ) : ℝ≥0∞) ^ 17 * ((2 : ℝ≥0∞) ^ 8192)⁻¹) +
+    (((labelBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ + occCost (labelBound n)) +
     ((trialBound n : ℕ) : ℝ≥0∞) * (labelBound n : ℕ) * ((2 : ℝ≥0∞) ^ 1087)⁻¹ +
     ((2 : ℝ≥0∞) ^ 1856)⁻¹
 
@@ -292,7 +292,7 @@ theorem avg_not_prepared_le :
         (∑ i, flag (¬Prepared π p (A i) (Tb i) (y i) f (h, k, k')) +
           ∑ i, flag (¬ApartBoundary p (A i) (Tb i) (y i))) +
         (flag (Function.Injective A ∧ ¬GoodF (mats p A Tb) y π f k k') +
-        (flag (Function.Injective A ∧ ¬DigestLoad16 (fun i ↦ (A i).toList)
+        (flag (Function.Injective A ∧ ¬DigestLoad1024 (fun i ↦ (A i).toList)
             (fun i ↦ GraphLabels.rootBytes p (y i)) (keys f).1 (keys f).2 π) +
         (flag (DigK'J (fun i ↦ (mats p A Tb i).P) (dataJ (mats p A Tb) y) π k
             (fun i ↦ (A i).toList) (fun i ↦ GraphLabels.rootBytes p (y i)) (keys f).1) +
@@ -328,17 +328,16 @@ theorem avg_not_prepared_le :
       exact zero_le
   -- the global digest load
   have hD : jointAvg p n (fun A Tb π y f k k' h ↦
-      flag (Function.Injective A ∧ ¬DigestLoad16 (fun i ↦ (A i).toList)
+      flag (Function.Injective A ∧ ¬DigestLoad1024 (fun i ↦ (A i).toList)
         (fun i ↦ GraphLabels.rootBytes p (y i)) (keys f).1 (keys f).2 π)) ≤
-      ((labelBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ +
-        ((labelBound n : ℕ) : ℝ≥0∞) ^ 17 * ((2 : ℝ≥0∞) ^ 8192)⁻¹ := by
+      ((labelBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ + occCost (labelBound n) := by
     refine jointAvg_le fun A Tb ↦ ?_
     simp only [avg_const]
     by_cases hA : Function.Injective A
     · simp only [hA, true_and]
       rw [avg_comm]
       refine avg_le fun y ↦ ?_
-      exact (avg_not_digestLoad16_users_le p hA y).trans (digestCost_le_ceiling n)
+      exact (avg_not_digestLoad1024_users_le p hA y).trans (digestCost_le_ceiling n)
     · simp only [flag_false fun hn : Function.Injective A ∧ _ ↦ hA hn.1, avg_const]
       exact zero_le
   -- the digest `k'` rows against all trials

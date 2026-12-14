@@ -25,8 +25,8 @@ open scoped ENNReal
 /-- Cost in square-root probability for `q` layers of width `P` and `s` signing requests. Only
 the layer term sees the width. -/
 noncomputable def cost (P q s : ℕ) (δ : ℝ≥0∞) : ℝ≥0∞ :=
-  (829 * δ) ^ (2⁻¹ : ℝ) + 2 * q * (P * δ) ^ (2⁻¹ : ℝ) +
-    (s * (2^35 * δ)) ^ (2⁻¹ : ℝ) + (2^28 * δ) ^ (2⁻¹ : ℝ)
+  (920 * δ) ^ (2⁻¹ : ℝ) + 2 * q * (P * δ) ^ (2⁻¹ : ℝ) +
+    (s * (2^35 * δ)) ^ (2⁻¹ : ℝ) + (2^30 * δ) ^ (2⁻¹ : ℝ)
 
 variable {Θ : Type} [Fintype Θ] [Nonempty Θ] {P : ℕ}
 
@@ -47,7 +47,7 @@ theorem compare_histories (π : Permutation) (τ : Θ → Permutation)
       win (act P (rpmAction π)) (g π) a ^ (2⁻¹ : ℝ) + cost P q s δ := by
   classical
   let bad (θ : Θ) := ¬ Preserves π (τ θ) c.key
-  have hk : avg (fun θ ↦ flag (bad θ)) ≤ 2^28 * δ := by
+  have hk : avg (fun θ ↦ flag (bad θ)) ≤ 2^30 * δ := by
     simpa only [Nat.cast_pow, Nat.cast_ofNat] using prob_history π τ hc c.key_length
       (P := bad) (fun _ h hn ↦ hn h)
   have hs (m : Req) : avg (fun θ ↦ flag (¬bad θ ∧ (g π).sign m ≠ (g (τ θ)).sign m)) ≤
@@ -56,7 +56,7 @@ theorem compare_histories (π : Permutation) (τ : Θ → Permutation)
       (P := fun θ ↦ ¬bad θ ∧ (g π).sign m ≠ (g (τ θ)).sign m)
       (fun θ h hn ↦ hn.2 (c.signed m (τ θ) (not_not.mp hn.1) h))
   have hv (f : F) : avg (fun θ ↦ flag (¬bad θ ∧ (g π).verify f ≠ (g (τ θ)).verify f)) ≤
-      829 * δ := by
+      920 * δ := by
     simpa only [Nat.cast_ofNat] using prob_history π τ hc (c.verify_length f)
       (P := fun θ ↦ ¬bad θ ∧ (g π).verify f ≠ (g (τ θ)).verify f)
       (fun θ h hn ↦ hn.2 (c.checked f (τ θ) (not_not.mp hn.1) h))

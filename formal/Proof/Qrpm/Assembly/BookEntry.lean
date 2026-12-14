@@ -16,7 +16,7 @@ The entry state of the book is the setup state cut by the static trial sector:
 
 * `start_support`: its states agree, off the registry, with a setup state: empty databases off the
   registry, hardwired cells exactly `initW`, and grade `0`.
-* `start_graded`: grade at most `3 · 2^47 ≤ 2^49` (the registry cells).
+* `start_graded`: grade at most `3 · 2^50 ≤ 2^52` (the registry cells).
 * `start_bank_zero`: the shadow-ledger event has no mass (`ShadowLedger.initial_not_bad`).
 * `start_fixed` (`Inv3`), `start_total` (no decompressed `⊥`), `start_reads` (`PageD []`),
   `start_saved`, `start_room` and `start_fits`: the remaining parts of `Book.Valid` at the empty
@@ -124,9 +124,9 @@ theorem grade_le_of_agree {B : Triple.Registry X Z} {s c : Store p M}
   have := regGrade_le p hc.1 h
   omega
 
-/-- The trial registry has at most `3 · 2^47 ≤ 2^49` cells. -/
+/-- The trial registry has at most `3 · 2^50 ≤ 2^52` cells. -/
 theorem card_reg_le : letI := p.params
-    (reg π p P T y t).1.card + (reg π p P T y t).2.1.card + (reg π p P T y t).2.2.card ≤ 2^49 := by
+    (reg π p P T y t).1.card + (reg π p P T y t).2.1.card + (reg π p P T y t).2.2.card ≤ 2^52 := by
   let _ := p.params
   have ht := FixedTrial.card_trials_le (Qrom.Assembly.Commit.keyBound_profile_le p)
   rw [reg_eq π p P T y t.1 t.2.1 t.2.2]
@@ -139,12 +139,12 @@ theorem card_reg_le : letI := p.params
     FixedTrial.trialXi (material p P T).P (GraphView.publicData (lab (material p P T) y)) π
       t.2.1 q.1 q.2))
   change (FixedTrial.trials.image _).card + (FixedTrial.trials.image _).card +
-    (FixedTrial.trials.image _).card ≤ 2^49
+    (FixedTrial.trials.image _).card ≤ 2^52
   omega
 
-/-- **The entry state has grade at most `2^49`.** -/
+/-- **The entry state has grade at most `2^52`.** -/
 theorem start_graded (hi : Function.Injective (@capAt p.params (material p P T) π y f)) :
-    Trial.Graded π p (material p P T) y f (2^49) (start π p P T y f t m₀ (M := M)) := by
+    Trial.Graded π p (material p P T) y f (2^52) (start π p P T y f t m₀ (M := M)) := by
   let _ := p.params
   refine (start_support π p P T y f t m₀ hi).imp (fun s ⟨c, hc, h⟩ ↦ ?_)
   exact (grade_le_of_agree π p P T y f hc h).trans (card_reg_le π p P T y t)
@@ -249,18 +249,18 @@ theorem start_saved : Saved π p P T y f (@Journal.start p.params) [] := by
   exact absurd hr (by simp [Journal.start])
 
 theorem room_arith (p : Profile) {q : ℕ} (hq : q ≤ 2^65) :
-    2^49 + 6 * q + calls p p.limit ≤ 2^72 := by
+    2^52 + 6 * q + calls p p.limit ≤ 2^72 := by
   let _ := p.params
   have hc : calls p p.limit ≤ 2^60 := by
     cases p <;> decide
   omega
 
-/-- **Room at the entry**: grade `2^49`, `6 q` queries for `q ≤ 2^65`, `p.limit` signatures. -/
+/-- **Room at the entry**: grade `2^52`, `6 q` queries for `q ≤ 2^65`, `p.limit` signatures. -/
 theorem start_room (hi : Function.Injective (@capAt p.params (material p P T) π y f)) {q : ℕ}
     (hq : q ≤ 2^65) :
     RoomFor π p P T y f (6 * q) p.limit [] (start π p P T y f t m₀ (M := M)) := by
   let _ := p.params
-  refine ⟨?_, 2^49, room_arith p hq, start_graded π p P T y f t m₀ hi⟩
+  refine ⟨?_, 2^52, room_arith p hq, start_graded π p P T y f t m₀ hi⟩
   rw [List.length_nil, Nat.zero_add]
   cases p <;> decide
 

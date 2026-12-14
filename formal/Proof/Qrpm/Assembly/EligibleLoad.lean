@@ -9,21 +9,21 @@ public import Proof.Qrpm.Assembly.MaskCost
 /-!
 # The eligible load of the structural hardwire
 
-`HwLoad2 M P π k k' y`: under **every** 18-byte root and for **every** request `m`, no three
+`HwLoad2 M P π k k' y`: under **every** 20-byte root and for **every** request `m`, no three
 distinct bases of `m` have an `H_msg` label incident to the structural rows of `Paths.table` (their `h`
 cells, entering rates or middle rates, `Hit`). This is the static count that lets the prior
-window carry the whole structural hardwire (all `R ≤ 2^76` rounds, `round_count`) at the price of
-two labels per request instead of eight per hardwired row (`EligibleWindow`).
+window carry the whole structural hardwire (all `R ≤ 2^64` rounds, `round_count_tight`) at the
+price of two labels per request instead of eighteen per hardwired row (`EligibleWindow`).
 
 * At most one base per request is not eligible (`card_not_elig_le`), so three distinct incident
   bases contain two distinct eligible incident ones (`exists_elig_pair`).
-* `avg_not_hwLoad2_le`: over uniform `(y, π, k', k)`, with the root an arbitrary 18-byte value (a
-  union over the `2^144` roots, so the root may depend on all coordinates), `HwLoad2` fails for at
-  most `R² / |X| + 2^720 (2 R / |X| + R² meetCost)`: colliding entering rates once, and
-  `avg_pair_le` for every root, request and ordered pair of bases (`2^144 · 2^288 · 2^288`).
-* `avg_not_hwLoad2_profile_le`: at Keccak's sizes and `R ≤ 2^76`, at most `2^-149`, for both
-  profiles. `avg_not_hwLoad2_masked_le`: the same in the order of `Load.masked` (`π, k, k', y`),
-  with no mask and no conditioning on `π`.
+* `avg_not_hwLoad2_le`: over uniform `(y, π, k', k)`, with the root an arbitrary 20-byte value (a
+  union over the `2^160` roots, so the root may depend on all coordinates), `HwLoad2` fails for at
+  most `R² / |X| + 2^800 (2 R / |X| + R² meetCost)`: colliding entering rates once, and
+  `avg_pair_le` for every root, request and ordered pair of bases (`2^160 · 2^320 · 2^320`).
+* `avg_not_hwLoad2_profile_le`: at Keccak's sizes, `R ≤ 2^64` and `meetCost ≤ 2^-1023`, at most
+  `2^-94`, for both profiles. `avg_not_hwLoad2_masked_le`: the same in the order of `Load.masked`
+  (`π, k, k', y`), with no mask and no conditioning on `π`.
 -/
 
 open Finset
@@ -39,7 +39,7 @@ theorem length_rootOfBase (r : Stopped.Base) : (rootOfBase r).length = N := by
 
 theorem exists_rootOfBase {root : Bytes} (hr : root.length = N) :
     ∃ r : Stopped.Base, rootOfBase r = root :=
-  have hl : root.length = 18 := hr
+  have hl : root.length = 20 := hr
   ⟨Stopped.base (vec root hl), by rw [rootOfBase, Equiv.symm_apply_apply, vec_toList]⟩
 
 theorem flag_or_le (A B : Prop) : flag (A ∨ B) ≤ flag A + flag B := by
@@ -101,34 +101,36 @@ theorem meetCost_le : meetCost X Z ≤ ((2 : ℝ≥0∞) ^ 1023)⁻¹ := by
         exact add_le_add le_rfl (pow_mul_inv_le (by norm_num))
     _ = _ := by rw [← two_mul, two_mul_inv_pow]
 
-/-- **The union at `R ≤ 2^76` rounds**: `R²/|X| + 2^720 (2 R/|X| + R² meetCost) ≤ 2^-149`. -/
-theorem hwLoad2_bound_le {R : ℕ} (hR : R ≤ 2 ^ 76) :
+/-- **The union at `R ≤ 2^64` rounds**: `R²/|X| + 2^800 (2 R/|X| + R² meetCost) ≤ 2^-94`
+(`800 = 160 + 320 + 320`): the first two terms are at most `2^-96` each, the last `2^-95`. -/
+theorem hwLoad2_bound_le {R : ℕ} (hR : R ≤ 2 ^ 64) :
     (R : ℝ≥0∞) ^ 2 * (Fintype.card X : ℝ≥0∞)⁻¹ +
-        (2 : ℝ≥0∞) ^ 720 * (2 * ((R : ℝ≥0∞) * (Fintype.card X : ℝ≥0∞)⁻¹) +
-          (R : ℝ≥0∞) ^ 2 * meetCost X Z) ≤ ((2 : ℝ≥0∞) ^ 149)⁻¹ := by
-  have h1 : (R : ℝ≥0∞) ≤ 2 ^ 76 := by exact_mod_cast hR
-  have h2 : (R : ℝ≥0∞) ^ 2 ≤ 2 ^ 152 :=
+        (2 : ℝ≥0∞) ^ 800 * (2 * ((R : ℝ≥0∞) * (Fintype.card X : ℝ≥0∞)⁻¹) +
+          (R : ℝ≥0∞) ^ 2 * meetCost X Z) ≤ ((2 : ℝ≥0∞) ^ 94)⁻¹ := by
+  have h1 : (R : ℝ≥0∞) ≤ 2 ^ 64 := by exact_mod_cast hR
+  have h2 : (R : ℝ≥0∞) ^ 2 ≤ 2 ^ 128 :=
     (pow_le_pow_left' h1 2).trans_eq (by rw [← pow_mul])
   rw [card_rate_inv]
-  have a : (R : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 150)⁻¹ :=
+  have a : (R : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹ :=
     (mul_le_mul' h2 le_rfl).trans (pow_mul_inv_le (by norm_num))
-  have b : 2 * ((R : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 1088)⁻¹) ≤ ((2 : ℝ≥0∞) ^ 871)⁻¹ := by
-    calc 2 * ((R : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 1088)⁻¹)
-        ≤ (2 : ℝ≥0∞) ^ 1 * ((2 : ℝ≥0∞) ^ 76 * ((2 : ℝ≥0∞) ^ 1088)⁻¹) := by
+  have b : (2 : ℝ≥0∞) ^ 800 * (2 * ((R : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 1088)⁻¹)) ≤
+      ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+    calc _ ≤ (2 : ℝ≥0∞) ^ 800 * ((2 : ℝ≥0∞) ^ 1 * ((2 : ℝ≥0∞) ^ 64 * ((2 : ℝ≥0∞) ^ 1088)⁻¹)) := by
           rw [pow_one]; gcongr
+      _ ≤ _ := by
+          rw [← mul_assoc, ← mul_assoc, ← pow_add, ← pow_add]
+          exact pow_mul_inv_le (by norm_num)
+  have c : (2 : ℝ≥0∞) ^ 800 * ((R : ℝ≥0∞) ^ 2 * meetCost X Z) ≤ ((2 : ℝ≥0∞) ^ 95)⁻¹ := by
+    calc _ ≤ (2 : ℝ≥0∞) ^ 800 * ((2 : ℝ≥0∞) ^ 128 * ((2 : ℝ≥0∞) ^ 1023)⁻¹) := by
+          gcongr
+          exact meetCost_le
       _ ≤ _ := by
           rw [← mul_assoc, ← pow_add]
           exact pow_mul_inv_le (by norm_num)
-  have c : (R : ℝ≥0∞) ^ 2 * meetCost X Z ≤ ((2 : ℝ≥0∞) ^ 871)⁻¹ :=
-    (mul_le_mul' h2 meetCost_le).trans (pow_mul_inv_le (by norm_num))
-  have d : (2 : ℝ≥0∞) ^ 720 * (2 * ((R : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 1088)⁻¹) +
-      (R : ℝ≥0∞) ^ 2 * meetCost X Z) ≤ ((2 : ℝ≥0∞) ^ 150)⁻¹ := by
-    calc _ ≤ (2 : ℝ≥0∞) ^ 720 * (((2 : ℝ≥0∞) ^ 871)⁻¹ + ((2 : ℝ≥0∞) ^ 871)⁻¹) := by
-          gcongr
-      _ = (2 : ℝ≥0∞) ^ 720 * ((2 : ℝ≥0∞) ^ 870)⁻¹ := by rw [← two_mul, two_mul_inv_pow]
-      _ ≤ _ := pow_mul_inv_le (by norm_num)
-  calc _ ≤ ((2 : ℝ≥0∞) ^ 150)⁻¹ + ((2 : ℝ≥0∞) ^ 150)⁻¹ := add_le_add a d
-    _ = _ := by rw [← two_mul, two_mul_inv_pow]
+  rw [mul_add, ← add_assoc]
+  calc _ ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹ + ((2 : ℝ≥0∞) ^ 96)⁻¹ + ((2 : ℝ≥0∞) ^ 95)⁻¹ :=
+        add_le_add (add_le_add a b) c
+    _ = _ := by rw [← two_mul, two_mul_inv_pow, ← two_mul, two_mul_inv_pow]
 
 section params
 
@@ -205,13 +207,13 @@ theorem avg_pairBad_le {P : Bytes} (hp : P.length = N) (r : Stopped.Base) (m : R
   · exact (avg_le fun y ↦ avg_le fun π ↦ avg_le fun k' ↦ avg_le fun k ↦ by
       rw [flag_false fun h ↦ hb ⟨h.1, h.2.1, h.2.2.1⟩]).trans zero_le
 
-/-- **The eligible load fails** for at most `R² / |X| + 2^720 (2 R / |X| + R² meetCost)` of the
+/-- **The eligible load fails** for at most `R² / |X| + 2^800 (2 R / |X| + R² meetCost)` of the
 uniform coordinates `(y, π, k', k)`, whatever the root. -/
 theorem avg_not_hwLoad2_le {P : Bytes} (hp : P.length = N) :
     avg (fun y : Round → X ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun k' : X → Z ↦
         avg fun k : X → Z ↦ flag (¬HwLoad2 M P π k k' y)) ≤
       (Fintype.card Round : ℝ≥0∞) ^ 2 * (Fintype.card X : ℝ≥0∞)⁻¹ +
-        (2 : ℝ≥0∞) ^ 720 * (2 * ((Fintype.card Round : ℝ≥0∞) * (Fintype.card X : ℝ≥0∞)⁻¹) +
+        (2 : ℝ≥0∞) ^ 800 * (2 * ((Fintype.card Round : ℝ≥0∞) * (Fintype.card X : ℝ≥0∞)⁻¹) +
           (Fintype.card Round : ℝ≥0∞) ^ 2 * meetCost X Z) := by
   set β := 2 * ((Fintype.card Round : ℝ≥0∞) * (Fintype.card X : ℝ≥0∞)⁻¹) +
     (Fintype.card Round : ℝ≥0∞) ^ 2 * meetCost X Z
@@ -245,20 +247,20 @@ theorem avg_not_hwLoad2_le {P : Bytes} (hp : P.length = N) :
 
 end params
 
-/-- **Both profiles**: the eligible load fails for at most `2^-149` of the coordinates. -/
+/-- **Both profiles**: the eligible load fails for at most `2^-94` of the coordinates. -/
 theorem avg_not_hwLoad2_profile_le (p : Profile) (M : @Mat p.params) {P : Bytes}
     (hp : P.length = N) :
     avg (fun y : @Round p.params → X ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun k' : X → Z ↦
         avg fun k : X → Z ↦ flag (¬@HwLoad2 p.params M P π k k' y)) ≤
-      ((2 : ℝ≥0∞) ^ 149)⁻¹ :=
-  (@avg_not_hwLoad2_le p.params M P hp).trans (hwLoad2_bound_le (round_count p))
+      ((2 : ℝ≥0∞) ^ 94)⁻¹ :=
+  (@avg_not_hwLoad2_le p.params M P hp).trans (hwLoad2_bound_le (round_count_tight p))
 
 /-- **In the order of `Load.masked`** (`π, k, k', y`): no mask flag and no conditioning on `π`. -/
 theorem avg_not_hwLoad2_masked_le (p : Profile) (M : @Mat p.params) {P : Bytes}
     (hp : P.length = N) :
     avg (fun π : Equiv.Perm (X × Z) ↦ avg fun k : X → Z ↦ avg fun k' : X → Z ↦
         avg fun y : @Round p.params → X ↦ flag (¬@HwLoad2 p.params M P π k k' y)) ≤
-      ((2 : ℝ≥0∞) ^ 149)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 94)⁻¹ := by
   refine le_of_eq_of_le ?_ (avg_not_hwLoad2_profile_le p M hp)
   calc _ = avg (fun π : Equiv.Perm (X × Z) ↦ avg fun k : X → Z ↦
           avg fun y : @Round p.params → X ↦ avg fun k' : X → Z ↦

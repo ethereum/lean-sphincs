@@ -15,7 +15,7 @@ Absorbing a one-block input calls `π` once at its first input (`absorbed_of_lt`
 continue from that output (`absorbed_of_le`).
 
 When the edges `v` fit their sources (`Fits`), the scheme's calls read exactly the visible material:
-the KEYS call gives `P ‖ k` (`shake_keys`), a slot call read to `n ≤ 18432` bytes gives the first `n`
+the KEYS call gives `P ‖ k` (`shake_keys`), a slot call read to `n ≤ 20480` bytes gives the first `n`
 bytes of the slot's stream (`shake_slots`), and the PRF gives the request's base (`prf_at`). The
 edges are determined by `π` (`shake_unique`, `prf_unique`).
 -/
@@ -114,13 +114,13 @@ theorem fits_zero (h : Fits (shakeSource p s v) v π) (i : Slot) :
     π (firstShake (slotInput (visibleP v) s i)) = v (some (i, 0)) := by
   simpa [shakeSource] using h (some (i, 0))
 
-theorem fits_succ (h : Fits (shakeSource p s v) v π) (i : Slot) {j : ℕ} (hj : j + 1 < 136) :
+theorem fits_succ (h : Fits (shakeSource p s v) v π) (i : Slot) {j : ℕ} (hj : j + 1 < 151) :
     π (v (some (i, ⟨j, by omega⟩))) = v (some (i, ⟨j + 1, hj⟩)) := by
   simpa [shakeSource] using h (some (i, ⟨j + 1, hj⟩))
 
 /-- Along a slot, the edges are the iterates of `π` from its first output. -/
 theorem fits_iterate (h : Fits (shakeSource p s v) v π) (i : Slot) :
-    ∀ (j : ℕ) (hj : j < 136), (⇑π)^[j] (v (some (i, 0))) = v (some (i, ⟨j, hj⟩))
+    ∀ (j : ℕ) (hj : j < 151), (⇑π)^[j] (v (some (i, 0))) = v (some (i, ⟨j, hj⟩))
   | 0, _ => rfl
   | j + 1, hj => by
     rw [Function.iterate_succ_apply', fits_iterate h i j (by omega), fits_succ h i hj]
@@ -144,27 +144,27 @@ theorem shake_keys (p : Profile) (s : Seed) (v : Edge → KeccakState) (π : Equ
     ((hashesOf π).shake256 (keyInput p s) (N + 32)).run =
       (visibleP v).toList ++ (visibleK v).toList := by
   rw [shake_run, absorbed_of_lt π _ (by rw [length_keyInput]; omega)]
-  change ((rateBytes (π (firstShake (keyInput p s)))).toList ++ []).take 50 = _
-  rw [fits_none h, List.append_nil, visibleP, visibleK, keyP, keyK, take18, splitVec_fst,
-    splitVec_fst, splitVec_snd, show (50 : ℕ) = 18 + 32 from rfl, List.take_add]
+  change ((rateBytes (π (firstShake (keyInput p s)))).toList ++ []).take 52 = _
+  rw [fits_none h, List.append_nil, visibleP, visibleK, keyP, keyK, takeWord, splitVec_fst,
+    splitVec_fst, splitVec_snd, show (52 : ℕ) = 20 + 32 from rfl, List.take_add]
 
-/-- A slot call read to `n ≤ 18432` bytes reads the first `n` bytes of the slot's stream. -/
+/-- A slot call read to `n ≤ 20480` bytes reads the first `n` bytes of the slot's stream. -/
 theorem shake_slots (p : Profile) (s : Seed) (v : Edge → KeccakState) (π : Equiv.Perm KeccakState)
-    (h : Fits (shakeSource p s v) v π) (i : Slot) (n : ℕ) (hn : n ≤ 18432) :
+    (h : Fits (shakeSource p s v) v π) (i : Slot) (n : ℕ) (hn : n ≤ 20480) :
     ((hashesOf π).shake256 (slotInput (visibleP v) s i) n).run = (visibleT v i).toList.take n := by
   rw [shake_run, absorbed_of_lt π _ (by rw [length_slotInput]; omega)]
   change (((List.range ((n - 1) / 136 + 1)).map fun j ↦
     rateBytes ((⇑π)^[j] (π (firstShake (slotInput (visibleP v) s i))))).flatMap Vector.toList).take n = _
   have hT : (visibleT v i).toList =
-      ((List.ofFn fun j : Fin 136 ↦ rateBytes (v (some (i, j)))).flatMap Vector.toList).take 18432 :=
+      ((List.ofFn fun j : Fin 151 ↦ rateBytes (v (some (i, j)))).flatMap Vector.toList).take 20480 :=
     vec_toList _ (by rw [List.length_take, length_rates, List.length_ofFn]; rfl)
-  have e : (List.ofFn fun j : Fin 136 ↦ rateBytes (v (some (i, j)))) =
-      (List.range 136).map fun j ↦ rateBytes ((⇑π)^[j] (v (some (i, 0)))) := by
+  have e : (List.ofFn fun j : Fin 151 ↦ rateBytes (v (some (i, j)))) =
+      (List.range 151).map fun j ↦ rateBytes ((⇑π)^[j] (v (some (i, 0)))) := by
     refine List.ext_getElem (by rw [List.length_ofFn, List.length_map, List.length_range])
       fun j h1 h2 ↦ ?_
     rw [List.length_ofFn] at h1
     rw [List.getElem_ofFn, List.getElem_map, List.getElem_range, fits_iterate h i j h1]
-  rw [fits_zero h, take_rates (b := 136) (by omega) (by omega), hT, List.take_take,
+  rw [fits_zero h, take_rates (b := 151) (by omega) (by omega), hT, List.take_take,
     Nat.min_eq_left hn, e]
 
 /-! ## The PRF edges -/
@@ -181,8 +181,8 @@ theorem prf_at (P : Word) (k : Seed) (v : Req → KeccakState) (π : Equiv.Perm 
     (h : Fits (prfSource P k v) v π) (m : Req) :
     ((hashesOf π).keccak256 (prfInput P k m)).run.take N = (visibleR v m).toList := by
   rw [keccak_run, absorbed_of_lt π _ (by rw [length_prfInput]; omega)]
-  change ((rateBytes (π (firstPrf P k m))).toList.take 32).take 18 = _
-  rw [show π (firstPrf P k m) = v m from h m, List.take_take, visibleR, take18, splitVec_fst]
+  change ((rateBytes (π (firstPrf P k m))).toList.take 32).take 20 = _
+  rw [show π (firstPrf P k m) = v m from h m, List.take_take, visibleR, takeWord, splitVec_fst]
   rfl
 
 end leanSphincs.QuantumGame.Qrpm

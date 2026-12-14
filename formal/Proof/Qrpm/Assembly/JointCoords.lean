@@ -11,7 +11,7 @@ public import Proof.Qrom.Assembly.Coordinates
 # The joint coordinates of the mass hybrid
 
 A world `w : World` is one value of every joint coordinate `Paths.Joint.Coord`: the structural
-rounds and the two key functions (`.inl`), and the 18-byte words of the private table (`.inr`).
+rounds and the two key functions (`.inl`), and the 20-byte words of the private table (`.inr`).
 It is exactly `GraphSigner.assign (assignment y f) T` for the table `table w`, the rounds `ys w`
 and the keys `fs w` (`assign_world`, `worldEquiv`), so the uniform average over `T`, `y`, `f`
 is the uniform average over `w` (`avg_world`, `avg_world_assign`, `monitored_eq_world`).

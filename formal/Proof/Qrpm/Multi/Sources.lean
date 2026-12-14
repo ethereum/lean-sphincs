@@ -6,9 +6,9 @@ public import Proof.Qrpm.Multi.Witnessed
 @[expose] public section
 
 /-!
-# One hidden source per global cell, at `u = 2^-144`
+# Hidden sources of the global cells, at multiplicity two: `κ = 2u`, `u = 2^-160`
 
-The global structural layer is enabled exactly on `Uniqueₙ` at the shared keys (`enabledₙ`); it
+The global structural layer is enabled exactly on `EnabledMasks` at the shared keys (`enabledₙ`); it
 is the union of all users' frozen masks (`layerₙ`), covered by the absent sets `absentHₙ`,
 `absentKₙ`, `absentK'ₙ` (`coversₙ`). The enabling flag depends only on the words, `π` and the
 shared keys; resampling a hidden private source leaves it unchanged.
@@ -16,10 +16,12 @@ shared keys; resampling a hidden private source leaves it unchanged.
 On register states whose every user projection is witnessed (`validₙ`), a missing cell of the
 union is entered by a lone round of a constituent user (`witnessed_union_*`), whose one-block
 label `(i, l)` has its source `srcₙ (i, l)` outside the shared record and in a fibre of relative
-size `2^-144` (`carried`, `restrict_mem_fiberₙ`, `fiberₙ_rate`). For any physical address there is
-at most one label (`Uniqueₙ.cells`), so `Mass.singleSources` on the global labels gives
-**`sourcesₙ`**: `Mass.Sources` at `κ = 2^-144` for the global coordinates. No union over users,
-no postselection on preparation, injective path cells or a good journal. `valid_of_safe`: a
+size `2^-160` (`carried`, `restrict_mem_fiberₙ`, `fiberₙ_rate`). The cell sources are
+`Mass.cellSrc` with tags `{srcₙ l}`: a masked capacity names at most two labels
+(`EnabledMasks.capLoad`), a block or a masked rate at most one, and the label weights are summed
+even if two witnesses name the same hidden coordinate. This gives **`sourcesₙ`**: `Mass.Sources`
+at `κ = 2 · 2^-160` for the global coordinates. No global capacity injectivity, no union over
+users, no postselection on preparation, injective path cells or a good journal. `valid_of_safe`: a
 globally guarded program (`Guardedₙ`, e.g. by `Lane.safe_liftR_guarded`) is supported on
 `validₙ` at every observed query.
 -/
@@ -41,9 +43,9 @@ variable [Params] {n : ℕ}
 /-- The values of a global coordinate carrying the digest `a`: those of its local coordinate. -/
 noncomputable def fiberₙ (a : Digest) (s : Coord n) : Finset (Field s) := Joint.fiber a (untag s)
 
-/-- **Each global fibre weighs at most `2^-144`** of its coordinate. -/
+/-- **Each global fibre weighs at most `2^-160`** of its coordinate. -/
 theorem fiberₙ_rate (a : Digest) (s : Coord n) :
-    ((fiberₙ a s).card : ℝ≥0∞) * (Fintype.card (Field s) : ℝ≥0∞)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 144)⁻¹ :=
+    ((fiberₙ a s).card : ℝ≥0∞) * (Fintype.card (Field s) : ℝ≥0∞)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 160)⁻¹ :=
   Joint.fiber_rate a (untag s)
 
 /-- User `i`'s local value is the global value at the tagged coordinate. -/
@@ -62,7 +64,7 @@ theorem restrict_mem_fiberₙ (w : World n) (i : Fin n) (a : Digest) (s : Paths.
     exact hm
   exact key (untag_tagAt i s).symm (restrict_heq w i s) h
 
-variable (hsb : shakeBytes = 18432)
+variable (hsb : shakeBytes = 20480)
 
 /-- The undisclosed source of a global label: user `i`'s local source, tagged. -/
 noncomputable def srcₙ (l : Singleₙ n) : Coord n := tagAt l.1 (Joint.src hsb l.2)
@@ -89,11 +91,12 @@ theorem constituent_eq (w : @World p.params n) (i : Fin n) :
     @frozen p.params (matsAt p A w i) π (@ys p.params n w i) (@fs p.params n w) =
       Joint.allMasks π p (A i) (@restrict p.params n w i) := rfl
 
-/-- **The joint enabling flag**: injective masks over all labels of all users. It depends only on
-the words, `π` and the shared keys. -/
+/-- **The joint enabling flag**: injective masked rates, global masked-capacity load at most two
+and every user's scalar uniqueness over all labels of all users. It depends only on the words,
+`π` and the shared keys. -/
 def enabledₙ (w : @World p.params n) : Prop :=
   letI := p.params
-  Uniqueₙ (paramₙ p A) π (fs w)
+  EnabledMasks (paramₙ p A) π (fs w)
 
 /-- The extra layer: the full structural union when enabled, empty otherwise. -/
 noncomputable def layerₙ (w : @World p.params n) : Hw X Z :=
@@ -149,15 +152,42 @@ theorem valid_of_safe {M : Type} [Fintype M] [DecidableEq M]
   refine (Support.safe_initial m₀ hx Support.observe (fun _ h ↦ h) σ).mono _
     fun i E ρ h hi a hn ↦ h hi a fun hg ↦ hn (Guardedₙ.witnessed hg)
 
-/-- **One hidden source of weight `2^-144` per global cell**, for all users at once. -/
+/-- **Hidden sources of weight `2 · 2^-160` per global cell**, for all users at once: the
+`h`-cell sum is at most `2u` by capacity load two, the `k`- and `k'`-cell sums at most `u` by
+injectivity. -/
 noncomputable def sourcesₙ (M : Type) :
     letI := p.params
     Mass.Sources X Z (Coord n) M (Coord n) Field (fun a ↦ a.2.2.1)
-      (validₙ π p A) (absentHₙ π p A) (absentKₙ π p A) (absentK'ₙ π p A) ((2 ^ 144 : ℝ≥0∞)⁻¹) := by
+      (validₙ π p A) (absentHₙ π p A) (absentKₙ π p A) (absentK'ₙ π p A)
+      (2 * (2 ^ 160 : ℝ≥0∞)⁻¹) := by
   let _ := p.params
-  have hctx : ∀ (l : Singleₙ n) (w : World n) (x : Field (srcₙ (shakeBytes_profile p) l)),
-      fs (Function.update w (srcₙ (shakeBytes_profile p) l) x) = fs w :=
-    fun l w x ↦ fs_update w (srcₙ_nonKey _ l) x
+  let cells := masksₙ (paramₙ p A) π
+  let src := srcₙ (n := n) (shakeBytes_profile p)
+  let tags : Singleₙ n → Finset (Coord n) := fun l ↦ {src l}
+  let bad : Singleₙ n → (s : Coord n) → Finset (Field s) := fun l ↦ fiberₙ l.2.2
+  let good : JointKey → Prop := EnabledMasks (paramₙ p A) π
+  have hu : ∀ (l : Singleₙ n) (s : Coord n) (w : World n) (x : Field s), s ∈ tags l →
+      fs (Function.update w s x) = fs w := by
+    intro l s w x hs
+    obtain rfl := Finset.mem_singleton.mp hs
+    exact fs_update w (srcₙ_nonKey _ l) x
+  have hb : ∀ l, ∑ s ∈ tags l, ((bad l s).card : ℝ≥0∞) * (Fintype.card (Field s) : ℝ≥0∞)⁻¹ ≤
+      (2 ^ 160 : ℝ≥0∞)⁻¹ := fun l ↦ by
+    rw [Finset.sum_singleton]
+    exact fiberₙ_rate _ _
+  have hmem {w : World n} (hg : good (fs w)) {l : Singleₙ n} {C : Type} [DecidableEq C]
+      (c : JointKey → Singleₙ n → C) (hw : w (src l) ∈ bad l (src l)) :
+      w (src l) ∈ Mass.cellSrc tags bad good fs c (c (fs w) l) (src l) w :=
+    Mass.mem_cellSrc tags bad good fs c hg rfl (Finset.mem_singleton_self _) hw
+  have hone : ∀ {C : Type} [DecidableEq C] (c : JointKey → Singleₙ n → C),
+      (∀ g, good g → Function.Injective (c g)) → ∀ (y : C) (w : World n),
+      ∑ s, ((Mass.cellSrc tags bad good fs c y s w).card : ℝ≥0∞) *
+        (Fintype.card (Field s) : ℝ≥0∞)⁻¹ ≤ 2 * (2 ^ 160 : ℝ≥0∞)⁻¹ := by
+    intro C _ c hc y w
+    refine (Mass.sum_cellSrc_le tags bad good fs c 1
+      (fun g hg ↦ Mass.card_filter_le_one_of_injective (hc g hg)) _ hb y w).trans ?_
+    gcongr
+    norm_num
   have hcar (w : World n) (a : HwReg X Z (Finset (Coord n) × M)) (i : Fin n) (r : Paths.Round)
       (hl : Joint.Lone (shakeBytes_profile p) (projBook i (Support.proj a)) r) :
       ∃ l : Joint.Single, xp (matsAt p A w i) (ys w i) r = Joint.block (paramₙ p A i) l ∧
@@ -166,24 +196,51 @@ noncomputable def sourcesₙ (M : Type) :
           fiberₙ l.2 (srcₙ (shakeBytes_profile p) (i, l)) := by
     obtain ⟨l, hx, hu, hb⟩ := Joint.carried p (A i) (restrict w i) _ r hl
     exact ⟨l, hx, fun h ↦ hu (mem_projBook.mpr h), restrict_mem_fiberₙ w i l.2 _ hb⟩
-  refine Mass.singleSources (masksₙ (paramₙ p A) π) (srcₙ (shakeBytes_profile p))
-    (fun l ↦ fiberₙ l.2.2) (Uniqueₙ (paramₙ p A) π) fs hctx (fun _ h ↦ h.cells) (validₙ π p A)
-    _ _ _ ?_ ?_ ?_ _ (fun l ↦ fiberₙ_rate l.2.2)
-  · intro w z a h hz hn
+  have hz : ∀ w z (a : HwReg X Z (Finset (Coord n) × M)), validₙ π p A w a →
+      z ∈ absentHₙ π p A w → a.2.1.1 z = none → good (fs w) ∧
+        ∃ l, cells.capZ (fs w) l = z ∧ src l ∉ a.2.2.1 ∧ w (src l) ∈ bad l (src l) := by
+    intro w z a h hz hn
     obtain ⟨i, r, he, hl⟩ := witnessed_union_h h hz.2 hn
     obtain ⟨l, hh, hu, hb⟩ := hcar w a i r hl
     refine ⟨hz.1, (i, l), ?_, hu, hb⟩
     rw [Joint.first_cap _ _ _ _ _ hl.1, hh] at he
     exact he
-  · intro w x a h hx hn
+  have hx : ∀ w x (a : HwReg X Z (Finset (Coord n) × M)), validₙ π p A w a →
+      x ∈ absentKₙ π p A w → a.2.1.2.1 x = none → good (fs w) ∧
+        ∃ l, cells.blkX (fs w) l = x ∧ src l ∉ a.2.2.1 ∧ w (src l) ∈ bad l (src l) := by
+    intro w x a h hx hn
     obtain ⟨i, r, he, hl⟩ := witnessed_union_k h hx.2 hn
     obtain ⟨l, hh, hu, hb⟩ := hcar w a i r hl
     exact ⟨hx.1, (i, l), hh.symm.trans he, hu, hb⟩
-  · intro w x a h hx hn
+  have hx' : ∀ w x (a : HwReg X Z (Finset (Coord n) × M)), validₙ π p A w a →
+      x ∈ absentK'ₙ π p A w → a.2.1.2.2 x = none → good (fs w) ∧
+        ∃ l, cells.rateX (fs w) l = x ∧ src l ∉ a.2.2.1 ∧ w (src l) ∈ bad l (src l) := by
+    intro w x a h hx hn
     obtain ⟨i, r, he, hl⟩ := witnessed_union_k' h hx.2 hn
     obtain ⟨l, hh, hu, hb⟩ := hcar w a i r hl
     refine ⟨hx.1, (i, l), ?_, hu, hb⟩
     rw [Joint.first_mid _ _ _ _ _ hl.1, hh] at he
     exact he
+  refine { sh := fun _ _ ↦ Finset.univ, sk := fun _ _ ↦ Finset.univ, sk' := fun _ _ ↦ Finset.univ
+           Fh := fun z _ ↦ Mass.cellSrc tags bad good fs cells.capZ z
+           Fk := fun x _ ↦ Mass.cellSrc tags bad good fs cells.blkX x
+           Fk' := fun x _ ↦ Mass.cellSrc tags bad good fs cells.rateX x
+           hFh := fun z _ ↦ Mass.cellSrc_update tags bad good fs cells.capZ hu z
+           hFk := fun x _ ↦ Mass.cellSrc_update tags bad good fs cells.blkX hu x
+           hFk' := fun x _ ↦ Mass.cellSrc_update tags bad good fs cells.rateX hu x
+           hh := fun w z a h hc hn ↦ ?_, hk := fun w x a h hc hn ↦ ?_
+           hk' := fun w x a h hc hn ↦ ?_
+           hκh := fun z _ w ↦ ?_
+           hκk := fun x _ w ↦ hone cells.blkX (fun _ hg ↦ hg.blk_injective) x w
+           hκk' := fun x _ w ↦ hone cells.rateX (fun _ hg ↦ hg.rate_injective) x w }
+  · obtain ⟨hg, l, rfl, ha, hm⟩ := hz w z a h hc hn
+    exact ⟨_, Finset.mem_univ _, ha, hmem hg cells.capZ hm⟩
+  · obtain ⟨hg, l, rfl, ha, hm⟩ := hx w x a h hc hn
+    exact ⟨_, Finset.mem_univ _, ha, hmem hg cells.blkX hm⟩
+  · obtain ⟨hg, l, rfl, ha, hm⟩ := hx' w x a h hc hn
+    exact ⟨_, Finset.mem_univ _, ha, hmem hg cells.rateX hm⟩
+  · refine (Mass.sum_cellSrc_le tags bad good fs cells.capZ 2 (fun _ hg ↦ hg.capLoad) _ hb z
+      w).trans_eq ?_
+    rw [Nat.cast_ofNat]
 
 end leanSphincs.QuantumGame.Multi.Qrpm

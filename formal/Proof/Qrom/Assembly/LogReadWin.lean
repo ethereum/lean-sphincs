@@ -14,7 +14,7 @@ bytes, the read log of the final verifier `verifyOC`, run against the digest ora
 (`Quantum.Sponge.logRun`), is exactly the typed trace `trace (keccakFn H R) pk m σ` of the decoded
 forgery, each input `x` logged as the read `⟨address x, H (address x)⟩`, in order
 (`verifyOC_log_detached`). The typed Keccak-256 `keccakFn H R` differs from the digest register only
-on 128-byte inputs, which the trace never holds (`fit_of_mem_trace`), so the trace is that of
+on 112-byte inputs, which the trace never holds (`fit_of_mem_trace`), so the trace is that of
 `readFn H` (`trace_keccakFn`); the byte verifier makes the typed verifier's calls one for one
 (`LogRead.reads_verify`). The same holds for every transcript of `verifyOC` whose answers are `H`
 (`transcript_log_detached`), which is what the classical reads of `withReads` record at a database
@@ -51,7 +51,7 @@ theorem queriedInputs_congr {α : Type} {f g : QueryImpl HashSpec Id} (oa : Orac
       ih (f t) fun x hx ↦ h x (List.mem_cons_of_mem _ hx)]
 
 /-- The trace under the private Keccak-256 is the trace under the digest register: the trace never
-holds a 128-byte input. -/
+holds a 112-byte input. -/
 theorem trace_keccakFn (H : Digests) (R : Private.Bases) (pk : PublicKey) (m : Message)
     (σ : Signature) : trace (keccakFn H R) pk m σ = trace (readFn H) pk m σ := by
   let : ShakeTable := ⟨fun _ ↦ 0⟩

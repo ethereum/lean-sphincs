@@ -11,7 +11,7 @@ public import Proof.CoverPotential.Price
 `Fibers.outputKept y : ForsPrice.View`.
 
 Every kept view has `2^(256 - (h + k a))` landed outputs (`fibers_landedHit`), and a uniform output
-is rejected with probability `1 - ForsPrice.landing = 1 - 2^-(h - r)` (`miss_landedHit`): `255/256`
+is rejected with probability `1 - ForsPrice.landing = 1 - 2^-(h - r)` (`miss_landedHit`): `1023/1024`
 for the standard key and `0` for the automated key. Instantiating `avg_kept`, a stopped search on
 fresh outputs keeps nothing with probability `miss ^ n` and otherwise a uniform kept view.
 
@@ -252,20 +252,20 @@ section Standard
 
 attribute [local instance] standardUsersKey
 
-/-- Standard key: a trial is rejected with probability `255/256`. -/
-theorem miss_landedHit_standard : miss landedHit = 255 / 256 := by
-  rw [miss_landedHit, ForsPrice.landing, show totalHeight - subtreeHeight = 8 from rfl,
-    show ((2 ^ 8 : ℕ) : ℝ≥0∞) = 256 by norm_num]
+/-- Standard key: a trial is rejected with probability `1023/1024`. -/
+theorem miss_landedHit_standard : miss landedHit = 1023 / 1024 := by
+  rw [miss_landedHit, ForsPrice.landing, show totalHeight - subtreeHeight = 10 from rfl,
+    show ((2 ^ 10 : ℕ) : ℝ≥0∞) = 1024 by norm_num]
   refine ENNReal.sub_eq_of_eq_add (by simp) ?_
-  rw [← one_div, ENNReal.div_add_div_same, show (255 : ℝ≥0∞) + 1 = 256 by norm_num,
+  rw [← one_div, ENNReal.div_add_div_same, show (1023 : ℝ≥0∞) + 1 = 1024 by norm_num,
     ENNReal.div_self (by norm_num) (by simp)]
 
-/-- Standard key: the stopped kept-view law with rejection probability `255/256`. -/
+/-- Standard key: the stopped kept-view law with rejection probability `1023/1024`. -/
 theorem avg_kept_standard {D : Type} [Fintype D] [DecidableEq D] {ds : List D} (hds : ds.Nodup)
     (g : Option ForsPrice.View → ℝ≥0∞) :
     avg (fun f : D → HashOutput =>
         g (kept landedHit Quantum.Fibers.outputKept (grindR landedHit f ds))) =
-      (255 / 256) ^ ds.length * g none + (1 - (255 / 256) ^ ds.length) * avg fun v => g (some v) := by
+      (1023 / 1024) ^ ds.length * g none + (1 - (1023 / 1024) ^ ds.length) * avg fun v => g (some v) := by
   rw [avg_kept fibers_landedHit hds g, miss_landedHit_standard]
 
 end Standard

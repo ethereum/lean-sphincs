@@ -14,25 +14,25 @@ from the public permutation or secret randomizer key. -/
 def slot : Slot := slotOf (adrs 2 0 SURROGATE) (adrs_length ..) (adrs_ne_keys (by decide))
 
 def nodes (p : Profile) (T : Table) : List Bytes :=
-  if p.b < 18 then chunks ((T slot).toList.take ((18 - p.b) * N)) N else []
+  if p.b < 20 then chunks ((T slot).toList.take ((20 - p.b) * N)) N else []
 
 theorem sized_nodes (p : Profile) (T : Table) :
-    (nodes p T).length = 18 - p.b ∧ ∀ x ∈ nodes p T, x.length = N := by
+    (nodes p T).length = 20 - p.b ∧ ∀ x ∈ nodes p T, x.length = N := by
   unfold nodes
   split
-  · have h : ((T slot).toList.take ((18 - p.b) * N)).length = (18 - p.b) * N := by
+  · have h : ((T slot).toList.take ((20 - p.b) * N)).length = (20 - p.b) * N := by
       rw [List.length_take, Vector.length_toList, min_eq_left]
       cases p <;> decide
     exact ⟨chunks_length _ _ (by decide) _ h, chunks_mem_length _ _ (by decide) _ h⟩
   · simp_all [Nat.sub_eq_zero_of_le]
 
-theorem eight (T : Table) : (nodes .standard T).length = 8 := (sized_nodes .standard T).1
+theorem ten (T : Table) : (nodes .standard T).length = 10 := (sized_nodes .standard T).1
 
 theorem empty (T : Table) : nodes .automated T = [] := by
   rw [nodes, ite_eq_right (by decide)]
 
 theorem length_flatten (p : Profile) (T : Table) :
-    (nodes p T).flatten.length = (18 - p.b) * N := by
+    (nodes p T).flatten.length = (20 - p.b) * N := by
   have h : ∀ xs : List Bytes, (∀ x ∈ xs, x.length = N) → xs.flatten.length = xs.length * N := by
     intro xs
     induction xs with
@@ -51,7 +51,7 @@ theorem keygen_nodes (p : Profile) (H : Hash) (P : Word) (T : Table) (R : Bases)
   simp only [List.take_left' (show P.toList.length = N from Vector.length_toList), nodes]
   split
   · change chunks (expansion P zeros T (P.toList ++ adrs 2 0 SURROGATE ++ zeros.toList)
-      ((18 - p.b) * N)) N = _
+      ((20 - p.b) * N)) N = _
     have hs : slotInput P zeros slot = P.toList ++ adrs 2 0 SURROGATE ++ zeros.toList :=
       slotInput_slotOf P zeros (adrs_length ..) (adrs_ne_keys (by decide))
     rw [← hs, expansion_slot P zeros T zeros slot (by cases p <;> decide)]
@@ -119,7 +119,7 @@ def reveal (p : Profile) (T : Table) (h : Honest) : Honest :=
 variable {I : Type} {Rg : I → QReg}
 
 def forget (p : Profile) (a : Adversary Rg) : Adversary Rg :=
-  fun pk ↦ a (pk.take (pk.length - (18 - p.b) * N))
+  fun pk ↦ a (pk.take (pk.length - (20 - p.b) * N))
 
 theorem bounded_forget (p : Profile) {a : Adversary Rg} {q s : ℕ} (h : Bounded a q s) :
     Bounded (forget p a) q s := fun _ ↦ h _

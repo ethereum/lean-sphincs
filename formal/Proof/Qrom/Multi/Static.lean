@@ -1,6 +1,6 @@
 module
 
-public import Model.Quantum.Multi.SufCma
+public import Model.Quantum.MultiSufCma
 public import Proof.Qrom.Assembly.Verified
 public import Proof.Qrom.Multi.Collision
 
@@ -64,7 +64,7 @@ def revealₙ (T : Fin n → Table) (h : Honest n) : Honest n :=
 
 /-- The adversary forgets the announced surrogates of every key. -/
 def forgetₙ {J : Type} {Rg : J → QReg} (b : TaggedAdversary n Rg) : TaggedAdversary n Rg :=
-  fun pk ↦ b fun u ↦ (pk u).take ((pk u).length - (18 - p.b) * N)
+  fun pk ↦ b fun u ↦ (pk u).take ((pk u).length - (20 - p.b) * N)
 
 theorem bounded_forgetₙ {P : ℕ} {I : Type} {R : I → QReg} {b : Adversary n P R} {q B s : ℕ}
     (h : Bounded b q B s) : Bounded (forgetₙ p b) q B s :=

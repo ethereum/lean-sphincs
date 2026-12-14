@@ -51,11 +51,11 @@ noncomputable def pageMove (r : @Page p.params) :
 theorem tailFound_page (r : @Page p.params) (hr : Staged.pageValid p P w H r) {a : Cell}
     {f : @Found p.params} (hb : letI := p.params; r.batch = some (a, f)) :
     letI := p.params
-    tailFound w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^18) H a = some f := by
+    tailFound w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^19) H a = some f := by
   let _ := p.params
   unfold tailFound
   rw [(Staged.implements_world p P w).words]
-  rw [show (2 : ℕ) ^ 18 = leanSphincs.Quantum.Selection.selectionCutoff from rfl, eval_trials]
+  rw [show (2 : ℕ) ^ 19 = leanSphincs.Quantum.Selection.selectionCutoff from rfl, eval_trials]
   exact hr.2 a f hb
 
 /-- **The single outcome of a valid page is its reply.** -/
@@ -80,7 +80,7 @@ theorem answer_eq_pageReply (r : @Page p.params) (hr : Staged.pageValid p P w H 
 /-- **The move of the deterministic continuation of a valid page is the stamp of its batch.** -/
 theorem tailMove_page (r : @Page p.params) (hr : Staged.pageValid p P w H r) :
     letI := p.params
-    tailMove w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^18) H
+    tailMove w (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (2^19) H
       (fun a f ↦ stamp (Deploy.cells p P w (some (a, f))) (Deploy.table p P w)) r.scan =
       pageMove p P w r := by
   let _ := p.params

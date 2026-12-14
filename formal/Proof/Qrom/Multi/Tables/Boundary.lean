@@ -5,7 +5,7 @@ public import Proof.Qrom.Multi.Tables.Cells
 @[expose] public section
 
 /-!
-# The 96 half-success boundaries
+# The 112 half-success boundaries
 
 `lastWidth` is exact at every row endpoint and depth: `raw ≤ 1/2` at it and `1/2 < raw` one above.
 -/
@@ -17,9 +17,9 @@ open scoped ENNReal
 
 namespace Tables
 
-theorem row_boundary (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 6) :
-    rowRaw p l k (lastWidth p l k i) (Parallel.depth i) ≤ 2⁻¹ ∧
-      2⁻¹ < rowRaw p l k (lastWidth p l k i + 1) (Parallel.depth i) := by
+theorem row_boundary (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 7) :
+    rowRaw p l k (lastWidth p l k i) (tableDepth i) ≤ 2⁻¹ ∧
+      2⁻¹ < rowRaw p l k (lastWidth p l k i + 1) (tableDepth i) := by
   have h := (rowValid p l k).2 i
   rw [boundaryTest, decide_eq_true_eq] at h
   rw [show (2 : ℝ≥0∞)⁻¹ = Parallel.Certificate.dyad 1 1 by simp [Parallel.Certificate.dyad]]
@@ -28,11 +28,11 @@ theorem row_boundary (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 6) :
 
 end Tables
 
-theorem width_boundary (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 6) :
+theorem width_boundary (p : Profile) (l : Policy) (k : Fin 4) (i : Fin 7) :
     let n := users k
     let B := cap p n l
     let w := lastWidth p l k i
-    raw p n B w (Parallel.depth i) ≤ 2⁻¹ ∧ 2⁻¹ < raw p n B (w+1) (Parallel.depth i) := by
+    raw p n B w (tableDepth i) ≤ 2⁻¹ ∧ 2⁻¹ < raw p n B (w+1) (tableDepth i) := by
   intro n B w
   rw [Tables.raw_row, Tables.raw_row]
   exact Tables.row_boundary p l k i

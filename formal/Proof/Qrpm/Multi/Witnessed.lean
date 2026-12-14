@@ -54,7 +54,7 @@ def joinHw (W : Fin n → Hw X Z) : Hw X Z :=
 end join
 
 variable [Params] {n : ℕ} (π : Equiv.Perm (X × Z)) (mat : Fin n → Paths.Mat)
-  (y : Fin n → Paths.Round → X) (f : JointKey) (hsb : shakeBytes = 18432)
+  (y : Fin n → Paths.Round → X) (f : JointKey) (hsb : shakeBytes = 20480)
 
 /-- **The global structural layer**: the union of every user's frozen masks, shared keys. -/
 noncomputable def unionMasks : Hw X Z := joinHw fun i ↦ frozen (mat i) π (y i) f

@@ -5,25 +5,19 @@ public import Proof.Qrpm.Assembly.LoadKeccak
 @[expose] public section
 
 /-!
-# `CapLoad8` at a root that depends on the coordinates
+# Roots as bases, and unordered load witnesses
 
-`LoadKeccak` bounds `HStatic8` for a public pair fixed beside the transformed coordinates. Here the
-18-byte root may be **any** function of all coordinates, `(h, k, k', π)` included (and of further
-coordinates `W` that also fix `P`): a union over the `2^144` possible roots.
-
-To pay for the union the load count is sharpened by unordered witnesses: nine labels at one cell
-are a 9-subset of the labels (`exists_of_not_capLoad'`), each constant for `|Z|^-8` of the iid values,
-so `C(|L|, 9) / |Z|^8 ≤ 2^-208 / 9! ≤ 2^-226` (`avg_not_capLoad_iid'`, `loadTerm'_le`).
-
-* `avg_not_hStatic8_le'`: for a fixed public pair, `2^-224 + 2^-226` of `(π, k')` for every `k`;
-  `avg_not_hStatic8_rest_le'` beside coordinates `W` fixing the pair.
-* `avg_not_hStatic8_rootOf_le`: with `P` a function of `W` and the root an arbitrary function of
-  `(w, (h, k, k'), π)`, at most `2^144 (2^-224 + 2^-226) = 2^-80 + 2^-82 ≤ 2^-79`;
-  `avg_not_hStatic8_rootOf_keys_le` for a fixed `P`.
+* `rootOfBase`, `card_base`: the `2^160` roots of `N = 20` bytes, indexed by bases (big-endian).
+  Only unions that stay below one may range over all roots: `HwLoad2` (`EligibleLoad`) and the
+  self-aliases (`LoadSelf.avg_not_selfLoad36_rootOf_le`). The load `HStatic18` is bounded only at
+  a root fixed beside `(π, k')` (`LoadKeccak`); at the actual root of the sampled key it is
+  `LoadConcrete.irregular_le`, through the root `rootBytes p y` of the structural outputs.
+* `exists_of_not_capLoad'`, `avg_not_capLoad_iid'`, `avg_not_capLoad_le'`, `avg_not_static_le'`:
+  generic unordered witnesses, `C(|L|, m + 1) / |Z|^m` instead of `|L|^(m+1) / |Z|^m`.
 -/
 
 open Finset
-open scoped ENNReal Nat
+open scoped ENNReal
 
 namespace leanSphincs.QuantumGame.Qrpm.Load
 
@@ -108,137 +102,13 @@ theorem avg_not_static_le' (q : L → X × Z) (hq : Function.Injective q) (k : X
 
 end bounds
 
-/-! ## Keccak's sizes -/
+/-! ## Roots -/
 
-/-- `2^18 ≤ 9!`. -/
-theorem two_pow_18_le_factorial : (2 : ℝ≥0∞) ^ 18 ≤ ((9 ! : ℕ) : ℝ≥0∞) := by
-  rw [show (2 : ℝ≥0∞) ^ 18 = ((2 ^ 18 : ℕ) : ℝ≥0∞) by rw [Nat.cast_pow, Nat.cast_ofNat]]
-  exact Nat.cast_le.mpr (by norm_num [Nat.factorial])
-
-/-- `C(n, 9) · 9! ≤ n^9`. -/
-theorem choose_nine_mul_le (n : ℕ) :
-    (n.choose 9 : ℝ≥0∞) * ((9 ! : ℕ) : ℝ≥0∞) ≤ ((n ^ 9 : ℕ) : ℝ≥0∞) := by
-  have h := Nat.descFactorial_le_pow n 9
-  rw [Nat.descFactorial_eq_factorial_mul_choose, mul_comm] at h
-  rw [← Nat.cast_mul]
-  exact Nat.cast_le.mpr h
-
-/-- **The unordered load term at eight**: `C(|Lab|, 9) / |Z|^8 ≤ 2^-208 / 9! ≤ 2^-226`. -/
-theorem loadTerm'_le :
-    ((Fintype.card Lab).choose (8 + 1) : ℝ≥0∞) * ((Fintype.card Z : ℝ≥0∞) ^ 8)⁻¹ ≤
-      ((2 : ℝ≥0∞) ^ 226)⁻¹ := by
-  have hN : ((Fintype.card Lab).choose 9 : ℝ≥0∞) * ((9 ! : ℕ) : ℝ≥0∞) ≤ (2 : ℝ≥0∞) ^ 3888 := by
-    refine (choose_nine_mul_le _).trans_eq ?_
-    rw [Nat.cast_pow, card_lab, ← pow_mul]
-  have h18 : ((Fintype.card Lab).choose 9 : ℝ≥0∞) * 2 ^ 18 ≤ 2 ^ 3888 :=
-    le_trans (by gcongr; exact two_pow_18_le_factorial) hN
-  have h0 : (2 : ℝ≥0∞) ^ 18 ≠ 0 := pow_ne_zero _ two_ne_zero
-  have ht : (2 : ℝ≥0∞) ^ 18 ≠ ⊤ := ENNReal.pow_ne_top ENNReal.ofNat_ne_top
-  rw [card_capacity, Nat.cast_pow, Nat.cast_ofNat, ← pow_mul, show 512 * 8 = 4096 from rfl,
-    show 8 + 1 = 9 from rfl]
-  calc ((Fintype.card Lab).choose 9 : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 4096)⁻¹
-      = ((Fintype.card Lab).choose 9 : ℝ≥0∞) * 2 ^ 18 * ((2 ^ 18)⁻¹ * (2 ^ 4096)⁻¹) := by
-        rw [← mul_assoc, mul_assoc _ (2 ^ 18), ENNReal.mul_inv_cancel h0 ht, mul_one]
-    _ ≤ 2 ^ 3888 * ((2 ^ 18)⁻¹ * (2 ^ 4096)⁻¹) := by gcongr
-    _ = 2 ^ 3888 * ((2 : ℝ≥0∞) ^ (3888 + 226))⁻¹ := by
-        rw [← ENNReal.mul_inv (Or.inl h0) (Or.inl ht), ← pow_add]
-    _ = ((2 : ℝ≥0∞) ^ 226)⁻¹ := two_pow_mul_inv 3888 226
-
-/-- **`HStatic8`, unordered loads**: `2^-224 + 2^-226` of `(π, k')`, for every public pair and
-`k`. -/
-theorem avg_not_hStatic8_le' {P root : Bytes} (hP : P.length = N) (hr : root.length = N)
-    (k : X → Z) :
-    avg (fun π : Equiv.Perm (X × Z) ↦ avg fun k' : X → Z ↦ flag (¬HStatic8 P root k k' π)) ≤
-      ((2 : ℝ≥0∞) ^ 224)⁻¹ + ((2 : ℝ≥0∞) ^ 226)⁻¹ := by
-  refine (avg_not_static_le' (hmIn P root) (hmIn_injective hP hr) k 8).trans ?_
-  rw [rateTerm_eq]
-  exact add_le_add le_rfl loadTerm'_le
-
-/-- **`HStatic8`, unordered loads, beside coordinates `W` fixing the public pair.** -/
-theorem avg_not_hStatic8_rest_le' {W : Type} [Fintype W] [Nonempty W] (P root : W → Bytes)
-    (hP : ∀ w, (P w).length = N) (hr : ∀ w, (root w).length = N) :
-    avg (fun θ : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z)) ↦
-        flag (¬HStatic8 (P θ.1) (root θ.1) θ.2.1.2.1 θ.2.1.2.2 θ.2.2)) ≤
-      ((2 : ℝ≥0∞) ^ 224)⁻¹ + ((2 : ℝ≥0∞) ^ 226)⁻¹ := by
-  rw [avg_prod]
-  refine avg_le fun w ↦ ?_
-  rw [avg_prod, avg_prod]
-  refine avg_le fun h ↦ ?_
-  rw [avg_prod]
-  refine avg_le fun k ↦ ?_
-  rw [avg_comm]
-  exact avg_not_hStatic8_le' (hP w) (hr w) k
-
-/-! ## The union over roots -/
-
-/-- The 18-byte roots, indexed by bases (big-endian). -/
+/-- The 20-byte roots, indexed by bases (big-endian). -/
 def rootOfBase (b : Stopped.Base) : Bytes := (Stopped.base.symm b).toList
 
-theorem card_base : (Fintype.card Stopped.Base : ℝ≥0∞) = 2 ^ 144 := by
+theorem card_base : (Fintype.card Stopped.Base : ℝ≥0∞) = 2 ^ 160 := by
   rw [Fintype.card_bitVec, Nat.cast_pow, Nat.cast_ofNat]
-
-/-- `2^144 (2^-224 + 2^-226) = 2^-80 + 2^-82 ≤ 2^-79`. -/
-theorem rootUnion_le :
-    (2 : ℝ≥0∞) ^ 144 * (((2 : ℝ≥0∞) ^ 224)⁻¹ + ((2 : ℝ≥0∞) ^ 226)⁻¹) ≤ ((2 : ℝ≥0∞) ^ 79)⁻¹ := by
-  have e1 : (2 : ℝ≥0∞) ^ 144 * ((2 : ℝ≥0∞) ^ 224)⁻¹ = ((2 : ℝ≥0∞) ^ 80)⁻¹ :=
-    two_pow_mul_inv 144 80
-  have e2 : (2 : ℝ≥0∞) ^ 144 * ((2 : ℝ≥0∞) ^ 226)⁻¹ = ((2 : ℝ≥0∞) ^ 82)⁻¹ :=
-    two_pow_mul_inv 144 82
-  have e3 : (2 : ℝ≥0∞) ^ 1 * ((2 : ℝ≥0∞) ^ 80)⁻¹ = ((2 : ℝ≥0∞) ^ 79)⁻¹ := two_pow_mul_inv 1 79
-  have h82 : ((2 : ℝ≥0∞) ^ 82)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 80)⁻¹ :=
-    ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
-  rw [mul_add, e1, e2, ← e3, pow_one, two_mul]
-  exact add_le_add le_rfl h82
-
-/-- **`CapLoad8` at a root depending on all coordinates**: `P` a function of `W`, the root an
-arbitrary 18-byte function of `(w, (h, k, k'), π)`; at most `2^-79`. -/
-theorem avg_not_hStatic8_rootOf_le {W : Type} [Fintype W] [Nonempty W] (P : W → Bytes)
-    (hP : ∀ w, (P w).length = N)
-    (rootOf : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z)) → Bytes)
-    (hr : ∀ θ, (rootOf θ).length = N) :
-    avg (fun θ : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z)) ↦
-        flag (¬HStatic8 (P θ.1) (rootOf θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2)) ≤
-      ((2 : ℝ≥0∞) ^ 79)⁻¹ := by
-  have hp (r : Stopped.Base) : avg (fun θ : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z)) ↦
-      flag (¬HStatic8 (P θ.1) (rootOfBase r) θ.2.1.2.1 θ.2.1.2.2 θ.2.2)) ≤
-      ((2 : ℝ≥0∞) ^ 224)⁻¹ + ((2 : ℝ≥0∞) ^ 226)⁻¹ :=
-    avg_not_hStatic8_rest_le' P (fun _ ↦ rootOfBase r) hP fun _ ↦ Vector.length_toList
-  have hpt (θ : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z))) :
-      flag (¬HStatic8 (P θ.1) (rootOf θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2) ≤
-        ∑ r : Stopped.Base, flag (¬HStatic8 (P θ.1) (rootOfBase r) θ.2.1.2.1 θ.2.1.2.2 θ.2.2) := by
-    have hl : (rootOf θ).length = 18 := hr θ
-    obtain ⟨w, e⟩ : ∃ w : Stopped.Base, rootOfBase w = rootOf θ :=
-      ⟨Stopped.base (vec (rootOf θ) hl), by rw [rootOfBase, Equiv.symm_apply_apply, vec_toList]⟩
-    refine le_trans ?_ (single_le_sum (f := fun r : Stopped.Base ↦
-      flag (¬HStatic8 (P θ.1) (rootOfBase r) θ.2.1.2.1 θ.2.1.2.2 θ.2.2))
-      (fun _ _ ↦ zero_le) (mem_univ w))
-    rw [e]
-  calc avg (fun θ : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z)) ↦
-        flag (¬HStatic8 (P θ.1) (rootOf θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2))
-      ≤ avg (fun θ : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z)) ↦
-          ∑ r : Stopped.Base,
-            flag (¬HStatic8 (P θ.1) (rootOfBase r) θ.2.1.2.1 θ.2.1.2.2 θ.2.2)) :=
-        avg_mono hpt
-    _ = ∑ r : Stopped.Base, avg (fun θ : W × (Quantum.SpongeKeys X Z × Equiv.Perm (X × Z)) ↦
-          flag (¬HStatic8 (P θ.1) (rootOfBase r) θ.2.1.2.1 θ.2.1.2.2 θ.2.2)) :=
-        avg_finset_sum _ _
-    _ ≤ ∑ _r : Stopped.Base, (((2 : ℝ≥0∞) ^ 224)⁻¹ + ((2 : ℝ≥0∞) ^ 226)⁻¹) :=
-        sum_le_sum fun r _ ↦ hp r
-    _ = (2 : ℝ≥0∞) ^ 144 * (((2 : ℝ≥0∞) ^ 224)⁻¹ + ((2 : ℝ≥0∞) ^ 226)⁻¹) := by
-        rw [sum_const, card_univ, nsmul_eq_mul, card_base]
-    _ ≤ _ := rootUnion_le
-
-/-- **`CapLoad8` at a root depending on all coordinates, `P` fixed**: at most `2^-79` over
-`((h, k, k'), π)`. -/
-theorem avg_not_hStatic8_rootOf_keys_le {P : Bytes} (hP : P.length = N)
-    (rootOf : Quantum.SpongeKeys X Z × Equiv.Perm (X × Z) → Bytes)
-    (hr : ∀ ω, (rootOf ω).length = N) :
-    avg (fun ω : Quantum.SpongeKeys X Z × Equiv.Perm (X × Z) ↦
-        flag (¬HStatic8 P (rootOf ω) ω.1.2.1 ω.1.2.2 ω.2)) ≤ ((2 : ℝ≥0∞) ^ 79)⁻¹ := by
-  have h := avg_not_hStatic8_rootOf_le (W := Unit) (fun _ ↦ P) (fun _ ↦ hP)
-    (fun θ ↦ rootOf θ.2) fun θ ↦ hr θ.2
-  rw [avg_prod] at h
-  exact (avg_const _).symm.trans_le h
 
 end leanSphincs.QuantumGame.Qrpm.Load
 

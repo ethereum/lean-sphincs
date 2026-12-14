@@ -12,10 +12,10 @@ public import Proof.Quantum.Multi.Inline
 
 For distinct public fields `A` and a tagged `OnlyH` adversary with at most `q` direct calls on
 every path, whatever the public keys and the number of signing requests of any user, the
-uncut game at the fixed global value `w` exceeds the pruned game by at most `√(q L / 2^144)` in
+uncut game at the fixed global value `w` exceeds the pruned game by at most `√(q L / 2^160)` in
 amplitude, `L = limit p`:
 
-`√(E_R play_R) ≤ √prunedAt + √(q L / 2^144)`  (`pruned_at_live`).
+`√(E_R play_R) ≤ √prunedAt + √(q L / 2^160)`  (`pruned_at_live`).
 
 This is `Scan.scan_cut_entry` on the global runtime `oracleₙ n`: the setup prefix is free
 (`setup_live`), every lifted signing block of a requested key is free (`issue_live_lift`), and
@@ -40,7 +40,7 @@ theorem pruned_at_live (hA : Function.Injective A) {b : TaggedAdversary n Qrom.O
     letI : MeasurableSpace (Multi.Output n × Bool) := ⊤
     avg (fun R ↦ (Keyed.play hPort (oracleₙ n) w (issueAt p A w) (suffixAt p A w) R
       (userAt p A w b)).outcomeMeasure (entryAt p A w) Won) ^ (2⁻¹ : ℝ) ≤
-      prunedAt p A w b ^ (2⁻¹ : ℝ) + ((q : ℝ≥0∞) * limit p / 2 ^ 144) ^ (2⁻¹ : ℝ) := by
+      prunedAt p A w b ^ (2⁻¹ : ℝ) + ((q : ℝ≥0∞) * limit p / 2 ^ 160) ^ (2⁻¹ : ℝ) := by
   let _ := p.params
   let _ : MeasurableSpace (Multi.Output n × Bool) := ⊤
   exact Scan.scan_cut_entry (Scan.pars p A (restrict w)) (Scan.datas p A (restrict w)) hPort

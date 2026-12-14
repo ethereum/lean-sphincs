@@ -8,7 +8,7 @@ public import Proof.Quantum.Stopped.ConcreteSign
 /-!
 # The honest signer reads the structural table and unaddressed inputs only
 
-Off the structural cells (`AgreeOff`: inputs of at most 688 bytes that address no position) the
+Off the structural cells (`AgreeOff`: inputs of at most 842 bytes that address no position) the
 honest signer reads Keccak-256 only at the randomizer, digest and encoding inputs; everything else it
 reads is a table value or a secret (`GraphHonest.finishSign_tab`). So two answer functions that
 agree off the cells and have the same structural table sign alike (`sign_congr`).
@@ -24,9 +24,9 @@ section typed
 
 variable [Params]
 
-/-- Two answer functions agree on every input of at most 688 bytes addressing no position. -/
+/-- Two answer functions agree on every input of at most 842 bytes addressing no position. -/
 def AgreeOff (f f' : QueryImpl HashSpec Id) : Prop :=
-  ∀ x : HashInput, x.length ≤ 688 → posOf (address x) = none → f x = f' x
+  ∀ x : HashInput, x.length ≤ 842 → posOf (address x) = none → f x = f' x
 
 theorem agreeOff_messageDigest {f f' : QueryImpl HashSpec Id} (h : AgreeOff f f')
     (P' : PublicParameter) (root : Digest) (m : Message) (r : Randomness) :
@@ -44,7 +44,7 @@ theorem agreeOff_randomizer {f f' : QueryImpl HashSpec Id} (h : AgreeOff f f')
 
 theorem agreeOff_encoding {f f' : QueryImpl HashSpec Id} (h : AgreeOff f f')
     (P' : PublicParameter) (l : Layer) (t : TreeIndex) (a : LeafIndex) {x : HashInput}
-    (hx : x.length = 22) :
+    (hx : x.length = 24) :
     f (tweakableHashInput P' (.encoding l t a) x) = f' (tweakableHashInput P' (.encoding l t a) x) := by
   have hl := tweakableHashInput_length' P' (.encoding l t a) x
   rw [hashBytes_eq, hx] at hl
@@ -61,7 +61,7 @@ theorem eval_signDigestLoop_congr {f f' : QueryImpl HashSpec Id} (h : AgreeOff f
 
 theorem firstEncoding_congr {f f' : QueryImpl HashSpec Id} (h : AgreeOff f f')
     (P' : PublicParameter) (l : Layer) (t : TreeIndex) (a : LeafIndex) {msg : HashInput}
-    (hm : msg.length = 18) :
+    (hm : msg.length = 20) :
     ∀ n c, Prefix.firstEncoding f P' l t a msg n c = Prefix.firstEncoding f' P' l t a msg n c
   | 0, _ => rfl
   | n + 1, c => by
@@ -75,7 +75,7 @@ theorem firstEncoding_congr {f f' : QueryImpl HashSpec Id} (h : AgreeOff f f')
     simp only [Prefix.firstEncoding, e, firstEncoding_congr h P' l t a hm n (c + 1)]
 
 theorem keyMessage_length (data : GraphView.PublicData) (l : Layer) (t : TreeIndex) (a : LeafIndex) :
-    (data.keyMessage l t a).length = 18 := by
+    (data.keyMessage l t a).length = 20 := by
   unfold GraphView.PublicData.keyMessage
   split <;> simp [rootPayload, bytesLE, hashBytes_eq]
 
@@ -197,7 +197,7 @@ section profile
 
 open Spec Private
 
-theorem keccakOf_publicH [Params] (H : Qrom.Digests) (R : Bases) {x : Bytes} (hx : x.length ≠ 128) :
+theorem keccakOf_publicH [Params] (H : Qrom.Digests) (R : Bases) {x : Bytes} (hx : x.length ≠ 112) :
     keccakOf (withBases (Qrom.publicH H) R) x = out (H (address x)) := by
   show ofBytesLE 32 (withBases (Qrom.publicH H) R x) = _
   rw [withBases, dite_eq_right hx]
@@ -214,7 +214,7 @@ theorem keccakOf_input [Params] (H : Qrom.Digests) (R : Bases) (P' : PublicParam
 theorem agreeOff_publicH [Params] {H H' : Qrom.Digests} (h : ∀ z, posOf z = none → H z = H' z)
     (R : Bases) : AgreeOff (keccakOf (withBases (Qrom.publicH H) R))
       (keccakOf (withBases (Qrom.publicH H') R)) := fun x _ hz ↦ by
-  by_cases hx : x.length = 128
+  by_cases hx : x.length = 112
   · show ofBytesLE 32 (withBases (Qrom.publicH H) R x) = ofBytesLE 32 (withBases (Qrom.publicH H') R x)
     rw [withBases, withBases, dite_eq_left hx, dite_eq_left hx]
   · rw [keccakOf_publicH H R hx, keccakOf_publicH H' R hx, h _ hz]

@@ -21,8 +21,8 @@ user `i`'s path and outputs the `k'`-cell rate plus `h` there. Per user it is th
 * **The bad mass** (`maskBadJ_le`): `R² / |X| + R² |X| / (|X × Z| - 1)` for `R = n · #Round`
   rows at injective public parameters: the structural entering rates are injective except for
   `R² / |X|` (`avg_xpJ_not_injective`); then `k` at them is the joint table `ktableJ`, and `π` is
-  evaluated at fixed distinct points. Per profile, for `n ≤ 2^40`: `≤ 2^-310` (`maskBadJ_profile`),
-  paid once for all users.
+  evaluated at fixed distinct points. Per profile, for `n ≤ 2^40` (`R² ≤ 2^208`): `≤ 2^-302`
+  (`maskBadJ_profile`), paid once for all users.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -219,28 +219,28 @@ theorem rateX_le :
   exact (mul_le_mul' le_rfl (ENNReal.inv_le_inv.2 hc)).trans_eq (Load.two_pow_mul_inv 1088 511)
 
 open Spec Private in
-/-- **The global structural patch per profile**: `R² (2^-1088 + 2^-511) ≤ 2^-310` for `n ≤ 2^40`
-users with injective public words. -/
+/-- **The global structural patch per profile**: `R² (2^-1088 + 2^-511) ≤ 2^-302` for `n ≤ 2^40`
+users with injective public words (`R² ≤ 2^208`). -/
 theorem maskBadJ_profile (p : Profile) {n : ℕ} (hn : n ≤ 2 ^ 40) {A : Fin n → Word}
     (T : Fin n → Table) (hA : Function.Injective A) :
-    @maskBadJ p.params n (mats p A T) ≤ ((2 : ℝ≥0∞) ^ 310)⁻¹ := by
+    @maskBadJ p.params n (mats p A T) ≤ ((2 : ℝ≥0∞) ^ 302)⁻¹ := by
   let _ := p.params
   refine (maskBadJ_le (mats p A T) (mats_P_inj p T hA) Load.two_le_card_state).trans ?_
-  have hR : (Fintype.card (Fin n × Round) : ℝ≥0∞) ^ 2 ≤ 2 ^ 200 := by
+  have hR : (Fintype.card (Fin n × Round) : ℝ≥0∞) ^ 2 ≤ 2 ^ 208 := by
     have := Nat.pow_le_pow_left (card_rows_le_pow p hn) 2
     rw [← pow_mul] at this
     exact_mod_cast this
   have hX : (Fintype.card X : ℝ≥0∞)⁻¹ = ((2 : ℝ≥0∞) ^ 1088)⁻¹ := by
     rw [Load.card_rate, Nat.cast_pow, Nat.cast_ofNat]
   rw [hX]
-  calc _ ≤ (2 : ℝ≥0∞) ^ 200 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ + 2 ^ 200 * ((2 : ℝ≥0∞) ^ 511)⁻¹ :=
+  calc _ ≤ (2 : ℝ≥0∞) ^ 208 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ + 2 ^ 208 * ((2 : ℝ≥0∞) ^ 511)⁻¹ :=
         add_le_add (mul_le_mul' hR le_rfl) (mul_le_mul' hR rateX_le)
-    _ = ((2 : ℝ≥0∞) ^ 888)⁻¹ + ((2 : ℝ≥0∞) ^ 311)⁻¹ := by
-        rw [Load.two_pow_mul_inv 200 888, Load.two_pow_mul_inv 200 311]
-    _ ≤ ((2 : ℝ≥0∞) ^ 311)⁻¹ + ((2 : ℝ≥0∞) ^ 311)⁻¹ :=
+    _ = ((2 : ℝ≥0∞) ^ 880)⁻¹ + ((2 : ℝ≥0∞) ^ 303)⁻¹ := by
+        rw [Load.two_pow_mul_inv 208 880, Load.two_pow_mul_inv 208 303]
+    _ ≤ ((2 : ℝ≥0∞) ^ 303)⁻¹ + ((2 : ℝ≥0∞) ^ 303)⁻¹ :=
         add_le_add (ENNReal.inv_le_inv.2 (pow_le_pow_right₀ one_le_two (by norm_num))) le_rfl
     _ = _ := by
         rw [← two_mul]
-        simpa only [pow_one] using Load.two_pow_mul_inv 1 310
+        simpa only [pow_one] using Load.two_pow_mul_inv 1 302
 
 end leanSphincs.QuantumGame.Multi.Qrpm

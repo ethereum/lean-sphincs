@@ -13,8 +13,8 @@ against the same tagged parallel adversary, with one shared permutation in every
 user and every honest algorithm. There is no user-by-user hybrid and no guessed user:
 
 1. the SHAKE hop switches all `n` expansions at once (`shake`);
-2. colliding public key words are split off once at `C(n, 2) / 2^144`, as an outer flag;
-3. on injective key words the PRF hop switches all `n · 2^288` PRF inputs at once (`prf`).
+2. colliding public key words are split off once at `C(n, 2) / 2^160`, as an outer flag;
+3. on injective key words the PRF hop switches all `n · 2^320` PRF inputs at once (`prf`).
 
 Each hop costs `cost n P q t δ + √β` with the *total* signing budget `t` of `Bounded a q t s`;
 `decouple_tight` uses `Bounded.tighten` for `min t (n * s)`.

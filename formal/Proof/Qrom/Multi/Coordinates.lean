@@ -17,7 +17,7 @@ read set tagged by `u` (`rdₙ`), the value set of `(u, j)` at a cell is the loc
 * `pos_cellOfₙ`: the tagged position inverse reads `(u, s)` off the cell, whatever the values,
   for distinct public fields.
 * `mem_Fₙ_cellOfₙ`, `frac_Fₙ_le`: each tagged read lies in the set the cell fixes, of weight at
-  most `2^-144`.
+  most `2^-160`.
 * `sourcesₙ`: `Mass.oneSources` at `κ = hiddenRate` for the global field: the address fixes one
   row before the undisclosed value is sampled, with no union over users or children.
 -/
@@ -58,7 +58,7 @@ def rowsₙ (v : Worldₙ n) : Fin n × Act → DigestResponse := fun us ↦ v (
 noncomputable def cellOfₙ (A : Fin n → Word) (v : Worldₙ n) (us : Fin n × Act) : Address :=
   cellOf (A us.1) (restrict v us.1) us.2
 
-variable (hsb : shakeBytes = 18432)
+variable (hsb : shakeBytes = 20480)
 
 /-- **The tagged read set**: the local read set of the user. -/
 noncomputable def rdₙ (us : Fin n × Act) : Finset (Coordₙ n) :=
@@ -84,7 +84,7 @@ theorem mem_Fₙ_cellOfₙ (A : Fin n → Word) (v : Worldₙ n) (us : Fin n × 
   obtain ⟨rfl, hj⟩ := (mem_rdₙ hsb).mp hc
   exact mem_F_cellOf (A us.1) hsb (restrict v us.1) us.2 j hj
 
-/-- **Each tagged read set weighs `2^-144`** of its coordinate. -/
+/-- **Each tagged read set weighs `2^-160`** of its coordinate. -/
 theorem frac_Fₙ_le (z : Address) (c : Coordₙ n) :
     ((Fₙ z c).card : ℝ≥0∞) * (Fintype.card (Valₙ c) : ℝ≥0∞)⁻¹ ≤ Mass.hiddenRate :=
   frac_F_le z c.2
@@ -122,8 +122,8 @@ variable {X S M' : Type}
 
 /-- **The one-source conditions for the global structural table**: with the hidden cells covered
 by global cells (`hH`) and, on the invariant, a global cell that is not hardwired having an
-undisclosed tagged read (`hinv`), the hidden cells have sources of weight `2^-144` per call. -/
-noncomputable def sourcesₙ (hsb : @shakeBytes p.params = 18432) (hA : Function.Injective A)
+undisclosed tagged read (`hinv`), the hidden cells have sources of weight `2^-160` per call. -/
+noncomputable def sourcesₙ (hsb : @shakeBytes p.params = 20480) (hA : Function.Injective A)
     (lab : HwReg X Address (Finset S × M') → Finset (@Coordₙ p.params n))
     (Inv : @Worldₙ p.params n → HwReg X Address (Finset S × M') → Prop)
     (Hhv : @Worldₙ p.params n → Set Address)

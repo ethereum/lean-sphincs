@@ -43,7 +43,7 @@ theorem romWin_to_stopped {a : Adversary Ports} (ha : Bounded a q p.limit) :
   exact square_of_root.symm.le.trans (pow_le_pow_left' h 2)
 
 variable {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-  (hinj : Set.InjOn enc {m | m.length ≤ 688})
+  (hinj : Set.InjOn enc {m | m.length ≤ 842})
 include hinj
 
 theorem romAt_to_stopped {a : Adversary (romReg D)} (ha : Bounded a q p.limit) :

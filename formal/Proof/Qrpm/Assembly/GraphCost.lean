@@ -13,13 +13,13 @@ every read result, aborting branches and failed requests included):
 
 * `graphGame_sponge`: at most `6 q` calls of the sponge ports `h`, `k`, `k'`, for an adversary
   with `q` calls of `π` and `π⁻¹` (`simCompiler`, six calls per call); the honest parts make none;
-* `graphGame_read`: at most `3 (s (limit p + numLayers 2^18) + 829)` read-port calls for `s`
-  signing requests: every request runs the graph signer, at most `limit p + numLayers 2^18`
-  permutation calls on every path (`GraphSigner.within_request`), and the verifier at most `829`
+* `graphGame_read`: at most `3 (s (limit p + numLayers 2^19) + 920)` read-port calls for `s`
+  signing requests: every request runs the graph signer, at most `limit p + numLayers 2^19`
+  permutation calls on every path (`GraphSigner.within_request`), and the verifier at most `920`
   on every path for any bytes (`within_verifyProg`), each permutation call three reads
   (`permRead`);
 * `graphGame_total`: at `s = p.limit`, at most `6 q + graphReads p` calls in all, with
-  `graphReads p + 8 ≤ 2^47` (`graphReads_add_le`), the budget `K` of
+  `graphReads p + 38 ≤ 2^48` (`graphReads_add_le`), the budget `K` of
   `EligibleWindow.prior_window_struct`.
 
 The game-level statements are instances of `isChargeBound_gameOf`: any key program, any request
@@ -155,10 +155,10 @@ end game
 /-- The read-port calls of the honest parts at the signing limit: `3` per permutation call of
 `p.limit` requests of the graph signer and of the verifier. -/
 def graphReads (p : Profile) : ℕ :=
-  3 * (p.limit * (limit p + @numLayers p.params * 2 ^ 18) + 829)
+  3 * (p.limit * (limit p + @numLayers p.params * 2 ^ 19) + 920)
 
 /-- The budget of `EligibleWindow.prior_window_struct`. -/
-theorem graphReads_add_le (p : Profile) : graphReads p + 8 ≤ 2 ^ 47 := by
+theorem graphReads_add_le (p : Profile) : graphReads p + 38 ≤ 2 ^ 48 := by
   cases p <;> decide
 
 variable {A : Type} [Fintype A] [DecidableEq A] (p : Profile) (P : Word) (T : Table) (R : Bases)
@@ -179,11 +179,11 @@ request (`n` per honest permutation call). -/
 theorem isChargeBound_graphGame (κ : (hwReadSpec X Z A).Port → ℕ)
     (cost : QuantumGame.Port SpongePort → ℕ) (hd : ∀ i, κ (.inl i) ≤ cost (.direct i))
     {n : ℕ} (hκ : ∀ c, κ (.inr c) ≤ n)
-    (hc : ∀ m, 3 * n * (limit p + @numLayers p.params * 2 ^ 18) ≤ cost (.sign m))
+    (hc : ∀ m, 3 * n * (limit p + @numLayers p.params * 2 ^ 19) ≤ cost (.sign m))
     (b : Adversary Ports) {N : ℕ}
     (hb : ∀ pk, IFreeM.IsChargeBound ((simCompiler π).compile b pk) (charge cost) N) :
     IFreeM.IsChargeBound (graphGame (A := A) p P T R π y b) (portCharge κ)
-      (N + 3 * n * 829) := by
+      (N + 3 * n * 920) := by
   let _ : Params := p.params
   refine (isChargeBound_gameOf κ cost hd _ _ _ _ _ (nk := 0) (IFreeM.isChargeBound_pure _ _)
     (fun _ m B ↦ (isChargeBound_compile _ κ (isChargeBound_blockRead π κ hκ B) _ _
@@ -201,12 +201,12 @@ theorem graphGame_sponge (hb : Bounded b q s) :
     (n := 0) (fun c ↦ by simp [hwCls]) (fun m ↦ by simp) b
     (fun pk ↦ ((bounded_simulate π hb) pk).1)).mono (by omega)
 
-/-- **At most `3 (s (limit p + numLayers 2^18) + 829)` read-port calls** on every path. -/
+/-- **At most `3 (s (limit p + numLayers 2^19) + 920)` read-port calls** on every path. -/
 theorem graphGame_read (hb : Bounded b q s) :
     IFreeM.IsChargeBound (graphGame (A := A) p P T R π y b)
       (portCharge fun i : (hwReadSpec X Z A).Port ↦ if hwCls (.inl i) then 1 else 0)
-      (3 * (s * (limit p + @numLayers p.params * 2 ^ 18) + 829)) := by
-  set c := 3 * (limit p + @numLayers p.params * 2 ^ 18)
+      (3 * (s * (limit p + @numLayers p.params * 2 ^ 19) + 920)) := by
+  set c := 3 * (limit p + @numLayers p.params * 2 ^ 19)
   have hm : (fun A cmd ↦ c * charge (R := spongeIn X Z) signing A cmd) =
       charge fun i ↦ c * signing i := by
     funext A cmd
@@ -221,7 +221,7 @@ theorem graphGame_read (hb : Bounded b q s) :
   · exact le_of_eq (by simp only [c]; ring)
 
 /-- **At most `6 q + graphReads p` calls in all** at the signing limit, with
-`graphReads p + 8 ≤ 2^47`. -/
+`graphReads p + 38 ≤ 2^48`. -/
 theorem graphGame_total (hb : Bounded b q p.limit) :
     IFreeM.IsChargeBound (graphGame (A := A) p P T R π y b)
       (portCharge fun _ : (hwReadSpec X Z A).Port ↦ 1) (6 * q + graphReads p) := by

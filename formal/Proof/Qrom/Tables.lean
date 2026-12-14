@@ -1,5 +1,6 @@
 module
 
+public import Proof.Quantum.Games.Encoding
 public import Proof.Qrom.Bytes
 public import Proof.Quantum.Qrom.TableLaw
 public import Proof.Quantum.Games.Compare
@@ -13,7 +14,7 @@ At a seed `s`, the SHAKE material is read at the cell of `keyInput p s` (positio
 the cells of `slotInput P s i` (position `some i`), where `P` is decoded from the value at
 `none`. At a key `k`, the PRF is read at the cells of `prfInput P k m`. Overwriting a uniform
 table at these cells by uniform values gives a uniform table (`avg_fillX`, `avg_fillH`). Every
-cell carries its seed (bytes `40..72`), respectively its key (bytes `0..32`), so for a fixed
+cell carries its seed (bytes `42..74`), respectively its key (bytes `0..32`), so for a fixed
 query only one seed, respectively key, can make the overwritten table answer differently
 (`avg_changed_fillX`, `avg_changed_fillH`). -/
 
@@ -58,11 +59,11 @@ theorem ne_of_oracleEquiv_ne {D Y : Type} [AddCommGroup Y] {G G' : D → Y} (x :
     (h : oracleEquiv G x ≠ oracleEquiv G' x) : G' x.1 ≠ G x.1 := fun e ↦
   h (by rw [oracleEquiv_apply, oracleEquiv_apply, e])
 
-/-- Inputs of length `n ≤ 688` from which `f` reads `s`, with address `z`. -/
+/-- Inputs of length `n ≤ 842` from which `f` reads `s`, with address `z`. -/
 def Carries (f : Bytes → Bytes) (n : ℕ) (s : Seed) (z : Address) : Prop :=
   ∃ l : Bytes, l.length = n ∧ f l = s.toList ∧ address l = z
 
-theorem Carries.unique {f : Bytes → Bytes} {n : ℕ} (hn : n ≤ 688) {s s' : Seed} {z : Address}
+theorem Carries.unique {f : Bytes → Bytes} {n : ℕ} (hn : n ≤ 842) {s s' : Seed} {z : Address}
     (h : Carries f n s z) (h' : Carries f n s' z) : s = s' := by
   obtain ⟨l, hl, hs, rfl⟩ := h
   obtain ⟨l', hl', hs', he⟩ := h'
@@ -72,26 +73,26 @@ theorem Carries.unique {f : Bytes → Bytes} {n : ℕ} (hn : n ≤ 688) {s s' : 
 /-! ## Inputs -/
 
 theorem keyInput_window (p : Profile) (s : Seed) :
-    ((keyInput p s).drop 18).take 22 = adrs 0 0 KEYS := by
+    ((keyInput p s).drop 20).take 22 = adrs 0 0 KEYS := by
   unfold keyInput
   rw [List.append_assoc, List.drop_left' (by simp [TAG_length, be]),
     List.take_left' (adrs_length ..)]
 
 theorem slotInput_window (P : Word) (s : Seed) (i : Slot) :
-    ((slotInput P s i).drop 18).take 22 = i.val.toList := by
+    ((slotInput P s i).drop 20).take 22 = i.val.toList := by
   rw [slotInput, List.append_assoc, List.drop_left' (Vector.length_toList ..),
     List.take_left' (Vector.length_toList ..)]
 
-theorem keyInput_seed (p : Profile) (s : Seed) : (keyInput p s).drop 40 = s.toList := by
+theorem keyInput_seed (p : Profile) (s : Seed) : (keyInput p s).drop 42 = s.toList := by
   rw [keyInput, List.drop_left' (by simp [TAG_length, be, adrs_length])]
 
-theorem slotInput_seed (P : Word) (s : Seed) (i : Slot) : (slotInput P s i).drop 40 = s.toList := by
+theorem slotInput_seed (P : Word) (s : Seed) (i : Slot) : (slotInput P s i).drop 42 = s.toList := by
   rw [slotInput, List.drop_left' (by simp)]
 
 theorem prfInput_key (P : Word) (k : Seed) (m : Req) : (prfInput P k m).take 32 = k.toList := by
   rw [prfInput, List.append_assoc, List.append_assoc, List.take_left' (Vector.length_toList ..)]
 
-theorem prfInput_req (P : Word) (k : Seed) (m : Req) : (prfInput P k m).drop 92 = m.toList := by
+theorem prfInput_req (P : Word) (k : Seed) (m : Req) : (prfInput P k m).drop 72 = m.toList := by
   rw [prfInput, List.drop_left' (by simp [FRAME_length])]
 
 /-- The SHAKE inputs at a seed: the key cell and the slot cells under the public seed `P`. -/
@@ -100,12 +101,12 @@ def shakeInput (p : Profile) (s : Seed) (P : Word) : Option Slot → Bytes
   | some i => slotInput P s i
 
 theorem length_shakeInput (p : Profile) (s : Seed) (P : Word) :
-    ∀ o, (shakeInput p s P o).length = 72
+    ∀ o, (shakeInput p s P o).length = 74
   | none => length_keyInput p s
   | some i => length_slotInput P s i
 
 theorem shakeInput_seed (p : Profile) (s : Seed) (P : Word) :
-    ∀ o, (shakeInput p s P o).drop 40 = s.toList
+    ∀ o, (shakeInput p s P o).drop 42 = s.toList
   | none => keyInput_seed p s
   | some i => slotInput_seed P s i
 
@@ -115,11 +116,11 @@ theorem shakeInput_none (p : Profile) (s : Seed) (P P' : Word) :
 
 theorem shakeInput_injective (p : Profile) (s : Seed) (P : Word) :
     Function.Injective (shakeInput p s P) := by
-  have w : ∀ o, ((shakeInput p s P o).drop 18).take 22 = o.elim (adrs 0 0 KEYS) (·.val.toList)
+  have w : ∀ o, ((shakeInput p s P o).drop 20).take 22 = o.elim (adrs 0 0 KEYS) (·.val.toList)
     | none => keyInput_window p s
     | some i => slotInput_window P s i
   intro o o' h
-  have e := (w o).symm.trans ((congrArg (fun l ↦ (l.drop 18).take 22) h).trans (w o'))
+  have e := (w o).symm.trans ((congrArg (fun l ↦ (l.drop 20).take 22) h).trans (w o'))
   rcases o with _ | i <;> rcases o' with _ | j
   · rfl
   · exact absurd e.symm j.property
@@ -173,7 +174,7 @@ theorem avg_fillX (p : Profile) (s : Seed) (f : (Address → ExpansionResponse) 
 
 theorem carries_of_fillX_ne {p : Profile} {s : Seed} {v : Option Slot → ExpansionResponse}
     {X : Address → ExpansionResponse} {z : Address} (h : fillX p s v X z ≠ X z) :
-    Carries (List.drop 40) 72 s z := by
+    Carries (List.drop 42) 74 s z := by
   by_contra hc
   exact h ((shakeTable p s).fill_of_forall_ne fun o e ↦
     hc ⟨_, length_shakeInput p s _ o, shakeInput_seed p s _ o, e⟩)
@@ -204,7 +205,7 @@ def prfTable (P : Word) (k : Seed) : LazyTable Req Address DigestResponse where
   inj _ m m' h := by
     have e := address_inj (by rw [length_prfInput]; omega) (by rw [length_prfInput]; omega) h
     exact Vector.toList_inj.mp ((prfInput_req P k m).symm.trans
-      ((congrArg (List.drop 92) e).trans (prfInput_req P k m')))
+      ((congrArg (List.drop 72) e).trans (prfInput_req P k m')))
 
 /-- `H` with the PRF cells at key `k` overwritten by `w`. -/
 noncomputable def fillH (P : Word) (k : Seed) (w : Req → DigestResponse)
@@ -226,7 +227,7 @@ theorem avg_fillH (P : Word) (k : Seed) (f : (Address → DigestResponse) → �
 
 theorem carries_of_fillH_ne {P : Word} {k : Seed} {w : Req → DigestResponse}
     {H : Address → DigestResponse} {z : Address} (h : fillH P k w H z ≠ H z) :
-    Carries (List.take 32) 128 k z := by
+    Carries (List.take 32) 112 k z := by
   by_contra hc
   exact h (fillH_of_ne fun m e ↦
     hc ⟨_, length_prfInput P k m, prfInput_key P k m, e.symm⟩)

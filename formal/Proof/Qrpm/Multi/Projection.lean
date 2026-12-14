@@ -17,15 +17,17 @@ users against the global extra layer `layerₙ` of `Sources`, then with the bare
 
 * `frozenJ_eq_union`: on injective joint capacities the frozen forest is the left-biased union of
   every user's frozen masks, the hardware `allMasksₙ` whose hidden cells have sources.
-* `unique_bad_sharp`, `disabled_le`: the global layer is disabled for at most
-  `disabledCost (singleBound n) = (n·2^201)² (2^-1087 + 2^-511)` of the permutations, for
-  injective public words and every key pair.
+* `avg_keys_disabled_le`, `disabled_le`: the global layer is disabled for at most
+  `disabledCost n (singleBound n) = n 2^-68 + S² 2^-1087 + S³ 2^-1024` (`S = n·2^221`) of the
+  permutations and joint keys, for injective public words: the world average is rewritten by
+  `avg_world` and `fs_assign` to the joint keys, where `Single.avg_keys_not_enabled_le` keeps the
+  entering key outside and `π`, `k'` uniform inside.
 * `monitoredAt_le`: **real to restricted**. At a world, the monitored payoff is at most the
   restricted payoff of the linked program plus the disabled flag, given the identity of the read
   program with the realized program on the frozen hardware (`hbr`).
 * `monitoredJ_le`: for any comparison amplitude `c` of the restricted and bare programs at fixed
   injective words, `π` and bases,
-  `monitoredJ ≤ (√compressedJ + c)² + disabledCost (singleBound n)`; the flag
+  `monitoredJ ≤ (√compressedJ + c)² + disabledCost n (singleBound n)`; the flag
   `Function.Injective A` stays outside the averages (`compressedJ`). `monitoredJ_le_proj`: the
   same with the ledger cost `projectionCost p n (singleBound n)`.
 -/
@@ -92,63 +94,31 @@ theorem frozenJ_eq_union (hi : Function.Injective (capJ M π y f)) :
 
 end union
 
-/-! ## The disabled layer, at the sharp count -/
+/-! ## The disabled layer, averaged over the permutation and the joint keys -/
 
 section disabled
 
-private theorem two_le_card_state [Params] : 2 ≤ Fintype.card (X × Z) := by
-  rw [Fintype.card_prod, card_rate, card_capacity, ← pow_add]
-  simpa only [pow_one] using Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 1 ≤ 1088 + 512)
-
-/-- **The joint masks fail for at most `(n·2^201)² (2^-1087 + 2^-511)`** of the permutations, for
-distinct public parameters and every key pair: the sharp form of `unique_badₙ`. -/
-theorem unique_bad_sharp [Params] (hP : Fintype.card Security.Position ≤ 2 ^ 57)
-    {par : Fin n → PublicParameter} (hpar : Function.Injective par) (f : JointKey) :
-    avg (fun π : Equiv.Perm (X × Z) ↦ flag (¬Uniqueₙ par π f)) ≤ disabledCost (singleBound n) := by
-  have hι : Function.Injective fun l : Singleₙ n ↦ (blockₙ par l, (keys f).1 (blockₙ par l)) :=
-    fun l l' h ↦ blockₙ_injective hpar (congrArg Prod.fst h)
-  have hS : (Fintype.card (Singleₙ n) : ℝ≥0∞) ≤ (singleBound n : ℕ) := by
-    rw [singleBound, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]; exact card_singleₙ hP
-  have hD := Joint.card_perm_den
-  have hr : avg (fun π : Equiv.Perm (X × Z) ↦
-      flag (¬Function.Injective ((masksₙ par π).rateX f))) ≤
-      ((singleBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ := by
-    refine (avg_not_injective_le (fun π l ↦ (masksₙ par π).rateX f l)
-      fun a b hab ↦ avg_perm_rate_le (hι.ne hab) two_le_card_state).trans ?_
-    rw [card_capacity, Nat.cast_pow, Nat.cast_ofNat, ← pow_mul_inv_pow 512 1087]
-    gcongr
-  have hc : avg (fun π : Equiv.Perm (X × Z) ↦
-      flag (¬Function.Injective ((masksₙ par π).capZ f))) ≤
-      ((singleBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 511)⁻¹ := by
-    refine (avg_not_injective_le (fun π l ↦ (masksₙ par π).capZ f l)
-      fun a b hab ↦ avg_perm_gcap_le (keys f).2 (hι.ne hab) two_le_card_state).trans ?_
-    rw [card_rate, Nat.cast_pow, Nat.cast_ofNat, ← pow_mul_inv_pow 1088 511]
-    gcongr
-  have hor (π : Equiv.Perm (X × Z)) : flag (¬Uniqueₙ par π f) ≤
-      flag (¬Function.Injective ((masksₙ par π).rateX f)) +
-        flag (¬Function.Injective ((masksₙ par π).capZ f)) := by
-    by_cases ha : Function.Injective ((masksₙ par π).rateX f)
-    · by_cases hb : Function.Injective ((masksₙ par π).capZ f)
-      · rw [flag_false (not_not.mpr ⟨ha, hb⟩)]
-        exact zero_le
-      · rw [flag_true hb, flag_true fun hu : Uniqueₙ par π f ↦ hb hu.2]
-        exact le_add_self
-    · rw [flag_true ha, flag_true fun hu : Uniqueₙ par π f ↦ ha hu.1]
-      exact le_self_add
-  refine (avg_mono hor).trans ?_
-  rw [avg_add, disabledCost, mul_add]
-  exact add_le_add hr hc
-
 variable (p : Profile) (A : Fin n → Word)
 
-/-- **The disabled layer costs `disabledCost (singleBound n)`** for injective public words, after
-the permutation, at every world. -/
+/-- **The joint masks are disabled for at most `disabledCost n (singleBound n)`** of the
+permutations and joint keys, for injective public words. -/
+theorem avg_keys_disabled_le (hA : Function.Injective A) :
+    avg (fun π : Equiv.Perm (X × Z) ↦ avg fun f : JointKey ↦
+        flag (¬@EnabledMasks p.params n (paramₙ p A) π f)) ≤
+      disabledCost n (singleBound n) :=
+  avg_keys_not_enabled_param p hA
+
+/-- **The disabled layer costs `disabledCost n (singleBound n)`** for injective public words: the
+world average is the average over tables, rounds and joint keys (`avg_world`, `fs_assign`), and
+the disabled flag reads only the joint keys. -/
 theorem disabled_le (hA : Function.Injective A) :
     avg (fun π : Equiv.Perm (X × Z) ↦ avg fun w : @World p.params n ↦ flag (¬enabledₙ π p A w)) ≤
-      disabledCost (singleBound n) := by
+      disabledCost n (singleBound n) := by
   let _ := p.params
-  rw [avg_comm]
-  exact avg_le fun w ↦ unique_bad_sharp (card_position_lt p).le (paramₙ_injective p hA) (fs w)
+  refine le_of_eq_of_le (avg_congr fun π ↦ ?_) (avg_keys_disabled_le p A hA)
+  have h := avg_world (n := n) fun _ _ f ↦ flag (¬EnabledMasks (paramₙ p A) π f)
+  simp only [avg_const] at h
+  exact h.symm
 
 end disabled
 
@@ -241,10 +211,10 @@ theorem monitoredJ_le
     {c : ℝ≥0∞}
     (hh : ∀ A : Fin n → Word, Function.Injective A → ∀ π R,
       avg (restrictedₙ π p A m₀ (x A π R)) ≤ (avg (bareₙ p m₀ (x A π R)) ^ (2⁻¹ : ℝ) + c) ^ 2) :
-    monitoredJ p b ≤ (compressedJ p m₀ x ^ (2⁻¹ : ℝ) + c) ^ 2 + disabledCost (singleBound n) := by
+    monitoredJ p b ≤ (compressedJ p m₀ x ^ (2⁻¹ : ℝ) + c) ^ 2 + disabledCost n (singleBound n) := by
   let _ := p.params
   unfold monitoredJ compressedJ
-  refine Pruning.combine _ _ (fun _ ↦ disabledCost (singleBound n)) c
+  refine Pruning.combine _ _ (fun _ ↦ disabledCost n (singleBound n)) c
     (fun A ↦ ?_) |>.trans (add_le_add le_rfl (avg_const _).le)
   refine forget_flag _ _ _ _ _ fun hA ↦ ?_
   let err := fun π : Equiv.Perm (X × Z) ↦ avg fun w : World n ↦ flag (¬enabledₙ π p A w)

@@ -12,10 +12,10 @@ public import Proof.Quantum.Multi.Inline
 Every ledger of the joint machine with free record and program ports, at most `r` per read and
 at most `d` per sponge port, bounds the realized joint program on every path:
 
-* `publishSign_charge`: one user's staged signer makes at most `3 (L + numLayers 2^18)` reads.
+* `publishSign_charge`: one user's staged signer makes at most `3 (L + numLayers 2^19)` reads.
 * `issueₙ_cost`: the same for a request of user `i` in its lane, read in the global ledger.
-* `verdictₙ_cost`: the verdict makes at most `3 · 829` reads and no sponge call.
-* `programmedₙ_charge`: `d (6 (P q)) + 3 r (L + numLayers 2^18) B + 3 r 829` for a multi-user
+* `verdictₙ_cost`: the verdict makes at most `3 · 920` reads and no sponge call.
+* `programmedₙ_charge`: `d (6 (P q)) + 3 r (L + numLayers 2^19) B + 3 r 920` for a multi-user
   adversary with `q` layers of width `P` and `B` signing requests in total: the setup is free,
   each layer is `6 P` sponge calls of the simulation, each request one signer.
 -/
@@ -41,7 +41,7 @@ theorem publishSign_charge (P : Word) (T : Table) (R : Bases) (us : Req → Mark
     (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ r)
     (v : (s : @Joint.Coord p.params) → @Values p.params s) (m : Req) (B : QReg) :
     IFreeM.IsChargeBound (realizeT v (publishSign π p P T R us m B)) (portCharge κ)
-      (3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 18)) := by
+      (3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 19)) := by
   let _ := p.params
   exact GraphSigner.publishing_cost κ _ _ _ _ _ _ _ hz
     (fun x ↦ ask_charge v κ hr π (us m) B x) (fun _ _ ↦ install_charge π p P T B v κ hz hp _)
@@ -56,17 +56,17 @@ include hz hp hr
 theorem issueₙ_cost (data : Fin n → Table × @PublicData p.params) (R : Fin n → Bases)
     (us : Req → Mark M) (w : @World p.params n) (i : Fin n) (m : Req) (B : QReg) :
     IFreeM.IsChargeBound (realizeT w (issueₙ π p A data R us i m B)) (portCharge κ)
-      (3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 18)) := by
+      (3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 19)) := by
   let _ := p.params
   exact liftₙ_cost i κ w (publishSign_charge π p (A i) _ (R i) us _
     (fun _ ↦ hz _) (fun _ ↦ hp _) (fun _ ↦ hr _) _ m B)
 
 omit hz hp in
-/-- **The verdict makes at most `3 · 829` reads.** -/
+/-- **The verdict makes at most `3 · 920` reads.** -/
 theorem verdictₙ_cost (data : Fin n → Table × @PublicData p.params) (w : @World p.params n)
     (o : Output n) :
     IFreeM.IsChargeBound (realizeT w (verdictₙ (M := M) π p A data o)) (portCharge κ)
-      (3 * r * 829) := by
+      (3 * r * 920) := by
   let _ := p.params
   unfold verdictₙ
   erw [QuantumComp₂.map_eq_bind_pure, realizeT_bind₂]
@@ -80,8 +80,8 @@ theorem programmedₙ_charge (hd : ∀ i, κ (.inl (.inl (.inl i))) ≤ d) {q B 
     {b : Adversary n P Parallel.Rpm} (hb : Bounded b q B s) (R : Fin n → Bases)
     (us : Req → Mark M) (w : @World p.params n) :
     IFreeM.IsChargeBound (realizeT w (programmedₙ π p A R us b)) (portCharge κ)
-      (d * (6 * (P * q)) + 3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 18) * B +
-        3 * r * 829) := by
+      (d * (6 * (P * q)) + 3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * B +
+        3 * r * 920) := by
   let _ := p.params
   have ht := taggedBounded_simSerial π hb
   unfold programmedₙ

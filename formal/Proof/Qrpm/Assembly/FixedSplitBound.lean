@@ -24,15 +24,16 @@ disintegrate over the registry cuts avoided by the path, for clear families inva
 registry (`CrSplits`), and to decrease from `clear` to `clearOff` (`hmono`).
 
 **Aggregation** (`level3`, `level2`, `level1`, `prunedAt_le_avg`): in a sector failing one of the
-conditions needed for the next stage (a frozen overlap, an unclean `k'` window, more than eight
+conditions needed for the next stage (a frozen overlap, an unclean `k'` window, more than `2^55`
 exceptional labels), the pruned game is at most its weight, bounded by the stage's upper weight via
 the zero-charge setup, and paid by `flag ¬Ok = 1` on every completion. Before the `h` split the
-clear family is restricted to clean windows for a global surcharge `ε = 8 · limit p / 2^144` times
-the weight (`prunedWith_clear_le`).
+clear family is restricted to clean windows for a global surcharge `ε = 2^55 · limit p / 2^160`
+times the weight (`prunedWith_clear_le`). The exceptional labels are bounded by a cardinal,
+deterministically (`StaticOK`'s hit field, from `HCapLoad18`), not by a moment tail.
 
 **With `StaticOK`** (`prunedAt_le_static`):
-`prunedAt ≤ avg k, avg k', avg h, (flag ¬StaticOK + Gv) + 8 · limit p / 2^144 + cr clear entry`,
-and `limit p ≤ 2^17` (`prunedAt_le_static'`).
+`prunedAt ≤ avg k, avg k', avg h, (flag ¬StaticOK + Gv) + 2^55 · limit p / 2^160 + cr clear entry`,
+and `limit p ≤ 2^20`, so the surcharge is at most `2^-85` (`prunedAt_le_static'`).
 -/
 
 open Finset
@@ -308,9 +309,9 @@ def SectorBound (Ok : (X → Z) → (X → Z) → (Z → X) → Prop) (Gv : (X �
           (sectorAt π p P T y f m₀ A data (aOf A data k) (bOf A data π (aOf A data k) k')
             (cOf A data π (aOf A data k) (bOf A data π (aOf A data k) k') h))
 
-/-- At most eight labels have a frozen cell on `B`. -/
-def ExcLe8 (B : Registry X Z) : Prop :=
-  ∃ E : Finset Lab, (∀ d, ¬LabOff π p P y f B d → d ∈ E) ∧ E.card ≤ 8
+/-- At most `2^55` labels have a frozen cell on `B`. -/
+def ExcBound (B : Registry X Z) : Prop :=
+  ∃ E : Finset Lab, (∀ d, ¬LabOff π p P y f B d → d ∈ E) ∧ E.card ≤ 2 ^ 55
 
 variable (Ok : (X → Z) → (X → Z) → (Z → X) → Prop) (Gv : (X → Z) → (X → Z) → (Z → X) → ℝ≥0∞)
   (cr : (∀ Q : QReg, Req → Word → Set (Q × Store p M)) → SubState (U × Store p M) → ℝ≥0∞)
@@ -323,7 +324,7 @@ theorem one_le_flag_add {Q : Prop} (hQ : ¬Q) (x ε : ℝ≥0∞) : 1 ≤ flag (
   rw [flag_true hQ, add_assoc]
   exact le_self_add
 
-/-- **Level III**: an `(a, b)` sector without frozen overlaps and with at most eight exceptional
+/-- **Level III**: an `(a, b)` sector without frozen overlaps and with at most `2^55` exceptional
 labels. -/
 theorem level3 (hcr : CrSplits π p P T y f cr)
     (hmono : ∀ (B : Registry X Z) ρ, cr (clearOff M π p P y f B) ρ ≤ cr (clear π p P y f M) ρ)
@@ -333,7 +334,7 @@ theorem level3 (hcr : CrSplits π p P T y f cr)
       ¬FixedTrial.K'Hit (material p P T) π y f A data (kOf A data (aOf A data k)))
     (hH : letI := p.params; ¬FixedTrial.HHit (material p P T) π y f A data
       (kOf A data (aOf A data k)) (kOf' A data π (aOf A data k) (bOf A data π (aOf A data k) k')))
-    (hexc : letI := p.params; ExcLe8 π p P y f
+    (hexc : letI := p.params; ExcBound π p P y f
       (regH A data π (aOf A data k) (bOf A data π (aOf A data k) k'))) :
     letI := p.params
     prunedWith π p P T y f us uv m₀ b (clear π p P y f M)
@@ -341,7 +342,7 @@ theorem level3 (hcr : CrSplits π p P T y f cr)
           (cutK p A data (aOf A data k) (entry π p P T y f m₀))) ≤
       ((Fintype.card Z : ℝ≥0∞)⁻¹ ^ (@rates p.params A data).card *
         (Fintype.card Z : ℝ≥0∞)⁻¹ ^ (@xis p.params A data π (aOf A data k)).card) *
-        avg (fun h ↦ flag (¬Ok k k' h) + Gv k k' h + 8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹)) +
+        avg (fun h ↦ flag (¬Ok k k' h) + Gv k k' h + 2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹)) +
       cr (clear π p P y f M)
         (cutK' π p A data (aOf A data k) (bOf A data π (aOf A data k) k')
           (cutK p A data (aOf A data k) (entry π p P T y f m₀))) := by
@@ -349,7 +350,7 @@ theorem level3 (hcr : CrSplits π p P T y f cr)
   set a := aOf A data k with ha
   set b' := bOf A data π a k' with hb
   set ρ := cutK' π p A data a b' (cutK p A data a (entry π p P T y f m₀)) with hρdef
-  set ε : ℝ≥0∞ := 8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹)
+  set ε : ℝ≥0∞ := 2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹)
   set W2 : ℝ≥0∞ := (Fintype.card Z : ℝ≥0∞)⁻¹ ^ (rates A data).card *
     (Fintype.card Z : ℝ≥0∞)⁻¹ ^ (xis A data π a).card
   have hρ : TotalDB.DecNoBot ρ.matrix := decNoBot_cut2 π p P T y f m₀ A data a b'
@@ -407,7 +408,7 @@ theorem level2 (hcr : CrSplits π p P T y f cr)
     (hclean : letI := p.params; ∀ m w, Clean π p P y f (regK' A data π (aOf A data k)) m w)
     (hbad3 : ∀ k', (letI := p.params; FixedTrial.HHit (material p P T) π y f A data
       (kOf A data (aOf A data k)) (kOf' A data π (aOf A data k) (bOf A data π (aOf A data k) k')) ∨
-      ¬ExcLe8 π p P y f
+      ¬ExcBound π p P y f
         (regH A data π (aOf A data k) (bOf A data π (aOf A data k) k'))) →
       ∀ h, ¬Ok k k' h) :
     letI := p.params
@@ -415,12 +416,12 @@ theorem level2 (hcr : CrSplits π p P T y f cr)
         (cutK p A data (aOf A data k) (entry π p P T y f m₀)) ≤
       (Fintype.card Z : ℝ≥0∞)⁻¹ ^ (@rates p.params A data).card *
         avg (fun k' ↦ avg fun h ↦
-          flag (¬Ok k k' h) + Gv k k' h + 8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹)) +
+          flag (¬Ok k k' h) + Gv k k' h + 2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹)) +
       cr (clear π p P y f M) (cutK p A data (aOf A data k) (entry π p P T y f m₀)) := by
   let _ := p.params
   set a := aOf A data k with ha
   set ρ := cutK p A data a (entry π p P T y f m₀) with hρdef
-  set ε : ℝ≥0∞ := 8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹)
+  set ε : ℝ≥0∞ := 2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹)
   have hρ : TotalDB.DecNoBot ρ.matrix := decNoBot_cut3 _ (decNoBot_entry π p P T y f m₀)
   have hsplit : prunedWith π p P T y f us uv m₀ b (clear π p P y f M) ρ =
       ∑' b', prunedWith π p P T y f us uv m₀ b (clear π p P y f M) (cutK' π p A data a b' ρ) := by
@@ -439,7 +440,7 @@ theorem level2 (hcr : CrSplits π p P T y f cr)
       avg fun h ↦ flag (¬Ok k k' h) + Gv k k' h + ε) fun k' ↦ ?_).trans ?_
   · by_cases hbad : FixedTrial.HHit (material p P T) π y f A data
         (kOf A data a) (kOf' A data π a (bOf A data π a k')) ∨
-        ¬ExcLe8 π p P y f (regH A data π a (bOf A data π a k'))
+        ¬ExcBound π p P y f (regH A data π a (bOf A data π a k'))
     · refine le_add_right ((prunedWith_le_wt π p P T y f us uv m₀ b _ _).trans
         ((wt_cut2_le π p P T y f m₀ A data hK a hK' _).trans ?_))
       have h1 : 1 ≤ avg fun h ↦ flag (¬Ok k k' h) + Gv k k' h + ε :=
@@ -466,15 +467,15 @@ theorem level1 (hcr : CrSplits π p P T y f cr)
         ¬∀ m w, Clean π p P y f (regK' A data π (aOf A data k)) m w) → ∀ k' h, ¬Ok k k' h)
     (hbad3 : ∀ k k', (letI := p.params; FixedTrial.HHit (material p P T) π y f A data
       (kOf A data (aOf A data k)) (kOf' A data π (aOf A data k) (bOf A data π (aOf A data k) k')) ∨
-      ¬ExcLe8 π p P y f
+      ¬ExcBound π p P y f
         (regH A data π (aOf A data k) (bOf A data π (aOf A data k) k'))) →
       ∀ h, ¬Ok k k' h) :
     prunedAt π p P T y f us uv m₀ b ≤
       avg (fun k ↦ avg fun k' ↦ avg fun h ↦
-        flag (¬Ok k k' h) + Gv k k' h + 8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹)) +
+        flag (¬Ok k k' h) + Gv k k' h + 2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹)) +
       cr (clear π p P y f M) (entry π p P T y f m₀) := by
   let _ := p.params
-  set ε : ℝ≥0∞ := 8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹)
+  set ε : ℝ≥0∞ := 2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹)
   have hcrK : ∑' a, cr (clear π p P y f M) (cutK p A data a (entry π p P T y f m₀)) ≤
       cr (clear π p P y f M) (entry π p P T y f m₀) := by
     have := hcr (regK A data) (clear π p P y f M) (pathOff_regK hK)
@@ -515,12 +516,12 @@ theorem prunedAt_le_avg (hcr : CrSplits π p P T y f cr)
         ¬∀ m w, Clean π p P y f (regK' A data π (aOf A data k)) m w) → ∀ k' h, ¬Ok k k' h)
     (hbad3 : ∀ k k', (letI := p.params; FixedTrial.HHit (material p P T) π y f A data
       (kOf A data (aOf A data k)) (kOf' A data π (aOf A data k) (bOf A data π (aOf A data k) k')) ∨
-      ¬ExcLe8 π p P y f
+      ¬ExcBound π p P y f
         (regH A data π (aOf A data k) (bOf A data π (aOf A data k) k'))) →
       ∀ h, ¬Ok k k' h) :
     prunedAt π p P T y f us uv m₀ b ≤
       avg (fun k ↦ avg fun k' ↦ avg fun h ↦ flag (¬Ok k k' h) + Gv k k' h) +
-        8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹) +
+        2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹) +
         cr (clear π p P y f M) (entry π p P T y f m₀) := by
   let _ := p.params
   by_cases hK : FixedTrial.KHit (material p P T) y A data
@@ -590,7 +591,7 @@ theorem labOff_hits (k k' : X → Z) (d : Lab)
 
 /-- **The static sector bound of the QRPM pruned game.** Given the sector assumption at any
 `Ok` implying `StaticOK`, and the residual disintegrating over the stage cuts and decreasing to clean windows,
-`prunedAt ≤ avg k, avg k', avg h, (flag ¬Ok + Gv) + 8 · limit p / 2^144 + cr clear entry`. -/
+`prunedAt ≤ avg k, avg k', avg h, (flag ¬Ok + Gv) + 2^55 · limit p / 2^160 + cr clear entry`. -/
 theorem prunedAt_le_static (Ok : (X → Z) → (X → Z) → (Z → X) → Prop)
     (hOk : ∀ k k' h, Ok k k' h → FixedTrial.StaticOK π p P T y f k k' h)
     (Gv : (X → Z) → (X → Z) → (Z → X) → ℝ≥0∞)
@@ -600,7 +601,7 @@ theorem prunedAt_le_static (Ok : (X → Z) → (X → Z) → (Z → X) → Prop)
     (hG : SectorBound π p P T y f us uv m₀ b (pubA p P T) (pubD p P T y) Ok Gv cr) :
     prunedAt π p P T y f us uv m₀ b ≤
       avg (fun k ↦ avg fun k' ↦ avg fun h ↦ flag (¬Ok k k' h) + Gv k k' h) +
-        8 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 144)⁻¹) +
+        2 ^ 55 * (Stopped.limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹) +
         cr (clear π p P y f M) (entry π p P T y f m₀) := by
   let _ := p.params
   refine prunedAt_le_avg π p P T y f us uv m₀ b (pubA p P T) (pubD p P T y)
@@ -619,7 +620,7 @@ theorem prunedAt_le_static (Ok : (X → Z) → (X → Z) → (Z → X) → Prop)
       refine hk ⟨_, fun d hn ↦ ?_, h8⟩
       simpa [FixedTrial.hits] using labOff_hits π p P T y f k k' d hn
 
-/-- With `limit p ≤ 2^17`: the surcharge is at most `8 · 2^17 / 2^144`. -/
+/-- With `limit p ≤ 2^20`: the surcharge is at most `2^55 · 2^20 / 2^160 = 2^-85`. -/
 theorem prunedAt_le_static' (Ok : (X → Z) → (X → Z) → (Z → X) → Prop)
     (hOk : ∀ k k' h, Ok k k' h → FixedTrial.StaticOK π p P T y f k k' h)
     (Gv : (X → Z) → (X → Z) → (Z → X) → ℝ≥0∞)
@@ -629,11 +630,11 @@ theorem prunedAt_le_static' (Ok : (X → Z) → (X → Z) → (Z → X) → Prop
     (hG : SectorBound π p P T y f us uv m₀ b (pubA p P T) (pubD p P T y) Ok Gv cr) :
     prunedAt π p P T y f us uv m₀ b ≤
       avg (fun k ↦ avg fun k' ↦ avg fun h ↦ flag (¬Ok k k' h) + Gv k k' h) +
-        8 * ((2 : ℝ≥0∞) ^ 17 * ((2 : ℝ≥0∞) ^ 144)⁻¹) +
+        2 ^ 55 * ((2 : ℝ≥0∞) ^ 20 * ((2 : ℝ≥0∞) ^ 160)⁻¹) +
         cr (clear π p P y f M) (entry π p P T y f m₀) := by
   refine (prunedAt_le_static π p P T y f us uv m₀ b Ok hOk Gv cr hcr hmono hG).trans
     (add_le_add (add_le_add le_rfl (mul_le_mul' le_rfl (mul_le_mul' ?_ le_rfl))) le_rfl)
-  have : Stopped.limit p ≤ 2 ^ 17 := by cases p <;> simp [Stopped.limit]
+  have : Stopped.limit p ≤ 2 ^ 20 := by cases p <;> simp [Stopped.limit]
   exact_mod_cast this
 
 end static

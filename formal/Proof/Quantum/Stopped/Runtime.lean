@@ -105,7 +105,7 @@ theorem automated (hp : e.profile = .automated) (ha : ∀ y, e.hit y = true)
   simp [scan, ticket, cells, hp, limit, window, List.range_one, grindR, accepted, ha]
 
 theorem standard (hp : e.profile = .standard) (m : Req) (b : Base) :
-    e.cells m b = window (e.addr m) b (2^17) := by rw [cells, hp, limit]
+    e.cells m b = window (e.addr m) b (2^20) := by rw [cells, hp, limit]
 
 variable [Fintype D] [Fintype Y]
 

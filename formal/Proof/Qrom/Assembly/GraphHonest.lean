@@ -38,10 +38,10 @@ variable [Params] [ShakeTable] (f : QueryImpl HashSpec Id) (P : PublicParameter)
   (H : Address → DigestResponse)
 
 /-- **Consistency from table agreement.** If `f` answers every short input of another length than
-`128` as `H` (through `address`), and `H` holds `v` at the cells of `v`, the labels of `v` are
+`112` as `H` (through `address`), and `H` holds `v` at the cells of `v`, the labels of `v` are
 consistent with `f`. -/
 theorem consistent_of_agrees
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (hv : (table P (GraphCorrectness.otsSecrets f P seed) (GraphCorrectness.ftsSecrets f P seed)
       sur).Agrees v H) :
     GraphCorrectness.Consistent f P seed (labels sur v) := by
@@ -242,9 +242,9 @@ variable (p : Profile) (P : Word) (T : Table)
 noncomputable def Tg : @RankedTable (@Act p.params) Address DigestResponse :=
   @tableT p.params (@shakeOf p.params P T) (decSeed zeros)
 
-/-- The root bytes of a table assignment: the low 18 bytes at the top root position. -/
+/-- The root bytes of a table assignment: the low 20 bytes at the top root position. -/
 noncomputable def rootV (v : @Act p.params → DigestResponse) : Bytes :=
-  (bytesLE 32 (out (v (@rootAct p.params)))).take 18
+  (bytesLE 32 (out (v (@rootAct p.params)))).take 20
 
 /-- **The root of the private key is the table's root value.** -/
 theorem root_eq (H : Qrom.Digests) : Stopped.root p (Qrom.publicH H) P T = rootV p ((Tg p P T).tab H) := by

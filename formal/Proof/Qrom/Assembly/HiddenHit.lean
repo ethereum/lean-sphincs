@@ -28,8 +28,8 @@ position, which the digest oracle answers with the table value (`hiddenChain_rea
 * **The FORS read** (`fleaf_source`): the leaf cell is sealed, carries the leaf secret and is not
   known.
 * **The secret slices** (`keyedRead_mem`): a chain start or FORS leaf secret of the private game is
-  18 bytes of one slot of the private table `T` at a fixed offset (`secret_slice`, `keyedRead`), so
-  the cell fixes that stream into `Mass.sliceSet` (`keyedRead_mem_slice`), a `2^-144` fraction
+  20 bytes of one slot of the private table `T` at a fixed offset (`secret_slice`, `keyedRead`), so
+  the cell fixes that stream into `Mass.sliceSet` (`keyedRead_mem_slice`), a `2^-160` fraction
   (`keyedRead_frac_le`): the `hF`, `hκ` of a one-source assignment (`Mass.oneSources`) at a sealed
   position.
 -/
@@ -222,7 +222,7 @@ theorem bytesLE_cast {m n : ℕ} (hmn : m = n) (h : 8 * m = 8 * n) (y : BitVec (
 
 /-- The 22 address bytes a SHAKE256 derivation input carries after the public parameter. -/
 theorem keygen_window (par : PublicParameter) (d : KeygenDomain) (seed : MasterSeed) :
-    ((keygenHashInput par d seed).drop 18).take 22 = fieldBytes (keygenDomainFields d) := by
+    ((keygenHashInput par d seed).drop 20).take 22 = fieldBytes (keygenDomainFields d) := by
   unfold keygenHashInput
   rw [List.append_assoc, List.drop_left' ((bytesLE_length hashBytes par).trans hashBytes_eq),
     List.take_left' (fieldBytes_length _)]
@@ -272,18 +272,18 @@ def forsSlot (idx : Index) (κ : FTree) : Private.Slot :=
 theorem expansion_domain (P : Private.Word) (T : Private.Table) (par : PublicParameter)
     (d : KeygenDomain) (hd : (keygenDomainFields d).type ≠ (keygenDomainFields .keys).type)
     (seed : MasterSeed) :
-    Private.expansion P Private.zeros T (keygenHashInput par d seed) 18432 =
+    Private.expansion P Private.zeros T (keygenHashInput par d seed) 20480 =
       (T (domainSlot d hd)).toList := by
   rw [Private.expansion, keygen_window, Private.readSlot, dite_eq_left (fieldBytes_length _),
     dite_eq_left (fieldBytes_ne_keys hd), Private.resize_eq (by simp)]
   exact List.take_of_length_le (by simp)
 
-theorem slice_bound_chain (i : ChainIndex) : 18 * i.val + 18 ≤ 18432 := by
+theorem slice_bound_chain (i : ChainIndex) : 20 * i.val + 20 ≤ 20480 := by
   have := i.isLt
   have h := numChains_eq
   omega
 
-theorem slice_bound_fleaf (hsb : shakeBytes = 18432) (lf : FLeaf) : 18 * lf.val + 18 ≤ 18432 := by
+theorem slice_bound_fleaf (hsb : shakeBytes = 20480) (lf : FLeaf) : 20 * lf.val + 20 ≤ 20480 := by
   have hle : hashBytes * 2 ^ forsHeight ≤ shakeBytes := Nat.mul_le_mul_left _ (le_max_right _ _)
   rw [hashBytes_eq, hsb] at hle
   have := lf.isLt
@@ -291,12 +291,12 @@ theorem slice_bound_fleaf (hsb : shakeBytes = 18432) (lf : FLeaf) : 18 * lf.val 
 
 /-- The private stream a sealed (keyed) position reads, with the offset of its secret. -/
 def keyedRead : Position → Option (Private.Slot × ℕ)
-  | .chain l t a i j => if j.val = 0 then some (otsSlot l t a, 18 * i.val) else none
-  | .fleaf idx κ lf => some (forsSlot idx κ, 18 * lf.val)
+  | .chain l t a i j => if j.val = 0 then some (otsSlot l t a, 20 * i.val) else none
+  | .fleaf idx κ lf => some (forsSlot idx κ, 20 * lf.val)
   | _ => none
 
-theorem keyedRead_bound (hsb : shakeBytes = 18432) (s : Position) {sl : Private.Slot} {o : ℕ}
-    (hs : keyedRead s = some (sl, o)) : o + 18 ≤ 18432 := by
+theorem keyedRead_bound (hsb : shakeBytes = 20480) (s : Position) {sl : Private.Slot} {o : ℕ}
+    (hs : keyedRead s = some (sl, o)) : o + 20 ≤ 20480 := by
   cases s with
   | chain l t a i j =>
       simp only [keyedRead] at hs
@@ -312,47 +312,47 @@ theorem keyedRead_bound (hsb : shakeBytes = 18432) (s : Position) {sl : Private.
   | fnode => simp [keyedRead] at hs
   | froots => simp [keyedRead] at hs
 
-/-- **A keyed cell costs `2^-144`**: the streams its cell admits are a `2^-144` fraction. -/
-theorem keyedRead_frac_le (hsb : shakeBytes = 18432) (s : Position) {sl : Private.Slot} {o : ℕ}
+/-- **A keyed cell costs `2^-160`**: the streams its cell admits are a `2^-160` fraction. -/
+theorem keyedRead_frac_le (hsb : shakeBytes = 20480) (s : Position) {sl : Private.Slot} {o : ℕ}
     (hs : keyedRead s = some (sl, o)) (w : List UInt8) :
-    ((Mass.sliceSet 18432 o w).card : ℝ≥0∞) * (Fintype.card Private.Stream : ℝ≥0∞)⁻¹ ≤
+    ((Mass.sliceSet 20480 o w).card : ℝ≥0∞) * (Fintype.card Private.Stream : ℝ≥0∞)⁻¹ ≤
       Mass.hiddenRate :=
   Mass.frac_streamSlice_le (keyedRead_bound hsb s hs) w
 
 variable [ShakeTable] (P : Private.Word) (T : Private.Table)
 
 /-- The bytes of a part of a SHAKE256 answer that reads the private expansion. -/
-theorem bytes_secretOf (hsb : shakeBytes = 18432)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 18432)
-    (x : HashInput) (k : ℕ) (hk : 18 * k + 18 ≤ 18432) :
+theorem bytes_secretOf (hsb : shakeBytes = 20480)
+    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
+    (x : HashInput) (k : ℕ) (hk : 20 * k + 20 ≤ 20480) :
     bytesLE hashBytes (secretOf k (ShakeTable.fn x)) =
-      ((Private.expansion P Private.zeros T x 18432).drop (18 * k)).take 18 := by
-  have h18 := hashBytes_eq
+      ((Private.expansion P Private.zeros T x 20480).drop (20 * k)).take 20 := by
+  have h20 := hashBytes_eq
   have hs := bytesLE_slice (n := shakeBytes) (k := hashBytes) (s := hashBytes * k)
-    (ShakeTable.fn x) (digestBits * k) (by rw [digestBits, Nat.mul_assoc]) (by rw [h18, hsb]; omega)
+    (ShakeTable.fn x) (digestBits * k) (by rw [digestBits, Nat.mul_assoc]) (by rw [h20, hsb]; omega)
   rw [hsh] at hs
-  rw [show (18 : ℕ) = hashBytes from h18.symm, hs]
+  rw [show (20 : ℕ) = hashBytes from h20.symm, hs]
   rfl
 
 /-- **A secret of the private game is a slice of one slot of the private table.** -/
-theorem secret_slice (hsb : shakeBytes = 18432)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 18432)
+theorem secret_slice (hsb : shakeBytes = 20480)
+    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
     (par : PublicParameter) (d : KeygenDomain)
     (hd : (keygenDomainFields d).type ≠ (keygenDomainFields .keys).type) (seed : MasterSeed)
-    (k : ℕ) (hk : 18 * k + 18 ≤ 18432) :
+    (k : ℕ) (hk : 20 * k + 20 ≤ 20480) :
     bytesLE hashBytes (secretOf k (ShakeTable.fn (keygenHashInput par d seed))) =
-      ((T (domainSlot d hd)).toList.drop (18 * k)).take 18 := by
+      ((T (domainSlot d hd)).toList.drop (20 * k)).take 20 := by
   rw [bytes_secretOf P T hsb hsh _ k hk, expansion_domain]
 
-/-- **The cell of a keyed position fixes the slot it reads on 18 bytes.** At any structural table
+/-- **The cell of a keyed position fixes the slot it reads on 20 bytes.** At any structural table
 of the key material of the private expansion (any parameter, seed, surrogates and Keccak), the chain
-start or FORS leaf cell carries the 18 bytes of its private slot at its offset. -/
-theorem keyedRead_mem (hsb : shakeBytes = 18432)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 18432)
+start or FORS leaf cell carries the 20 bytes of its private slot at its offset. -/
+theorem keyedRead_mem (hsb : shakeBytes = 20480)
+    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
     (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
     (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (s : Act) {sl : Private.Slot}
     {o : ℕ} (hs : keyedRead s.1 = some (sl, o)) :
-    ((T sl).toList.drop o).take 18 =
+    ((T sl).toList.drop o).take 20 =
       slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell s v) 0 := by
   obtain ⟨pos, hpos⟩ := s
   cases pos with
@@ -384,12 +384,12 @@ theorem keyedRead_mem (hsb : shakeBytes = 18432)
 
 /-- **The one-source fact at a keyed cell**: the cell fixes the private stream it reads into
 `Mass.sliceSet` (the `hF` of `Mass.oneSources`, at the rate `keyedRead_frac_le`). -/
-theorem keyedRead_mem_slice (hsb : shakeBytes = 18432)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 18432)
+theorem keyedRead_mem_slice (hsb : shakeBytes = 20480)
+    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
     (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
     (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (s : Act) {sl : Private.Slot}
     {o : ℕ} (hs : keyedRead s.1 = some (sl, o)) :
-    T sl ∈ Mass.sliceSet 18432 o
+    T sl ∈ Mass.sliceSet 20480 o
       (slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell s v) 0) := by
   rw [Mass.mem_sliceSet]
   exact @keyedRead_mem _ _ P T hsb hsh f par seed sur v s _ _ hs
@@ -400,10 +400,10 @@ theorem keyedRead_mem_slice (hsb : shakeBytes = 18432)
 labels are consistent with `f`, and a digest oracle `H` agreeing with the table, a hidden predecessor
 for the word `w` gives a trace input whose address is the cell of the chain position `j < w i`,
 answered with the table value; for every disclosure set obeying `w` the position is a chain start
-whose cell fixes its private slot on 18 bytes, or its unique predecessor is undisclosed and not
+whose cell fixes its private slot on 20 bytes, or its unique predecessor is undisclosed and not
 known. -/
-theorem hiddenChain_read_gen (hsb : shakeBytes = 18432)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 18432)
+theorem hiddenChain_read_gen (hsb : shakeBytes = 20480)
+    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
     (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
     (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (H : Address → DigestResponse)
     (hagree : ∀ s : Act,
@@ -421,8 +421,8 @@ theorem hiddenChain_read_gen (hsb : shakeBytes = 18432)
         (j.val = 0 ∧ (Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).sealed
             ⟨_, h⟩ ∧
           keyedRead (.chain lay (keyTree idx lay) (keyLeaf idx lay) i j) =
-            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 18 * i.val) ∧
-          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay))).toList.drop (18 * i.val)).take 18 =
+            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 20 * i.val) ∧
+          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay))).toList.drop (20 * i.val)).take 20 =
             (slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell
               ⟨_, h⟩ v) 0)) ∨
         ∃ hj0 : 0 < j.val,
@@ -437,7 +437,7 @@ theorem hiddenChain_read_gen (hsb : shakeBytes = 18432)
   rcases chain_below_source (P := par) (ots := otsSecrets f par seed) (fts := ftsSecrets f par seed)
     (sur := sur) hRv hact hj v with ⟨hz, hsealed, -⟩ | hsrc
   · have hk : keyedRead (.chain lay (keyTree idx lay) (keyLeaf idx lay) i j) =
-        some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 18 * i.val) := by
+        some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 20 * i.val) := by
       simp only [keyedRead, hz, ↓reduceIte]
     exact Or.inl ⟨hz, hsealed, hk, @keyedRead_mem _ _ P T hsb hsh f par seed sur v
       ⟨.chain lay (keyTree idx lay) (keyLeaf idx lay) i j, hact⟩ _ _ hk⟩
@@ -446,10 +446,10 @@ theorem hiddenChain_read_gen (hsb : shakeBytes = 18432)
 /-- **An unrevealed FORS secret query is an addressed read of a sealed undisclosed leaf.** With a
 digest oracle `H` agreeing with the table, a query of an honest FORS secret outside the disclosures
 `rev` gives a trace input whose address is the cell of that leaf, answered with the table value; the
-cell fixes the leaf's private slot on 18 bytes, and the leaf is not known from any disclosure set
+cell fixes the leaf's private slot on 20 bytes, and the leaf is not known from any disclosure set
 obeying `rev`. -/
-theorem hiddenSecret_read_gen (hsb : shakeBytes = 18432)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 18432)
+theorem hiddenSecret_read_gen (hsb : shakeBytes = 20480)
+    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
     (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
     (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (H : Address → DigestResponse)
     (hagree : ∀ s : Act,
@@ -459,8 +459,8 @@ theorem hiddenSecret_read_gen (hsb : shakeBytes = 18432)
       (∃ x ∈ tr, address x = (Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed)
           sur).cell ⟨.fleaf idx κ lf, trivial⟩ v ∧
         H (address x) = v ⟨.fleaf idx κ lf, trivial⟩) ∧
-      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 18 * lf.val) ∧
-      ((T (forsSlot idx κ)).toList.drop (18 * lf.val)).take 18 =
+      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 20 * lf.val) ∧
+      ((T (forsSlot idx κ)).toList.drop (20 * lf.val)).take 20 =
         (slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell
           ⟨.fleaf idx κ lf, trivial⟩ v) 0) ∧
       ∀ Rv : Set Act, LeavesDisclosed Rv rev →
@@ -468,7 +468,7 @@ theorem hiddenSecret_read_gen (hsb : shakeBytes = 18432)
         ¬ (Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).Known Rv
           ⟨.fleaf idx κ lf, trivial⟩ := by
   obtain ⟨idx, κ, lf, hlf, hmem⟩ := hiddenSecretQuery_hit f par seed sur v hq
-  have hk : keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 18 * lf.val) := rfl
+  have hk : keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 20 * lf.val) := rfl
   refine ⟨idx, κ, lf, hlf, ⟨_, hmem, rfl, hagree _⟩, hk,
     @keyedRead_mem _ _ P T hsb hsh f par seed sur v ⟨.fleaf idx κ lf, trivial⟩ _ _ hk,
     fun Rv hRv ↦ ?_⟩
@@ -482,22 +482,22 @@ section profile
 
 variable (p : Profile)
 
-/-- The private game's SHAKE256 is the private expansion, `18432` bytes. -/
+/-- The private game's SHAKE256 is the private expansion, `20480` bytes. -/
 theorem shakeFn_bytes (P : Private.Word) (T : Private.Table) :
     letI := p.params
-    shakeBytes = 18432 ∧
-      ∀ x, bytesLE shakeBytes (shakeFn p P T x) = Private.expansion P Private.zeros T x 18432 := by
+    shakeBytes = 20480 ∧
+      ∀ x, bytesLE shakeBytes (shakeFn p P T x) = Private.expansion P Private.zeros T x 20480 := by
   let := p.params
-  have hsb : shakeBytes = 18432 := by
+  have hsb : shakeBytes = 20480 := by
     have := shakeOutputBits_eq p
     unfold shakeOutputBits at this
     omega
   refine ⟨hsb, fun x ↦ ?_⟩
   calc bytesLE shakeBytes (shakeFn p P T x)
-      = bytesLE 18432 (ofBytesLE 18432 (Private.expansion P Private.zeros T x 18432)) :=
+      = bytesLE 20480 (ofBytesLE 20480 (Private.expansion P Private.zeros T x 20480)) :=
         bytesLE_cast hsb.symm (shakeOutputBits_eq p).symm _
-    _ = Private.expansion P Private.zeros T x 18432 :=
-        bytesLE_ofBytesLE (bytes := Private.expansion P Private.zeros T x 18432)
+    _ = Private.expansion P Private.zeros T x 20480 :=
+        bytesLE_ofBytesLE (bytes := Private.expansion P Private.zeros T x 20480)
           (Private.length_resize _ _)
 
 
@@ -534,8 +534,8 @@ theorem hiddenChain_read (H : Digests) (P : Private.Word) (T : Private.Table) (R
         (j.val = 0 ∧ (Graph.table pk.parameter (otsSecrets f pk.parameter seed)
             (ftsSecrets f pk.parameter seed) sur).sealed ⟨_, h⟩ ∧
           keyedRead (.chain lay (keyTree idx lay) (keyLeaf idx lay) i j) =
-            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 18 * i.val) ∧
-          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay))).toList.drop (18 * i.val)).take 18 =
+            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 20 * i.val) ∧
+          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay))).toList.drop (20 * i.val)).take 20 =
             (slotBytes ((Graph.table pk.parameter (otsSecrets f pk.parameter seed)
               (ftsSecrets f pk.parameter seed) sur).cell ⟨_, h⟩ v) 0)) ∨
         ∃ hj0 : 0 < j.val, (Graph.table pk.parameter (otsSecrets f pk.parameter seed)
@@ -570,8 +570,8 @@ theorem hiddenSecret_read (H : Digests) (P : Private.Word) (T : Private.Table) (
       (∃ x ∈ trace f pk m σ, address x = (Graph.table pk.parameter (otsSecrets f pk.parameter seed)
           (ftsSecrets f pk.parameter seed) sur).cell ⟨.fleaf idx κ lf, trivial⟩ v ∧
         H (address x) = v ⟨.fleaf idx κ lf, trivial⟩) ∧
-      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 18 * lf.val) ∧
-      ((T (forsSlot idx κ)).toList.drop (18 * lf.val)).take 18 =
+      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 20 * lf.val) ∧
+      ((T (forsSlot idx κ)).toList.drop (20 * lf.val)).take 20 =
         (slotBytes ((Graph.table pk.parameter (otsSecrets f pk.parameter seed)
           (ftsSecrets f pk.parameter seed) sur).cell ⟨.fleaf idx κ lf, trivial⟩ v) 0) ∧
       ∀ Rv : Set Act, LeavesDisclosed Rv rev →

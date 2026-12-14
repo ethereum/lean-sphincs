@@ -19,8 +19,8 @@ trial rows of the global registry (`gStatic`). On a prepared world (`UsableAll`)
 * live databases supported on the registry cells add nothing to it (`hwView_startJ_of_sub`);
 * every user's digest parameter is apart from the multi-round addresses (`Ready.apart`).
 
-Hence (`not_mem_bookBad6ₙ_start`) a store whose live databases sit on the registry cells is outside
-the joint short event `B6` at every journal vector, every completed disclosure vector, every
+Hence (`not_mem_bookBad7ₙ_start`) a store whose live databases sit on the registry cells is outside
+the joint short event `B7` at every journal vector, every completed disclosure vector, every
 hardwired register and every memory, and (`evₙ_start_eq_zero`) a substate supported on such stores
 has zero bank for every forecast; `evₙ_entry_eq_zero` instantiates it at the compressed sector
 entry `startJ`.
@@ -76,17 +76,17 @@ theorem union_startHwJ_not_bad (hU : UsableAll π p A Tb y f t)
     exact hs i r.1.1 _
   · exact ht i q.1 q.2
 
-/-- **The actual start sector is outside `B6`**: on a prepared world with distinct public words,
+/-- **The actual start sector is outside `B7`**: on a prepared world with distinct public words,
 a store whose live databases sit on the registry cells is outside the joint short event read
 through the start hardware, at every journal vector, disclosure vector, hardwired register and
 memory. -/
-theorem not_mem_bookBad6ₙ_start (hA : Function.Injective A) (hU : UsableAll π p A Tb y f t)
+theorem not_mem_bookBad7ₙ_start (hA : Function.Injective A) (hU : UsableAll π p A Tb y f t)
     {D : DbReg QuantumBridge.X QuantumBridge.Z} (hD : OnRegistry p A Tb y π t D)
     (j : Fin n → @Journal p.params) (d : Fin n → Multiset (@ForsPrice.View p.params))
     (W : Hw QuantumBridge.X QuantumBridge.Z) (m : M) :
-    (D, W, m) ∉ bookBad6ₙ (M := M) π p A Tb y
+    (D, W, m) ∉ bookBad7ₙ (M := M) π p A Tb y
       (letI := p.params; startHwJ (mats p A Tb) y π f t) t j d :=
-  not_mem_bad6ₙ_of_static hA (fun i ↦ (hU.user i).apart) (union_startHwJ_not_bad hU hD) _ _ d W m
+  not_mem_bad7ₙ_of_static hA (fun i ↦ (hU.user i).apart) (union_startHwJ_not_bad hU hD) _ _ d W m
 
 /-- **Zero initial bank on the actual start sector**: on a prepared world with distinct public
 words, a substate of the common store whose every diagonal support element has its live databases

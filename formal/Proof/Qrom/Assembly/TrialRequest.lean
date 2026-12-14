@@ -154,7 +154,7 @@ noncomputable def tailRun (tr : List (Base × HashOutput)) :=
   letI := p.params
   Rt.run₂ .instruments (realizeT w
     ((tailStage (Staged.schedule p P (tab w)) (Staged.par p P (tab w)) (Option.map encSignature)
-      (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^18) tr).bind fun r ↦
+      (fun a f ↦ Staged.install p P (tab w) A (some (a, f))) (2^19) tr).bind fun r ↦
         (QComp.act (A := A) (B := QReg.of (U × E)) (SubInstrument.relabel e)).bind fun _ ↦
           QuantumComp₂.pure r))
 
@@ -199,7 +199,7 @@ section clear
 variable (p : Profile) (P : Word) (w : @Staged.World p.params) (m : Req) (u : Word) {A E : QReg}
   (e : A ≃ U × E)
 
-theorem limit_le (p : Profile) : limit p ≤ 2 ^ 144 := by
+theorem limit_le (p : Profile) : limit p ≤ 2 ^ 160 := by
   cases p <;> decide
 
 /-- The substate after the disclosure, scanned to the transcript `tr`. -/
@@ -376,7 +376,7 @@ theorem pay_request_kept_le (ρ : SubState (A × (@Rt p.params).D))
   rw [show (window id (base u) (limit p)).length = limit p by simp [window]] at h
   exact congrArg (_ * ·) h
 
-/-- Standard profile: rejection probability `255/256` on each of the `2^17` cells. -/
+/-- Standard profile: rejection probability `1023/1024` on each of the `2^20` cells. -/
 theorem pay_request_kept_standard (P : Word) (w : @Staged.World (Profile.standard).params)
     (ρ : SubState (A × (@Rt (Profile.standard).params).D))
     (hρ : letI := (Profile.standard).params
@@ -390,14 +390,14 @@ theorem pay_request_kept_standard (P : Word) (w : @Staged.World (Profile.standar
           g (kept digestLands leanSphincs.Quantum.Fibers.outputKept tr)) :
     letI := (Profile.standard).params
     pay (Cut.request Rt w (Staged.issue .standard P w) m E e u) ρ V ≤
-      Cut.wt ρ * ((255 / 256) ^ (2 ^ 17) * g none +
-        (1 - (255 / 256) ^ (2 ^ 17)) * avg fun v ↦ g (some v)) := by
+      Cut.wt ρ * ((1023 / 1024) ^ (2 ^ 20) * g none +
+        (1 - (1023 / 1024) ^ (2 ^ 20)) * avg fun v ↦ g (some v)) := by
   let _ := (Profile.standard).params
   refine (pay_request_le .standard P w m u e ρ hρ V
     (fun tr ↦ g (kept digestLands leanSphincs.Quantum.Fibers.outputKept tr)) hc).trans_eq ?_
   have hn := (cells_nodup .standard P w m u).of_map
   have h := avg_kept_standard hn g
-  rw [show (window id (base u) (limit .standard)).length = 2 ^ 17 by simp [window, limit]] at h
+  rw [show (window id (base u) (limit .standard)).length = 2 ^ 20 by simp [window, limit]] at h
   exact congrArg (_ * ·) h
 
 /-- Automated profile: the single cell always lands; the kept view is uniform. -/

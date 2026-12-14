@@ -21,10 +21,10 @@ theorem verify_HH (π : Permutation) (P : Word) (k : Seed) (T : Table) (r : Opti
 
 noncomputable def pack (π : Permutation) (K : Permutation → Bytes × SecretKey)
     (sign : Permutation → SecretKey → Req → Resp) (verify : Permutation → PK → F → Bool)
-    (keys : ∃ L : List BasisQuery, L.length ≤ 2^28 ∧ ∀ τ, Preserves π τ L → K π = K τ)
+    (keys : ∃ L : List BasisQuery, L.length ≤ 2^30 ∧ ∀ τ, Preserves π τ L → K π = K τ)
     (sigs : ∀ m, ∃ L : List BasisQuery, L.length ≤ 2^35 ∧
       ∀ τ, Preserves π τ L → sign π (K π).2 m = sign τ (K π).2 m)
-    (ver : ∀ f, ∃ L : List BasisQuery, L.length ≤ 829 ∧
+    (ver : ∀ f, ∃ L : List BasisQuery, L.length ≤ 920 ∧
       ∀ τ, Preserves π τ L → verify π (K π).1 f = verify τ (K π).1 f) :
     Histories π (fun τ ↦ ⟨(K τ).1, sign τ (K τ).2, verify τ (K τ).1⟩) where
   key := keys.choose

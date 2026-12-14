@@ -8,10 +8,13 @@ public import Proof.Quantum.Selection.Rate
 /-!
 # The numbers of the selection cutoff
 
-`(1719/1720)^(2^18) < 2^-219.9`. With the active keys this gives the bad-table bounds
-`(2^28 + 2^23 + 2^18) · (1719/1720)^(2^18) ≤ 2^-191` (automated) and
-`(2^20 + 2^15 + 2^10) · (1719/1720)^(2^18) ≤ 2^-199` (standard); with a union over all `2^144`
-messages of a key, `2^-47` and `2^-55`. Each is one kernel comparison of big numbers.
+One kernel comparison of big numbers (`tail_nat`): `(2047/2048)^(2^19) ≤ 2^-369`. With the active
+keys, fewer than `2^31`, this gives the bad-table bounds
+`(2^30 + 2^25 + 2^20) · (2047/2048)^(2^19) ≤ 2^-337` (automated) and
+`(2^20 + 2^15 + 2^10) · (2047/2048)^(2^19) ≤ 2^-347` (standard); with a union over all `2^160`
+messages of a key, `2^-177` and `2^-187`. The rate `2047/2048` bounds the actual rejection
+`2017/2018` of a fresh trial, and also that after at most `N / 2^18` exposed states of `N`
+(`exposed_rate_le`), so the exposed estimates reuse the same bounds.
 -/
 
 open ENNReal
@@ -29,49 +32,63 @@ theorem mul_div_pow_le_of_nat {k p q e L : ℕ} (hq : q ≠ 0) (h : k * p ^ L * 
       (Or.inl (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))]
   exact_mod_cast h
 
-set_option exponentiation.threshold 300000 in
-theorem automated_nat : (2 ^ 28 + 2 ^ 23 + 2 ^ 18) * 1719 ^ (2 ^ 18) * 2 ^ 191 ≤ 1720 ^ (2 ^ 18) := by
+set_option exponentiation.threshold 1048576 in
+/-- The tail of `2^19` rejections at the uniform rate: `(2047/2048)^(2^19) ≤ 2^-369`. -/
+theorem tail_nat : 2047 ^ (2 ^ 19) * 2 ^ 369 ≤ 2048 ^ (2 ^ 19) := by
   decide
 
-set_option exponentiation.threshold 300000 in
-theorem standard_nat : (2 ^ 20 + 2 ^ 15 + 2 ^ 10) * 1719 ^ (2 ^ 18) * 2 ^ 199 ≤ 1720 ^ (2 ^ 18) := by
-  decide
+/-- From `k · 2^e ≤ 2^369` to `k · 2047^(2^19) · 2^e ≤ 2048^(2^19)`. -/
+theorem le_of_tail {k e : ℕ} (h : k * 2 ^ e ≤ 2 ^ 369) :
+    k * 2047 ^ (2 ^ 19) * 2 ^ e ≤ 2048 ^ (2 ^ 19) := by
+  have ht := tail_nat
+  generalize 2047 ^ (2 ^ 19) = a at ht ⊢
+  generalize 2048 ^ (2 ^ 19) = b at ht
+  rw [Nat.mul_right_comm]
+  exact (Nat.mul_le_mul_right a h).trans (by rw [Nat.mul_comm]; exact ht)
 
-set_option exponentiation.threshold 300000 in
+set_option exponentiation.threshold 512 in
+theorem automated_nat : (2 ^ 30 + 2 ^ 25 + 2 ^ 20) * 2047 ^ (2 ^ 19) * 2 ^ 337 ≤ 2048 ^ (2 ^ 19) :=
+  le_of_tail (by norm_num)
+
+set_option exponentiation.threshold 512 in
+theorem standard_nat : (2 ^ 20 + 2 ^ 15 + 2 ^ 10) * 2047 ^ (2 ^ 19) * 2 ^ 347 ≤ 2048 ^ (2 ^ 19) :=
+  le_of_tail (by norm_num)
+
+set_option exponentiation.threshold 512 in
 theorem automated_messages_nat :
-    (2 ^ 28 + 2 ^ 23 + 2 ^ 18) * 2 ^ 144 * 1719 ^ (2 ^ 18) * 2 ^ 47 ≤ 1720 ^ (2 ^ 18) := by
-  decide
+    (2 ^ 30 + 2 ^ 25 + 2 ^ 20) * 2 ^ 160 * 2047 ^ (2 ^ 19) * 2 ^ 177 ≤ 2048 ^ (2 ^ 19) :=
+  le_of_tail (by norm_num)
 
-set_option exponentiation.threshold 300000 in
+set_option exponentiation.threshold 512 in
 theorem standard_messages_nat :
-    (2 ^ 20 + 2 ^ 15 + 2 ^ 10) * 2 ^ 144 * 1719 ^ (2 ^ 18) * 2 ^ 55 ≤ 1720 ^ (2 ^ 18) := by
-  decide
+    (2 ^ 20 + 2 ^ 15 + 2 ^ 10) * 2 ^ 160 * 2047 ^ (2 ^ 19) * 2 ^ 187 ≤ 2048 ^ (2 ^ 19) :=
+  le_of_tail (by norm_num)
 
-/-- The automated key's bad-table bound: `2^-191`. -/
+/-- The automated key's bad-table bound: `2^-337`. -/
 theorem automated_bound :
-    ((@keyBound automatedUsersKey : ℕ) : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ (2 ^ 18) ≤
-      ((2 : ℝ≥0∞) ^ 191)⁻¹ := by
+    ((@keyBound automatedUsersKey : ℕ) : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ (2 ^ 19) ≤
+      ((2 : ℝ≥0∞) ^ 337)⁻¹ := by
   rw [keyBound_automated]
   exact_mod_cast mul_div_pow_le_of_nat (by decide) automated_nat
 
-/-- The standard key's bad-table bound: `2^-199`. -/
+/-- The standard key's bad-table bound: `2^-347`. -/
 theorem standard_bound :
-    ((@keyBound standardUsersKey : ℕ) : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ (2 ^ 18) ≤
-      ((2 : ℝ≥0∞) ^ 199)⁻¹ := by
+    ((@keyBound standardUsersKey : ℕ) : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ (2 ^ 19) ≤
+      ((2 : ℝ≥0∞) ^ 347)⁻¹ := by
   rw [keyBound_standard]
   exact_mod_cast mul_div_pow_le_of_nat (by decide) standard_nat
 
-/-- The automated key's bound with a union over all `2^144` messages: `2^-47`. -/
+/-- The automated key's bound with a union over all `2^160` messages: `2^-177`. -/
 theorem automated_messages_bound :
-    ((@keyBound automatedUsersKey * 2 ^ 144 : ℕ) : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ (2 ^ 18) ≤
-      ((2 : ℝ≥0∞) ^ 47)⁻¹ := by
+    ((@keyBound automatedUsersKey * 2 ^ 160 : ℕ) : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ (2 ^ 19) ≤
+      ((2 : ℝ≥0∞) ^ 177)⁻¹ := by
   rw [keyBound_automated]
   exact_mod_cast mul_div_pow_le_of_nat (by decide) automated_messages_nat
 
-/-- The standard key's bound with a union over all `2^144` messages: `2^-55`. -/
+/-- The standard key's bound with a union over all `2^160` messages: `2^-187`. -/
 theorem standard_messages_bound :
-    ((@keyBound standardUsersKey * 2 ^ 144 : ℕ) : ℝ≥0∞) * ((1719 : ℝ≥0∞) / 1720) ^ (2 ^ 18) ≤
-      ((2 : ℝ≥0∞) ^ 55)⁻¹ := by
+    ((@keyBound standardUsersKey * 2 ^ 160 : ℕ) : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ (2 ^ 19) ≤
+      ((2 : ℝ≥0∞) ^ 187)⁻¹ := by
   rw [keyBound_standard]
   exact_mod_cast mul_div_pow_le_of_nat (by decide) standard_messages_nat
 
@@ -84,39 +101,13 @@ theorem div_le_div_of_nat {a b p q : ℕ} (hb : b ≠ 0) (hq : q ≠ 0) (h : a *
   rw [mul_comm (b : ℝ≥0∞)]
   exact_mod_cast h
 
-/-- The rate after `d` exposures: if `1720 B ≤ 1719 N` and `(1719 · 2^20 + 1) d ≤ N`, then
-`B / (N − d) ≤ (1719 · 2^20 + 1) / (1720 · 2^20)`. -/
-theorem exposed_rate_le {B N d : ℕ} (hN : 0 < N) (hB : 1720 * B ≤ 1719 * N)
-    (hd : (1719 * 2 ^ 20 + 1) * d ≤ N) :
-    (B : ℝ≥0∞) / (N - d : ℕ) ≤ ((1719 * 2 ^ 20 + 1 : ℕ) : ℝ≥0∞) / (1720 * 2 ^ 20 : ℕ) :=
-  div_le_div_of_nat (by omega) (by norm_num) (by omega)
-
-set_option exponentiation.threshold 300000 in
-theorem automated_exposed_nat :
-    (2 ^ 28 + 2 ^ 23 + 2 ^ 18) * (1719 * 2 ^ 20 + 1) ^ (2 ^ 18) * 2 ^ 191 ≤
-      (1720 * 2 ^ 20) ^ (2 ^ 18) := by
-  decide
-
-set_option exponentiation.threshold 300000 in
-theorem standard_exposed_nat :
-    (2 ^ 20 + 2 ^ 15 + 2 ^ 10) * (1719 * 2 ^ 20 + 1) ^ (2 ^ 18) * 2 ^ 199 ≤
-      (1720 * 2 ^ 20) ^ (2 ^ 18) := by
-  decide
-
-/-- The automated key after exposures: `2^-191`. -/
-theorem automated_exposed_bound :
-    ((@keyBound automatedUsersKey : ℕ) : ℝ≥0∞) *
-        (((1719 * 2 ^ 20 + 1 : ℕ) : ℝ≥0∞) / (1720 * 2 ^ 20 : ℕ)) ^ (2 ^ 18) ≤
-      ((2 : ℝ≥0∞) ^ 191)⁻¹ := by
-  rw [keyBound_automated]
-  exact mul_div_pow_le_of_nat (by decide) automated_exposed_nat
-
-/-- The standard key after exposures: `2^-199`. -/
-theorem standard_exposed_bound :
-    ((@keyBound standardUsersKey : ℕ) : ℝ≥0∞) *
-        (((1719 * 2 ^ 20 + 1 : ℕ) : ℝ≥0∞) / (1720 * 2 ^ 20 : ℕ)) ^ (2 ^ 18) ≤
-      ((2 : ℝ≥0∞) ^ 199)⁻¹ := by
-  rw [keyBound_standard]
-  exact mul_div_pow_le_of_nat (by decide) standard_exposed_nat
+/-- The rate after `d` exposures: if `2018 B ≤ 2017 N` and `2^18 d ≤ N`, then
+`B / (N − d) ≤ 2047/2048`. -/
+theorem exposed_rate_le {B N d : ℕ} (hN : 0 < N) (hB : 2018 * B ≤ 2017 * N)
+    (hd : 2 ^ 18 * d ≤ N) :
+    (B : ℝ≥0∞) / (N - d : ℕ) ≤ (2047 : ℝ≥0∞) / 2048 := by
+  have h := div_le_div_of_nat (a := B) (b := N - d) (p := 2047) (q := 2048) (by omega)
+    (by norm_num) (by omega)
+  exact_mod_cast h
 
 end leanSphincs.Quantum.Selection

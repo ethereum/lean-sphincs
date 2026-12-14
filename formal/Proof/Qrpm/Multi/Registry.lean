@@ -10,7 +10,7 @@ public import Proof.Qrpm.Assembly.DeployTrialStart
 
 All users share one permutation `π` and **one** background triple `t = (h, k, k')`. The static
 trials are indexed by `(i, key, counter)` for every user `i`, every active key and every counter
-below the cutoff (`gTrials`, `n · #trials ≤ n · 2^47` of them). Trial `(i, q)` enters `π` at its
+below the cutoff (`gTrials`, `n · #trials ≤ n · 2^50` of them). Trial `(i, q)` enters `π` at its
 one-block rate `gRate`, a function of user `i`'s public parameter and graph data, reads `k` there,
 leaves at the middle rate `gXi` (the `k'` cell) and the capacity `gCap` (the `h` cell).
 
@@ -25,7 +25,7 @@ leaves at the middle rate `gXi` (the `k'` cell) and the capacity `gCap` (the `h`
   cells, with no reweighting. On injective trial cells (`regWeight_gReg_of_inj`) it is
   `|X|⁻¹^N · |Z|⁻¹^N · |Z|⁻¹^N` for `N = n · #trials`.
 * **Counts** (`card_gTrials_le`, `card_gRates_le`, `card_gXis_le`, `card_gCaps_le`): every part has at
-  most `n · 2^47` cells, the global count, not a per-user one; the trial rates are injective on the
+  most `n · 2^50` cells, the global count, not a per-user one; the trial rates are injective on the
   global index whenever the static entering rates of the joint forest are (`gRate_injOn`).
 -/
 
@@ -260,8 +260,8 @@ theorem avg_flag_sector (π : Equiv.Perm (X × Z)) (t₀ : SpongeKeys X Z) :
 theorem card_gTrials : #(gTrials (n := n)) = n * #trials := by
   rw [gTrials, card_product, card_univ, Fintype.card_fin]
 
-/-- **At most `n · 2^47` trials of all users.** -/
-theorem card_gTrials_le (hkeys : keyBound ≤ 2 ^ 29) : #(gTrials (n := n)) ≤ n * 2 ^ 47 := by
+/-- **At most `n · 2^50` trials of all users.** -/
+theorem card_gTrials_le (hkeys : keyBound ≤ 2 ^ 31) : #(gTrials (n := n)) ≤ n * 2 ^ 50 := by
   rw [card_gTrials]
   exact Nat.mul_le_mul le_rfl (FixedTrial.card_trials_le hkeys)
 

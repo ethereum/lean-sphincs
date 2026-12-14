@@ -62,7 +62,7 @@ variable (f : QueryImpl HashSpec Id) (pk : PublicKey) (seed : MasterSeed) (messa
 
 /-- **The four classes put the register in the judge's event.** -/
 theorem mem_badH_of_classes
-    (hf : ∀ x : HashInput, x.length ≤ 688 → x.length ≠ 128 → f x = out (H (address x)))
+    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
     (hcons : Consistent f pk.parameter seed (labels (surrogates pk.parameter seed) v))
     (hcell : ∀ t : Act, H (cell pk.parameter (otsSecrets f pk.parameter seed)
       (ftsSecrets f pk.parameter seed) (surrogates pk.parameter seed) t v) = v t)
@@ -141,7 +141,7 @@ theorem mem_badH_of_classes
       rw [hz, hcell]
   · obtain ⟨-, hsigned, hdig, hcov | ⟨i, κ, l, hl, hx⟩⟩ := hfresh
     · let x := messageDigestInput pk.parameter pk.root message signature.randomness
-      have hlen : x.length = 3 * hashBytes + 78 :=
+      have hlen : x.length = 3 * hashBytes + 60 :=
         Security.messageDigestInput_length' pk.parameter pk.root message signature.randomness
       have h18 := hashBytes_eq
       have hout : out (H (address x)) = f x := (hf x (by omega) (by omega)).symm
@@ -235,7 +235,7 @@ theorem judge_mem_badH (P : Private.Word) (T : Private.Table) (R : Private.Bases
   let _ : ShakeTable := ⟨shakeFn p P T⟩
   intro G fG fA pk seed m σ tr ots fts sur hlog hlen hfresh hacc hheld hI1 hhd hOff hCh hFl hsel
     hcohit hex
-  have hfit : ∀ x ∈ trace fA pk m σ, x.length ≤ 688 ∧ x.length ≠ 128 :=
+  have hfit : ∀ x ∈ trace fA pk m σ, x.length ≤ 842 ∧ x.length ≠ 112 :=
     fun x hx ↦ fit_of_mem_trace fA pk m σ hx
   have hcellG : ∀ t : Act, G (cell pk.parameter ots fts sur t v) = v t := agree_wired p H P T R v
   have hcons : Consistent fG pk.parameter seed (labels sur v) :=

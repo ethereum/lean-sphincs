@@ -17,14 +17,14 @@ index sets; the ledger (`Floor`) uses dyadic constants and the count majorants
 * `hwCost_le_hwCeiling`: the structural pair cost `hwCost n R` (`StructuralPair`) is at most
   `hwCeiling n R`, via `|X| = 2^1088` and `meetCost ≤ 2^-1024 + 5 · 2^-1087`;
 * `digestCost_le`: the global digest load `digestCost n` is at most
-  `D₀² 2^-1087 + D₀^17 2^-8192` at `D₀ = labelBound n`;
+  `D₀² 2^-1087 + occCost D₀` at `D₀ = labelBound n`;
 * `cutCost_le_cutCeiling`: the joint cut `cutCost p n` (`CutLoad`) is at most
   `cutCeiling n (roundBound n) (labelBound n)`;
 * `sepCost_le_sepCeiling`: the separation cost of the static rows (`Skeleton`) is at most
   `sepCeiling (roundBound n + trialBound n)`; `goodF_cost_le`: the whole joint skeleton bound of
   `avg_not_goodF_le` is at most `(R² + R N) 2^-1088 + E_sep (R + N)` at the majorants;
-* `surcharge_eq`, `digK'_eq`: the trial surcharge `16 N L u` and the global `DigK'` bound
-  `n² 2^-608 = N D₀ 2^-1087` (`TrialHits`) are the corresponding `bookCost` summands.
+* `surcharge_eq`, `digK'_eq`: the trial surcharge `1024 N L u` and the global `DigK'` bound
+  `n² 2^-557 = N D₀ 2^-1087` (`TrialHits`) are the corresponding `bookCost` summands.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -58,18 +58,15 @@ theorem meetCost_le_ceiling :
 /-- **The structural pair cost fits its ceiling**, for all `n` and `R`. -/
 theorem hwCost_le_hwCeiling (n R : ℕ) : hwCost n R ≤ hwCeiling n R := by
   unfold hwCost hwCeiling
-  rw [card_X_eq, ← mul_assoc (2 : ℝ≥0∞)]
+  rw [card_X_eq, ← mul_assoc, ← mul_assoc ((n : ℝ≥0∞) * 2 ^ 640)]
   gcongr
   exact meetCost_le_ceiling
 
 /-- **The global digest load fits its ceiling** at `D₀ = labelBound n`. -/
 theorem digestCost_le_ceiling (n : ℕ) :
     digestCost n ≤ ((labelBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ +
-      ((labelBound n : ℕ) : ℝ≥0∞) ^ 17 * ((2 : ℝ≥0∞) ^ 8192)⁻¹ := by
-  have hD : ((labelBound n : ℕ) : ℝ≥0∞) = Fintype.card (GLab n) := by
-    rw [card_glab, labelBound, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  rw [← digestCost_eq, hD, card_X_eq, card_Z_eq, ← pow_mul]
-  gcongr <;> norm_num
+      occCost (labelBound n) :=
+  le_rfl
 
 /-- **The joint cut fits its ceiling**, for all `n`. -/
 theorem cutCost_le_cutCeiling (p : Profile) (n : ℕ) :
@@ -122,21 +119,21 @@ theorem goodF_cost_le (p : Profile) (n : ℕ) :
         exact sepCost_le_sepCeiling p n
     _ = _ := by ring
 
-/-- **The trial surcharge** of `TrialHits.surcharge_le` is the `bookCost` summand `16 N L u`. -/
+/-- **The trial surcharge** of `TrialHits.surcharge_le` is the `bookCost` summand `1024 N L u`. -/
 theorem surcharge_eq (N' L : ℕ) :
-    16 * (N' : ℝ≥0∞) * ((L : ℝ≥0∞) / 2 ^ 144) = 16 * N' * L * ((2 : ℝ≥0∞) ^ 144)⁻¹ := by
+    1024 * (N' : ℝ≥0∞) * ((L : ℝ≥0∞) / 2 ^ 160) = 1024 * N' * L * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
   rw [div_eq_mul_inv]; ring
 
 /-- **The global `DigK'` bound** of `TrialHits` is the `bookCost` summand `N D₀ 2^-1087`. -/
 theorem digK'_eq (n : ℕ) :
-    (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 608)⁻¹ =
+    (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 557)⁻¹ =
       ((trialBound n : ℕ) : ℝ≥0∞) * (labelBound n : ℕ) * ((2 : ℝ≥0∞) ^ 1087)⁻¹ := by
   unfold trialBound labelBound
   push_cast
-  calc (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 608)⁻¹ =
-        (n : ℝ≥0∞) ^ 2 * (2 ^ 479 * ((2 : ℝ≥0∞) ^ (479 + 608))⁻¹) := by rw [pow_mul_inv_pow]
+  calc (n : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 557)⁻¹ =
+        (n : ℝ≥0∞) ^ 2 * (2 ^ 530 * ((2 : ℝ≥0∞) ^ (530 + 557))⁻¹) := by rw [pow_mul_inv_pow]
     _ = _ := by
-        rw [show (479 + 608 : ℕ) = 1087 from rfl, show (479 : ℕ) = 47 + 432 from rfl, pow_add]
+        rw [show (530 + 557 : ℕ) = 1087 from rfl, show (530 : ℕ) = 50 + 480 from rfl, pow_add]
         ring
 
 end

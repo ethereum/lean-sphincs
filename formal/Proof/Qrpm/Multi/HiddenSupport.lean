@@ -105,7 +105,7 @@ theorem setup_safe_any {I : Book X Z (@Joint.Coord p.params) → Prop} {d : @Led
     exact ⟨[none], List.mem_cons_self,
       Finset.union_subset he'.1 (schedule_initial_need p P T List.mem_cons_self), he'.2⟩
 
-variable [Params] {π} {mat : Mat} {y' : Paths.Round → X} {f} {hsb : shakeBytes = 18432}
+variable [Params] {π} {mat : Mat} {y' : Paths.Round → X} {f} {hsb : shakeBytes = 20480}
 
 /-- **Readiness survives hardware growth and records without new private coordinates.** -/
 theorem settled_transport {bs : List Batch} {d e : Ledger}

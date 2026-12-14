@@ -20,7 +20,7 @@ theorem length_be (w x : ℕ) : (be w x).length = w := by simp [be]
 theorem length_adrs (l t ty kp w2 w3 : ℕ) : (adrs l t ty kp w2 w3).length = 22 := by
   simp [adrs, length_be]
 
-theorem length_FRAME : FRAME.length = 42 := by decide +kernel
+theorem length_FRAME : FRAME.length = 20 := by decide +kernel
 
 theorem length_TAG : TAG.length = 11 := by decide +kernel
 

@@ -15,11 +15,11 @@ block, never off its slot:
 
 * `TweakHead P b`, `Owns P t`: the first block of `t` opens a tweakable input under the parameter
   `P` (any domain, any payload). `Owns.unique`: the first block fixes the parameter
-  (`Paths.tweak_head_inj`, the first 18 bytes at offset 0). Graph inputs (`owns_canonical`,
+  (`Paths.tweak_head_inj`, the first 20 bytes at offset 0). Graph inputs (`owns_canonical`,
   honest prefixes `owns_take_honTail`), encoding openings (`encOpen_owns`) and static trials
   (`owns_trial`) are owned by their parameter; the empty tail by none.
 * `DigestOwns P root t`: `t` is the one-block message digest input with the field `P` at
-  `[18, 36)` and the root `root`. `DigestOwns.unique`: equal one-block inputs have equal parameter
+  `[20, 40)` and the root `root`. `DigestOwns.unique`: equal one-block inputs have equal parameter
   and root. Coverage tails (`Event.pairTail`) are digest tails (`digestOwns_of_pairTail`).
 * `ownMixed M y sel`: the mixed structural target **restricted** to tails owned by `M.P`, all
   alternatives of all lengths kept. `ownMixed_unique`: two owner-filtered targets at one tail have
@@ -128,8 +128,8 @@ theorem owns_take_honTail (M : Mat) (y : Round → X) (s : Position) {j : ℕ} (
 def DigestOwns (P : PublicParameter) (root : Digest) (t : List X) : Prop :=
   ∃ m R, t = blocks (messageDigestInput P root m R)
 
-/-- **Equal digest inputs have equal parameter and root** (the fields at `[18, 36)` and
-`[36, 54)`). -/
+/-- **Equal digest inputs have equal parameter and root** (the fields at `[20, 40)` and
+`[40, 60)`). -/
 theorem messageDigestInput_param_root {root root' : Digest} {m m' : Message}
     {R R' : Randomness}
     (h : messageDigestInput P root m R = messageDigestInput P' root' m' R') :
@@ -172,7 +172,7 @@ theorem pairTail_hmsg_of_signed {root : Digest} {signed : Message → Randomness
 open scoped Classical in
 /-- **The owner-filtered mixed target**: the mixed target of `M` on the tails owned by `M.P`. -/
 noncomputable def ownMixed (M : Mat) (y : Round → X) (sel : Qrom.Assembly.SelMem) (t : List X) :
-    Option (Bits 144) :=
+    Option (Bits 160) :=
   if Owns M.P t then mixed M y sel t else none
 
 theorem ownMixed_of_owns (h : Owns M.P t) : ownMixed M y sel t = mixed M y sel t := by
@@ -183,7 +183,7 @@ theorem ownMixed_of_not_owns (h : ¬Owns M.P t) : ownMixed M y sel t = none := b
   unfold ownMixed
   simp only [h, ↓reduceIte]
 
-theorem ownMixed_eq_some_iff {v : Bits 144} :
+theorem ownMixed_eq_some_iff {v : Bits 160} :
     ownMixed M y sel t = some v ↔ Owns M.P t ∧ mixed M y sel t = some v := by
   by_cases h : Owns M.P t
   · rw [ownMixed_of_owns h]
@@ -193,21 +193,21 @@ theorem ownMixed_eq_some_iff {v : Bits 144} :
 
 /-- An owner-filtered target is a mixed target (the unrestricted event contains the filtered
 one). -/
-theorem mixed_of_ownMixed {v : Bits 144} (h : ownMixed M y sel t = some v) :
+theorem mixed_of_ownMixed {v : Bits 160} (h : ownMixed M y sel t = some v) :
     mixed M y sel t = some v :=
   (ownMixed_eq_some_iff.1 h).2
 
-theorem owns_of_ownMixed {v : Bits 144} (h : ownMixed M y sel t = some v) : Owns M.P t :=
+theorem owns_of_ownMixed {v : Bits 160} (h : ownMixed M y sel t = some v) : Owns M.P t :=
   (ownMixed_eq_some_iff.1 h).1
 
 /-- **Two owner-filtered targets at one tail have one parameter.** -/
 theorem ownMixed_unique {M' : Mat} {y' : Round → X} {sel' : Qrom.Assembly.SelMem}
-    {v v' : Bits 144} (h : ownMixed M y sel t = some v) (h' : ownMixed M' y' sel' t = some v') :
+    {v v' : Bits 160} (h : ownMixed M y sel t = some v) (h' : ownMixed M' y' sel' t = some v') :
     M.P = M'.P :=
   (owns_of_ownMixed h).unique (owns_of_ownMixed h')
 
-/-- **An owner-filtered target sits on a tail of at most six blocks.** -/
-theorem length_le_of_ownMixed {v : Bits 144} (h : ownMixed M y sel t = some v) : t.length ≤ 6 :=
+/-- **An owner-filtered target sits on a tail of at most seven blocks.** -/
+theorem length_le_of_ownMixed {v : Bits 160} (h : ownMixed M y sel t = some v) : t.length ≤ 7 :=
   JudgeCases.length_le_of_mixed (mixed_of_ownMixed h)
 
 /-- **A digest tail of any key carries no owner-filtered target.** -/
@@ -310,7 +310,7 @@ variable (p A T)
 
 /-- **The owner-filtered structural target of user `i`**, at the selection vector `sel`. -/
 noncomputable def strAt (sel : Fin n → @Qrom.Assembly.SelMem p.params) (i : Fin n) :
-    List X → Option (Bits 144) :=
+    List X → Option (Bits 160) :=
   letI := p.params
   ownMixed (matOf p A T i) (y i) (sel i)
 
@@ -324,7 +324,7 @@ noncomputable def covAt (signed : Fin n → Message → @Randomness p.params →
 variable {p A T y} {sel : Fin n → @Qrom.Assembly.SelMem p.params}
   {signed signed' : Fin n → Message → @Randomness p.params → Prop}
 
-theorem strAt_eq_some_iff {i : Fin n} {t : List X} {v : Bits 144} :
+theorem strAt_eq_some_iff {i : Fin n} {t : List X} {v : Bits 160} :
     strAt p A T y sel i t = some v ↔
       (letI := p.params; Owns (parOf p A T i) t ∧ mixed (matOf p A T i) (y i) (sel i) t = some v) :=
   letI := p.params
@@ -363,7 +363,7 @@ theorem covAt_of_not_signed {i : Fin n} {m : Message} {R : @Randomness p.params}
   Event.pairTail_of_not_signed h
 
 /-- **One structural owner per tail.** -/
-theorem strAt_owner_unique (hA : Function.Injective A) {i j : Fin n} {t : List X} {v v' : Bits 144}
+theorem strAt_owner_unique (hA : Function.Injective A) {i j : Fin n} {t : List X} {v v' : Bits 160}
     (h : strAt p A T y sel i t = some v) (h' : strAt p A T y sel j t = some v') : i = j :=
   letI := p.params
   parOf_injective hA (ownMixed_unique h h')
@@ -381,7 +381,7 @@ theorem strAt_of_covAt {i j : Fin n} {t : List X} (h : covAt p A T y signed i t 
   ownMixed_pairTail h
 
 /-- **A structural target of any user is no coverage tail of any user.** -/
-theorem covAt_of_strAt {i j : Fin n} {t : List X} {v : Bits 144}
+theorem covAt_of_strAt {i j : Fin n} {t : List X} {v : Bits 160}
     (h : strAt p A T y sel i t = some v) : covAt p A T y signed j t = false := by
   rw [Bool.eq_false_iff]
   intro hc
@@ -396,8 +396,8 @@ theorem covAt_mono (hs : ∀ i m R, signed i m R → signed' i m R) {i : Fin n} 
   exact Event.pairTail_eq_true_iff.2 ⟨m, R, e, fun h' ↦ hn (hs i m R h')⟩
 
 /-- **The owner-filtered target of a structural tail is length bounded.** -/
-theorem length_le_of_strAt {i : Fin n} {t : List X} {v : Bits 144}
-    (h : strAt p A T y sel i t = some v) : t.length ≤ 6 :=
+theorem length_le_of_strAt {i : Fin n} {t : List X} {v : Bits 160}
+    (h : strAt p A T y sel i t = some v) : t.length ≤ 7 :=
   letI := p.params
   length_le_of_ownMixed h
 

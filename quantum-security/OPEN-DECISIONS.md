@@ -381,7 +381,10 @@ rate of a pool input that truncates to the target at the pool input's first bloc
 the coins (`IntermediateHit`, `intermediateHit_of_honestTail`). The target at a pool input's
 first block is its own hash value, so the condition is a collision of a rate coin no answer reads
 with the final one, counted at `honestRoundBound · 2^-144` of the coins with distinct indices
-(`Quantum/IntermediateHits.lean`, `fraction_intermediateCollision_le`). Left for S4: the
+(`Quantum/IntermediateHits.lean`, `fraction_intermediateCollision_le`), and the hiding step's
+bound now keeps the ideal laws only at the admissible coins without one, at the added rate
+`2^-56` (`Quantum/IntermediateFraction.lean`,
+`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`). Left for S4: the
 databases stepping along the ideal path where they hold the honest cells, and the read error to
 the final hardwired union.
 

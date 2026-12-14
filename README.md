@@ -40,9 +40,17 @@ checks that the generated files stay consistent.
 
 ```sh
 (cd evm && forge test)                           # EVM verifier tests (Foundry)
-(cd formal && lake exe cache get && lake build)  # Lean 4 proofs, axioms, and statement checks
+(cd formal && lake exe cache get && lake check)  # Lean 4 proofs, replayed in the kernel
 python3 scripts/check.py                         # generated files, gas.json, and formal/BUILT (needs pycryptodome)
 ```
+
+`lake check` builds the Lean project in a sandbox, exports its declarations and
+replays them in Lean's kernel, so a declaration added to the environment without
+a kernel check is rejected; `lake build` is the build without that replay. It
+needs Linux with bubblewrap, and on this project it took about 30 minutes with a
+peak of about 7 GB (about 4 GB with `TMPDIR` on disk instead of tmpfs); see
+[formal/README.md](formal/README.md#check) for the details and the
+`--from-export` and `--paranoid` options.
 
 ## License
 

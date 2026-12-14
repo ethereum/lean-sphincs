@@ -45,10 +45,34 @@ both profiles are explained in [`SECURITYMODEL.md`](SECURITYMODEL.md).
 
 ## Check
 
+Run these from `formal/`, so that `lean-toolchain` selects the pinned Lean:
+
 ```sh
 lake exe cache get    # Mathlib's prebuilt files
-lake build            # every proof
+lake check            # every proof, replayed in the kernel
 ```
+
+`lake check` builds the project in a sandbox, exports its declarations and
+replays them in Lean's kernel. That replay is the verification step: a
+declaration added to the environment without a kernel check passes
+`lake build`, and `AxiomsCheck.lean` cannot see it if it uses no axiom, but the
+replay rejects it. `lake build` is the build without the replay.
+
+`lake check` needs Linux with bubblewrap for its sandbox. On this project
+(Lean 4.36.0) it took about 30 minutes, with `leanchecker` peaking at about
+4.2 GB and about 7 GB in total, 2.8 GB of that the export in a tmpfs `/tmp`;
+with `TMPDIR` on disk the total peak was about 4 GB. Give it that much memory:
+if `leanchecker` is killed for running out of memory, Lake reports it as
+`Lean default kernel rejected the solution`, which is not a rejection of the
+proofs.
+
+Two options change what is replayed:
+
+- `lake check --from-export <file>` replays a supplied export. It checks that
+  export, not that the export corresponds to this checkout, so only use it with
+  an export you produced from the tree you mean to verify.
+- `lake check --paranoid` also replays the export through the bundled external
+  checkers, not only Lean's own kernel.
 
 The build also runs `AxiomsCheck.lean` (the theorems, and every module `leanSphincs.lean` imports, use only
 `propext`, `Classical.choice` and `Quot.sound`), `StatementsCheck.lean` (the statements and the definitions they

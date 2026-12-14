@@ -563,6 +563,9 @@ public import Quantum.CoinRoot
 public import Quantum.WinClassification
 public import Quantum.WinOutcome
 public import Quantum.CoinTargets
+public import Quantum.AnswerLabels
+public import Quantum.WinHits
+public import Quantum.WinCases
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

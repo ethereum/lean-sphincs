@@ -130,6 +130,9 @@ public import Quantum.CoinRoot
 public import Quantum.WinClassification
 public import Quantum.WinOutcome
 public import Quantum.CoinTargets
+public import Quantum.AnswerLabels
+public import Quantum.WinHits
+public import Quantum.WinCases
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1582,4 +1585,10 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/CoinTargets.lean` (S4): an honest computation querying only honest calls evaluates at
   the coin view to the coins' value (`evalWithAnswerFn_coinView_simulateQ`); instances for the
   canonical messages, the canonical FORS key and the tree roots.
+* `Quantum/AnswerLabels.lean` (S4): canonical graph labels read off an answer function,
+  consistent with it and carrying the surrogates at the boundary (`graphLabels`).
+* `Quantum/WinHits.lean` (S4): with those labels, tree hits, FORS exceptions, leaf output and
+  forward chain matches are target hits in the verifier's trace (`answerTargets`).
+* `Quantum/WinCases.lean` (S4): a classified outcome is a target hit, the canonical opening, or
+  a paired WOTS+C case (`classifiedOutcome_cases`).
 -/

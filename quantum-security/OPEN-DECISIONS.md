@@ -319,10 +319,25 @@ are equal, so at the final states every cell of an ideal port of a pool input of
 the port's value (`cell_eq_value_of_mem_winValuedSet`). There the union view of the read log
 answers every pool input of the trace with the coin hash (`Quantum/TraceAnswers.lean`,
 `unionKeccak_eq_coinHashes_of_mem_winValuedSet`): a determined absorption at a log agreeing with
-the ideal records follows the ideal states. What is left: the bound on `winFreeMass`, by the
-classification of `win ∧ ¬H` at `f` (the coin hash on the pool, the union view elsewhere): the
-verification at `f` is then the verification at the union view, and the root at `f` needs a
-SHAKE256 table of the coin answers for the one-oracle world.
+the ideal records follows the ideal states. The classification of `win ∧ ¬H` applies
+(`Quantum/WinView.lean`, `Quantum/CoinRoot.lean`, `Quantum/WinClassification.lean`, 2026-12-14):
+`f` is the coin view (`coinView`: the coin hash on the pool, the union view of the read log
+elsewhere); on the verifier's trace it is the union view, so the verification at `f` returns the
+verifier's verdict and accepts the forgery; the root at `f`, with the SHAKE256 table of the coin
+answers (`coinShakeTable`, which cut to a read is the coins' SHAKE256 answer), is the coins' root,
+since the top tree's root queries pool inputs only. So at a final state of a win outside `H`
+(non-head condition, distinct cells in the ideal history) the forgery is a canonical opening at
+`f`, a tree hit, or a landed index with a WOTS+C or FORS exception
+(`classification_of_mem_winValuedSet`). That conclusion is a condition on the outcome (the
+forgery and the read log) and the coins alone (`ClassifiedOutcome`), so `winFreeMass` is at most
+the law of the classified outcomes (`Quantum/WinOutcome.lean`, `winFreeMass_le_classified`), an
+event the purification does not see. The honest values it names are the coins' values whenever
+their computation queries only honest calls (`Quantum/CoinTargets.lean`,
+`evalWithAnswerFn_coinView_simulateQ`; so far the canonical messages and FORS keys of landed
+indices, the roots of the trees of the kept subtree, and the nodes of their kept parts and the
+paths of their kept leaves). What is left: the remaining honest values (chain values,
+counters) at the coins, reading the cases as events of the read log's databases
+with those targets, and bounding them, which bounds `winFreeMass`.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

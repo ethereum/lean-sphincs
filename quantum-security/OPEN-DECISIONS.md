@@ -354,8 +354,12 @@ surrogates at the boundary, are read off it (`Quantum/AnswerLabels.lean`, `graph
 classical hit lemmas apply there (`Quantum/WinHits.lean`), and a classified outcome is a target
 hit in the verifier's trace, the canonical opening, or a landed index with a WOTS+C case that is a
 hit only in pairs (encoding match, two linked edges, two contacts, marker with contact;
-`Quantum/WinCases.lean`, `classifiedOutcome_cases`). Next: the targets at the coin view are the
-coins' (log-independent), then the hit as `TargetBad` of the read log's databases.
+`Quantum/WinCases.lean`, `classifiedOutcome_cases`). The targets of two answer functions
+agreeing on the active canonical inputs agree (`graphTable_graphLabels_congr`: the secrets and
+surrogates are SHAKE256 values). Next: under the coins' labels every active canonical input is
+the honest slot input of its address (`slotInput` of the coins, in the honest pool), so the
+targets at the coin view are the coins' (log-independent); then the hit as `TargetBad` of the read
+log's databases.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

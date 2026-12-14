@@ -246,7 +246,7 @@ challenger reads them, nothing programs them, and the attacker's database does n
 So the union of the attacker's database with the programmed cells, which is how PR 760 obtained
 `f`, does not determine them, and the case analysis cannot be applied to it directly.
 
-**The proposal (2026-12-12, not decided).** Take `f` as the coin table at every honest input,
+**The proposal (2026-12-12; accepted 2026-12-14).** Take `f` as the coin table at every honest input,
 hidden ones included, and the attacker's final databases everywhere else. Then:
 
 * the root under `f` is the coins' root, and the honest values in the case analysis are the
@@ -269,8 +269,16 @@ kind as `ε_bad` in §1 (its size depends on the count of hidden values, so on `
 **The alternatives.** The design note names the two choices inside the proposal: which reading
 of a hidden target the event bound is applied at (the coin value, or the honest table's value),
 and how the verifier's own reads enter the final view. A different route would avoid the total
-function, restating the case analysis for partial functions; that would mean redoing the
-classical classification, which the plan is to reuse.
+function, restating the case analysis for partial functions. It is the same strategy in other
+words: its "the verifier reads an undefined input" case is `H`, bounded by the same guessing
+argument over the same positions and hidden values, so it gives no better bound; it differs in
+boilerplate, and it would not reuse the classical classification as stated
+(`accepted_full_classification` takes a total `f`).
+
+**The decision (2026-12-14).** The proposal is accepted: the win in G4 is stated at `f` = the
+coin table at every honest input and the attacker's final databases elsewhere, with `H` split off.
+**The event bound is applied at the coin value** of a hidden target. Still to settle when the
+statement is written: how the verifier's own reads enter the final view.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

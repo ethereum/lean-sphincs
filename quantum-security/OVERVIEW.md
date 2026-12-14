@@ -244,11 +244,13 @@ repeats some queries (fixed; design note §7, item 8).
 
 1. **How to state the idealized win** (design note §7.7 (e)). In G4 the hidden honest values are
    coins the attacker's database does not determine, so the classical classification cannot be
-   applied to the database alone. A proposal exists: apply it to the database combined with the
-   coins, and split off the event that the verifier's trace touches an undisclosed value, that is,
-   that verifying the forgery evaluates a hash whose input contains a value the attacker was never
-   shown. It is not decided, and it needs one new general lemma. This blocks the classification and
-   event steps.
+   applied to the database alone. **Decided (2026-12-14):** apply it to the database combined with
+   the coins, and split off the event that the verifier's trace touches an undisclosed value, that
+   is, that verifying the forgery evaluates a hash whose input contains a value the attacker was
+   never shown; the event bound is applied at the coin value of a hidden target. It needs one new
+   general lemma (lazy sampling for the game's final outcome), and the split-off event adds a term
+   of the order of the floor of item 2. How the verifier's own reads enter the final view is still
+   to be settled. This blocked the classification and event steps.
 2. **The bound on honest rounds and the floor it causes** (§7.7 (c); worked out in
    `OPEN-DECISIONS.md` §1). Every bad fraction is counted against a bound `R` on the number of
    honest hash rounds, so it is about `R · 2^-λ`. It appears additively, as a floor on the forging
@@ -298,7 +300,7 @@ All modules are in `formal/Quantum/`. Slice names are the design note's (§5).
 | Keccak view, slot parser | S1 | `KeccakSponge`, `KeccakSlots`, `KeccakBounds` | done |
 | honest table | S2 | `HonestTable`, `HonestValues`, `HonestDisclosure` | done |
 | hiding hybrid (G3 → G4) | S3 | `HiddenHybrid`, `GameHybrid`, `Coin*`, `IdealCoins`, `SqueezeHybrid`, `AdmissibleHybrid`, `HybridAverage`, `*Fraction` | bad set counted completely; the ideal laws (G4) remain, see S4 |
-| classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads` | begun; blocked on §5 item 1 |
+| classifying a win | S4 | `OneOracle`, `UnionView`, `TraceEvents`, `VerifierReads` | begun; §5 item 1 decided, next the lazy-sampling lemma for the final outcome |
 | event probabilities, coverage | S5 | `CoverageCertificate`, `CoverageCount`, `WalkLanding`, `Digest*` | coverage certified; events open |
 | assembly and the sequential headline theorem (the first milestone) | S6 | `HardwiredGame`, `FixedKeys*` (game-level start) | not started beyond the game |
 | the depth-aware headline theorem, on top of S6 | S7 | none yet | not started |

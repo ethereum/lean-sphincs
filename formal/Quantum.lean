@@ -147,6 +147,7 @@ public import Quantum.ReadErrorGame
 public import Quantum.UnionTargetEvent
 public import Quantum.ReadCommutator
 public import Quantum.ProgramFlip
+public import Quantum.LeavingWeights
 public import Quantum.TargetBadGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
@@ -1672,6 +1673,11 @@ with the deferred read-mass bound of §3.6.
   outside the event that it moves into it (`flipCost_programPortKraus_zero_le`). For `TargetBad`
   of the capped union a flip fills a fresh cell of the union view with the programmed cell
   cleared (`mem_programFlipSet_unionTargetEvent`).
+* `Quantum/LeavingWeights.lean` (S5): the weights of programs agreeing until a leaving call,
+  charged at the leaving calls when the weights of two leaving calls from the same state agree
+  (`queryWeight_eq_of_agreeUntil_of_leaving`); the mass of runtime states at a call input does
+  not depend on the call (`diagonalMass_callInput_runtime`). For averaging the program flip sets
+  at the head call of a signing path.
 * `Quantum/TargetBadGame.lean` (S5): the hardwired cells of the compressed runtime grow by at most
   one per classical call (`runsWithin_programmedRuntime_hardwiredWithin`), so the final states of
   the ideal game are below the cap of its classical calls, and the mass of a bad read log is at

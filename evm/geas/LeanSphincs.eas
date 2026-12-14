@@ -346,6 +346,11 @@ ordered:                            ; [left, right, t, b9, b8, b7, b6, b5, b4, b
     push $i                         ; [i, ..]
     push AD_CHAIN_LO                ; [0x23, i, ..]
     mstore8                         ; [..]
+    %wots_inline_odd_body($i, $k)
+}
+
+;; %wots_inline_odd after the chain index byte is written.
+#define %wots_inline_odd_body(i, k) { ; [..]
     push WOTS_BUF + (18 * $i)       ; [src, ..]
     mload                           ; [v, ..]
     dup2                            ; [rel_table, v, ..]
@@ -803,7 +808,12 @@ wots:                               ; [..]
     %wots_inline_pair(14)
     %wots_inline_pair(15)
     %wots_inline_pair(16)
-    %wots_inline_pair(17)
+    %wots_inline_even(34, 17)
+    ;; Chain 35 = 0x23 = AD_CHAIN_LO: dup1 is a byte shorter than a second push.
+    push AD_CHAIN_LO                ; [0x23, ..]
+    dup1                            ; [0x23, 0x23, ..]
+    mstore8                         ; [..]
+    %wots_inline_odd_body(35, 17)
     pop                             ; pop rel_table
     pop                             ; pop 0x3a
     pop                             ; pop 0x28

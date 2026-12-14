@@ -249,8 +249,8 @@ repeats some queries (fixed; design note §7, item 8).
    is, that verifying the forgery evaluates a hash whose input contains a value the attacker was
    never shown; the event bound is applied at the coin value of a hidden target. It needs one new
    general lemma (lazy sampling for the game's final outcome), and the split-off event adds a term
-   of the order of the floor of item 2. How the verifier's own reads enter the final view is still
-   to be settled. This blocked the classification and event steps.
+   of the order of the floor of item 2. How the verifier's own reads enter the final view is settled
+   too: it is wording, not a choice, and `f` is taken after them. This blocked the classification and event steps.
 2. **The bound on honest rounds and the floor it causes** (§7.7 (c); worked out in
    `OPEN-DECISIONS.md` §1). Every bad fraction is counted against a bound `R` on the number of
    honest hash rounds, so it is about `R · 2^-λ`. It appears additively, as a floor on the forging

@@ -277,8 +277,14 @@ boilerplate, and it would not reuse the classical classification as stated
 
 **The decision (2026-12-14).** The proposal is accepted: the win in G4 is stated at `f` = the
 coin table at every honest input and the attacker's final databases elsewhere, with `H` split off.
-**The event bound is applied at the coin value** of a hidden target. Still to settle when the
-statement is written: how the verifier's own reads enter the final view. The lemma itself is proved
+**The event bound is applied at the coin value** of a hidden target. How the verifier's own reads
+enter the final view is not a choice either (settled 2026-12-14): a cell the verifier reads that
+the attacker never recorded holds a fresh value drawn after the forgery is fixed, and whether that
+value enters `f` through the databases after the verifier's reads (the toolkit's events at the
+verifier's cells) or is left out of `f` (a guessing term next to `H`), the bound is the same
+guess over the same reads. The proof takes `f` at the final state after the verifier's reads, as
+decided on 2026-12-09 (qrpm-design §3.5), because that reuses `Quantum/VerifierReads.lean` and the
+read error of `Quantum/HardwiredReadError.lean`. The lemma itself is proved
 (`sum_finalMass_adaptive_le`, `Quantum/FinalView.lean`); what is left is `H` at the idealized
 game: its sources, `κ` and the lazy-sampling property of the game's final states.
 

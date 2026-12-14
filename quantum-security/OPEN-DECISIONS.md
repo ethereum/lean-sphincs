@@ -297,10 +297,17 @@ is at most `traceCount · 2^-144` per coin assignment, and with the verifier's r
 §1. The ideal law splits accordingly (`Quantum/IdealSplit.lean`): at the empty cells, the ideal
 law of a win is at most the mass of the final states that win outside `H` (`winFreeMass`) plus
 the mass of `H`, so summed over the coins at most `∑ winFreeMass + 2^-117 · |Coins|`
-(`sum_idealLaw_true_le`). What is left: the bound on `winFreeMass`, the classification of
-`win ∧ ¬H` (an honest input of a slot that is not public must fall under `H`, which the free byte
-offset is meant to give), and the digest and randomizer inputs, which carry no candidate position
-yet.
+(`sum_idealLaw_true_le`). Outside `H` the verifier's trace reaches only programmed honest inputs
+(`Quantum/TraceCoverage.lean`, 2026-12-14): the batches program exactly the pool inputs that
+become public (the slots whose payload is computable, and the trials of keys whose message is
+disclosed), the final states of the game are ideal public states, and at such a state, under the
+non-head condition `GoodNonHeads` (already counted, `2^-56`), a pool input of the trace that is not
+public carries a position that is not computable whose digest slots lie outside the bit label, so
+it is in `H` (`hiddenTrace_of_not_publicInput`, `cells_programmed_of_mem_winFreeSet`). The digest
+and randomizer inputs depend on the message, so they are not in the pool and need no candidate.
+What is left: the bound on `winFreeMass`, by the classification of `win ∧ ¬H`, whose first step
+is that the union view of the verifier's read log agrees with the coin table at the programmed
+inputs (a read of a hardwired cell returns its value).
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

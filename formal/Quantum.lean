@@ -152,6 +152,7 @@ public import Quantum.PairedGameAgreement
 public import Quantum.PathFlip
 public import Quantum.HeadCharge
 public import Quantum.TargetBadGame
+public import Quantum.HeadWeight
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1701,4 +1702,11 @@ with the deferred read-mass bound of §3.6.
   (`logBadMass_le_flipCost`); with the reads charged like queries, only the flip costs of the
   program calls remain (`logBadMass_le_programFlipCost`), at most the weights of their flip sets
   (`logBadMass_le_programFlipSet`).
+* `Quantum/HeadWeight.lean` (S5): the concrete head charge. For sets `X port` charged at the
+  program calls, the program-flip weights of the ideal game's outcome are at most the sum over the
+  positions `i < 3 · maxRounds` of the total weights of head families (`headFamily`: at a
+  `capacityKeyIn` port, the states in a set keyed by its block), whose sets are the unions of the
+  `i`-th pulled-back sets of the batch inputs whose head block has the block's label
+  (`pathHeadSet`, `totalWeight_le_sum_headFamily`); keyed through the coin label, the head
+  families are admissible for the lazy sampling of the game (`headAdmissible_headFamily_inter`).
 -/

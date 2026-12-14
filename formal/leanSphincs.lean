@@ -585,6 +585,7 @@ public import Quantum.PairedGameAgreement
 public import Quantum.PathFlip
 public import Quantum.HeadCharge
 public import Quantum.TargetBadGame
+public import Quantum.HeadWeight
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

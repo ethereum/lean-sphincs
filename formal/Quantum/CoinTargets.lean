@@ -24,9 +24,13 @@ coins' value, which the read log does not change:
   the nodes of its kept part and the paths of its kept leaves (`treeNode_coinView`,
   `treePath_coinView`), whose calls the root makes (`mem_queries_treeRoot_of_kept_treeNode`,
   `mem_queries_treeRoot_of_treePath`).
+* The counter search: the first encoding of a message is the one-oracle evaluation of a
+  two-oracle search (`encodingSearch`, `firstEncoding_eq_evalWithAnswerFn`) whose calls the
+  signer's counter search makes, so at the coin view the selection of the canonical message of a
+  layer of a landed index, hence its counter and codeword, is the coins' (`selection_coinView`).
 
 **Status.** The generic transfer and its first instances; the instances for the remaining
-honest values of the classification (chain values, counters) are later parts. No
+honest values of the classification (the chain values) are later parts. No
 security theorem is proved here.
 -/
 
@@ -35,6 +39,7 @@ open OracleComp OracleSpec
 namespace leanSphincs.Quantum
 
 open SufCma
+open Concrete (treeIndexAt leafIndexAt)
 
 variable [Params] (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
 
@@ -233,6 +238,107 @@ theorem treePath_coinView (log : ReadLog) (lay : Layer) {tree : TreeIndex}
     oneOracleHom.map_treePath _ _ _ _ _
   rw [hmap] at h
   exact h
+
+/-! ## The counter search -/
+
+/-- **The first counter of a search that encodes the message**, with its codeword, as a
+two-oracle computation: the trials of `Seeded.otsSignFrom`, without the chain walks. -/
+def encodingSearch (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
+    (leaf : LeafIndex) (message : HashInput) :
+    ℕ → ℕ → OracleComp SchemeHashSpec (Option (Counter × Encoding))
+  | 0, _ => pure none
+  | attempts + 1, counter => do
+    match ← (Concrete.encode parameter lay tree leaf message (BitVec.ofNat counterBits counter) :
+        OracleComp SchemeHashSpec _) with
+    | some word => pure (some (BitVec.ofNat counterBits counter, word))
+    | none => encodingSearch parameter lay tree leaf message attempts (counter + 1)
+
+/-- **The first encoding against an answer function is the one-oracle evaluation of the
+search.** -/
+theorem firstEncoding_eq_evalWithAnswerFn [ShakeTable] (f : QueryImpl HashSpec Id)
+    (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
+    (message : HashInput) :
+    ∀ attempts counter, Security.Prefix.firstEncoding f parameter lay tree leaf message attempts
+      counter = evalWithAnswerFn f (simulateQ oneOracleImpl
+        (encodingSearch parameter lay tree leaf message attempts counter))
+  | 0, counter => by
+    simp only [Security.Prefix.firstEncoding, encodingSearch, simulateQ_pure,
+      evalWithAnswerFn_pure]
+  | attempts + 1, counter => by
+    have hmap : simulateQ oneOracleImpl (Concrete.encode parameter lay tree leaf message
+        (BitVec.ofNat counterBits counter) : OracleComp SchemeHashSpec _) =
+        (Concrete.encode parameter lay tree leaf message (BitVec.ofNat counterBits counter) :
+          OracleComp HashSpec _) :=
+      oneOracleHom.map_encode _ _ _ _ _ _
+    simp only [Security.Prefix.firstEncoding, encodingSearch, simulateQ_bind, hmap,
+      evalWithAnswerFn_bind]
+    cases evalWithAnswerFn f (Concrete.encode parameter lay tree leaf message
+        (BitVec.ofNat counterBits counter) : OracleComp HashSpec (Option Encoding)) with
+    | none => exact firstEncoding_eq_evalWithAnswerFn f parameter lay tree leaf message attempts _
+    | some word => simp only [simulateQ_pure, evalWithAnswerFn_pure]
+
+namespace SeededHashes
+
+variable (L : SeededHashes)
+
+/-- The counter search makes the calls of the search for the first encoding. -/
+theorem mem_queries_otsSignFrom_of_encodingSearch (lay : Layer) (tree : TreeIndex)
+    (leaf : LeafIndex) (message : HashInput) :
+    ∀ (attempts counter : ℕ) {t : SchemeHashSpec.Domain},
+      t ∈ queries L.hashes (encodingSearch L.parameter lay tree leaf message attempts counter) →
+      t ∈ queries L.hashes (Seeded.otsSignFrom L.parameter lay tree leaf L.seed message attempts
+        counter : OracleComp SchemeHashSpec _)
+  | 0, counter, t, ht => by
+    simp only [encodingSearch, queries_pure, List.not_mem_nil] at ht
+  | attempts + 1, counter, t, ht => by
+    simp only [encodingSearch, queries_bind, List.mem_append] at ht
+    simp only [Seeded.otsSignFrom, queries_bind, List.mem_append]
+    rcases ht with ht | ht
+    · exact Or.inl ht
+    · right
+      revert ht
+      cases (simulateQ L.hashes (Concrete.encode L.parameter lay tree leaf message
+          (BitVec.ofNat counterBits counter) : OracleComp SchemeHashSpec _)).run with
+      | none => exact mem_queries_otsSignFrom_of_encodingSearch lay tree leaf message attempts _
+      | some word => intro ht; simp only [queries_pure, List.not_mem_nil] at ht
+
+end SeededHashes
+
+/-- **The first encoding of the honest message of a layer of a landed index at the coin view is
+the coins'**: the search queries the trials of the honest signer's counter search only. -/
+theorem firstEncoding_coinView (log : ReadLog) {index : Index} (hland : Landed index)
+    (lay : Layer) :
+    Security.Prefix.firstEncoding (coinView π coins log) (coinSeeded seed coins).parameter lay
+      (treeIndexAt index lay) (leafIndexAt index lay)
+      ((coinSeeded seed coins).layerMessage index lay) encodingAttemptLimit 0 =
+      (coinSeeded seed coins).run (encodingSearch (coinSeeded seed coins).parameter lay
+        (treeIndexAt index lay) (leafIndexAt index lay)
+        ((coinSeeded seed coins).layerMessage index lay) encodingAttemptLimit 0) := by
+  let _ : ShakeTable := coinShakeTable coins
+  rw [firstEncoding_eq_evalWithAnswerFn]
+  refine evalWithAnswerFn_coinView_simulateQ π seed coins log _ fun input hin ↦ ?_
+  refine (coinSeeded seed coins).mem_queries_honestCallsOf_of_signLayer hland lay
+    ((coinSeeded seed coins).mem_queries_signLayer_of_otsSign index lay ?_)
+  exact (coinSeeded seed coins).mem_queries_otsSignFrom_of_encodingSearch lay _ _ _ _ _ hin
+
+open Security.SignatureWitness in
+/-- **The selection of the canonical message of a layer of a landed index at the coin view is
+the coins'**: its counter (`chosenCounter`) and codeword (`chosenWord`) are read off it. -/
+theorem selection_coinView (log : ReadLog) {index : Index} (hland : Landed index)
+    (lay : Layer) :
+    Security.ReferenceChoice.selection (coinView π coins log)
+      (coinData π seed coins).publicKey.parameter lay (keyTree index lay) (keyLeaf index lay)
+      (@canonicalMessage _ (coinShakeTable coins) (coinView π coins log)
+        (coinData π seed coins).publicKey.parameter seed index lay) =
+      (coinSeeded seed coins).run (encodingSearch (coinSeeded seed coins).parameter lay
+        (treeIndexAt index lay) (leafIndexAt index lay)
+        ((coinSeeded seed coins).layerMessage index lay) encodingAttemptLimit 0) := by
+  rw [canonicalMessage_coinView π seed coins log hland lay,
+    show (coinSeeded seed coins).run (Seeded.keyMessage (coinSeeded seed coins).parameter seed
+      lay (treeIndexAt index lay) (leafIndexAt index lay) : OracleComp SchemeHashSpec _) =
+      (coinSeeded seed coins).layerMessage index lay from
+      (coinSeeded seed coins).run_keyMessage lay _ _]
+  exact firstEncoding_coinView π seed coins log hland lay
 
 end leanSphincs.Quantum
 

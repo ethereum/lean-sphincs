@@ -285,8 +285,9 @@ verifier's cells) or is left out of `f` (a guessing term next to `H`), the bound
 guess over the same reads. The proof takes `f` at the final state after the verifier's reads, as
 decided on 2026-12-09 (qrpm-design §3.5), because that reuses `Quantum/VerifierReads.lean` and the
 read error of `Quantum/HardwiredReadError.lean`. The lemma itself is proved
-(`sum_finalMass_adaptive_le`, `Quantum/FinalView.lean`); what is left is `H` at the idealized
-game: its sources, `κ` and the lazy-sampling property of the game's final states.
+(`sum_finalMass_adaptive_le`, `Quantum/FinalView.lean`); the lazy-sampling property of the game's
+final states is proved (`Quantum/FinalAgreement.lean`); what is left is `H` itself, its sources
+and `κ`.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

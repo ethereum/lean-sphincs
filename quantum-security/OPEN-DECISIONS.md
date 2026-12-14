@@ -520,6 +520,25 @@ event of `V` at the programmed value.
    weights at the two leaving calls agree on agreeing inputs instead of vanishing. The one-call
    sum over the coins,
    `∑_coins (a + √T)² ≤ 2 |Coins| a² + 2 ∑_coins T`, costs a factor 2 and needs no new idea.
+   *Progress, route (a) (2026-12-14).* The infrastructure is proved. (i) Paired agreement
+   (`AgreeUntilPaired`, `Quantum/LeavingWeights.lean`): the runs of two coin families may leave
+   at different calls when the two leaving ports are paired; weights that agree at paired
+   leaving calls on positive states give equal query weights (`queryWeight_eq_of_agreeUntilPaired`).
+   For the game the pairing is two head `capacityKeyIn` ports with the same `cellLabel`
+   (`PairedLeave`, `Quantum/PairedGameAgreement.lean`), so the hardwired game and its outcome are
+   lazily sampled for every weight that at a head port depends only on the head's label and the
+   runtime register (`HeadAdmissible`, `lazilySampledFor_hardwiredGameOutcome_coinData`); the
+   adaptive view lemma takes such restricted families (`LazilySampledFor`,
+   `sum_queryWeight_adaptive_le_of_admissible`, `Quantum/AdaptiveView.lean`). (ii) Regrouping
+   (`Quantum/PathFlip.lean`): a program move pulls a projector's potential back to the preimage
+   set (`tsum_potential_programPortKraus`), so the flip weights of a path's calls are potentials
+   at its head of the sets pulled back along the earlier cells (`pathSet`); a batch of paths is
+   dominated by any head charge covering these sums (`totalWeight_programCalls_flatMap_bind_le`).
+   (iii) The game (`Quantum/HeadCharge.lean`): the program-flip weights of the hardwired game and
+   of its outcome are at most the total weight of any charge that agrees on the sponge and read
+   ports and at each signing path's head dominates the path's pulled-back potentials
+   (`totalWeight_hardwiredGameOutcome_le`). Next: the concrete head charge (the union over the
+   batch inputs with the head's label), the source slot undisclosed at the head, and `κ`.
 2. *The count `κ`.* For a fixed union view `V` and fixed other coins, the fraction of values
    `v'` of the slot for which `V[cell := v']` enters `TargetBad` while `V` does not, under the
    targets and exemptions of `coinTailTarget` at `coins[slot := v']`. Without the dependence of

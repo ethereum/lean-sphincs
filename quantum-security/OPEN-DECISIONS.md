@@ -393,27 +393,32 @@ input where the log's step is defined but misses the ideal state. That round is 
 and the log holds a capacity key in at the ideal rate after round `k` plus the next block
 (`OffPath`). That ideal rate is a rate coin no honest answer reads.
 
-**Route for bounding `OffPath`** (the method of `H`, no new decision): the lazy-sampling property
-of the ideal game's final states is over the coins, with the coins labelled by the final
-hardwired cells disclosed (`finalLazilySampled_hardwiredGameOutcome_coinData`, label
-`coinLabel`). So it suffices to show, at a final state of a win outside `H` with ideal values and
-an agreeing read log:
+**`OffPath` is bounded** (2026-12-14, the method of `H`, no new decision). The lazy-sampling
+property of the ideal game's final states is over the coin bits, labelled by the parameter-aware
+bit label of the final hardwired cells (`finalLazilySampled_purified_outcomeBitsAt`). At a final
+state of a win outside `H` with ideal values and an agreeing read log, under the non-head
+condition and distinct cells in the ideal history (`Quantum/OffPathBound.lean`):
 
-1. *The round's rate coin is undisclosed.* If the coins of round `k` of the pool input were
-   labelled, its three cells would be hardwired with the coins' values (`IdealValued` under
-   distinct cells), the read log would hold those values (`hagree`), and the log's step would be
-   the ideal one. The lemmas of `Quantum/ReadAgreement.lean` and `Quantum/IdealValues.lean` are
-   stated for the pool inputs of the verifier's trace; this needs them for any hardwired cell.
-2. *The source count.* At the final state the named rate lies in `{r - next | r ∈ dom keyIn}` of
-   the read log, which does not depend on the coin (the next block depends only on honest
-   answers, which do not read it, and the query of the coin's slot is unique under distinct
-   indices). The generic bound (`sum_finalMass_adaptive_le`) then gives at most
-   `|slots| · |dom keyIn| / 2^rateBits` per coin assignment. Even with all `rateKey` slots as
-   sources (about `2^354`) and any polynomial bound on the read log's size, this is negligible
-   against `2^-1088`; a bound on the size of the verifier's read log is needed (as `traceCount` for
-   `H`).
+1. *The pool input is not public* (`not_publicInput_of_offPath`): every cell of a public pool
+   input's ideal records is hardwired with its port's value (`IdealPublic`, `IdealValued`), the
+   read log holds those values, and its step would be the ideal one.
+2. *Its rate coin at round `k` is undisclosed* (`disjoint_nameBits_rateKey_coinBitsAt`): the base
+   coins are no such coin; a programmed cell carrying the parameter is the head block of a public
+   pool input, whose own coins are at another index and whose payload bits belong to positions,
+   which no bit of the coin does.
+3. *The source count* (`Quantum/OffPathMass.lean`). `OffPath` now also records that the named rate
+   (the ideal rate plus the next block) is an entry of the hit's tail off the read log, the hit
+   being an input of the verifier's trace (its tail is the pool input's ideal tail). So the coin
+   is a tail entry of the trace minus the next block of its slot. The tail entries number at most
+   `verifyRoundBound ≤ 2^14`, and the next block is read off the base and payload bits, none of
+   them a bit of the coin. No bound on the read log's size is needed. With the rate coins of all
+   `|CoinSlot| ≤ 2^355` slots as sources, the mass summed over the coins is at most
+   `2^355 · 2^14 · 2^-1088 = 2^-719` per coin assignment (`sum_offPathMass_le_numeric`).
 
-Then the read error to the final hardwired union.
+The mass of a win outside `H` is split accordingly (`Quantum/LogHitSplit.lean`,
+`winFreeMass_le_split`): a bad read log (every database it extends is in `TargetBad`), `OffPath`,
+and the canonical opening and paired WOTS+C cases. Next: the read error to the final hardwired
+union, so that the final hardwired union of a bad read log is in `TargetBad`.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

@@ -123,6 +123,8 @@ public import Quantum.HiddenTrace
 public import Quantum.IdealSplit
 public import Quantum.TraceCoverage
 public import Quantum.ReadAgreement
+public import Quantum.IdealValues
+public import Quantum.TraceAnswers
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1544,5 +1546,18 @@ with the deferred read-mass bound of §3.6.
   (`RunsWithin`) the verifier ends with every logged cell holding that value
   (`runsWithin_verifyReads`), so a win outside `H` has its mass at ideal public states with an
   agreeing log (`winFreeMass_eq_agree`), where the verifier read the hardwired value at every
-  logged cell of a pool input of its trace (`cell_eq_of_mem_winAgreeSet`).
+  logged cell of a pool input of its trace (`cell_eq_of_mem_winAgreeSet`). Since no read
+  returns the empty outcome, the verifier ends still reading, so its log determines its trace
+  (`readStates`).
+* `Quantum/IdealValues.lean` (S4): the hardwired values are the ideal records' values. Every
+  hardwired cell of the ideal game holds the value of an ideal port of a pool input
+  (`IdealValued`, `callsWithin_purified_hardwiredGameOutcome_valued`); with distinct cells in
+  the ideal history two such ports at one cell are equal (`idealPorts_eq_of_cell_eq`), so at a
+  final state of a win outside `H` every cell of an ideal port of a pool input of the trace
+  holds the port's value, in the register and in the read log
+  (`winFreeMass_eq_valued`, `cell_eq_value_of_mem_winValuedSet`).
+* `Quantum/TraceAnswers.lean` (S4): there the union view of the read log answers every pool
+  input of the verifier's trace with the coin hash: a determined absorption at a log agreeing
+  with the ideal records follows the ideal states (`databaseAbsorbFrom_eq_idealStates`,
+  `unionKeccak_eq_coinHashes`, `unionKeccak_eq_coinHashes_of_mem_winValuedSet`).
 -/

@@ -24,16 +24,17 @@ hardwired value. This file carries that fact from one read to the verifier's fin
 * **the read programs keep their log agreeing** (`LogAgrees`, `runsWithin_readCall`,
   `runsWithin_cachedRead`, `runsWithin_stepReads`, `runsWithin_absorbReads`,
   `runsWithin_answerReads`, `runsWithin_readEval`, `runsWithin_verifyReads`): every logged cell
-  holds the value a read of it returns at the state the program ends at;
-* **the final states of the game** (`runsWithin_purified_hardwiredGameOutcome`,
+  holds the value a read of it returns at the state the program ends at, and since no read
+  returns the empty outcome, every round is determined and the verifier ends still reading;
+* **the final states of the game** (`readStates`, `runsWithin_purified_hardwiredGameOutcome`,
   `winFreeMass_eq_agree`): the mass of a win outside `H` is its mass at ideal public states
-  whose read log agrees; there, a logged cell of the ideal records of a pool input of the
-  verifier's trace holds its hardwired value (`cell_eq_of_mem_winAgreeSet`).
+  whose read log agrees and determines the verifier's trace; there, a logged cell of the ideal
+  records of a pool input of the verifier's trace holds its hardwired value
+  (`cell_eq_of_mem_winAgreeSet`).
 
-**Status.** The hardwired values are not yet tied to the coin table's records (`IdealPublic`
-tracks which cells are hardwired, not their values), and the union view's answer at a pool
-input of the trace is not yet the coin hash; with these, the classification of `win ∧ ¬H` is a
-later part. No security theorem is proved here.
+**Status.** The hardwired values are tied to the coin records in `Quantum/IdealValues.lean`, and
+the union view's answer at a pool input of the trace in `Quantum/TraceAnswers.lean`. No security
+theorem is proved here.
 -/
 
 open Matrix Finset
@@ -416,18 +417,19 @@ theorem runsWithin_cachedRead (cell : SpongeCell Rate Capacity) (logged : Option
 
 variable (π : Equiv.Perm (Rate × Capacity)) (S : Set (PurifiedRegister Rate Capacity Unit))
 
-/-- **A round keeps the log agreeing**: from a state where the log agrees, the round's log
-agrees with the state it ends at. -/
+/-- **A round keeps the log agreeing and is determined**: from a state where the log agrees,
+the round's log agrees with the state it ends at, and the round's result is a state (a read of
+the purified runtime never returns the empty outcome). -/
 theorem runsWithin_stepReads (log : HardwiredCells Rate Capacity) (state : Rate × Capacity)
     (block : Rate) :
     RunsWithin (purifiedHardwiredRuntime Rate Capacity T ()) (S ∩ {s | LogAgrees T log s})
       (stepReads π (B := B) (Memory := Unit) log state block)
-      (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2 s}) := by
+      (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2 s ∧ l.2.1.1.isSome = true}) := by
   rw [stepReads]
   refine runsWithin_bind₂ (runsWithin_cachedRead T (.capacityKeyIn (state.1 + block)) _ _ _
     (runsWithin_readCapacityKeyInCell T _ _) fun s hs v hv ↦ hs.2 _ v hv) ?_
   rintro ⟨_ | keyIn, hIn⟩
-  · exact runsWithin_pure₂ _ _ _ fun s hs ↦ hs.1
+  · exact runsWithin_pure₂ _ _ _ fun s hs ↦ (Option.some_ne_none _ hs.2.symm).elim
   refine runsWithin_bind₂ (RunsWithin.mono ?_ (fun _ _ ↦ subset_rfl) (runsWithin_cachedRead T
     (.capacityKeyOut (π (state.1 + block, state.2 + keyIn)).1) _ _
     (S ∩ {s | LogAgrees T (updateCapacityKeyIn log (state.1 + block) keyIn) s})
@@ -435,7 +437,7 @@ theorem runsWithin_stepReads (log : HardwiredCells Rate Capacity) (state : Rate 
   · rintro s ⟨⟨hs, hlog⟩, hv⟩
     exact ⟨hs, logAgrees_updateCapacityKeyIn hlog (Option.some.inj hv).symm⟩
   rintro ⟨_ | keyOut, hOut⟩
-  · exact runsWithin_pure₂ _ _ _ fun s hs ↦ hs.1
+  · exact runsWithin_pure₂ _ _ _ fun s hs ↦ (Option.some_ne_none _ hs.2.symm).elim
   refine runsWithin_bind₂ (RunsWithin.mono ?_ (fun _ _ ↦ subset_rfl) (runsWithin_cachedRead T
     (.rateKey ((π (state.1 + block, state.2 + keyIn)).2 + keyOut)) _ _
     (S ∩ {s | LogAgrees T (updateCapacityKeyOut (updateCapacityKeyIn log (state.1 + block)
@@ -444,25 +446,27 @@ theorem runsWithin_stepReads (log : HardwiredCells Rate Capacity) (state : Rate 
   · rintro s ⟨⟨hs, hlog⟩, hv⟩
     exact ⟨hs, logAgrees_updateCapacityKeyOut hlog (Option.some.inj hv).symm⟩
   rintro ⟨_ | keyRate, hRate⟩
-  · exact runsWithin_pure₂ _ _ _ fun s hs ↦ hs.1
+  · exact runsWithin_pure₂ _ _ _ fun s hs ↦ (Option.some_ne_none _ hs.2.symm).elim
   · exact runsWithin_pure₂ _ _ _ fun s hs ↦
-      ⟨hs.1.1, logAgrees_updateRateKey hs.1.2 (Option.some.inj hs.2).symm⟩
+      ⟨hs.1.1, logAgrees_updateRateKey hs.1.2 (Option.some.inj hs.2).symm, rfl⟩
 
-/-- **The blocks of an input keep the log agreeing.** -/
+/-- **The blocks of an input keep the log agreeing and are determined.** -/
 theorem runsWithin_absorbReads :
     ∀ (log : HardwiredCells Rate Capacity) (state : Rate × Capacity) (blocks : List Rate),
       RunsWithin (purifiedHardwiredRuntime Rate Capacity T ()) (S ∩ {s | LogAgrees T log s})
         (absorbReads π (B := B) (Memory := Unit) log state blocks)
-        (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2 s})
+        (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2 s ∧ l.2.1.1.isSome = true})
   | _, _, [] => by
     rw [absorbReads]
-    exact runsWithin_pure₂ _ _ _ subset_rfl
+    exact runsWithin_pure₂ _ _ _ fun s hs ↦ ⟨hs.1, hs.2, rfl⟩
   | log, state, block :: rest => by
     rw [absorbReads]
     refine runsWithin_bind₂ (runsWithin_stepReads T π S log state block) ?_
     rintro ⟨⟨_ | state', log'⟩, h⟩
-    · exact runsWithin_pure₂ _ _ _ subset_rfl
-    · exact runsWithin_map₂ _ (runsWithin_absorbReads log' state' rest) fun _ ↦ subset_rfl
+    · exact runsWithin_pure₂ _ _ _ fun s hs ↦ (Bool.false_ne_true hs.2.2).elim
+    · refine runsWithin_map₂ _ (RunsWithin.mono ?_ (fun _ _ ↦ subset_rfl)
+        (runsWithin_absorbReads log' state' rest)) fun _ ↦ subset_rfl
+      exact fun s hs ↦ ⟨hs.1, hs.2.1⟩
 
 end programs
 
@@ -471,43 +475,48 @@ end programs
 section verifier
 
 variable [Params] (T : HardwiredCells RateBits CapacityBits) (π : Equiv.Perm SpongeState)
-  (S : Set PurifiedState) {B : QReg}
+  {B : QReg}
 
-/-- **A query keeps the log agreeing.** -/
-theorem runsWithin_answerReads (log : ReadLog) (input : HashInput) :
+/-- **A query keeps the log agreeing and is determined.** -/
+theorem runsWithin_answerReads (S : Set PurifiedState) (log : ReadLog) (input : HashInput) :
     RunsWithin (purifiedHardwiredRuntime RateBits CapacityBits T ())
       (S ∩ {s | LogAgrees T log s}) (answerReads π (B := B) (Memory := Unit) log input)
-      (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2.1 s}) :=
+      (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2.1 s ∧ l.2.1.2.2 = true}) :=
   runsWithin_map₂ _ (runsWithin_absorbReads T π S log 0 _) fun _ ↦ subset_rfl
 
-/-- **A classical computation keeps the log agreeing.** -/
+/-- **A classical computation keeps the log agreeing**, and keeps reading when it starts
+reading. -/
 theorem runsWithin_readEval {α : Type} :
-    ∀ (ok : Bool) (log : ReadLog) (oa : OracleComp HashSpec α),
+    ∀ (S : Set PurifiedState) (ok : Bool) (log : ReadLog) (oa : OracleComp HashSpec α),
       RunsWithin (purifiedHardwiredRuntime RateBits CapacityBits T ())
         (S ∩ {s | LogAgrees T log s}) (readEval π (B := B) (Memory := Unit) ok log oa)
-        (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2.1 s})
-  | ok, log, .pure value => by
+        (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2.1 s ∧ (ok = true → l.2.1.2.2 = true)})
+  | S, ok, log, .pure value => by
     rw [readEval]
-    exact runsWithin_pure₂ _ _ _ subset_rfl
-  | true, log, .liftBind input continuation => by
+    exact runsWithin_pure₂ _ _ _ fun s hs ↦ ⟨hs.1, hs.2, id⟩
+  | S, true, log, .liftBind input continuation => by
     rw [readEval]
     refine runsWithin_bind₂ (runsWithin_answerReads T π S log input) fun r ↦ ?_
-    exact runsWithin_map₂ _ (runsWithin_readEval r.1.2.2 r.1.2.1 (continuation r.1.1))
-      fun _ ↦ subset_rfl
-  | false, log, .liftBind input continuation => by
+    refine runsWithin_map₂ _ (RunsWithin.mono ?_ (fun _ _ ↦ subset_rfl)
+      (runsWithin_readEval (S ∩ {_s | r.1.2.2 = true}) r.1.2.2 r.1.2.1 (continuation r.1.1)))
+      fun _ s hs ↦ ⟨hs.1.1, hs.2.1, fun _ ↦ hs.2.2 hs.1.2⟩
+    exact fun s hs ↦ ⟨⟨hs.1, hs.2.2⟩, hs.2.1⟩
+  | S, false, log, .liftBind input continuation => by
     rw [readEval]
-    exact runsWithin_map₂ _ (runsWithin_readEval false log _) fun _ ↦ subset_rfl
+    exact runsWithin_map₂ _ (runsWithin_readEval S false log _) fun _ ↦ subset_rfl
 
-/-- **The verifier's read log agrees with the state it ends at.** -/
-theorem runsWithin_verifyReads [ShakeTable] (publicKey : PublicKey) (message : Message)
-    (signature : Signature) :
+/-- **The verifier's read log agrees with the state it ends at**, and the verifier ends still
+reading. -/
+theorem runsWithin_verifyReads [ShakeTable] (S : Set PurifiedState) (publicKey : PublicKey)
+    (message : Message) (signature : Signature) :
     RunsWithin (purifiedHardwiredRuntime RateBits CapacityBits T ()) S
       (verifyReads π (B := B) (Memory := Unit) publicKey message signature)
-      (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2.1 s}) := by
-  refine (runsWithin_readEval T π S true (emptyHardwiredCells RateBits CapacityBits) _).mono ?_
-    fun _ _ ↦ subset_rfl
-  intro s hs
-  exact ⟨hs, logAgrees_empty T s⟩
+      (fun _ l ↦ S ∩ {s | LogAgrees T l.2.1.2.1 s ∧ l.2.1.2.2 = true}) := by
+  refine (runsWithin_readEval T π S true (emptyHardwiredCells RateBits CapacityBits) _).mono ?_ ?_
+  · intro s hs
+    exact ⟨hs, logAgrees_empty T s⟩
+  · intro _ _ s hs
+    exact ⟨hs.1, hs.2.1, hs.2.2 rfl⟩
 
 end verifier
 
@@ -517,21 +526,30 @@ section game
 
 variable [Params] (π : Equiv.Perm SpongeState) (seed : MasterSeed) (coins : Coins)
 
-/-- **The outcome of the ideal game ends with its read log agreeing**: from the ideal public
-cells of the empty transcript, the outcome ends at an ideal public state at which the
-verifier's read log agrees with the register. -/
+/-- **The read states of an outcome**: the verifier's read log agrees with the register, the
+verifier ended still reading, and its log determines every input of its trace. -/
+def readStates (T : HardwiredCells RateBits CapacityBits) (publicKey : PublicKey)
+    (o : OutcomeValue) : Set PurifiedState :=
+  {s | LogAgrees T o.2.2.1 s ∧ o.2.2.2 = true ∧
+    ∀ input ∈ verifierTrace π publicKey o, Determines π o.2.2.1.toSpongeDatabases input}
+
+/-- **The outcome of the ideal game ends at read states**: from the ideal public cells of the
+empty transcript, the outcome ends at an ideal public state at which the verifier's read log
+agrees with the register and determines the verifier's trace. -/
 theorem runsWithin_purified_hardwiredGameOutcome (T : HardwiredCells RateBits CapacityBits)
     (A : SchemeAdversary) :
     RunsWithin (purifiedHardwiredRuntime RateBits CapacityBits T ())
       (idealPublicAt π seed coins []) (hardwiredGameOutcome (coinData π seed coins) A)
-      (fun _ l ↦ idealPublicStates π seed coins ∩ {s | LogAgrees T l.2.2.2.1 s}) := by
+      (fun _ l ↦ idealPublicStates π seed coins ∩
+        readStates π T (coinData π seed coins).publicKey l.2) := by
   let _ : ShakeTable := shakeTableOfView π
   rw [hardwiredGameOutcome, coinData_inner, coinData_publicKey]
   refine runsWithin_bind₂ (callsWithin_purified_hardwiredChallenged π seed coins T
     (A (coinSeeded seed coins).publicKey) [] []).runsWithin fun run ↦ ?_
   refine runsWithin_bind₂ (runsWithin_verifyReads T π (idealPublicStates π seed coins) _ _ _)
-    fun _ ↦ ?_
-  exact runsWithin_pure₂ _ _ _ subset_rfl
+    fun result ↦ ?_
+  refine runsWithin_pure₂ _ _ _ fun s hs ↦ ⟨hs.1, hs.2.1, hs.2.2, ?_⟩
+  exact result.2.2.2.1 hs.2.2
 
 variable (A : SchemeAdversary)
 
@@ -543,7 +561,8 @@ theorem winFreeMass_eq_agree :
         (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
         (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit
         (fun p ↦ winFreeSet π seed coins p ∩ {a | a.2 ∈ idealPublicStates π 0 coins ∩
-          {s | LogAgrees (emptyHardwiredCells RateBits CapacityBits) p.2.2.2.2.1 s}}) := by
+          readStates π (emptyHardwiredCells RateBits CapacityBits)
+            (coinData π seed coins).publicKey p.2.2}) := by
   unfold winFreeMass finalMass
   rw [coinData_seed coins seed 0 π]
   refine tsum_congr fun p ↦ ?_
@@ -560,13 +579,14 @@ non-head condition: every such cell is hardwired, and a logged one holds its har
 theorem cell_eq_of_mem_winAgreeSet (hgood : GoodNonHeads π coins)
     {p : Σ u, QuantumComp₂.Leaf (QReg.of Unit) OutcomeValue u} {a : p.1 × PurifiedState}
     (ha : a ∈ winFreeSet π seed coins p ∩ {a | a.2 ∈ idealPublicStates π 0 coins ∩
-      {s | LogAgrees (emptyHardwiredCells RateBits CapacityBits) p.2.2.2.2.1 s}})
+      readStates π (emptyHardwiredCells RateBits CapacityBits)
+        (coinData π seed coins).publicKey p.2.2})
     {t : HashInput} (ht : t ∈ verifierTrace π (coinData π seed coins).publicKey p.2.2)
     (hin : t ∈ honestPool (coinSeeded 0 coins)) {port : ProgramPort RateBits CapacityBits}
     (hport : port ∈ idealPorts π coins t) {value : port.cell.Value}
     (hlog : p.2.2.2.2.1.cell port.cell = some value) :
     a.2.2.1.cell port.cell = some value := by
-  obtain ⟨hwin, hpublic, hagree⟩ := ha
+  obtain ⟨hwin, hpublic, hagree, -⟩ := ha
   have hne := cells_programmed_of_mem_winFreeSet π seed coins hgood ⟨hwin, hpublic⟩ ht hin port
     hport
   obtain ⟨hardwired, hcell⟩ := Option.ne_none_iff_exists'.1 hne

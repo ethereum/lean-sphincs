@@ -556,6 +556,8 @@ public import Quantum.HiddenTrace
 public import Quantum.IdealSplit
 public import Quantum.TraceCoverage
 public import Quantum.ReadAgreement
+public import Quantum.IdealValues
+public import Quantum.TraceAnswers
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

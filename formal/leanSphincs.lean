@@ -573,6 +573,9 @@ public import Quantum.TailTargets
 public import Quantum.IntermediateHits
 public import Quantum.IntermediateFraction
 public import Quantum.OffPathTails
+public import Quantum.OffPathBound
+public import Quantum.OffPathMass
+public import Quantum.LogHitSplit
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

@@ -140,6 +140,9 @@ public import Quantum.TailTargets
 public import Quantum.IntermediateHits
 public import Quantum.IntermediateFraction
 public import Quantum.OffPathTails
+public import Quantum.OffPathBound
+public import Quantum.OffPathMass
+public import Quantum.LogHitSplit
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1624,6 +1627,20 @@ with the deferred read-mass bound of §3.6.
   collision (`rpow_inv_two_avg_gameLaw_le_ideal_intermediate_counted`).
 * `Quantum/OffPathTails.lean` (S4): a log hit puts every database the read log extends into
   `TargetBad`, or the read log leaves the ideal path of a pool input before its last round and
-  holds a capacity key in at its next ideal rate plus the next block, an unread rate coin
-  (`OffPath`, `mem_targetBad_or_offPath_of_logHit`).
+  holds a capacity key in at its next ideal rate plus the next block, an unread rate coin; that
+  sum is an entry of the hit's tail (`OffPath`, `mem_targetBad_or_offPath_of_logHit`).
+* `Quantum/OffPathBound.lean` (S4): at a final state of a win outside `H` with ideal values and an
+  agreeing read log, under distinct cells, the pool input an `OffPath` log leaves is not public
+  (`not_publicInput_of_offPath`), and under the non-head condition the rate coin of a round
+  before the last of a pool input that is not public lies outside the bit label of the hardwired
+  cells (`disjoint_nameBits_rateKey_coinBitsAt`).
+* `Quantum/OffPathMass.lean` (S4): the mass of those final states whose read log is `OffPath` for
+  an input of the verifier's trace, summed over the coins, is at most
+  `|CoinSlot| · verifyRoundBound · 2^-rateBits ≤ 2^-719` per coin assignment, by the final view
+  lemma with the rate coins as sources and the trace's tail entries minus the slot's next block
+  as their admissible values (`sum_offPathMass_le_numeric`).
+* `Quantum/LogHitSplit.lean` (S4): a log hit puts every database the read log extends into
+  `TargetBad`, or the read log is `OffPath` for an input of the trace (`logHit_cases`), so the
+  mass of a win outside `H` is at most the masses of a bad read log, of `OffPath` and of the
+  canonical opening and paired WOTS+C cases (`winFreeMass_le_split`).
 -/

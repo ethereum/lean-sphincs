@@ -22,8 +22,9 @@ whose tail is the ideal tail of a pool input while the databases leave that path
 * `OffPath`: a pool input, a split of its blocks `pre ++ block :: next :: rest` with the
   databases stepping along the ideal path on `pre`, leaving it at `block` (a step to another
   state, so the databases hold the round's three cells, one of them off the coins' value), and
-  holding a capacity key in at the ideal rate after `block` plus `next`. That ideal rate is the
-  rate coin of a round before the last, which no honest answer reads.
+  holding a capacity key in at the ideal rate after `block` plus `next`, a sum that is an entry
+  of the hit's tail (`mem_idealTailFrom`). That ideal rate is the rate coin of a round before the
+  last, which no honest answer reads.
 * `mem_targetBad_or_offPath_of_logHit`: **a log hit puts every database the read log extends into
   `TargetBad`, or the read log is `OffPath`** (no hypothesis on the ideal path).
 
@@ -119,6 +120,21 @@ theorem offPath_of_tailFrom_eq {state state' : SpongeState} {round : ℕ}
 
 end split
 
+/-- **The ideal tail names the next ideal rate**: after a prefix `pre` and a block, the ideal tail
+holds the ideal rate after that block plus the next block. -/
+theorem mem_idealTailFrom (coins : Coins) (input : HashInput) (block next : RateBits)
+    (rest : List RateBits) :
+    ∀ (pre : List RateBits) (state : SpongeState) (round : ℕ),
+      (idealState coins input (round + pre.length)).1 + next ∈
+        idealTailFrom coins input state round (pre ++ block :: next :: rest)
+  | [], state, round => by
+    rw [List.nil_append, List.length_nil, Nat.add_zero, idealTailFrom, idealTailFrom]
+    exact List.mem_cons_of_mem _ List.mem_cons_self
+  | b :: pre, state, round => by
+    rw [List.cons_append, idealTailFrom, List.length_cons, ← Nat.add_assoc,
+      Nat.add_right_comm]
+    exact List.mem_cons_of_mem _ (mem_idealTailFrom coins input block next rest pre _ _)
+
 /-! ## The off-path event -/
 
 section event
@@ -128,14 +144,16 @@ variable (π : Equiv.Perm SpongeState) (coins : Coins)
 /-- **The databases leave the ideal path of a pool input and name its next ideal rate**: some
 pool input's blocks split as `pre ++ block :: next :: rest`, the databases step along its ideal
 path on `pre`, their step at `block` misses the ideal state, and they hold a capacity key in at
-the ideal rate after `block` plus `next`. -/
-def OffPath (databases : SpongeDatabases RateBits CapacityBits) : Prop :=
+the ideal rate after `block` plus `next`; that sum is an entry of the Msponge tail of `hit` off
+the databases (the hit's tail is the pool input's ideal tail). -/
+def OffPath (databases : SpongeDatabases RateBits CapacityBits) (hit : HashInput) : Prop :=
   ∃ input' ∈ honestPool (coinSeeded 0 coins), ∃ pre block next rest,
     blocks padFirst input' = pre ++ block :: next :: rest ∧
     StepsIdeal coins input' π databases 0 0 pre ∧
     (∃ state₁, databaseStep π databases (idealEnd coins input' 0 0 pre) block = some state₁ ∧
       state₁ ≠ idealState coins input' pre.length) ∧
-    databases.capacityKeyIn ((idealState coins input' pre.length).1 + next) ≠ none
+    databases.capacityKeyIn ((idealState coins input' pre.length).1 + next) ≠ none ∧
+    (idealState coins input' pre.length).1 + next ∈ databaseTail π databases (blocks padFirst hit)
 
 variable {π coins} {seed : MasterSeed}
 
@@ -145,7 +163,7 @@ theorem offPath_of_mem_honestTails {databases : SpongeDatabases RateBits Capacit
     (htarget : truncateHash (unionKeccak π databases input).run ∈
       targets (coinData π seed coins).publicKey.parameter (coinPoolTable π seed coins) input)
     (hhonest : databaseTail π databases (blocks padFirst input) ∈ honestTails coins) :
-    OffPath π coins databases := by
+    OffPath π coins databases input := by
   obtain ⟨input', hin', htail⟩ := hhonest
   obtain ⟨rate, hrate⟩ := hdet
   rw [databaseOutput, Option.map_eq_some_iff] at hrate
@@ -156,7 +174,9 @@ theorem offPath_of_mem_honestTails {databases : SpongeDatabases RateBits Capacit
   obtain ⟨pre, block, next, rest, hsplit, hsteps, hoff, hkey⟩ :=
     offPath_of_tailFrom_eq hstate htail hne
   simp only [Nat.zero_add] at hoff hkey
-  exact ⟨input', hin', pre, block, next, rest, hsplit, hsteps, hoff, hkey⟩
+  refine ⟨input', hin', pre, block, next, rest, hsplit, hsteps, hoff, hkey, ?_⟩
+  rw [htail, idealTail, hsplit]
+  simpa only [Nat.zero_add] using mem_idealTailFrom coins input' block next rest pre 0 0
 
 /-- **A log hit puts every database the read log extends into `TargetBad`, or the read log
 leaves the ideal path of a pool input and names its next ideal rate.** -/
@@ -170,7 +190,7 @@ theorem mem_targetBad_or_offPath_of_logHit {o : OutcomeValue} {input : HashInput
         poolTargets (coinSeeded seed coins).keccakAnswer seed (coinData π seed coins).publicKey
           input) :
     databases ∈ TargetBad π rateDigest (coinTailTarget π seed coins) ∨
-      OffPath π coins o.2.2.1.toSpongeDatabases := by
+      OffPath π coins o.2.2.1.toSpongeDatabases input := by
   by_cases hhonest : databaseTail π o.2.2.1.toSpongeDatabases (blocks padFirst input) ∈
       honestTails coins
   · exact Or.inr (offPath_of_mem_honestTails hdet htarget hhonest)

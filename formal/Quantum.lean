@@ -148,6 +148,9 @@ public import Quantum.UnionTargetEvent
 public import Quantum.ReadCommutator
 public import Quantum.ProgramFlip
 public import Quantum.LeavingWeights
+public import Quantum.PairedGameAgreement
+public import Quantum.PathFlip
+public import Quantum.HeadCharge
 public import Quantum.TargetBadGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
@@ -421,9 +424,10 @@ with the deferred read-mass bound of §3.6.
   counts along an undisclosed coordinate (`card_mul_sum_agreeOn_mem`, `sum_agreeOn_and_le`);
   `LazilySampled`, `LazilySampledOn`, the lazy-sampling property (the input of the `j`-th call
   on the states labelled `disclosed` depends on the hidden values only through their disclosed
-  coordinates); `sum_queryWeight_adaptive_le`: under it, masses at states naming an undisclosed
-  source whose value lies in a set not depending on it add up over the hidden values to `κ` times
-  the traces; `avg_le_of_sum_le`; `hiddenSet`, `hiddenMass_eq_diagonalMass`,
+  coordinates), and `LazilySampledFor` for a class of families of sets;
+  `sum_queryWeight_adaptive_le` (and `…_of_admissible` for a class): under it, masses at states
+  naming an undisclosed source whose value lies in a set not depending on it add up over the
+  hidden values to `κ` times the traces; `avg_le_of_sum_le`; `hiddenSet`, `hiddenMass_eq_diagonalMass`,
   `sum_queryWeight_hiddenMass_adaptive_le`, the instance for the hidden masses of the programmed
   runtime.
 * `Quantum/LazyAgreement.lean` (S3): the lazy-sampling property from the shape of the
@@ -1673,11 +1677,23 @@ with the deferred read-mass bound of §3.6.
   outside the event that it moves into it (`flipCost_programPortKraus_zero_le`). For `TargetBad`
   of the capped union a flip fills a fresh cell of the union view with the programmed cell
   cleared (`mem_programFlipSet_unionTargetEvent`).
-* `Quantum/LeavingWeights.lean` (S5): the weights of programs agreeing until a leaving call,
-  charged at the leaving calls when the weights of two leaving calls from the same state agree
-  (`queryWeight_eq_of_agreeUntil_of_leaving`); the mass of runtime states at a call input does
-  not depend on the call (`diagonalMass_callInput_runtime`). For averaging the program flip sets
-  at the head call of a signing path.
+* `Quantum/LeavingWeights.lean` (S5): programs agreeing until paired leaving calls
+  (`AgreeUntilPaired`) have the same weights when the weights of two paired leaving calls from
+  the same positive state agree (`queryWeight_eq_of_agreeUntilPaired`); the mass of runtime
+  states at a call input does not depend on the call (`diagonalMass_callInput_runtime`).
+* `Quantum/PairedGameAgreement.lean` (S5): the ideal game and its outcome under two coins agree
+  until head calls of two uncovered inputs with the same label (`PairedLeave`,
+  `agreeUntilPaired_hardwiredGame`, `agreeUntilPaired_hardwiredGameOutcome`), so their coins are
+  lazily sampled also for weights charging the `capacityKeyIn` program ports through the label
+  of their cell (`HeadAdmissible`, `lazilySampledFor_hardwiredGameOutcome_coinData`).
+* `Quantum/PathFlip.lean` (S5): a program step moves the weight of a set of runtime states to
+  its preimage (`tsum_potential_programPortKraus`), so the weights of the flip sets of a path's
+  calls are the weights at its head of the sets pulled back along the earlier moves (`pathSet`,
+  `totalWeight_programCalls_le`); a batch of paths whose head ports are charged at least that is
+  dominated (`totalWeight_programCalls_flatMap_bind_le`).
+* `Quantum/HeadCharge.lean` (S5): the total weight of the program flips of the ideal game's
+  outcome is at most the total weight of charges at the head calls of the batch inputs' paths
+  (`totalWeight_hardwiredGameOutcome_le`), by induction over the challenger.
 * `Quantum/TargetBadGame.lean` (S5): the hardwired cells of the compressed runtime grow by at most
   one per classical call (`runsWithin_programmedRuntime_hardwiredWithin`), so the final states of
   the ideal game are below the cap of its classical calls, and the mass of a bad read log is at

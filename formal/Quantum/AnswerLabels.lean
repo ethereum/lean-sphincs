@@ -26,6 +26,9 @@ off `f`:
 * `graphLabels f parameter seed`: the labels over the secrets of `f` and the initial labels of the
   surrogates; consistent with `f` (`consistent_graphLabels`) and correct at the boundary
   (`boundaryCorrect_graphLabels`), since the boundary is inactive.
+* `answerLabels_congr`, `graphLabels_congr`, `graphTable_graphLabels_congr`: two answer functions
+  agreeing on the active canonical inputs have the same labels and the same structural table (the
+  secrets and surrogates are SHAKE256 values, `otsSecrets_eq`, `ftsSecrets_eq`).
 
 **Status.** Deterministic bookkeeping of the canonical graph; no security bound.
 -/
@@ -97,6 +100,34 @@ theorem answerLabels_of_not_active {position : Position} (hactive : ¬active pos
   show labelIterate f parameter otsSecret ftsSecret initial (position.depth + 1) position = _
   simp only [labelIterate, hactive, ite_false]
 
+/-- **Labels of two answer functions agreeing on the active canonical inputs agree.** -/
+theorem answerLabels_congr (g : QueryImpl HashSpec Id)
+    (h : ∀ position, active position →
+      f (canonicalGraphInput parameter otsSecret ftsSecret position
+        (answerLabels g parameter otsSecret ftsSecret initial)) =
+      g (canonicalGraphInput parameter otsSecret ftsSecret position
+        (answerLabels g parameter otsSecret ftsSecret initial))) :
+    answerLabels f parameter otsSecret ftsSecret initial =
+      answerLabels g parameter otsSecret ftsSecret initial := by
+  funext position
+  induction hk : position.depth using Nat.strong_induction_on generalizing position with
+  | _ k ih =>
+    by_cases hactive : active position
+    · rw [answerLabels_of_active f parameter otsSecret ftsSecret initial hactive,
+        answerLabels_of_active g parameter otsSecret ftsSecret initial hactive]
+      have hin : canonicalGraphInput parameter otsSecret ftsSecret position
+          (answerLabels f parameter otsSecret ftsSecret initial) =
+          canonicalGraphInput parameter otsSecret ftsSecret position
+            (answerLabels g parameter otsSecret ftsSecret initial) :=
+        canonicalGraphInput_congr parameter otsSecret ftsSecret position _ _
+          fun child hchild ↦ by
+            have hlt := Position.depth_lt_of_mem_children hchild
+            rw [ih child.depth (by omega) child rfl]
+      rw [hin]
+      exact h position hactive
+    · rw [answerLabels_of_not_active f parameter otsSecret ftsSecret initial hactive,
+        answerLabels_of_not_active g parameter otsSecret ftsSecret initial hactive]
+
 end labels
 
 section graph
@@ -122,6 +153,46 @@ theorem boundaryCorrect_graphLabels :
   unfold graphLabels
   rw [answerLabels_of_not_active _ _ _ _ _ (boundary_inactive _ position value hboundary)]
   exact initialLabels_boundary _ position value hboundary
+
+/-- The chain secrets do not depend on the answer function: one SHAKE256 call. -/
+theorem otsSecrets_eq (g : QueryImpl HashSpec Id) :
+    GraphCorrectness.otsSecrets f parameter seed =
+      GraphCorrectness.otsSecrets g parameter seed := by
+  funext lay tree leaf chain
+  simp only [GraphCorrectness.otsSecrets, Completeness.otsSecret_eq]
+
+/-- The FORS secrets do not depend on the answer function: one SHAKE256 call. -/
+theorem ftsSecrets_eq (g : QueryImpl HashSpec Id) :
+    GraphCorrectness.ftsSecrets f parameter seed =
+      GraphCorrectness.ftsSecrets g parameter seed := by
+  funext index κ leaf
+  simp only [GraphCorrectness.ftsSecrets, Completeness.forsSecretValue_eq]
+
+/-- **The labels of two answer functions agreeing on the active canonical inputs agree.** -/
+theorem graphLabels_congr (g : QueryImpl HashSpec Id)
+    (h : ∀ position, active position →
+      f (canonicalGraphInput parameter (GraphCorrectness.otsSecrets g parameter seed)
+        (GraphCorrectness.ftsSecrets g parameter seed) position (graphLabels g parameter seed)) =
+      g (canonicalGraphInput parameter (GraphCorrectness.otsSecrets g parameter seed)
+        (GraphCorrectness.ftsSecrets g parameter seed) position (graphLabels g parameter seed))) :
+    graphLabels f parameter seed = graphLabels g parameter seed := by
+  unfold graphLabels
+  rw [otsSecrets_eq f parameter seed g, ftsSecrets_eq f parameter seed g]
+  exact answerLabels_congr f parameter _ _ _ g h
+
+/-- **The structural tables of two answer functions agreeing on the active canonical inputs
+agree.** -/
+theorem graphTable_graphLabels_congr (g : QueryImpl HashSpec Id)
+    (h : ∀ position, active position →
+      f (canonicalGraphInput parameter (GraphCorrectness.otsSecrets g parameter seed)
+        (GraphCorrectness.ftsSecrets g parameter seed) position (graphLabels g parameter seed)) =
+      g (canonicalGraphInput parameter (GraphCorrectness.otsSecrets g parameter seed)
+        (GraphCorrectness.ftsSecrets g parameter seed) position (graphLabels g parameter seed))) :
+    HiddenBridge.graphTable f parameter seed (graphLabels f parameter seed) =
+      HiddenBridge.graphTable g parameter seed (graphLabels g parameter seed) := by
+  unfold HiddenBridge.graphTable
+  rw [otsSecrets_eq f parameter seed g, ftsSecrets_eq f parameter seed g,
+    graphLabels_congr f parameter seed g h]
 
 end graph
 

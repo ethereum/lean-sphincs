@@ -241,7 +241,7 @@ theorem idealPorts_eq_map_idealAbsorb (coins : Coins) :
     idealPorts π coins y = (idealAbsorb π coins y 0 0 (blocks padFirst y)).map recordPort :=
   rfl
 
-set_option linter.constructorNameAsVariable false in
+set_option maxRecDepth 100000 in
 open scoped Classical in
 /-- **The values of the `capacityKeyIn` coin of a round putting a state into the pulled-back flip
 set of the round's `capacityKeyIn` port** are at most the values of a `capacityKeyIn` cell
@@ -271,7 +271,7 @@ theorem card_pathSet_setKeyIn_le (K : ℕ)
   simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
   exact hmem
 
-set_option linter.constructorNameAsVariable false in
+set_option maxRecDepth 100000 in
 open scoped Classical in
 /-- **The values of the `capacityKeyOut` coin of a round putting a state into the pulled-back
 flip set of the round's `capacityKeyOut` port** are at most the values of a `capacityKeyOut` cell

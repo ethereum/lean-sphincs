@@ -593,6 +593,7 @@ public import Quantum.HeadInvariant
 public import Quantum.HeadSourceBound
 public import Quantum.FlipCount
 public import Quantum.FlipSources
+public import Quantum.FlipRateKey
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

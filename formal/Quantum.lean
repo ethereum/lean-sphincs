@@ -160,6 +160,7 @@ public import Quantum.HeadInvariant
 public import Quantum.HeadSourceBound
 public import Quantum.FlipCount
 public import Quantum.FlipSources
+public import Quantum.FlipRateKey
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1754,4 +1755,10 @@ with the deferred read-mass bound of §3.6.
   state into the pulled-back flip set are at most the values of the cell flipping some state
   (`card_pathSet_setKeyIn_le`, `card_pathSet_setKeyOut_le`); the per-tail target depends on the
   rate coins only (`coinTailTarget_of_rateAgree`).
+* `Quantum/FlipRateKey.lean` (S5): the `rateKey` cells of a pool input's path flip nothing
+  (`notMem_pathSet_rateKey`), at coins without an intermediate ideal hit and with an ideal
+  history of distinct cells: the cell's capacity is reached by the honest tail of the path's
+  first blocks (`isTail_idealTailFrom`), the only head-tail there in good databases, so a flip
+  would hit that tail's target (`target_eq_of_setRateKey_mem_targetBad`), none on a whole ideal
+  tail and an intermediate hit otherwise.
 -/

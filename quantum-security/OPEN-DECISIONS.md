@@ -305,9 +305,15 @@ non-head condition `GoodNonHeads` (already counted, `2^-56`), a pool input of th
 public carries a position that is not computable whose digest slots lie outside the bit label, so
 it is in `H` (`hiddenTrace_of_not_publicInput`, `cells_programmed_of_mem_winFreeSet`). The digest
 and randomizer inputs depend on the message, so they are not in the pool and need no candidate.
-What is left: the bound on `winFreeMass`, by the classification of `win ∧ ¬H`, whose first step
-is that the union view of the verifier's read log agrees with the coin table at the programmed
-inputs (a read of a hardwired cell returns its value).
+The verifier's read log agrees with the register (`Quantum/ReadAgreement.lean`, 2026-12-14): a
+read of the purified runtime returns the value of its cell at the state, the hardwired value at
+a hardwired cell, and reads keep the keys and the hardwired cells; so the outcome ends at ideal
+public states at which every logged cell holds that value (`winFreeMass_eq_agree`), and there
+the verifier read the hardwired value at every logged cell of the ideal records of a pool input
+of its trace (`cell_eq_of_mem_winAgreeSet`). What is left: the bound on `winFreeMass`, by the
+classification of `win ∧ ¬H`. Its next steps: the hardwired values are the coin table's records
+(`IdealPublic` tracks which cells are hardwired, not their values), and then the union view's
+answer at a pool input of the trace is the coin hash.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

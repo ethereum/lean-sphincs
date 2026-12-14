@@ -294,10 +294,13 @@ slots are all outside the bit label of the final hardwired cells. Its sources ar
 slots of the position (a tuple source at rate `2^-digestBits`), so summed over the coins its mass
 is at most `traceCount · 2^-144` per coin assignment, and with the verifier's round bound
 `traceCount ≤ 2^27`, at most `2^-117` (`sum_hiddenTraceMass_le_numeric`), far below the floor of
-§1. What is left: the classification of `win ∧ ¬H` (an honest input of a slot that is not public
-must fall under `H`, which the free byte offset is meant to give), the digest and randomizer
-inputs, which carry no candidate position yet, and the split of the ideal law into the two
-terms.
+§1. The ideal law splits accordingly (`Quantum/IdealSplit.lean`): at the empty cells, the ideal
+law of a win is at most the mass of the final states that win outside `H` (`winFreeMass`) plus
+the mass of `H`, so summed over the coins at most `∑ winFreeMass + 2^-117 · |Coins|`
+(`sum_idealLaw_true_le`). What is left: the bound on `winFreeMass`, the classification of
+`win ∧ ¬H` (an honest input of a slot that is not public must fall under `H`, which the free byte
+offset is meant to give), and the digest and randomizer inputs, which carry no candidate position
+yet.
 
 **What it blocks.** The last part of slice S4 (a win causes an event) and with it the event
 probabilities of S5 and the assembly.

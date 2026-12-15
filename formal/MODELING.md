@@ -132,11 +132,16 @@ A new notion should, if applicable, make clear where it stands on each of the po
 Notions and statements for quantum adversaries should, where possible, follow the same blueprint
 as the classical ones (§3). This means:
 
-- Where applicable, the notion should collapse to the corresponding classical one if every query
-  of the adversary is classical. A theorem stating this is not required, but it is useful; if
-  there is one, it should be a headline statement, not a lemma under `Proof/`.
-- The adversary's resources, the budgets and the counting modes should be handled in the same
-  way as in the classical game.
+- Where applicable, the game should collapse to the corresponding classical one if every query
+  of the adversary is classical. The collapse concerns the game and its advantage, not the
+  security predicate built on them, since bits of security are defined differently for quantum
+  adversaries (see below). It may hold only up to differences in which kinds of budget exist and
+  which of them are counted; those differences should be stated. A theorem stating the collapse
+  is not required, but it is useful; if there is one, it should be a headline statement, not a
+  lemma under `Proof/`.
+- The adversary's resources, the budgets and the counting modes should be handled along the same
+  lines as in the classical game. The quantum case may need further kinds of budget (depth and
+  width, for instance) and its own choice of which are counted.
 - The budgets should be checked inside the game, which returns the resources that were used.
 
 A notion for quantum adversaries also has to settle some points that have no classical

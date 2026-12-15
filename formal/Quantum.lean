@@ -167,6 +167,9 @@ public import Quantum.FlipAssembly
 public import Quantum.FlipGoodFraction
 public import Quantum.FlipNumbers
 public import Quantum.IdealAssembly
+public import Quantum.DigestCoins
+public import Quantum.CoverageEvent
+public import Quantum.CoverageNumbers
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1798,4 +1801,14 @@ with the deferred read-mass bound of §3.6.
   bad permutations peeled off at `2^-771`, so the average hybrid is bounded up to the average
   mass of the other cases of a win, the canonical opening and the paired WOTS+C cases
   (`SufCma.rpow_inv_two_avg_gameLaw_le_otherCase`).
+* `Quantum/DigestCoins.lean` (S5): the signer's walk digests as coins, at slots of address type
+  `255`, distinct for at most `2^32` signatures; over uniform coins the mean price of the walks
+  on their rate coins is at most the coverage probability (`mean_price_walkSlotsOf_le`).
+* `Quantum/CoverageEvent.lean` (S5): the coverage event `CoverBad` on the databases alone (a
+  digest-shaped tail whose output lands in a covered set fixed in advance); events of the
+  databases alone see no program flips, so the weight is `(∑ √(8 ε_n))²` over the sponge and read
+  calls (`eventWeight_coverBad_le`).
+* `Quantum/CoverageNumbers.lean` (S5): at Keccak sizes the coverage weight is at most
+  `8 q² (price + 2^-143)` (`sum_sqrt_cover_le`), and the mean price of the walk coins' covered
+  set is at most the coverage probability (`mean_ofReal_price_walkCover_le`).
 -/

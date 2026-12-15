@@ -622,6 +622,42 @@ Options:
   `OffPath`, by a lazy-sampling property over the signer's digest read results. This needs those
   results to be coins of the purified runtime, which they are not.
 
+**Decided 2026-12-15: (a).** The plan, with what the reading of the code showed:
+
+1. *The walk coins* (done, `Quantum/DigestCoins.lean`). The digest input `R ‖ P ‖ root ‖ M'` is
+   `132` bytes and the randomizer input `128`, so each is one block, one round of the sponge,
+   and an attempt's hash output is the first `256` bits of one rate coin. Attempt `j` of the
+   `i`-th signature gets the coin slot of address type `255` (no tweakable hash has it), key
+   pair `i`, `word2` `j` (`walkSlot`); for at most `2^32` signatures the slots are distinct, and
+   the mean price over uniform coins of the walks on their rate coins is at most the coverage
+   probability (`mean_price_walkSlotsOf_le`). So `C(coins)`, the landings covered by the walks
+   of all `signatureLimit` slots, is fixed by the coins and over-approximates what the signer
+   discloses.
+2. *The event on the databases alone* (done, `Quantum/CoverageEvent.lean`,
+   `Quantum/CoverageNumbers.lean`). `CoverBad`: a database tail of one digest-shaped block
+   (the public parameter and root) whose output's landing is in `C(coins)`, i.e. `TargetBad`
+   with the output type `Unit ⊕ RateBits` (`inl ()` exactly for a covered landing, fiber
+   `price · |RateBits|` by `equalFibers_outputLanding`). Its fresh-cell bound is that of
+   `TargetBad`; a program call only clears a database cell, so it flips nothing (upward
+   closure), and the signer's own programmed attempts, being hardwired, are never database
+   tails, which is the exemption. At Keccak sizes the weight is at most
+   `8 q² (price + 2^-143)` (`sum_sqrt_cover_le`); it is linear in the price, so no Jensen step
+   is needed, and the mean over the coins is at most `8 q² (coverageProbability + 2^-143)`
+   (`mean_ofReal_price_walkCover_le`).
+3. *From a canonical opening to `CoverBad`.* Outside `H` the forgery's FORS secrets are
+   disclosed, so its landing is covered by the signer's landings, hence in `C(coins)`. The
+   verifier read the forgery's digest cells: if they are database cells, the final databases
+   are in `CoverBad` up to the read error; if the head cell is hardwired, the block is a
+   programmed attempt (then the pair was signed, `canonical_signed_eq`, no win) or a pool block
+   (excluded by shape or counted over the coins); a later hardwired cell is a capacity or rate
+   coin named by the read log, counted by lazy sampling as `OffPath`.
+4. *The game hop.* The signer takes `R₀` from a randomizer coin of its signature slot and
+   programs its attempts' cells with the walk coins instead of reading them. The hop from the
+   game with reads charges the adversary's weight on the randomizer cells (inputs holding
+   `SK.prf`, over the seed) and on the attempt cells before the signature discloses `R₀` (by
+   lazy sampling over the randomizer coin), and re-proves the parts of S4 and S5 that use
+   `digestReads` (the labels then cover the walk slots).
+
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the
 frontier values, which change as the signer discloses them, so they meet the same question of an

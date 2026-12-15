@@ -1,13 +1,10 @@
-<!-- DRAFT. Intended to land in the repo (proposed path: formal/MODELING.md, linked from a root
-     AGENTS.md so coding agents load it). Remove this comment before opening the PR. -->
-
-# Modelling rules for security statements
+# Modeling rules for security statements
 
 This file guides how security notions are defined in `formal/Model/` and stated in
 `formal/Statements/`. It is mostly targeted at agents, but human contributors should read it as
 well.
 
-It can also help a reader of the formalisation, since it explains why things are where they are.
+It can also help a reader of the formalization, since it explains why things are where they are.
 A reader who wants to find something should start elsewhere: [`README.md`](README.md) says what
 each folder holds and lists the headline theorems with what each one says, and
 [`SECURITYMODEL.md`](SECURITYMODEL.md) explains the unforgeability notion they are stated in (the
@@ -36,8 +33,8 @@ and self-contained:
   the type `Model.SignatureScheme`, which fixes the interface (seed sampling, key generation,
   signing, verification) and which oracles the algorithms may call. That type is part of
   `Model/`; `Scheme/` builds on it, not the other way round.
-- `Model/` should hold all definitions relevant to modelling security notions: what a signature
-  scheme is, the idealised primitives and how an adversary accesses them, the games, the winning
+- `Model/` should hold all definitions relevant to modeling security notions: what a signature
+  scheme is, the idealized primitives and how an adversary accesses them, the games, the winning
   conditions, what is counted, and the security predicates. "Security notion" is meant broadly:
   correctness is one, and so are the costs of the honest parties, since they enter the
   bit-security levels. Up to explicit external dependencies (currently VCVio and Mathlib),
@@ -56,7 +53,7 @@ and self-contained:
 ## 2. The scheme
 
 The leanSPHINCS scheme is meant to use Keccak-256 and SHAKE256 as its hash functions. To allow a
-security analysis in the random permutation model (RPM), this is formally modelled by describing
+security analysis in the random permutation model (RPM), this is formally modeled by describing
 `Spec.scheme` (`Scheme/Spec.lean`) relative to a permutation `π` of the Keccak state, and making
 the construction of Keccak-256 and SHAKE256 from `π` part of the scheme. With `π` set to Keccak-f
 this is the scheme that is deployed; a security notion decides how `π` is answered in its game.
@@ -105,7 +102,7 @@ The properties that matter when defining a new notion:
 A new notion should, if applicable, make clear where it stands on each of the points above:
 
 - how users are handled, and how the scheme and the honest algorithms enter the game;
-- how the idealised primitive is sampled and accessed;
+- how the idealized primitive is sampled and accessed;
 - what is counted, in which unit, and which of it is charged to the adversary, in particular the
   work of the honest parties;
 - which signing requests are limited;
@@ -119,7 +116,7 @@ A notion for quantum adversaries has to settle some points that have no classica
 addition to the points of §3, it should make clear:
 
 - Whether signing queries are classical. State this in the definition's docstring.
-- How the adversary queries the idealised primitive in superposition (for example by XOR into a
+- How the adversary queries the idealized primitive in superposition (for example by XOR into a
   response register), in which directions a permutation is offered, and whether the choice of
   port or direction is classical or coherent. Where both choices are covered, they should be
   separate, named notions.
@@ -176,7 +173,7 @@ access (§4), so that the theorem can be read without opening the definitions.
 ## 7. Past issues
 
 Concrete problems found in review, kept as examples of what the rules above exclude. Add to this
-list; do not generalise from it.
+list; do not generalize from it.
 
 - Proof-only definitions in `Model/` (PR #102, §1): syntactic budget invariants (`Bounded`) and
   win probabilities without budgets.

@@ -92,6 +92,29 @@ theorem exists_sqrt_contraction {E : Matrix A A ℂ} (hE : E.PosSemidef)
     rw [hsa, CFC.sqrt_mul_sqrt_self E h0]
     exact hE1
 
+/-- **A linear functional between `0` and the trace on positive semidefinite matrices is the
+trace pairing with a contraction.** -/
+theorem exists_observable_of_functional (φ : Matrix A A ℂ →ₗ[ℂ] ℂ)
+    (h0 : ∀ ρ : Matrix A A ℂ, ρ.PosSemidef → 0 ≤ (φ ρ).re)
+    (h1 : ∀ ρ : Matrix A A ℂ, ρ.PosSemidef → (φ ρ).re ≤ ρ.trace.re) :
+    ∃ O : Matrix A A ℂ, (1 - Oᴴ * O).PosSemidef ∧
+      ∀ Z : Matrix A A ℂ, Z.PosSemidef → (MatrixMap.conj O Z).trace.re = (φ Z).re := by
+  set E := hermEffect φ
+  have hE : E.PosSemidef := (isHermitian_hermEffect _).posSemidef_of_trace_mul_re_nonneg
+    fun ρ hρ ↦ by
+      rw [re_trace_hermEffect_mul _ hρ.isHermitian]
+      exact h0 ρ hρ
+  have hE1 : (1 - E).PosSemidef :=
+    (isHermitian_one.sub (isHermitian_hermEffect _)).posSemidef_of_trace_mul_re_nonneg
+      fun ρ hρ ↦ by
+        rw [Matrix.sub_mul, Matrix.one_mul, Matrix.trace_sub, Complex.sub_re,
+          re_trace_hermEffect_mul _ hρ.isHermitian, sub_nonneg]
+        exact h1 ρ hρ
+  obtain ⟨O, hOE, hO⟩ := exists_sqrt_contraction hE hE1
+  refine ⟨O, hO, fun Z hZ ↦ ?_⟩
+  rw [MatrixMap.conj_apply, Matrix.trace_mul_cycle, hOE,
+    re_trace_hermEffect_mul _ hZ.isHermitian]
+
 end effect
 
 /-! ## The weight of a set of leaves -/
@@ -176,21 +199,45 @@ theorem exists_leafObservable (p : DSubInstrument A ι B) :
     ∃ O : Matrix A A ℂ, (1 - Oᴴ * O).PosSemidef ∧
       ∀ Z : Matrix A A ℂ, Z.PosSemidef →
         ENNReal.ofReal (MatrixMap.conj O Z).trace.re = leafWeight p S Z := by
-  set E := hermEffect (leafMass S p)
-  have hE : E.PosSemidef := (isHermitian_hermEffect _).posSemidef_of_trace_mul_re_nonneg
-    fun ρ hρ ↦ by
-      rw [re_trace_hermEffect_mul _ hρ.isHermitian]
-      exact re_leafMass_nonneg S p hρ
-  have hE1 : (1 - E).PosSemidef :=
-    (isHermitian_one.sub (isHermitian_hermEffect _)).posSemidef_of_trace_mul_re_nonneg
-      fun ρ hρ ↦ by
-        rw [Matrix.sub_mul, Matrix.one_mul, Matrix.trace_sub, Complex.sub_re,
-          re_trace_hermEffect_mul _ hρ.isHermitian, sub_nonneg]
-        exact re_leafMass_le S p hρ
-  obtain ⟨O, hOE, hO⟩ := exists_sqrt_contraction hE hE1
+  obtain ⟨O, hO, hw⟩ := exists_observable_of_functional (leafMass S p)
+    (fun ρ hρ ↦ re_leafMass_nonneg S p hρ) (fun ρ hρ ↦ re_leafMass_le S p hρ)
+  exact ⟨O, hO, fun Z hZ ↦ by rw [hw Z hZ, ofReal_re_leafMass S p hZ]⟩
+
+/-- **A weighted sum of weights of sets of leaves**, with weights summing to at most `1`, is the
+trace pairing with a contraction. -/
+theorem exists_sum_leafObservable {κ : Type*} (t : Finset κ) (c : κ → NNReal)
+    (hc : ∑ v ∈ t, c v ≤ 1) (p : κ → DSubInstrument A ι B) :
+    ∃ O : Matrix A A ℂ, (1 - Oᴴ * O).PosSemidef ∧
+      ∀ Z : Matrix A A ℂ, Z.PosSemidef →
+        ENNReal.ofReal (MatrixMap.conj O Z).trace.re =
+          ∑ v ∈ t, (c v : ℝ≥0∞) * leafWeight (p v) S Z := by
+  obtain ⟨O, hO, hw⟩ := exists_observable_of_functional
+    (∑ v ∈ t, ((c v : ℝ) : ℂ) • leafMass S (p v))
+    (fun ρ hρ ↦ by
+      simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+        Complex.re_sum, Complex.re_ofReal_mul]
+      exact Finset.sum_nonneg fun v _ ↦ mul_nonneg (c v).2 (re_leafMass_nonneg S (p v) hρ))
+    (fun ρ hρ ↦ by
+      simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+        Complex.re_sum, Complex.re_ofReal_mul]
+      calc ∑ v ∈ t, (c v : ℝ) * (leafMass S (p v) ρ).re
+          ≤ ∑ v ∈ t, (c v : ℝ) * ρ.trace.re :=
+            Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left
+              (re_leafMass_le S (p v) hρ) (c v).2
+        _ = (∑ v ∈ t, (c v : ℝ)) * ρ.trace.re := (Finset.sum_mul ..).symm
+        _ ≤ 1 * ρ.trace.re := mul_le_mul_of_nonneg_right (by exact_mod_cast hc)
+            hρ.trace_re_nonneg
+        _ = ρ.trace.re := one_mul _)
   refine ⟨O, hO, fun Z hZ ↦ ?_⟩
-  rw [MatrixMap.conj_apply, Matrix.trace_mul_cycle, hOE,
-    re_trace_hermEffect_mul _ hZ.isHermitian, ofReal_re_leafMass S p hZ]
+  rw [hw Z hZ]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+    Complex.re_sum, Complex.re_ofReal_mul]
+  rw [ENNReal.ofReal_sum_of_nonneg]
+  swap
+  · exact fun v _ ↦ mul_nonneg (c v).2 (re_leafMass_nonneg S (p v) hZ)
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  rw [← ofReal_re_leafMass S (p v) hZ, ← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_mul (c v).2
 
 end leaves
 
@@ -265,6 +312,65 @@ theorem rpow_inv_two_evalDistMap_bind_le {γ : Type*} [MeasurableSpace γ]
   simp only [fun p ↦ hw₁ p _ (hpos₀ p), fun p ↦ hw₁ p _ (hpos₁ p)] at h1
   simp only [fun p ↦ hw₂ p _ (hpos₀ p), fun p ↦ hw₂ p _ (hpos₁ p)] at h2
   rw [hlaw k₁, hlaw k₂]
+  simp only [hfix] at h1
+  calc _ ≤ _ := h1
+    _ ≤ _ := add_le_add h2 le_rfl
+    _ = _ := by rw [add_assoc, two_mul]
+
+/-- **A hop at a point of a program, against an average of continuations.** As
+`rpow_inv_two_evalDistMap_bind_le`, with the second continuation a weighted average of
+continuations `k₂ v`, the weights summing to at most `1`: if at every leaf of the prefix run
+against the second runtime the continuation `k₁` gives an event the weight of the average, then
+the square root of the law of `x.bind k₁` is at most the square root of the average of the laws of
+the `x.bind (k₂ v)`, plus twice the hybrid distance along the prefix. -/
+theorem rpow_inv_two_evalDistMap_bind_le_sum {γ : Type*} [MeasurableSpace γ] {κ : Type*}
+    (t : Finset κ) (c : κ → NNReal) (hc : ∑ v ∈ t, c v ≤ 1)
+    (x : QuantumComp L spec X A) (k₁ : ∀ u, X u → QuantumComp L spec Y u)
+    (k₂ : κ → ∀ u, X u → QuantumComp L spec Y u) (ρ : SubState A)
+    (f : (Σ u, Y u) → γ) {s : Set γ} (hs : MeasurableSet s)
+    (hfix : ∀ p : Σ u, X u,
+      leafWeight ((QuantumRuntime.mk D σ s₀).run I (k₁ p.1 p.2)) (f ⁻¹' s)
+          (((QuantumRuntime.mk D σ s₁).run I x).branch p (ρ.matrix ⊗ₖ σ.matrix)) =
+        ∑ v ∈ t, (c v : ℝ≥0∞) *
+          leafWeight ((QuantumRuntime.mk D σ s₀).run I (k₂ v p.1 p.2)) (f ⁻¹' s)
+            (((QuantumRuntime.mk D σ s₁).run I x).branch p (ρ.matrix ⊗ₖ σ.matrix))) :
+    (QuantumRuntime.mk D σ s₀).evalDistMap I (x.bind k₁) ρ f s ^ (2⁻¹ : ℝ) ≤
+      (∑ v ∈ t, (c v : ℝ≥0∞) *
+          (QuantumRuntime.mk D σ s₀).evalDistMap I (x.bind (k₂ v)) ρ f s) ^ (2⁻¹ : ℝ) +
+        2 * ∑' j, (QuantumRuntime.mk D σ s₀).queryWeight I
+          (QuantumRuntime.krausWeight fun i r ↦ U i r - W i r) x (ρ.matrix ⊗ₖ σ.matrix) j ^
+            (2⁻¹ : ℝ) := by
+  classical
+  have hZ : (ρ.matrix ⊗ₖ σ.matrix).PosSemidef := (ρ.prod σ).posSemidef
+  have hlaw : ∀ k : ∀ u, X u → QuantumComp L spec Y u,
+      (QuantumRuntime.mk D σ s₀).evalDistMap I (x.bind k) ρ f s =
+        ∑' p, leafWeight ((QuantumRuntime.mk D σ s₀).run I (k p.1 p.2)) (f ⁻¹' s)
+          (((QuantumRuntime.mk D σ s₀).run I x).branch p (ρ.matrix ⊗ₖ σ.matrix)) := by
+    intro k
+    rw [evalDistMap_eq_leafWeight I _ _ ρ f hs, QuantumRuntime.run_bind, leafWeight_bind _ _ _ hZ]
+  choose O₁ hO₁ hw₁ using fun p : Σ u, X u ↦
+    exists_leafObservable (f ⁻¹' s) ((QuantumRuntime.mk D σ s₀).run I (k₁ p.1 p.2))
+  choose O₂ hO₂ hw₂ using fun p : Σ u, X u ↦
+    exists_sum_leafObservable (f ⁻¹' s) t c hc
+      (fun v ↦ (QuantumRuntime.mk D σ s₀).run I (k₂ v p.1 p.2))
+  have h1 := QuantumRuntime.rpow_inv_two_tsum_trace_conj_run_le I σ σ hU hW x O₁ hO₁ hZ
+  have h2 := QuantumRuntime.rpow_inv_two_tsum_trace_conj_run_le' I σ σ hU hW x O₂ hO₂ hZ
+  have hpos₀ : ∀ p, (((QuantumRuntime.mk D σ s₀).run I x).branch p
+      (ρ.matrix ⊗ₖ σ.matrix)).PosSemidef := fun p ↦
+    ((QuantumRuntime.mk D σ s₀).run I x).posSemidef_branch_apply p hZ
+  have hpos₁ : ∀ p, (((QuantumRuntime.mk D σ s₁).run I x).branch p
+      (ρ.matrix ⊗ₖ σ.matrix)).PosSemidef := fun p ↦
+    ((QuantumRuntime.mk D σ s₁).run I x).posSemidef_branch_apply p hZ
+  simp only [fun p ↦ hw₁ p _ (hpos₀ p), fun p ↦ hw₁ p _ (hpos₁ p)] at h1
+  simp only [fun p ↦ hw₂ p _ (hpos₀ p), fun p ↦ hw₂ p _ (hpos₁ p)] at h2
+  have hsum : ∑ v ∈ t, (c v : ℝ≥0∞) *
+      (QuantumRuntime.mk D σ s₀).evalDistMap I (x.bind (k₂ v)) ρ f s =
+      ∑' p, ∑ v ∈ t, (c v : ℝ≥0∞) *
+        leafWeight ((QuantumRuntime.mk D σ s₀).run I (k₂ v p.1 p.2)) (f ⁻¹' s)
+          (((QuantumRuntime.mk D σ s₀).run I x).branch p (ρ.matrix ⊗ₖ σ.matrix)) := by
+    simp only [hlaw, ← ENNReal.tsum_mul_left]
+    exact (Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable).symm
+  rw [hlaw k₁, hsum]
   simp only [hfix] at h1
   calc _ ≤ _ := h1
     _ ≤ _ := add_le_add h2 le_rfl

@@ -176,6 +176,7 @@ public import Quantum.KeyReset
 public import Quantum.ResetInvariant
 public import Quantum.TableReset
 public import Quantum.PrefixHop
+public import Quantum.CellHop
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1836,5 +1837,9 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/PrefixHop.lean` (S5): a hop at a point of a program: if two continuations of a common
   prefix give an event the same weight from every leaf state of the prefix run against a second
   runtime, the square roots of the event's laws differ by at most twice the hybrid distance of
-  the runtimes along the prefix (`rpow_inv_two_evalDistMap_bind_le`).
+  the runtimes along the prefix (`rpow_inv_two_evalDistMap_bind_le`); against an average of
+  continuations (`rpow_inv_two_evalDistMap_bind_le_sum`).
+* `Quantum/CellHop.lean` (S5): the hop between the purified runtimes at two tables, with the
+  hybrid distance at most `4` times the masses of the purified hidden sets of the cells at which
+  the tables differ (`rpow_inv_two_evalDistMap_bind_purifiedHardwired_le`, `_sum`).
 -/

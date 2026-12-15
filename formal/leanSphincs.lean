@@ -609,6 +609,7 @@ public import Quantum.KeyReset
 public import Quantum.ResetInvariant
 public import Quantum.TableReset
 public import Quantum.PrefixHop
+public import Quantum.CellHop
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

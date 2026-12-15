@@ -537,8 +537,10 @@ event of `V` at the programmed value.
    (iii) The game (`Quantum/HeadCharge.lean`): the program-flip weights of the hardwired game and
    of its outcome are at most the total weight of any charge that agrees on the sponge and read
    ports and at each signing path's head dominates the path's pulled-back potentials
-   (`totalWeight_hardwiredGameOutcome_le`). Next: the concrete head charge (the union over the
-   batch inputs with the head's label), the source slot undisclosed at the head, and `κ`.
+   (`totalWeight_hardwiredGameOutcome_le`). (iv) The concrete head charge (2026-12-15): the
+   union over the batch inputs with the head's label (`Quantum/HeadWeight.lean`), restricted to
+   the states where the label's capacity part is undisclosed (`Quantum/HeadInvariant.lean`) and
+   averaged over the bits by the tuple lemma (`Quantum/HeadSourceBound.lean`).
 2. *The count `κ`.* For a fixed union view `V` and fixed other coins, the fraction of values
    `v'` of the slot for which `V[cell := v']` enters `TargetBad` while `V` does not, under the
    targets and exemptions of `coinTailTarget` at `coins[slot := v']`. Without the dependence of
@@ -548,8 +550,20 @@ event of `V` at the programmed value.
    (exempt) or a different tail into the same capacity. (ii) The honest tails, which are
    exempt, contain blocks that are coin values. This is §3.3's "honest cell completing an
    adversarial tail through an honest state". Distinct cells and the intermediate collisions
-   (`IntermediateHits`) are the coin conditions it uses. Stating `κ` per cell kind
-   (`capacityKeyIn`, `capacityKeyOut`, `rateKey`) and proving it is the next step.
+   (`IntermediateHits`) are the coin conditions it uses. **Proved (2026-12-15)**, per cell
+   kind. At position `3 r` (`3 r + 1`) of a pool input's path the source is the round-`r`
+   `capacityKeyIn` (`capacityKeyOut`) coin. Changing it shifts the value of that cell and leaves
+   the earlier cells, the pool and the targets unchanged (`Quantum/FlipSources.lean`), so the
+   count is that of `TargetBad` at a fresh capacity cell of a database of size at most
+   `H + M` (`Quantum/FlipCount.lean`), where `M` bounds the database grade by the number of calls
+   (`Quantum/FlipGrade.lean`). The `rateKey` cell flips nothing without an intermediate hit
+   (`Quantum/FlipRateKey.lean`). Together, `κ = flipCount / 2^512` (`Quantum/FlipKappa.lean`,
+   `sum_flipSources_le`), and the mass of a bad read log summed over the coins is at most the
+   masses outside the good coins (non-heads, distinct cells, no intermediate hit) plus the read
+   and sponge terms with `√(3 · maxRounds · n · κ)` for the program flips
+   (`Quantum/FlipAssembly.lean`, `sum_logBadMass_le`). Left: the bad-coin masses, whose fractions
+   are counted (`fraction_not_goodNonHeads_le`, `card_filter_not_cellsNodup_le`,
+   `Quantum/IntermediateFraction.lean`), and the numbers.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

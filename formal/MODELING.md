@@ -4,8 +4,13 @@
 
 # Modelling rules for security statements
 
-This file is intended to guide how security notions are defined in `formal/Model/` and stated in
-`formal/Statements/`. It is mostly targeted at agents, but human contributors should read it as well.
+This file has two uses:
+
+- For a reader of the formalisation, it says where things are: which folder defines the scheme,
+  which defines the security notions, and which holds the claims. Section 1 is the map.
+- For a contributor, it guides how security notions are defined in `formal/Model/` and stated in
+  `formal/Statements/`. This part is mostly targeted at agents, but human contributors should
+  read it as well.
 
 It does not constrain the actual proofs under `formal/Proof/` at all.
 
@@ -13,14 +18,35 @@ A reviewer likely reads `Scheme/`, `Model/` and `Statements/` and nothing else.
 Consequently, what goes in there should be as easy to read and understand as possible, very clear and self-contained:
 - Whatever they need in order to believe a headline theorem means what it says must be in those three folders.
 - The headline theorems must be enough to assess whether the scheme works and is secure.
+- External dependencies may be (implicitly) part of the model that a reviewer may need to trust (or check): e.g., the quantum game's meaning depends on VCVio's `QComp` and `QuantumRuntime`. Such dependencies should be stated explicitly.
 
 ## 1. What belongs where
 
-- `Model/` holds the definitions a headline statement refers to. Definitions that exist only for
-  the proofs live in `Proof/`.
-- `Model/` contains no lemmas beyond what is needed to state definitions.
-- `Model/` is the single source of truth for what the model is. Nothing outside it defines,
-  restates or claims to be part of the model.
+| Folder | What it holds |
+|---|---|
+| `Scheme/` | The specification of leanSPHINCS itself and of the primitives it is built from (Keccak-f and the sponges over it): what an implementation has to match. The scheme is `Spec.scheme` in `Scheme/Spec.lean`. |
+| `Model/` | The definitions that model security notions: what a signature scheme is (`Model.SignatureScheme`), the idealised primitives and how an adversary accesses them, the games, the winning conditions, what is counted, and the security predicates. |
+| `Model/Quantum/` | The same, for notions that only concern quantum adversaries. |
+| `Statements/` | The headline theorems: what is claimed about `Spec.scheme`, in terms of the notions of `Model/`. |
+| `Proof/` | Everything else. A reader does not need it to know what is claimed. |
+
+[`README.md`](README.md) lists the headline theorems and [`SECURITYMODEL.md`](SECURITYMODEL.md)
+explains the notions and how to read the bounds.
+
+The guidelines behind this layout:
+
+- `Scheme/` should contain no security notions and no proofs. `Spec.scheme` is a value of the type
+  `Model.SignatureScheme`, which fixes the interface (seed sampling, key generation, signing,
+  verification) and which oracles the algorithms may call. That type is part of `Model/`;
+  `Scheme/` builds on it, not the other way round.
+- `Model/` should hold all definitions relevant to modelling security notions. "Security notion"
+  is meant broadly: correctness is one, and so are the costs of the honest parties, since they
+  enter the bit-security levels. Up to explicit external dependencies (currently VCVio and
+  Mathlib), `Model/` is the single source of truth for them: no other folder of this repository
+  defines a part of the model or claims to.
+- A definition that exists only for the proofs should live in `Proof/`, even if it resembles a
+  model object.
+- `Model/` should contain no lemmas beyond what is needed to state definitions.
 - Definitions that are only relevant for quantum security should go under `Model/Quantum/`. The
   quantum part may reference the classical part, whereas the classical part should be
   self-contained, so a reader only interested in classical security does not need to read the

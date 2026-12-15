@@ -26,7 +26,8 @@ averaged head weights (`sum_queryWeight_headFamily_le`) with the designated sour
   coins outside `FlipGood` plus, per coin assignment, the read and sponge terms of
   `logBadMass_le_programFlipSet` with `√(3 · maxRounds · n · flipRate)` for the program flips
   (Jensen's inequality, `avg_sq_add_rpow_inv_two_le`), where `n` is the number of sponge, read
-  and program calls.
+  and program calls; over any set of good coins, the read and sponge terms alone
+  (`sum_logBadMass_le_of_flipGood`).
 
 The masses at the coins outside `FlipGood` (non-heads, distinct cells of the ideal history, no
 intermediate ideal hit) are left to be bounded by the probabilities of these conditions.
@@ -316,6 +317,64 @@ theorem sum_logBadMass_le [MeasurableSpace OutcomeValue]
           nsmul_eq_mul]
     _ ≤ _ := by
         rw [mul_add]
+        gcongr
+
+open scoped Classical in
+/-- **The mass of a bad read log summed over good coins**: over any set of coins of the flip
+count's good set, at most the read and sponge terms with `√(3 · maxRounds · n · flipRate)` for
+the program flips, per coin assignment. -/
+theorem sum_logBadMass_le_of_flipGood [MeasurableSpace OutcomeValue]
+    (hmeas : ∀ coins, MeasurableSet {o | LogBad π seed coins o}) {bound : ℕ}
+    (hπ : GoodPermutation π bound) {queryCalls programCalls classicalCalls : ℕ}
+    (hxq : ∀ coins, IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge fun port ↦ if hardwiredIsProgram port then 0 else 1) queryCalls)
+    (hxP : ∀ coins, IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge fun port ↦ if hardwiredIsProgram port then 1 else 0) programCalls)
+    (hxK : ∀ coins, IFreeM.IsChargeBound (hardwiredGameOutcome (coinData π seed coins) A)
+      (portCharge classicalCharge) classicalCalls)
+    (G : Finset Coins) (hG : ∀ coins ∈ G, FlipGood π seed coins) :
+    ∑ coins ∈ G, finalMass (purifiedHardwiredRuntime RateBits CapacityBits
+        (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
+        (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit (logBadSet π seed coins) ≤
+      Fintype.card Coins * ((∑ n ∈ Finset.range queryCalls,
+          (8 * preimageRateBound RateBits CapacityBits (n + programCalls + 1 + classicalCalls)
+            bound (2 ^ 944)) ^ (2⁻¹ : ℝ) +
+        (((3 * maxRounds * (queryCalls + programCalls) : ℕ) : ℝ≥0∞) *
+          flipRate classicalCalls (queryCalls + programCalls) bound) ^ (2⁻¹ : ℝ)) ^ 2 +
+        (3 * verifyRoundBound : ℕ) * ENNReal.ofReal (2 / 2 ^ 512)) := by
+  set a : ℝ≥0∞ := ∑ n ∈ Finset.range queryCalls,
+    (8 * preimageRateBound RateBits CapacityBits (n + programCalls + 1 + classicalCalls)
+      bound (2 ^ 944)) ^ (2⁻¹ : ℝ) with ha
+  set C : ℝ≥0∞ := (3 * verifyRoundBound : ℕ) * ENNReal.ofReal (2 / 2 ^ 512) with hC
+  set T : Coins → ℝ≥0∞ := flipHeadWeight π seed A classicalCalls (queryCalls + programCalls)
+    with hT
+  set K : ℝ≥0∞ := ((3 * maxRounds * (queryCalls + programCalls) : ℕ) : ℝ≥0∞) *
+    flipRate classicalCalls (queryCalls + programCalls) bound with hK
+  have hx : ∀ coins, (hardwiredGameOutcome (coinData π seed coins) A).IsTotalQueryBound
+      (queryCalls + programCalls) := fun coins ↦
+    isTotalQueryBound_of_query_program (hxq coins) (hxP coins)
+  have hcard : (Fintype.card Coins : ℝ≥0∞) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hcard' : (Fintype.card Coins : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  have havg : (Fintype.card Coins : ℝ≥0∞)⁻¹ * ∑ coins, T coins ≤ K := by
+    rw [ENNReal.inv_mul_le_iff hcard hcard', mul_comm]
+    exact sum_flipHeadWeight_le π seed A classicalCalls (queryCalls + programCalls) hπ hx
+  have hjensen : ∑ coins, (a + T coins ^ (2⁻¹ : ℝ)) ^ 2 ≤
+      Fintype.card Coins * (a + K ^ (2⁻¹ : ℝ)) ^ 2 := by
+    have h := avg_sq_add_rpow_inv_two_le a T
+    rw [ENNReal.inv_mul_le_iff hcard hcard'] at h
+    refine h.trans (mul_le_mul' le_rfl ?_)
+    gcongr
+  calc ∑ coins ∈ G, _
+      ≤ ∑ coins ∈ G, ((a + T coins ^ (2⁻¹ : ℝ)) ^ 2 + C) := Finset.sum_le_sum fun coins hc ↦ by
+        refine (logBadMass_le_programFlipSet π seed A (hmeas coins) hπ (hxq coins) (hxP coins)
+          (hxK coins)).trans ?_
+        gcongr
+        exact totalWeight_programFlipSet_le_flipHeadWeight π seed A classicalCalls (hG coins hc)
+          (hx coins)
+    _ ≤ ∑ coins, ((a + T coins ^ (2⁻¹ : ℝ)) ^ 2 + C) :=
+        Finset.sum_le_sum_of_subset (Finset.subset_univ G)
+    _ ≤ Fintype.card Coins * ((a + K ^ (2⁻¹ : ℝ)) ^ 2 + C) := by
+        rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_add]
         gcongr
 
 end mass

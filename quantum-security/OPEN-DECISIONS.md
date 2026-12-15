@@ -661,13 +661,34 @@ Options:
    *Refinement (2026-12-15, after reading the ideal game).* The hop is best placed between two
    ideal games at the same coins, after the split, rather than at the hardwired game: the ideal
    game with reads (`hardwiredGameOutcome (coinData π seed coins) A`) and a programmed ideal
-   game whose signer computes its digests from the walk coins and programs the attempt cells.
-   The other cases are an event of the final states (`otherValuedSet`, the win outside `H` with
-   ideal values in `OtherCase`, `winFreeMass_le_split_valued` in `Quantum/LogHitSplit.lean`), so
-   their mass moves across the hop at the cost of the hop's distance, and the parts of S4 and S5
-   that use `digestReads` (H, `OffPath`, the bad read log) stay at the game with reads and are
-   not re-proved. Step 3 then runs in the programmed ideal game only, where the signer's
-   disclosures are in `walkCover coins` by construction.
+   game whose signer computes its digests from the walk coins and programs the attempt cells
+   (`programmedGameOutcome`, `Quantum/ProgrammedGame.lean`: `R_0` of the `i`-th distinct signed
+   message from a rate coin at address type `254`, the walk on the coins' stream, the ideal
+   records of every tried attempt programmed; every digest it answers with lands on a landing of
+   `walkCover coins`, `covered_walkCover_of_requestDigest`). The parts of S4 and S5 that use
+   `digestReads` (H, `OffPath`, the bad read log) stay at the game with reads.
+
+   *Correction (same day).* What crosses the hop must be an event of the classical outcome, not
+   of the final register: the two games' final states differ structurally (the programmed game
+   hardwires the attempt cells, the game with reads leaves them to the keys), so their distance
+   as states is not small, and `otherValuedSet` (which asks for ideal public cells) has mass
+   zero in the programmed game for that reason alone. So step 3 splits:
+
+   * *3a, in the game with reads*: at a final state of `otherValuedSet`, the forgery's landing
+     is covered by the landings the transcript disclosed, an event of the outcome. Outside `H`
+     every FORS secret the canonical opening reveals is a disclosed position, hence a FORS leaf
+     of a landed digest of the transcript. Obstacle: the outcome carries the signatures, not the
+     transcript's digests, and a landed digest whose answer phase fails still discloses its FORS
+     leaves (`signAnswerOf`), so either the outcome is extended by the transcript with the
+     digests (`logRequests` keeps it internally), or the coins at which some landed index's
+     answer phase fails are counted out (a property of the coins alone).
+   * *3b, the hop*: the law of that outcome event in the game with reads is at most its law in
+     the programmed game plus the hop's distance on the outcome.
+   * *3c, in the programmed game*: the event's law is at most the `CoverBad` weight plus the read
+     error and the exceptional cases (the forgery's digest cells hardwired). This needs the
+     programmed game's own register invariants (every hardwired cell holds an ideal port of a
+     pool input or of a tried attempt, the read log agreeing with the register), proved as for
+     the game with reads (`Quantum/IdealValues.lean`, `Quantum/ReadAgreement.lean`).
 
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the

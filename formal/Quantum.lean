@@ -170,6 +170,7 @@ public import Quantum.IdealAssembly
 public import Quantum.DigestCoins
 public import Quantum.CoverageEvent
 public import Quantum.CoverageNumbers
+public import Quantum.ProgrammedGame
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1811,4 +1812,8 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/CoverageNumbers.lean` (S5): at Keccak sizes the coverage weight is at most
   `8 q² (price + 2^-143)` (`sum_sqrt_cover_le`), and the mean price of the walk coins' covered
   set is at most the coverage probability (`mean_ofReal_price_walkCover_le`).
+* `Quantum/ProgrammedGame.lean` (S5): the ideal game with programmed walk digests: the signer
+  takes `R_0` and its walk's outputs from coins and programs the ideal records of the attempts it
+  tries (`programmedGameOutcome`); every digest it answers with lands on a landing the walk cover
+  covers (`covered_walkCover_of_requestDigest`).
 -/

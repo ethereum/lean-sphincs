@@ -565,9 +565,19 @@ event of `V` at the programmed value.
    laws: the average hybrid keeps them only at admissible coins without an intermediate
    collision and with distinct cells, which are good for the flip count
    (`Quantum/FlipGoodFraction.lean`, `rpow_inv_two_avg_gameLaw_le_ideal_flipGood`), and over such
-   coins the bound has no bad-coin term (`sum_logBadMass_le_of_flipGood`). Left: the numbers, and
-   chaining through `sum_idealLaw_true_le` and `winFreeMass_le_split` once the other cases of a
-   win are bounded.
+   coins the bound has no bad-coin term (`sum_logBadMass_le_of_flipGood`). *The numbers and the
+   chain (2026-12-15).* At Keccak sizes, with `G = 18` and all calls below `2^k`, `k ≤ 120`, each
+   sponge or read call costs `2^-70` in amplitude (`ε_n ≤ 2^-144`) and the program flips
+   `2^(2k) / 2^207` (`flipCount ≤ 108 (s + 1)³`, `maxRounds ≤ 2^89`), so the mass of a bad read
+   log over good coins is at most `(queryCalls / 2^70 + 2^(2k) / 2^207)² + 2^-495` per coin
+   assignment (`Quantum/FlipNumbers.lean`, `sum_logBadMass_le_of_flipGood_numeric`). Chained
+   through `idealLaw_true_le` and `winFreeMass_le_split`, with `H` and `OffPath` at their
+   numbers and the permutations failing `GoodPermutation π 18` peeled off at `2^-771`, the
+   average hybrid is bounded up to the average mass of the other cases of a win
+   (`Quantum/IdealAssembly.lean`, `rpow_inv_two_avg_gameLaw_le_otherCase`, with the other
+   terms in `idealTermRate`). Left: the other cases (the canonical opening and the paired
+   WOTS+C cases), and discharging the game's hypotheses (the call counts, the measurability of
+   `LogBad`).
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

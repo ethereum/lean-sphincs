@@ -165,6 +165,8 @@ public import Quantum.FlipGrade
 public import Quantum.FlipKappa
 public import Quantum.FlipAssembly
 public import Quantum.FlipGoodFraction
+public import Quantum.FlipNumbers
+public import Quantum.IdealAssembly
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1787,4 +1789,13 @@ with the deferred read-mass bound of §3.6.
   admissible coins without an intermediate collision and with distinct cells, which are good for
   the flip count (`flipGood_of_admissible`), the repeated cells peeled off at the cells rate
   (`rpow_inv_two_avg_gameLaw_le_ideal_flipGood`).
+* `Quantum/FlipNumbers.lean` (S5): the mass of a bad read log over good coins at Keccak sizes:
+  with `G = 18` and all calls below `2^k`, `k ≤ 120`, at most
+  `(queryCalls / 2^70 + 2^(2k) / 2^207)² + 2^-495` per coin assignment
+  (`sum_logBadMass_le_of_flipGood_numeric`).
+* `Quantum/IdealAssembly.lean` (S4, S5): the ideal laws at the good coins split at `H`, into a
+  bad read log, `OffPath` and the other cases, the first three bounded at Keccak sizes and the
+  bad permutations peeled off at `2^-771`, so the average hybrid is bounded up to the average
+  mass of the other cases of a win, the canonical opening and the paired WOTS+C cases
+  (`SufCma.rpow_inv_two_avg_gameLaw_le_otherCase`).
 -/

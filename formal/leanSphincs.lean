@@ -598,6 +598,8 @@ public import Quantum.FlipGrade
 public import Quantum.FlipKappa
 public import Quantum.FlipAssembly
 public import Quantum.FlipGoodFraction
+public import Quantum.FlipNumbers
+public import Quantum.IdealAssembly
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

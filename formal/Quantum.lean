@@ -171,6 +171,7 @@ public import Quantum.DigestCoins
 public import Quantum.CoverageEvent
 public import Quantum.CoverageNumbers
 public import Quantum.ProgrammedGame
+public import Quantum.ProgrammedValues
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1816,4 +1817,7 @@ with the deferred read-mass bound of §3.6.
   takes `R_0` and its walk's outputs from coins and programs the ideal records of the attempts it
   tries (`programmedGameOutcome`); every digest it answers with lands on a landing the walk cover
   covers (`covered_walkCover_of_requestDigest`).
+* `Quantum/ProgrammedValues.lean` (S5): the programmed game ends at states whose hardwired cells
+  hold ideal ports of pool inputs or of tried attempts
+  (`callsWithin_purified_programmedGameOutcome_valued`).
 -/

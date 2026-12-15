@@ -604,6 +604,7 @@ public import Quantum.DigestCoins
 public import Quantum.CoverageEvent
 public import Quantum.CoverageNumbers
 public import Quantum.ProgrammedGame
+public import Quantum.ProgrammedValues
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

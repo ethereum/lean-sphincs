@@ -693,6 +693,29 @@ Options:
      the read error) or hardwired (a tried attempt: the signed pair, no win, or a non-landing
      attempt, which contradicts the landing; a pool port: excluded by shape).
 
+**The hop itself (open, 2026-12-15).** The programmed game and its first register invariant are
+written (`Quantum/ProgrammedGame.lean`, `Quantum/ProgrammedValues.lean`). The hop from the game
+with reads to it is not a hop between runtimes, which is what the square-root hybrid of VCVio
+handles (`rpow_inv_two_evalDistMap_tableRuntime_le`), but between two challengers on one
+runtime. Two ways:
+
+* **(h1) At the runtime, a composite digest port.** Make each request's digest one port of the
+  runtime, implemented once as the reads and once as the programmed walk, and apply the hybrid:
+  the cost is the Kraus weight of the difference per request. In the purified runtime the reads
+  are diagonal in the keys and commute with the sponge calls, so the difference is the
+  dependence of the state on the keys at the request's randomizer and attempt cells; it is
+  bounded by the adversary's mass there before the request, small because those cells hang off
+  `R_0` (lazy sampling over the randomizer coin) and the randomizer cell off `SK.prf`. New: the
+  composite port, the bound on its Kraus difference, and the mass bound.
+* **(h2) At the table, before the hardwired game.** The lazy challenger with digest slots
+  (`Quantum/LazyDigests.lean`, `Quantum/DigestGoodFraction.lean`) already computes the honest
+  signatures from slots on good tables, per transcript, with the bad tables counted. Switching the
+  hardwired challenger's signer from `digestReads` to the slots with program calls of the tried
+  attempts makes the ideal game the programmed game directly, with no quantum hop; the cost is
+  re-proving the parts that use `digestReads` (twelve files of S3 and S4, `GameAgreement`,
+  `IdealPublic`, `IdealValues`, `HeadInvariant`, `BitGame` among them) and the reason for the
+  decision of 2026-12-10 (the digest cells as hidden cells of the view lemma, message-dependent).
+
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the
 frontier values, which change as the signer discloses them, so they meet the same question of an

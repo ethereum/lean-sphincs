@@ -1,6 +1,5 @@
 <!-- DRAFT. Intended to land in the repo (proposed path: formal/MODELING.md, linked from a root
-     AGENTS.md so coding agents load it). Everything marked TODO(gh) is a decision for Gottfried.
-     Bullets marked [candidate] are Claude's suggestions from reading the code, not settled rules. -->
+     AGENTS.md so coding agents load it). Remove this comment before opening the PR. -->
 
 # Modelling rules for security statements
 
@@ -17,10 +16,15 @@ game, what counts as the adversary's work, bits of security).
 It does not constrain the actual proofs under `formal/Proof/` at all.
 
 A reviewer likely reads `Scheme/`, `Model/` and `Statements/` and nothing else.
-Consequently, what goes in there should be as easy to read and understand as possible, very clear and self-contained:
-- Whatever they need in order to believe a headline theorem means what it says must be in those three folders.
-- The headline theorems must be enough to assess whether the scheme works and is secure.
-- External dependencies may be (implicitly) part of the model that a reviewer may need to trust (or check): e.g., the quantum game's meaning depends on VCVio's `QComp` and `QuantumRuntime`. Such dependencies should be stated explicitly.
+Consequently, what goes in there should be as easy to read and understand as possible, very clear
+and self-contained:
+
+- Whatever they need in order to believe a headline theorem means what it says should be in those
+  three folders.
+- The headline theorems should be enough to assess whether the scheme works and is secure.
+- External dependencies may be (implicitly) part of the model that a reviewer may need to trust
+  (or check): e.g., the quantum game's meaning depends on VCVio's `QComp` and `QuantumRuntime`.
+  Such dependencies should be stated explicitly.
 
 ## 1. What belongs where
 
@@ -82,14 +86,19 @@ The properties that matter when defining a new notion:
 - One game covers any number of users; one user is the case `numUsers = 1`.
 - The game takes a `Model.SignatureScheme` and runs key generation, signing and verification
   itself, against the same `π` as the adversary.
+- `π` is sampled lazily; this is proved equivalent to sampling a uniformly random permutation up
+  front (`Statements/RandomPermutationModel.lean`).
+- A forgery is fresh if the signing oracle never answered this message for this user with this
+  signature.
 - The game does not restrict the adversary. It counts the work of each run by kind (`QueryKind`),
   in calls of the permutation, including the calls made by the honest parties.
 - A counting mode selects which kinds are charged to the adversary's budget `q`. `maxSignings`
   limits only the signing requests for the user of the forgery.
 - Both budgets are part of the winning event.
 - `k` bits of security means `advantage ≤ q · 2^-k` for every `q ≥ 1`. The number is only
-  meaningful together with the counting mode. The cost bounds of `Statements/Costs.lean`
-  translate between modes.
+  meaningful together with the counting mode. The cost bounds of `Statements/Costs.lean` relate
+  modes to each other: for example, a verification makes at most 920 calls, so 159 bits in the
+  mode `{direct, verifier}` give the bound `(q + 920) · 2^-159` in the mode `{direct}`.
 
 ### What a new notion should say
 
@@ -115,32 +124,32 @@ addition to the points of §3, it should make clear:
   port or direction is classical or coherent. Where both choices are covered, they should be
   separate, named notions.
 - Which measures of the adversary's work are parameters: depth (rounds of queries), width
-  (queries per round) or the total number of queries. The docstring says exactly what one unit of
-  each is.
+  (queries per round) or the total number of queries. The docstring should say exactly what one
+  unit of each is.
 
 ## 5. Statements
 
-- Every hypothesis and every constant in a headline theorem is explained in its
-  docstring.
-- Everything a reader has to unfold in order to know what a headline theorem says
-  should be defined in `Model/` or `Scheme/` (or in an external dependency), never in `Proof/`.
+- Every hypothesis and every constant in a headline theorem should be explained in its docstring.
+- Everything a reader has to unfold in order to know what a headline theorem says should be
+  defined in `Model/` or `Scheme/` (or in an external dependency), never in `Proof/`.
   This applies transitively: to the definitions the theorem mentions, the definitions those
   mention, and so on.
-- A statement says which work its parameters measure, and what is not charged at all. If the work
-  of the honest parties is not counted, or is absorbed in a constant of the bound, the docstring
-  says so.
+- A statement should say which work its parameters measure, and what is not charged at all. If
+  the work of the honest parties is not counted, or is absorbed in a constant of the bound, the
+  docstring should say so.
 - Where several statements cover the same notion at different generality (one user and many
-  users, sequential and parallel access), their relation is itself a headline statement about
-  those notions, and the general statement should not be weaker than the special one at the
-  special case without saying so.
+  users, sequential and parallel access), their relation should itself be a headline statement
+  about those notions, and the general statement should not be weaker than the special one at
+  the special case without saying so.
 
 ### Statements about quantum adversaries
 
 Quantum security notions and statements should, where possible, follow the same blueprint as the
 classical ones (§3). This means:
 
-- If every query of the adversary is classical, the notion should collapse to the corresponding
-  classical one. A statement of this is a headline statement, not a lemma under `Proof/`.
+- Where applicable, the notion should collapse to the corresponding classical one if every query
+  of the adversary is classical. A theorem stating this is not required, but it is useful; if
+  there is one, it should be a headline statement, not a lemma under `Proof/`.
 - The adversary's resources, the budgets and the counting modes should be handled in the same
   way as in the classical game.
 - The budgets should be checked inside the game, which returns the resources that were used.
@@ -154,8 +163,8 @@ of bits. If the formula only holds under assumptions, such as a bound on the adv
 explicit. The formula may then be interpreted as a number of bits of security via an explanatory
 remark. If that remark is in `SECURITYMODEL.md`, the docstring of the theorem should refer to it.
 
-The docstring of a headline theorem names the model (QROM or QRPM, §2) and the kind of access
-(§4), so that the theorem can be read without opening the definitions.
+The docstring of a headline theorem should name the model (QROM or QRPM, §2) and the kind of
+access (§4), so that the theorem can be read without opening the definitions.
 
 ## 6. Checklist for a PR that adds or changes a notion
 
@@ -169,15 +178,15 @@ The docstring of a headline theorem names the model (QROM or QRPM, §2) and the 
 Concrete problems found in review, kept as examples of what the rules above exclude. Add to this
 list; do not generalise from it.
 
-- Proof-only definitions in `Model/` (§1): syntactic budget invariants (`Bounded`), win
-  probabilities without budgets, intermediate games.
-- A file under `Proof/` named and titled as "the model" (`Proof/Quantum/Model.lean`, "The quantum
-  random-permutation model") that was a second, proof-internal formulation of the oracle (§1). A
-  reformulation used only by proofs, likely with a proof of equivalence to the actual model, says
-  so in its name and its docstring.
+- Proof-only definitions in `Model/` (PR #102, §1): syntactic budget invariants (`Bounded`) and
+  win probabilities without budgets.
+- A file under `Proof/` named and titled as "the model" (PR #102, `Proof/Quantum/Model.lean`, "The
+  quantum random-permutation model") that was a second, proof-internal formulation of the oracle
+  (§1). A reformulation used only by proofs, likely with a proof of equivalence to the actual
+  model, should say so in its name and its docstring.
 - The QROM notion of PR #102 ran a second transcription of the scheme's algorithms over two fixed
   hash functions (`Model/Quantum/HashScheme.lean`) instead of `Spec.scheme`. The adjustment was
   explained only by a docstring saying the text was that of `Spec`; the lemmas relating it to a
   generic form of `Spec` were under `Proof/`, so the reader had to compare the two by hand (§2).
-- An additive constant in a bound that accounted for the verifier's calls, explained only in
-  prose (§5).
+- An additive constant in a bound that was explained neither in the docstring nor in
+  `SECURITYMODEL.md`: the `1/2^12` term of the multi-user QRPM theorems of PR #108 (§5).

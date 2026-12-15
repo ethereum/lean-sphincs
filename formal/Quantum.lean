@@ -178,6 +178,7 @@ public import Quantum.TableReset
 public import Quantum.PrefixHop
 public import Quantum.CellHop
 public import Quantum.ReadProgram
+public import Quantum.ReadOnce
 public import Quantum.DigestHop
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
@@ -1849,7 +1850,12 @@ with the deferred read-mass bound of §3.6.
   programs of fresh values (`sum_conj_program_conj_read`; through the calls, for a `capacityKeyIn`
   cell: `leafWeight_run_read_program`); a prefix that never programs a cell leaves it unset
   (`unset_run_branch`).
+* `Quantum/ReadOnce.lean` (S5): a read of a free, unset `capacityKeyIn` cell followed by the
+  program of the value read has the leaf weights of the read alone, for continuations that never
+  program the cell (`leafWeight_run_read_program_eq`), through the known programs and their
+  commutation with the ports free of the cell.
 * `Quantum/DigestHop.lean` (S5): the hop from a read of a `capacityKeyIn` cell, followed by the
   program of the value read, to the program of a fresh uniform value, with the hidden mass of the
-  prefix as cost (`rpow_inv_two_evalDistMap_read_le_program`).
+  prefix as cost (`rpow_inv_two_evalDistMap_read_le_program`); with the read alone, when no later
+  call programs the cell (`rpow_inv_two_evalDistMap_read_le_program_of_keyFree`).
 -/

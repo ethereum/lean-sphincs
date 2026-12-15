@@ -611,6 +611,7 @@ public import Quantum.TableReset
 public import Quantum.PrefixHop
 public import Quantum.CellHop
 public import Quantum.ReadProgram
+public import Quantum.ReadOnce
 public import Quantum.DigestHop
 public import Quantum.HiddenCells
 public import Quantum.SeedStage

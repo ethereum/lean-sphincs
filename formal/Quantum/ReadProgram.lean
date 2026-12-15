@@ -565,23 +565,38 @@ theorem classicalKraus_mul_one_kronecker_diagonal_comm {Q B : Type} [Fintype Q] 
   · rw [hb.2, h b hb.1, mul_comm]
   · simp
 
-/-- **A step of the purified runtime at a port that does not program the cell `block` keeps the
-states in which the hardwired cells do not set `block`.** -/
-theorem purifiedHardwired_step_comp_unset (table : HardwiredCells Rate Capacity)
-    (memory₀ : Memory) (block : Rate) (i : (hardwiredSpec Rate Capacity Memory).Port)
-    (hi : KeyFree Rate Capacity Memory block i)
-    (r : (hardwiredSpec Rate Capacity Memory).Result i) :
+/-- **A step of the purified runtime intertwines with an operator on its register** that
+commutes with its Kraus operator. -/
+theorem purifiedHardwired_step_comp_conj (table : HardwiredCells Rate Capacity)
+    (memory₀ : Memory) (i : (hardwiredSpec Rate Capacity Memory).Port)
+    (r : (hardwiredSpec Rate Capacity Memory).Result i)
+    (M : Matrix (PurifiedRegister Rate Capacity Memory) (PurifiedRegister Rate Capacity Memory) ℂ)
+    (h : purifiedHardwiredKraus Rate Capacity table memory₀ i r *
+        ((1 : Matrix ((hardwiredSpec Rate Capacity Memory).In i) _ ℂ) ⊗ₖ M) =
+      ((1 : Matrix ((hardwiredSpec Rate Capacity Memory).Out i) _ ℂ) ⊗ₖ M) *
+        purifiedHardwiredKraus Rate Capacity table memory₀ i r) :
     ((purifiedHardwiredRuntime Rate Capacity table memory₀).step i).branch r ∘ₗ
-        (MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
-          unsetProj (Memory := Memory) (.capacityKeyIn block))).amplifyLeft
-          ((hardwiredSpec Rate Capacity Memory).In i) =
-      (MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
-          unsetProj (Memory := Memory) (.capacityKeyIn block))).amplifyLeft
-          ((hardwiredSpec Rate Capacity Memory).Out i) ∘ₗ
+        (MatrixMap.conj M).amplifyLeft ((hardwiredSpec Rate Capacity Memory).In i) =
+      (MatrixMap.conj M).amplifyLeft ((hardwiredSpec Rate Capacity Memory).Out i) ∘ₗ
         ((purifiedHardwiredRuntime Rate Capacity table memory₀).step i).branch r := by
   rw [purifiedHardwiredRuntime_branch, MatrixMap.amplifyLeft_conj, ← MatrixMap.conj_mul,
     ← MatrixMap.conj_mul]
-  congr 1
+  exact congrArg _ h
+
+/-- **A Kraus operator of the purified runtime at a port that does not program the cell `block`
+commutes with the projection on the states in which the hardwired cells do not set `block`.** -/
+theorem purifiedHardwiredKraus_mul_one_kronecker_unset (table : HardwiredCells Rate Capacity)
+    (memory₀ : Memory) (block : Rate) (i : (hardwiredSpec Rate Capacity Memory).Port)
+    (hi : KeyFree Rate Capacity Memory block i)
+    (r : (hardwiredSpec Rate Capacity Memory).Result i) :
+    purifiedHardwiredKraus Rate Capacity table memory₀ i r *
+        ((1 : Matrix ((hardwiredSpec Rate Capacity Memory).In i) _ ℂ) ⊗ₖ
+          ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+            unsetProj (Memory := Memory) (.capacityKeyIn block))) =
+      ((1 : Matrix ((hardwiredSpec Rate Capacity Memory).Out i) _ ℂ) ⊗ₖ
+          ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+            unsetProj (Memory := Memory) (.capacityKeyIn block))) *
+        purifiedHardwiredKraus Rate Capacity table memory₀ i r := by
   have hd : (1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
       unsetProj (Memory := Memory) (.capacityKeyIn block) =
       (1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
@@ -624,6 +639,23 @@ theorem purifiedHardwired_step_comp_unset (table : HardwiredCells Rate Capacity)
       rw [hd]
       erw [← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul]
       exact congrArg _ (classicalKraus_mul_one_kronecker_diagonal_comm _ _ _ _ fun b _ ↦ rfl)
+
+/-- **A step of the purified runtime at a port that does not program the cell `block` keeps the
+states in which the hardwired cells do not set `block`.** -/
+theorem purifiedHardwired_step_comp_unset (table : HardwiredCells Rate Capacity)
+    (memory₀ : Memory) (block : Rate) (i : (hardwiredSpec Rate Capacity Memory).Port)
+    (hi : KeyFree Rate Capacity Memory block i)
+    (r : (hardwiredSpec Rate Capacity Memory).Result i) :
+    ((purifiedHardwiredRuntime Rate Capacity table memory₀).step i).branch r ∘ₗ
+        (MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+          unsetProj (Memory := Memory) (.capacityKeyIn block))).amplifyLeft
+          ((hardwiredSpec Rate Capacity Memory).In i) =
+      (MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+          unsetProj (Memory := Memory) (.capacityKeyIn block))).amplifyLeft
+          ((hardwiredSpec Rate Capacity Memory).Out i) ∘ₗ
+        ((purifiedHardwiredRuntime Rate Capacity table memory₀).step i).branch r :=
+  purifiedHardwired_step_comp_conj table memory₀ i r _
+    (purifiedHardwiredKraus_mul_one_kronecker_unset table memory₀ block i hi r)
 
 /-- The projection on the states with the cell `block` unset fixes the initial state. -/
 theorem unset_init (table : HardwiredCells Rate Capacity) (memory₀ : Memory) (block : Rate) :

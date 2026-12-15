@@ -802,11 +802,18 @@ Steps 2–4 are assembled for one `capacityKeyIn` cell in `Quantum/DigestHop.lea
 where `μⱼ` is the purified hidden mass of the prefix's calls. That file sets the trivial memory
 (`Memory := Unit`, as in the game) and passes the continuation explicitly.
 
+Step 1 is done for a `capacityKeyIn` cell (`Quantum/ReadOnce.lean`). After the read, the program
+of the value read acts on the leaf state as a family of "known programs": a one-cell operator on
+the key beside the classical move setting the cell. Each commutes with the Kraus operators of every
+`KeyFree` port, and the family is complete on the projector on the key value and the unset cell.
+So a read followed by the program of the value read has the leaf weights of the read alone, when
+no later call programs the cell (`leafWeight_run_read_program_eq`). With it, the hop runs from the
+read alone (`rpow_inv_two_evalDistMap_read_le_program_of_keyFree`).
+
 Open:
 
 * the same for the `capacityKeyOut` and `rateKey` cells (an unset invariant with their own
   `KeyFree`);
-* step 1 (`read⁺` is a read);
 * the averaging over the cells and the hybrid chain (5);
 * the bad events (6).
 

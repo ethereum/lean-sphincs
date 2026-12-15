@@ -163,6 +163,7 @@ public import Quantum.FlipSources
 public import Quantum.FlipRateKey
 public import Quantum.FlipGrade
 public import Quantum.FlipKappa
+public import Quantum.FlipAssembly
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1774,4 +1775,10 @@ with the deferred read-mass bound of §3.6.
   at the position `3 r` (`3 r + 1`) and for none at `3 r + 2` (`card_flipHead_setKeyIn_le`,
   `card_flipHead_setKeyOut_le`, `flipHead_rateKey`); over the bits, the designated sources
   (`flipSources`) give `κ = flipCount / |CapacityBits|` (`sum_flipSources_le`).
+* `Quantum/FlipAssembly.lean` (S5): the program flips of the ideal game averaged over the coins.
+  At good coins (`FlipGood`) the flips are at most the flip head weight
+  (`totalWeight_programFlipSet_le_flipHeadWeight`); summed over the coins it is at most
+  `3 · maxRounds · n · flipRate` per coin assignment (`sum_flipHeadWeight_le`), so the mass of a
+  bad read log summed over the coins is at most the masses outside the good coins plus the read
+  and sponge terms with `√(3 · maxRounds · n · flipRate)` for the flips (`sum_logBadMass_le`).
 -/

@@ -16,6 +16,8 @@ hardwired runtime adds at most one entry, and the runtime starts empty, so a pro
 potential of a set `X port` or of its part of grade at most `n` then gives the same total weight.
 
 * `isTotalQueryBound_of_isChargeBound`: a charge of at least one per call bounds the calls.
+* `hardwiredProjector_congr`: the projector on a set does not depend on how membership is
+  decided.
 * `potential_hardwiredProjector_le_inter_grade`: on states of grade at most `M`, the potential of
   a set is that of its part of grade at most `M`.
 * `totalWeight_hardwiredCost_le_grade`: the total weight charging the program calls by `X port`
@@ -67,11 +69,20 @@ section potential
 variable {Rate Capacity Memory : Type} [Fintype Rate] [DecidableEq Rate] [Fintype Capacity]
   [DecidableEq Capacity] [Fintype Memory] [DecidableEq Memory]
 
-open scoped Classical in
+/-- The projector on a set does not depend on how its membership is decided. -/
+theorem hardwiredProjector_congr {S T : Set (HardwiredRegister Rate Capacity Memory)} (h : S = T)
+    (i₁ : DecidablePred (· ∈ S)) (i₂ : DecidablePred (· ∈ T)) :
+    @hardwiredProjector Rate Capacity _ _ _ _ Memory _ S i₁ =
+      @hardwiredProjector Rate Capacity _ _ _ _ Memory _ T i₂ := by
+  subst h
+  obtain rfl : i₁ = i₂ := Subsingleton.elim _ _
+  rfl
+
 /-- **On states of grade at most `M`, the potential of a set is that of its part of grade at most
 `M`.** -/
 theorem potential_hardwiredProjector_le_inter_grade
-    (X : Set (HardwiredRegister Rate Capacity Memory)) (M : ℕ) {A : Type} [Fintype A]
+    (X : Set (HardwiredRegister Rate Capacity Memory)) [DecidablePred (· ∈ X)] (M : ℕ)
+    {A : Type} [Fintype A]
     [DecidableEq A] {σ : Matrix (A × HardwiredRegister Rate Capacity Memory)
       (A × HardwiredRegister Rate Capacity Memory) ℂ} (hσ : σ.PosSemidef)
     (hgrade : QuerySupportedOn (fun m : A × HardwiredRegister Rate Capacity Memory ↦
@@ -95,16 +106,14 @@ section total
 
 variable [Params] (hardwired₀ : HardwiredCells RateBits CapacityBits)
 
-open scoped Classical in
 /-- **The program flips at small databases.** For a program with at most `n` calls, run from the
-empty databases, the total weight charging each program call the potential of a set `X port` is
-at most that charging it the potential of the part of `X port` of grade at most `n`. -/
+empty databases, the total weight charging each program call the potential of a set `X port`, and
+nothing at the other ports, is at most that charging it the potential of the part of `X port` of
+grade at most `n`. -/
 theorem totalWeight_hardwiredCost_le_grade
-    (readCost : ReadPort RateBits CapacityBits Unit →
-      Matrix (Unit × (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).D)
-        (Unit × (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).D) ℂ → ℝ≥0∞)
     (X : ProgramPort RateBits CapacityBits → Set (HardwiredRegister RateBits CapacityBits Unit))
-    {W : QReg → Type} {A : QReg} (x : QuantumComp LocalSig.instruments HardwiredSpec W A) {n : ℕ}
+    [∀ port, DecidablePred (· ∈ X port)] {W : QReg → Type} {A : QReg}
+    (x : QuantumComp LocalSig.instruments HardwiredSpec W A) {n : ℕ}
     (hx : x.IsTotalQueryBound n)
     {ρ : Matrix (A × (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).D)
       (A × (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).D) ℂ}
@@ -112,9 +121,9 @@ theorem totalWeight_hardwiredCost_le_grade
     (hρ₀ : QuerySupportedOn (fun m : A × HardwiredRegister RateBits CapacityBits Unit ↦
       databaseGrade m.2.1) (Set.Iic 0) ρ) :
     (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).totalWeight .instruments
-        (hardwiredCost readCost fun port σ ↦ potential (hardwiredProjector (X port)) σ) x ρ ≤
+        (hardwiredCost (fun _ _ ↦ 0) fun port σ ↦ potential (hardwiredProjector (X port)) σ) x ρ ≤
       (spongeHardwiredRuntime RateBits CapacityBits hardwired₀ ()).totalWeight .instruments
-        (hardwiredCost readCost fun port σ ↦
+        (hardwiredCost (fun _ _ ↦ 0) fun port σ ↦
           potential (hardwiredProjector {s | s ∈ X port ∧ databaseGrade s.1 ≤ n}) σ) x ρ := by
   refine tsum_le_tsum fun j ↦ ?_
   rcases le_or_gt n j with hj | hj

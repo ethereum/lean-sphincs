@@ -561,9 +561,13 @@ event of `V` at the programmed value.
    `sum_flipSources_le`), and the mass of a bad read log summed over the coins is at most the
    masses outside the good coins (non-heads, distinct cells, no intermediate hit) plus the read
    and sponge terms with `√(3 · maxRounds · n · κ)` for the program flips
-   (`Quantum/FlipAssembly.lean`, `sum_logBadMass_le`). Left: the bad-coin masses, whose fractions
-   are counted (`fraction_not_goodNonHeads_le`, `card_filter_not_cellsNodup_le`,
-   `Quantum/IntermediateFraction.lean`), and the numbers.
+   (`Quantum/FlipAssembly.lean`, `sum_logBadMass_le`). The bad coins are peeled off the ideal
+   laws: the average hybrid keeps them only at admissible coins without an intermediate
+   collision and with distinct cells, which are good for the flip count
+   (`Quantum/FlipGoodFraction.lean`, `rpow_inv_two_avg_gameLaw_le_ideal_flipGood`), and over such
+   coins the bound has no bad-coin term (`sum_logBadMass_le_of_flipGood`). Left: the numbers, and
+   chaining through `sum_idealLaw_true_le` and `winFreeMass_le_split` once the other cases of a
+   win are bounded.
 
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound

@@ -164,6 +164,7 @@ public import Quantum.FlipRateKey
 public import Quantum.FlipGrade
 public import Quantum.FlipKappa
 public import Quantum.FlipAssembly
+public import Quantum.FlipGoodFraction
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1780,5 +1781,10 @@ with the deferred read-mass bound of §3.6.
   (`totalWeight_programFlipSet_le_flipHeadWeight`); summed over the coins it is at most
   `3 · maxRounds · n · flipRate` per coin assignment (`sum_flipHeadWeight_le`), so the mass of a
   bad read log summed over the coins is at most the masses outside the good coins plus the read
-  and sponge terms with `√(3 · maxRounds · n · flipRate)` for the flips (`sum_logBadMass_le`).
+  and sponge terms with `√(3 · maxRounds · n · flipRate)` for the flips (`sum_logBadMass_le`);
+  over good coins the read and sponge terms alone (`sum_logBadMass_le_of_flipGood`).
+* `Quantum/FlipGoodFraction.lean` (S5): the average hybrid with the ideal laws kept only at the
+  admissible coins without an intermediate collision and with distinct cells, which are good for
+  the flip count (`flipGood_of_admissible`), the repeated cells peeled off at the cells rate
+  (`rpow_inv_two_avg_gameLaw_le_ideal_flipGood`).
 -/

@@ -579,6 +579,55 @@ event of `V` at the programmed value.
    WOTS+C cases), and discharging the game's hypotheses (the call counts, the measurability of
    `LogBad`).
 
+**The other cases of a win (open, 2026-12-15).** Everything else in the ideal laws is bounded
+(`rpow_inv_two_avg_gameLaw_le_otherCase`, `Quantum/IdealAssembly.lean`); what is left is the
+average of `otherCaseMass`, the canonical opening and the paired WOTS+C cases without a log hit.
+
+*The canonical opening is coverage.* At a final state outside `H` every FORS secret the forgery
+opens is disclosed (an undisclosed one is a hidden value in the verifier's trace, which is `H`),
+and a canonical opening at the randomness and message of a signed pair is that signature
+(`canonical_signed_eq`, `Proof/Classification/Win.lean`), so no win. So the case is
+`CoverageHit` of the design table: the digest of a pair `(R, M)` that was not signed lands on a
+kept instance all of whose selected leaves are disclosed. The obstacle is where the signer's
+landings live. In the ideal game the signer's randomizer and walk attempts are *read* cells
+(`digestReads`, `Quantum/HardwiredGame.lean`; decided 2026-12-10 so that the digest cells are
+not reprogrammed), so the covered set is a function of the signing log and the read results,
+not of the coins and not of the register's hardwired cells alone (the bit label records the
+disclosed leaves per tree, not which leaves came from which signed digest tail). An event of the
+register would have to exempt the signer's own digest tails. Exempting them by the union view's
+randomizer cell (`R - R₀(M) < digestAttemptLimit`) is not upward closed (a new randomizer cell
+removes a tail from the event) and would also need an event for adversary queries containing
+`SK.prf`.
+
+Options:
+
+* **(a) Program the walk's digests.** Make the signer's randomizer and attempt digests coins
+  (programmed cells, by signing order, like the pool), so that the landings of all
+  `signatureLimit` slots are a function of the coins, `C(coins)`, fixed in advance. The case is
+  then `TargetBad` with a target *set* per tail (a digest-shaped tail that is not a programmed
+  attempt, landing in `C(coins)`): the fresh-cell rate is `price(C(coins)) · 2^-144`-like
+  (`equalFibers_outputLanding`, an output type `Unit ⊕ Rate` turns the set into one target with
+  fiber bound `|covered rates|`), the program flips are counted as for `κ`, and Jensen over the
+  coins gives the mean price, the certified coverage probability (`mean_price_signerWalks_le`,
+  `Quantum/WalkLanding.lean`). Cost: the hop from the read digest cells to programmed ones
+  (the per-call hybrid of §3.4 again, at the digest slots) and re-proving the parts of S4 that
+  use `digestReads`.
+* **(b) Keep the reads, put the signing log in the event.** Carry the signer's landed digest
+  tails in the runtime's memory register and state the event on databases, hardwired cells and
+  memory. The read certificate (`Quantum/ReadCommutator.lean`) assumes an event that does not
+  depend on the memory, and the signer's own fresh digest reads then flip the event (a new
+  landing covers earlier adversary tails), which needs a flip count over the read value, a read
+  analogue of `κ`.
+* **(c) Lazy sampling of the signer's reads.** Bound the outcome event directly, as for `H` and
+  `OffPath`, by a lazy-sampling property over the signer's digest read results. This needs those
+  results to be coins of the purified runtime, which they are not.
+
+The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
+`PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the
+frontier values, which change as the signer discloses them, so they meet the same question of an
+event whose targets grow with the disclosures, plus the pairing (the classical proof's
+`Proof/SmallBudget/Linear/Potential.lean`, `BadLeaf`). Their design waits on the choice above.
+
 **The per-tail target of the hit (accepted 2026-12-14).** `TargetBad π rateDigest target`
 (T3) takes one target per Msponge tail, fixed in advance. The hardwired event bound
 (`eventWeight_spongeHardwiredRuntime_le`) wants an event on the register (databases, hardwired

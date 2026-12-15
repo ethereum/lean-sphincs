@@ -716,6 +716,22 @@ runtime. Two ways:
   `IdealPublic`, `IdealValues`, `HeadInvariant`, `BitGame` among them) and the reason for the
   decision of 2026-12-10 (the digest cells as hidden cells of the view lemma, message-dependent).
 
+**Decided 2026-12-15: (h1).** The composite digest port, at the runtime.
+
+*Obstacle found while setting up (h1), same day.* VCVio's hybrid
+(`rpow_inv_two_outcomeLawWith_le`, `VCVio/Quantum/Comp/Hybrid.lean`) compares two runtimes on
+one register whose steps are single Kraus operators per result, operator by operator. At fixed
+coins the two games are not close: the game with reads draws its digests from the keys, the
+programmed game fixes them by the coins, so only the averages over the walk and randomizer coins
+agree. Purifying those coins into a register of the runtime does not help directly: the read
+projects the key at the cell, the program moves the coin's value into the hardwired cell and
+discards the key, so the two Kraus operators map into different parts of the register and their
+difference has weight about `2` even on states the adversary never touched. A working (h1) needs
+an isometry that aligns the two (the key at the read cell with the coin register and the
+hardwired cell), and that isometry depends on the cell, which depends on the path. So (h1) is a
+custom simulation argument at the purified runtime (the read of a key the state does not depend
+on, against programming a fresh coin), not an application of the existing hybrid. Not started.
+
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the
 frontier values, which change as the signer discloses them, so they meet the same question of an

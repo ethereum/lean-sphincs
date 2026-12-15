@@ -672,23 +672,26 @@ Options:
    of the final register: the two games' final states differ structurally (the programmed game
    hardwires the attempt cells, the game with reads leaves them to the keys), so their distance
    as states is not small, and `otherValuedSet` (which asks for ideal public cells) has mass
-   zero in the programmed game for that reason alone. So step 3 splits:
+   zero in the programmed game for that reason alone. `OtherCase` itself is an event of the
+   outcome (`LogCase ∧ ¬LogHit` at the coin view), and its mass is what `IdealAssembly` needs,
+   so the hop carries it as it is, and the outside-`H` reasoning is redone in the programmed
+   game:
 
-   * *3a, in the game with reads*: at a final state of `otherValuedSet`, the forgery's landing
-     is covered by the landings the transcript disclosed, an event of the outcome. Outside `H`
-     every FORS secret the canonical opening reveals is a disclosed position, hence a FORS leaf
-     of a landed digest of the transcript. Obstacle: the outcome carries the signatures, not the
-     transcript's digests, and a landed digest whose answer phase fails still discloses its FORS
-     leaves (`signAnswerOf`), so either the outcome is extended by the transcript with the
-     digests (`logRequests` keeps it internally), or the coins at which some landed index's
-     answer phase fails are counted out (a property of the coins alone).
-   * *3b, the hop*: the law of that outcome event in the game with reads is at most its law in
-     the programmed game plus the hop's distance on the outcome.
-   * *3c, in the programmed game*: the event's law is at most the `CoverBad` weight plus the read
-     error and the exceptional cases (the forgery's digest cells hardwired). This needs the
-     programmed game's own register invariants (every hardwired cell holds an ideal port of a
-     pool input or of a tried attempt, the read log agreeing with the register), proved as for
-     the game with reads (`Quantum/IdealValues.lean`, `Quantum/ReadAgreement.lean`).
+   * *the hop*: the law of `OtherCase` in the game with reads is at most its law in the
+     programmed game plus the hop's distance on the outcome;
+   * *`H` in the programmed game*: the same event of the final states and the same lazy
+     sampling, with the walk and randomizer slots in the base of disclosed coins (the walk ports
+     program only those, which are no payload slots), so its bound carries over;
+   * *the register invariants of the programmed game*: every hardwired cell holds an ideal port
+     of a pool input or of a tried attempt, the pool part being the ideal public cells of the
+     transcript, and the read log agrees with the register (as `Quantum/IdealValues.lean`,
+     `Quantum/IdealPublic.lean`, `Quantum/ReadAgreement.lean` for the game with reads);
+   * *the reduction*: at a final state of `OtherCase` outside `H` with these invariants, the
+     canonical opening's FORS secrets are disclosed positions, so FORS leaves of landed digests
+     of the transcript, which are programmed walk landings, so the forgery's landing is covered
+     by `walkCover coins`; then the forgery's digest cells are database cells (`CoverBad` up to
+     the read error) or hardwired (a tried attempt: the signed pair, no win, or a non-landing
+     attempt, which contradicts the landing; a pool port: excluded by shape).
 
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the

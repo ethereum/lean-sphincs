@@ -175,6 +175,7 @@ public import Quantum.ProgrammedValues
 public import Quantum.KeyReset
 public import Quantum.ResetInvariant
 public import Quantum.TableReset
+public import Quantum.PrefixHop
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1832,4 +1833,8 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/TableReset.lean` (S5): against the purified hardwired runtime with a table hardwiring
   a cell, every joint post-state is fixed by the reset of the cell's key
   (`resetMap_matrix_jointPost_purifiedHardwired`).
+* `Quantum/PrefixHop.lean` (S5): a hop at a point of a program: if two continuations of a common
+  prefix give an event the same weight from every leaf state of the prefix run against a second
+  runtime, the square roots of the event's laws differ by at most twice the hybrid distance of
+  the runtimes along the prefix (`rpow_inv_two_evalDistMap_bind_le`).
 -/

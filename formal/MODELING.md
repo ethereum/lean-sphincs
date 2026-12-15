@@ -93,7 +93,7 @@ The properties that matter when defining a new notion:
 
 ### What a new notion should say
 
-A new notion should make clear where it stands on each of the points above:
+A new notion should, if applicable, make clear where it stands on each of the points above:
 
 - how users are handled, and how the scheme and the honest algorithms enter the game;
 - how the idealised primitive is sampled and accessed;
@@ -104,27 +104,58 @@ A new notion should make clear where it stands on each of the points above:
 - what counts as a fresh forgery;
 - the shape of the bound, and how it relates to bits of security as defined here.
 
-TODO(gh): rules for these points, and whether a headline theorem must relate a new notion,
-restricted to classical adversaries, to `StronglyUnforgeable`.
-
 ## 4. Quantum-specific choices
 
-- [candidate] Signing queries are classical. State this in the definition's docstring.
-- [candidate] Oracle access is by XOR into a response register; the permutation is offered in both
-  directions. Classical and coherent choice of port/direction are separate, named notions.
-- [candidate] Depth and width are separate parameters; the docstring says exactly what one unit of
+A notion for quantum adversaries has to settle some points that have no classical counterpart. In
+addition to the points of §3, it should make clear:
+
+- Whether signing queries are classical. State this in the definition's docstring.
+- How the adversary queries the idealised primitive in superposition (for example by XOR into a
+  response register), in which directions a permutation is offered, and whether the choice of
+  port or direction is classical or coherent. Where both choices are covered, they should be
+  separate, named notions.
+- Which measures of the adversary's work are parameters: depth (rounds of queries), width
+  (queries per round) or the total number of queries. The docstring says exactly what one unit of
   each is.
-- TODO(gh): anything on QROM vs QRPM. They are inherently separate results (no tight reduction),
-  so the rule is probably "both are stated; neither is presented as implying the other".
 
 ## 5. Statements
 
-- [candidate] Every hypothesis and every constant in a headline theorem is explained in its
+- Every hypothesis and every constant in a headline theorem is explained in its
   docstring.
-- [candidate] A headline theorem's type closes over `Model` and `Scheme` only (already enforced by
-  `ClosureAudit` in `AxiomsCheck.lean`).
-- TODO(gh): relation between the polynomial bound and the bit-security convention of
-  `SECURITYMODEL.md`.
+- Everything a reader has to unfold in order to know what a headline theorem says
+  should be defined in `Model/` or `Scheme/` (or in an external dependency), never in `Proof/`.
+  This applies transitively: to the definitions the theorem mentions, the definitions those
+  mention, and so on.
+- A statement says which work its parameters measure, and what is not charged at all. If the work
+  of the honest parties is not counted, or is absorbed in a constant of the bound, the docstring
+  says so.
+- Where several statements cover the same notion at different generality (one user and many
+  users, sequential and parallel access), their relation is itself a headline statement about
+  those notions, and the general statement should not be weaker than the special one at the
+  special case without saying so.
+
+### Statements about quantum adversaries
+
+Quantum security notions and statements should, where possible, follow the same blueprint as the
+classical ones (§3). This means:
+
+- If every query of the adversary is classical, the notion should collapse to the corresponding
+  classical one. A statement of this is a headline statement, not a lemma under `Proof/`.
+- The adversary's resources, the budgets and the counting modes should be handled in the same
+  way as in the classical game.
+- The budgets should be checked inside the game, which returns the resources that were used.
+
+Bits of security are where the quantum case has to depart. The classical definition assumes a
+bound that is linear in the adversary's work, and for a quantum adversary the dependence on the
+resources is likely not linear. A quantum statement should therefore give an explicit formula
+that relates the success probability to the resources the adversary spent, rather than a number
+of bits. If the formula only holds under assumptions, such as a bound on the adversary's queries
+(from above or from below) or a threshold on the success probability, these should be made
+explicit. The formula may then be interpreted as a number of bits of security via an explanatory
+remark. If that remark is in `SECURITYMODEL.md`, the docstring of the theorem should refer to it.
+
+The docstring of a headline theorem names the model (QROM or QRPM, §2) and the kind of access
+(§4), so that the theorem can be read without opening the definitions.
 
 ## 6. Checklist for a PR that adds or changes a notion
 
@@ -150,9 +181,3 @@ list; do not generalise from it.
   generic form of `Spec` were under `Proof/`, so the reader had to compare the two by hand (§2).
 - An additive constant in a bound that accounted for the verifier's calls, explained only in
   prose (§5).
-
-## OVERFLOW (collect open questions that are relevant, but should probably not go into this file)
-
-- TODO(gh): should `Spec` itself become generic in its hashes (today the generic twin `Spec.Gen`
-  is in `Proof/Spec/Twin.lean`), so that both the permutation and the random-function
-  instantiations are definitional?

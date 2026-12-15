@@ -80,37 +80,23 @@ explains it: the game, what counts as the adversary's work, and how bits of secu
 Every other unforgeability notion is best understood, and should be explained, as a departure
 from it.
 
-The properties that matter when defining a new notion:
+A new notion should, if applicable, make clear where it stands on each of these points:
 
-- One game covers any number of users; one user is the case `numUsers = 1`.
-- The game takes a `Model.SignatureScheme` and runs key generation, signing and verification
-  itself, against the same `π` as the adversary.
-- `π` is sampled lazily; this is proved equivalent to sampling a uniformly random permutation up
-  front (`Statements/RandomPermutationModel.lean`).
-- A forgery is fresh if the signing oracle never answered this message for this user with this
-  signature.
-- The game does not restrict the adversary. It counts the work of each run by kind (`QueryKind`),
-  in calls of the permutation, including the calls made by the honest parties.
-- A counting mode selects which kinds are charged to the adversary's budget `q`. `maxSignings`
-  limits only the signing requests for the user of the forgery.
-- Both budgets are part of the winning event.
-- `k` bits of security means `advantage ≤ q · 2^-k` for every `q ≥ 1`. The number is only
-  meaningful together with the counting mode. The cost bounds of `Statements/Costs.lean` relate
-  modes to each other: for example, a verification makes at most 920 calls, so 159 bits in the
-  mode `{direct, verifier}` give the bound `(q + 920) · 2^-159` in the mode `{direct}`.
+| Point | The classical notion | A new notion should say |
+|---|---|---|
+| Users | One game covers any number of users; one user is the case `numUsers = 1`. | How users are handled. |
+| The scheme in the game | The game takes a `Model.SignatureScheme` and runs key generation, signing and verification itself, against the same `π` as the adversary. | How the scheme and the honest algorithms enter the game. |
+| The idealized primitive | `π` is sampled lazily; this is proved equivalent to sampling a uniformly random permutation up front (`Statements/RandomPermutationModel.lean`). | How the primitive is sampled and accessed. |
+| Freshness | A forgery is fresh if the signing oracle never answered this message for this user with this signature. | What counts as a fresh forgery. |
+| What is counted | The game does not restrict the adversary. It counts the work of each run by kind (`QueryKind`), in calls of the permutation, including the calls made by the honest parties. | What is counted, and in which unit. |
+| What is charged | A counting mode selects which kinds are charged to the adversary's budget `q`. | Which of the counted work is charged to the adversary, in particular the work of the honest parties. |
+| Signing limits | `maxSignings` limits only the signing requests for the user of the forgery. | Which signing requests are limited. |
+| Budgets | Both budgets are part of the winning event. | Whether budgets are part of the event. |
+| The bound | `k` bits of security means `advantage ≤ q · 2^-k` for every `q ≥ 1`. The number is only meaningful together with the counting mode. | The shape of the bound, and how it relates to bits of security as defined here. |
 
-### What a new notion should say
-
-A new notion should, if applicable, make clear where it stands on each of the points above:
-
-- how users are handled, and how the scheme and the honest algorithms enter the game;
-- how the idealized primitive is sampled and accessed;
-- what is counted, in which unit, and which of it is charged to the adversary, in particular the
-  work of the honest parties;
-- which signing requests are limited;
-- whether budgets are part of the event;
-- what counts as a fresh forgery;
-- the shape of the bound, and how it relates to bits of security as defined here.
+The cost bounds of `Statements/Costs.lean` relate counting modes to each other: for example, a
+verification makes at most 920 calls, so 159 bits in the mode `{direct, verifier}` give the bound
+`(q + 920) · 2^-159` in the mode `{direct}`.
 
 ## 4. Statements
 

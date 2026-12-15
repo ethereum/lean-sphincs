@@ -35,6 +35,13 @@ jobs:
         working-directory: evm
         run: forge test
 
+      # A fresh Forge build: its deployed bytes, formal/Proof/Evm/Runtime.lean and Artifact.lean are generated
+      # from it, and the verifier sources must hash as at the commit the proofs were written against.
+      - name: evm/runtime.py
+        run: |
+          git fetch --quiet --depth=1 origin fa413ef374501b45d31d3c045ed767d13375a438
+          python3 evm/runtime.py
+
       - name: scripts/check.py
         run: python3 scripts/check.py
 
@@ -68,3 +75,37 @@ jobs:
       - name: lake build
         working-directory: formal
         run: lake build
+
+  semantics:
+    name: EVM semantics
+    # The comparison with EthLib, powdr and Verity, in parallel with the Lean job. It builds the part of formal/
+    # that it imports again, on the same kind of runner.
+    runs-on: ${{ fromJSON((github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && '["self-hosted-ghr", "size-gigachungus-x64"]' || '"ubuntu-24.04"') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh \
+            | sh -s -- -y --default-toolchain "$(cat formal/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: lake exe cache get
+        working-directory: formal
+        run: lake exe cache get
+
+      # One Mathlib: evm/semantics and its port use formal's checkouts of the packages they share.
+      - name: evm/semantics/port/packages.py
+        run: evm/semantics/port/packages.py
+
+      # Sources from the pinned commits only (EthLib, verity and evmyul through lake-manifest.json, evm-semantics
+      # fetched by commit), then the tracked patches.
+      - name: evm/semantics/check.sh
+        run: evm/semantics/check.sh
+
+      - name: evm/semantics/port/verify.sh
+        run: evm/semantics/port/verify.sh

@@ -138,16 +138,23 @@ theorem memory_normal {o : leanSphincs.Evm.Op} (h : o.tag ∈ [32, 53, 55, 82]) 
       dsimp only at hcost ⊢
       omega
 
-theorem ret : Return model := by
-  intro c cap pc g a n xs m e atpc fits hrep
-  change Rep c cap pc (a :: n :: xs) m g e at hrep
+theorem ret_paid {c : Input} {cap pc g : Nat} {a n : Wd} {xs : List Wd} {m : Mem} {e : Frame}
+    (atpc : At runtime pc [243]) (fits : n = 0 ∨ a.toNat + n.toNat ≤ cap)
+    (hrep : Rep c cap pc (a :: n :: xs) m g e) :
+    ∃ f, Move e f ∧ f.running = false ∧ f.error = none ∧
+      f.output.data.toList = m a.toNat n.toNat ∧ g ≤ f.gas := by
   have fits' : n.toNat = 0 ∨ a.toNat + n.toNat ≤ cap :=
     fits.imp (fun h => by rw [h]; rfl) id
-  obtain ⟨k, gas, p, hrun, h4⟩ := return_run hrep.stack hrep.aligned hrep.bound hrep.paid fits'
+  obtain ⟨k, gas, p, hrun, h4, paid⟩ := return_run hrep.stack hrep.aligned hrep.bound hrep.paid fits'
   have hb : n.toNat = 0 ∨ a.toNat + n.toNat ≤ (memoryExtend e.memory k).size := by
     rw [size_extend]
     exact h4
   exact ⟨_, ⟨hrep.running, dispatch (op := .«return») (run := returnStep) hrep.code hrep.pos
-    atpc rfl rfl hrun⟩, rfl, hrep.error, Reads.readBytes (Reads.extend hrep.reads k) hb⟩
+    atpc rfl rfl hrun⟩, rfl, hrep.error, Reads.readBytes (Reads.extend hrep.reads k) hb, paid⟩
+
+theorem ret : Return model := by
+  intro c cap pc g a n xs m e atpc fits hrep
+  obtain ⟨f, step, stop, ok, output, _⟩ := ret_paid atpc fits hrep
+  exact ⟨f, step, stop, ok, output⟩
 
 end Comparison.Eth

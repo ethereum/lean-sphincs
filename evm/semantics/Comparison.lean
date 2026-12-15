@@ -1,13 +1,13 @@
 module
 
 public import Comparison.Encoding
-public import Comparison.Verifier
+public import Comparison.CallerMeter
 
 @[expose] public section
 namespace Comparison
 
-/-- Successful normal returns are not equivalent, even on Cancun instructions
-implemented by the local machine and with more than enough gas. -/
+/-- Block certificates are incomplete for general Cancun programs.
+`interior_jump` proves that the instruction interpreter accepts this witness. -/
 theorem not_ethlib : ¬ Agrees eth := not_agrees eth_accepts
 
 end Comparison

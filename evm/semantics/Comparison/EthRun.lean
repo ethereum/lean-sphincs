@@ -3,29 +3,79 @@ module
 public import Comparison.Simulation
 public import Comparison.EthModel
 public import Statements.Evm
+public import EthLib.Execution.Evm.Call.MessageCall
 
 @[expose] public section
 namespace Comparison.Eth
 open leanSphincs leanSphincs.Evm Spec Comparison.Bridge
-open EthLib.Execution.Evm (GasMeter MessageRunner runFrame step_decreases)
+open EthLib.Execution.Evm (GasMeter Message MessageRunner Substate runFrame startFrame step_decreases)
+open EthLib.Execution.State (TransactionState)
 
-def start (bs : Bytes) (c : Input) (g : Nat) : Frame :=
-  { frame bs g with message := { message bs g with data := ⟨c.data.toArray⟩, value := c.value } }
+/-- A frame at the start of the verifier's code. The caller, depth, state, substate
+and the static flag of the message are arbitrary. -/
+structure Start (c : Input) (g : Nat) (e : Frame) : Prop where
+  running : e.running = true
+  error : e.error = none
+  code : e.code = raw
+  flags : e.validJumpDestinations = EthLib.Execution.Evm.validJumpDestinations raw
+  data : e.message.data = ⟨c.data.toArray⟩
+  value : e.message.value = c.value
+  pc : e.pc = 0
+  stack : e.stack.val = []
+  memory : e.memory = .empty
+  gas : g ≤ e.gas
 
-abbrev initial := start runtime
+theorem Start.rep {c : Input} {g cap credit : Nat} {e : Frame} (s : Start c g e)
+    (paid : credit + memCost cap ≤ g) : Rep c cap 0 [] zero credit e := by
+  refine ⟨s.running, s.error, s.code, s.flags, s.data, s.value, s.pc, s.stack, ?_, ?_, ?_, ?_⟩
+  · intro i n
+    rw [s.memory]
+    change List.replicate n (0 : UInt8) = slice [] i n
+    simp [slice]
+  · rw [s.memory]; rfl
+  · rw [s.memory]; exact Nat.zero_le _
+  · exact (paid.trans s.gas).trans (Nat.le_add_right _ _)
 
-private theorem start_flags (bs : Bytes) (c : Input) (g : Nat) :
-    (start bs c g).validJumpDestinations =
+/-- The frame that `processMessage` starts for a message to the verifier's code. -/
+theorem start_frame {c : Input} (m : Message fork) (st : TransactionState) (sub : Substate) (r : Nat)
+    (code : m.code = raw) (data : m.data = ⟨c.data.toArray⟩) (value : m.value = c.value) :
+    Start c m.gas (startFrame m st sub (GasMeter.start m.gas r)) :=
+  ⟨rfl, rfl, code, by simp only [startFrame, code], data, value, rfl, rfl, rfl, Nat.le_refl _⟩
+
+/-- `Eth.frame` with call data, value and static flag of the message. -/
+def start (bs : Bytes) (static : Bool) (c : Input) (g : Nat) : Frame :=
+  { frame bs g with
+    message := { message bs g with data := ⟨c.data.toArray⟩, value := c.value, isStatic := static } }
+
+abbrev initialIn := start runtime
+abbrev initial := initialIn false
+/-- The frame of a STATICCALL-mode message: its `isStatic` flag is set. -/
+abbrev staticInitial := initialIn true
+
+/-- Generic in the code, so that no jump table of the runtime is evaluated. -/
+private theorem start_flags (bs : Bytes) (static : Bool) (c : Input) (g : Nat) :
+    (start bs static c g).validJumpDestinations =
       EthLib.Execution.Evm.validJumpDestinations ⟨bs.toArray⟩ := rfl
 
-def ReturnsData (c : Input) (g : Nat) (out : Bytes) : Prop :=
+theorem start_initial (static : Bool) (c : Input) (g : Nat) : Start c g (initialIn static c g) :=
+  ⟨rfl, rfl, rfl, start_flags runtime static c g, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _⟩
+
+theorem init_rep (static : Bool) {c : Input} {g cap credit : Nat} (paid : credit + memCost cap ≤ g) :
+    Rep c cap 0 [] zero credit (initialIn static c g) :=
+  (start_initial static c g).rep paid
+
+def ReturnsDataIn (static : Bool) (c : Input) (g : Nat) (out : Bytes) : Prop :=
   ∀ child : MessageRunner fork Nat g, ∃ f : Frame,
-    runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child (initial c g) (le_refl g) = .ok f ∧
+    runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child (initialIn static c g) (le_refl g) = .ok f ∧
     f.running = false ∧ f.error = none ∧ f.output.data.toList = out
 
-private theorem complete {e : Frame} {out : Bytes} (h : Executes model out e)
-    {g : Nat} (child : MessageRunner fork Nat g) (b : GasMeter.gasHeld e.gas ≤ g) :
-    ∃ f : Frame, runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child e b = .ok f ∧
+abbrev ReturnsData := ReturnsDataIn false
+abbrev StaticReturnsData := ReturnsDataIn true
+
+/-- A simulated run halts normally in `runFrame`, for any bound and any runner of messages. -/
+theorem complete {e : Frame} {out : Bytes} (h : Executes model out e)
+    {bound : Nat} (child : MessageRunner fork Nat bound) (b : GasMeter.gasHeld e.gas ≤ bound) :
+    ∃ f : Frame, runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound child e b = .ok f ∧
       f.running = false ∧ f.error = none ∧ f.output.data.toList = out := by
   induction h with
   | last stop =>
@@ -37,19 +87,24 @@ private theorem complete {e : Frame} {out : Bytes} (h : Executes model out e)
     rw [runFrame_next running step]
     exact ih _
 
-theorem forward (sound : Sound model) {c : Input} {g : Nat} {out : Bytes}
-    (run : Returns image hashes c g out) : ReturnsData c g out := by
-  obtain ⟨cap, credit, gas, run⟩ := run
-  have init : Rep c cap 0 [] zero credit (initial c g) := by
-    refine ⟨rfl,rfl,rfl,start_flags runtime c g,
-      rfl,rfl,rfl,rfl,?_,rfl,Nat.zero_le _,gas.trans (Nat.le_add_right g _)⟩
-    intro i n
-    change List.replicate n (0 : UInt8) = slice [] i n
-    simp [slice]
-  exact fun child => complete (simulate sound run init) child (le_refl g)
+theorem execute (sound : Sound model) {c : Input} {g : Nat} {out : Bytes} {e : Frame}
+    (run : Returns image hashes c g out) (s : Start c g e) : Executes model out e := by
+  obtain ⟨_, _, paid, run⟩ := run
+  exact simulate sound run (s.rep paid)
 
-theorem unique {c : Input} {g : Nat} {a b : Bytes} (ha : ReturnsData c g a) (hb : ReturnsData c g b) :
-    a = b := by
+theorem runs (sound : Sound model) {c : Input} {g : Nat} {out : Bytes} {e : Frame}
+    (run : Returns image hashes c g out) (s : Start c g e)
+    {bound : Nat} (child : MessageRunner fork Nat bound) (b : GasMeter.gasHeld e.gas ≤ bound) :
+    ∃ f : Frame, runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound child e b = .ok f ∧
+      f.running = false ∧ f.error = none ∧ f.output.data.toList = out :=
+  complete (execute sound run s) child b
+
+theorem forward (sound : Sound model) {static : Bool} {c : Input} {g : Nat} {out : Bytes}
+    (run : Returns image hashes c g out) : ReturnsDataIn static c g out :=
+  fun child => runs sound run (start_initial static c g) child (le_refl g)
+
+theorem unique {static : Bool} {c : Input} {g : Nat} {a b : Bytes}
+    (ha : ReturnsDataIn static c g a) (hb : ReturnsDataIn static c g b) : a = b := by
   let child : MessageRunner fork Nat g := fun _ _ _ => .error .outOfGas
   obtain ⟨f, hf, _, _, ea⟩ := ha child
   obtain ⟨f', hf', _, _, eb⟩ := hb child
@@ -57,10 +112,20 @@ theorem unique {c : Input} {g : Nat} {a b : Bytes} (ha : ReturnsData c g a) (hb 
   cases hf'
   exact ea.symm.trans eb
 
-theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
-    ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
+theorem equivalentIn (sound : Sound model) (static : Bool) (sig : Bytes) (p r m n : Wd)
+    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    ReturnsDataIn static (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
   have run := run_verify hashes sig p r m n hs g hg
   exact ⟨fun h => (unique h (forward sound run)).symm ▸ run, forward sound⟩
+
+theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
+  equivalentIn sound false sig p r m n hs g hg out
+
+theorem static_equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    StaticReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
+  equivalentIn sound true sig p r m n hs g hg out
 
 end Comparison.Eth

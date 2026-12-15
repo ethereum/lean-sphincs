@@ -1,6 +1,7 @@
 module
 
 public import Comparison.Bridge
+public import Proof.Evm.Reject
 
 @[expose] public section
 namespace Comparison.Bridge
@@ -50,14 +51,14 @@ theorem fetch {pc : Nat} {b : Block} (h : assemble image pc = some b) :
   exact ⟨⟨valid.1.1, valid.2⟩,
     of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp supported s hs) o ho)⟩
 
-private def Grows (s t : State) :=
+def Grows (s t : State) :=
   s.cost ≤ t.cost ∧ s.top ≤ t.top ∧ t.stk.length ≤ s.stk.length + 1
 
 private theorem either {p : Prop} [Decidable p] {a b : Option State} {t : State}
     (h : (if p then a else b) = some t) : a = some t ∨ b = some t := by
   split at h <;> simp [h]
 
-private theorem grows {s t : State} {H : Hashes Id} {c : Input} {o : Op}
+theorem grows {s t : State} {H : Hashes Id} {c : Input} {o : Op}
     (h : step H c s o = some t) : Grows s t := by
   simp only [step, swap, bind, pure] at h
   iterate 5
@@ -93,7 +94,7 @@ private theorem grows {s t : State} {H : Hashes Id} {c : Input} {o : Op}
     simp [Grows, touch, *]
   all_goals first | omega | split <;> omega
 
-private theorem monotone {H : Hashes Id} {c : Input} {ops : List Op} {s t : State}
+theorem monotone {H : Hashes Id} {c : Input} {ops : List Op} {s t : State}
     (h : ops.foldlM (step H c) s = some t) : s.cost ≤ t.cost ∧ s.top ≤ t.top := by
   induction ops generalizing s with
   | nil => cases h; exact ⟨le_rfl, le_rfl⟩
@@ -116,14 +117,25 @@ inductive Executes (M : Model α) (out : Bytes) : α → Prop where
   | last {e} : M.finish e out → Executes M out e
   | next {e f} : M.move e f → Executes M out f → Executes M out e
 
-private theorem straight (a : Sound M) {ops : List Op} {s t : State} {suffix : Bytes} {e : α}
+/-- Some moves of `M` lead to a frame where `stop` holds. -/
+inductive Halts (M : Model α) (stop : α → Prop) : α → Prop where
+  | last {e} : stop e → Halts M stop e
+  | next {e f} : M.move e f → Halts M stop f → Halts M stop e
+
+/-- `REVERT(0, 0)` leads to `stop`, the model's empty revert. -/
+def Revert (M : Model α) (stop : α → Prop) : Prop :=
+  ∀ {c : Input} {cap pc g : Nat} {xs : List Wd} {m : Mem} {e : α},
+    At runtime pc [253] → M.rep c cap pc (0 :: 0 :: xs) m g e → stop e
+
+theorem straight (a : Sound M) {Q : α → Prop} (back : ∀ {e f}, M.move e f → Q f → Q e)
+    {ops : List Op} {s t : State} {suffix : Bytes} {e : α}
     (loc : At runtime pc (ops.flatMap Op.encode ++ suffix))
     (valid : ∀ o ∈ ops, Valid o ∧ Supported o.tag)
     (depth : s.stk.length + ops.length ≤ 1024)
     (exec : ops.foldlM (step M.hashes c) s = some t) (fits : t.top ≤ cap) (paid : t.cost ≤ g)
     (rep : M.rep c cap pc s.stk s.mem (g-s.cost) e)
-    (k : ∀ f, M.rep c cap (pc + (ops.flatMap Op.encode).length) t.stk t.mem (g-t.cost) f →
-      Executes M out f) : Executes M out e := by
+    (k : ∀ f, M.rep c cap (pc + (ops.flatMap Op.encode).length) t.stk t.mem (g-t.cost) f → Q f) :
+    Q e := by
   induction ops generalizing pc s e with
   | nil => cases exec; exact k e rep
   | cons o os ih =>
@@ -137,19 +149,20 @@ private theorem straight (a : Sound M) {ops : List Op} {s t : State} {suffix : B
     have mono := monotone ht
     obtain ⟨f, mv, hf⟩ := a.normal o v.2 v.1 ⟨_, loc⟩ (by omega) hu (mono.2.trans fits)
       (mono.1.trans paid) rep
-    apply Executes.next mv
+    apply back mv
     refine ih ⟨tail, ?_⟩ (fun x hx => valid x (List.mem_cons_of_mem _ hx)) (by omega) ht hf ?_
     · rw [← List.drop_drop, loc, List.drop_left, List.append_assoc]
     · rw [List.flatMap_cons, List.length_append, ← Nat.add_assoc] at k
       exact k
 
-private theorem block_run (a : Sound M) {st xs : List Wd} {m u : Mem} {b : Block}
+theorem block_run (a : Sound M) {Q : α → Prop} (back : ∀ {e f}, M.move e f → Q f → Q e)
+    {st xs : List Wd} {m u : Mem} {b : Block}
     {fee top : Nat} {e : α} (body : Body (assemble image) M.hashes c cap pc st m b xs u fee top)
     (paid : fee ≤ g) (rep : M.rep c cap pc st m g e)
     (k : ∀ f pos, At runtime pos [UInt8.ofNat b.exit] → pos+1 = pc+b.encode.length →
-      M.rep c cap pos xs u (g-fee) f → Executes M out f) : Executes M out e := by
+      M.rep c cap pos xs u (g-fee) f → Q f) : Q e := by
   obtain ⟨loc, ok⟩ := fetch body.fetch
-  refine straight a loc ok body.depth body.exec body.fits paid rep (fun f hf => k f _ ?_ ?_ hf)
+  refine straight a back loc ok body.depth body.exec body.fits paid rep (fun f hf => k f _ ?_ ?_ hf)
   · obtain ⟨tail, h⟩ := loc
     refine ⟨tail, ?_⟩
     rw [← List.drop_drop, h, Block.encode, List.append_assoc, List.drop_left]
@@ -160,23 +173,41 @@ theorem simulate (a : Sound M) {st : List Wd} {m : Mem} {e : α}
     Executes M out e := by
   induction run generalizing e with
   | jump body exit dest paid _ ih =>
-    refine block_run a body (by omega) rep ?_
+    refine block_run a Executes.next body (by omega) rep ?_
     intro f pos loc _ hf
     rw [exit] at loc
     obtain ⟨_, mv, rep'⟩ := a.jump loc dest (by omega) hf
     exact .next mv (ih (a.weaken (by omega) rep'))
   | branch body exit dest paid _ ih =>
-    refine block_run a body (by omega) rep ?_
+    refine block_run a Executes.next body (by omega) rep ?_
     intro f pos loc next hf
     rw [exit] at loc
     obtain ⟨_, mv, rep'⟩ := a.branch loc dest (by omega) hf
     rw [next] at rep'
     exact .next mv (ih (a.weaken (by omega) rep'))
   | ret body exit fits paid res =>
-    refine block_run a body paid rep ?_
+    refine block_run a Executes.next body paid rep ?_
     intro f pos loc _ hf
     rw [exit] at loc
     rw [← res]
     exact .last (a.ret loc fits hf)
+
+/-- A local rejection is an empty revert of the model, from every frame related to its start. -/
+theorem reject {stop : α → Prop} (a : Sound M) (rev : Revert M stop) {st : List Wd} {m : Mem}
+    {e : α} (run : Rejects M.hashes c pc st m g) (rep : M.rep c 950 pc st m g e) :
+    Halts M stop e := by
+  induction run generalizing e with
+  | branch body exit dest paid _ ih =>
+    refine block_run a Halts.next body (by omega) rep ?_
+    intro f pos loc next hf
+    rw [exit] at loc
+    obtain ⟨_, mv, rep'⟩ := a.branch loc dest (by omega) hf
+    rw [next] at rep'
+    exact .next mv (ih (a.weaken (by omega) rep'))
+  | revert body exit paid =>
+    refine block_run a Halts.next body paid rep ?_
+    intro f pos loc _ hf
+    rw [exit] at loc
+    exact .last (rev loc hf)
 
 end Comparison.Bridge

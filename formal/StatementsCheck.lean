@@ -8,6 +8,72 @@ one written here. `#check` and `#print` do not show instance arguments (the key)
 
 /-! ## The headline theorems -/
 
+section EvmChecks
+open leanSphincs leanSphincs.Evm OracleComp
+
+example : runtime = Spec.be 11775 deployedObject := runtime_eq_deployed
+
+example (sig : Spec.Bytes) (p r m n : Wd) (hs : sig.length < 2^64) (g : ℕ) (hg : 90938 ≤ g) :
+    Encodes image runtime ∧ ∀ out : Spec.Bytes,
+      Returns image concrete (abi sig p r m n) g out ↔ out = answer
+        (decide (p <<< 160 = 0 ∧ r <<< 160 = 0 ∧ n <<< 64 = 0) &&
+          Id.run (simulateQ keccakOracle (Spec.verify (high p ++ high r)
+            (bytes m ++ (bytes n).take 8) sig))) :=
+  evm_equivalence sig p r m n hs g hg
+
+example (pk m sig : Spec.Bytes) (hp : pk.length = 40) (hm : m.length = 40)
+    (hs : sig.length < 2^64) (g : ℕ) (hg : 90938 ≤ g) (out : Spec.Bytes) :
+    Returns image concrete (Evm.call pk m sig) g out ↔
+      out = answer (Id.run (simulateQ keccakOracle (Spec.verify pk m sig))) :=
+  evm_verify pk m sig hp hm hs g hg out
+
+example (pk m sig : Spec.Bytes) (hp : pk.length = 40) (hm : m.length = 40)
+    (hs : sig.length < 2^64) (g : ℕ) (hg : 90938 ≤ g) :
+    Returns image concrete (Evm.call pk m sig) g (answer true) ↔
+      sig.length = 6732 ∧ (Evm.call pk m sig).data.length = 6948 ∧
+      Id.run (simulateQ keccakOracle (Spec.verify pk m sig)) = true :=
+  evm_accepts pk m sig hp hm hs g hg
+
+example (c : Input) :
+    decode c =
+      let size : Wd := BitVec.ofNat 256 c.data.length
+      let off := load c.data 132
+      let len := load c.data (off.toNat + 4)
+      if size > 3 ∧ load c.data 0 >>> 224 = 0xf2fd7e98 ∧ c.value = 0 ∧
+          (160 : Int) ≤ (size - 4).toInt ∧ off ≤ 0xffffffffffffffff ∧
+          (off + 35).toInt < size.toInt ∧ len ≤ 0xffffffffffffffff ∧ off + len + 36 ≤ size then
+        some ((c.data.drop (off.toNat + 36)).take len.toNat)
+      else none := rfl
+
+example (c : Input) : evmResult c = (decode c).map fun sig =>
+    evmAnswer sig (load c.data 4) (load c.data 36) (load c.data 68) (load c.data 100) := rfl
+
+example (c : Input) (g : ℕ) (hg : 90938 ≤ g) :
+    Encodes image deployed ∧
+    (Rejects concrete c 0 [] zero 276 ↔ evmResult c = none) ∧
+    ∀ out, Returns image concrete c g out ↔ (evmResult c).map answer = some out :=
+  evm_calldata c g hg
+
+example (c : Input) (gas : ℕ) (hg : 90938 ≤ gas) (halt : SmallStep.Halt) :
+    SmallStep.Exec (Spec.be 11775 deployedObject) concrete c (SmallStep.start gas) halt ↔
+      halt = (evmResult c).elim (.revert []) (fun v => .ret (answer v)) :=
+  evm_runtime c gas hg halt
+
+example (H K : Spec.Hashes Id)
+    (h : ∀ b : Spec.Bytes, b.length ∈ [62, 66, 82, 120, 382, 842] → Evm.hash H b = Evm.hash K b)
+    (sig : Spec.Bytes) (p r m n : Wd) :
+    Evm.verify H sig p r m n = Evm.verify K sig p r m n :=
+  VerifierHashes.verify_eq h sig p r m n
+
+example (d : Wd) (hit : packed d = 375) :
+    chainHashes d = 225 ∧ ((List.range 40).map fun i => linkCost (nibble d i)).sum ≤ 18255 :=
+  ⟨chainHashes_eq d hit, linkCost_sum d hit⟩
+
+example : ∃ d : Wd, packed d = 375 ∧
+    ((List.range 40).map fun i => linkCost (nibble d i)).sum = 18255 := linkCost_attained
+
+end EvmChecks
+
 /--
 info: leanSphincs.unforgeabilityStandardUsers : leanSphincs.Model.StronglyUnforgeable
   (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 [({leanSphincs.Model.QueryKind.signTarget}, 89600)]

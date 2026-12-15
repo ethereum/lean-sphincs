@@ -30,7 +30,7 @@ theorem sound : Sound model where
 /-- The upstream relational semantics is parametric in its opaque `keccak256`.
 Use exactly that function in the local EVM; no hash axiom is needed. -/
 theorem verifier_equivalence (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
   equivalent sound sig p r m n hs g hg out
 
@@ -38,7 +38,7 @@ theorem verifier_equivalence (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^6
 binding explicit for the original model. `ConcretePowdr` checks the instance. -/
 theorem concrete_of_backend (backend : EvmSemantics.keccak256 = EvmSemantics.keccak256Impl)
     (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image concrete (abi sig p r m n) g out := by
   rw [verifier_equivalence sig p r m n hs g hg out, hashes_eq_of_backend backend]
 
@@ -46,7 +46,7 @@ theorem sized : Sized hashes := fun _ => length_be _ _
 
 /-- The verdict in powdr's `Eval` is the generic verifier using powdr's hash. -/
 theorem verifier_spec (pk m sig : Bytes) (hpk : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     ReturnsData (Evm.call pk m sig) g out ↔ out = answer (Id.run (Gen.verify hashes pk m sig)) := by
   rw [← call_spec hashes sized pk m sig hpk hm hs g hg out]
   exact verifier_equivalence sig _ _ _ _ hs g hg out
@@ -54,7 +54,7 @@ theorem verifier_spec (pk m sig : Bytes) (hpk : pk.length = 40) (hm : m.length =
 /-- For malformed lengths even the opaque model agrees with the concrete local
 verifier: it rejects before hashing. -/
 theorem wrong_length (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (bad : sig.length ≠ 6732) (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (bad : sig.length ≠ 6732) (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image concrete (abi sig p r m n) g out := by
   have result (H : Hashes Id) : Returns image H (abi sig p r m n) g out ↔ out = answer false := by
     have run := run_verify H sig p r m n hs g hg

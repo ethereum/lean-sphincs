@@ -14,7 +14,7 @@ def jumped (fee : Nat) (e : Frame) (pc : UInt256) (xs : List Wd) : Frame :=
 theorem jumped_rep {c : Input} {cap pc g fee : Nat} {ys xs : List Wd} {m : Mem} {e : Frame}
     {q : UInt256} (r : Rep c cap pc ys m g e) (hg : fee ≤ g) (hx : xs.length ≤ ys.length) :
     Rep c cap q.toNat xs m (g - fee) (jumped fee (debit e 0) q xs) :=
-  ⟨r.code, r.data, r.value, r.perm, rfl, rfl, r.reads, r.bound, by
+  ⟨r.code, r.data, r.value, rfl, rfl, r.reads, r.bound, by
     change g - fee + memCost cap ≤ (debit (debit e 0) fee).gasAvailable.toNat + Cₘ e.activeWords
     have h := r.credit
     have z := debit_nat (e := e) (Nat.zero_le _)

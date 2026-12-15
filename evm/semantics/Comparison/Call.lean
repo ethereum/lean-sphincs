@@ -10,7 +10,7 @@ open leanSphincs leanSphincs.Evm Spec
 hash function is opaque in Lean. Only the output width is needed here. -/
 theorem call_spec (H : Hashes Id) (sized : Sized H)
     (pk m sig : Bytes) (hpk : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     Returns image H (Evm.call pk m sig) g out ↔ out = answer (Id.run (Gen.verify H pk m sig)) := by
   obtain ⟨hp, ep⟩ := padded20 (pk.take 20) (by simp [hpk])
   obtain ⟨hr, er⟩ := padded20 (pk.drop 20) (by simp [hpk])

@@ -41,11 +41,11 @@ variable (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p r n d v : Wd)
   (hc : Calldata c sig) (hs : Seed μ p)
 
 include hc hs in
-private theorem top_run : Run H c (answer (top H sig p r n d v)) 0x2d6e (v :: topStack p r n d) μ 106300 := by
-  refine run_top H c sig μ p r n d v _ hc hs 5100 ?_ ?_
+private theorem top_run : Run H c (answer (top H sig p r n d v)) 0x2d6e (v :: topStack c p r n d) μ 23166 := by
+  refine run_top H c sig μ p r n d v _ hc hs 2360 ?_ ?_
   · intro u key seed hit
     refine pass (finish p r n) hit ?_
-    refine path18_run H c _ sig u p (tree₂ p) _ key 0x2db4 (finalStack p r n).tail 6372 100
+    refine path18_run H c _ sig u p (tree₂ p) _ key 0x2db4 (finalStack p r n).tail 6372 47
       hc seed (by decide) (by change 4 ≤ 100; decide) dest_2db4 ?_
     intro ν _
     exact finish_run H c ν _ p r n
@@ -53,11 +53,11 @@ private theorem top_run : Run H c (answer (top H sig p r n d v)) 0x2d6e (v :: to
     exact reject (finish p r n) miss
 
 include hc hs in
-private theorem middle_run : Run H c (answer (middle H sig p r n d v)) 0x2cf0 (v :: midStack p r n d) μ 212500 := by
-  refine run_middle H c sig μ p r n d v _ hc hs 111300 ?_ ?_
+private theorem middle_run : Run H c (answer (middle H sig p r n d v)) 0x2cf0 (v :: midStack c p r n d) μ 44663 := by
+  refine run_middle H c sig μ p r n d v _ hc hs 23815 ?_ ?_
   · intro u key seed hit
     refine pass (top H sig p r n d) hit ?_
-    refine path5_run H c _ sig u p (tree₁ p d) _ key 0x2d6e (topStack p r n d) 5468 106300
+    refine path5_run H c _ sig u p (tree₁ p d) _ key 0x2d6e (topStack c p r n d) 5468 23166
       hc seed (by decide) (by change 12 ≤ 100; decide) dest_2d6e ?_
     intro ν kept
     exact top_run H c sig ν p r n d _ hc kept
@@ -66,11 +66,11 @@ private theorem middle_run : Run H c (answer (middle H sig p r n d v)) 0x2cf0 (v
 
 include hc hs in
 private theorem bottom_run : Run H c (answer (bottom H sig p r n d v)) 0x19f1
-    (v :: ptr 3760 :: addr₀ p d :: 0x2cda :: saved₀ p r n d) μ 318600 := by
-  refine run_bottom H c sig μ p r n d v _ hc hs 217500 ?_ ?_
+    (v :: ptr c 3760 :: addr₀ p d :: 0x2cda :: saved₀ c p r n d) μ 66076 := by
+  refine run_bottom H c sig μ p r n d v _ hc hs 45312 ?_ ?_
   · intro u key seed hit
     refine pass (middle H sig p r n d) hit ?_
-    refine path5_run H c _ sig u p (tree₀ p d) _ key 0x2cf0 (midStack p r n d) 4564 212500
+    refine path5_run H c _ sig u p (tree₀ p d) _ key 0x2cf0 (midStack c p r n d) 4564 44663
       hc seed (by decide) (by change 13 ≤ 100; decide) dest_2cf0 ?_
     intro ν kept
     exact middle_run H c sig ν p r n d _ hc kept
@@ -78,16 +78,16 @@ private theorem bottom_run : Run H c (answer (bottom H sig p r n d v)) 0x19f1
     exact reject (middle H sig p r n d) miss
 
 include hc in
-theorem body_run (m : Wd) : Run H c (answer (verify H sig p r m n)) 0x29e7 [m,p,196,r,n] μ 405702 := by
+theorem body_run (m : Wd) : Run H c (answer (verify H sig p r m n)) 0x29e7 [m,p,base c,r,n] μ 90536 := by
   have eq : verify H sig p r m n = bottom H sig p r n (digest H sig p r m n)
       (forest H sig p (digest H sig p r m n)) := by
     simp only [verify, hc.len, ne_eq, not_true_eq_false, ite_false]
     rfl
   rw [eq]
-  refine start_run H c _ sig μ p r m n 405400 hc ?_
+  refine start_run H c _ sig μ p r m n 90234 hc ?_
   dsimp only
   intro u seed hdr
-  refine ForsRun.forest_run H c _ sig u p r n _ 318600 hc seed hdr ?_
+  refine ForsRun.forest_run H c _ sig u p r n _ 66076 hc seed hdr ?_
   intro ν kept
   exact bottom_run H c sig ν p r n _ _ hc kept
 
@@ -96,12 +96,22 @@ end Verify
 /-- Every canonical, zero-value ABI call reaches RETURN. The credit is a sufficient
 upper bound for runtime execution, not a claim of tightness. -/
 theorem run_verify (H : Hashes Id) (sig : Bytes) (p r m n : Wd) (h : sig.length < 2^64)
-    (gas : ℕ) (hg : 407000 ≤ gas) :
+    (gas : ℕ) (hg : 90938 ≤ gas) :
     Returns image H (abi sig p r m n) gas (answer (verify H sig p r m n)) := by
-  refine ⟨1024, 406902, hg, ?_⟩
-  refine entry H sig p r m n h _ 405902 ?_
-  refine guard_run H _ sig p r m n _ h 405702 ?_
+  refine ⟨950, 90847, hg, ?_⟩
+  refine entry H sig p r m n h _ 90571 ?_
+  refine guard_run H _ sig p r m n _ h 90536 (by decide) ?_
   intro len
   exact Verify.body_run H _ sig _ p r n (calldata sig p r m n len) m
+
+/-- The dispatcher need not receive the ABI encoder's preferred layout. -/
+theorem run_decoded (H : Hashes Id) (c : Input) (sig : Bytes) (ok : decode c = some sig)
+    (gas : ℕ) (hg : 90938 ≤ gas) :
+    Returns image H c gas (answer (verify H sig (load c.data 4) (load c.data 36)
+      (load c.data 68) (load c.data 100))) := by
+  obtain ⟨size, slice⟩ := decoded c sig ok
+  refine ⟨950, 90847, hg, dispatch_valid H c sig ok _ 90571 ?_⟩
+  refine guard_run H c sig _ _ _ _ _ size 90536 (by decide) ?_
+  exact fun len => Verify.body_run H c sig _ _ _ _ (slice len) _
 
 end leanSphincs.Evm

@@ -32,7 +32,7 @@ namespace Runs
 variable {code : Program} {H : Hashes Id} {c : Input} {cap cap' pc gas gas' : ℕ}
   {st : List Wd} {μ : Mem} {out out' : Bytes}
 
-private theorem bodies {b b' : Block} {xs ys : List Wd} {m n : Mem} {fee top fee' top' : ℕ}
+theorem bodies {b b' : Block} {xs ys : List Wd} {m n : Mem} {fee top fee' top' : ℕ}
     (a : Body code H c cap pc st μ b xs m fee top)
     (a' : Body code H c cap' pc st μ b' ys n fee' top') :
     b = b' ∧ xs = ys ∧ m = n := by

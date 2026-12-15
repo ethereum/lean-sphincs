@@ -9,12 +9,31 @@ namespace Comparison.Pw
 open leanSphincs leanSphincs.Evm Spec Comparison.Bridge
 open EvmSemantics.EVM (Eval ExecutionResult step_deterministic)
 
-def initial (c : Input) (g : Nat) : Frame :=
-  { powdrInit runtime g with executionEnv :=
-      { powdrEnv runtime with calldata := ⟨c.data.toArray⟩, weiValue := liftW c.value } }
+/-- The top-level frame with call data and value of `c`. A STATICCALL-mode frame
+(`static = true`) does not permit state mutation. -/
+def initialIn (static : Bool) (c : Input) (g : Nat) : Frame :=
+  { powdrInit runtime g with executionEnv := { powdrEnv runtime with
+      calldata := ⟨c.data.toArray⟩, weiValue := liftW c.value, permitStateMutation := !static } }
 
-def ReturnsData (c : Input) (g : Nat) (out : Bytes) : Prop :=
-  Eval (initial c g) (.returned ⟨out.toArray⟩)
+abbrev initial := initialIn false
+abbrev staticInitial := initialIn true
+
+def ReturnsDataIn (static : Bool) (c : Input) (g : Nat) (out : Bytes) : Prop :=
+  Eval (initialIn static c g) (.returned ⟨out.toArray⟩)
+
+abbrev ReturnsData := ReturnsDataIn false
+abbrev StaticReturnsData := ReturnsDataIn true
+
+theorem init_rep (static : Bool) {c : Input} {g cap credit : Nat} (paid : credit + memCost cap ≤ g) :
+    Rep c cap 0 [] zero credit (initialIn static c g) := by
+  refine ⟨rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, Nat.zero_le _,
+    paid.trans (Nat.le_add_right g _), Nat.zero_le _⟩
+  · change EvmSemantics.EVM.Precompile.isPrecompileWithConfig
+      (powdrEnv []).precompileConfig .Cancun powdrAddress = false
+    decide +kernel
+  · intro i n
+    change List.replicate n (0 : UInt8) = slice [] i n
+    simp [slice]
 
 private theorem complete {e : Frame} {out : Bytes} (h : Executes model out e) :
     Eval e (.returned ⟨out.toArray⟩) := by
@@ -26,19 +45,10 @@ private theorem complete {e : Frame} {out : Bytes} (h : Executes model out e) :
     exact .halted (by simp [halt]) calls
   | next mv _ ih => exact .stepThen mv ih
 
-theorem forward (sound : Sound model) {c : Input} {g : Nat} {out : Bytes}
-    (run : Returns image hashes c g out) : ReturnsData c g out := by
-  obtain ⟨cap, credit, gas, run⟩ := run
-  have init : Rep c cap 0 [] zero credit (initial c g) := by
-    refine ⟨rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, Nat.zero_le _,
-      gas.trans (Nat.le_add_right g _), Nat.zero_le _⟩
-    · change EvmSemantics.EVM.Precompile.isPrecompileWithConfig
-        (powdrEnv []).precompileConfig .Cancun powdrAddress = false
-      decide +kernel
-    · intro i n
-      change List.replicate n (0 : UInt8) = slice [] i n
-      simp [slice]
-  exact complete (simulate sound run init)
+theorem forward (sound : Sound model) {static : Bool} {c : Input} {g : Nat} {out : Bytes}
+    (run : Returns image hashes c g out) : ReturnsDataIn static c g out := by
+  obtain ⟨_, _, gas, run⟩ := run
+  exact complete (simulate sound run (init_rep static gas))
 
 theorem deterministic {e : Frame} {a b : ExecutionResult} (ha : Eval e a) (hb : Eval e b) : a = b := by
   induction ha generalizing b with
@@ -53,15 +63,25 @@ theorem deterministic {e : Frame} {a b : ExecutionResult} (ha : Eval e a) (hb : 
       cases step_deterministic step step'
       exact ih rest
 
-theorem unique {c : Input} {g : Nat} {a b : Bytes} (ha : ReturnsData c g a) (hb : ReturnsData c g b) :
-    a = b := by
+theorem unique {static : Bool} {c : Input} {g : Nat} {a b : Bytes}
+    (ha : ReturnsDataIn static c g a) (hb : ReturnsDataIn static c g b) : a = b := by
   have h := ExecutionResult.returned.inj (deterministic ha hb)
   simpa using congrArg (fun x => x.data.toList) h
 
-theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
-    ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
+theorem equivalentIn (sound : Sound model) (static : Bool) (sig : Bytes) (p r m n : Wd)
+    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    ReturnsDataIn static (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
   have run := run_verify hashes sig p r m n hs g hg
   exact ⟨fun h => (unique h (forward sound run)).symm ▸ run, forward sound⟩
+
+theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
+  equivalentIn sound false sig p r m n hs g hg out
+
+theorem static_equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    StaticReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
+  equivalentIn sound true sig p r m n hs g hg out
 
 end Comparison.Pw

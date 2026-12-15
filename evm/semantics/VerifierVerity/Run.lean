@@ -7,29 +7,51 @@ open EvmYul (UInt256 ExecutionEnv)
 open EvmYul.EVM (X Ξ)
 open EvmYul.EVM.Proof
 
-def env (c : Input) : ExecutionEnv .EVM :=
+/-- The environment of a message to the verifier. A STATICCALL-mode frame
+(`static = true`) has no permission to modify state: `I_w = false`. -/
+def env (static : Bool) (c : Input) : ExecutionEnv .EVM :=
   { (default : ExecutionEnv .EVM) with
-    code := raw, calldata := ⟨c.data.toArray⟩, weiValue := liftW c.value, perm := true }
+    code := raw, calldata := ⟨c.data.toArray⟩, weiValue := liftW c.value, perm := !static }
 
-def initial (c : Input) (g : Nat) : Frame :=
-  xiState ∅ default #[] ∅ ∅ (.ofNat g) default (env c)
+def initialIn (static : Bool) (c : Input) (g : Nat) : Frame :=
+  xiState ∅ default #[] ∅ ∅ (.ofNat g) default (env static c)
+
+abbrev initial := initialIn false
+abbrev staticInitial := initialIn true
 
 /-- `fuel` is the interpreter's recursion bound, separate from EVM gas. -/
-def ReturnedAt (c : Input) (g fuel : Nat) (out : Bytes) : Prop :=
-  ∃ f, Ξ fuel ∅ default #[] ∅ ∅ (.ofNat g) default (env c) = .ok (.success f ⟨out.toArray⟩)
+def ReturnedAtIn (static : Bool) (c : Input) (g fuel : Nat) (out : Bytes) : Prop :=
+  ∃ f, Ξ fuel ∅ default #[] ∅ ∅ (.ofNat g) default (env static c) = .ok (.success f ⟨out.toArray⟩)
 
-def ReturnsData (c : Input) (g : Nat) (out : Bytes) : Prop := ∃ fuel, ReturnedAt c g fuel out
+abbrev ReturnedAt := ReturnedAtIn false
+
+def ReturnsDataIn (static : Bool) (c : Input) (g : Nat) (out : Bytes) : Prop :=
+  ∃ fuel, ReturnedAtIn static c g fuel out
+
+abbrev ReturnsData := ReturnsDataIn false
+abbrev StaticReturnsData := ReturnsDataIn true
+
+theorem init_rep (static : Bool) {c : Input} {g cap credit : Nat} (small : cap < 2^32)
+    (fits : g < 2^256) (paid : credit + memCost cap ≤ g) :
+    Rep c cap 0 [] zero credit (initialIn static c g) := by
+  refine ⟨rfl, rfl, rfl, rfl, rfl, ?_, Nat.zero_le _, ?_, Nat.zero_le _, small⟩
+  · intro i n
+    change List.replicate n (0 : UInt8) = slice [] i n
+    simp [slice]
+  · change credit + memCost cap ≤ g % 2^256 + _
+    rw [Nat.mod_eq_of_lt fits]
+    exact paid.trans (Nat.le_add_right _ _)
 
 private def Success (e : Frame) (fuel : Nat) (out : Bytes) : Prop :=
   ∃ f, X fuel jumps e = .ok (.success f ⟨out.toArray⟩)
 
-private theorem enter (c : Input) (g fuel : Nat) (out : Bytes) :
-    ReturnedAt c g (fuel+1) out ↔ Success (initial c g) fuel out := by
-  unfold ReturnedAt
+private theorem enter (static : Bool) (c : Input) (g fuel : Nat) (out : Bytes) :
+    ReturnedAtIn static c g (fuel+1) out ↔ Success (initialIn static c g) fuel out := by
+  unfold ReturnedAtIn
   rw [Ξ_succ_eq]
-  change (∃ f, xiResult (X fuel jumps (initial c g)) = .ok (.success f ⟨out.toArray⟩)) ↔ _
+  change (∃ f, xiResult (X fuel jumps (initialIn static c g)) = .ok (.success f ⟨out.toArray⟩)) ↔ _
   unfold Success
-  cases X fuel jumps (initial c g) with
+  cases X fuel jumps (initialIn static c g) with
   | error => simp [xiResult]
   | ok result => cases result <;> simp [xiResult]
 
@@ -77,26 +99,25 @@ private theorem unique {e : Frame} {out : Bytes} (run : Executes model out e)
       obtain ⟨f, hf⟩ := ret
       exact ih (k := i+1) ⟨f, (mv i).symm.trans hf⟩
 
-/-- Simulate the bounded witness at the sufficient gas threshold. Larger frame
-budgets need not increase the memory cap or the interpreter's recursion depth. -/
-theorem execute (sound : Sound model) {c : Input} {g : Nat} {out : Bytes}
-    (hg : 407000 ≤ g) (fits : g < 2^256) (run : Returns image hashes c 407000 out) :
-    Executes model out (initial c g) := by
+/-- Simulate a witness of less than 2^28 gas in a frame with at least as much gas.
+Larger frame budgets need not increase the memory cap or the recursion depth. -/
+theorem execute_at (sound : Sound model) {static : Bool} {c : Input} {g w : Nat} {out : Bytes}
+    (small : w < 2^28) (hg : w ≤ g) (fits : g < 2^256) (run : Returns image hashes c w out) :
+    Executes model out (initialIn static c g) := by
   obtain ⟨cap, credit, gas, run⟩ := run
-  have small : cap < 2^32 := by unfold memCost words at gas; omega
-  have init : Rep c cap 0 [] zero credit (initial c g) := by
-    refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, Nat.zero_le _, ?_, Nat.zero_le _, small⟩
-    · intro i n
-      change List.replicate n (0 : UInt8) = slice [] i n
-      simp [slice]
-    · change credit + memCost cap ≤ g % 2^256 + _
-      rw [Nat.mod_eq_of_lt fits]
-      exact (gas.trans hg).trans (Nat.le_add_right _ _)
-  exact simulate sound run init
+  have bound : cap < 2^32 := by unfold memCost words at gas; omega
+  exact simulate sound run (init_rep static bound fits (gas.trans hg))
 
-theorem of_execution {c : Input} {g : Nat} {out : Bytes} (run : Executes model out (initial c g)) :
-    (∃ bound : Nat, ∀ fuel, bound ≤ fuel → ReturnedAt c g fuel out) ∧
-      ∀ other, ReturnsData c g other ↔ other = out := by
+/-- Simulate the bounded witness at the sufficient gas threshold. -/
+theorem execute (sound : Sound model) {static : Bool} {c : Input} {g : Nat} {out : Bytes}
+    (hg : 90938 ≤ g) (fits : g < 2^256) (run : Returns image hashes c 90938 out) :
+    Executes model out (initialIn static c g) :=
+  execute_at sound (by decide) hg fits run
+
+theorem of_execution {static : Bool} {c : Input} {g : Nat} {out : Bytes}
+    (run : Executes model out (initialIn static c g)) :
+    (∃ bound : Nat, ∀ fuel, bound ≤ fuel → ReturnedAtIn static c g fuel out) ∧
+      ∀ other, ReturnsDataIn static c g other ↔ other = out := by
   obtain ⟨n, h⟩ := complete run
   refine ⟨⟨n+1, ?_⟩, fun other => ⟨?_, ?_⟩⟩
   · rintro (_ | i) hi
@@ -108,11 +129,27 @@ theorem of_execution {c : Input} {g : Nat} {out : Bytes} (run : Executes model o
   · rintro rfl
     exact ⟨n+1, (enter ..).mpr (h n le_rfl)⟩
 
-theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 407000 ≤ g) (fits : g < 2^256) (out : Bytes) :
-    ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
-  have run := run_verify hashes sig p r m n hs 407000 le_rfl
-  rw [(of_execution (execute sound hg fits run)).2 out]
+/-- A local run of less than 2^28 gas gives the same unique return in either mode. -/
+theorem forward (sound : Sound model) {static : Bool} {c : Input} {g w : Nat} {out : Bytes}
+    (small : w < 2^28) (hg : w ≤ g) (fits : g < 2^256) (run : Returns image hashes c w out) :
+    ∀ other, ReturnsDataIn static c g other ↔ other = out :=
+  (of_execution (execute_at sound small hg fits run)).2
+
+theorem equivalentIn (sound : Sound model) (static : Bool) (sig : Bytes) (p r m n : Wd)
+    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    ReturnsDataIn static (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
+  have run := run_verify hashes sig p r m n hs 90938 le_rfl
+  rw [(of_execution (execute (static := static) sound hg fits run)).2 out]
   exact ⟨fun eq => eq.symm ▸ run_verify hashes sig p r m n hs g hg, fun h => h.unique run⟩
+
+theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
+    (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
+  equivalentIn sound false sig p r m n hs g hg fits out
+
+theorem static_equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
+    (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    StaticReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
+  equivalentIn sound true sig p r m n hs g hg fits out
 
 end Comparison.Ve

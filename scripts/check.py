@@ -8,9 +8,11 @@
 - the generated files are what their generators give now: the EVM verifier and its tests (evm/gen.py) and
   formal/StatementsCheck.lean (below, from the cost model);
 - evm/gas.json measures that verifier with those tests (their hashes);
-- the Lean sources are the ones built last (formal/BUILT).
+- the Lean sources are the ones built last (formal/BUILT);
+- formal, evm/semantics and its port use one Lean and pin each package they share at one commit, and the
+  port materializes the evm-semantics commit that evm/semantics/powdr pins.
 
-The proofs are checked by `lake build`, not here: it also runs formal/AxiomsCheck.lean (the theorems use no
+`--built` runs `lake build` before writing the stamp. This runs formal/AxiomsCheck.lean (the theorems use no
 `sorry` and no axiom beyond Lean's three). formal/StatementsCheck.lean states the security level, the
 limits, the parameters, the size and the costs to Lean, which fails to build if a theorem or a definition differs.
 """
@@ -19,6 +21,8 @@ import glob
 import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,10 +48,12 @@ def read(*path):
 
 FORMAL = os.path.join(ROOT, "formal")
 sources = sorted(p for p in glob.glob(os.path.join(FORMAL, "**", "*.lean"), recursive=True) if "/.lake/" not in p)
-sources.extend(os.path.join(ROOT, "evm", p) for p in ("foundry.toml", "src/LeanSphincs.sol"))
+sources.extend(os.path.join(ROOT, p) for p in runtime.SOURCES)
+sources.extend(os.path.join(FORMAL, p) for p in ("lean-toolchain", "lakefile.toml", "lake-manifest.json"))
 built = hashlib.sha256(b"".join(open(p, "rb").read() for p in sources)).hexdigest() + "\n"
 if "--built" in sys.argv:
     runtime.check()
+    subprocess.run(["lake", "build"], cwd=FORMAL, check=True)
     open(os.path.join(FORMAL, "BUILT"), "w").write(built)
     sys.exit(0)
 check(os.path.exists(os.path.join(FORMAL, "BUILT")) and read("formal", "BUILT") == built,
@@ -94,8 +100,29 @@ for path, text in generated.items():
         where = "from line %d" % lines[0] if lines else "the lengths differ"
         check(False, f"{path} is stale ({where}): `scripts/check.py --write`")
 
+# ---------------------------------------------------------------- the pins of evm/semantics
+
+
+def pins(*workspace):
+    return {p["name"]: p["rev"] for p in json.loads(read(*workspace, "lake-manifest.json"))["packages"] if p["type"] == "git"}
+
+
+SEMANTICS = ("evm", "semantics")
+PORT = SEMANTICS + ("port",)
+formal_pins = pins("formal")
+for workspace in (SEMANTICS, PORT):
+    where = "/".join(workspace)
+    check(read(*workspace, "lean-toolchain") == read("formal", "lean-toolchain"), f"{where}/lean-toolchain is not formal's")
+    for name, rev in pins(*workspace).items():
+        check(formal_pins.get(name, rev) == rev, f"{where}/lake-manifest.json pins {name} at another commit than formal")
+materialized = re.findall(r"^rev=([0-9a-f]{40})$", read(*PORT, "materialize.sh"), re.M)
+check(materialized == [pins(*SEMANTICS, "powdr")["evm_semantics"]],
+      "evm/semantics/port/materialize.sh materializes another evm-semantics commit than evm/semantics/powdr pins")
+
 # the gas is measured on the verifier and the tests that are here
 gas = json.loads(read("evm", "gas.json"))
+check((gas["execution_gas"], gas["calldata_bytes"], gas["signature_bytes"]) == (91074, 6948, 6732),
+      "evm/gas.json no longer matches the PR #90 gas and size theorems")
 check(gas["verifier_sha256"] == gen.file_sha256("src", "LeanSphincs.sol")
       and gas["test_sha256"] == gen.file_sha256("test", "LeanSphincs.t.sol"),
       "evm/gas.json was measured on another verifier or other tests: `evm/gen.py --measure`")

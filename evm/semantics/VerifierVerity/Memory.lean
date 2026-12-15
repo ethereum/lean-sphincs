@@ -44,7 +44,7 @@ theorem advance {c cap pc xs m g e} (r : Rep c cap pc xs m g e) {tag : UInt8}
   have pos := at_bound atpc (List.cons_ne_nil _ _)
   simp only [List.length_cons] at pos
   refine ⟨post, fun k => X_succ_of_continue dec hz (st k) hH, by rw [env]; exact r.code,
-    by rw [env]; exact r.data, by rw [env]; exact r.value, by rw [env]; exact r.perm,
+    by rw [env]; exact r.data, by rw [env]; exact r.value,
     by rw [hpc]; exact pc_add r (by omega), stk, reads, bound, paid, depth, r.small⟩
 
 theorem memory (k imm : Nat) (hk : k ∈ [32, 53, 55, 82]) : Normal model ⟨k, imm⟩ := by

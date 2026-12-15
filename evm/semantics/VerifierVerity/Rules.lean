@@ -51,28 +51,41 @@ theorem debit_nat {e : Frame} {fee : Nat} (h : fee ≤ e.gasAvailable.toNat) :
   · simp only [BitVec.usubOverflow, decide_eq_true_eq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt lt, not_lt]
     exact h
 
+/-- The instructions that YP (159) forbids in a static frame, apart from CALL. -/
+def writes : List Opcode :=
+  [.CREATE, .CREATE2, .SSTORE, .SELFDESTRUCT, .LOG0, .LOG1, .LOG2, .LOG3, .LOG4, .TSTORE]
+
+/-- The last two conjuncts make the static-mode check of `Z` pass whatever `perm` is. -/
 def Checks (e : Frame) (op : Opcode) : Prop :=
   (op = .JUMP → X.notIn e.stack[0]? jumps = false) ∧
   (op = .JUMPI → e.stack[1]? ≠ some ⟨0⟩ → X.notIn e.stack[0]? jumps = false) ∧
-  op ≠ .RETURNDATACOPY ∧ op ≠ .SSTORE ∧ op.isCreate = false
+  op ≠ .RETURNDATACOPY ∧ op ≠ .SSTORE ∧ op.isCreate = false ∧ op ∉ writes ∧ op ≠ .CALL
 
 def Safe (op : Opcode) : Prop :=
   op ≠ .JUMP ∧ op ≠ .JUMPI ∧ op ≠ .RETURNDATACOPY ∧ op ≠ .SSTORE ∧ op.isCreate = false ∧
-  op ∉ [.RETURN, .REVERT] ∧ op ∉ [.STOP, .SELFDESTRUCT]
+  op ∉ [.RETURN, .REVERT] ∧ op ∉ [.STOP, .SELFDESTRUCT] ∧ op ∉ writes ∧ op ≠ .CALL
 
-instance (op : Opcode) : Decidable (Safe op) := by unfold Safe; infer_instance
+instance (op : Opcode) : Decidable (Safe op) := by unfold Safe writes; infer_instance
 
 theorem checks_of_safe (e : Frame) {op : Opcode} (h : Safe op) : Checks e op :=
-  ⟨fun eq => (h.1 eq).elim, fun eq => (h.2.1 eq).elim, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+  ⟨fun eq => (h.1 eq).elim, fun eq => (h.2.1 eq).elim, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
+    h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2⟩
 
-theorem checks_return (e : Frame) : Checks e .RETURN := by simp [Checks, EvmYul.Operation.isCreate]
+theorem checks_return (e : Frame) : Checks e .RETURN := by
+  simp [Checks, writes, EvmYul.Operation.isCreate]
 
 theorem checks_jump {e : Frame} (h : X.notIn e.stack[0]? jumps = false) : Checks e .JUMP := by
-  simp [Checks, EvmYul.Operation.isCreate, h]
+  simp [Checks, writes, EvmYul.Operation.isCreate, h]
 
 theorem checks_branch {e : Frame} (h : e.stack[1]? ≠ some ⟨0⟩ → X.notIn e.stack[0]? jumps = false) :
     Checks e .JUMPI := by
-  exact ⟨by simp, fun _ => h, by decide, by decide, rfl⟩
+  exact ⟨by simp, fun _ => h, by decide, by decide, rfl, by decide, by decide⟩
+
+theorem Checks.static {e : Frame} {op : Opcode} (h : Checks e op) (s : EvmYul.Stack UInt256) :
+    EvmYul.EVM.Proof.W op s = false := by
+  obtain ⟨_, _, _, _, _, nw, ncall⟩ := h
+  simp only [writes] at nw
+  simp [EvmYul.EVM.Proof.W, nw, ncall]
 
 theorem accept {c cap pc xs m g e} (r : Rep c cap pc xs m g e)
     {op : Opcode} {fee exp ins outs : Nat}
@@ -89,11 +102,12 @@ theorem accept {c cap pc xs m g e} (r : Rep c cap pc xs m g e)
     have := safe.2.1 h.1 h.2.1
     exact Bool.false_ne_true (this.symm.trans h.2.2)
   have len : e.stack.length = xs.length := by rw [r.stack, List.length_map]
-  obtain ⟨_, _, nr, ns, nc⟩ := safe
+  have nw := safe.static e.stack
+  obtain ⟨_, _, nr, ns, nc, -, -⟩ := safe
   unfold debit at cost pay₂ ⊢
   simp only [Z, mem, not_lt.mpr pay₁, cost, not_lt.mpr pay₂, di, ao, Option.getD_some, len,
-    not_lt.mpr depth, hj, hb, nr, ns, nc, not_lt.mpr fit, r.perm, reduceCtorEq, not_true_eq_false,
-    false_and, Bool.false_eq_true, ite_false, bind, Except.bind, pure, Except.pure]
+    not_lt.mpr depth, hj, hb, nr, ns, nc, not_lt.mpr fit, nw, reduceCtorEq,
+    and_false, false_and, Bool.false_eq_true, ite_false, bind, Except.bind, pure, Except.pure]
 
 theorem plain {c cap pc xs m g e} (r : Rep c cap pc xs m g e)
     {op : Opcode} {arg : Option (UInt256 × Nat)} {fee delta ins outs : Nat} {ys : List Wd}
@@ -108,8 +122,8 @@ theorem plain {c cap pc xs m g e} (r : Rep c cap pc xs m g e)
   have h := paid.trans r.credit
   have hz := accept r (cost (debit e 0)) (mem e) di ao (checks_of_safe e safe) depth fit (by omega)
   refine ⟨_, fun k => X_succ_of_continue dec hz (st (debit e 0) k r.stack rfl) ?_,
-    r.code, r.data, r.value, r.perm, pc_add r pos, rfl, r.reads, r.bound, ?_, depth', r.small⟩
-  · simp only [H, ite_eq_right safe.2.2.2.2.2.1, ite_eq_right safe.2.2.2.2.2.2]
+    r.code, r.data, r.value, pc_add r pos, rfl, r.reads, r.bound, ?_, depth', r.small⟩
+  · simp only [H, ite_eq_right safe.2.2.2.2.2.1, ite_eq_right safe.2.2.2.2.2.2.1]
   · change g - fee + memCost cap ≤ (debit (debit e 0) fee).gasAvailable.toNat + Cₘ e.activeWords
     have z := debit_nat (e := e) (Nat.zero_le _)
     rw [debit_nat (by omega), z]

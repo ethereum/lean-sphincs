@@ -113,13 +113,18 @@ theorem return_run {e : Frame} {cap credit : Nat} {x n : Wd} {xs : List Wd}
     ∃ k gas p, returnStep e = .ok { e with
         stack := ⟨xs, p⟩, gas := gas, memory := memoryExtend e.memory k, running := false,
         output := memoryReadBytes (memoryExtend e.memory k) x.toNat n.toNat } ∧
-      (n.toNat = 0 ∨ x.toNat + n.toNat ≤ e.memory.size + k) := by
+      (n.toNat = 0 ∨ x.toNat + n.toNat ≤ e.memory.size + k) ∧ credit ≤ gas := by
   have p : xs.length ≤ STACK_LIMIT := by
     have := stack_drop (ys := [x, n]) hs
     omega
-  obtain ⟨k, gas, hc, -, -, -, h4⟩ := charge_memory (e := { e with stack := ⟨xs, p⟩ })
+  obtain ⟨k, gas, hc, hcost, -, hb, h4⟩ := charge_memory (e := { e with stack := ⟨xs, p⟩ })
     (A := x) (N := n) (base := 0) aligned bound paid fits (Nat.zero_le _)
-  refine ⟨k, gas, p, ?_, h4⟩
+  have hmem := memCost_mono (a := e.memory.size + k) (b := cap) (by
+    dsimp only at hb
+    unfold words at hb ⊢
+    omega)
+  dsimp only at hcost
+  refine ⟨k, gas, p, ?_, h4, by omega⟩
   simp only [returnStep, haltWithOutput, popWord, stack_eq hs, Stack.pop, bind, Except.bind,
     pure, Except.pure, hc]
 

@@ -1,12 +1,9 @@
 import VerifierVerity.Run
 import Compiler.Proofs.YulGeneration.Backends.EvmYulLeanStateBridge
-import Verity.EVM.Frame
 
 namespace Comparison.Ve
 open leanSphincs leanSphincs.Evm Spec
 open Compiler.Proofs.YulGeneration.Backends.StateBridge (calldataToByteArray)
-open Verity.EVM.Frame
-open Verity.Core (Uint256)
 
 private def wordBytes (w : Nat) := ByteArray.ofFn fun i : Fin 32 =>
   UInt8.ofNat (w / 2^((31 - i.val) * 8) % 256)
@@ -60,22 +57,5 @@ theorem input_eq (sig : Bytes) (p r m n : Wd) : input sig p r m n = abi sig p r 
     (calldataToByteArray 0xf2fd7e98 [])).data.toList) 0 = _
   rw [fold_eq, sel, arguments, List.flatMap_append, chunks_eq _ tail h]
   simp only [abi, bytes, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc, tail]
-
-/-- Project the one-word successful return into Verity's word-addressed CALL interface. -/
-def callee (out : Bytes) : CalleeResult :=
-  ⟨1, ⟨1, fun _ => Uint256.ofNat (word out).toNat⟩⟩
-
-theorem caller_result (caller : CallerFrame) (offset : Nat) (b : Bool) :
-    let t := applyCallResultToCaller caller offset 1 (callee (answer b))
-    t.success = 1 ∧ returndataSize t.frame = 1 ∧
-      t.frame.memory offset = (if b then 1 else 0) ∧
-      (∀ i, i ≠ offset → t.frame.memory i = caller.memory i) := by
-  refine ⟨rfl, rfl, ?_, ?_⟩
-  · change (applyCallToCaller caller offset 1 (callee (answer b))).memory offset = _
-    rw [external_call_copies_returnData_word caller offset 1 (callee (answer b)) offset
-        (by change offset ≤ offset ∧ offset < offset + 1; omega)]
-    simp only [callee, answer, word_bytes]
-    cases b <;> rfl
-  · exact fun i h => external_call_preserves_caller_memory_outside_output_buffer caller offset 1 _ i (by omega)
 
 end Comparison.Ve

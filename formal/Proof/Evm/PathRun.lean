@@ -228,14 +228,14 @@ theorem place_inv (μ m : Mem) (t N : Wd) (z : ℕ) (S : Bytes) (hS : S.length =
     · rw [wout _ _ _ _ _ _ (by omega), store, wout _ _ _ _ _ _ (by omega), h96]
     · simp [write, store, high, hS]
 
-theorem ptr_add (off s : ℕ) (h : off + s ≤ 6732) :
-    (ptr off + BitVec.ofNat 256 s).toNat = 196 + off + s := by
-  rw [BitVec.toNat_add, ptr, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (by omega : 196 + off < 2^256), Nat.mod_eq_of_lt (by omega : s < 2^256),
-    Nat.mod_eq_of_lt (by omega)]
+theorem ptr_add (c : Input) (off s : ℕ) (h : off + s ≤ 6732) :
+    (ptr c off + BitVec.ofNat 256 s).toNat = sigBase c + off + s := by
+  have := sigBase_lt c
+  rw [BitVec.toNat_add, ptr_nat c off (by omega), BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (by omega : s < 2^256), Nat.mod_eq_of_lt (by omega)]
 
 theorem sib_eq (c : Input) (sig : Bytes) (hc : Calldata c sig) (o z : ℕ) (h : o + 20*z + 20 ≤ 6732) :
-    slice c.data (196 + o + 20*z) 20 = sib sig o z := by
+    slice c.data (sigBase c + o + 20*z) 20 = sib sig o z := by
   rw [Nat.add_assoc, hc.copyAt _ _ h]
   rfl
 
@@ -260,7 +260,7 @@ theorem hash_inv (H : Hashes Id) (sig : Bytes) (μ m : Mem) (p a t v hi : Wd) (o
 
 theorem rmem_inv (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v : Wd) (o z : ℕ)
     (m : Mem) (P hi so : Wd) (hc : Calldata c sig) (hμ : μ 0 10 = (bytes p).take 10)
-    (hhi : hi = BitVec.ofNat 256 (z+1) <<< 32) (hso : (P + so).toNat = 196 + o + 20*(z+1))
+    (hhi : hi = BitVec.ofNat 256 (z+1) <<< 32) (hso : (P + so).toNat = sigBase c + o + 20*(z+1))
     (ho : o + 20*(z+1) + 20 ≤ 6732)
     (hI : Inv μ m t z (path H sig p a t o v z) (sib sig o z)) :
     Inv μ (rmem H c m P t a (z+1) hi so) t (z+1) (path H sig p a t o v (z+1))
@@ -313,8 +313,8 @@ theorem rounds_run (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v
     ∀ (n z : ℕ) (m : Mem) (cost top : ℕ), z + n < 256 → off + q + 20*(z+n) + 20 ≤ 6732 →
       Inv μ m t z (path H sig p a t (off+q) v z) (sib sig (off+q) z) → top ≤ 94 →
       ∃ m' top', (rounds (z+1) n q).foldlM (step H c)
-          ⟨ptr off :: 20 :: t :: a :: A :: rest, m, cost, top⟩ =
-          some ⟨ptr off :: 20 :: t :: a :: A :: rest, m', cost + 128*n, top'⟩ ∧
+          ⟨ptr c off :: 20 :: t :: a :: A :: rest, m, cost, top⟩ =
+          some ⟨ptr c off :: 20 :: t :: a :: A :: rest, m', cost + 128*n, top'⟩ ∧
         Inv μ m' t (z+n) (path H sig p a t (off+q) v (z+n)) (sib sig (off+q) (z+n)) ∧
         top' ≤ 94
   | 0, z, m, cost, top, _, _, hI, htop => ⟨m, top, by simp [rounds], hI, htop⟩
@@ -322,9 +322,9 @@ theorem rounds_run (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v
     have hsplit : rounds (z+1) (n+1) q =
         rnd ⟨96,z+1⟩ (z+1) (push (q + 20*(z+1))) ++ rounds (z+1+1) n q := by
       simp [rounds, List.range'_succ]
-    have hI' := rmem_inv H c sig μ p a t v (off+q) z m (ptr off) (BitVec.ofNat 256 (z+1) <<< 32)
+    have hI' := rmem_inv H c sig μ p a t v (off+q) z m (ptr c off) (BitVec.ofNat 256 (z+1) <<< 32)
       (BitVec.ofNat 256 (q + 20*(z+1))) hc hμ rfl
-      (by rw [ptr_add off _ (by omega)]; omega) (by omega) hI
+      (by rw [ptr_add c off _ (by omega)]; omega) (by omega) hI
     obtain ⟨m', top', hrun, hI'', htop'⟩ := rounds_run H c sig μ p a t v A rest off q hc hμ n
       (z+1) _ (cost + 128) _ (by omega) (by omega) hI' (rtop_le top t (z+1) htop)
     refine ⟨m', top', ?_, ?_, htop'⟩
@@ -338,26 +338,26 @@ theorem rest_run (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v r
     (hn : n + 3 < 256) (ho : off + q + 20*(n+3) ≤ 6732) (m : Mem) (cost top : ℕ)
     (hI : Inv μ m t 1 (path H sig p a t (off+q) v 1) (sib sig (off+q) 1)) (htop : top ≤ 94) :
     ∃ m' top', (rounds 2 n q ++ tl (n+2) (n+3) (push (q + 20*(n+2)))).foldlM (step H c)
-        ⟨ptr off :: 20 :: t :: a :: (BitVec.ofNat 256 (n+3) <<< 32) :: ret :: xs, m, cost, top⟩ =
+        ⟨ptr c off :: 20 :: t :: a :: (BitVec.ofNat 256 (n+3) <<< 32) :: ret :: xs, m, cost, top⟩ =
         some ⟨ret :: path H sig p a t (off+q) v (n+3) :: xs, m', cost + 128*n + 199, top'⟩ ∧
       m' 0 10 = μ 0 10 ∧ (∀ k, m' 96 k = μ 96 k) ∧ top' ≤ 94 := by
   obtain ⟨m1, top1, hrun, hI1, htop1⟩ := rounds_run H c sig μ p a t v
     (BitVec.ofNat 256 (n+3) <<< 32) (ret :: xs) off q hc hμ n 1 m cost top (by omega)
     (by omega) hI htop
   rw [show 1 + n = n + 1 by omega] at hI1
-  have hI2 : Inv μ (rmem H c m1 (ptr off) t a (n+2) (BitVec.ofNat 256 (n+2) <<< 32)
+  have hI2 : Inv μ (rmem H c m1 (ptr c off) t a (n+2) (BitVec.ofNat 256 (n+2) <<< 32)
       (BitVec.ofNat 256 (q + 20*(n+2)))) t (n+2) (path H sig p a t (off+q) v (n+2))
       (sib sig (off+q) (n+2)) :=
-    rmem_inv H c sig μ p a t v (off+q) (n+1) m1 (ptr off)
+    rmem_inv H c sig μ p a t v (off+q) (n+1) m1 (ptr c off)
       (BitVec.ofNat 256 (n+2) <<< 32) (BitVec.ofNat 256 (q + 20*(n+2))) hc hμ rfl
-      (by rw [ptr_add off _ (by omega)]; omega) (by omega) hI1
-  have hfin : hash H (store (rmem H c m1 (ptr off) t a (n+2) (BitVec.ofNat 256 (n+2) <<< 32)
+      (by rw [ptr_add c off _ (by omega)]; omega) (by omega) hI1
+  have hfin : hash H (store (rmem H c m1 (ptr c off) t a (n+2) (BitVec.ofNat 256 (n+2) <<< 32)
       (BitVec.ofNat 256 (q + 20*(n+2)))) 10 ((t >>> (n+3) ||| a) ||| (BitVec.ofNat 256 (n+3) <<< 32))
       0 82) = path H sig p a t (off+q) v (n+3) := by
     have := hash_inv H sig μ _ p a t v (BitVec.ofNat 256 (n+3) <<< 32) (off+q) (n+2) hμ rfl hI2
     rwa [addr, BitVec.or_comm a] at this
   obtain ⟨h0, h96, -⟩ := hI2
-  refine ⟨store (rmem H c m1 (ptr off) t a (n+2) (BitVec.ofNat 256 (n+2) <<< 32)
+  refine ⟨store (rmem H c m1 (ptr c off) t a (n+2) (BitVec.ofNat 256 (n+2) <<< 32)
       (BitVec.ofNat 256 (q + 20*(n+2)))) 10 ((t >>> (n+3) ||| a) ||| (BitVec.ofNat 256 (n+3) <<< 32)),
     max (max (rtop top1 (X t (n+2))) 42) 82, ?_, ?_, ?_, ?_⟩
   · rw [fold_app hrun, tlP H c _ _ _ _ _ _ _ _ _ _ _ _ (by omega) (by omega) (by omega), hfin]
@@ -384,26 +384,25 @@ theorem path_gen (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a t
     (hc : Calldata c sig) (hμ : Seed μ p) (ho : off + 20*(n+3) ≤ 6732) (hxs : xs.length ≤ 100)
     (hd : Dest program ret.toNat)
     (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (path H sig p a t off v (n+3) :: xs) ν g) :
-    Run H c out pc (v :: t :: ptr off :: a :: ret :: xs) μ (g+5000) := by
-  have hs : slice c.data (ptr off).toNat 20 = sib sig (off+0) 0 := by
-    rw [ptr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
-      show 196 + off = 196 + (off+0) + 20*0 by omega]
+    Run H c out pc (v :: t :: ptr c off :: a :: ret :: xs) μ (g + (393 + 128*n)) := by
+  have hs : slice c.data (ptr c off).toNat 20 = sib sig (off+0) 0 := by
+    rw [ptr_nat c off (by omega), show sigBase c + off = sigBase c + (off+0) + 20*0 by omega]
     exact sib_eq c sig hc (off+0) 0 (by omega)
-  have e0 := preP_exec H c A v t (ptr off) a ret xs μ
+  have e0 := preP_exec H c A v t (ptr c off) a ret xs μ
   rw [hA, X_zero, hs] at e0
   have hI0 : Inv μ (place μ (X t 0) v (sib sig (off+0) 0)) t 0 (path H sig p a t (off+0) v 0)
       (sib sig (off+0) 0) :=
     place_inv μ μ t v 0 _ (sib_length sig hc.len _ 0 (by omega)) rfl (fun _ => rfl)
-  have e1 := rnd_p H c (ptr off) t a (BitVec.ofNat 256 (n+3) <<< 32) (ret :: xs)
+  have e1 := rnd_p H c (ptr c off) t a (BitVec.ofNat 256 (n+3) <<< 32) (ret :: xs)
     (place μ (X t 0) v (sib sig (off+0) 0)) 58 (ptop 0 (X t 0))
-  have hI1 : Inv μ (rmem H c (place μ (X t 0) v (sib sig (off+0) 0)) (ptr off) t a 1 0x100000000 20)
+  have hI1 : Inv μ (rmem H c (place μ (X t 0) v (sib sig (off+0) 0)) (ptr c off) t a 1 0x100000000 20)
       t 1 (path H sig p a t (off+0) v 1) (sib sig (off+0) 1) :=
-    rmem_inv H c sig μ p a t v (off+0) 0 _ (ptr off) 0x100000000 20 hc hμ.1 (by decide)
-      (by rw [show (20 : Wd) = BitVec.ofNat 256 20 from rfl, ptr_add off 20 (by omega)]; omega)
+    rmem_inv H c sig μ p a t v (off+0) 0 _ (ptr c off) 0x100000000 20 hc hμ.1 (by decide)
+      (by rw [show (20 : Wd) = BitVec.ofNat 256 20 from rfl, ptr_add c off 20 (by omega)]; omega)
       (by omega) hI0
   obtain ⟨m', top', hrun, h0, h96, htop⟩ := rest_run H c sig μ p a t v ret xs off 0 n hc hμ.1
     (by omega) (by omega) _ (58+128) _ hI1 (rtop_le _ t 1 (ptop_le 0 t 0 (by omega)))
-  have body : Body program H c 1024 pc (v :: t :: ptr off :: a :: ret :: xs) μ b
+  have body : Body program H c 950 pc (v :: t :: ptr c off :: a :: ret :: xs) μ b
       (ret :: path H sig p a t (off+0) v (n+3) :: xs) m' (58 + 128 + 128*n + 199) top' :=
     ⟨hf, by simp only [List.length_cons]; omega,
       by rw [hops, fold_app e0, fold_app e1, hrun], by omega⟩
@@ -417,42 +416,41 @@ theorem opening_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p 
     (ho : off+220 ≤ 6732) (hxs : xs.length ≤ 100) (hd : Dest program ret.toNat)
     (k : ∀ ν : Mem, ν 0 10 = μ 0 10 → (∀ n, ν 96 n = μ 96 n) →
       Run H c out ret.toNat (opening H sig p a t off :: xs) ν g) :
-    Run H c out 0xa9 (t :: a :: ptr off :: ret :: xs) μ (g+5000) := by
-  have hp : (ptr off).toNat = 196 + off := by
-    rw [ptr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  have hs : slice c.data (ptr off + 20).toNat 20 = sib sig (off+20) 0 := by
-    rw [show (20 : Wd) = BitVec.ofNat 256 20 from rfl, ptr_add off 20 (by omega),
-      show 196 + off + 20 = 196 + (off+20) + 20*0 by omega]
+    Run H c out 0xa9 (t :: a :: ptr c off :: ret :: xs) μ (g+1363) := by
+  have hp : (ptr c off).toNat = sigBase c + off := ptr_nat c off (by omega)
+  have hs : slice c.data (ptr c off + 20).toNat 20 = sib sig (off+20) 0 := by
+    rw [show (20 : Wd) = BitVec.ofNat 256 20 from rfl, ptr_add c off 20 (by omega),
+      show sigBase c + off + 20 = sigBase c + (off+20) + 20*0 by omega]
     exact sib_eq c sig hc (off+20) 0 (by omega)
   have hA : (0xa00000000 : Wd) = BitVec.ofNat 256 (7+3) <<< 32 := by decide
-  have e0 := preO_exec H c t a (ptr off) ret xs μ
+  have e0 := preO_exec H c t a (ptr c off) ret xs μ
   rw [hA, X_zero, hs] at e0
   obtain ⟨v, hvv⟩ : ∃ v, v = hash H (header p (t ||| a) ++ high (load sig off)) := ⟨_, rfl⟩
-  have hv : hash H (store (store μ 42 (load c.data (ptr off).toNat)) 10 (a ||| t) 0 62) =
+  have hv : hash H (store (store μ 42 (load c.data (ptr c off).toNat)) 10 (a ||| t) 0 62) =
       path H sig p a t (off+20) v 0 := by
     rw [read62, hμ, hp, hc.loadAt off (by omega), BitVec.or_comm a, hvv]
     rfl
   rw [hv] at e0
-  generalize hmb : store (store μ 42 (load c.data (ptr off).toNat)) 10 (a ||| t) = mb at e0
+  generalize hmb : store (store μ 42 (load c.data (ptr c off).toNat)) 10 (a ||| t) = mb at e0
   have hI0 : Inv μ (place mb (X t 0) (path H sig p a t (off+20) v 0) (sib sig (off+20) 0)) t 0
       (path H sig p a t (off+20) v 0) (sib sig (off+20) 0) :=
     place_inv μ mb t _ 0 _ (sib_length sig hc.len _ 0 (by omega))
       (by rw [← hmb, store, wout _ _ _ _ _ _ (by omega), store, wout _ _ _ _ _ _ (by omega)])
       (fun n => by
         rw [← hmb, store, wout _ _ _ _ _ _ (by omega), store, wout _ _ _ _ _ _ (by omega)])
-  have e1 := rnd_o H c (ptr off) t a (BitVec.ofNat 256 (7+3) <<< 32) (ret :: xs)
+  have e1 := rnd_o H c (ptr c off) t a (BitVec.ofNat 256 (7+3) <<< 32) (ret :: xs)
     (place mb (X t 0) (path H sig p a t (off+20) v 0) (sib sig (off+20) 0)) 132
     (ptop (max (max (max 0 74) 42) 62) (X t 0))
   have hI1 : Inv μ (rmem H c (place mb (X t 0) (path H sig p a t (off+20) v 0)
-      (sib sig (off+20) 0)) (ptr off) t a 1 0x100000000 40)
+      (sib sig (off+20) 0)) (ptr c off) t a 1 0x100000000 40)
       t 1 (path H sig p a t (off+20) v 1) (sib sig (off+20) 1) :=
-    rmem_inv H c sig μ p a t v (off+20) 0 _ (ptr off) 0x100000000 40 hc hμ (by decide)
-      (by rw [show (40 : Wd) = BitVec.ofNat 256 40 from rfl, ptr_add off 40 (by omega)]; omega)
+    rmem_inv H c sig μ p a t v (off+20) 0 _ (ptr c off) 0x100000000 40 hc hμ (by decide)
+      (by rw [show (40 : Wd) = BitVec.ofNat 256 40 from rfl, ptr_add c off 40 (by omega)]; omega)
       (by omega) hI0
   obtain ⟨m', top', hrun, h0, h96, htop⟩ := rest_run H c sig μ p a t v ret xs off 20 7 hc hμ
     (by omega) (by omega) _ (132+128) _ hI1
     (rtop_le _ t 1 (ptop_le (max (max (max 0 74) 42) 62) t 0 (by norm_num)))
-  have body : Body program H c 1024 0xa9 (t :: a :: ptr off :: ret :: xs) μ ba9
+  have body : Body program H c 950 0xa9 (t :: a :: ptr c off :: ret :: xs) μ ba9
       (ret :: path H sig p a t (off+20) v (7+3) :: xs) m' (132 + 128 + 128*7 + 199) top' :=
     ⟨fetch_a9, by simp only [List.length_cons, len_a9]; omega,
       by rw [ops_a9, fold_app e0, fold_app e1, hrun], by omega⟩
@@ -467,7 +465,7 @@ theorem path5_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a 
     (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p) (ho : off+100 ≤ 6732)
     (hxs : xs.length ≤ 100) (hd : Dest program ret.toNat)
     (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (path H sig p a t off v 5 :: xs) ν g) :
-    Run H c out 0x238a (v :: t :: ptr off :: a :: ret :: xs) μ (g+5000) :=
+    Run H c out 0x238a (v :: t :: ptr c off :: a :: ret :: xs) μ (g+649) :=
   path_gen H c out sig μ p a t v ret xs off g b238a 0x238a 0x500000000 2 fetch_238a ops_238a
     (by rw [len_238a]; omega) rfl (by decide) (by omega) hc hμ (by omega) hxs hd k
 
@@ -476,7 +474,7 @@ theorem path18_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a
     (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p) (ho : off+360 ≤ 6732)
     (hxs : xs.length ≤ 100) (hd : Dest program ret.toNat)
     (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (path H sig p a t off v 18 :: xs) ν g) :
-    Run H c out 0x24e8 (v :: t :: ptr off :: a :: ret :: xs) μ (g+5000) :=
+    Run H c out 0x24e8 (v :: t :: ptr c off :: a :: ret :: xs) μ (g+2313) :=
   path_gen H c out sig μ p a t v ret xs off g b24e8 0x24e8 0x1200000000 15 fetch_24e8 ops_24e8
     (by rw [len_24e8]; omega) rfl (by decide) (by omega) hc hμ (by omega) hxs hd k
 

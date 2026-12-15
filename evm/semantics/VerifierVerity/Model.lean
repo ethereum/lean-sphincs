@@ -36,7 +36,6 @@ structure Rep (c : Input) (cap pc : Nat) (xs : List Wd) (m : Mem) (credit : Nat)
   code : e.executionEnv.code = raw
   data : e.executionEnv.calldata = ⟨c.data.toArray⟩
   value : e.executionEnv.weiValue = liftW c.value
-  perm : e.executionEnv.perm = true
   pos : e.pc.toNat = pc
   stack : e.stack = xs.map liftW
   reads : Reads m e.memory

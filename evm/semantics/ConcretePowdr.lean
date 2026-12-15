@@ -17,17 +17,17 @@ open leanSphincs leanSphincs.Evm Spec
 theorem backend : EvmSemantics.keccak256 = EvmSemantics.keccak256Impl := rfl
 
 theorem concrete_equivalence (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image concrete (abi sig p r m n) g out := by
   exact concrete_of_backend backend sig p r m n hs g hg out
 
 theorem ethlib_equivalence (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Eth.ReturnsData (abi sig p r m n) g out := by
   rw [concrete_equivalence sig p r m n hs g hg out, Eth.verifier_equivalence sig p r m n hs g hg out]
 
 theorem concrete_spec (pk m sig : Bytes) (hpk : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : Nat) (hg : 407000 ≤ g) (out : Bytes) :
+    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
     ReturnsData (Evm.call pk m sig) g out ↔
       out = answer (Id.run (simulateQ keccakOracle (Spec.verify pk m sig))) := by
   rw [← Eth.verifier_spec pk m sig hpk hm hs g hg out]

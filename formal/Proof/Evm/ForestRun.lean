@@ -39,20 +39,21 @@ private theorem valid (i : ℕ) (hi : i ≤ 16) : Dest program (BitVec.ofNat 256
   · exact dest_2cb2
   · exact dest_2cc5
 
-private def extra (p r n d : Wd) := addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d :: lowStack p r n d
+private def extra (c : Input) (p r n d : Wd) :=
+  addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d :: lowStack c p r n d
 
-private def scratch (p r n d : Wd) (i : ℕ) :=
-  if i < 16 then saved (addr₀ p d ||| (3 <<< 96)) d (forestStack p r n d) else extra p r n d
+private def scratch (c : Input) (p r n d : Wd) (i : ℕ) :=
+  if i < 16 then saved c (addr₀ p d ||| (3 <<< 96)) d (forestStack c p r n d) else extra c p r n d
 
-private def call (p r n d : Wd) (i : ℕ) :=
-  forsIndex d i :: (addr₀ p d ||| (3 <<< 96)) :: ptr (20+220*i) ::
-    BitVec.ofNat 256 (pc i) :: scratch p r n d i
+private def call (c : Input) (p r n d : Wd) (i : ℕ) :=
+  forsIndex d i :: (addr₀ p d ||| (3 <<< 96)) :: ptr c (20+220*i) ::
+    BitVec.ofNat 256 (pc i) :: scratch c p r n d i
 
 private def deposit (μ : Mem) (v : Wd) (i : ℕ) := store μ (138+20*i) v
 
 private theorem next (H : Hashes Id) (c : Input) (μ : Mem) (v p r n d : Wd) (i : ℕ) (hi : i < 16) :
-    Body program H c 1024 (BitVec.ofNat 256 (pc i)).toNat (v :: scratch p r n d i) μ (block i)
-      (0xa9 :: call p r n d (i+1)) (deposit μ v i) (if i < 15 then 46 else 31) (170+20*i) := by
+    Body program H c 950 (BitVec.ofNat 256 (pc i)).toNat (v :: scratch c p r n d i) μ (block i)
+      (0xa9 :: call c p r n d (i+1)) (deposit μ v i) (if i < 15 then 46 else 31) (170+20*i) := by
   unfold call
   rw [forsIndex, BitVec.or_comm ((d >>> _) &&& _)]
   interval_cases i <;>
@@ -82,8 +83,8 @@ private theorem append (H : Hashes Id) (sig : Bytes) (μ : Mem) (p d : Wd) (i : 
   simp [acc, List.range_succ, high]
 
 private theorem last (H : Hashes Id) (c : Input) (μ : Mem) (v p r n d : Wd) :
-    Body program H c 1024 0x2cc5 (v :: extra p r n d) μ b2cc5
-      (0x19f1 :: hash H (deposit μ v 16 96 382) :: ptr 3760 :: extra p r n d)
+    Body program H c 950 0x2cc5 (v :: extra c p r n d) μ b2cc5
+      (0x19f1 :: hash H (deposit μ v 16 96 382) :: ptr c 3760 :: extra c p r n d)
       (deposit μ v 16) 130 490 := by
   exact ⟨fetch_2cc5, by change 19 + 11 ≤ 1024; decide, by block_rfl, by decide⟩
 
@@ -92,24 +93,23 @@ theorem forest_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p r
     (g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p)
     (init : μ 96 42 = header p (addr₀ p d ||| (4 <<< 96)))
     (k : ∀ ν : Mem, Seed ν p → Run H c out 0x19f1
-      (forest H sig p d :: ptr 3760 :: addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d ::
-        lowStack p r n d) ν g) :
-    Run H c out 0xa9 (forsIndex d 0 :: (addr₀ p d ||| (3 <<< 96)) :: ptr 20 :: 0x2b15 ::
-      saved (addr₀ p d ||| (3 <<< 96)) d (forestStack p r n d)) μ (g+86800) := by
+      (forest H sig p d :: ptr c 3760 :: addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d ::
+        lowStack c p r n d) ν g) :
+    Run H c out 0xa9 (forsIndex d 0 :: (addr₀ p d ||| (3 <<< 96)) :: ptr c 20 :: 0x2b15 ::
+      saved c (addr₀ p d ||| (3 <<< 96)) d (forestStack c p r n d)) μ (g+24158) := by
   suffices loop : ∀ fuel i : ℕ, i + fuel = 16 → ∀ m : Mem, Seed m p →
       m 96 (42+20*i) = acc H sig p d i →
-      Run H c out 0xa9 (call p r n d i) m (g+5200+5100*fuel) by
-    have base := loop 16 0 rfl μ hμ (by simpa [acc] using init)
-    rw [Nat.add_assoc] at base
-    exact base
+      Run H c out 0xa9 (call c p r n d i) m (g + 138 + 1363*(fuel+1) + 54*fuel - 15*min fuel 1) by
+    exact (loop 16 0 rfl μ hμ (by simpa [acc] using init)).more (by omega)
   intro fuel
   induction fuel using Nat.strong_induction_on with
   | ind fuel ih =>
     intro i hi m hs hm
-    have depth : (scratch p r n d i).length ≤ 100 := by
+    have depth : (scratch c p r n d i).length ≤ 100 := by
       unfold scratch
       split <;> simp [extra, saved, forestStack, lowStack, midStack, topStack, finalStack]
-    have eq : g+5200+5100*fuel = (g+200+5100*fuel)+5000 := by omega
+    have eq : g + 138 + 1363*(fuel+1) + 54*fuel - 15*min fuel 1 =
+        (g + 138 + 1363*fuel + 54*fuel - 15*min fuel 1) + 1363 := by omega
     rw [eq]
     refine opening_run H c out sig m p _ _ _ _ (20+220*i) _ hc hs.1 (by omega) depth (valid i (by omega)) ?_
     intro u hu hv

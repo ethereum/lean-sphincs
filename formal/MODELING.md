@@ -1,4 +1,4 @@
-# Modeling rules for security statements
+# Modeling guidelines for security statements
 
 This file guides how security notions are defined in `formal/Model/` and stated in
 `formal/Statements/`. It is mostly targeted at agents, but human contributors should read it as
@@ -76,7 +76,8 @@ the actual `Spec.scheme`.
 The reference notion is `Model.StronglyUnforgeable` (`Model/SufCma.lean`): strong unforgeability
 against a classical adversary in the random permutation model. [`SECURITYMODEL.md`](SECURITYMODEL.md)
 explains it: the game, what counts as the adversary's work, and how bits of security are defined.
-Every other notion is best understood, and should be explained, as a departure from it.
+Every other unforgeability notion is best understood, and should be explained, as a departure
+from it.
 
 The properties that matter when defining a new notion:
 
@@ -110,21 +111,7 @@ A new notion should, if applicable, make clear where it stands on each of the po
 - what counts as a fresh forgery;
 - the shape of the bound, and how it relates to bits of security as defined here.
 
-## 4. Quantum-specific choices
-
-A notion for quantum adversaries has to settle some points that have no classical counterpart. In
-addition to the points of §3, it should make clear:
-
-- Whether signing queries are classical. State this in the definition's docstring.
-- How the adversary queries the idealized primitive in superposition (for example by XOR into a
-  response register), in which directions a permutation is offered, and whether the choice of
-  port or direction is classical or coherent. Where both choices are covered, they should be
-  separate, named notions.
-- Which measures of the adversary's work are parameters: depth (rounds of queries), width
-  (queries per round) or the total number of queries. The docstring should say exactly what one
-  unit of each is.
-
-## 5. Statements
+## 4. Statements
 
 - Every hypothesis and every constant in a headline theorem should be explained in its docstring.
 - Everything a reader has to unfold in order to know what a headline theorem says should be
@@ -139,10 +126,10 @@ addition to the points of §3, it should make clear:
   about those notions, and the general statement should not be weaker than the special one at
   the special case without saying so.
 
-### Statements about quantum adversaries
+## 5. Quantum adversaries
 
-Quantum security notions and statements should, where possible, follow the same blueprint as the
-classical ones (§3). This means:
+Notions and statements for quantum adversaries should, where possible, follow the same blueprint
+as the classical ones (§3). This means:
 
 - Where applicable, the notion should collapse to the corresponding classical one if every query
   of the adversary is classical. A theorem stating this is not required, but it is useful; if
@@ -150,6 +137,18 @@ classical ones (§3). This means:
 - The adversary's resources, the budgets and the counting modes should be handled in the same
   way as in the classical game.
 - The budgets should be checked inside the game, which returns the resources that were used.
+
+A notion for quantum adversaries also has to settle some points that have no classical
+counterpart. In addition to the points of §3, it should make clear:
+
+- Whether signing queries are classical. State this in the definition's docstring.
+- How the adversary queries the idealized primitive in superposition (for example by XOR into a
+  response register), in which directions a permutation is offered, and whether the choice of
+  port or direction is classical or coherent. Where both choices are covered, they should be
+  separate, named notions.
+- Which measures of the adversary's work are parameters: depth (rounds of queries), width
+  (queries per round) or the total number of queries. The docstring should say exactly what one
+  unit of each is.
 
 Bits of security are where the quantum case has to depart. The classical definition assumes a
 bound that is linear in the adversary's work, and for a quantum adversary the dependence on the
@@ -161,7 +160,7 @@ explicit. The formula may then be interpreted as a number of bits of security vi
 remark. If that remark is in `SECURITYMODEL.md`, the docstring of the theorem should refer to it.
 
 The docstring of a headline theorem should name the model (QROM or QRPM, §2) and the kind of
-access (§4), so that the theorem can be read without opening the definitions.
+access, so that the theorem can be read without opening the definitions.
 
 ## 6. Checklist for a PR that adds or changes a notion
 
@@ -186,4 +185,4 @@ list; do not generalize from it.
   explained only by a docstring saying the text was that of `Spec`; the lemmas relating it to a
   generic form of `Spec` were under `Proof/`, so the reader had to compare the two by hand (§2).
 - An additive constant in a bound that was explained neither in the docstring nor in
-  `SECURITYMODEL.md`: the `1/2^12` term of the multi-user QRPM theorems of PR #108 (§5).
+  `SECURITYMODEL.md`: the `1/2^12` term of the multi-user QRPM theorems of PR #108 (§4).

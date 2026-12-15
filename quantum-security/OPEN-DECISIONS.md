@@ -732,6 +732,59 @@ hardwired cell), and that isometry depends on the cell, which depends on the pat
 custom simulation argument at the purified runtime (the read of a key the state does not depend
 on, against programming a fresh coin), not an application of the existing hybrid. Not started.
 
+**The custom argument for (h1) (plan, 2026-12-15).** In the purified runtime the key register
+`K` starts in the uniform superposition, the sponge and read steps are controlled by (read) the
+view `W over K` (diagonal in `K`), and a program step sets `W(c)` and resets `K(c)` to the uniform
+superposition (`keyDiscard`, summed over its results: the channel "trace out `K(c)`, prepare
+`|+⟩`"). Write `read⁺` for a read of `c` followed by a program of `c` with the value read.
+
+1. *`read⁺` is a read* (exact). After `read⁺` the view at `c` is the value read, as after the
+   read alone; from then on `K(c)` is never consulted (the view takes `W(c)`), and a later program
+   of `c` resets it in both. So the two runs are related by a map of the register that keeps the
+   view and commutes with every step; the outcome laws agree. Lemma: a simulation relation
+   between two states with the same view and the same keys off the hardwired cells, kept by every
+   step, gives equal laws.
+2. *On a state decoupled at `c`, `read⁺` is a program of a fresh coin* (exact). If the state is a
+   fixed point of resetting `K(c)` (`K(c)` in `|+⟩` and independent of the rest), measuring `K(c)`
+   gives a uniform value independent of the rest, and `read⁺` equals programming `c` with a
+   uniform value: a one-cell identity of `keyProjector` and `keyDiscard`.
+3. *Decoupling by a table.* Against the purified runtime with a table `T` from the start, `K` is
+   never consulted at the cells of `T`, so every state is a fixed point of resetting them (every
+   step commutes with the reset at cells of `T`; the start is a fixed point). The distance to the
+   purified runtime without the table is the square-root hybrid of VCVio with the Kraus weight of
+   the difference, the hidden mass of `Quantum/HiddenHybrid.lean` carried to the purified runtime
+   through `tabulateBeside`.
+4. *The prefix.* The game splits at a request into a prefix and a continuation; the law of the
+   game is `∑_p tr(E_p ρ_p)` over the prefix's leaves, `E_p` the effect of the continuation, so
+   the hybrid of 3 applies to the prefix with the contractions `√E_p` as the observable
+   (`rpow_inv_two_tsum_trace_conj_run_le`).
+5. *One cell at a time.* A request is a sequence of single-cell steps (three per round: the
+   randomizer round, then each attempt). Hybrids `H_{k,ℓ}` switch the first `k` distinct messages
+   fully and the first `ℓ` cell steps of message `k + 1` from `read⁺` to programming coins (the
+   walk ports; `R_0` from the randomizer coin). Adjacent hybrids differ at one cell `c`:
+   * when `c` is chosen by the adversary (the `capacityKeyIn` cell of the randomizer block of `M`,
+     or of an attempt block of `(M, R_0 + j)`), decouple with `T_M = {c(M)}` for each message and
+     combine by Cauchy–Schwarz over `M`: `|∑_M a_M - b_M| ≤ 2 √(∑_M δ_M²)`, with
+     `∑_M δ_M² ≤ N ∑_j ∑_M 4 m_j(c(M))`, the hidden mass of the `j`-th call on all `c(M)` at
+     once: the cells holding `SK.prf` for the randomizer (small by the hiding of `SK.prf`), the
+     attempt blocks with randomness in `[R_0, R_0 + 2^32)` for an attempt, averaged over the fresh
+     `R_0` (`2^32 / 2^(8n)` per call);
+   * when `c` is chosen by a fresh value (the `capacityKeyOut` and `rateKey` cells, whose
+     positions follow from the uniform value of the cell before), decouple with `T_x = {x}` for
+     each position and average over the position with the fixed weights of the fresh value:
+     `∑_x w_x δ_x ≤ √(∑_x w_x δ_x²)`, with `w_x ≤ G / 2^512` (the fibers of the permutation)
+     against a total mass of at most one per call.
+   The walk coins of slot `k + 1` are unused before its request, so averaging over them gives the
+   fresh value of step 2.
+6. *Bad events*: a program port of the pool or of another request at one of the cells (cells of
+   distinct inputs at distinct positions, as for the ideal history), and the untried attempts,
+   which the programmed signer leaves alone as the reads do.
+
+Lemma list, in order: the one-cell identity (2); the simulation relation (1); the reset
+commutation and the decoupled invariant at a table (3); the purified Kraus difference bound (3);
+the prefix split and the effect observable (4); the two averaging forms (5); the hybrid chain and
+its numbers (5, 6).
+
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the
 frontier values, which change as the signer discloses them, so they meet the same question of an

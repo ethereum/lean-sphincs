@@ -613,6 +613,8 @@ public import Quantum.CellHop
 public import Quantum.ReadProgram
 public import Quantum.ReadOnce
 public import Quantum.DigestHop
+public import Quantum.CellFree
+public import Quantum.CellDigestHop
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

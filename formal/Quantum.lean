@@ -180,6 +180,8 @@ public import Quantum.CellHop
 public import Quantum.ReadProgram
 public import Quantum.ReadOnce
 public import Quantum.DigestHop
+public import Quantum.CellFree
+public import Quantum.CellDigestHop
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1858,4 +1860,12 @@ with the deferred read-mass bound of §3.6.
   program of the value read, to the program of a fresh uniform value, with the hidden mass of the
   prefix as cost (`rpow_inv_two_evalDistMap_read_le_program`); with the read alone, when no later
   call programs the cell (`rpow_inv_two_evalDistMap_read_le_program_of_keyFree`).
+* `Quantum/CellFree.lean` (S5): the cell-generic core of steps 1 and 2: the known programs of a
+  cell commute with every port that does not program it
+  (`purifiedHardwiredKraus_mul_one_kronecker_knownProgramAt`), those of a value read are complete
+  on its projector (`sum_conjTranspose_knownProgramAt_mul_self`) and preserve leaf weights
+  (`leafWeight_sum_knownProgramAt`); a cell never programmed stays unset (`unsetAt_run_branch`).
+* `Quantum/CellDigestHop.lean` (S5): steps 1–4 at the `capacityKeyOut` and `rateKey` cells
+  (`rpow_inv_two_evalDistMap_read_le_program_capacityKeyOut`, `_of_cellFree_capacityKeyOut`,
+  and the same for `rateKey`).
 -/

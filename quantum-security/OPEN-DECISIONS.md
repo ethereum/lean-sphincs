@@ -810,10 +810,14 @@ So a read followed by the program of the value read has the leaf weights of the 
 no later call programs the cell (`leafWeight_run_read_program_eq`). With it, the hop runs from the
 read alone (`rpow_inv_two_evalDistMap_read_le_program_of_keyFree`).
 
+The `capacityKeyOut` and `rateKey` cells are done the same way (`Quantum/CellDigestHop.lean`,
+on the cell-generic core `Quantum/CellFree.lean`, with `CellFree cell` for the ports that do not
+program `cell`): `rpow_inv_two_evalDistMap_read_le_program_of_cellFree_capacityKeyOut` and
+`_rateKey`. The `capacityKeyIn` statements use `KeyFree block`, the same ports as
+`CellFree (.capacityKeyIn block)`.
+
 Open:
 
-* the same for the `capacityKeyOut` and `rateKey` cells (an unset invariant with their own
-  `KeyFree`);
 * the averaging over the cells and the hybrid chain (5);
 * the bad events (6).
 

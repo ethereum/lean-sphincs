@@ -177,6 +177,7 @@ public import Quantum.ResetInvariant
 public import Quantum.TableReset
 public import Quantum.PrefixHop
 public import Quantum.CellHop
+public import Quantum.ReadProgram
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1842,4 +1843,8 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/CellHop.lean` (S5): the hop between the purified runtimes at two tables, with the
   hybrid distance at most `4` times the masses of the purified hidden sets of the cells at which
   the tables differ (`rpow_inv_two_evalDistMap_bind_purifiedHardwired_le`, `_sum`).
+* `Quantum/ReadProgram.lean` (S5): on a state fixed by the reset of a cell's key and with the cell
+  unset, a read of the cell followed by the program of the value read is the uniform average of
+  programs of fresh values (`sum_conj_program_conj_read`; through the calls, for a `capacityKeyIn`
+  cell: `leafWeight_run_read_program`).
 -/

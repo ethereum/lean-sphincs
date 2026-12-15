@@ -3,246 +3,138 @@ module
 public import Model.Quantum.HashScheme
 
 /-!
-# One-user quantum security
+# Security of one key against a quantum adversary
 
-The parallel experiments bound the probability of a fresh, verifying forgery on a run with at
-most `q` layers of `P` oracle calls and at most `limit` signing requests. Both counts are tested
-on that run, not imposed on the adversary. The measured experiment counts individual calls.
+The QROM gives `HashScheme` two independent random functions. The QRPM and measured RPM
+run `Spec.scheme` with one random permutation. In each case the adversary gets the public
+key and oracle access, not the seed or the sampled tables.
 -/
 
 @[expose] public section
 
-/-!
-## Sampled worlds and honest algorithms
-
-`HashWorld` supplies the independent tables of the ideal `HashScheme`; `PermWorld` supplies the
-single permutation used by `Spec.scheme`. Both include an independent key seed. Only the public
-key and oracle interfaces are given to the adversary.
--/
-
 namespace leanSphincs.QuantumGame
-
 open _root_.Quantum _root_.Quantum.Qrom Model QuantumBridge Spec
 open scoped ENNReal
 
+/-! ## One world for the honest algorithms and all oracle calls -/
+
+/-- Give each possible world the same probability. -/
 noncomputable def uniform (Ω : Type) [Fintype Ω] [Nonempty Ω] : Distribution Ω :=
   ⟨fun _ ↦ (Fintype.card Ω : ℝ≥0∞)⁻¹, by
     rw [tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
       ENNReal.mul_inv_cancel (by simp) (by simp)]⟩
-
-def rpmAction (σ : Equiv.Perm KeccakState) : Action (rpmReg (X × Z)) :=
-  rpmAct (keccakStateEquiv.symm.trans (σ.trans keccakStateEquiv))
-
-abbrev PermWorld := Equiv.Perm KeccakState × Seed
+/-- Independent digest and expansion tables and a key seed. -/
 abbrev HashWorld (D : Type) := (D → DigestResponse) × (D → ExpansionResponse) × Seed
+/-- One permutation of the Keccak state and an independent key seed. -/
+abbrev PermWorld := Equiv.Perm KeccakState × Seed
 
-noncomputable def permHonest (p : Profile) (w : PermWorld) : Honest := schemeAt p w.2 w.1
-
-def hashHonest {D : Type} (enc : Bytes → D) (p : Profile) (w : HashWorld D) : Honest :=
-  HashScheme.honest p w.2.2 (HashScheme.romHashes enc w.1 w.2.1)
-
-noncomputable def classicalPermutation (w : PermWorld) :=
-  classicalRpmOracle (keccakStateEquiv.symm.trans (w.1.trans keccakStateEquiv))
-
-noncomputable def quantumPermutation (w : PermWorld) := unitaryOracle (rpmAction w.1)
-
-variable {D : Type} [Fintype D] [DecidableEq D]
-
-noncomputable def classicalHashes (w : HashWorld D) := classicalRomOracle w.1 w.2.1
-noncomputable def quantumHashes (w : HashWorld D) := unitaryOracle (romAct w.1 w.2.1)
-
-noncomputable def romAt {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-    (p : Profile) (a : Adversary (romReg D)) : ℝ≥0∞ :=
-  avg fun H ↦ avg fun X ↦ avg fun s ↦ win (romAct H X) (HashScheme.honest p s (HashScheme.romHashes enc H X)) a
-
-noncomputable def rpmWin (p : Profile) (a : Adversary (rpmReg (X × Z))) : ℝ≥0∞ :=
-  avg fun σ ↦ avg fun s ↦ win (rpmAction σ) (schemeAt p s σ) a
-
-noncomputable def romAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary (romReg D)) : ℝ≥0∞ :=
-  sampledWinWithin (uniform (HashWorld D)) quantumHashes (hashHonest enc p) q s a
-
-noncomputable def rpmWinWithin (p : Profile) (q s : ℕ) (a : Adversary (rpmReg (X × Z))) : ℝ≥0∞ :=
-  sampledWinWithin (uniform PermWorld) quantumPermutation (permHonest p) q s a
-
-end leanSphincs.QuantumGame
+/-- The ideal scheme looks up both hashes at addresses given by `enc`. -/
+def hashHonest {D : Type} (enc : Bytes → D) (profile : Profile) (world : HashWorld D) : Honest :=
+  let digest := world.1
+  let expansion := world.2.1
+  let seed := world.2.2
+  HashScheme.honest profile seed (HashScheme.romHashes enc digest expansion)
+/-- Key generation, signing and verification use the same permutation. -/
+noncomputable def permHonest (profile : Profile) (world : PermWorld) : Honest :=
+  let permutation := world.1
+  let seed := world.2
+  schemeAt profile seed permutation
+/-- Forward and inverse queries in rate and capacity coordinates. -/
+def rpmAction (permutation : Equiv.Perm KeccakState) : Action (rpmReg (X × Z)) :=
+  rpmAct (keccakStateEquiv.symm.trans (permutation.trans keccakStateEquiv))
+/-- Measure only the input register before answering in either direction. -/
+noncomputable def classicalPermutation (world : PermWorld) :=
+  let permutation := world.1
+  classicalRpmOracle (keccakStateEquiv.symm.trans (permutation.trans keccakStateEquiv))
 
 /-! ## Coherent choice of port -/
-
-namespace leanSphincs.QuantumGame.Choice
-
-open _root_.Quantum _root_.Quantum.Qrom Spec QuantumBridge
-open scoped ENNReal
-
+namespace Choice
 variable {R : Bool → QReg} {C : QReg}
 
-/-- The action of a coherent-choice call: the action of port `b` on the summand `R b`. -/
+/-- Apply each port's action on its own summand, without measuring the tag. -/
 def perm (e : C ≃ R false ⊕ R true) (act : Action R) : Equiv.Perm C :=
   (e.trans (Equiv.sumCongr (act false) (act true))).trans e.symm
-
-/-- The coherent-choice interface: a single direct port on `C`, acting by `perm e act`. -/
+/-- A single port lets the query register control which action runs. -/
 def choiceAct (e : C ≃ R false ⊕ R true) (act : Action R) : Action (fun _ : Unit ↦ C) :=
   fun _ ↦ perm e act
 
-section rpm
-
-variable {S : Type} [Fintype S] [DecidableEq S]
-
-/-- The QRPM coherent-choice register: a direction bit and the `S × S` register. -/
-abbrev rpmChoiceReg (S : Type) [Fintype S] [DecidableEq S] : QReg := QReg.of (Bool × (S × S))
-
-/-- `(false, p)` is a forward call on `p`, `(true, p)` an inverse call. -/
-def rpmSplit (S : Type) [Fintype S] [DecidableEq S] :
-    rpmChoiceReg S ≃ rpmReg S false ⊕ rpmReg S true :=
-  Equiv.boolProdEquivSum (S × S)
-
-end rpm
-
-/-- The QRPM game with coherently chosen direction. -/
-noncomputable def rpmChoiceWin (p : Profile) (a : Adversary (fun _ : Unit ↦ rpmChoiceReg (X × Z))) :
-    ℝ≥0∞ :=
-  avg fun σ ↦ avg fun s ↦ win (choiceAct (rpmSplit _) (rpmAction σ)) (schemeAt p s σ) a
-
-noncomputable def rpmChoiceWinWithin (p : Profile) (q s : ℕ)
-    (a : Adversary (fun _ : Unit ↦ rpmChoiceReg (X × Z))) : ℝ≥0∞ :=
-  sampledWinWithin (uniform PermWorld)
-    (fun w ↦ unitaryOracle (choiceAct (rpmSplit _) (rpmAction w.1))) (permHonest p) q s a
-
-section rom
-
-variable {D : Type} [Fintype D] [DecidableEq D]
-
-/-- The QROM coherent-choice register: the typed sum of the digest and expansion registers. -/
+/-- The two hash ports have different response lengths. -/
 abbrev romChoiceReg (D : Type) [Fintype D] [DecidableEq D] : QReg :=
   QReg.of ((D × DigestResponse) ⊕ (D × ExpansionResponse))
-
+/-- The left summand selects digest (`false`), the right expansion (`true`). -/
 def romSplit (D : Type) [Fintype D] [DecidableEq D] :
-    romChoiceReg D ≃ romReg D false ⊕ romReg D true :=
-  Equiv.refl _
+    romChoiceReg D ≃ romReg D false ⊕ romReg D true := Equiv.refl _
+/-- A direction bit alongside the permutation input and answer. -/
+abbrev rpmChoiceReg (S : Type) [Fintype S] [DecidableEq S] : QReg := QReg.of (Bool × (S × S))
+/-- `false` selects the forward permutation and `true` its inverse. -/
+def rpmSplit (S : Type) [Fintype S] [DecidableEq S] :
+    rpmChoiceReg S ≃ rpmReg S false ⊕ rpmReg S true := Equiv.boolProdEquivSum (S × S)
 
-/-- The QROM game at the address map `enc` with coherently chosen port. -/
-noncomputable def romChoiceAt (enc : Bytes → D) (p : Profile)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg D)) : ℝ≥0∞ :=
-  avg fun H ↦ avg fun Xp ↦ avg fun s ↦
-    win (choiceAct (romSplit D) (romAct H Xp)) (HashScheme.honest p s (HashScheme.romHashes enc H Xp)) a
+end Choice
 
-noncomputable def romChoiceAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg D)) : ℝ≥0∞ :=
-  sampledWinWithin (uniform (HashWorld D))
-    (fun w ↦ unitaryOracle (choiceAct (romSplit D) (romAct w.1 w.2.1))) (hashHonest enc p) q s a
-
-end rom
-
-end leanSphincs.QuantumGame.Choice
-
-/-!
-## Parallel oracle access
-
-A direct layer uses a classical vector of ports. With coherent choice each slot can select its port
-in superposition. All slots and all rounds share the world used by the honest algorithms. The
-observations ending in `Within` count rounds and signing requests in the winning event.
--/
-
-namespace leanSphincs.QuantumGame.Parallel
-
-open _root_.Quantum _root_.Quantum.Qrom QuantumBridge Model Spec
-open scoped ENNReal
-
+/-! ## Winning within `q` layers of `P` slots and `limit` signing requests -/
+namespace Parallel
 variable {D : Type} [Fintype D] [DecidableEq D] {P : ℕ}
 
-/-- A classical vector of port indices, with one pair of fixed tables for all lanes. -/
-noncomputable def hashes (P : ℕ) (w : HashWorld D) := oracle P (romAct w.1 w.2.1)
-
-/-- In the controlled game every lane has its own coherent summand tag. -/
+/-- Each layer specifies a classical vector of hash ports. -/
+noncomputable def hashes (P : ℕ) (world : HashWorld D) := oracle P (romAct world.1 world.2.1)
+/-- One coherent hash selector per slot. -/
 abbrev choiceReg (D : Type) [Fintype D] [DecidableEq D] : Unit → QReg :=
   fun _ ↦ Choice.romChoiceReg D
+/-- All slots consult the same two tables, even in superposition. -/
+noncomputable def choiceHashes (P : ℕ) (world : HashWorld D) :=
+  oracle P (Choice.choiceAct (Choice.romSplit D) (romAct world.1 world.2.1))
+/-- Winning probability with classically selected hash ports. -/
+noncomputable def romAtWithin (enc : Bytes → D) (profile : Profile) (q limit : ℕ)
+    (adversary : Adversary P (romReg D)) : ℝ≥0∞ :=
+  sampledWinWithin (uniform (HashWorld D)) (hashes P) (hashHonest enc profile) q limit adversary
+/-- Winning probability with coherently selected hash ports. -/
+noncomputable def romChoiceAtWithin (enc : Bytes → D) (profile : Profile) (q limit : ℕ)
+    (adversary : Adversary P (choiceReg D)) : ℝ≥0∞ :=
+  sampledWinWithin (uniform (HashWorld D)) (choiceHashes P) (hashHonest enc profile) q limit adversary
 
-noncomputable def choiceHashes (P : ℕ) (w : HashWorld D) :=
-  oracle P (Choice.choiceAct (Choice.romSplit D) (romAct w.1 w.2.1))
-
-noncomputable def romAt (enc : Bytes → D) (p : Profile) (a : Adversary P (romReg D)) : ℝ≥0∞ :=
-  sampledWin (uniform (HashWorld D)) (hashes P) (hashHonest enc p) a
-
-noncomputable def romChoiceAt (enc : Bytes → D) (p : Profile) (a : Adversary P (choiceReg D)) :
-    ℝ≥0∞ := sampledWin (uniform (HashWorld D)) (choiceHashes P) (hashHonest enc p) a
-
-noncomputable def romAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary P (romReg D)) : ℝ≥0∞ :=
-  sampledWinWithin (uniform (HashWorld D)) (hashes P) (hashHonest enc p) q s a
-
-noncomputable def romChoiceAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary P (choiceReg D)) :
-    ℝ≥0∞ := sampledWinWithin (uniform (HashWorld D)) (choiceHashes P) (hashHonest enc p) q s a
-
+/-- Separate forward and inverse ports on the Keccak state. -/
 abbrev Rpm := rpmReg (X × Z)
-/-- Each slot selects forward or inverse access coherently. -/
-abbrev CoherentPermutationPorts : Unit → QReg := fun _ => QuantumGame.Choice.rpmChoiceReg (X × Z)
-abbrev RpmC := CoherentPermutationPorts
+/-- One coherent direction bit per slot. -/
+abbrev CoherentPermutationPorts : Unit → QReg := fun _ ↦ Choice.rpmChoiceReg (X × Z)
+/-- Each layer specifies a classical vector of directions. -/
+noncomputable def permutations (P : ℕ) (world : PermWorld) := oracle P (rpmAction world.1)
+/-- Each slot controls its direction without measuring the bit. -/
+noncomputable def choicePermutations (P : ℕ) (world : PermWorld) :=
+  oracle P (Choice.choiceAct (Choice.rpmSplit (X × Z)) (rpmAction world.1))
+/-- Winning probability with classically selected directions. -/
+noncomputable def rpmWinWithin (profile : Profile) (q limit : ℕ)
+    (adversary : Adversary P Rpm) : ℝ≥0∞ :=
+  sampledWinWithin (uniform PermWorld) (permutations P) (permHonest profile) q limit adversary
+/-- Winning probability with coherently selected directions. -/
+noncomputable def rpmChoiceWinWithin (profile : Profile) (q limit : ℕ)
+    (adversary : Adversary P CoherentPermutationPorts) : ℝ≥0∞ :=
+  sampledWinWithin (uniform PermWorld) (choicePermutations P) (permHonest profile) q limit adversary
 
-noncomputable def permutations (P : ℕ) (w : PermWorld) := oracle P (rpmAction w.1)
+end Parallel
 
-noncomputable def choicePermutations (P : ℕ) (w : PermWorld) :=
-  oracle P (QuantumGame.Choice.choiceAct (QuantumGame.Choice.rpmSplit (X × Z)) (rpmAction w.1))
+/-! ## Security bounds at logical width `P` and depth `q` -/
 
-noncomputable def rpmWin (p : Profile) (a : Adversary P Rpm) : ℝ≥0∞ :=
-  sampledWin (uniform PermWorld) (permutations P) (permHonest p) a
-
-noncomputable def rpmChoiceWin (p : Profile) (a : Adversary P CoherentPermutationPorts) : ℝ≥0∞ :=
-  sampledWin (uniform PermWorld) (choicePermutations P) (permHonest p) a
-
-/-- The permutation is sampled once for the scheme, every lane and both directions. -/
-noncomputable def permutationWin {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]
-    (e : KeccakState ≃ S) (p : Profile) (a : Adversary P (rpmReg S)) : ℝ≥0∞ :=
-  avg fun σ : Equiv.Perm KeccakState => avg fun s : Seed =>
-    win (act P (rpmAct (e.symm.trans (σ.trans e)))) (schemeAt p s σ) a
-
-noncomputable def rpmWinWithin (p : Profile) (q s : ℕ)
-    (a : Adversary P Rpm) : ℝ≥0∞ :=
-  sampledWinWithin (uniform PermWorld) (permutations P) (permHonest p) q s a
-
-noncomputable def rpmChoiceWinWithin (p : Profile) (q s : ℕ)
-    (a : Adversary P CoherentPermutationPorts) : ℝ≥0∞ :=
-  sampledWinWithin (uniform PermWorld) (choicePermutations P) (permHonest p) q s a
-
-noncomputable def permutationWinWithin {S : Type} [Fintype S] [DecidableEq S] [AddCommGroup S]
-    (e : KeccakState ≃ S) (p : Profile) (q s : ℕ)
-    (a : Adversary P (rpmReg S)) : ℝ≥0∞ :=
-  avg fun σ : Equiv.Perm KeccakState => avg fun seed : Seed =>
-    winWithin (oracle P (rpmAct (e.symm.trans (σ.trans e)))) (schemeAt p seed σ) q s a
-
-end leanSphincs.QuantumGame.Parallel
-
-/-! ## Security predicates -/
-
-namespace leanSphincs.QuantumGame
-
-open Spec
-open scoped ENNReal
-
-/-- `HashScheme` with two independent random functions queried by XOR. The bound holds both for
-classically selected ports and for coherent port choice in each slot. Any finite input register
-is allowed if the encoding distinguishes all inputs used by the honest algorithms. -/
-def QromSecure (p : Profile) (P q limit : ℕ) (bound : ℝ≥0∞) : Prop :=
+/-- `HashScheme` with classical or coherent port choice, for every finite address space whose
+encoding distinguishes all inputs of at most 842 bytes. -/
+def QromSecure (profile : Profile) (P q limit : ℕ) (bound : ℝ≥0∞) : Prop :=
   ∀ {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D),
-    Set.InjOn enc {m | m.length ≤ 842} →
-      (∀ a : Parallel.Adversary P (romReg D), Parallel.romAtWithin enc p q limit a ≤ bound) ∧
-      (∀ a : Parallel.Adversary P (Parallel.choiceReg D),
-        Parallel.romChoiceAtWithin enc p q limit a ≤ bound)
+    Set.InjOn enc {message | message.length ≤ 842} →
+      (∀ adversary : Parallel.Adversary P (romReg D),
+        Parallel.romAtWithin enc profile q limit adversary ≤ bound) ∧
+      (∀ adversary : Parallel.Adversary P (Parallel.choiceReg D),
+        Parallel.romChoiceAtWithin enc profile q limit adversary ≤ bound)
 
-/-- `Spec.scheme p` with one uniform permutation of the Keccak state. Each layer selects a
-classical vector of directions; the inputs and answers can be entangled across slots. -/
-def QrpmDirectSecure (p : Profile) (P q limit : ℕ) (bound : ℝ≥0∞) : Prop :=
-  ∀ a : Parallel.Adversary P Parallel.Rpm, Parallel.rpmWinWithin p q limit a ≤ bound
-
-/-- `Spec.scheme p` with one uniform permutation of the Keccak state. Each slot can coherently
-select the permutation or its inverse. The width counts slots, not simulated calls. -/
-def QrpmCoherentSecure (p : Profile) (P q limit : ℕ) (bound : ℝ≥0∞) : Prop :=
-  ∀ a : Parallel.Adversary P Parallel.CoherentPermutationPorts,
-    Parallel.rpmChoiceWinWithin p q limit a ≤ bound
-
-/-- `Spec.scheme p` with one uniform permutation of the Keccak state. Each forward or inverse
-call measures its input in the computational basis. The adversary retains its quantum workspace. -/
-def MeasuredRpmSecure (p : Profile) (limit : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
-  QuantumGame.Secure (uniform PermWorld) classicalPermutation (permHonest p) limit bound
+/-- `Spec.scheme` with classically selected directions and possibly entangled query registers. -/
+def QrpmDirectSecure (profile : Profile) (P q limit : ℕ) (bound : ℝ≥0∞) : Prop :=
+  ∀ adversary : Parallel.Adversary P Parallel.Rpm,
+    Parallel.rpmWinWithin profile q limit adversary ≤ bound
+/-- `Spec.scheme` with a coherent choice of direction in each of the `P` slots. -/
+def QrpmCoherentSecure (profile : Profile) (P q limit : ℕ) (bound : ℝ≥0∞) : Prop :=
+  ∀ adversary : Parallel.Adversary P Parallel.CoherentPermutationPorts,
+    Parallel.rpmChoiceWinWithin profile q limit adversary ≤ bound
+/-- `Spec.scheme` with individually measured query inputs. The workspace remains quantum. -/
+def MeasuredRpmSecure (profile : Profile) (limit : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
+  QuantumGame.Secure (uniform PermWorld) classicalPermutation (permHonest profile) limit bound
 
 end leanSphincs.QuantumGame

@@ -658,6 +658,17 @@ Options:
    lazy sampling over the randomizer coin), and re-proves the parts of S4 and S5 that use
    `digestReads` (the labels then cover the walk slots).
 
+   *Refinement (2026-12-15, after reading the ideal game).* The hop is best placed between two
+   ideal games at the same coins, after the split, rather than at the hardwired game: the ideal
+   game with reads (`hardwiredGameOutcome (coinData π seed coins) A`) and a programmed ideal
+   game whose signer computes its digests from the walk coins and programs the attempt cells.
+   The other cases are an event of the final states (`otherValuedSet`, the win outside `H` with
+   ideal values in `OtherCase`, `winFreeMass_le_split_valued` in `Quantum/LogHitSplit.lean`), so
+   their mass moves across the hop at the cost of the hop's distance, and the parts of S4 and S5
+   that use `digestReads` (H, `OffPath`, the bad read log) stay at the game with reads and are
+   not re-proved. Step 3 then runs in the programmed ideal game only, where the signer's
+   disclosures are in `walkCover coins` by construction.
+
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the
 frontier values, which change as the signer discloses them, so they meet the same question of an

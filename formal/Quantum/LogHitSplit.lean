@@ -23,7 +23,8 @@ splits the mass of a win outside `H` at the final states accordingly:
   opening or a paired WOTS+C case without a log hit, an event of the outcome.
 * `winFreeMass_le_split`: the mass of a win outside `H` is at most the mass of `logBadSet`, the
   mass of `OffPath` and the mass of `OtherCase`, under the non-head condition and distinct cells
-  in the ideal history.
+  in the ideal history; `winFreeMass_le_split_valued` keeps the third mass on the win outside
+  `H` (`otherValuedSet`), which the reduction of the canonical opening to coverage needs.
 
 **Status.** Deterministic, and the subadditivity of the final mass. The read error (the final
 hardwired union extends the read log) and the event bound of `TargetBad` are later parts. No
@@ -107,6 +108,45 @@ theorem winFreeMass_le_split {coins : Coins} (hb : 0 < keptHeight topLayer)
       · exact Or.inl (Or.inl ⟨ha, hbad⟩)
       · exact Or.inl (Or.inr ⟨hgood, hnodup, ha, hoff⟩)
     · exact Or.inr ⟨hcase, hhit⟩
+  refine (diagonalMass_mono hsub _).trans ?_
+  refine (diagonalMass_union_le _ _ _).trans ?_
+  gcongr
+  exact diagonalMass_union_le _ _ _
+
+/-- **The final states of the other cases outside `H`**: a win outside `H` with ideal values and
+an agreeing read log, in the canonical opening or a paired WOTS+C case without a log hit. This
+keeps what the reduction of the canonical opening to coverage needs: outside `H`, every FORS
+secret the forgery opens is disclosed. -/
+def otherValuedSet (coins : Coins) (p : Σ u, QuantumComp₂.Leaf (QReg.of Unit) OutcomeValue u) :
+    Set (p.1 × PurifiedState) :=
+  {a | a ∈ winValuedSet π seed coins p ∧ OtherCase π seed coins p.2.2}
+
+/-- **The split with the other cases kept outside `H`**: as `winFreeMass_le_split`, with the
+third mass on `otherValuedSet`, which is below the mass of `OtherCase` alone. -/
+theorem winFreeMass_le_split_valued {coins : Coins} (hb : 0 < keptHeight topLayer)
+    (hgood : GoodNonHeads π coins) (hnodup : (History.cells (idealHistory π seed coins)).Nodup) :
+    winFreeMass π seed A coins ≤
+      finalMass (purifiedHardwiredRuntime RateBits CapacityBits
+          (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
+          (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit (logBadSet π seed coins) +
+        offPathMass π seed A coins +
+        finalMass (purifiedHardwiredRuntime RateBits CapacityBits
+          (emptyHardwiredCells RateBits CapacityBits) ()) .instruments
+          (hardwiredGameOutcome (coinData π seed coins) A) purifiedInit
+          (otherValuedSet π seed coins) := by
+  rw [winFreeMass_eq_valued]
+  unfold offPathMass finalMass
+  rw [← tsum_add, ← tsum_add]
+  refine tsum_le_tsum fun p ↦ ?_
+  have hsub : winValuedSet π seed coins p ⊆
+      logBadSet π seed coins p ∪ offPathSet π seed coins p ∪ otherValuedSet π seed coins p := by
+    intro a ha
+    have hcase := logCase_of_mem_winValuedSet hb hgood hnodup ha
+    by_cases hhit : LogHit π seed coins p.2.2
+    · rcases logHit_cases hhit with hbad | hoff
+      · exact Or.inl (Or.inl ⟨ha, hbad⟩)
+      · exact Or.inl (Or.inr ⟨hgood, hnodup, ha, hoff⟩)
+    · exact Or.inr ⟨ha, hcase, hhit⟩
   refine (diagonalMass_mono hsub _).trans ?_
   refine (diagonalMass_union_le _ _ _).trans ?_
   gcongr

@@ -172,6 +172,7 @@ public import Quantum.CoverageEvent
 public import Quantum.CoverageNumbers
 public import Quantum.ProgrammedGame
 public import Quantum.ProgrammedValues
+public import Quantum.KeyReset
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1820,4 +1821,7 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/ProgrammedValues.lean` (S5): the programmed game ends at states whose hardwired cells
   hold ideal ports of pool inputs or of tried attempts
   (`callsWithin_purified_programmedGameOutcome_valued`).
+* `Quantum/KeyReset.lean` (S5): on a state reset at a key cell, projecting the key on a value and
+  resetting again is `1 / |Value|` times the state (`keyReset_proj_keyReset`), with its embedding
+  at the key cells of the key triple (`keyDiscard_eq_keyCellOp`, `keyProjector_eq_keyCellOp`).
 -/

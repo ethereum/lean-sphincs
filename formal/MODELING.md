@@ -108,10 +108,13 @@ verification makes at most 920 calls, so 159 bits in the mode `{direct, verifier
 - A statement should say which work its parameters measure, and what is not charged at all. If
   the work of the honest parties is not counted, or is absorbed in a constant of the bound, the
   docstring should say so.
-- Where several statements cover the same notion at different generality (one user and many
-  users, sequential and parallel access), their relation should itself be a headline statement
-  about those notions, and the general statement should not be weaker than the special one at
-  the special case without saying so.
+- Where there are statements about the same kind of security at different generality (for one
+  user and for many, for sequential and for parallel access), a headline statement should say how
+  the notions they use relate: for example, that the many-user notion with one user is the
+  one-user notion. It should be stated for those notions themselves, not only for a more abstract
+  game that both are built from.
+- If a general theorem, at the special case, gives a weaker bound than the special theorem, its
+  docstring should say so.
 
 ## 5. Quantum adversaries
 

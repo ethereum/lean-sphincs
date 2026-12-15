@@ -62,7 +62,8 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 open Lean in
 run_cmd do
   let env ← getEnv
-  let root ← IO.currentDir
+  -- this file's directory: Lean runs in whichever directory `lake` was started from (`lake -d formal build`)
+  let root := (System.FilePath.mk (← getFileName)).parent.getD "."
   let dirs := #["Model", "Scheme", "Statements", "Proof"]
   let mut sources : Array Name := #[]
   for dir in dirs do

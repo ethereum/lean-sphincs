@@ -37,6 +37,13 @@ target importClosure pkg : Unit := do
     error s!"unchecked project modules: extra {extra.toList}"
   return .nil
 
+-- `leanSphincs.lean` imports every module; `AxiomsCheck.lean` checks their axioms and
+-- `StatementsCheck.lean` the headline statements, the security definitions and the keys' parameters.
+-- `Model/` (the setting), `Scheme/` (the scheme), `Statements/` (the headline theorems), `Proof/`:
+-- the modules are `Model.…`, `Scheme.…`, `Statements.…` and `Proof.…` (`roots` names them, `globs` the
+-- files the library builds).
+-- Every scheme module carries the `[Params]` instance, which has no free variables: `linter.concreteInstances`
+-- would reject it.
 @[default_target] lean_lib leanSphincs where
   roots := #[`leanSphincs, `Model, `Scheme, `Statements, `Proof]
   globs := #[`leanSphincs, `Model.+, `Scheme.+, `Statements.+, `Proof.+]
@@ -46,6 +53,7 @@ target importClosure pkg : Unit := do
     ⟨`weak.linter.unusedSectionVars, false⟩,
     ⟨`weak.linter.concreteInstances, false⟩]
 
+-- The two checks, with warnings as errors: a `sorry` in either fails the build.
 @[default_target] lean_lib Checks where
   roots := #[`AxiomsCheck, `StatementsCheck]
   extraDepTargets := #[`importClosure]
@@ -53,6 +61,7 @@ target importClosure pkg : Unit := do
     #[⟨`warningAsError, true⟩, ⟨`autoImplicit, false⟩,
       ⟨`relaxedAutoImplicit, false⟩]
 
+-- Known answers of the Lean Keccak-256 and SHAKE256 (`Tests/*.lean`, `#guard`): the build runs them.
 @[default_target] lean_lib Tests where
   globs := #[`Tests.+]
   extraDepTargets := #[`importClosure]

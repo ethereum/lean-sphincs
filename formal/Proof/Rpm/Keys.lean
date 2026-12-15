@@ -12,11 +12,11 @@ namespace leanSphincs
 
 open OracleComp OracleSpec ENNReal Model
 
-/-- The proofs' scheme with the standard users' key has 159 bits of security. The slack 918 is the
-permutation calls of a verification; the proof needs 901. -/
+/-- The proofs' scheme with the standard users' key has 159 bits of security. The slack 920 is the
+permutation calls of a verification; the proof needs 903. -/
 theorem Rpm.standardUsers :
     letI := standardUsersKey
-    StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 918 159 :=
+    StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 920 159 :=
   letI := standardUsersKey
   Rpm.stronglyUnforgeable_mono_slack
     (stronglyUnforgeableRpm_of standardUsersKey standardUsers_rom (by decide +kernel)) (by norm_num)
@@ -24,7 +24,7 @@ theorem Rpm.standardUsers :
 /-- The proofs' scheme with the automated users' key has 159 bits of security, with the same slack. -/
 theorem Rpm.automatedUsers :
     letI := automatedUsersKey
-    StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 918 159 :=
+    StronglyUnforgeableOnPaths Rpm.rpmScheme signatureLimit 920 159 :=
   letI := automatedUsersKey
   Rpm.stronglyUnforgeable_mono_slack
     (stronglyUnforgeableRpm_of automatedUsersKey automatedUsers_rom (by decide +kernel)) (by norm_num)

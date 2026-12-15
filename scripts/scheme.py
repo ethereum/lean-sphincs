@@ -24,13 +24,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 N = 20            # bytes of a hash value
 BITS = 8 * N - 1  # the security level: formal/Statements/Security.lean bounds a forgery by q / 2^159
-LAYERS = (18, 5, 5)  # the heights of the layers, top first
+LAYERS = (20, 5, 5)  # the heights of the layers, top first
 TOP, LOWER = LAYERS[0], LAYERS[1:]
 HEIGHT = sum(LAYERS)  # h: 2^h FORS instances
 FORS_TREES, FORS_HEIGHT = 17, 10
 MESSAGE = 40  # bytes of a message
 CHAINS, CHAIN_LENGTH, TARGET_SUM = 40, 16, 375
-STANDARD, AUTOMATED = 10, 18  # the two pruning profiles: the signer keeps the first 2^b leaves of the top tree
+STANDARD, AUTOMATED = 10, 20  # the two pruning profiles: the signer keeps the first 2^b leaves of the top tree
 # the fewest chains that encode a hash value: 40 chains of 16 positions (4-bit digits) are 160 bits, the first 160
 # of the 256 bits of the encoding hash
 assert CHAIN_LENGTH ** (CHAINS - 1) < 2 ** (8 * N) <= CHAIN_LENGTH**CHAINS
@@ -45,7 +45,7 @@ PROFILES = [
 ]
 # The signing request limits proved in Lean at 159 bits, by profile (formal/Statements/Security.lean: the theorems
 # unforgeabilityStandardUsers and unforgeabilityAutomatedUsers); formal/StatementsCheck.lean, which scripts/check.py writes, states them to Lean.
-LIMITS = {STANDARD: 89_600, AUTOMATED: 6_930_000}
+LIMITS = {STANDARD: 130_687, AUTOMATED: 33_981_680}
 
 
 def reach(b):

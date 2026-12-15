@@ -26,11 +26,11 @@ def packed (d : Wd) : Wd :=
 def nibble (d : Wd) (i : ℕ) := ((d <<< (4*i)) >>> 252).toNat
 
 def tail (p : Wd) := (p <<< 80) &&& 0xffffffffffffffffffff00000000000000000000000000000000000000000000
-def base₀ (p d : Wd) := tail p ||| ((d <<< 48) &&& 0x7fffff00000000000000000000000000)
-def addr₀ (p d : Wd) := base₀ p d ||| ((d <<< 16) &&& 0x1f0000000000000000)
-def base₁ (p d : Wd) := tail p ||| ((d <<< 43) &&& 0x3ffff00000000000000000000000000)
-def addr₁ (p d : Wd) := base₁ p d ||| ((d <<< 8) &&& 0x1f0000000000000000) ||| (1 <<< 168)
-def addr₂ (p d : Wd) := tail p ||| ((d <<< 3) &&& 0x3ffff0000000000000000) ||| (2 <<< 168)
+def base₀ (p d : Wd) := tail p ||| ((d <<< 56) &&& 0x1ffffff00000000000000000000000000)
+def addr₀ (p d : Wd) := base₀ p d ||| ((d <<< 24) &&& 0x1f0000000000000000)
+def base₁ (p d : Wd) := tail p ||| ((d <<< 51) &&& 0xfffff00000000000000000000000000)
+def addr₁ (p d : Wd) := base₁ p d ||| ((d <<< 16) &&& 0x1f0000000000000000) ||| (1 <<< 168)
+def addr₂ (p d : Wd) := tail p ||| ((d <<< 11) &&& 0xfffff0000000000000000) ||| (2 <<< 168)
 def header (p a : Wd) := (bytes p).take 10 ++ bytes a
 
 def path (H : Hashes Id) (sig : Bytes) (p a t : Wd) (off : ℕ) (v : Wd) : ℕ → Wd
@@ -76,15 +76,15 @@ def checkLayers (x : Option Wd) (f g : Wd → Option Wd) (k : Wd → Bool) :=
   x.elim false fun u => (f u).elim false fun v => (g v).elim false k
 
 def verify (H : Hashes Id) (sig : Bytes) (p r m n : Wd) : Bool :=
-  if sig.length ≠ 6732 then false else
+  if sig.length ≠ 6772 then false else
   let d := digest H sig p r m n
   checkLayers
-    (layer H sig p (addr₀ p d) (base₀ p d ||| (2 <<< 96)) ((d >>> 48) &&& 31)
+    (layer H sig p (addr₀ p d) (base₀ p d ||| (2 <<< 96)) ((d >>> 40) &&& 31)
       (forest H sig p d) 3760 5)
     (fun x => layer H sig p (addr₁ p d) (base₁ p d ||| (1 <<< 168) ||| (2 <<< 96))
-      ((d >>> 56) &&& 31) x 4664 5)
+      ((d >>> 48) &&& 31) x 4664 5)
     (fun y => layer H sig p (addr₂ p d) (tail p ||| (2 <<< 168) ||| (2 <<< 96))
-      ((d >>> 61) &&& 0x3ffff) y 5568 18)
+      ((d >>> 53) &&& 0xfffff) y 5568 20)
     (finish p r n)
 
 end leanSphincs.Evm

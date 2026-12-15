@@ -31,7 +31,7 @@ theorem base_nat (c : Input) : (base c).toNat = sigBase c := by
   have := sigBase_lt c
   rw [base, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
 
-theorem ptr_nat (c : Input) (i : ℕ) (hi : i ≤ 6732) : (ptr c i).toNat = sigBase c + i := by
+theorem ptr_nat (c : Input) (i : ℕ) (hi : i ≤ 6772) : (ptr c i).toNat = sigBase c + i := by
   have := sigBase_lt c
   rw [ptr, BitVec.toNat_add, base_nat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
     Nat.mod_eq_of_lt (by omega)]
@@ -41,9 +41,9 @@ def abi (sig : Bytes) (p r m n : Wd) : Input :=
     be 32 160 ++ be 32 sig.length ++ sig ++ List.replicate ((32-sig.length%32)%32) 0, 0⟩
 
 structure Calldata (c : Input) (sig : Bytes) : Prop where
-  len : sig.length = 6732
-  loadAt : ∀ i : ℕ, i+32 ≤ 6732 → load c.data (sigBase c+i) = load sig i
-  copyAt : ∀ i n : ℕ, i+n ≤ 6732 → slice c.data (sigBase c+i) n = (sig.drop i).take n
+  len : sig.length = 6772
+  loadAt : ∀ i : ℕ, i+32 ≤ 6772 → load c.data (sigBase c+i) = load sig i
+  copyAt : ∀ i n : ℕ, i+n ≤ 6772 → slice c.data (sigBase c+i) n = (sig.drop i).take n
 
 def Seed (μ : Mem) (p : Wd) : Prop := μ 0 10 = (bytes p).take 10 ∧ μ 96 10 = (bytes p).take 10
 

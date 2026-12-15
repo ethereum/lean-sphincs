@@ -9,8 +9,8 @@ public import Proof.Evm.Blocks
 namespace leanSphincs.Evm
 open Spec
 
-/-- The hypertree index: 23 bits of tree above 5 bits of leaf. -/
-def pos (d : Wd) : ℕ := (d >>> 56 &&& 0x7fffff).toNat * 32 + (d >>> 48 &&& 31).toNat
+/-- The hypertree index: 25 bits of tree above 5 bits of leaf. -/
+def pos (d : Wd) : ℕ := (d >>> 48 &&& 0x1ffffff).toNat * 32 + (d >>> 40 &&& 31).toNat
 
 /-- The `i`-th FORS index, 10 bits. -/
 def idx (d : Wd) (i : ℕ) : ℕ := (d >>> (246-10*i) &&& 1023).toNat

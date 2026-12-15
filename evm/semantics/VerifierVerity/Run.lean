@@ -110,7 +110,7 @@ theorem execute_at (sound : Sound model) {static : Bool} {c : Input} {g w : Nat}
 
 /-- Simulate the bounded witness at the sufficient gas threshold. -/
 theorem execute (sound : Sound model) {static : Bool} {c : Input} {g : Nat} {out : Bytes}
-    (hg : 90938 ≤ g) (fits : g < 2^256) (run : Returns image hashes c 90938 out) :
+    (hg : 91194 ≤ g) (fits : g < 2^256) (run : Returns image hashes c 91194 out) :
     Executes model out (initialIn static c g) :=
   execute_at sound (by decide) hg fits run
 
@@ -136,19 +136,19 @@ theorem forward (sound : Sound model) {static : Bool} {c : Input} {g w : Nat} {o
   (of_execution (execute_at sound small hg fits run)).2
 
 theorem equivalentIn (sound : Sound model) (static : Bool) (sig : Bytes) (p r m n : Wd)
-    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    (hs : sig.length < 2^64) (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) (out : Bytes) :
     ReturnsDataIn static (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
-  have run := run_verify hashes sig p r m n hs 90938 le_rfl
+  have run := run_verify hashes sig p r m n hs 91194 le_rfl
   rw [(of_execution (execute (static := static) sound hg fits run)).2 out]
   exact ⟨fun eq => eq.symm ▸ run_verify hashes sig p r m n hs g hg, fun h => h.unique run⟩
 
 theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
   equivalentIn sound false sig p r m n hs g hg fits out
 
 theorem static_equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) (out : Bytes) :
     StaticReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
   equivalentIn sound true sig p r m n hs g hg fits out
 

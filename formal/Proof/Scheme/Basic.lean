@@ -142,12 +142,12 @@ end Concrete
 
 /-! ### The keys of `Statements/Security.lean`, with the limits of `Scheme/Spec.lean` -/
 
-/-- The standard users' key: `2^10` of the `2^18` leaves of the top layer. -/
+/-- The standard users' key: `2^10` of the `2^20` leaves of the top layer. -/
 abbrev standardUsersKey : Params :=
-  .hyper18 (H := 28) (lay := 3) (low := 5) (b := 10) (k := 17) (a := 10) (N := Spec.Profile.limit .standard)
+  .hyper18 (H := 30) (lay := 3) (low := 5) (b := 10) (k := 17) (a := 10) (N := Spec.Profile.limit .standard)
 
 /-- The automated users' key: every leaf of the top layer. -/
 abbrev automatedUsersKey : Params :=
-  .hyper18 (H := 28) (lay := 3) (low := 5) (b := 18) (k := 17) (a := 10) (N := Spec.Profile.limit .automated)
+  .hyper18 (H := 30) (lay := 3) (low := 5) (b := 20) (k := 17) (a := 10) (N := Spec.Profile.limit .automated)
 
 end leanSphincs

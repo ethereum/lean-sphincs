@@ -104,7 +104,7 @@ def forsPkFromSig (P : Bytes) (tree leaf : ℕ) (indices : List ℕ) (sig : Byte
 def digest (R P root m : Bytes) : F (ℕ × List ℕ) := do
   let d ← H.keccak256 (R ++ P ++ root ++ FRAME ++ m)
   let bits := toNat (d.take 22)
-  let index := toNat ((d.drop 22).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 25 0).toNat % 2 ^ 5
+  let index := toNat ((d.drop 22).take 4) % 2 ^ 25 * 2 ^ 5 + (d.getD 26 0).toNat % 2 ^ 5
   pure (index, (List.range K).map fun c ↦ bits / 2 ^ (176 - A * (c + 1)) % 2 ^ A)
 
 def keygen (S : Bytes) (b : ℕ) : F (Bytes × SecretKey) := do
@@ -114,7 +114,7 @@ def keygen (S : Bytes) (b : ℕ) : F (Bytes × SecretKey) := do
   let node := treeNode H P 2 0
   let leaves ← (List.range (2 ^ b)).mapM fun j ↦ wotsPk H P S 2 0 j
   let kept ← merkle node b leaves
-  let surrogates ← if b < 18 then secrets H P S (18 - b) (adrs 2 0 SURROGATE) else pure []
+  let surrogates ← if b < 20 then secrets H P S (20 - b) (adrs 2 0 SURROGATE) else pure []
   let root ← surrogates.zipIdx.foldlM (fun root (surrogate, j) ↦ node (b + j + 1) 0 (root ++ surrogate))
     ((kept.getD b []).getD 0 [])
   pure (P ++ root, ⟨S, P, prf, root, b, kept, surrogates⟩)

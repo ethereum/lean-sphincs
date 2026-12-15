@@ -6,7 +6,7 @@ open leanSphincs leanSphincs.Evm Spec
 
 /-- Concrete builds only. The kernel checks the two backend bindings in these
 builds; `frame_agreement` states the weaker requirement on the original sources. -/
-theorem concrete_frames (static : Bool) (c : Input) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) :
+theorem concrete_frames (static : Bool) (c : Input) (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) :
     Observes (Eth.ReturnsDataIn static c g) (Eth.RevertsIn static c g) (evmResult c) ∧
     Observes (Pw.ReturnsDataIn static c g) (Pw.RevertsIn static c g) (evmResult c) ∧
     Observes (Ve.ReturnsDataIn static c g) (Ve.RevertsIn static c g) (evmResult c) := by
@@ -15,7 +15,7 @@ theorem concrete_frames (static : Bool) (c : Input) (g : Nat) (hg : 90938 ≤ g)
   · rw [Ve.hashes_eq_of_backend Ve.backend]; exact fun _ _ => rfl
 
 private theorem outcomes {ret : Bytes → Prop} {rev : Prop} {c : Input} {g : Nat}
-    (hg : 90938 ≤ g) (h : Observes ret rev (evmResult c)) :
+    (hg : 91194 ≤ g) (h : Observes ret rev (evmResult c)) :
     (rev ↔ SmallStep.Exec deployed concrete c (SmallStep.start g) (.revert [])) ∧
     ∀ out, ret out ↔ SmallStep.Exec deployed concrete c (SmallStep.start g) (.ret out) := by
   constructor
@@ -26,8 +26,8 @@ private theorem outcomes {ret : Bytes → Prop} {rev : Prop} {c : Input} {g : Na
     cases evmResult c <;> simp [eq_comm]
 
 /-- The outcomes of all three static interpreters compared to instruction-level
-execution of the raw 11,775 bytes, for arbitrary calldata and unsigned 256-bit gas. -/
-theorem static_runtime (c : Input) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) :
+execution of the raw 11,918 bytes, for arbitrary calldata and unsigned 256-bit gas. -/
+theorem static_runtime (c : Input) (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) :
     let localRun := SmallStep.Exec deployed concrete c (SmallStep.start g)
     (Eth.RevertsIn true c g ↔ localRun (.revert [])) ∧
     (Pw.RevertsIn true c g ↔ localRun (.revert [])) ∧
@@ -43,8 +43,8 @@ theorem static_runtime (c : Input) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^25
 
 section Pins
 
-example (c : Input) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) :
-    let exec := SmallStep.Exec (Spec.be 11775 deployedObject) concrete c (SmallStep.start g)
+example (c : Input) (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) :
+    let exec := SmallStep.Exec (Spec.be 11918 deployedObject) concrete c (SmallStep.start g)
     (Eth.RevertsIn true c g ↔ exec (.revert [])) ∧
     (Pw.RevertsIn true c g ↔ exec (.revert [])) ∧
     (Ve.RevertsIn true c g ↔ exec (.revert [])) ∧
@@ -54,7 +54,7 @@ example (c : Input) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) :
   static_runtime c g hg fits
 
 example (pk m sig : Bytes) (hp : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) :
+    (hs : sig.length < 2^64) (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) :
     let b := Id.run (simulateQ keccakOracle (Spec.verify pk m sig))
     (∃ bound : Nat, ∀ fuel, bound ≤ fuel → ∃ f o,
       EvmYul.EVM.Ξ fuel ∅ Inhabited.default #[] ∅ ∅ (.ofNat g) Inhabited.default

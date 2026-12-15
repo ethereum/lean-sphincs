@@ -175,7 +175,7 @@ theorem verify_calls_le (H : Hashes Id) (hH : H.Sized) (pk m sig : Bytes) :
   have hroot : (pk.drop N).length = N := by rw [List.length_drop, hpk]; omega
   have hR : (sig.take N).length = N := by rw [List.length_take, hsig]; decide
   have hn : verifyCalls = 1 + ((K * (A + 1) + 3) + ((1 + (V * (W - 1) - T) + 7 + 5) +
-      ((1 + (V * (W - 1) - T) + 7 + 5) + ((1 + (V * (W - 1) - T) + 7 + 18) + 0)))) := by decide
+      ((1 + (V * (W - 1) - T) + 7 + 5) + ((1 + (V * (W - 1) - T) + 7 + 20) + 0)))) := by decide
   rw [hn]
   refine verify_bind_le _ _ (fun d ↦ d.2.length = K) _ _
     (le_of_eq (digest_calls H _ _ _ _ hR hP hroot hm)) ?_ ?_
@@ -204,7 +204,7 @@ theorem verify_calls_le (H : Hashes Id) (hH : H.Sized) (pk m sig : Bytes) :
   rintro (_ | M2) hM2
   · exact Nat.zero_le _
   obtain ⟨hc1, hc2⟩ := verify_verifyLayer H hH (pk.take N) index 2 M2
-    (((sig.drop (N + K * (A + 1) * N)).drop (4 + V * N + 5 * N)).drop (4 + V * N + 5 * N)) 18 hP
+    (((sig.drop (N + K * (A + 1) * N)).drop (4 + V * N + 5 * N)).drop (4 + V * N + 5 * N)) 20 hP
     (hM2 M2 rfl) (by rw [List.length_drop, List.length_drop, List.length_drop, hsig]; decide)
   refine verify_bind_le _ _ (fun _ ↦ True) _ _ hc2 trivial ?_
   rintro (_ | M3) -

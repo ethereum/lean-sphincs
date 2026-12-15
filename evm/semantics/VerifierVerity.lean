@@ -27,28 +27,28 @@ theorem sound : Sound model where
 /-- Full EVMYulLean frame execution with its own decoder, jump scanner, gas and
 opaque FFI hash. No assumption about native Keccak is needed for this statement. -/
 theorem verifier_equivalence (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
   equivalent sound sig p r m n hs g hg fits out
 
 /-- Starting from Verity's word-based calldata, every sufficiently large recursion
 bound gives a successful call. No fuel bound is assumed of a competing return. -/
 theorem eventual_return (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) :
+    (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) :
     ∃ bound : Nat, ∀ fuel, bound ≤ fuel →
       ReturnedAt (input sig p r m n) g fuel (answer (Evm.verify hashes sig p r m n)) := by
   rw [input_eq]
-  exact (of_execution (execute sound hg fits (run_verify hashes sig p r m n hs 90938 le_rfl))).1
+  exact (of_execution (execute sound hg fits (run_verify hashes sig p r m n hs 91194 le_rfl))).1
 
 theorem verifier_spec (pk m sig : Bytes) (hpk : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    (hs : sig.length < 2^64) (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) (out : Bytes) :
     ReturnsData (Evm.call pk m sig) g out ↔ out = answer (Id.run (Gen.verify hashes pk m sig)) := by
   rw [← call_spec hashes (fun _ => length_be _ _) pk m sig hpk hm hs g hg out]
   exact verifier_equivalence sig _ _ _ _ hs g hg fits out
 
 /-- Wrong signature lengths are rejected before invoking the FFI. -/
 theorem wrong_length (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (bad : sig.length ≠ 6732) (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    (bad : sig.length ≠ 6772) (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) (out : Bytes) :
     ReturnsData (input sig p r m n) g out ↔ out = answer false := by
   rw [input_eq, verifier_equivalence sig p r m n hs g hg fits out]
   have run := run_verify hashes sig p r m n hs g hg
@@ -58,7 +58,7 @@ theorem wrong_length (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
 /-- The hash link is an explicit hypothesis in the upstream build. -/
 theorem concrete_of_backend (backend : ffi.KEC = KeccakEngine.keccak256)
     (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 90938 ≤ g) (fits : g < 2^256) (out : Bytes) :
+    (g : Nat) (hg : 91194 ≤ g) (fits : g < 2^256) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image concrete (abi sig p r m n) g out := by
   rw [verifier_equivalence sig p r m n hs g hg fits out, hashes_eq_of_backend backend]
 

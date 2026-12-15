@@ -48,7 +48,7 @@ def read(*path):
 
 FORMAL = os.path.join(ROOT, "formal")
 sources = sorted(p for p in glob.glob(os.path.join(FORMAL, "**", "*.lean"), recursive=True) if "/.lake/" not in p)
-sources.extend(os.path.join(ROOT, p) for p in runtime.SOURCES)
+sources.extend(os.path.join(ROOT, p) for p in runtime.SOURCES if not p.startswith("formal/"))
 sources.extend(os.path.join(FORMAL, p) for p in ("lean-toolchain", "lakefile.toml", "lake-manifest.json"))
 built = hashlib.sha256(b"".join(open(p, "rb").read() for p in sources)).hexdigest() + "\n"
 if "--built" in sys.argv:
@@ -121,7 +121,7 @@ check(materialized == [pins(*SEMANTICS, "powdr")["evm_semantics"]],
 
 # the gas is measured on the verifier and the tests that are here
 gas = json.loads(read("evm", "gas.json"))
-check((gas["execution_gas"], gas["calldata_bytes"], gas["signature_bytes"]) == (91074, 6948, 6732),
+check((gas["execution_gas"], gas["calldata_bytes"], gas["signature_bytes"]) == (91330, 6980, 6772),
       "evm/gas.json no longer matches the PR #90 gas and size theorems")
 check(gas["verifier_sha256"] == gen.file_sha256("src", "LeanSphincs.sol")
       and gas["test_sha256"] == gen.file_sha256("test", "LeanSphincs.t.sol"),

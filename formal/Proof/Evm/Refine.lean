@@ -80,7 +80,7 @@ theorem checkLayers_eq (c : Bool) (o₀ : Option Wd) (o₁ o₂ : Wd → Option 
 
 /-- The generic verifier on a well-formed input of the verifier's lengths, its digest known. -/
 theorem gen_verify_eq (H : Hashes Id) (P root m sig : Bytes) (index : ℕ) (indices : List ℕ)
-    (hP : P.length = 20) (hr : root.length = 20) (hm : m.length = 40) (hs : sig.length = 6732)
+    (hP : P.length = 20) (hr : root.length = 20) (hm : m.length = 40) (hs : sig.length = 6772)
     (hd : Id.run (Gen.digest H (sig.take 20) P root m) = (index, indices)) :
     Id.run (Gen.verify H (P ++ root) m sig) =
       tailSpec
@@ -89,13 +89,13 @@ theorem gen_verify_eq (H : Hashes Id) (P root m sig : Bytes) (index : ℕ) (indi
             ((sig.drop 20).take 3740)))
           ((sig.drop 3760).take 904)))
         (fun M ↦ Id.run (Gen.verifyLayer H P index 1 M ((sig.drop 4664).take 904)))
-        (fun M ↦ Id.run (Gen.verifyLayer H P index 2 M ((sig.drop 5568).take 1164)))
+        (fun M ↦ Id.run (Gen.verifyLayer H P index 2 M ((sig.drop 5568).take 1204)))
         root := by
   have hP' : (P ++ root).take N = P := List.take_left' hP
   have hr' : (P ++ root).drop N = root := List.drop_left' hP
   have hc : ¬((P ++ root).length ≠ 2 * N ∨ m.length ≠ MSG_LEN ∨ sig.length ≠ SIG) := by
     simp [hP, hr, hm, hs, N, MSG_LEN, SIG, LAYERS, K, A, V]
-  have e₁ : (sig.drop 5568).take 1164 = sig.drop 5568 := List.take_of_length_le (by simp [hs])
+  have e₁ : (sig.drop 5568).take 1204 = sig.drop 5568 := List.take_of_length_le (by simp [hs])
   unfold Gen.verify
   rw [ite_eq_right hc, hP', hr']
   dsimp only
@@ -121,7 +121,7 @@ theorem gen_verify_eq (H : Hashes Id) (P root m sig : Bytes) (index : ℕ) (indi
   rcases G index 2 y (sig.drop 5568) with _ | z <;> rfl
 
 /-- The generic verifier rejects a signature of the wrong length. -/
-theorem gen_verify_len (H : Hashes Id) (pk m sig : Bytes) (hs : sig.length ≠ 6732) :
+theorem gen_verify_len (H : Hashes Id) (pk m sig : Bytes) (hs : sig.length ≠ 6772) :
     Id.run (Gen.verify H pk m sig) = false := by
   have hc : pk.length ≠ 2 * N ∨ m.length ≠ MSG_LEN ∨ sig.length ≠ SIG :=
     Or.inr (Or.inr (by simpa [SIG, N, LAYERS, K, A, V] using hs))
@@ -138,7 +138,7 @@ theorem position_lt (index l : ℕ) (hl : LAYERS.getD l 0 ≤ 32) : (position in
 theorem verify_eq (H : Hashes Id) (hH : Sized H) (sig : Bytes) (p r m n : Wd) :
     verify H sig p r m n = (decide (p <<< 160 = 0 ∧ r <<< 160 = 0 ∧ n <<< 64 = 0) &&
       Id.run (Gen.verify H (high p ++ high r) (bytes m ++ (bytes n).take 8) sig)) := by
-  by_cases hs : sig.length = 6732
+  by_cases hs : sig.length = 6772
   swap
   · rw [gen_verify_len H _ _ sig hs, Bool.and_false]
     unfold verify
@@ -156,7 +156,7 @@ theorem verify_eq (H : Hashes Id) (hH : Sized H) (sig : Bytes) (p r m n : Wd) :
     exact layer_eq H hH sig p _ _ _ x 4664 5 _ 1 (layerAddr₁ p _) (position_lt _ 1 (by decide))
       (by decide) (by omega)
   · intro y
-    exact layer_eq H hH sig p _ _ _ y 5568 18 _ 2 (layerAddr₂ p _) (position_lt _ 2 (by decide))
+    exact layer_eq H hH sig p _ _ _ y 5568 20 _ 2 (layerAddr₂ p _) (position_lt _ 2 (by decide))
       (by decide) (by omega)
 
 /-! ### The verifier of `Scheme/Spec.lean` -/

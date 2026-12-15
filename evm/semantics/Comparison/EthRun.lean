@@ -113,18 +113,18 @@ theorem unique {static : Bool} {c : Input} {g : Nat} {a b : Bytes}
   exact ea.symm.trans eb
 
 theorem equivalentIn (sound : Sound model) (static : Bool) (sig : Bytes) (p r m n : Wd)
-    (hs : sig.length < 2^64) (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    (hs : sig.length < 2^64) (g : Nat) (hg : 91194 ≤ g) (out : Bytes) :
     ReturnsDataIn static (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out := by
   have run := run_verify hashes sig p r m n hs g hg
   exact ⟨fun h => (unique h (forward sound run)).symm ▸ run, forward sound⟩
 
 theorem equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    (g : Nat) (hg : 91194 ≤ g) (out : Bytes) :
     ReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
   equivalentIn sound false sig p r m n hs g hg out
 
 theorem static_equivalent (sound : Sound model) (sig : Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (g : Nat) (hg : 90938 ≤ g) (out : Bytes) :
+    (g : Nat) (hg : 91194 ≤ g) (out : Bytes) :
     StaticReturnsData (abi sig p r m n) g out ↔ Returns image hashes (abi sig p r m n) g out :=
   equivalentIn sound true sig p r m n hs g hg out
 

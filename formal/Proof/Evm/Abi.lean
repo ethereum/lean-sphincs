@@ -169,7 +169,7 @@ private theorem slice_window (l : Bytes) (B L i n : ℕ) (hi : i + n ≤ L) (hl 
 
 /-- What an accepted call passes on: a uint64-length signature at `sigBase`. -/
 theorem decoded (c : Input) (sig : Bytes) (ok : decode c = some sig) :
-    sig.length < 2^64 ∧ (sig.length = 6732 → Calldata c sig) := by
+    sig.length < 2^64 ∧ (sig.length = 6772 → Calldata c sig) := by
   obtain ⟨-, -, -, -, g4, -, g6, g7, hs⟩ := decode_some ok
   have hin := inside g4 g6 g7
   have ho := lt64 g4
@@ -232,7 +232,7 @@ theorem decode_abi (sig : Bytes) (p r m n : Wd) (h : sig.length < 2^64) :
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat, Nat.reducePow]
     omega
 
-theorem calldata (sig : Bytes) (p r m n : Wd) (hs : sig.length = 6732) :
+theorem calldata (sig : Bytes) (p r m n : Wd) (hs : sig.length = 6772) :
     Calldata (abi sig p r m n) sig :=
   (decoded _ sig (decode_abi sig p r m n (by omega))).2 hs
 
@@ -296,7 +296,7 @@ private theorem body91 (H : Hashes Id) (c : Input) (μ : Mem) (p r m n o l : Wd)
 
 private theorem body9d (H : Hashes Id) (c : Input) (μ : Mem) (p r m n o l : Wd) :
     Body program H c 950 0x9d [o, r, m, n, p, l] μ b9d
-      [0x29d9, p, r, m, n, 36 + o, l] μ 12 0 :=
+      [0x2a67, p, r, m, n, 36 + o, l] μ 12 0 :=
   ⟨fetch_9d, by simp only [List.length_cons, List.length_nil]; decide, by rfl, by decide⟩
 
 private theorem bodya5 (H : Hashes Id) (c : Input) (μ : Mem) (st : List Wd) (h : st.length ≤ 6) :
@@ -312,7 +312,7 @@ private theorem offset4 {o : Wd} (h : o ≤ 0xffffffffffffffff) : (4 + o).toNat 
 /-- The dispatcher accepts exactly what `decode` accepts, at the path's exact gas. -/
 theorem dispatch_valid (H : Hashes Id) (c : Input) (sig : Bytes) (ok : decode c = some sig)
     (out : Bytes) (g : ℕ)
-    (k : Run H c out 0x29d9 [load c.data 4, load c.data 36, load c.data 68, load c.data 100,
+    (k : Run H c out 0x2a67 [load c.data 4, load c.data 36, load c.data 68, load c.data 100,
       base c, BitVec.ofNat 256 sig.length] (store zero 64 128) g) :
     Run H c out 0 [] zero (g+276) := by
   obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7, hs⟩ := decode_some ok
@@ -349,7 +349,7 @@ theorem dispatch_valid (H : Hashes Id) (c : Input) (sig : Bytes) (ok : decode c 
   rw [ite_eq_left (flag_eq (BitVec.not_lt.mpr g6))]
   refine .branch (body91 H c _ _ _ _ _ _ _) rfl (fun _ => dest_a5) (rest := g + 20) (by omega) ?_
   rw [ite_eq_left (flag_eq (BitVec.not_lt.mpr g7))]
-  exact .jump (body9d H c _ _ _ _ _ _ _) rfl dest_29d9 (by omega) k
+  exact .jump (body9d H c _ _ _ _ _ _ _) rfl dest_2a67 (by omega) k
 
 /-- Calldata that `decode` refuses reverts within the same gas. -/
 theorem dispatch_invalid (H : Hashes Id) (c : Input) (bad : decode c = none) :
@@ -415,7 +415,7 @@ theorem dispatch_invalid (H : Hashes Id) (c : Input) (bad : decode c = none) :
 
 /-- Canonical calldata, as `decode_abi` decodes it. -/
 theorem entry (H : Hashes Id) (sig : Bytes) (p r m n : Wd) (h : sig.length < 2^64) (out : Bytes)
-    (g : ℕ) (k : Run H (abi sig p r m n) out 0x29d9
+    (g : ℕ) (k : Run H (abi sig p r m n) out 0x2a67
       [p,r,m,n,base (abi sig p r m n),BitVec.ofNat 256 sig.length] (store zero 64 128) g) :
     Run H (abi sig p r m n) out 0 [] zero (g+276) := by
   have w := load_word sig p r m n

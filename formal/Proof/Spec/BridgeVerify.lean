@@ -329,12 +329,12 @@ theorem climb_treeFold (hH : HashesAgree H f sh) (P : PublicParameter) (lay : La
 
 /-! ### FORS -/
 
-/-- The shape of the keys of the specification: three layers, the lower ones of height 5, 28 index
+/-- The shape of the keys of the specification: three layers, the lower ones of height 5, 30 index
 bits, `K` FORS trees of height `A`. -/
 structure Shape : Prop where
   numLayers_eq : numLayers = 3
   lowerHeight_eq : lowerHeight = 5
-  totalHeight_eq : totalHeight = 28
+  totalHeight_eq : totalHeight = 30
   forsTrees_eq : forsTrees = K
   forsHeight_eq : forsHeight = A
 
@@ -495,16 +495,16 @@ theorem Shape.bottomHeight_eq (hs : Shape) : bottomHeight = 5 := by
 theorem Shape.forsMessageBytes_eq (hs : Shape) : forsMessageBytes = 22 := by
   simp [forsMessageBytes, hs.forsTrees_eq, hs.forsHeight_eq, K, A]
 
-/-- The bottom layer's tree takes 3 bytes of the digest. -/
-theorem Shape.treeIndexBytes_eq (hs : Shape) : treeIndexBytes = 3 := by
+/-- The bottom layer's tree takes 4 bytes of the digest. -/
+theorem Shape.treeIndexBytes_eq (hs : Shape) : treeIndexBytes = 4 := by
   simp [treeIndexBytes, hs.totalHeight_eq, hs.bottomHeight_eq]
 
 /-- The bottom layer's leaf takes 1 byte of the digest. -/
 theorem Shape.leafIndexBytes_eq (hs : Shape) : leafIndexBytes = 1 := by
   simp [leafIndexBytes, hs.bottomHeight_eq]
 
-/-- The digest has 26 bytes. -/
-theorem Shape.digestBytes_eq (hs : Shape) : digestBytes = 26 := by
+/-- The digest has 27 bytes. -/
+theorem Shape.digestBytes_eq (hs : Shape) : digestBytes = 27 := by
   simp [digestBytes, hs.forsMessageBytes_eq, hs.treeIndexBytes_eq, hs.leafIndexBytes_eq]
 
 /-- `digest` is the index and the leaf indices of the proofs' digest. -/
@@ -528,7 +528,7 @@ theorem digest_bridge (hH : HashesAgree H f sh) (hs : Shape) (P : PublicParamete
   refine Prod.ext ?_ ?_
   · simp only [Concrete.digestIndex, Concrete.digestTree, Concrete.digestKeypair]
     rw [hs.forsMessageBytes_eq, hs.treeIndexBytes_eq, hs.leafIndexBytes_eq, hs.bottomHeight_eq,
-      hs.totalHeight_eq, digestInt_truncate u 22 3 (by omega), digestInt_truncate u (22 + 3) 1 (by omega),
+      hs.totalHeight_eq, digestInt_truncate u 22 4 (by omega), digestInt_truncate u (22 + 4) 1 (by omega),
       toNat_take_one _ _ (by omega)]
   · simp only [Concrete.digestLeaves]
     rw [ofFn_eq_map_range fun c ↦ Concrete.digestInt (truncateMessageDigest fun _ ↦ u) 0 forsMessageBytes /

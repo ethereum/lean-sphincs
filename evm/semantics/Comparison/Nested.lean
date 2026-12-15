@@ -174,11 +174,11 @@ theorem loop_rejects (p : Poised c gw aw io is oo os rest e) {credit : Nat}
   exact ⟨child, after, he, ho, hgas, res, loop p.running hs hp hres⟩
 
 /-- STATICCALL to the verifier on canonical ABI call data with a signature below `2^64` bytes,
-when the call passes on at least 90938 gas: the verifier returns the ABI encoding of the
+when the call passes on at least 91194 gas: the verifier returns the ABI encoding of the
 normative verifier over Keccak-f[1600], and the caller resumes with flag 1 and those bytes. -/
 theorem staticcall_verify {sig : Bytes} {pw rw mw nw : Wd} (hs : sig.length < 2^64)
     (p : Poised (abi sig pw rw mw nw) gw aw io is oo os rest e)
-    (hg : 90938 ≤ grant e gw io is oo os) :
+    (hg : 91194 ≤ grant e gw io is oo os) :
     let x := caller e (toAddressMasked aw) gw io is oo os
     let m := message e (toAddressMasked aw) raw gw io is oo os
     EthLib.Execution.Evm.step fork e = .ok (.child x m (resumeCall fork x 0 oo os)) ∧

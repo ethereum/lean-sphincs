@@ -11,9 +11,22 @@ one written here. `#check` and `#print` do not show instance arguments (the key)
 section EvmChecks
 open leanSphincs leanSphincs.Evm OracleComp
 
-example : runtime = Spec.be 11775 deployedObject := runtime_eq_deployed
+example : runtime = Spec.be 11918 deployedObject := runtime_eq_deployed
 
-example (sig : Spec.Bytes) (p r m n : Wd) (hs : sig.length < 2^64) (g : ℕ) (hg : 90938 ≤ g) :
+example : Spec.LAYERS = [5, 5, 20] := rfl
+example : Spec.CONTEXT = "leanSPHINCS:160-v1".toUTF8.toList := rfl
+
+example (pk m sig : Spec.Bytes) (hp : pk.length = 40) (hm : m.length = 40)
+    (hs : sig.length < 2^64) (g : ℕ) (hg : 91194 ≤ g) (halt : SmallStep.Halt) :
+    SmallStep.Exec (Spec.be 11918 deployedObject) concrete (Evm.call pk m sig) (SmallStep.start g) halt ↔
+      halt = .ret (answer (Id.run (simulateQ keccakOracle (Spec.verify pk m sig)))) :=
+  evm_call_runtime pk m sig hp hm hs g hg halt
+
+example (sig : Spec.Bytes) (p r m n : Wd) (old : sig.length = 6732) :
+    SmallStep.Exec deployed concrete (abi sig p r m n) (SmallStep.start 91194) (.ret (answer false)) :=
+  evm_wrong_length sig p r m n (by omega) (by omega) 91194 le_rfl
+
+example (sig : Spec.Bytes) (p r m n : Wd) (hs : sig.length < 2^64) (g : ℕ) (hg : 91194 ≤ g) :
     Encodes image runtime ∧ ∀ out : Spec.Bytes,
       Returns image concrete (abi sig p r m n) g out ↔ out = answer
         (decide (p <<< 160 = 0 ∧ r <<< 160 = 0 ∧ n <<< 64 = 0) &&
@@ -22,15 +35,15 @@ example (sig : Spec.Bytes) (p r m n : Wd) (hs : sig.length < 2^64) (g : ℕ) (hg
   evm_equivalence sig p r m n hs g hg
 
 example (pk m sig : Spec.Bytes) (hp : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : ℕ) (hg : 90938 ≤ g) (out : Spec.Bytes) :
+    (hs : sig.length < 2^64) (g : ℕ) (hg : 91194 ≤ g) (out : Spec.Bytes) :
     Returns image concrete (Evm.call pk m sig) g out ↔
       out = answer (Id.run (simulateQ keccakOracle (Spec.verify pk m sig))) :=
   evm_verify pk m sig hp hm hs g hg out
 
 example (pk m sig : Spec.Bytes) (hp : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : ℕ) (hg : 90938 ≤ g) :
+    (hs : sig.length < 2^64) (g : ℕ) (hg : 91194 ≤ g) :
     Returns image concrete (Evm.call pk m sig) g (answer true) ↔
-      sig.length = 6732 ∧ (Evm.call pk m sig).data.length = 6948 ∧
+      sig.length = 6772 ∧ (Evm.call pk m sig).data.length = 6980 ∧
       Id.run (simulateQ keccakOracle (Spec.verify pk m sig)) = true :=
   evm_accepts pk m sig hp hm hs g hg
 
@@ -48,14 +61,14 @@ example (c : Input) :
 example (c : Input) : evmResult c = (decode c).map fun sig =>
     evmAnswer sig (load c.data 4) (load c.data 36) (load c.data 68) (load c.data 100) := rfl
 
-example (c : Input) (g : ℕ) (hg : 90938 ≤ g) :
+example (c : Input) (g : ℕ) (hg : 91194 ≤ g) :
     Encodes image deployed ∧
     (Rejects concrete c 0 [] zero 276 ↔ evmResult c = none) ∧
     ∀ out, Returns image concrete c g out ↔ (evmResult c).map answer = some out :=
   evm_calldata c g hg
 
-example (c : Input) (gas : ℕ) (hg : 90938 ≤ gas) (halt : SmallStep.Halt) :
-    SmallStep.Exec (Spec.be 11775 deployedObject) concrete c (SmallStep.start gas) halt ↔
+example (c : Input) (gas : ℕ) (hg : 91194 ≤ gas) (halt : SmallStep.Halt) :
+    SmallStep.Exec (Spec.be 11918 deployedObject) concrete c (SmallStep.start gas) halt ↔
       halt = (evmResult c).elim (.revert []) (fun v => .ret (answer v)) :=
   evm_runtime c gas hg halt
 
@@ -76,7 +89,7 @@ end EvmChecks
 
 /--
 info: leanSphincs.unforgeabilityStandardUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 [({leanSphincs.Model.QueryKind.signTarget}, 89600)]
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 [({leanSphincs.Model.QueryKind.signTarget}, 130687)]
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 159
 -/
 #guard_msgs (whitespace := lax) in
@@ -84,7 +97,7 @@ info: leanSphincs.unforgeabilityStandardUsers : leanSphincs.Model.StronglyUnforg
 
 /--
 info: leanSphincs.unforgeabilityAutomatedUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 [({leanSphincs.Model.QueryKind.signTarget}, 6930000)]
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 [({leanSphincs.Model.QueryKind.signTarget}, 33981680)]
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} 159
 -/
 #guard_msgs (whitespace := lax) in
@@ -93,7 +106,7 @@ info: leanSphincs.unforgeabilityAutomatedUsers : leanSphincs.Model.StronglyUnfor
 /--
 info: leanSphincs.multiUserUnforgeabilityStandardUsers : ∀ (k : ℕ),
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ k)
-    [({leanSphincs.Model.QueryKind.signTarget}, 89600)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 130687)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.keygen, leanSphincs.Model.QueryKind.signer,
       leanSphincs.Model.QueryKind.verifier}
     (159 - k)
@@ -104,7 +117,7 @@ info: leanSphincs.multiUserUnforgeabilityStandardUsers : ∀ (k : ℕ),
 /--
 info: leanSphincs.multiUserUnforgeabilityAutomatedUsers : ∀ (k : ℕ),
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ k)
-    [({leanSphincs.Model.QueryKind.signTarget}, 6930000)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 33981680)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.keygen, leanSphincs.Model.QueryKind.signer,
       leanSphincs.Model.QueryKind.verifier}
     (159 - k)
@@ -115,17 +128,17 @@ info: leanSphincs.multiUserUnforgeabilityAutomatedUsers : ∀ (k : ℕ),
 /--
 info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.StronglyUnforgeable
     (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 10)
-    [({leanSphincs.Model.QueryKind.signTarget}, 89600)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 130687)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 154 ∧
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 20)
-      [({leanSphincs.Model.QueryKind.signTarget}, 89600)]
-      {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 149 ∧
+      [({leanSphincs.Model.QueryKind.signTarget}, 130687)]
+      {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 148 ∧
     leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 30)
-        [({leanSphincs.Model.QueryKind.signTarget}, 89600)]
+        [({leanSphincs.Model.QueryKind.signTarget}, 130687)]
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
         144 ∧
       leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 40)
-        [({leanSphincs.Model.QueryKind.signTarget}, 89600)]
+        [({leanSphincs.Model.QueryKind.signTarget}, 130687)]
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 140
 -/
 #guard_msgs (whitespace := lax) in
@@ -134,46 +147,46 @@ info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.St
 /--
 info: leanSphincs.multiUserUnforgeabilityAutomatedSignMode : leanSphincs.Model.StronglyUnforgeable
     (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 10)
-    [({leanSphincs.Model.QueryKind.signTarget}, 6930000)]
+    [({leanSphincs.Model.QueryKind.signTarget}, 33981680)]
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 155 ∧
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 20)
-      [({leanSphincs.Model.QueryKind.signTarget}, 6930000)]
+      [({leanSphincs.Model.QueryKind.signTarget}, 33981680)]
       {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 151 ∧
     leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 30)
-        [({leanSphincs.Model.QueryKind.signTarget}, 6930000)]
+        [({leanSphincs.Model.QueryKind.signTarget}, 33981680)]
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
-        146 ∧
+        147 ∧
       leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40)
-        [({leanSphincs.Model.QueryKind.signTarget}, 6930000)]
-        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 143
+        [({leanSphincs.Model.QueryKind.signTarget}, 33981680)]
+        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 144
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.multiUserUnforgeabilityAutomatedSignMode
 
 /--
 info: leanSphincs.fixedCostsStandardUsers : leanSphincs.Model.CostsAtMost
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 628746 918
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 628748 920
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.fixedCostsStandardUsers
 
 /--
 info: leanSphincs.fixedCostsAutomatedUsers : leanSphincs.Model.CostsAtMost
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 160956416 918
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 643825664 920
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.fixedCostsAutomatedUsers
 
 /--
 info: leanSphincs.signingCostStandardUsers : leanSphincs.Model.SignsWithin
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 89600 353936 fun q => (↑q + 1) * 2⁻¹ ^ 160
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 130687 355857 fun q => (↑q + 1) * 2⁻¹ ^ 160
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.signingCostStandardUsers
 
 /--
 info: leanSphincs.signingCostAutomatedUsers : leanSphincs.Model.SignsWithin
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 6930000 362628 fun q => (↑q + 1) * 2⁻¹ ^ 160
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 33981680 365904 fun q => (↑q + 1) * 2⁻¹ ^ 160
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.signingCostAutomatedUsers
@@ -231,23 +244,23 @@ example (p : leanSphincs.Spec.Profile) :
     (leanSphincs.Spec.scheme p).sign = fun sk m ↦ leanSphincs.Spec.sign sk m.toList := rfl
 example (p : leanSphincs.Spec.Profile) :
     (leanSphincs.Spec.scheme p).verify = fun pk m signature ↦ leanSphincs.Spec.verify pk m.toList signature := rfl
-example : leanSphincs.Spec.Profile.standard.b = 10 ∧ leanSphincs.Spec.Profile.automated.b = 18 := ⟨rfl, rfl⟩
+example : leanSphincs.Spec.Profile.standard.b = 10 ∧ leanSphincs.Spec.Profile.automated.b = 20 := ⟨rfl, rfl⟩
 
 /-- Signing: for a message an adversary chooses after at most `q` calls of `π` and `π⁻¹` and at most
 the signature limit of signing requests, the signer returns a signature within that many permutation
 calls, except with probability `(q + 1) · 2^-160`. -/
 example : leanSphincs.Model.SignsWithin (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
-    (maxSignings := 89600) (calls := 353936) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 160) :=
+    (maxSignings := 130687) (calls := 355857) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 160) :=
   leanSphincs.signingCostStandardUsers
 
 example : leanSphincs.Model.SignsWithin (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated)
-    (maxSignings := 6930000) (calls := 362628) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 160) :=
+    (maxSignings := 33981680) (calls := 365904) (failure := fun q ↦ ((q : ENNReal) + 1) * (2 : ENNReal)⁻¹ ^ 160) :=
   leanSphincs.signingCostAutomatedUsers
 
 /-! ## The scheme over the permutation
 
 `Proof/Generic/OverPermutation.lean`: each Keccak-256 call is Keccak-256 over `π` and each SHAKE256 call is SHAKE256
-over `π` read to the length of the call (52, 800, 20,480 or 160 bytes for the standard users' key). -/
+over `π` read to the length of the call (52, 800, 20,480 or 200 bytes for the standard users' key). -/
 
 /--
 info: def leanSphincs.Rpm.rpmScheme : [inst : leanSphincs.Params] →
@@ -301,7 +314,7 @@ fun [leanSphincs.Params] x =>
 example : @leanSphincs.ShakeRead.bytes leanSphincs.standardUsersKey .keys = 52 := rfl
 example : @leanSphincs.ShakeRead.bytes leanSphincs.standardUsersKey .chains = 800 := rfl
 example : @leanSphincs.ShakeRead.bytes leanSphincs.standardUsersKey .leaves = 20480 := rfl
-example : @leanSphincs.ShakeRead.bytes leanSphincs.standardUsersKey .surrogates = 160 := rfl
+example : @leanSphincs.ShakeRead.bytes leanSphincs.standardUsersKey .surrogates = 200 := rfl
 example : @leanSphincs.ShakeRead.bytes leanSphincs.automatedUsersKey .keys = 52 := rfl
 example : @leanSphincs.ShakeRead.bytes leanSphincs.automatedUsersKey .chains = 800 := rfl
 example : @leanSphincs.ShakeRead.bytes leanSphincs.automatedUsersKey .leaves = 20480 := rfl
@@ -893,8 +906,8 @@ constructor:
 
 /-! ## The parameters of the two keys -/
 
-example : @leanSphincs.Params.signatureLimit leanSphincs.standardUsersKey = 89600 := rfl
-example : @leanSphincs.Params.totalHeight leanSphincs.standardUsersKey = 28 := rfl
+example : @leanSphincs.Params.signatureLimit leanSphincs.standardUsersKey = 130687 := rfl
+example : @leanSphincs.Params.totalHeight leanSphincs.standardUsersKey = 30 := rfl
 example : @leanSphincs.Params.numLayers leanSphincs.standardUsersKey = 3 := rfl
 example : @leanSphincs.Params.lowerHeight leanSphincs.standardUsersKey = 5 := rfl
 example : @leanSphincs.Params.subtreeHeight leanSphincs.standardUsersKey = 20 := rfl
@@ -905,11 +918,11 @@ example : @leanSphincs.Params.numChains leanSphincs.standardUsersKey = 40 := rfl
 example : @leanSphincs.Params.winternitzBits leanSphincs.standardUsersKey = 4 := rfl
 example : @leanSphincs.Params.targetSum leanSphincs.standardUsersKey = 375 := rfl
 
-example : @leanSphincs.Params.signatureLimit leanSphincs.automatedUsersKey = 6930000 := rfl
-example : @leanSphincs.Params.totalHeight leanSphincs.automatedUsersKey = 28 := rfl
+example : @leanSphincs.Params.signatureLimit leanSphincs.automatedUsersKey = 33981680 := rfl
+example : @leanSphincs.Params.totalHeight leanSphincs.automatedUsersKey = 30 := rfl
 example : @leanSphincs.Params.numLayers leanSphincs.automatedUsersKey = 3 := rfl
 example : @leanSphincs.Params.lowerHeight leanSphincs.automatedUsersKey = 5 := rfl
-example : @leanSphincs.Params.subtreeHeight leanSphincs.automatedUsersKey = 28 := rfl
+example : @leanSphincs.Params.subtreeHeight leanSphincs.automatedUsersKey = 30 := rfl
 example : @leanSphincs.Params.forsTrees leanSphincs.automatedUsersKey = 17 := rfl
 example : @leanSphincs.Params.forsHeight leanSphincs.automatedUsersKey = 10 := rfl
 example : @leanSphincs.Params.hashBytes leanSphincs.automatedUsersKey = 20 := rfl
@@ -925,52 +938,52 @@ Bytes of a signature, permutations of an accepted verification, and permutations
 generation (`Proof/Configurations.lean`). -/
 
 example (signature : @leanSphincs.Signature leanSphincs.standardUsersKey) :
-    (@leanSphincs.serializeSignature leanSphincs.standardUsersKey signature).length = 6732 :=
-  @leanSphincs.Configurations.size_h28 leanSphincs.standardUsersKey rfl rfl rfl rfl signature
+    (@leanSphincs.serializeSignature leanSphincs.standardUsersKey signature).length = 6772 :=
+  @leanSphincs.Configurations.size_h30 leanSphincs.standardUsersKey rfl rfl rfl rfl signature
 
 example (f : QueryImpl leanSphincs.HashSpec Id) (pk : @leanSphincs.PublicKey leanSphincs.standardUsersKey)
     (message : leanSphincs.Message) (signature : @leanSphincs.Signature leanSphincs.standardUsersKey)
     (haccept : evalWithAnswerFn f (@leanSphincs.Concrete.verify leanSphincs.standardUsersKey
       (OracleComp leanSphincs.HashSpec) _ _ pk message signature) = true) :
-    @leanSphincs.Cost.verifyCompressions leanSphincs.standardUsersKey f pk message signature = 918 :=
-  @leanSphincs.Configurations.keccak256_h28 leanSphincs.standardUsersKey rfl rfl rfl rfl f pk message signature haccept
+    @leanSphincs.Cost.verifyCompressions leanSphincs.standardUsersKey f pk message signature = 920 :=
+  @leanSphincs.Configurations.keccak256_h30 leanSphincs.standardUsersKey rfl rfl rfl rfl f pk message signature haccept
 
 example (f : QueryImpl (@leanSphincs.SchemeHashSpec leanSphincs.standardUsersKey) Id)
     (seed : leanSphincs.MasterSeed) :
     @leanSphincs.Cost.permutations leanSphincs.standardUsersKey _ f
       (@leanSphincs.Seeded.keygenFromSeed leanSphincs.standardUsersKey
-        (OracleComp (@leanSphincs.SchemeHashSpec leanSphincs.standardUsersKey)) _ _ _ seed) = 628746 :=
-  @leanSphincs.Configurations.keygen_h28_b20 leanSphincs.standardUsersKey rfl rfl rfl rfl f seed
+        (OracleComp (@leanSphincs.SchemeHashSpec leanSphincs.standardUsersKey)) _ _ _ seed) = 628748 :=
+  @leanSphincs.Configurations.keygen_h30_b20 leanSphincs.standardUsersKey rfl rfl rfl rfl f seed
 
 example (T : @leanSphincs.ShakeTable leanSphincs.standardUsersKey) (f : QueryImpl leanSphincs.HashSpec Id)
     (seed : leanSphincs.MasterSeed) :
     leanSphincs.Security.Prefix.hashCalls f (@leanSphincs.Seeded.keygenFromSeed leanSphincs.standardUsersKey
-      (OracleComp leanSphincs.HashSpec) _ _ _ seed) = 617481 :=
-  @leanSphincs.Configurations.keygenCalls_h28_b20 leanSphincs.standardUsersKey T rfl rfl rfl rfl f seed
+      (OracleComp leanSphincs.HashSpec) _ _ _ seed) = 617483 :=
+  @leanSphincs.Configurations.keygenCalls_h30_b20 leanSphincs.standardUsersKey T rfl rfl rfl rfl f seed
 
 example (signature : @leanSphincs.Signature leanSphincs.automatedUsersKey) :
-    (@leanSphincs.serializeSignature leanSphincs.automatedUsersKey signature).length = 6732 :=
-  @leanSphincs.Configurations.size_h28 leanSphincs.automatedUsersKey rfl rfl rfl rfl signature
+    (@leanSphincs.serializeSignature leanSphincs.automatedUsersKey signature).length = 6772 :=
+  @leanSphincs.Configurations.size_h30 leanSphincs.automatedUsersKey rfl rfl rfl rfl signature
 
 example (f : QueryImpl leanSphincs.HashSpec Id) (pk : @leanSphincs.PublicKey leanSphincs.automatedUsersKey)
     (message : leanSphincs.Message) (signature : @leanSphincs.Signature leanSphincs.automatedUsersKey)
     (haccept : evalWithAnswerFn f (@leanSphincs.Concrete.verify leanSphincs.automatedUsersKey
       (OracleComp leanSphincs.HashSpec) _ _ pk message signature) = true) :
-    @leanSphincs.Cost.verifyCompressions leanSphincs.automatedUsersKey f pk message signature = 918 :=
-  @leanSphincs.Configurations.keccak256_h28 leanSphincs.automatedUsersKey rfl rfl rfl rfl f pk message signature haccept
+    @leanSphincs.Cost.verifyCompressions leanSphincs.automatedUsersKey f pk message signature = 920 :=
+  @leanSphincs.Configurations.keccak256_h30 leanSphincs.automatedUsersKey rfl rfl rfl rfl f pk message signature haccept
 
 example (f : QueryImpl (@leanSphincs.SchemeHashSpec leanSphincs.automatedUsersKey) Id)
     (seed : leanSphincs.MasterSeed) :
     @leanSphincs.Cost.permutations leanSphincs.automatedUsersKey _ f
       (@leanSphincs.Seeded.keygenFromSeed leanSphincs.automatedUsersKey
-        (OracleComp (@leanSphincs.SchemeHashSpec leanSphincs.automatedUsersKey)) _ _ _ seed) = 160956416 :=
-  @leanSphincs.Configurations.keygen_h28_b28 leanSphincs.automatedUsersKey rfl rfl rfl rfl f seed
+        (OracleComp (@leanSphincs.SchemeHashSpec leanSphincs.automatedUsersKey)) _ _ _ seed) = 643825664 :=
+  @leanSphincs.Configurations.keygen_h30_b30 leanSphincs.automatedUsersKey rfl rfl rfl rfl f seed
 
 example (T : @leanSphincs.ShakeTable leanSphincs.automatedUsersKey) (f : QueryImpl leanSphincs.HashSpec Id)
     (seed : leanSphincs.MasterSeed) :
     leanSphincs.Security.Prefix.hashCalls f (@leanSphincs.Seeded.keygenFromSeed leanSphincs.automatedUsersKey
-      (OracleComp leanSphincs.HashSpec) _ _ _ seed) = 158072832 :=
-  @leanSphincs.Configurations.keygenCalls_h28_b28 leanSphincs.automatedUsersKey T rfl rfl rfl rfl f seed
+      (OracleComp leanSphincs.HashSpec) _ _ _ seed) = 632291328 :=
+  @leanSphincs.Configurations.keygenCalls_h30_b30 leanSphincs.automatedUsersKey T rfl rfl rfl rfl f seed
 
 /-! ## The kernel checks every proof
 

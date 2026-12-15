@@ -9,22 +9,22 @@ namespace leanSphincs.Evm
 open Spec
 
 def finalStack (p r n : Wd) : List Wd :=
-  [0x2db4, p, 0xffffffffffffffffffffffffffffffffffffffff000000000000000000000000, r, n]
+  [0x2e43, p, 0xffffffffffffffffffffffffffffffffffffffff000000000000000000000000, r, n]
 
 def topStack (c : Input) (p r n d : Wd) : List Wd :=
-  0x2da5 :: 0x2000000000000000002000000000000000000000000 :: 6372 :: 0x3ffff ::
+  0x2e34 :: 0x2000000000000000002000000000000000000000000 :: 6372 :: 0xfffff ::
     tail p :: d :: base c :: finalStack p r n
 
-def midStack (c : Input) (p r n d : Wd) : List Wd := 0x2d6e :: topStack c p r n d
+def midStack (c : Input) (p r n d : Wd) : List Wd := 0x2dfd :: topStack c p r n d
 
-def lowStack (c : Input) (p r n d : Wd) : List Wd := 0x2cf0 :: midStack c p r n d
+def lowStack (c : Input) (p r n d : Wd) : List Wd := 0x2d7f :: midStack c p r n d
 
 def forestStack (c : Input) (p r n d : Wd) : List Wd :=
-  0x2cc5 :: addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d :: lowStack c p r n d
+  0x2d54 :: addr₀ p d :: 0x2d69 :: (2 <<< 96) :: base₀ p d :: lowStack c p r n d
 
 def saved (c : Input) (a d : Wd) (xs : List Wd) : List Wd := base c :: 3540 :: 1023 :: a :: d :: xs
 
-private def frameWord : Wd := 0x126c65616e535048494e43533a352b352b3138000000000000000000000000
+private def frameWord : Wd := 0x126c65616e535048494e43533a3136302d7631000000000000000000000000
 
 private theorem frameWord_high : high frameWord = FRAME := by decide +kernel
 
@@ -66,19 +66,19 @@ private theorem setup (H : Hashes Id) (c : Input) (μ : Mem) (p r m n : Wd) :
     let u := digestMem μ (load c.data (base c).toNat) p r m n
     let d := hash H (u 0 120)
     let a := addr₀ p d ||| (3 <<< 96)
-    Body program H c 950 0x29e7 [m,p,base c,r,n] μ b29e7
-      (0xa9 :: (d >>> 246) :: a :: ptr c 20 :: 0x2b15 :: saved c a d (forestStack c p r n d))
+    Body program H c 950 0x2a75 [m,p,base c,r,n] μ b2a75
+      (0xa9 :: (d >>> 246) :: a :: ptr c 20 :: 0x2ba4 :: saved c a d (forestStack c p r n d))
       (initMem u p d) 294 144 := by
-  exact ⟨fetch_29e7, by change 5 + 82 ≤ 1024; decide, by block_rfl, by decide⟩
+  exact ⟨fetch_2a75, by change 5 + 82 ≤ 1024; decide, by block_rfl, by decide⟩
 
 theorem start_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p r m n : Wd)
     (g : ℕ) (hc : Calldata c sig)
     (k : let d := digest H sig p r m n
          let a := addr₀ p d ||| (3 <<< 96)
          ∀ ν : Mem, Seed ν p → ν 96 42 = header p (addr₀ p d ||| (4 <<< 96)) →
-           Run H c out 0xa9 (forsIndex d 0 :: a :: ptr c 20 :: 0x2b15 ::
+           Run H c out 0xa9 (forsIndex d 0 :: a :: ptr c 20 :: 0x2ba4 ::
              saved c a d (forestStack c p r n d)) ν g) :
-    Run H c out 0x29e7 [m,p,base c,r,n] μ (g+302) := by
+    Run H c out 0x2a75 [m,p,base c,r,n] μ (g+302) := by
   have b := setup H c μ p r m n
   dsimp only at b k
   rw [base_nat, ← Nat.add_zero (sigBase c), hc.loadAt 0 (by decide), digestMem_read, first_index] at b

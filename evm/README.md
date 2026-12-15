@@ -8,9 +8,9 @@ python3 scripts/check.py --built     # check Forge artifacts, run lake build, th
 python3 scripts/check.py             # fails if a generated file or the recorded build is stale
 ```
 
-`python3 evm/runtime.py` checks the verifier, test harness and compiler settings against
-[PR #90](https://github.com/ethereum/lean-sphincs/commit/fa413ef374501b45d31d3c045ed767d13375a438).
-Lean checks that the encoded image equals the [11,775 compiler bytes](../formal/Proof/Evm/Artifact.lean),
+`python3 evm/runtime.py` checks the verifier, Lean specification, test harness and compiler settings against
+[merged PR #90](https://github.com/ethereum/lean-sphincs/commit/b8baf1bfaf5037632236cad4cb3479dfc36985fb).
+Lean checks that the encoded image equals the [11,918 compiler bytes](../formal/Proof/Evm/Artifact.lean),
 including metadata. A deliberate change of target requires updating the source pins in `runtime.py`,
 running `python3 evm/runtime.py --write --force` and reproving the claims.
 
@@ -23,21 +23,23 @@ evm/semantics/port/verify.sh    # check the compatibility port and its axiom pin
 ```
 
 [`evm_runtime`](../formal/Statements/Evm.lean) classifies the instruction-level execution
-for **all calldata and call values** with at least 90,938 gas in the frame. A dispatcher
+for **all calldata and call values** with at least 91,194 gas in the frame. A dispatcher
 failure reverts with empty data. A decoded but invalid signature returns a 32-byte zero.
 Offsets need not be canonical; only the decoded slice matters. For 40-byte public keys
-and messages, `evm_verify` gives exactly `Spec.verify` on ABI-encoded signatures shorter
-than 2^64 bytes. Both static and ordinary frames are covered. Verity additionally requires
-gas below 2^256.
+and messages, `evm_call_runtime` gives exactly `Spec.verify` on ABI-encoded signatures shorter
+than 2^64 bytes. Acceptance requires a 6,772-byte signature (6,980 bytes of canonical
+calldata). Both static and ordinary frames are covered. Verity additionally requires gas
+below 2^256.
 
-[EthLib's nested call](semantics/Comparison/CallerMeter.lean) covers a warm, non-precompile
-target holding the verifier, depth below 1024, and input and output already in memory.
-For the test harness's request of all remaining gas, 92,481 gas **at STATICCALL** suffices
-under EIP-150. The measured charge is at most **91,074**: 90,938 for the child,
-100 for warm access, and 36 for the other instructions between the two meter readings.
-The proof uses the resumed caller's gas, success flag, return data and output word.
-It does not cover cold calls, transaction fees, arbitrary wrapper costs or behavior
-below the sufficient gas threshold.
+[EthLib's gas proof](semantics/Comparison/Used.lean) starts at the first `GAS` in
+`LeanSphincsTest.run` and ends after `DUP2 SUB` computes `used`. It requires the
+compiled stack layout with room for temporaries, the length word, input and output
+already in memory, a warm non-precompile target holding the verifier, and depth below
+1024. With 92,766 gas before the first probe, 92,741 remains at `STATICCALL`, enough
+under EIP-150. The charge between readings is at most **91,330**: 91,194 for the
+child, 100 for warm access and 36 for the other instructions. This excludes cold calls,
+transaction fees, execution outside the measured interval and behavior below the
+sufficient gas threshold.
 
 * [EthLib](semantics/Comparison/Verifier.lean) uses concrete Keccak directly.
 * [powdr](semantics/VerifierPowdr.lean) declares Keccak opaque. The second build

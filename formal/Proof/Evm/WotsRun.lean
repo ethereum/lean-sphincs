@@ -67,7 +67,7 @@ theorem take_tag (n : ℕ) (hn : n < 256) :
     simp only [Nat.toUInt8, UInt8.toNat_ofNat', UInt8.toNat_zero]
     omega
 
-theorem toNat_ptr_add (c : Input) (off n m : ℕ) (h : off + n + m ≤ 6732) :
+theorem toNat_ptr_add (c : Input) (off n m : ℕ) (h : off + n + m ≤ 6772) :
     (ptr c off + BitVec.ofNat 256 (n + m)).toNat = sigBase c + (off + n + m) := by
   have hs := sigBase_lt c
   have hb : (2:ℕ)^65 + 7000 < 2^256 := by norm_num
@@ -84,7 +84,7 @@ theorem dest_link : Dest program (0x375 : Wd).toNat := by
 
 /-- Block `0x1aa0`: clear the chain index and call chain 0. -/
 theorem first (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50) (μ : Mem) (h37 : μ 0 37 = (header p a).take 37)
     (h10 : μ 0 10 = (bytes p).take 10) (h96s : μ 96 10 = (bytes p).take 10)
     (h96 : μ 96 42 = header p (a ||| 1 <<< 96))
@@ -116,7 +116,7 @@ theorem first (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) 
 /-- A block storing the end of chain `j` and calling chain `j+1`. -/
 theorem mid (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
     (p a d : Wd) (off j pc G fee top next : ℕ) (b : Block) (S T : List Wd) (retw : Wd)
-    (hc : Calldata c sig) (ho : off+816 ≤ 6732) (hj : j+1 ≤ 39) (hT : T.length ≤ 100)
+    (hc : Calldata c sig) (ho : off+816 ≤ 6772) (hj : j+1 ≤ 39) (hT : T.length ≤ 100)
     (hn : retw.toNat = next) (hret : Dest program next)
     (body : ∀ (ν : Mem) (w : Wd), Body program H c 950 pc (w :: S) ν b
       (0x375 :: d <<< (4*(j+1)) :: load c.data (ptr c off + BitVec.ofNat 256 (4+20*(j+1))).toNat ::
@@ -174,7 +174,7 @@ theorem final (H : Hashes Id) (c : Input) (out : Bytes) (sig : Bytes) (p a d ret
   · rw [store, write_frame _ _ _ _ 96 10 (by omega), h96s]
 
 theorem run_1ab8 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 1 ν →
       Run H c out 0x1af0 (chainOut H sig p a d off 1 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -186,7 +186,7 @@ theorem run_1ab8 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1af0 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 2 ν →
       Run H c out 0x1b28 (chainOut H sig p a d off 2 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -198,7 +198,7 @@ theorem run_1af0 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1b28 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 3 ν →
       Run H c out 0x1b60 (chainOut H sig p a d off 3 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -210,7 +210,7 @@ theorem run_1b28 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1b60 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 4 ν →
       Run H c out 0x1b98 (chainOut H sig p a d off 4 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -222,7 +222,7 @@ theorem run_1b60 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1b98 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 5 ν →
       Run H c out 0x1bd0 (chainOut H sig p a d off 5 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -234,7 +234,7 @@ theorem run_1b98 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1bd0 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 6 ν →
       Run H c out 0x1c08 (chainOut H sig p a d off 6 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -246,7 +246,7 @@ theorem run_1bd0 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1c08 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 7 ν →
       Run H c out 0x1c41 (chainOut H sig p a d off 7 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -258,7 +258,7 @@ theorem run_1c08 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1c41 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 8 ν →
       Run H c out 0x1c7a (chainOut H sig p a d off 8 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -270,7 +270,7 @@ theorem run_1c41 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1c7a (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 9 ν →
       Run H c out 0x1cb3 (chainOut H sig p a d off 9 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -282,7 +282,7 @@ theorem run_1c7a (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1cb3 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 10 ν →
       Run H c out 0x1cec (chainOut H sig p a d off 10 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -294,7 +294,7 @@ theorem run_1cb3 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1cec (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 11 ν →
       Run H c out 0x1d25 (chainOut H sig p a d off 11 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -306,7 +306,7 @@ theorem run_1cec (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1d25 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 12 ν →
       Run H c out 0x1d5e (chainOut H sig p a d off 12 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -318,7 +318,7 @@ theorem run_1d25 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1d5e (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 13 ν →
       Run H c out 0x1d98 (chainOut H sig p a d off 13 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -330,7 +330,7 @@ theorem run_1d5e (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1d98 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 14 ν →
       Run H c out 0x1dd2 (chainOut H sig p a d off 14 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -342,7 +342,7 @@ theorem run_1d98 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1dd2 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 15 ν →
       Run H c out 0x1e0c (chainOut H sig p a d off 15 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -354,7 +354,7 @@ theorem run_1dd2 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1e0c (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 16 ν →
       Run H c out 0x1e46 (chainOut H sig p a d off 16 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -366,7 +366,7 @@ theorem run_1e0c (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1e46 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 17 ν →
       Run H c out 0x1e80 (chainOut H sig p a d off 17 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -378,7 +378,7 @@ theorem run_1e46 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1e80 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 18 ν →
       Run H c out 0x1eba (chainOut H sig p a d off 18 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -390,7 +390,7 @@ theorem run_1e80 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1eba (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 19 ν →
       Run H c out 0x1ef4 (chainOut H sig p a d off 19 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -402,7 +402,7 @@ theorem run_1eba (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1ef4 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 20 ν →
       Run H c out 0x1f2e (chainOut H sig p a d off 20 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -414,7 +414,7 @@ theorem run_1ef4 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1f2e (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 21 ν →
       Run H c out 0x1f68 (chainOut H sig p a d off 21 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -426,7 +426,7 @@ theorem run_1f2e (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1f68 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 22 ν →
       Run H c out 0x1fa2 (chainOut H sig p a d off 22 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -438,7 +438,7 @@ theorem run_1f68 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1fa2 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 23 ν →
       Run H c out 0x1fdc (chainOut H sig p a d off 23 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -450,7 +450,7 @@ theorem run_1fa2 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_1fdc (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 24 ν →
       Run H c out 0x2016 (chainOut H sig p a d off 24 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -462,7 +462,7 @@ theorem run_1fdc (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2016 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 25 ν →
       Run H c out 0x2050 (chainOut H sig p a d off 25 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -474,7 +474,7 @@ theorem run_2016 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2050 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 26 ν →
       Run H c out 0x208a (chainOut H sig p a d off 26 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -486,7 +486,7 @@ theorem run_2050 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_208a (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 27 ν →
       Run H c out 0x20c4 (chainOut H sig p a d off 27 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -498,7 +498,7 @@ theorem run_208a (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_20c4 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 28 ν →
       Run H c out 0x20fe (chainOut H sig p a d off 28 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -510,7 +510,7 @@ theorem run_20c4 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_20fe (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 29 ν →
       Run H c out 0x2138 (chainOut H sig p a d off 29 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -522,7 +522,7 @@ theorem run_20fe (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2138 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 30 ν →
       Run H c out 0x2172 (chainOut H sig p a d off 30 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -534,7 +534,7 @@ theorem run_2138 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2172 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 31 ν →
       Run H c out 0x21ac (chainOut H sig p a d off 31 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -546,7 +546,7 @@ theorem run_2172 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_21ac (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 32 ν →
       Run H c out 0x21e6 (chainOut H sig p a d off 32 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -558,7 +558,7 @@ theorem run_21ac (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_21e6 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 33 ν →
       Run H c out 0x2220 (chainOut H sig p a d off 33 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -570,7 +570,7 @@ theorem run_21e6 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2220 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 34 ν →
       Run H c out 0x225a (chainOut H sig p a d off 34 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -582,7 +582,7 @@ theorem run_2220 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_225a (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 35 ν →
       Run H c out 0x2294 (chainOut H sig p a d off 35 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -594,7 +594,7 @@ theorem run_225a (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2294 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 36 ν →
       Run H c out 0x22ce (chainOut H sig p a d off 36 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -606,7 +606,7 @@ theorem run_2294 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_22ce (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 37 ν →
       Run H c out 0x2308 (chainOut H sig p a d off 37 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -618,7 +618,7 @@ theorem run_22ce (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2308 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 38 ν →
       Run H c out 0x2342 (chainOut H sig p a d off 38 :: ptr c off :: 0x310 :: d :: 0x2375 :: ret :: xs) ν G)
@@ -630,7 +630,7 @@ theorem run_2308 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c ou
       by rfl, by decide⟩) rfl k ν hν
 
 theorem run_2342 (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out) (sig : Bytes)
-    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6732)
+    (p a d ret : Wd) (xs : List Wd) (off G : ℕ) (hc : Calldata c sig) (ho : off+816 ≤ 6772)
     (hxs : xs.length ≤ 50)
     (k : ∀ ν, Inv H sig p a d off 39 ν →
       Run H c out 0x2375 (chainOut H sig p a d off 39 :: ret :: xs) ν G)
@@ -648,7 +648,7 @@ open ChainsRun in
 theorem chains_run_of (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H c out)
     (sig : Bytes) (μ : Mem) (p a d ret : Wd) (xs : List Wd) (off g : ℕ) (hc : Calldata c sig)
     (hμ : Seed μ p) (h37 : μ 0 37 = (header p a).take 37)
-    (h96 : μ 96 42 = header p (a ||| (1 <<< 96))) (ho : off+816 ≤ 6732) (hxs : xs.length ≤ 50)
+    (h96 : μ 96 42 = header p (a ||| (1 <<< 96))) (ho : off+816 ≤ 6772) (hxs : xs.length ≤ 50)
     (hd : Dest program ret.toNat) (hit : packed d = 375)
     (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (chains H sig p a d off :: xs) ν g) :
     Run H c out 0x1aa0 (d :: ptr c off :: ret :: xs) μ (g+20497) := by
@@ -703,7 +703,7 @@ theorem chains_run_of (H : Hashes Id) (c : Input) (out : Bytes) (hl : LinkSpec H
 theorem chains_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a d ret : Wd)
     (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p)
     (h37 : μ 0 37 = (header p a).take 37) (h96 : μ 96 42 = header p (a ||| (1 <<< 96)))
-    (ho : off+816 ≤ 6732) (hxs : xs.length ≤ 50) (hd : Dest program ret.toNat)
+    (ho : off+816 ≤ 6772) (hxs : xs.length ≤ 50) (hd : Dest program ret.toNat)
     (hit : packed d = 375)
     (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (chains H sig p a d off :: xs) ν g) :
     Run H c out 0x1aa0 (d :: ptr c off :: ret :: xs) μ (g+20497) :=

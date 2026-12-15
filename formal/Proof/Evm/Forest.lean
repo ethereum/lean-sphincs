@@ -100,7 +100,7 @@ theorem opening_aux (H : Hashes Id) (sig : Bytes) (p d : Wd) (tree leaf c : ℕ)
     (hhdr : ∀ typ z i : ℕ, typ < 256 → z < 2^32 → i < 2^32 →
       header p (BitVec.ofNat 256 i ||| (addr₀ p d ||| (BitVec.ofNat 256 typ <<< 96)) |||
         (BitVec.ofNat 256 z <<< 32)) = high p ++ adrs 0 tree typ leaf z i)
-    (hc : c < 17) (hs : sig.length = 6732) :
+    (hc : c < 17) (hs : sig.length = 6772) :
     high (opening H sig p (addr₀ p d ||| (3 <<< 96)) (forsIndex d c) (20 + 220*c)) =
       Gen.climb (Gen.forsNode H (high p) tree leaf c)
         (Gen.forsNode H (high p) tree leaf c 0 (idx d c) ((sig.drop (20 + 220*c)).take 20))
@@ -149,7 +149,7 @@ theorem forest_aux (H : Hashes Id) (sig : Bytes) (p d : Wd) (tree leaf : ℕ)
     (hhdr : ∀ typ z i : ℕ, typ < 256 → z < 2^32 → i < 2^32 →
       header p (BitVec.ofNat 256 i ||| (addr₀ p d ||| (BitVec.ofNat 256 typ <<< 96)) |||
         (BitVec.ofNat 256 z <<< 32)) = high p ++ adrs 0 tree typ leaf z i)
-    (hs : sig.length = 6732) :
+    (hs : sig.length = 6772) :
     high (forest H sig p d) =
       Gen.forsPkFromSig H (high p) tree leaf ((List.range 17).map (idx d)) ((sig.drop 20).take 3740) := by
   have hroot : header p (addr₀ p d ||| (4 <<< 96)) = high p ++ adrs 0 tree 4 leaf 0 0 := by
@@ -180,7 +180,7 @@ theorem forest_aux (H : Hashes Id) (sig : Bytes) (p d : Wd) (tree leaf : ℕ)
       (chunks ((List.take 220 (List.drop (20 + 220 * c) sig)).drop 20) 20)
   rw [h2, List.take_take, Nat.min_eq_left (by norm_num)]
 
-theorem forest_eq (H : Hashes Id) (hH : Sized H) (sig : Bytes) (p d : Wd) (hs : sig.length = 6732) :
+theorem forest_eq (H : Hashes Id) (hH : Sized H) (sig : Bytes) (p d : Wd) (hs : sig.length = 6772) :
     high (forest H sig p d) = Gen.forsPkFromSig H (high p) (position (pos d) 0).1
       (position (pos d) 0).2 ((List.range 17).map (idx d)) ((sig.drop 20).take 3740) :=
   forest_aux H sig p d _ _ (high_hash H hH) (high_load sig)

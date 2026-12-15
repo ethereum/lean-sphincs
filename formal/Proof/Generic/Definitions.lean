@@ -105,8 +105,8 @@ export Params (totalHeight numLayers forsTrees forsHeight lowerHeight subtreeHei
 
 /-- The keys of the library: `H` index bits in `lay` layers, the layers below the top of height
 `low`; key generation keeps the first subtree of height `b` of the top layer; FORS with `k` trees of
-height `a`; at most `N` signatures. `Statements/Security.lean` uses `H = 28`, `lay = 3`, `low = 5`,
-`k = 17`, `a = 10`, with `b = 10` (standard users) or `b = 18` (automated users). -/
+height `a`; at most `N` signatures. `Statements/Security.lean` uses `H = 30`, `lay = 3`, `low = 5`,
+`k = 17`, `a = 10`, with `b = 10` (standard users) or `b = 20` (automated users). -/
 abbrev Params.hyper18 (H lay low b k a N : Nat) (hlay : 0 < lay := by decide)
     (hlow : 5 ≤ low := by decide) (hle : low * lay ≤ H := by decide) (hH : H ≤ 34 := by decide)
     (htop : H ≤ 32 + low * (lay - 1) := by decide)
@@ -296,7 +296,7 @@ structure TreeOpening where
 deriving DecidableEq
 
 /-- A signature: the randomizer, the `k` FORS openings, and per layer the WOTS+C signature and the
-path. `n + n k (a + 1) + (4 + n v) d + n h` bytes: 6,732 for the keys of `Statements/Security.lean`. -/
+path. `n + n k (a + 1) + (4 + n v) d + n h` bytes: 6,772 for the keys of `Statements/Security.lean`. -/
 structure Signature where
   randomness : Randomness
   fors : FTree → TreeOpening
@@ -418,9 +418,9 @@ def tweakableHashInput (parameter : PublicParameter) (domain : HashDomain)
 context. -/
 def seedTag : HashInput := [108, 101, 97, 110, 83, 80, 72, 73, 78, 67, 83]
 
-/-- The context of a message: the 18 ASCII bytes of `leanSPHINCS:5+5+18`. -/
+/-- The context of a message: the 18 ASCII bytes of `leanSPHINCS:160-v1`. -/
 def messageContext : HashInput :=
-  seedTag ++ [58, 53, 43, 53, 43, 49, 56]
+  seedTag ++ [58, 49, 54, 48, 45, 118, 49]
 
 /-- `M' = 0x00 ‖ 0x12 ‖ ctx ‖ m`, FIPS 205's framing of the message under the context:
 2 + 18 + 40 = 60 bytes. -/
@@ -807,7 +807,7 @@ def deriveSecrets {m : Type → Type} [HasQuery ShakeCallSpec m] (read : ShakeRe
   HasQuery.query (spec := ShakeCallSpec) (m := m) (keygenHashInput parameter domain seed, read)
 
 /-- `T`, in the place of `P` in the key derivation: the 11 bytes of `leanSPHINCS`, eight zero bytes,
-then the byte `b = keptHeight topLayer` (10 or 18). From one seed, keys that keep different subtrees
+then the byte `b = keptHeight topLayer` (10 or 20). From one seed, keys that keep different subtrees
 derive different `P`, `SK.prf` and secrets. -/
 def keyTag : PublicParameter :=
   BitVec.ofNat publicParameterBits (0x53434e494850536e61656c + 2 ^ 152 * keptHeight topLayer)

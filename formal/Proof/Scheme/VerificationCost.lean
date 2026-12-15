@@ -306,7 +306,7 @@ theorem compressions_verifyLayers (f : QueryImpl HashSpec Id) (parameter : Publi
 
 /-- The cost of an accepted verification, in Keccak-f permutations: the digest call, FORS (per tree
 the leaf and `a` nodes, then `T_k` over the `k` roots), at every layer the encoding, the
-`v (w - 1) - T` chain steps and the one-time leaf, and one node per level of the hypertree: 918. -/
+`v (w - 1) - T` chain steps and the one-time leaf, and one node per level of the hypertree: 920. -/
 def verifyCost : Nat :=
   digestCalls * callCost (3 * hashBytes + 60) + forsTrees * treeCost + callCost (hashBytes + 22 + hashBytes * forsTrees) +
     numLayers * callCost (hashBytes + 22 + (hashBytes + 4)) +

@@ -4,16 +4,16 @@ message that is not MSG_LEN bytes, or when one of its four searches reaches ATTE
 for None. `python3 evm/sphincs.py` signs and verifies one message, in a few minutes."""
 
 N = 20                    # bytes of a hash value
-LAYERS = (5, 5, 18)       # tree heights, bottom layer first: 28 in all
+LAYERS = (5, 5, 20)       # tree heights, bottom layer first: 30 in all
 K, A = 17, 10             # FORS: K trees of height A
 V, W, T = 40, 16, 375     # WOTS+C: V chains of W positions, digits of sum T
 MSG_LEN = 40              # bytes of a message
 SEED_LEN = 32             # bytes of a key-generation seed
 ATTEMPTS = 2**32          # attempts per randomizer or WOTS+C search
-STANDARD, AUTOMATED = 10, 18    # the two pruning profiles: the signer keeps the first 2^10 leaves of the top tree, or all 2^18
+STANDARD, AUTOMATED = 10, 20    # the two pruning profiles: the signer keeps the first 2^10 leaves of the top tree, or all 2^20
 SIG = N + K * (A + 1) * N + sum(4 + V * N + h * N for h in LAYERS)
 TAG = b"leanSPHINCS"
-CONTEXT = b"leanSPHINCS:5+5+18"    # 18 bytes: the parameter set
+CONTEXT = b"leanSPHINCS:160-v1"    # 18 bytes: the parameter set
 FRAME = b"\x00\x12" + CONTEXT   # FIPS 205's framing of a message under a context: 0x00 || len(CONTEXT) || CONTEXT
 
 # Address types. 0 to 6 are FIPS 205's.
@@ -196,7 +196,7 @@ def digest(R, P, root, m):
     d = keccak256(R + P + root + FRAME + m)
     md = (K * A + 7) // 8
     bits = int.from_bytes(d[:md], "big")                                          # the K FORS indices, A bits each (170 bits in 22 bytes)
-    index = (int.from_bytes(d[md:md + 3], "big") % 2**23) << 5 | d[md + 3] % 2**5 # 28 bits: the leaf, bottom layer lowest
+    index = (int.from_bytes(d[md:md + 4], "big") % 2**25) << 5 | d[md + 4] % 2**5 # 30 bits: the leaf, bottom layer lowest
     return index, [(bits >> (8 * md - A * (c + 1))) & (2**A - 1) for c in range(K)]
 
 
@@ -292,6 +292,6 @@ if __name__ == "__main__":
     sig = sign(sk, m)
     if sig is None:
         raise SystemExit("reference signing failed")
-    assert len(sig) == SIG == 6732 and verify(pk, m, sig)
+    assert len(sig) == SIG == 6772 and verify(pk, m, sig)
     assert not verify(pk, m[::-1], sig) and not verify(pk, m, sig[:-1] + bytes([sig[-1] ^ 1]))
     print("ok: public key", pk.hex())

@@ -1,7 +1,7 @@
 module
 
 public import Comparison.Encoding
-public import Comparison.CallerMeter
+public import Comparison.Used
 
 @[expose] public section
 namespace Comparison

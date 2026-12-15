@@ -5,8 +5,8 @@
     python3 evm/gen.py --measure       runs `forge test` and writes gas.json
 
 The scheme is sphincs.py's: hash values of 20 bytes, FORS of 17 trees of height 10, three layers of
-trees of heights 5, 5 and 18 (bottom first) of WOTS+C keys of 40 chains of length 16 whose digits sum to 375,
-messages of 40 bytes, signatures of 6,732 bytes. Every key and signature here is made and checked by sphincs.py,
+trees of heights 5, 5 and 20 (bottom first) of WOTS+C keys of 40 chains of length 16 whose digits sum to 375,
+messages of 40 bytes, signatures of 6,772 bytes. Every key and signature here is made and checked by sphincs.py,
 run with pycryptodome's Keccak-256 and hashlib's SHAKE256 in place of its pure-Python sponge.
 
 src/LeanSphincs.sol is the verifier, `verify(bytes32 P, bytes32 root, bytes32 m0, bytes32 m1, bytes sig)`, in
@@ -22,8 +22,8 @@ byte of the signature, every bit of the key, the message and the counters, other
 one-time key on each layer signs at a sum one below and one above the target, and signatures made for a root that
 differs in one bit, a bit in each of its bytes. It also checks the verifier's sum of the digits of a WOTS+C code
 against a plain sum, on edge patterns. The standard-profile keys keep only the first 2^10 leaves of the top tree (a
-verifier does not depend on the profile), so bits 10 to 17 of their top leaf are zero; four additional vectors sign at
-fixed top-tree leaves (0x3ffff, 0x2a555, 0x15aaa, 0x20000) using single-leaf keys so every bit of the top leaf is
+verifier does not depend on the profile), so bits 10 to 19 of their top leaf are zero; four additional vectors sign at
+fixed top-tree leaves (0xfffff, 0xaa555, 0x55aaa, 0x80000) using single-leaf keys so every bit of the top leaf is
 exercised as both 0 and 1. Each valid call is also made in the other encodings that the ABI decoder takes, and is
 accepted: the signature 32 bytes further on (the offset word 0xc0), a padding byte set, a byte after the padding.
 
@@ -186,7 +186,7 @@ def verifier_source():
     one-time key at 0x60 (with the tail of m1, to 0x90), which is written only
     afterwards: its P, its address and its first chain end cover 0x60 to 0xaa. The digest is read as sphincs.py's
     `digest` reads it: FORS index c is its bits 10c to 10c + 9 (bit 0 the most significant), the bottom tree the low
-    23 bits of its bytes 22 to 24, the leaf of that tree the low 5 bits of its byte 25.
+    25 bits of its bytes 22 to 25, the leaf of that tree the low 5 bits of its byte 26.
 
     Two regions: the scratch space above, up to 0x60 (after the digest, the last byte written is at 0x5d, the tail
     of a value on the right of a node), and from LEAF on, one buffer: the input of the FORS key (P | ADRS | the
@@ -641,14 +641,15 @@ def sources():
         rejected.append(("python_root_bit%d" % bit, P + other, m, forged))
 
     # Accepted: single-leaf top-tree keys at fixed top-tree leaves >= 2^10 (standard keys only use leaves < 2^10,
-    # leaving bits 10-17 always 0). Together these exercise every bit 10-17 as both 0 and 1.
+    # leaving bits 10-19 always 0). Together these exercise every bit 10-19 as both 0 and 1.
     S_top = bytes([11]) * 32
     o = sphincs.shake256(sphincs.TAG + bytes(N - 12) + bytes([sphincs.AUTOMATED]) + sphincs.adrs(0, 0, sphincs.KEYS) + S_top, N + 32)
     P_top, prf_top = o[:N], o[N:]
     surrogates_top = sphincs.secrets(P_top, S_top, LAYERS[2], sphincs.adrs(2, 0, sphincs.SURROGATE))
     mod, mask = 2**(8 * N), (1 << LAYERS[2]) - 1
     md = (K * A + 7) // 8
-    for target in (0x3ffff, 0x2a555, 0x15aaa, 0x20000):
+    tb = (sum(LAYERS[1:]) + 7) // 8
+    for target in (0xfffff, 0xaa555, 0x55aaa, 0x80000):
         m_top = message(b"top", target.to_bytes(4, "big"))
         root_top = sphincs.climb(sphincs.wots_pk(P_top, S_top, 2, 0, target), target, surrogates_top, sphincs.tree_node(P_top, 2, 0))
         pk_top = P_top + root_top
@@ -657,7 +658,7 @@ def sources():
         i = 0
         while True:
             R = ((R0 + i) % mod).to_bytes(N, "big")
-            if ((int.from_bytes(H(R + suffix)[md:md + 3], "big") >> LAYERS[1]) & mask) == target:
+            if ((int.from_bytes(H(R + suffix)[md:md + tb], "big") >> LAYERS[1]) & mask) == target:
                 break
             i += 1
         index, indices = sphincs.digest(R, P_top, root_top, m_top)

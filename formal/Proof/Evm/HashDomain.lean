@@ -24,7 +24,7 @@ private theorem path_eq (sig : Bytes) (p a t : Wd) (off : ℕ) (v : Wd) (n : ℕ
     apply eq
     split <;> simp [header, length_bytes, length_high] <;> omega
 
-private theorem forest_eq (sig : Bytes) (hs : sig.length = 6732) (p d : Wd) :
+private theorem forest_eq (sig : Bytes) (hs : sig.length = 6772) (p d : Wd) :
     forest H sig p d = forest K sig p d := by
   have hopen (i : ℕ) (hi : i ∈ List.range 17) :
       opening H sig p (addr₀ p d ||| 3 <<< 96) (forsIndex d i) (20+220*i) =
@@ -66,13 +66,13 @@ private theorem layer_eq (sig : Bytes) (p a b t v : Wd) (off height : ℕ)
   simp only [layer, h, eq.chains_eq, eq.path_eq sig p b t (off+804) _ height fits]
 
 theorem verify_eq (sig : Bytes) (p r m n : Wd) : verify H sig p r m n = verify K sig p r m n := by
-  by_cases hs : sig.length = 6732
+  by_cases hs : sig.length = 6772
   · have h : digest H sig p r m n = digest K sig p r m n := by
       apply eq
       simp [length_high, length_bytes, show FRAME.length = 20 by decide +kernel]
     simp only [verify, h, eq.forest_eq sig hs,
       eq.layer_eq sig p _ _ _ _ 3760 5 (by omega), eq.layer_eq sig p _ _ _ _ 4664 5 (by omega),
-      eq.layer_eq sig p _ _ _ _ 5568 18 (by omega)]
+      eq.layer_eq sig p _ _ _ _ 5568 20 (by omega)]
   · simp [verify, hs]
 
 end VerifierHashes

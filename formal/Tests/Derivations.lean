@@ -104,7 +104,7 @@ def keysOutput : List UInt8 := (shake256 keysInput 52).toList
 
 #guard bytesLE 32 (keyPrf (Rpm.shakeReading keysOutput)) = keysOutput.drop 20
 
-/-! ## The surrogates: `P ‖ A(2, 0, 8, 0, 0, 0) ‖ S`, read to 160 bytes -/
+/-! ## The surrogates: `P ‖ A(2, 0, 8, 0, 0, 0) ‖ S`, read to 200 bytes -/
 
 def surrogatesInput : HashInput := keygenHashInput parameter .surrogates seed
 
@@ -112,16 +112,16 @@ def surrogatesInput : HashInput := keygenHashInput parameter .surrogates seed
     "000102030405060708090a0b0c0d0e0f1011121302000000000000000008000000000000000000000000808182838485" ++
     "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
-#guard ShakeRead.bytes .surrogates = 160 ∧ ShakeRead.blocks .surrogates = 2
+#guard ShakeRead.bytes .surrogates = 200 ∧ ShakeRead.blocks .surrogates = 2
 
-def surrogatesOutput : List UInt8 := (shake256 surrogatesInput 160).toList
+def surrogatesOutput : List UInt8 := (shake256 surrogatesInput 200).toList
 
 #guard surrogatesOutput.take 40 = hex "d5a90f605e7c3705dc273a499ec49a3600d0520ac1aa70cfad1c5194ffe779ac3ef48259a69b8200"
 
--- The surrogate at level `10 + j` is bytes `20 j … 20 j + 19`: levels 10 and 17.
+-- The surrogate at level `10 + j` is bytes `20 j … 20 j + 19`: levels 10 and 19.
 #guard (surrogatesOutput.take 20) = hex "d5a90f605e7c3705dc273a499ec49a3600d0520a"
 
-#guard (surrogatesOutput.drop 140).take 20 = hex "400f475a62ce30944a973a8daff99e1668ef3921"
+#guard (surrogatesOutput.drop 180).take 20 = hex "1bb4ef610c4d01110824f636e041500c34b0ffc9"
 
 /-! ## A chain step: `Keccak256(P ‖ A(1, 0x123456, 0, 5, 3, 7) ‖ x)`, 62 bytes -/
 
@@ -149,10 +149,10 @@ def stepInput : HashInput :=
 
 /-! ## The message's context and the two inputs without an address -/
 
-#guard messageContext = "leanSPHINCS:5+5+18".toUTF8.toList
+#guard messageContext = "leanSPHINCS:160-v1".toUTF8.toList
 
 #guard messageContext = hex
-    "6c65616e535048494e43533a352b352b3138"
+    "6c65616e535048494e43533a3136302d7631"
 
 #guard messageContext.length = 18 ∧ messageContext.take 11 = seedTag
 
@@ -174,7 +174,7 @@ def message : Message :=
 
 -- `M′ = 00 ‖ 12 ‖ ctx ‖ m`, 60 bytes.
 #guard framedMessage message = hex (
-    "00126c65616e535048494e43533a352b352b3138a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babb" ++
+    "00126c65616e535048494e43533a3136302d7631a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babb" ++
     "bcbdbebfc0c1c2c3c4c5c6c7")
 
 -- The digest's input `R ‖ P ‖ root ‖ M′`: 120 bytes, one block, the message from byte 80.
@@ -182,7 +182,7 @@ def digestInput : HashInput := messageDigestInput parameter root message randomn
 
 #guard digestInput = hex (
     "404142434445464748494a4b4c4d4e4f50515253000102030405060708090a0b0c0d0e0f101112132021222324252627" ++
-    "28292a2b2c2d2e2f3031323300126c65616e535048494e43533a352b352b3138a0a1a2a3a4a5a6a7a8a9aaabacadaeaf" ++
+    "28292a2b2c2d2e2f3031323300126c65616e535048494e43533a3136302d7631a0a1a2a3a4a5a6a7a8a9aaabacadaeaf" ++
     "b0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7")
 
 #guard digestInput.length = 120 ∧ digestInput.drop 80 = bytesLE 40 message
@@ -192,17 +192,17 @@ def randomizerInput : HashInput := randomizerHashInput prf parameter message
 
 #guard randomizerInput = hex (
     "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000102030405060708090a0b0c0d0e0f" ++
-    "1011121300126c65616e535048494e43533a352b352b3138a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7" ++
+    "1011121300126c65616e535048494e43533a3136302d7631a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7" ++
     "b8b9babbbcbdbebfc0c1c2c3c4c5c6c7")
 
 #guard randomizerInput.length = 112
 
 -- Their Keccak-256 digests; `R0` is the first 20 bytes of the second.
 #guard digestBytes (keccak256 digestInput) =
-  hex "6d606f36aedf97a2b857012ab0cbb93fbdbe5f49e625e797f8240959f13571ea"
+  hex "904acdeaf1d1f90929ffac9683c71399ab9d4f18dd9c19cad18669fb527bee2d"
 
 #guard digestBytes (keccak256 randomizerInput) =
-  hex "f7047e122c1c6e8c4d0945bd9916ec9f071c6ce7128c9ef2c99ce17fa977a301"
+  hex "afbddefcf2ad06f8abd15fc870fd60f5ba8d09c427433cc0055095b34c3a110f"
 
 /-! ## The other tweakable hashes
 
@@ -312,20 +312,20 @@ def encodingDigits : List ℕ :=
 
 /-! ## The fields of the digest -/
 
-/-- The digest of `digestInput`: the first 26 bytes of its Keccak-256 digest,
-`6d606f36aedf97a2b857012ab0cbb93fbdbe5f49e625 e797f8 24`. -/
+/-- The digest of `digestInput`: the first 27 bytes of its Keccak-256 digest,
+`904acdeaf1d1f90929ffac9683c71399ab9d4f18dd9c 19cad186 69`. -/
 def digest : MessageDigest := truncateMessageDigest fun _ ↦ reading digestInput
 
 -- The 17 FORS leaf indices: 10 bits each of the first 22 bytes, most significant bit first.
 #guard (List.ofFn (Concrete.digestLeaves digest)).map (·.val) =
-  [437, 518, 973, 686, 894, 378, 174, 87, 4, 683, 50, 953, 254, 987, 919, 841, 920]
+  [577, 172, 890, 753, 839, 912, 586, 511, 690, 360, 241, 787, 614, 697, 851, 792, 886]
 
--- The tree of the bottom layer is bytes 22 to 24, `0xe797f8 mod 2^23`; its leaf is byte 25,
--- `0x24 mod 2^5`.
-#guard Concrete.digestTree digest = 0x6797f8
+-- The tree of the bottom layer is bytes 22 to 25, `0x19cad186 mod 2^25`; its leaf is byte 26,
+-- `0x69 mod 2^5`.
+#guard Concrete.digestTree digest = 0x1cad186
 
-#guard Concrete.digestKeypair digest = 4
+#guard Concrete.digestKeypair digest = 9
 
-#guard (Concrete.digestIndex digest).val = 0x6797f8 * 32 + 4
+#guard (Concrete.digestIndex digest).val = 0x1cad186 * 32 + 9
 
 end Tests.Derivations

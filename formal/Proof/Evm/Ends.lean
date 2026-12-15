@@ -6,8 +6,8 @@ public import Proof.Evm.Reduction
 
 @[expose] public section
 
-/-! The ends of the deployed runtime: the rejection block `b2382`, the final comparison `b2db4`,
-the signature length guard `b29d9` and the encoding checksum guard `b19f1`. -/
+/-! The ends of the deployed runtime: the rejection block `b2382`, the final comparison `b2e43`,
+the signature length guard `b2a67` and the encoding checksum guard `b19f1`. -/
 
 namespace leanSphincs.Evm
 open Spec
@@ -35,14 +35,14 @@ theorem reject_run (H : Hashes Id) (c : Input) (μ : Mem) (xs : List Wd) (hxs : 
   exact .ret body rfl (.inr (by decide)) (by decide) (store_self μ 0 0)
 
 theorem finish_run (H : Hashes Id) (c : Input) (μ : Mem) (v p r n : Wd) :
-    Run H c (answer (finish p r n v)) 0x2db4
+    Run H c (answer (finish p r n v)) 0x2e43
       [v, p, 0xffffffffffffffffffffffffffffffffffffffff000000000000000000000000, r, n] μ 47 := by
-  have body : Body program H c 950 0x2db4
-      [v, p, 0xffffffffffffffffffffffffffffffffffffffff000000000000000000000000, r, n] μ b2db4
+  have body : Body program H c 950 0x2e43
+      [v, p, 0xffffffffffffffffffffffffffffffffffffffff000000000000000000000000, r, n] μ b2e43
       [0, 32] (store μ 0
         (flag (v &&& 0xffffffffffffffffffffffffffffffffffffffff000000000000000000000000 = r) &&&
           flag ((p <<< 160 ||| n <<< 64) = 0))) 47 32 :=
-    ⟨fetch_2db4, Nat.le_of_ble_eq_true rfl, by block_rfl, by decide⟩
+    ⟨fetch_2e43, Nat.le_of_ble_eq_true rfl, by block_rfl, by decide⟩
   refine .ret body rfl (.inr (by decide)) (by decide) ?_
   change store μ 0 _ 0 32 = _
   rw [store_self, flag_and]
@@ -50,19 +50,19 @@ theorem finish_run (H : Hashes Id) (c : Input) (μ : Mem) (v p r n : Wd) :
 
 theorem guard_run (H : Hashes Id) (c : Input) (sig : Bytes) (p r m n : Wd) (μ : Mem)
     (h : sig.length < 2^64) (g : ℕ) (hg : 14 ≤ g)
-    (k : sig.length = 6732 → Run H c (answer (verify H sig p r m n)) 0x29e7 [m, p, base c, r, n] μ g) :
-    Run H c (answer (verify H sig p r m n)) 0x29d9
+    (k : sig.length = 6772 → Run H c (answer (verify H sig p r m n)) 0x2a75 [m, p, base c, r, n] μ g) :
+    Run H c (answer (verify H sig p r m n)) 0x2a67
       [p, r, m, n, base c, BitVec.ofNat 256 sig.length] μ (g+35) := by
-  have body : Body program H c 950 0x29d9 [p, r, m, n, base c, BitVec.ofNat 256 sig.length] μ b29d9
-      [0x2382, 0x1a4c - BitVec.ofNat 256 sig.length, m, p, base c, r, n] μ 25 0 :=
-    ⟨fetch_29d9, Nat.le_of_ble_eq_true rfl, by block_rfl, by decide⟩
+  have body : Body program H c 950 0x2a67 [p, r, m, n, base c, BitVec.ofNat 256 sig.length] μ b2a67
+      [0x2382, 0x1a74 - BitVec.ofNat 256 sig.length, m, p, base c, r, n] μ 25 0 :=
+    ⟨fetch_2a67, Nat.le_of_ble_eq_true rfl, by block_rfl, by decide⟩
   refine .branch (rest := g) body rfl (fun _ => dest_2382) (by omega) ?_
-  have hlen : (0x1a4c - BitVec.ofNat 256 sig.length : Wd) = 0 ↔ sig.length = 6732 := by
+  have hlen : (0x1a74 - BitVec.ofNat 256 sig.length : Wd) = 0 ↔ sig.length = 6772 := by
     rw [wsub_eq_zero, eq_comm, ← BitVec.toNat_inj, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega)]
     rfl
-  have henc : b29d9.encode.length = 14 := by decide +kernel
-  by_cases hs : sig.length = 6732
+  have henc : b2a67.encode.length = 14 := by decide +kernel
+  by_cases hs : sig.length = 6772
   · rw [ite_eq_left (hlen.2 hs), henc]
     exact k hs
   · rw [ite_eq_right (mt hlen.1 hs)]
@@ -76,7 +76,7 @@ def encodeMem (c : Input) (μ : Mem) (a v : Wd) (off : ℕ) : Mem :=
     (slice c.data (ptr c off).toNat 4)
 
 theorem encodeMem_hash (c : Input) (sig : Bytes) (μ : Mem) (p a v : Wd) (off : ℕ)
-    (hc : Calldata c sig) (hμ : Seed μ p) (ho : off + 4 ≤ 6732) :
+    (hc : Calldata c sig) (hμ : Seed μ p) (ho : off + 4 ≤ 6772) :
     encodeMem c μ a v off 0 66 = header p (a ||| (7 <<< 96)) ++ high v ++ (sig.drop off).take 4 := by
   have h7 : (0x7000000000000000000000000 : Wd) = 7 <<< 96 := by decide
   simp only [encodeMem, store, write, ptr_nat c off (by omega), hc.copyAt off 4 ho, h7]
@@ -84,7 +84,7 @@ theorem encodeMem_hash (c : Input) (sig : Bytes) (μ : Mem) (p a v : Wd) (off : 
 
 theorem encode_run (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a v ret : Wd)
     (xs : List Wd) (off g : ℕ) (out : Bytes) (hc : Calldata c sig) (hμ : Seed μ p)
-    (ho : off + 816 ≤ 6732) (hxs : xs.length ≤ 50) (hg : 14 ≤ g)
+    (ho : off + 816 ≤ 6772) (hxs : xs.length ≤ 50) (hg : 14 ≤ g)
     (ok : ∀ ν : Mem, Seed ν p → ν 0 37 = (header p a).take 37 →
       ν 96 42 = header p (a ||| (1 <<< 96)) → packed (encoding H sig p a v off) = 375 →
       Run H c out 0x1aa0 (encoding H sig p a v off :: ptr c off :: ret :: xs) ν g)

@@ -108,16 +108,16 @@ private theorem header_fields (p a : Wd) (l tree typ leaf z i : ℕ)
 
 private theorem mask0 : (0xffffffffffffffffffff00000000000000000000000000000000000000000000 : Wd) =
     BitVec.allOnes 256 >>> 176 <<< 176 := by decide
-private theorem mask1 : (0x7fffff00000000000000000000000000 : Wd) =
-    BitVec.allOnes 256 >>> 233 <<< 104 := by decide
+private theorem mask1 : (0x1ffffff00000000000000000000000000 : Wd) =
+    BitVec.allOnes 256 >>> 231 <<< 104 := by decide
 private theorem mask2 : (0x1f0000000000000000 : Wd) = BitVec.allOnes 256 >>> 251 <<< 64 := by decide
-private theorem mask3 : (0x3ffff00000000000000000000000000 : Wd) =
-    BitVec.allOnes 256 >>> 238 <<< 104 := by decide
-private theorem mask4 : (0x3ffff0000000000000000 : Wd) = BitVec.allOnes 256 >>> 238 <<< 64 := by
+private theorem mask3 : (0xfffff00000000000000000000000000 : Wd) =
+    BitVec.allOnes 256 >>> 236 <<< 104 := by decide
+private theorem mask4 : (0xfffff0000000000000000 : Wd) = BitVec.allOnes 256 >>> 236 <<< 64 := by
   decide
-private theorem mask5 : (0x7fffff : Wd) = BitVec.allOnes 256 >>> 233 := by decide
+private theorem mask5 : (0x1ffffff : Wd) = BitVec.allOnes 256 >>> 231 := by decide
 private theorem mask6 : (31 : Wd) = BitVec.allOnes 256 >>> 251 := by decide
-private theorem mask7 : (0x3ffff : Wd) = BitVec.allOnes 256 >>> 238 := by decide
+private theorem mask7 : (0xfffff : Wd) = BitVec.allOnes 256 >>> 236 := by decide
 private theorem mask8 : (1023 : Wd) = BitVec.allOnes 256 >>> 246 := by decide
 private theorem shift0 : ((2 <<< 96 : ℕ) : Wd) = BitVec.allOnes 256 >>> 255 <<< 97 := by decide
 private theorem shift1 : ((2 <<< 168 : ℕ) : Wd) = BitVec.allOnes 256 >>> 255 <<< 169 := by decide
@@ -125,13 +125,13 @@ private theorem shift2 : ((1 <<< 168 : ℕ) : Wd) = BitVec.allOnes 256 >>> 255 <
 
 private theorem mask0c : ((0xffffffffffffffffffff00000000000000000000000000000000000000000000 : ℕ) :
     Wd) = BitVec.allOnes 256 >>> 176 <<< 176 := by decide
-private theorem mask1c : ((0x7fffff00000000000000000000000000 : ℕ) : Wd) =
-    BitVec.allOnes 256 >>> 233 <<< 104 := by decide
+private theorem mask1c : ((0x1ffffff00000000000000000000000000 : ℕ) : Wd) =
+    BitVec.allOnes 256 >>> 231 <<< 104 := by decide
 private theorem mask2c : ((0x1f0000000000000000 : ℕ) : Wd) = BitVec.allOnes 256 >>> 251 <<< 64 := by
   decide
-private theorem mask3c : ((0x3ffff00000000000000000000000000 : ℕ) : Wd) =
-    BitVec.allOnes 256 >>> 238 <<< 104 := by decide
-private theorem mask4c : ((0x3ffff0000000000000000 : ℕ) : Wd) = BitVec.allOnes 256 >>> 238 <<< 64 := by
+private theorem mask3c : ((0xfffff00000000000000000000000000 : ℕ) : Wd) =
+    BitVec.allOnes 256 >>> 236 <<< 104 := by decide
+private theorem mask4c : ((0xfffff0000000000000000 : ℕ) : Wd) = BitVec.allOnes 256 >>> 236 <<< 64 := by
   decide
 private theorem testBit_one (j : ℕ) : Nat.testBit 1 j = decide (j = 0) := by
   simpa [eq_comm] using @Nat.testBit_two_pow 0 j
@@ -152,35 +152,35 @@ local macro "bits" : tactic => `(tactic| (
   try simp (disch := omega) [*]
   try grind))
 
-private theorem pos_div (d : Wd) : pos d / 2 ^ 5 = (d >>> 56 &&& 0x7fffff).toNat := by
-  have : (d >>> 48 &&& 31).toNat < 32 := by
-    rw [mask6, BitVec.toNat_and, BitVec.toNat_ushiftRight]
-    exact lt_of_le_of_lt Nat.and_le_right (by decide)
+private theorem leaf_lt (d : Wd) : (d >>> 40 &&& 31).toNat < 32 := by
+  rw [BitVec.toNat_and]
+  exact lt_of_le_of_lt Nat.and_le_right (by decide)
+
+private theorem pos_div (d : Wd) : pos d / 2 ^ 5 = (d >>> 48 &&& 0x1ffffff).toNat := by
+  have := leaf_lt d
   simp only [pos]; omega
 
-private theorem pos_mod (d : Wd) : pos d % 2 ^ 5 = (d >>> 48 &&& 31).toNat := by
-  have : (d >>> 48 &&& 31).toNat < 32 := by
-    rw [mask6, BitVec.toNat_and, BitVec.toNat_ushiftRight]
-    exact lt_of_le_of_lt Nat.and_le_right (by decide)
+private theorem pos_mod (d : Wd) : pos d % 2 ^ 5 = (d >>> 40 &&& 31).toNat := by
+  have := leaf_lt d
   simp only [pos]; omega
 
 private theorem position_zero (d : Wd) :
-    position (pos d) 0 = ((d >>> 56 &&& 0x7fffff).toNat, (d >>> 48 &&& 31).toNat) := by
+    position (pos d) 0 = ((d >>> 48 &&& 0x1ffffff).toNat, (d >>> 40 &&& 31).toNat) := by
   simp only [position, LAYERS, List.take_zero, List.sum_nil, pow_zero, Nat.div_one,
     List.getD_cons_zero, pos_div, pos_mod]
 
 private theorem position_one (d : Wd) :
-    position (pos d) 1 = ((d >>> 56 &&& 0x7fffff).toNat / 2 ^ 5,
-      (d >>> 56 &&& 0x7fffff).toNat % 2 ^ 5) := by
+    position (pos d) 1 = ((d >>> 48 &&& 0x1ffffff).toNat / 2 ^ 5,
+      (d >>> 48 &&& 0x1ffffff).toNat % 2 ^ 5) := by
   simp only [position, LAYERS, List.take_succ_cons, List.take_zero, List.sum_cons, List.sum_nil,
     Nat.add_zero, List.getD_cons_succ, List.getD_cons_zero, pos_div]
 
 private theorem position_two (d : Wd) :
-    position (pos d) 2 = (0, (d >>> 56 &&& 0x7fffff).toNat / 2 ^ 5) := by
-  have h : (d >>> 56 &&& 0x7fffff).toNat < 2 ^ 23 := by
-    rw [mask5, BitVec.toNat_and]
+    position (pos d) 2 = (0, (d >>> 48 &&& 0x1ffffff).toNat / 2 ^ 5) := by
+  have h : (d >>> 48 &&& 0x1ffffff).toNat < 2 ^ 25 := by
+    rw [BitVec.toNat_and]
     exact lt_of_le_of_lt Nat.and_le_right (by decide)
-  have e : pos d / 2 ^ 10 = (d >>> 56 &&& 0x7fffff).toNat / 2 ^ 5 := by
+  have e : pos d / 2 ^ 10 = (d >>> 48 &&& 0x1ffffff).toNat / 2 ^ 5 := by
     rw [show (2 : ℕ) ^ 10 = 2 ^ 5 * 2 ^ 5 by norm_num, ← Nat.div_div_eq_div_mul, pos_div]
   simp only [position, LAYERS, List.take_succ_cons, List.take_zero, List.sum_cons, List.sum_nil,
     Nat.add_zero, List.getD_cons_succ, List.getD_cons_zero, e, Prod.mk.injEq]
@@ -197,7 +197,7 @@ theorem header₀ (p d : Wd) (typ z i : ℕ) (ht : typ < 256) (hz : z < 2^32) (h
   apply header_fields <;> bits
 
 theorem layerAddr₀ (p d : Wd) :
-    LayerAddr p (addr₀ p d) (base₀ p d ||| (2 <<< 96)) ((d >>> 48) &&& 31) 0
+    LayerAddr p (addr₀ p d) (base₀ p d ||| (2 <<< 96)) ((d >>> 40) &&& 31) 0
       (position (pos d) 0).1 (position (pos d) 0).2 where
   leaf_eq := by rw [position_zero]
   tree_eq z i hz hi := by
@@ -211,7 +211,7 @@ theorem layerAddr₀ (p d : Wd) :
     apply header_fields <;> bits
 
 theorem layerAddr₁ (p d : Wd) :
-    LayerAddr p (addr₁ p d) (base₁ p d ||| (1 <<< 168) ||| (2 <<< 96)) ((d >>> 56) &&& 31) 1
+    LayerAddr p (addr₁ p d) (base₁ p d ||| (1 <<< 168) ||| (2 <<< 96)) ((d >>> 48) &&& 31) 1
       (position (pos d) 1).1 (position (pos d) 1).2 where
   leaf_eq := by rw [position_one]; bits
   tree_eq z i hz hi := by
@@ -225,7 +225,7 @@ theorem layerAddr₁ (p d : Wd) :
     apply header_fields <;> bits
 
 theorem layerAddr₂ (p d : Wd) :
-    LayerAddr p (addr₂ p d) (tail p ||| (2 <<< 168) ||| (2 <<< 96)) ((d >>> 61) &&& 0x3ffff) 2
+    LayerAddr p (addr₂ p d) (tail p ||| (2 <<< 168) ||| (2 <<< 96)) ((d >>> 53) &&& 0xfffff) 2
       (position (pos d) 2).1 (position (pos d) 2).2 where
   leaf_eq := by rw [position_two]; bits
   tree_eq z i hz hi := by
@@ -254,14 +254,14 @@ private theorem high_load (sig : Bytes) (h : 32 ≤ sig.length) : high (load sig
 private theorem toNat_shift (x : Wd) (k : ℕ) : (x >>> k &&& 1023).toNat = x.toNat / 2 ^ k % 2 ^ 10 := by
   bits
 
-private theorem toNat_tree (x : Wd) : (x >>> 56 &&& 0x7fffff).toNat = x.toNat / 2 ^ 56 % 2 ^ 23 := by
+private theorem toNat_tree (x : Wd) : (x >>> 48 &&& 0x1ffffff).toNat = x.toNat / 2 ^ 48 % 2 ^ 25 := by
   bits
 
-private theorem toNat_leaf (x : Wd) : (x >>> 48 &&& 31).toNat = x.toNat / 2 ^ 48 % 2 ^ 5 := by
+private theorem toNat_leaf (x : Wd) : (x >>> 40 &&& 31).toNat = x.toNat / 2 ^ 40 % 2 ^ 5 := by
   bits
 
 theorem digest_eq (H : Hashes Id) (hH : Sized H) (sig : Bytes) (p r m n : Wd)
-    (hs : sig.length = 6732) :
+    (hs : sig.length = 6772) :
     Id.run (Gen.digest H (sig.take 20) (high p) (high r) (bytes m ++ (bytes n).take 8)) =
       (pos (digest H sig p r m n), (List.range 17).map (idx (digest H sig p r m n))) := by
   have hl := high_load sig (by omega)
@@ -270,23 +270,24 @@ theorem digest_eq (H : Hashes Id) (hH : Sized H) (sig : Bytes) (p r m n : Wd)
   have hlen : e.length = 32 := he ▸ hH _
   simp only [Id.run_bind, Id.run_pure, K, A]
   simp only [Id.run]
-  have d25 : e.drop 25 = [e.getD 25 0] ++ e.drop 26 := by
-    rw [List.drop_eq_getElem_cons (by omega : 25 < e.length)]
-    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : 25 < e.length)]
-  have hE : toNat e = toNat (e.take 22) * 2 ^ 80 + toNat ((e.drop 22).take 3) * 2 ^ 56 +
-      (e.getD 25 0).toNat * 2 ^ 48 + toNat (e.drop 26) := by
-    conv_lhs => rw [← List.take_append_drop 22 e, ← List.take_append_drop 3 (e.drop 22),
-      List.drop_drop, d25]
-    have hb : toNat [e.getD 25 0] = (e.getD 25 0).toNat := by simp [toNat]
+  -- The first 22 bytes supply FORS, then four bytes supply the tree and byte 26 the leaf.
+  have d26 : e.drop 26 = [e.getD 26 0] ++ e.drop 27 := by
+    rw [List.drop_eq_getElem_cons (by omega : 26 < e.length)]
+    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : 26 < e.length)]
+  have hE : toNat e = toNat (e.take 22) * 2 ^ 80 + toNat ((e.drop 22).take 4) * 2 ^ 48 +
+      (e.getD 26 0).toNat * 2 ^ 40 + toNat (e.drop 27) := by
+    conv_lhs => rw [← List.take_append_drop 22 e, ← List.take_append_drop 4 (e.drop 22),
+      List.drop_drop, d26]
+    have hb : toNat [e.getD 26 0] = (e.getD 26 0).toNat := by simp [toNat]
     simp only [toNat_append, List.length_append, List.length_take, List.length_drop, hlen,
       List.length_singleton, hb]
     norm_num
     ring
-  have h3 : toNat ((e.drop 22).take 3) < 2 ^ 24 :=
+  have h4 : toNat ((e.drop 22).take 4) < 2 ^ 32 :=
     lt_of_lt_of_le (toNat_lt _) (by simp [hlen])
-  have h6 : toNat (e.drop 26) < 2 ^ 48 :=
+  have h5 : toNat (e.drop 27) < 2 ^ 40 :=
     lt_of_lt_of_le (toNat_lt _) (by simp [hlen])
-  have hb := (e.getD 25 0).toNat_lt
+  have hb := (e.getD 26 0).toNat_lt
   have hW : (word e).toNat = toNat e := by
     simp only [word, BitVec.toNat_ofNat]
     exact Nat.mod_eq_of_lt (lt_of_lt_of_le (toNat_lt e) (by rw [hlen]; norm_num))

@@ -7,7 +7,7 @@ import Proof.Evm.Reduction
 @[expose] public section
 
 /-! The Merkle paths of the deployed runtime: the FORS opening `ba9` and the hypertree paths
-`b238a` (height 5) and `b24e8` (height 18). Each block is a prologue, a run of identical rounds
+`b238a` (height 5) and `b24e8` (height 20). Each block is a prologue, a run of identical rounds
 and a tail; the rounds keep the node and its sibling at bytes 42..82 of memory. -/
 
 namespace leanSphincs.Evm
@@ -154,13 +154,13 @@ theorem ops_238a : b238a.ops = preP 0x500000000 ++ (rnd ⟨129,0⟩ 1 ⟨129,0�
     (rounds 2 2 0 ++ tl (2+2) (2+3) (push (0 + 20*(2+2))))) := by
   block_rfl
 
-theorem ops_24e8 : b24e8.ops = preP 0x1200000000 ++ (rnd ⟨129,0⟩ 1 ⟨129,0⟩ ++
-    (rounds 2 15 0 ++ tl (15+2) (15+3) (push (0 + 20*(15+2))))) := by
+theorem ops_24e8 : b24e8.ops = preP 0x1400000000 ++ (rnd ⟨129,0⟩ 1 ⟨129,0⟩ ++
+    (rounds 2 17 0 ++ tl (17+2) (17+3) (push (0 + 20*(17+2))))) := by
   block_rfl
 
 theorem len_a9 : ba9.ops.length = 283 := by block_rfl
 theorem len_238a : b238a.ops.length = 136 := by block_rfl
-theorem len_24e8 : b24e8.ops.length = 487 := by block_rfl
+theorem len_24e8 : b24e8.ops.length = 541 := by block_rfl
 
 theorem fold_app {H : Hashes Id} {c : Input} {l l' : List Op} {s s' : State}
     (h : l.foldlM (step H c) s = some s') :
@@ -228,18 +228,18 @@ theorem place_inv (μ m : Mem) (t N : Wd) (z : ℕ) (S : Bytes) (hS : S.length =
     · rw [wout _ _ _ _ _ _ (by omega), store, wout _ _ _ _ _ _ (by omega), h96]
     · simp [write, store, high, hS]
 
-theorem ptr_add (c : Input) (off s : ℕ) (h : off + s ≤ 6732) :
+theorem ptr_add (c : Input) (off s : ℕ) (h : off + s ≤ 6772) :
     (ptr c off + BitVec.ofNat 256 s).toNat = sigBase c + off + s := by
   have := sigBase_lt c
   rw [BitVec.toNat_add, ptr_nat c off (by omega), BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (by omega : s < 2^256), Nat.mod_eq_of_lt (by omega)]
 
-theorem sib_eq (c : Input) (sig : Bytes) (hc : Calldata c sig) (o z : ℕ) (h : o + 20*z + 20 ≤ 6732) :
+theorem sib_eq (c : Input) (sig : Bytes) (hc : Calldata c sig) (o z : ℕ) (h : o + 20*z + 20 ≤ 6772) :
     slice c.data (sigBase c + o + 20*z) 20 = sib sig o z := by
   rw [Nat.add_assoc, hc.copyAt _ _ h]
   rfl
 
-theorem sib_length (sig : Bytes) (hs : sig.length = 6732) (o z : ℕ) (h : o + 20*z + 20 ≤ 6732) :
+theorem sib_length (sig : Bytes) (hs : sig.length = 6772) (o z : ℕ) (h : o + 20*z + 20 ≤ 6772) :
     (sib sig o z).length = 20 := by
   simp only [sib, List.length_take, List.length_drop, hs]
   omega
@@ -261,7 +261,7 @@ theorem hash_inv (H : Hashes Id) (sig : Bytes) (μ m : Mem) (p a t v hi : Wd) (o
 theorem rmem_inv (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v : Wd) (o z : ℕ)
     (m : Mem) (P hi so : Wd) (hc : Calldata c sig) (hμ : μ 0 10 = (bytes p).take 10)
     (hhi : hi = BitVec.ofNat 256 (z+1) <<< 32) (hso : (P + so).toNat = sigBase c + o + 20*(z+1))
-    (ho : o + 20*(z+1) + 20 ≤ 6732)
+    (ho : o + 20*(z+1) + 20 ≤ 6772)
     (hI : Inv μ m t z (path H sig p a t o v z) (sib sig o z)) :
     Inv μ (rmem H c m P t a (z+1) hi so) t (z+1) (path H sig p a t o v (z+1))
       (sib sig o (z+1)) := by
@@ -310,7 +310,7 @@ theorem tlP (H : Hashes Id) (c : Input) (j N s : ℕ) (P t a A ret : Wd) (xs : L
 
 theorem rounds_run (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v A : Wd)
     (rest : List Wd) (off q : ℕ) (hc : Calldata c sig) (hμ : μ 0 10 = (bytes p).take 10) :
-    ∀ (n z : ℕ) (m : Mem) (cost top : ℕ), z + n < 256 → off + q + 20*(z+n) + 20 ≤ 6732 →
+    ∀ (n z : ℕ) (m : Mem) (cost top : ℕ), z + n < 256 → off + q + 20*(z+n) + 20 ≤ 6772 →
       Inv μ m t z (path H sig p a t (off+q) v z) (sib sig (off+q) z) → top ≤ 94 →
       ∃ m' top', (rounds (z+1) n q).foldlM (step H c)
           ⟨ptr c off :: 20 :: t :: a :: A :: rest, m, cost, top⟩ =
@@ -335,7 +335,7 @@ theorem rounds_run (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v
 
 theorem rest_run (H : Hashes Id) (c : Input) (sig : Bytes) (μ : Mem) (p a t v ret : Wd)
     (xs : List Wd) (off q n : ℕ) (hc : Calldata c sig) (hμ : μ 0 10 = (bytes p).take 10)
-    (hn : n + 3 < 256) (ho : off + q + 20*(n+3) ≤ 6732) (m : Mem) (cost top : ℕ)
+    (hn : n + 3 < 256) (ho : off + q + 20*(n+3) ≤ 6772) (m : Mem) (cost top : ℕ)
     (hI : Inv μ m t 1 (path H sig p a t (off+q) v 1) (sib sig (off+q) 1)) (htop : top ≤ 94) :
     ∃ m' top', (rounds 2 n q ++ tl (n+2) (n+3) (push (q + 20*(n+2)))).foldlM (step H c)
         ⟨ptr c off :: 20 :: t :: a :: (BitVec.ofNat 256 (n+3) <<< 32) :: ret :: xs, m, cost, top⟩ =
@@ -379,9 +379,9 @@ theorem path_gen (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a t
     (xs : List Wd) (off g : ℕ) (b : Block) (pc A n : ℕ) (hf : program pc = some b)
     (hops : b.ops = preP A ++ (rnd ⟨129,0⟩ 1 ⟨129,0⟩ ++
       (rounds 2 n 0 ++ tl (n+2) (n+3) (push (0 + 20*(n+2))))))
-    (hlen : b.ops.length ≤ 500) (hex : b.exit = 86)
-    (hA : BitVec.ofNat 256 (A % 256^5) = BitVec.ofNat 256 (n+3) <<< 32) (hn : n ≤ 15)
-    (hc : Calldata c sig) (hμ : Seed μ p) (ho : off + 20*(n+3) ≤ 6732) (hxs : xs.length ≤ 100)
+    (hlen : 5 + xs.length + b.ops.length ≤ 1024) (hex : b.exit = 86)
+    (hA : BitVec.ofNat 256 (A % 256^5) = BitVec.ofNat 256 (n+3) <<< 32) (hn : n ≤ 17)
+    (hc : Calldata c sig) (hμ : Seed μ p) (ho : off + 20*(n+3) ≤ 6772)
     (hd : Dest program ret.toNat)
     (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (path H sig p a t off v (n+3) :: xs) ν g) :
     Run H c out pc (v :: t :: ptr c off :: a :: ret :: xs) μ (g + (393 + 128*n)) := by
@@ -413,7 +413,7 @@ end PathRun
 open PathRun in
 theorem opening_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a t ret : Wd)
     (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : μ 0 10 = (bytes p).take 10)
-    (ho : off+220 ≤ 6732) (hxs : xs.length ≤ 100) (hd : Dest program ret.toNat)
+    (ho : off+220 ≤ 6772) (hxs : xs.length ≤ 100) (hd : Dest program ret.toNat)
     (k : ∀ ν : Mem, ν 0 10 = μ 0 10 → (∀ n, ν 96 n = μ 96 n) →
       Run H c out ret.toNat (opening H sig p a t off :: xs) ν g) :
     Run H c out 0xa9 (t :: a :: ptr c off :: ret :: xs) μ (g+1363) := by
@@ -462,20 +462,20 @@ theorem opening_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p 
 
 open PathRun in
 theorem path5_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a t v ret : Wd)
-    (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p) (ho : off+100 ≤ 6732)
+    (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p) (ho : off+100 ≤ 6772)
     (hxs : xs.length ≤ 100) (hd : Dest program ret.toNat)
     (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (path H sig p a t off v 5 :: xs) ν g) :
     Run H c out 0x238a (v :: t :: ptr c off :: a :: ret :: xs) μ (g+649) :=
   path_gen H c out sig μ p a t v ret xs off g b238a 0x238a 0x500000000 2 fetch_238a ops_238a
-    (by rw [len_238a]; omega) rfl (by decide) (by omega) hc hμ (by omega) hxs hd k
+    (by rw [len_238a]; omega) rfl (by decide) (by omega) hc hμ (by omega) hd k
 
 open PathRun in
-theorem path18_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a t v ret : Wd)
-    (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p) (ho : off+360 ≤ 6732)
+theorem path20_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p a t v ret : Wd)
+    (xs : List Wd) (off g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p) (ho : off+400 ≤ 6772)
     (hxs : xs.length ≤ 100) (hd : Dest program ret.toNat)
-    (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (path H sig p a t off v 18 :: xs) ν g) :
-    Run H c out 0x24e8 (v :: t :: ptr c off :: a :: ret :: xs) μ (g+2313) :=
-  path_gen H c out sig μ p a t v ret xs off g b24e8 0x24e8 0x1200000000 15 fetch_24e8 ops_24e8
-    (by rw [len_24e8]; omega) rfl (by decide) (by omega) hc hμ (by omega) hxs hd k
+    (k : ∀ ν : Mem, Seed ν p → Run H c out ret.toNat (path H sig p a t off v 20 :: xs) ν g) :
+    Run H c out 0x24e8 (v :: t :: ptr c off :: a :: ret :: xs) μ (g+2569) :=
+  path_gen H c out sig μ p a t v ret xs off g b24e8 0x24e8 0x1400000000 17 fetch_24e8 ops_24e8
+    (by rw [len_24e8]; omega) rfl (by decide) (by omega) hc hμ (by omega) hd k
 
 end leanSphincs.Evm

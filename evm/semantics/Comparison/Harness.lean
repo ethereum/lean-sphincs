@@ -28,9 +28,9 @@ theorem window :
 
 /-- `gas()` requests all remaining gas. EIP-150 can withhold more than the
 caller needs after the call; the measured upper bound is not an entry budget. -/
-theorem forwarding (left : Nat) (enough : 92481 ≤ left) :
+theorem forwarding (left : Nat) (enough : 92741 ≤ left) :
     let call := messageCallGas fork 0 left left 0 (callBaseCost fork false)
-    90938 ≤ call.subCall ∧ call.cost = call.subCall + 100 ∧ call.cost ≤ left := by
+    91194 ≤ call.subCall ∧ call.cost = call.subCall + 100 ∧ call.cost ≤ left := by
   simp only [messageCallGas, EthLib.Execution.Evm.messageCallGasUsing, window.2.2.2.1,
     show fork ≥ EthLib.Base.Fork.tangerineWhistle by decide, true_and, ite_true,
     show 100 ≤ left by omega, Nat.sub_zero, Nat.add_zero, maxMessageCallGas]
@@ -38,11 +38,11 @@ theorem forwarding (left : Nat) (enough : 92481 ≤ left) :
 
 /-- Warm charge between the two gas probes, with the caller's actual resumed
 meter. The charge is independent of how much gas was forwarded above the bound. -/
-theorem measured {left grant childGas after : Nat} (enough : 92481 ≤ left)
-    (afford : grant + 100 ≤ left) (unused : grant - 90938 ≤ childGas)
+theorem measured {left grant childGas after : Nat} (enough : 92741 ≤ left)
+    (afford : grant + 100 ≤ left) (unused : grant - 91194 ≤ childGas)
     (resume : after = left - (grant + 100) + childGas) :
     ∀ pre post, price beforeCall = some pre → price afterCall = some post →
-      post ≤ after ∧ left + pre - (after - post) ≤ 91074 := by
+      post ≤ after ∧ left + pre - (after - post) ≤ 91330 := by
   intro pre post hpre hpost
   rw [window.2.1, Option.some.injEq] at hpre
   rw [window.2.2.1, Option.some.injEq] at hpost

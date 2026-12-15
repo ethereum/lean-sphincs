@@ -124,22 +124,22 @@ theorem romExperiment_seedRecovery_eq
 
 /-! ## Tight ROM bound for 160-bit digests and transfer to the RPM -/
 
-/-- In the ROM, for 160-bit digests (`maxLayerHeight = 18`, `chainLength = 16`), any adversary
+/-- In the ROM, for 160-bit digests (`maxLayerHeight = 20`, `chainLength = 16`), any adversary
 whose experiment makes at most `Q` hash calls wins with probability at most
-`(2 · 2^64 + 35) · Q / 2^320`. -/
-theorem seedGame_advantage_160 (hD : digestBits = 160) (hH : maxLayerHeight = 18)
+`(2 · 2^64 + 37) · Q / 2^320`. -/
+theorem seedGame_advantage_160 (hD : digestBits = 160) (hH : maxLayerHeight = 20)
     (hW : chainLength = 16) (Q : ℕ) (adv : SeedGame.Adversary)
     (hbound : SeedGame.QueryBound adv Q) :
-    SeedGame.advantage adv ≤ ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) * Q / 2 ^ 320 := by
+    SeedGame.advantage adv ≤ ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) * Q / 2 ^ 320 := by
   have heps : SeedGame.Collision.eps * SeedGame.Collision.eps = ((2 : ℝ≥0∞) ^ 320)⁻¹ := by
     rw [SeedGame.Collision.eps, hD, ENNReal.inv_pow, ENNReal.inv_pow, ← pow_add, ← ENNReal.inv_pow]
-  have hcount : ((maxLayerHeight + chainLength + 1 : ℕ) : ℝ≥0∞) = 35 := by
+  have hcount : ((maxLayerHeight + chainLength + 1 : ℕ) : ℝ≥0∞) = 37 := by
     rw [hH, hW]
     norm_num
   have hfree := (SeedGame.probEvent_seedFree_le adv Q).trans (le_of_eq (show
       (Q : ℝ≥0∞) * SeedGame.Collision.eps *
           (((maxLayerHeight + chainLength + 1 : ℕ) : ℝ≥0∞) * SeedGame.Collision.eps) =
-        (35 : ℝ≥0∞) * Q / 2 ^ 320 by
+        (37 : ℝ≥0∞) * Q / 2 ^ 320 by
     rw [hcount, div_eq_mul_inv, ← heps]
     ring))
   have h256 : (2 : ℝ≥0∞) * ((Q : ℝ≥0∞) / 2 ^ 256) = ((2 * 2 ^ 64 : ℕ) : ℝ≥0∞) * Q / 2 ^ 320 := by
@@ -158,15 +158,15 @@ theorem seedGame_advantage_160 (hD : digestBits = 160) (hH : maxLayerHeight = 18
 
 /-- In the RPM, an adversary in `plainSeedRecoveryGame rpmScheme` making at most `b₁` direct
 permutation calls and `b₂` signing requests on every path wins with probability at most
-`(2 · 2^64 + 35) · Q / 2^320 + Q² / 2^509`, where `Q = 2 · keygenCost + b₁ + signCost · b₂`. -/
-theorem plainSeedRecoveryGame_rpm_le (hD : digestBits = 160) (hH : maxLayerHeight = 18)
+`(2 · 2^64 + 37) · Q / 2^320 + Q² / 2^509`, where `Q = 2 · keygenCost + b₁ + signCost · b₂`. -/
+theorem plainSeedRecoveryGame_rpm_le (hD : digestBits = 160) (hH : maxLayerHeight = 20)
     (hW : chainLength = 16)
     (main : PublicKey → OracleComp (RandomPermutationOracles + SigningSpec) MasterSeed)
     (b₁ b₂ : ℕ)
     (h1 : ∀ pk, QueryCostAtMost (main pk) ownCalls b₁)
     (h2 : ∀ pk, QueryCostAtMost (main pk) signingRequests b₂) :
     Pr{let b ← runWithRandomPermutation (plainSeedRecoveryGame rpmScheme main)}[b = true] ≤
-      ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) *
+      ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) *
           (Cost.keygenCost + (b₁ + Cost.signCost * b₂) + Cost.keygenCost : ℕ) / 2 ^ 320 +
         ((Cost.keygenCost + (b₁ + Cost.signCost * b₂) + Cost.keygenCost : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509 := by
   rw [plainSeedRecoveryGame_eq_withWin, rpmScheme_seedRecoveryWithWin]
@@ -194,7 +194,7 @@ theorem plainSeedRecoveryGame_rpm_le (hD : digestBits = 160) (hH : maxLayerHeigh
     exact (hk.bind fun _ ↦ isWeightBound_pure _ _ 0).mono (Nat.add_zero _).le
   have hQ := forgeryGameWithWin_cost seedRecoverySchemeOverPermutation main hK hs hV h1 h2
   refine rpm_bound keccakReading shakeXofReading seedRecoveryScheme
-    (fun q ↦ ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) * q / 2 ^ 320) (fun q m hm ↦ ?_) main _ hQ
+    (fun q ↦ ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) * q / 2 ^ 320) (fun q m hm ↦ ?_) main _ hQ
   -- `hm` mentions `shakeXofReading.cut`; restate it with `shakePrefix` so that the kernel never
   -- has to unfold `romExperiment` to compare the two (it diverges when it can see the body of
   -- `SampleableType.ofFintype`, as `lake check` does).

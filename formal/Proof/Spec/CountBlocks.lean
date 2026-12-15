@@ -13,11 +13,11 @@ namespace leanSphincs.Spec
 /-- The permutation calls of key generation with `2^b` kept leaves. -/
 def keygenCalls (b : ℕ) : ℕ :=
   1 + 2 ^ b * (6 + V * (W - 1) + 7) + (2 ^ b - 1) +
-    (if b < 18 then 1 + ((18 - b) * N - 1) / 136 + (18 - b) else 0)
+    (if b < 20 then 1 + ((20 - b) * N - 1) / 136 + (20 - b) else 0)
 
 /-- The most permutation calls of one verification. -/
 def verifyCalls : ℕ :=
-  1 + (K * (A + 1) + 3) + 3 * (1 + (V * (W - 1) - T) + 7) + 28
+  1 + (K * (A + 1) + 3) + 3 * (1 + (V * (W - 1) - T) + 7) + 30
 
 /-! ### The monad of counts -/
 

@@ -274,15 +274,15 @@ theorem sign_min_cost (p : Profile) : SignMinCost (scheme p) 76663 := by
 /-! ## Arithmetic closing and the 236-bit theorem -/
 
 private theorem seedRecovery_arith {Q q : ℕ} (hq : q < 2 ^ 236) (hQ : Q ≤ 224_100 * q) :
-    ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) * Q / 2 ^ 320 + (Q : ℝ≥0∞) ^ 2 / 2 ^ 509 ≤
+    ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) * Q / 2 ^ 320 + (Q : ℝ≥0∞) ^ 2 / 2 ^ 509 ≤
       (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 236 := by
-  have hnat : (2 * 2 ^ 64 + 35) * 2 ^ 189 * Q + Q ^ 2 ≤ 2 ^ 273 * q := by
-    have hconst : (2 * 2 ^ 64 + 35) * 224_100 + 224_100 ^ 2 * 2 ^ 47 ≤ 2 ^ 84 := by decide
-    have h1 : (2 * 2 ^ 64 + 35) * 2 ^ 189 * Q ≤ (2 * 2 ^ 64 + 35) * 224_100 * 2 ^ 189 * q := by
-      have := Nat.mul_le_mul_left ((2 * 2 ^ 64 + 35) * 2 ^ 189) hQ
-      calc (2 * 2 ^ 64 + 35) * 2 ^ 189 * Q
-          ≤ (2 * 2 ^ 64 + 35) * 2 ^ 189 * (224_100 * q) := this
-        _ = (2 * 2 ^ 64 + 35) * 224_100 * 2 ^ 189 * q := by ring
+  have hnat : (2 * 2 ^ 64 + 37) * 2 ^ 189 * Q + Q ^ 2 ≤ 2 ^ 273 * q := by
+    have hconst : (2 * 2 ^ 64 + 37) * 224_100 + 224_100 ^ 2 * 2 ^ 47 ≤ 2 ^ 84 := by decide
+    have h1 : (2 * 2 ^ 64 + 37) * 2 ^ 189 * Q ≤ (2 * 2 ^ 64 + 37) * 224_100 * 2 ^ 189 * q := by
+      have := Nat.mul_le_mul_left ((2 * 2 ^ 64 + 37) * 2 ^ 189) hQ
+      calc (2 * 2 ^ 64 + 37) * 2 ^ 189 * Q
+          ≤ (2 * 2 ^ 64 + 37) * 2 ^ 189 * (224_100 * q) := this
+        _ = (2 * 2 ^ 64 + 37) * 224_100 * 2 ^ 189 * q := by ring
     have h2 : Q ^ 2 ≤ 224_100 ^ 2 * 2 ^ 47 * 2 ^ 189 * q := by
       have hsq : Q ^ 2 ≤ (224_100 * q) ^ 2 := Nat.pow_le_pow_left hQ 2
       have hql : q ≤ 2 ^ 236 := hq.le
@@ -292,27 +292,27 @@ private theorem seedRecovery_arith {Q q : ℕ} (hq : q < 2 ^ 236) (hQ : Q ≤ 22
             have := Nat.mul_le_mul_right q (Nat.mul_le_mul_left (224_100 ^ 2) hql)
             simpa [Nat.mul_assoc] using this
         _ = 224_100 ^ 2 * 2 ^ 47 * 2 ^ 189 * q := by ring
-    have h3 : ((2 * 2 ^ 64 + 35) * 224_100 + 224_100 ^ 2 * 2 ^ 47) * 2 ^ 189 * q ≤
+    have h3 : ((2 * 2 ^ 64 + 37) * 224_100 + 224_100 ^ 2 * 2 ^ 47) * 2 ^ 189 * q ≤
         2 ^ 84 * 2 ^ 189 * q :=
       Nat.mul_le_mul_right q (Nat.mul_le_mul_right (2 ^ 189) hconst)
-    calc (2 * 2 ^ 64 + 35) * 2 ^ 189 * Q + Q ^ 2
-        ≤ (2 * 2 ^ 64 + 35) * 224_100 * 2 ^ 189 * q + 224_100 ^ 2 * 2 ^ 47 * 2 ^ 189 * q :=
+    calc (2 * 2 ^ 64 + 37) * 2 ^ 189 * Q + Q ^ 2
+        ≤ (2 * 2 ^ 64 + 37) * 224_100 * 2 ^ 189 * q + 224_100 ^ 2 * 2 ^ 47 * 2 ^ 189 * q :=
           Nat.add_le_add h1 h2
-      _ = ((2 * 2 ^ 64 + 35) * 224_100 + 224_100 ^ 2 * 2 ^ 47) * 2 ^ 189 * q := by ring
+      _ = ((2 * 2 ^ 64 + 37) * 224_100 + 224_100 ^ 2 * 2 ^ 47) * 2 ^ 189 * q := by ring
       _ ≤ 2 ^ 84 * 2 ^ 189 * q := h3
       _ = 2 ^ 273 * q := by rw [← pow_add]
   have hcan189 : (2 : ℝ≥0∞) ^ 189 * (2 : ℝ≥0∞)⁻¹ ^ 189 = 1 := by
     rw [← mul_pow, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_pow]
   have hcan273 : (2 : ℝ≥0∞) ^ 273 * (2 : ℝ≥0∞)⁻¹ ^ 273 = 1 := by
     rw [← mul_pow, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_pow]
-  have hterm1 : ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) * Q / 2 ^ 320 =
-      (((2 * 2 ^ 64 + 35) * 2 ^ 189 * Q : ℕ) : ℝ≥0∞) / 2 ^ 509 := by
+  have hterm1 : ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) * Q / 2 ^ 320 =
+      (((2 * 2 ^ 64 + 37) * 2 ^ 189 * Q : ℕ) : ℝ≥0∞) / 2 ^ 509 := by
     simp only [div_eq_mul_inv, ENNReal.inv_pow, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
     rw [show (509 : ℕ) = 189 + 320 from rfl, pow_add]
-    calc ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) * (Q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 320
-        = ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 189 * (2 : ℝ≥0∞)⁻¹ ^ 189) *
+    calc ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) * (Q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 320
+        = ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 189 * (2 : ℝ≥0∞)⁻¹ ^ 189) *
             (Q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 320 := by rw [hcan189, mul_one]
-      _ = ((2 * 2 ^ 64 + 35 : ℕ) : ℝ≥0∞) * 2 ^ 189 * (Q : ℝ≥0∞) *
+      _ = ((2 * 2 ^ 64 + 37 : ℕ) : ℝ≥0∞) * 2 ^ 189 * (Q : ℝ≥0∞) *
             ((2 : ℝ≥0∞)⁻¹ ^ 189 * (2 : ℝ≥0∞)⁻¹ ^ 320) := by ring
   have hrhs : (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ 236 = ((2 ^ 273 * q : ℕ) : ℝ≥0∞) / 2 ^ 509 := by
     simp only [div_eq_mul_inv, ENNReal.inv_pow, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
@@ -340,7 +340,7 @@ theorem seedRecoveryResistant (p : Profile) :
   by_cases hKq : keygenCalls p.b ≤ q
   · let : Params := p.params
     have hD : digestBits = 160 := by cases p <;> rfl
-    have hH : maxLayerHeight = 18 := by cases p <;> rfl
+    have hH : maxLayerHeight = 20 := by cases p <;> rfl
     have hW : chainLength = 16 := by cases p <;> rfl
     have hKcost : Rpm.Cost.keygenCost ≤ keygenCalls p.b := by cases p <;> decide +kernel
     have hScost : Rpm.Cost.signCost ≤ 17_180_024_328 := by cases p <;> decide +kernel

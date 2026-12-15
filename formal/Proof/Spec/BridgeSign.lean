@@ -292,11 +292,11 @@ theorem sign_flatMap_ofFn {α β : Type} {n : ℕ} (e : Fin n → α) (g : α �
 class Par where
   b : ℕ
   limit : ℕ
-  hb : 5 * (3 - 1) + b ≤ 28
+  hb : 5 * (3 - 1) + b ≤ 30
 
 /-- The proofs' parameters with a kept height. -/
 @[reducible] instance Par.params [Par] : Params :=
-  .hyper18 28 3 5 Par.b 17 10 Par.limit (hb := Par.hb)
+  .hyper18 30 3 5 Par.b 17 10 Par.limit (hb := Par.hb)
 
 variable [Par] [HasQuery HashSpec Id] [HasQuery ShakeCallSpec Id]
 
@@ -415,7 +415,7 @@ theorem sign_wotsPk_leaf (hH : Agree H T) (P : PublicParameter) (lay : Layer) (t
 
 /-- A leaf of a layer's tree. -/
 theorem sign_wotsPk_bridge (hH : Agree H T) (P : PublicParameter) (lay : Layer) (tree : TreeIndex)
-    (seed : MasterSeed) (j : ℕ) (hj : j < 2 ^ 18) :
+    (seed : MasterSeed) (j : ℕ) (hj : j < 2 ^ 20) :
     Gen.wotsPk H (bytesLE hashBytes P) (bytesLE 32 seed) (layerAddress lay) tree.val j =
       bytesLE hashBytes ((Seeded.treeNode (m := Id) P lay tree seed 0 j)) := by
   have hleaf : (leafOfNat j).val = j := Nat.mod_eq_of_lt hj
@@ -591,20 +591,20 @@ theorem sign_forsMessageBytes : forsMessageBytes = 22 := by
 
 theorem sign_bottomHeight : bottomHeight = 5 := rfl
 
-theorem sign_treeIndexBytes : treeIndexBytes = 3 := by
-  have h1 : totalHeight = 28 := rfl
+theorem sign_treeIndexBytes : treeIndexBytes = 4 := by
+  have h1 : totalHeight = 30 := rfl
   rw [treeIndexBytes, sign_bottomHeight, h1]
 
 theorem sign_leafIndexBytes : leafIndexBytes = 1 := by
   rw [leafIndexBytes, sign_bottomHeight]
 
-theorem sign_digestBytes : digestBytes = 26 := by
+theorem sign_digestBytes : digestBytes = 27 := by
   rw [digestBytes, sign_treeIndexBytes, sign_leafIndexBytes, sign_forsMessageBytes]
 
 theorem sign_digestCalls : digestCalls = 1 := by
   rw [digestCalls, sign_digestBytes]
 
-theorem sign_messageDigestBits : messageDigestBits = 208 := by
+theorem sign_messageDigestBits : messageDigestBits = 216 := by
   rw [messageDigestBits, sign_digestBytes]
 
 theorem sign_context : CONTEXT = messageContext := by decide +kernel
@@ -621,7 +621,7 @@ theorem sign_messageDigest_eq (P : PublicParameter) (root : Digest) (msg : Messa
   rw [sign_sequenceFin_id]
   rfl
 
-theorem sign_digestByte (o : HashOutput) (j : ℕ) (hj : j < 26) :
+theorem sign_digestByte (o : HashOutput) (j : ℕ) (hj : j < 27) :
     digestByte (truncateMessageDigest fun _ : DigestCall ↦ o) j = o.toNat / 2 ^ (8 * j) % 256 := by
   have hval : digestValue (fun _ : DigestCall ↦ o) = o.toNat := by
     have h1 := digestValue_mod (fun _ : DigestCall ↦ o)
@@ -633,7 +633,7 @@ theorem sign_digestByte (o : HashOutput) (j : ℕ) (hj : j < 26) :
     sign_byte_mod_pow _ _ _ (by omega)]
 
 /-- A field of the digest is the number of its bytes. -/
-theorem sign_digestInt (o : HashOutput) (s c : ℕ) (h : s + c ≤ 26) :
+theorem sign_digestInt (o : HashOutput) (s c : ℕ) (h : s + c ≤ 27) :
     digestInt (truncateMessageDigest fun _ : DigestCall ↦ o) s c =
       toNat (((bytesLE 32 o).drop s).take c) := by
   rw [sign_toNat_slice 32 o s c (by omega), digestInt,
@@ -657,17 +657,17 @@ theorem sign_digest_bridge (hH : Agree H T) (P : PublicParameter) (root : Digest
   rw [hin, hH.keccak, sign_messageDigest_eq]
   generalize oracleHash (m := Id) (messageDigestInput P root msg r) = o
   have h22 := sign_digestInt o 0 22 (by omega)
-  have h3 := sign_digestInt o 22 3 (by omega)
-  have h1 := sign_digestInt o 25 1 (by omega)
+  have h4 := sign_digestInt o 22 4 (by omega)
+  have h1 := sign_digestInt o 26 1 (by omega)
   rw [List.drop_zero] at h22
-  have hb : digestInt (truncateMessageDigest fun _ : DigestCall ↦ o) 25 1 =
-      ((bytesLE 32 o).getD 25 0).toNat := by
-    rw [sign_toNat_getD_bytesLE 32 o 25 (by omega), ← sign_digestByte o 25 (by omega), digestInt]
+  have hb : digestInt (truncateMessageDigest fun _ : DigestCall ↦ o) 26 1 =
+      ((bytesLE 32 o).getD 26 0).toNat := by
+    rw [sign_toNat_getD_bytesLE 32 o 26 (by omega), ← sign_digestByte o 26 (by omega), digestInt]
     simp
   refine congrArg₂ Prod.mk ?_ ?_
   · show _ = digestTree _ * 2 ^ bottomHeight + digestKeypair _
     rw [digestTree, digestKeypair, sign_forsMessageBytes, sign_treeIndexBytes, sign_leafIndexBytes,
-      sign_bottomHeight, h3, hb]
+      sign_bottomHeight, h4, hb]
     rfl
   · refine sign_map_range_eq_ofFn _ _ fun κ ↦ ?_
     show _ = digestInt _ 0 forsMessageBytes / 2 ^ (8 * forsMessageBytes - forsHeight * (κ.val + 1)) %
@@ -677,9 +677,9 @@ theorem sign_digest_bridge (hH : Agree H T) (P : PublicParameter) (root : Digest
 
 /-- The spec's test of the kept leaves is the proofs' `Landed`. -/
 theorem sign_landed_iff (index : Index) : (position index.val 2).2 < 2 ^ Par.b ↔ Landed index := by
-  have hlt : index.val < 2 ^ 28 := index.isLt
-  have h1 : (position index.val 2).2 = index.val / 2 ^ 10 % 2 ^ 18 := rfl
-  have h2 : index.val / 2 ^ 10 < 2 ^ 18 := by omega
+  have hlt : index.val < 2 ^ 30 := index.isLt
+  have h1 : (position index.val 2).2 = index.val / 2 ^ 10 % 2 ^ 20 := rfl
+  have h2 : index.val / 2 ^ 10 < 2 ^ 20 := by omega
   rw [h1, Nat.mod_eq_of_lt h2]
   show _ ↔ index.val / 2 ^ (10 + Par.b) = 0
   rw [pow_add, ← Nat.div_div_eq_div_mul, Nat.div_eq_zero_iff]
@@ -980,7 +980,7 @@ theorem lower_treeNode (hH : Agree H T) (P : PublicParameter) (lay : Layer) (tre
 
 /-- The levels of the tree of a layer, rebuilt from its one-time keys. -/
 theorem lower_levels (hH : Agree H T) (P : PublicParameter) (lay : Layer) (tree : TreeIndex)
-    (seed : MasterSeed) (h : ℕ) (hh : h ≤ 18) :
+    (seed : MasterSeed) (h : ℕ) (hh : h ≤ 20) :
     Gen.merkle (F := Id) (Gen.treeNode H (bytesLE hashBytes P) (layerAddress lay) tree.val) h
         ((List.range (2 ^ h)).map fun j ↦ Gen.wotsPk (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed)
           (layerAddress lay) tree.val j) =
@@ -1118,7 +1118,7 @@ theorem sign_signLayer_lower' (hH : Agree H T) (sk : Seeded.SecretKey) (index : 
 /-! ### The top layer -/
 
 omit [HasQuery HashSpec Id] [HasQuery ShakeCallSpec Id] in
-theorem top_layerHeight : layerHeight topLayer = 18 := rfl
+theorem top_layerHeight : layerHeight topLayer = 20 := rfl
 
 omit [HasQuery HashSpec Id] [HasQuery ShakeCallSpec Id] in
 theorem top_keptHeight : keptHeight topLayer = Par.b := by
@@ -1129,9 +1129,9 @@ omit [HasQuery HashSpec Id] [HasQuery ShakeCallSpec Id] in
 /-- `position` at the top layer is the proofs' tree and leaf. -/
 theorem top_position (index : Index) :
     position index.val 2 = ((treeIndexAt index topLayer).val, (leafIndexAt index topLayer).val) := by
-  have h1 : position index.val 2 = (index.val / 2 ^ 10 / 2 ^ 18, index.val / 2 ^ 10 % 2 ^ 18) := rfl
-  have h2 : (treeIndexAt index topLayer).val = index.val / 2 ^ (10 + 18) := rfl
-  have h3 : (leafIndexAt index topLayer).val = index.val / 2 ^ 10 % 2 ^ 18 := rfl
+  have h1 : position index.val 2 = (index.val / 2 ^ 10 / 2 ^ 20, index.val / 2 ^ 10 % 2 ^ 20) := rfl
+  have h2 : (treeIndexAt index topLayer).val = index.val / 2 ^ (10 + 20) := rfl
+  have h3 : (leafIndexAt index topLayer).val = index.val / 2 ^ 10 % 2 ^ 20 := rfl
   rw [h1, h2, h3, pow_add, Nat.div_div_eq_div_mul]
 
 omit [Par] [HasQuery HashSpec Id] [HasQuery ShakeCallSpec Id] in
@@ -1154,9 +1154,9 @@ theorem top_path (sk : Seeded.SecretKey) (leaf : LeafIndex) (hleaf : leaf.val < 
     ((List.range Par.b).map fun z ↦ ((encSecretKey Par.b sk).kept.getD z []).getD
         ((leaf.val / 2 ^ z).xor 1) []).flatten ++ (encSecretKey Par.b sk).surrogates.flatten =
       (List.ofFn (keptPath sk.kept sk.surrogates topLayer leaf)).flatMap (bytesLE hashBytes) := by
-  have hb : Par.b ≤ 18 := by have := Par.hb; omega
-  have hn : Par.b + (18 - Par.b) = layerHeight topLayer := by rw [top_layerHeight]; omega
-  have hofn : (List.range (Par.b + (18 - Par.b))).map (fun z ↦
+  have hb : Par.b ≤ 20 := by have := Par.hb; omega
+  have hn : Par.b + (20 - Par.b) = layerHeight topLayer := by rw [top_layerHeight]; omega
+  have hofn : (List.range (Par.b + (20 - Par.b))).map (fun z ↦
         if z < Par.b then bytesLE hashBytes (sk.kept z (Nat.xor (leaf.val / 2 ^ z) 1))
         else bytesLE hashBytes (sk.surrogates z)) =
       List.ofFn fun level : Fin (layerHeight topLayer) ↦

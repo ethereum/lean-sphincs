@@ -12,35 +12,35 @@ open Spec
 namespace ForsRun
 
 private def pc (i : ℕ) : ℕ :=
-  [0x2b15,0x2b2f,0x2b4a,0x2b65,0x2b80,0x2b9b,0x2bb6,0x2bd2,0x2bee,
-   0x2c0a,0x2c26,0x2c42,0x2c5e,0x2c7a,0x2c96,0x2cb2,0x2cc5].getD i 0
+  [0x2ba4,0x2bbe,0x2bd9,0x2bf4,0x2c0f,0x2c2a,0x2c45,0x2c61,0x2c7d,
+   0x2c99,0x2cb5,0x2cd1,0x2ced,0x2d09,0x2d25,0x2d41,0x2d54].getD i 0
 
 private def block (i : ℕ) : Block :=
-  [b2b15,b2b2f,b2b4a,b2b65,b2b80,b2b9b,b2bb6,b2bd2,b2bee,
-   b2c0a,b2c26,b2c42,b2c5e,b2c7a,b2c96].getD i b2cb2
+  [b2ba4,b2bbe,b2bd9,b2bf4,b2c0f,b2c2a,b2c45,b2c61,b2c7d,
+   b2c99,b2cb5,b2cd1,b2ced,b2d09,b2d25].getD i b2d41
 
 private theorem valid (i : ℕ) (hi : i ≤ 16) : Dest program (BitVec.ofNat 256 (pc i)).toNat := by
   interval_cases i
-  · exact dest_2b15
-  · exact dest_2b2f
-  · exact dest_2b4a
-  · exact dest_2b65
-  · exact dest_2b80
-  · exact dest_2b9b
-  · exact dest_2bb6
-  · exact dest_2bd2
-  · exact dest_2bee
-  · exact dest_2c0a
-  · exact dest_2c26
-  · exact dest_2c42
-  · exact dest_2c5e
-  · exact dest_2c7a
-  · exact dest_2c96
-  · exact dest_2cb2
-  · exact dest_2cc5
+  · exact dest_2ba4
+  · exact dest_2bbe
+  · exact dest_2bd9
+  · exact dest_2bf4
+  · exact dest_2c0f
+  · exact dest_2c2a
+  · exact dest_2c45
+  · exact dest_2c61
+  · exact dest_2c7d
+  · exact dest_2c99
+  · exact dest_2cb5
+  · exact dest_2cd1
+  · exact dest_2ced
+  · exact dest_2d09
+  · exact dest_2d25
+  · exact dest_2d41
+  · exact dest_2d54
 
 private def extra (c : Input) (p r n d : Wd) :=
-  addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d :: lowStack c p r n d
+  addr₀ p d :: 0x2d69 :: (2 <<< 96) :: base₀ p d :: lowStack c p r n d
 
 private def scratch (c : Input) (p r n d : Wd) (i : ℕ) :=
   if i < 16 then saved c (addr₀ p d ||| (3 <<< 96)) d (forestStack c p r n d) else extra c p r n d
@@ -83,19 +83,19 @@ private theorem append (H : Hashes Id) (sig : Bytes) (μ : Mem) (p d : Wd) (i : 
   simp [acc, List.range_succ, high]
 
 private theorem last (H : Hashes Id) (c : Input) (μ : Mem) (v p r n d : Wd) :
-    Body program H c 950 0x2cc5 (v :: extra c p r n d) μ b2cc5
+    Body program H c 950 0x2d54 (v :: extra c p r n d) μ b2d54
       (0x19f1 :: hash H (deposit μ v 16 96 382) :: ptr c 3760 :: extra c p r n d)
       (deposit μ v 16) 130 490 := by
-  exact ⟨fetch_2cc5, by change 19 + 11 ≤ 1024; decide, by block_rfl, by decide⟩
+  exact ⟨fetch_2d54, by change 19 + 11 ≤ 1024; decide, by block_rfl, by decide⟩
 
 set_option maxRecDepth 4096 in
 theorem forest_run (H : Hashes Id) (c : Input) (out sig : Bytes) (μ : Mem) (p r n d : Wd)
     (g : ℕ) (hc : Calldata c sig) (hμ : Seed μ p)
     (init : μ 96 42 = header p (addr₀ p d ||| (4 <<< 96)))
     (k : ∀ ν : Mem, Seed ν p → Run H c out 0x19f1
-      (forest H sig p d :: ptr c 3760 :: addr₀ p d :: 0x2cda :: (2 <<< 96) :: base₀ p d ::
+      (forest H sig p d :: ptr c 3760 :: addr₀ p d :: 0x2d69 :: (2 <<< 96) :: base₀ p d ::
         lowStack c p r n d) ν g) :
-    Run H c out 0xa9 (forsIndex d 0 :: (addr₀ p d ||| (3 <<< 96)) :: ptr c 20 :: 0x2b15 ::
+    Run H c out 0xa9 (forsIndex d 0 :: (addr₀ p d ||| (3 <<< 96)) :: ptr c 20 :: 0x2ba4 ::
       saved c (addr₀ p d ||| (3 <<< 96)) d (forestStack c p r n d)) μ (g+24158) := by
   suffices loop : ∀ fuel i : ℕ, i + fuel = 16 → ∀ m : Mem, Seed m p →
       m 96 (42+20*i) = acc H sig p d i →

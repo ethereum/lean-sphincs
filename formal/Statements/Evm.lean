@@ -27,7 +27,7 @@ theorem evm_answer_eq (sig : Spec.Bytes) (p r m n : Wd) :
 for `verify(bytes32,bytes32,bytes32,bytes32,bytes)` with zero call value. The bound
 is on gas at frame entry. No signing or validity hypothesis is made on the signature. -/
 theorem evm_equivalence (sig : Spec.Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
-    (gas : ℕ) (hg : 90938 ≤ gas) :
+    (gas : ℕ) (hg : 91194 ≤ gas) :
     Encodes image runtime ∧ ∀ out : Spec.Bytes,
       Returns image concrete (abi sig p r m n) gas out ↔ out = answer (evmAnswer sig p r m n) := by
   have run := run_verify concrete sig p r m n hs gas hg
@@ -37,7 +37,7 @@ theorem evm_equivalence (sig : Spec.Bytes) (p r m n : Wd) (hs : sig.length < 2^6
 /-- Byte-string interface: for every 40-byte public key and message the sole normal
 return value is the ABI encoding of `Spec.verify` evaluated with real Keccak-f. -/
 theorem evm_verify (pk m sig : Spec.Bytes) (hpk : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (gas : ℕ) (hg : 90938 ≤ gas) (out : Spec.Bytes) :
+    (hs : sig.length < 2^64) (gas : ℕ) (hg : 91194 ≤ gas) (out : Spec.Bytes) :
     Returns image concrete (Evm.call pk m sig) gas out ↔
       out = answer (Id.run (simulateQ keccakOracle (Spec.verify pk m sig))) := by
   obtain ⟨hp, ep⟩ := padded20 (pk.take 20) (by simp [hpk])
@@ -53,7 +53,7 @@ def evmResult (c : Input) : Option Bool :=
     (load c.data 68) (load c.data 100)
 
 /-- Arbitrary calldata and call value, including noncanonical offsets, padding and trailing bytes. -/
-theorem evm_calldata (c : Input) (gas : ℕ) (hg : 90938 ≤ gas) :
+theorem evm_calldata (c : Input) (gas : ℕ) (hg : 91194 ≤ gas) :
     Encodes image deployed ∧
     (Rejects concrete c 0 [] zero 276 ↔ evmResult c = none) ∧
     ∀ out, Returns image concrete c gas out ↔ (evmResult c).map answer = some out := by
@@ -72,7 +72,7 @@ theorem evm_calldata (c : Input) (gas : ℕ) (hg : 90938 ≤ gas) :
 
 /-- Run PR #90's literal deployed bytes, not the disassembler's basic blocks.
 For every input the instruction-level machine halts with exactly this outcome. -/
-theorem evm_runtime (c : Input) (gas : ℕ) (hg : 90938 ≤ gas) (halt : SmallStep.Halt) :
+theorem evm_runtime (c : Input) (gas : ℕ) (hg : 91194 ≤ gas) (halt : SmallStep.Halt) :
     SmallStep.Exec deployed concrete c (SmallStep.start gas) halt ↔
       halt = (evmResult c).elim (.revert []) (fun v => .ret (answer v)) := by
   obtain ⟨enc, rev, ret⟩ := evm_calldata c gas hg
@@ -80,15 +80,31 @@ theorem evm_runtime (c : Input) (gas : ℕ) (hg : 90938 ≤ gas) (halt : SmallSt
   | none =>
     rw [← runtime_eq_deployed]
     exact SmallStep.rejects_unique (rev.mpr h)
-      (Nat.le_trans (by decide : 276 + memCost 950 ≤ 90938) hg) halt
+      (Nat.le_trans (by decide : 276 + memCost 950 ≤ 91194) hg) halt
   | some v =>
     exact SmallStep.returns_unique enc ((ret (answer v)).mpr (by rw [h]; rfl)) halt
+
+/-- Canonical calls on the compiler bytes, with no intermediate ABI or block relation. -/
+theorem evm_call_runtime (pk m sig : Spec.Bytes) (hp : pk.length = 40) (hm : m.length = 40)
+    (hs : sig.length < 2^64) (g : ℕ) (hg : 91194 ≤ g) (halt : SmallStep.Halt) :
+    SmallStep.Exec deployed concrete (Evm.call pk m sig) (SmallStep.start g) halt ↔
+      halt = .ret (answer (Id.run (simulateQ keccakOracle (Spec.verify pk m sig)))) := by
+  have run := (evm_verify pk m sig hp hm hs g hg _).mpr rfl
+  exact SmallStep.returns_unique (evm_calldata (Evm.call pk m sig) g hg).1 run halt
+
+/-- A wrong-length signature in an otherwise well-formed call returns false, not REVERT. -/
+theorem evm_wrong_length (sig : Spec.Bytes) (p r m n : Wd) (hs : sig.length < 2^64)
+    (bad : sig.length ≠ 6772) (g : ℕ) (hg : 91194 ≤ g) :
+    SmallStep.Exec deployed concrete (abi sig p r m n) (SmallStep.start g) (.ret (answer false)) := by
+  have run := run_verify concrete sig p r m n hs g hg
+  rw [Evm.verify, ite_eq_left bad] at run
+  exact (SmallStep.returns_unique (evm_calldata (abi sig p r m n) g hg).1 run _).mpr rfl
 
 /-- Once the head words and the bytes slice are fixed, no other bytes can affect verification. -/
 theorem evm_layout_independent (a b : Input) (hs : decode a = decode b)
     (hp : load a.data 4 = load b.data 4) (hr : load a.data 36 = load b.data 36)
     (hm : load a.data 68 = load b.data 68) (hn : load a.data 100 = load b.data 100)
-    (g : ℕ) (hg : 90938 ≤ g) (out : Spec.Bytes) :
+    (g : ℕ) (hg : 91194 ≤ g) (out : Spec.Bytes) :
     Returns image concrete a g out ↔ Returns image concrete b g out := by
   rw [(evm_calldata a g hg).2.2, (evm_calldata b g hg).2.2]
   simp only [evmResult, hs, hp, hr, hm, hn]
@@ -96,14 +112,14 @@ theorem evm_layout_independent (a b : Input) (hs : decode a = decode b)
 /-- For the 160-bit instance, a true return implies both a fixed-size signature
 and a true result from the normative verifier. No signing hypothesis is used. -/
 theorem evm_accepts (pk m sig : Spec.Bytes) (hpk : pk.length = 40) (hm : m.length = 40)
-    (hs : sig.length < 2^64) (g : ℕ) (hg : 90938 ≤ g) :
+    (hs : sig.length < 2^64) (g : ℕ) (hg : 91194 ≤ g) :
     Returns image concrete (Evm.call pk m sig) g (answer true) ↔
-      sig.length = 6732 ∧ (Evm.call pk m sig).data.length = 6948 ∧
+      sig.length = 6772 ∧ (Evm.call pk m sig).data.length = 6980 ∧
       Id.run (simulateQ keccakOracle (Spec.verify pk m sig)) = true := by
   have diff : answer true ≠ answer false := by decide +kernel
   constructor
   · intro h
-    have len : sig.length = 6732 := by
+    have len : sig.length = 6772 := by
       by_contra bad
       unfold Evm.call at h
       have run := run_verify concrete sig (padded (pk.take 20) 12) (padded (pk.drop 20) 12)

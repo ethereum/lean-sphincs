@@ -3,7 +3,7 @@
 The purpose of the audit is to provide an independent expert assessment of leanSPHINCS, a stateless
 hash-based signature scheme for Ethereum. leanSPHINCS is a variant of SLH-DSA (FIPS 205, the
 standardized SPHINCS+). It places FORS (17 trees of height 10) under a three-layer hypertree
-(heights 18, 5 and 5) of WOTS+C one-time keys (40 chains of length 16, target sum 375). Its hash
+(heights 20, 5 and 5) of WOTS+C one-time keys (40 chains of length 16, target sum 375). Its hash
 values are Keccak-256 outputs truncated to 20 bytes, and its keys and secrets are derived with
 SHAKE256. The scheme is specified in Lean 4 (`formal/Scheme/Spec.lean`), comes with a Lean 4 proof of
 its security, and has an on-chain verifier written in EVM inline assembly (`evm/src/LeanSphincs.sol`).
@@ -24,7 +24,7 @@ The audit aims to answer, with evidence, the following questions.
 
 1. Is the signature scheme (its syntax, functionality, properties and limitations) a good fit for
    the intended use, transaction signing on Ethereum? The application must enforce a per-key limit
-   of 89,600 signing requests for standard users and 6,930,000 for automated users. Repeated requests
+   of 130,642 signing requests for standard users and 33,965,736 for automated users. Repeated requests
    and requests that return no signature count toward the limit.
 2. Is the security game in Lean a correct instantiation of strong unforgeability under chosen-message
    attacks (SUF-CMA)?

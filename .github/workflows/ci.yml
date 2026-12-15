@@ -39,7 +39,7 @@ jobs:
       # from it, and the verifier sources must hash as at the commit the proofs were written against.
       - name: evm/runtime.py
         run: |
-          git fetch --quiet --depth=1 origin fa413ef374501b45d31d3c045ed767d13375a438
+          git fetch --quiet --depth=1 origin b8baf1bfaf5037632236cad4cb3479dfc36985fb
           python3 evm/runtime.py
 
       - name: scripts/check.py
@@ -53,6 +53,7 @@ jobs:
     # The org's largest self-hosted runner for pushes to main and PRs from this repository. PRs from forks run
     # on a GitHub-hosted runner instead (about 15 minutes there): their code never reaches the self-hosted runners.
     runs-on: ${{ fromJSON((github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && '["self-hosted-ghr", "size-gigachungus-x64"]' || '"ubuntu-24.04"') }}
+    timeout-minutes: 45
     steps:
       - name: Runner
         run: |
@@ -64,7 +65,7 @@ jobs:
 
       - name: Install elan
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh \
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b667caf5ee2a55137eb5a89a/elan-init.sh \
             | sh -s -- -y --default-toolchain "$(cat formal/lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
@@ -86,7 +87,7 @@ jobs:
 
       - name: Install elan
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh \
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b667caf5ee2a55137eb5a89a/elan-init.sh \
             | sh -s -- -y --default-toolchain "$(cat formal/lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 

@@ -15,7 +15,7 @@ theorem bigEndian (b : ByteArray) : EvmSemantics.Data.Bytes.bytesToBigEndianNat 
   simp only [Nat.mul_comm 256]
 
 set_option maxRecDepth 4096 in
-theorem runtime_size : runtime.length = 11775 := by decide +kernel
+theorem runtime_size : runtime.length = 11918 := by decide +kernel
 
 theorem at_bound {pc : Nat} {bs : List UInt8} (h : At runtime pc bs) (hne : bs ≠ []) :
     pc + bs.length < 2^256 := by

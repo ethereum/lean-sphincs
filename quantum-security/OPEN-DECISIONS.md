@@ -785,6 +785,31 @@ commutation and the decoupled invariant at a table (3); the purified Kraus diffe
 the prefix split and the effect observable (4); the two averaging forms (5); the hybrid chain and
 its numbers (5, 6).
 
+Progress (2026-12-15). Done:
+
+* the one-cell identity (`Quantum/KeyReset.lean`);
+* the decoupled invariant at a table (`Quantum/ResetInvariant.lean`, `Quantum/TableReset.lean`);
+* the prefix split with the effect observable, also against an average of continuations
+  (`Quantum/PrefixHop.lean`);
+* the purified Kraus difference bound and the hop between two tables (`Quantum/CellHop.lean`);
+* the identity through the calls, for a `capacityKeyIn` cell (`Quantum/ReadProgram.lean`). On a
+  leaf state that is reset-fixed and has the cell unset, read-then-program of the value read is
+  the uniform average of programs of fresh values. The cell stays unset as long as the prefix
+  never programs it (`unset_run_branch`, for prefixes calling `KeyFree` ports only).
+
+Steps 2–4 are assembled for one `capacityKeyIn` cell in `Quantum/DigestHop.lean`
+(`rpow_inv_two_evalDistMap_read_le_program`): `√P(read⁺) ≤ √(avg_v P(program v)) + 2 ∑ⱼ √(4 μⱼ)`,
+where `μⱼ` is the purified hidden mass of the prefix's calls. That file sets the trivial memory
+(`Memory := Unit`, as in the game) and passes the continuation explicitly.
+
+Open:
+
+* the same for the `capacityKeyOut` and `rateKey` cells (an unset invariant with their own
+  `KeyFree`);
+* step 1 (`read⁺` is a read);
+* the averaging over the cells and the hybrid chain (5);
+* the bad events (6).
+
 The paired WOTS+C cases (encoding match, two linked edges, two contacts, marker with contact;
 `PairedWots`, `Quantum/WinCases.lean`) are hits on disclosed values, the revealed codeword and the
 frontier values, which change as the signer discloses them, so they meet the same question of an

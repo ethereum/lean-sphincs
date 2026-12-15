@@ -2,6 +2,7 @@ module
 
 public import Quantum.TableReset
 public import Quantum.PrefixHop
+public import Quantum.KeyAveraging
 
 @[expose] public section
 
@@ -22,6 +23,9 @@ reading the cell and continuing on each value `v` read with the program of the c
 and then `k v` gives every set of leaves the weight of the uniform average over `v` of the
 program of `v` followed by `k v`. This is the hypothesis of the averaged hop
 (`rpow_inv_two_evalDistMap_bind_purifiedHardwired_le_sum`) at a leaf of the prefix.
+
+A prefix that never programs the `capacityKeyIn` cell leaves it unset in the hardwired cells
+(`unset_run_branch`): every other step keeps the projection on the unset states.
 
 Status: no security theorem is proved here.
 -/
@@ -533,5 +537,138 @@ theorem leafWeight_run_read_program (table : HardwiredCells Rate Capacity) (bloc
       (programInPort block v) E ℓ r Z).symm
 
 end runtime
+
+/-! ## A cell never programmed stays unset -/
+
+section unset
+
+variable {Rate Capacity : Type} [Fintype Rate] [DecidableEq Rate] [Fintype Capacity]
+  [DecidableEq Capacity] [AddCommGroup Rate] [AddCommGroup Capacity] [Nonempty Rate]
+  [Nonempty Capacity] {Memory : Type} [Fintype Memory] [DecidableEq Memory]
+
+/-- A classical Kraus operator commutes with a diagonal on the classical part that its moves
+keep. -/
+theorem classicalKraus_mul_one_kronecker_diagonal_comm {Q B : Type} [Fintype Q] [DecidableEq Q]
+    [Fintype B] [DecidableEq B] (accepts : B → Prop) [DecidablePred accepts] (move : B → B)
+    (act : B → Matrix Q Q ℂ) (d : B → ℂ) (h : ∀ b, accepts b → d (move b) = d b) :
+    classicalKraus accepts move act * ((1 : Matrix Q Q ℂ) ⊗ₖ diagonal d) =
+      ((1 : Matrix Q Q ℂ) ⊗ₖ diagonal d) * classicalKraus accepts move act := by
+  have hdiag : (1 : Matrix Q Q ℂ) ⊗ₖ diagonal d = diagonal fun p : Q × B ↦ d p.2 := by
+    rw [← diagonal_one, diagonal_kronecker_diagonal]
+    congr 1
+    funext p
+    simp
+  rw [hdiag]
+  ext ⟨q', b'⟩ ⟨q, b⟩
+  rw [mul_diagonal, diagonal_mul, classicalKraus_apply]
+  split_ifs with hb
+  · rw [hb.2, h b hb.1, mul_comm]
+  · simp
+
+/-- **A step of the purified runtime at a port that does not program the cell `block` keeps the
+states in which the hardwired cells do not set `block`.** -/
+theorem purifiedHardwired_step_comp_unset (table : HardwiredCells Rate Capacity)
+    (memory₀ : Memory) (block : Rate) (i : (hardwiredSpec Rate Capacity Memory).Port)
+    (hi : KeyFree Rate Capacity Memory block i)
+    (r : (hardwiredSpec Rate Capacity Memory).Result i) :
+    ((purifiedHardwiredRuntime Rate Capacity table memory₀).step i).branch r ∘ₗ
+        (MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+          unsetProj (Memory := Memory) (.capacityKeyIn block))).amplifyLeft
+          ((hardwiredSpec Rate Capacity Memory).In i) =
+      (MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+          unsetProj (Memory := Memory) (.capacityKeyIn block))).amplifyLeft
+          ((hardwiredSpec Rate Capacity Memory).Out i) ∘ₗ
+        ((purifiedHardwiredRuntime Rate Capacity table memory₀).step i).branch r := by
+  rw [purifiedHardwiredRuntime_branch, MatrixMap.amplifyLeft_conj, ← MatrixMap.conj_mul,
+    ← MatrixMap.conj_mul]
+  congr 1
+  have hd : (1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+      unsetProj (Memory := Memory) (.capacityKeyIn block) =
+      (1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+        diagonal fun b : FixedRegister Rate Capacity Memory ↦
+          if b.1.cell (.capacityKeyIn block) = none then 1 else 0 := rfl
+  rcases i with (port | port) | port
+  · cases port <;>
+      exact tableOracle_mul_one_kronecker _ _ fun p p' h ↦ by
+        have hpp : p = p' := by
+          rw [kroneckerMap_apply] at h
+          obtain ⟨a, b⟩ := p
+          obtain ⟨a', b'⟩ := p'
+          have h1 := left_ne_zero_of_mul h
+          have h2 := right_ne_zero_of_mul h
+          rw [Matrix.one_apply] at h1
+          rw [unsetProj, diagonal_apply] at h2
+          split_ifs at h1 h2 <;> simp_all
+        rw [hpp]
+  · cases port <;>
+    · simp only [purifiedHardwiredKraus, purifiedHardwiredReadKraus]
+      rw [hd]
+      erw [← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul]
+      exact congrArg _ (classicalKraus_mul_one_kronecker_diagonal_comm _ _ _ _ fun b _ ↦ rfl)
+  · cases port with
+    | programCapacityKeyIn block' value =>
+      simp only [purifiedHardwiredKraus, purifiedProgramKraus]
+      rw [hd]
+      erw [← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul]
+      refine congrArg _ (classicalKraus_mul_one_kronecker_diagonal_comm _ _ _ _ fun b _ ↦ ?_)
+      have hne : block ≠ block' := fun h ↦ hi (h ▸ rfl)
+      simp only [SpongeDatabaseRegister.cell, Function.update_of_ne hne]
+      congr 1
+    | programCapacityKeyOut rateMid value =>
+      simp only [purifiedHardwiredKraus, purifiedProgramKraus]
+      rw [hd]
+      erw [← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul]
+      exact congrArg _ (classicalKraus_mul_one_kronecker_diagonal_comm _ _ _ _ fun b _ ↦ rfl)
+    | programRateKey capacity value =>
+      simp only [purifiedHardwiredKraus, purifiedProgramKraus]
+      rw [hd]
+      erw [← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul]
+      exact congrArg _ (classicalKraus_mul_one_kronecker_diagonal_comm _ _ _ _ fun b _ ↦ rfl)
+
+/-- The projection on the states with the cell `block` unset fixes the initial state. -/
+theorem unset_init (table : HardwiredCells Rate Capacity) (memory₀ : Memory) (block : Rate) :
+    MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+        unsetProj (Memory := Memory) (.capacityKeyIn block))
+        (purifiedHardwiredRuntime Rate Capacity table memory₀).init.matrix =
+      (purifiedHardwiredRuntime Rate Capacity table memory₀).init.matrix := by
+  change MatrixMap.conj _ ((spongePurified Rate Capacity).init.matrix ⊗ₖ
+    (SubState.basis (emptyHardwiredCells Rate Capacity, memory₀)).matrix) = _
+  rw [MatrixMap.conj_apply, conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
+    ← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one, SubState.matrix_basis,
+    conjTranspose_unsetProj]
+  congr 1
+  ext a b
+  simp only [unsetProj, diagonal_mul, mul_diagonal, Matrix.single_apply]
+  by_cases hab : (emptyHardwiredCells Rate Capacity, memory₀) = a ∧
+    (emptyHardwiredCells Rate Capacity, memory₀) = b
+  · obtain ⟨rfl, rfl⟩ := hab
+    have he : (emptyHardwiredCells Rate Capacity).cell (.capacityKeyIn block) = none := rfl
+    simp [he]
+  · simp [hab]
+
+variable {L : LocalSig.{u, v}} (I : L.Interp) {X : QReg → Type w} {A : QReg}
+
+/-- **A cell never programmed stays unset**: against the purified runtime, a program that never
+programs the `capacityKeyIn` cell `block` ends in states in which the hardwired cells do not set
+`block`. -/
+theorem unset_run_branch (table : HardwiredCells Rate Capacity) (memory₀ : Memory) (block : Rate)
+    (x : QuantumComp L (hardwiredSpec Rate Capacity Memory) X A)
+    (hx : CallsOnly (KeyFree Rate Capacity Memory block) x) (ρ : SubState A) (p : Σ u, X u) :
+    (MatrixMap.conj ((1 : Matrix (KeyTriple Rate Capacity) (KeyTriple Rate Capacity) ℂ) ⊗ₖ
+        unsetProj (Memory := Memory) (.capacityKeyIn block))).amplifyLeft p.1
+        (((purifiedHardwiredRuntime Rate Capacity table memory₀).run I x).branch p
+          (ρ.matrix ⊗ₖ (purifiedHardwiredRuntime Rate Capacity table memory₀).init.matrix)) =
+      ((purifiedHardwiredRuntime Rate Capacity table memory₀).run I x).branch p
+        (ρ.matrix ⊗ₖ (purifiedHardwiredRuntime Rate Capacity table memory₀).init.matrix) := by
+  have h := LinearMap.congr_fun (simulation_of_callsOnly I
+    (R₁ := purifiedHardwiredRuntime Rate Capacity table memory₀)
+    (R₂ := purifiedHardwiredRuntime Rate Capacity table memory₀)
+    (KeyFree Rate Capacity Memory block)
+    (fun i hi r ↦ purifiedHardwired_step_comp_unset table memory₀ block i hi r) x hx p)
+    (ρ.matrix ⊗ₖ (purifiedHardwiredRuntime Rate Capacity table memory₀).init.matrix)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, MatrixMap.amplifyLeft_kronecker, unset_init] at h
+  exact h.symm
+
+end unset
 
 end leanSphincs.Quantum

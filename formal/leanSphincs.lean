@@ -594,6 +594,8 @@ public import Quantum.HeadSourceBound
 public import Quantum.FlipCount
 public import Quantum.FlipSources
 public import Quantum.FlipRateKey
+public import Quantum.FlipGrade
+public import Quantum.FlipKappa
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction

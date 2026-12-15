@@ -161,6 +161,8 @@ public import Quantum.HeadSourceBound
 public import Quantum.FlipCount
 public import Quantum.FlipSources
 public import Quantum.FlipRateKey
+public import Quantum.FlipGrade
+public import Quantum.FlipKappa
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1761,4 +1763,15 @@ with the deferred read-mass bound of §3.6.
   first blocks (`isTail_idealTailFrom`), the only head-tail there in good databases, so a flip
   would hit that tail's target (`target_eq_of_setRateKey_mem_targetBad`), none on a whole ideal
   tail and an intermediate hit otherwise.
+* `Quantum/FlipGrade.lean` (S5): the program flips at small databases. Every step of the
+  hardwired runtime adds at most one database entry, so for a program of at most `n` calls the
+  total weight charging the program calls by sets `X port` is at most that charging them by the
+  parts of grade at most `n` (`totalWeight_hardwiredCost_le_grade`); a charge of at least one per
+  call bounds the calls (`isTotalQueryBound_of_isChargeBound`).
+* `Quantum/FlipKappa.lean` (S5): the count `κ` of the program flips. The flip heads
+  (`flipHead`, the head sets of the flip sets at small databases at good coins) of the label of
+  a pool input hold a state for few values of the round's `capacityKeyIn` (`capacityKeyOut`) coin
+  at the position `3 r` (`3 r + 1`) and for none at `3 r + 2` (`card_flipHead_setKeyIn_le`,
+  `card_flipHead_setKeyOut_le`, `flipHead_rateKey`); over the bits, the designated sources
+  (`flipSources`) give `κ = flipCount / |CapacityBits|` (`sum_flipSources_le`).
 -/

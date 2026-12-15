@@ -19,6 +19,8 @@ the union view with the cell cleared does not depend on the programmed value, so
 `H + M`.
 
 * `card_programFlipSet_capacityKeyIn_le`, `card_programFlipSet_capacityKeyOut_le`.
+* `cell_ne_of_mem_programFlipSet`: a flip happens only where the cell does not hold the
+  programmed value yet.
 
 **Status.** No security theorem is proved here.
 -/
@@ -145,6 +147,30 @@ theorem card_programFlipSet_capacityKeyOut_le {bound : ℕ} (hπ : GoodPermutati
     exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hbad⟩
   · show Function.update (hardwiredView s.2.1 s.1).2.1 rateMid none rateMid = none
     simp
+
+/-- **A program call at a cell already holding its value flips nothing**: the union view does
+not change. -/
+theorem cell_ne_of_mem_programFlipSet {port : ProgramPort Rate Capacity}
+    {s : HardwiredRegister Rate Capacity Memory}
+    (hs : s ∈ programFlipSet (unionTargetEvent Memory π truncate target H) port) :
+    s.2.1.cell port.cell ≠ some port.value := by
+  intro hcell
+  obtain ⟨hnot, hmove⟩ := hs
+  have hW : s.2.1.setCell port.cell (some port.value) = s.2.1 := by
+    rw [← hcell, SpongeDatabaseRegister.setCell_cell_self]
+  have hview : hardwiredView s.2.1 (s.1.setCell port.cell none) = hardwiredView s.2.1 s.1 := by
+    refine SpongeDatabaseRegister.ext_cell fun cell ↦ ?_
+    rw [hardwiredView_cell, hardwiredView_cell]
+    rcases eq_or_ne cell port.cell with rfl | hc
+    · rw [hcell]
+      rfl
+    · rw [SpongeDatabaseRegister.cell_setCell_of_ne _ hc]
+  refine hnot ?_
+  obtain ⟨hH, hbad⟩ := hmove
+  simp only [hardwiredProgramMove, hW] at hH hbad
+  refine ⟨hH, ?_⟩
+  unfold hardwiredUnion at hbad ⊢
+  rwa [hview] at hbad
 
 end count
 

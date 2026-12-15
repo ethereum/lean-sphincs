@@ -173,6 +173,8 @@ public import Quantum.CoverageNumbers
 public import Quantum.ProgrammedGame
 public import Quantum.ProgrammedValues
 public import Quantum.KeyReset
+public import Quantum.ResetInvariant
+public import Quantum.TableReset
 public import Quantum.HiddenCells
 public import Quantum.SeedStage
 public import Quantum.SeedStageFraction
@@ -1824,4 +1826,10 @@ with the deferred read-mass bound of §3.6.
 * `Quantum/KeyReset.lean` (S5): on a state reset at a key cell, projecting the key on a value and
   resetting again is `1 / |Value|` times the state (`keyReset_proj_keyReset`), with its embedding
   at the key cells of the key triple (`keyDiscard_eq_keyCellOp`, `keyProjector_eq_keyCellOp`).
+* `Quantum/ResetInvariant.lean` (S5): for an idempotent channel on the runtime register that fixes
+  the initial state, if every step keeps its fixed states then every joint post-state of a run is
+  fixed (`amplifyLeft_matrix_jointPost`), through the runtime whose steps first apply the channel.
+* `Quantum/TableReset.lean` (S5): against the purified hardwired runtime with a table hardwiring
+  a cell, every joint post-state is fixed by the reset of the cell's key
+  (`resetMap_matrix_jointPost_purifiedHardwired`).
 -/

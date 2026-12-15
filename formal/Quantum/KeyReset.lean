@@ -19,8 +19,11 @@ identity of the one-cell operators: a discard, the projector on a value, and a d
 the second discard times a scalar (`discardKey_mul_valueProj_mul_discardKey`), whose squares sum
 to `1 / |Value|` over the first discard's outcomes (`sum_star_mul_discardCoeff`). So on a reset
 state, the projection on a value followed by a reset is `1 / |Value|` times the state
-(`keyReset_proj_keyReset`): the value read is uniform and the state after the reset does not depend on
-it, which is what programming a fresh uniform value gives.
+(`keyReset_proj_keyReset`): the value read is uniform and the state after the reset does not
+depend on it, which is what programming a fresh uniform value gives. Two discards in a row are
+the second times a scalar whose squares sum to one (`discardKey_mul_discardKey`,
+`sum_star_mul_discardSum`), so the reset is idempotent (`keyReset_keyReset`) and fixes a discarded
+key (`keyReset_conj_discardKey`).
 
 The identity is stated for any embedding `E` of the one-cell operators into a register that
 respects products and scalars, so that it applies at a key cell of the key triple
@@ -87,6 +90,53 @@ theorem sum_star_mul_discardCoeff (o : Value) :
   simp only [discardCoeff]
   exact eq_inv_of_mul_eq_one_right h
 
+/-- The projectors on the values sum to the identity. -/
+theorem sum_valueProj : ∑ o : Value, valueProj Value o = 1 := by
+  ext y y'
+  simp only [Matrix.sum_apply, valueProj, of_apply, Matrix.one_apply]
+  by_cases h : y = y'
+  · subst h
+    simp
+  · rw [Finset.sum_eq_zero fun o _ ↦ ite_eq_right_iff.2 fun ho ↦
+      absurd (ho.1.trans ho.2.symm) h]
+    simp [h]
+
+/-- The sum of the coefficients of a discard: its entries summed over a row. -/
+noncomputable def discardSum (outcome : Option Value) : ℂ :=
+  ∑ o, discardCoeff outcome o
+
+/-- **Two discards in a row** are the second times the first's sum of coefficients. -/
+theorem discardKey_mul_discardKey (outcome outcome' : Option Value) :
+    discardKey Value outcome * discardKey Value outcome' =
+      discardSum outcome • discardKey Value outcome' := by
+  have h : discardKey Value outcome * discardKey Value outcome' =
+      ∑ o, discardKey Value outcome * valueProj Value o * discardKey Value outcome' := by
+    rw [← Finset.sum_mul, ← Finset.mul_sum, sum_valueProj, Matrix.mul_one]
+  rw [h]
+  simp only [discardKey_mul_valueProj_mul_discardKey, discardSum, Finset.sum_smul]
+
+/-- The discard coefficients at two values are orthogonal over the outcomes. -/
+theorem sum_star_mul_discardCoeff_of_ne {o o' : Value} (hne : o ≠ o') :
+    ∑ outcome : Option Value, star (discardCoeff outcome o) * discardCoeff outcome o' = 0 := by
+  have h := congrFun (congrFun (sum_conjTranspose_discardKey_mul_self (Value := Value)) o) o'
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, discardKey, of_apply,
+    Matrix.one_apply_ne hne] at h
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+  rw [← Finset.mul_sum] at h
+  simp only [discardCoeff]
+  exact (mul_eq_zero.1 h).resolve_left (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+
+/-- **The sums of the discard coefficients have squares summing to one.** -/
+theorem sum_star_mul_discardSum :
+    ∑ outcome : Option Value, star (discardSum outcome) * discardSum outcome = 1 := by
+  simp only [discardSum, star_sum, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  rw [Finset.sum_congr rfl fun y _ ↦ Finset.sum_comm]
+  rw [Finset.sum_congr rfl fun y _ ↦ Finset.sum_eq_single y
+    (fun i _ hi ↦ sum_star_mul_discardCoeff_of_ne hi) (by simp)]
+  simp only [sum_star_mul_discardCoeff, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  exact mul_inv_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+
 end oneCell
 
 /-! ## The identity in a register -/
@@ -141,9 +191,55 @@ theorem keyReset_proj_keyReset (E : Matrix Value Value ℂ → Matrix M M ℂ)
   rw [Finset.sum_comm]
   simp only [hterm, ← Finset.sum_smul, sum_star_mul_discardCoeff, Finset.smul_sum]
 
+/-- **Resetting a discarded key changes nothing.** -/
+theorem keyReset_conj_discardKey (E : Matrix Value Value ℂ → Matrix M M ℂ)
+    (hmul : ∀ A B, E (A * B) = E A * E B)
+    (hsmul : ∀ (c : ℂ) A, E (c • A) = c • E A) (Y : Matrix M M ℂ) (outcome' : Option Value) :
+    keyReset E (E (discardKey Value outcome') * Y * (E (discardKey Value outcome'))ᴴ) =
+      E (discardKey Value outcome') * Y * (E (discardKey Value outcome'))ᴴ := by
+  have hterm : ∀ outcome : Option Value,
+      E (discardKey Value outcome) * (E (discardKey Value outcome') * Y *
+        (E (discardKey Value outcome'))ᴴ) * (E (discardKey Value outcome))ᴴ =
+      (star (discardSum outcome) * discardSum outcome) •
+        (E (discardKey Value outcome') * Y * (E (discardKey Value outcome'))ᴴ) := by
+    intro outcome
+    have hprod : E (discardKey Value outcome) * E (discardKey Value outcome') =
+        discardSum outcome • E (discardKey Value outcome') := by
+      rw [← hmul, discardKey_mul_discardKey, hsmul]
+    have hprodH : (E (discardKey Value outcome'))ᴴ * (E (discardKey Value outcome))ᴴ =
+        star (discardSum outcome) • (E (discardKey Value outcome'))ᴴ := by
+      have h := congrArg conjTranspose hprod
+      simpa only [conjTranspose_mul, conjTranspose_smul] using h
+    calc E (discardKey Value outcome) * (E (discardKey Value outcome') * Y *
+          (E (discardKey Value outcome'))ᴴ) * (E (discardKey Value outcome))ᴴ
+        = (E (discardKey Value outcome) * E (discardKey Value outcome')) * Y *
+            ((E (discardKey Value outcome'))ᴴ * (E (discardKey Value outcome))ᴴ) := by
+          simp only [Matrix.mul_assoc]
+      _ = _ := by
+          rw [hprod, hprodH]
+          simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm]
+  unfold keyReset
+  simp only [hterm, ← Finset.sum_smul, sum_star_mul_discardSum, one_smul]
+
+/-- **The reset is idempotent.** -/
+theorem keyReset_keyReset (E : Matrix Value Value ℂ → Matrix M M ℂ)
+    (hmul : ∀ A B, E (A * B) = E A * E B)
+    (hsmul : ∀ (c : ℂ) A, E (c • A) = c • E A) (Y : Matrix M M ℂ) :
+    keyReset E (keyReset E Y) = keyReset E Y := by
+  calc keyReset E (keyReset E Y)
+      = ∑ outcome' : Option Value, keyReset E
+          (E (discardKey Value outcome') * Y * (E (discardKey Value outcome'))ᴴ) := by
+        unfold keyReset
+        simp only [Matrix.mul_sum, Matrix.sum_mul]
+        exact Finset.sum_comm
+    _ = keyReset E Y := by
+        simp only [keyReset_conj_discardKey E hmul hsmul]
+        rfl
+
 /-- An embedding beside a second register respects products and scalars. -/
 theorem kronecker_one_mul_hom {N : Type} [Fintype N] [DecidableEq N]
-    (E : Matrix Value Value ℂ → Matrix M M ℂ) (hmul : ∀ A B, E (A * B) = E A * E B) (A B : Matrix Value Value ℂ) :
+    (E : Matrix Value Value ℂ → Matrix M M ℂ) (hmul : ∀ A B, E (A * B) = E A * E B)
+    (A B : Matrix Value Value ℂ) :
     E (A * B) ⊗ₖ (1 : Matrix N N ℂ) = (E A ⊗ₖ (1 : Matrix N N ℂ)) * (E B ⊗ₖ 1) := by
   rw [hmul, ← mul_kronecker_mul, Matrix.one_mul]
 

@@ -17,11 +17,12 @@ Consequently, what goes in there should be as easy to read and understand as pos
 and self-contained:
 
 - Whatever they need in order to believe a headline theorem means what it says should be in those
-  three folders.
+  three folders, or in an external dependency that those folders name.
 - The headline theorems should be enough to assess whether the scheme works and is secure.
 - External dependencies may be (implicitly) part of the model that a reviewer may need to trust
   (or check): e.g., the quantum game's meaning depends on VCVio's `QComp` and `QuantumRuntime`.
-  Such dependencies should be stated explicitly.
+  Such dependencies should be stated explicitly: the module docstring of a `Model/` file that
+  builds on one should name the external definitions its meaning depends on.
 
 ## 1. What belongs where
 

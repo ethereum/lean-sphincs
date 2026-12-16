@@ -1,0 +1,39 @@
+.PHONY: build fmt check test clean
+
+GEAS_VERSION ?= 0.3.3
+GEAS         ?= bin/geas-$(GEAS_VERSION)
+
+build: $(GEAS)
+	mkdir -p bytecode
+	$(GEAS) -f -check asm/main.eas
+	$(GEAS) -f -check asm/ctor.eas
+	$(GEAS) -a -o bytecode/leansphincs.hex asm/main.eas
+	$(GEAS) -a -o bytecode/leansphincs_initcode.hex asm/ctor.eas
+
+fmt: $(GEAS)
+	$(GEAS) -f -w asm/main.eas asm/ctor.eas
+
+check: $(GEAS)
+	$(GEAS) -f -check asm/main.eas
+	$(GEAS) -f -check asm/ctor.eas
+	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	err=$$($(GEAS) -a -o "$$tmp/main.hex" asm/main.eas 2>&1); \
+	test -z "$$err" || { printf '%s\n' "$$err" >&2; exit 1; }; \
+	err=$$($(GEAS) -a -o "$$tmp/ctor.hex" asm/ctor.eas 2>&1); \
+	test -z "$$err" || { printf '%s\n' "$$err" >&2; exit 1; }; \
+	cmp -s "$$tmp/main.hex" bytecode/leansphincs.hex || { echo "bytecode/leansphincs.hex is out of date; run 'make build'" >&2; exit 1; }; \
+	cmp -s "$$tmp/ctor.hex" bytecode/leansphincs_initcode.hex || { echo "bytecode/leansphincs_initcode.hex is out of date; run 'make build'" >&2; exit 1; }
+
+test: check
+	forge test
+
+clean:
+	rm -f "bin/geas-$(GEAS_VERSION)"
+	rm -rf out cache
+
+ifeq ($(GEAS),bin/geas-$(GEAS_VERSION))
+$(GEAS):
+	mkdir -p bin
+	env "GOBIN=$(CURDIR)/bin" go install github.com/fjl/geas/cmd/geas@v$(GEAS_VERSION)
+	mv bin/geas "bin/geas-$(GEAS_VERSION)"
+endif

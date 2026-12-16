@@ -22,7 +22,7 @@ jobs:
 
       - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
-          version: v1.9.0 # the forge that measured evm/gas.json
+          version: v1.9.0
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -40,12 +40,9 @@ jobs:
           go install github.com/fjl/geas/cmd/geas@v0.3.3
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: forge test
+      - name: Build check and forge test
         working-directory: evm
-        run: forge test
-
-      - name: Check live REVM vector gas
-        run: python3 evm/gen.py --check-vectors
+        run: make GEAS=geas test
 
       - name: scripts/check.py
         run: python3 scripts/check.py

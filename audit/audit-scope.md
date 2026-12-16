@@ -17,8 +17,7 @@ The scope covers:
 - **the proofs:** `formal/Proof/`, with `AxiomsCheck.lean`, `StatementsCheck.lean` and the known-answer
   tests in `formal/Tests/`;
 - **the EVM verifier:** `evm/asm/main.eas`, `evm/asm/ctor.eas`, the assembled bytecode and manifest in
-  `evm/bytecode/`, the Solidity wrappers in `evm/src/`, and the code of `evm/gen.py` that emits and
-  measures them;
+  `evm/bytecode/`, and the Solidity wrappers in `evm/src/`;
 - **the Python reference:** `evm/sphincs.py`, which produces the test vectors that link the Lean
   specification to the EVM verifier.
 
@@ -44,9 +43,8 @@ The audit aims to answer, with evidence, the following questions.
 8. Does the Lean proof rely on any unproven hypothesis or non-standard axioms, or on any
    certificate or computation outside the Lean kernel?
 9. Is the EVM verifier a faithful implementation of the verifier of `formal/Scheme/Spec.lean`, with
-    Keccak-f[1600] as the permutation? This includes `evm/asm/main.eas`, the generator and measurement
-    harness `evm/gen.py`, the Solidity wrappers in `evm/src/`, the reference `evm/sphincs.py`, and the
-    test vectors shared with `formal/Tests/`.
+    Keccak-f[1600] as the permutation? This includes `evm/asm/main.eas`, `evm/asm/ctor.eas`, the Solidity
+    wrappers in `evm/src/`, the reference `evm/sphincs.py`, and the test vectors shared with `formal/Tests/`.
 
 
 The audit does not answer the following questions, as these issues will be covered in separate modules:

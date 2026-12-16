@@ -1,31 +1,39 @@
 #!/usr/bin/env python3
 """Checks that the repository is consistent. Exits 1 and lists what differs.
 
-    python3 scripts/check.py            (needs pycryptodome + geas v0.3.3, as evm/gen.py does)
-    python3 scripts/check.py --write    writes the generated files instead of comparing them
+    python3 scripts/check.py            (needs pycryptodome + geas v0.3.3)
+    python3 scripts/check.py --write    writes generated artifacts (StatementsCheck.lean, bytecode/*)
     python3 scripts/check.py --built    records the Lean sources as built: run it after `lake build` succeeds
 
-- the generated files are what their generators give now: the Geas verifier, its bytecode, manifest,
-  Solidity wrappers and Foundry tests (evm/gen.py), and formal/StatementsCheck.lean (below, from the cost model);
-- evm/gas.json measures that verifier with those tests (provenance hashes, metadata, and exact gas model);
-- the Lean sources are the ones built last (formal/BUILT).
-
-The proofs are checked by `lake build`, not here: it also runs formal/AxiomsCheck.lean (the theorems use no
-`sorry` and no axiom beyond Lean's three). formal/StatementsCheck.lean states the security level, the
-limits, the parameters, the size and the costs to Lean, which fails to build if a theorem or a definition differs.
+Checks:
+- formal/BUILT matches the current Lean sources;
+- formal/StatementsCheck.lean matches scripts/scheme.py;
+- evm/asm/main.eas and evm/asm/ctor.eas pass `geas -f -check` and assemble cleanly (zero stack-comment
+  warnings) to the exact committed evm/bytecode/leansphincs.hex and evm/bytecode/leansphincs_initcode.hex;
+- evm/bytecode/leansphincs.json matches the assembled bytecode, source hashes, foundry.toml, and scheme.py;
+- evm/src/LeanSphincs.sol (RUNTIME_CODEHASH) and evm/src/LeanSphincsDeployer.sol (INITCODE) match the bytecode.
 """
 
 import glob
 import hashlib
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
+
+from Crypto.Hash import keccak
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path[:0] = [HERE, os.path.join(ROOT, "evm")]
-import gen
+EVM = os.path.join(ROOT, "evm")
+sys.path[:0] = [HERE]
 import scheme as S
+
+GEAS_VERSION = "v0.3.3"
+ABI_SIG = "verify(bytes,bytes,bytes)"
+ABI_FULL = f"{ABI_SIG}(bool)"
 
 errors = []
 
@@ -39,6 +47,49 @@ def read(*path):
     return open(os.path.join(ROOT, *path)).read()
 
 
+def keccak256(data):
+    return keccak.new(digest_bits=256, data=data).digest()
+
+
+def geas_version(geas):
+    out = subprocess.run([geas, "-h"], capture_output=True, text=True)
+    m = re.search(r"Version:\s*(\S+)", out.stdout + out.stderr)
+    return m.group(1) if m else "unknown"
+
+
+def find_geas():
+    env = os.environ.get("GEAS")
+    if env:
+        if not (os.path.isfile(env) and os.access(env, os.X_OK)):
+            raise RuntimeError(f"GEAS={env!r} is not an executable file")
+        ver = geas_version(env)
+        if ver != GEAS_VERSION:
+            raise RuntimeError(f"GEAS={env!r} has version {ver!r}, expected {GEAS_VERSION!r}")
+        return env
+    candidates = [
+        shutil.which("geas"),
+        os.path.join(EVM, "bin", f"geas-{GEAS_VERSION.lstrip('v')}"),
+        os.path.expanduser("~/go/bin/geas"),
+    ]
+    seen = []
+    for cand in candidates:
+        if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
+            ver = geas_version(cand)
+            if ver == GEAS_VERSION:
+                return cand
+            seen.append(f"{cand} ({ver})")
+    detail = f" (found wrong versions: {', '.join(seen)})" if seen else ""
+    raise RuntimeError(
+        f"`geas` {GEAS_VERSION} not found{detail}; install with "
+        f"`go install github.com/fjl/geas/cmd/geas@{GEAS_VERSION}` or set GEAS"
+    )
+
+
+def foundry_evm_version():
+    text = read("evm", "foundry.toml")
+    return re.search(r'^evm_version\s*=\s*"([^"]+)"', text, re.M).group(1)
+
+
 # ---------------------------------------------------------------- formal/BUILT: the Lean sources of the last build
 
 FORMAL = os.path.join(ROOT, "formal")
@@ -50,9 +101,8 @@ if "--built" in sys.argv:
 check(os.path.exists(os.path.join(FORMAL, "BUILT")) and read("formal", "BUILT") == built,
       "formal/ changed since the build that formal/BUILT records: build it, then `scripts/check.py --built`")
 
-# ---------------------------------------------------------------- the generated files
+# ---------------------------------------------------------------- formal/StatementsCheck.lean
 
-# formal/StatementsCheck.lean is scripts/StatementsCheck.lean.in with the model's figures in place of its @NAME@.
 standard, automated = S.PROFILES
 
 
@@ -74,8 +124,60 @@ statements = read("scripts", "StatementsCheck.lean.in")
 for name, value in figures.items():
     statements = statements.replace("@%s@" % name, str(value))
 
-evm_generated, vectors = gen.generated_files()
-generated = {"formal/StatementsCheck.lean": statements, **evm_generated}
+# ---------------------------------------------------------------- evm/ Geas assembly, bytecode, manifest & wrappers
+
+geas = find_geas()
+for eas in ("asm/main.eas", "asm/ctor.eas"):
+    fmt = subprocess.run([geas, "-f", "-check", eas], cwd=EVM, capture_output=True, text=True)
+    check(fmt.returncode == 0, f"evm/{eas} is not formatted (`make -C evm fmt`):\n{fmt.stdout}{fmt.stderr}")
+
+rt_proc = subprocess.run([geas, "-a", "-bin", "asm/main.eas"], cwd=EVM, capture_output=True)
+check(rt_proc.returncode == 0 and not rt_proc.stderr,
+      f"geas assemble evm/asm/main.eas failed or warned:\n{rt_proc.stderr.decode(errors='replace')}")
+ic_proc = subprocess.run([geas, "-a", "-bin", "asm/ctor.eas"], cwd=EVM, capture_output=True)
+check(ic_proc.returncode == 0 and not ic_proc.stderr,
+      f"geas assemble evm/asm/ctor.eas failed or warned:\n{ic_proc.stderr.decode(errors='replace')}")
+
+runtime = rt_proc.stdout
+initcode = ic_proc.stdout
+check(initcode.endswith(runtime), "evm/asm/ctor.eas initcode does not end with exact runtime bytecode")
+
+main_eas_text = read("evm", "asm", "main.eas")
+ctor_eas_text = read("evm", "asm", "ctor.eas")
+evm_version = foundry_evm_version()
+manifest = json.dumps(
+    dict(
+        verifier="LeanSphincs",
+        assembler="geas",
+        geas_version=GEAS_VERSION,
+        evm_version=evm_version,
+        byte_length=len(runtime),
+        sha256=hashlib.sha256(runtime).hexdigest(),
+        keccak256=keccak256(runtime).hex(),
+        initcode_byte_length=len(initcode),
+        initcode_sha256=hashlib.sha256(initcode).hexdigest(),
+        initcode_keccak256=keccak256(initcode).hex(),
+        main_eas_sha256=hashlib.sha256(main_eas_text.encode()).hexdigest(),
+        ctor_eas_sha256=hashlib.sha256(ctor_eas_text.encode()).hexdigest(),
+        selector="0x" + keccak256(ABI_SIG.encode())[:4].hex(),
+        abi=ABI_FULL,
+        n=S.N,
+        layers=list(S.LAYERS),
+        fors=[S.FORS_TREES, S.FORS_HEIGHT],
+        wots=[S.CHAINS, S.CHAIN_LENGTH, S.TARGET_SUM],
+        public_key_bytes=2 * S.N,
+        message_bytes=S.MESSAGE,
+        signature_bytes=S.SIZE,
+    ),
+    indent=1,
+) + "\n"
+
+generated = {
+    "formal/StatementsCheck.lean": statements,
+    "evm/bytecode/leansphincs.hex": runtime.hex() + "\n",
+    "evm/bytecode/leansphincs_initcode.hex": initcode.hex() + "\n",
+    "evm/bytecode/leansphincs.json": manifest,
+}
 
 if "--write" in sys.argv:
     for path, text in generated.items():
@@ -94,97 +196,23 @@ for path, text in generated.items():
         where = "from line %d" % lines[0] if lines else "the lengths differ"
         check(False, f"{path} is stale ({where}): `scripts/check.py --write`")
 
-# ---------------------------------------------------------------- evm/gas.json provenance & numerical consistency
+# Verify Solidity wrapper constants match assembled bytecode.
+runtime_codehash = "0x" + keccak256(runtime).hex()
+lib_src = read("evm", "src", "LeanSphincs.sol")
+m_hash = re.search(r"RUNTIME_CODEHASH\s*=\s*(0x[0-9a-fA-F]{64})\s*;", lib_src)
+check(m_hash is not None and m_hash.group(1).lower() == runtime_codehash,
+      f"evm/src/LeanSphincs.sol RUNTIME_CODEHASH does not match assembled runtime ({runtime_codehash})")
 
-gas = json.loads(read("evm", "gas.json"))
-manifest = json.loads(read("evm", "bytecode", "leansphincs.json"))
-solc_pin, evm_pin = gen.foundry_config()
-
-hash_pins = [
-    ("main_eas_sha256", ("asm", "main.eas")),
-    ("ctor_eas_sha256", ("asm", "ctor.eas")),
-    ("runtime_hex_sha256", ("bytecode", "leansphincs.hex")),
-    ("initcode_hex_sha256", ("bytecode", "leansphincs_initcode.hex")),
-    ("manifest_sha256", ("bytecode", "leansphincs.json")),
-    ("interface_sha256", ("src", "ILeanSphincs.sol")),
-    ("library_sha256", ("src", "LeanSphincs.sol")),
-    ("deployer_sha256", ("src", "LeanSphincsDeployer.sol")),
-    ("test_sha256", ("test", "LeanSphincs.t.sol")),
-    ("gen_py_sha256", ("gen.py",)),
-    ("foundry_toml_sha256", ("foundry.toml",)),
-]
-check(all(gas.get(key) == gen.file_sha256(*rel) for key, rel in hash_pins),
-      "evm/gas.json provenance hashes are stale: `evm/gen.py --measure`")
-
-check(gas.get("verifier") == "LeanSphincs"
-      and gas.get("geas") == gen.GEAS_VERSION
-      and gas.get("solc") == solc_pin
-      and gas.get("evm_version") == evm_pin == gen.EVM_VERSION
-      and gas.get("n") == S.N
-      and gas.get("layers") == list(S.LAYERS)
-      and gas.get("fors") == [S.FORS_TREES, S.FORS_HEIGHT]
-      and gas.get("wots") == [S.CHAINS, S.CHAIN_LENGTH, S.TARGET_SUM]
-      and gas.get("signature_bytes") == S.SIZE
-      and gas.get("calldata_bytes") == S.CALLDATA
-      and gas.get("runtime_bytes") == manifest["byte_length"]
-      and gas.get("initcode_bytes") == manifest["initcode_byte_length"]
-      and gas.get("hash_calls") == S.VERIFY_CALLS
-      and gas.get("permutations") == S.VERIFY,
-      "evm/gas.json metadata or tool configuration mismatches scheme/manifest/foundry.toml")
-
-try:
-    model = gas["execution_gas_model"]
-    base = model["base"]
-    merkle_bit_cost = model["merkle_zero_bit_cost"]
-    cost = model["digit_costs"]
-    check(type(base) is int and base > 0
-          and merkle_bit_cost == 3
-          and cost == [0] + [-(d - 1) for d in range(1, S.CHAIN_LENGTH)],
-          "evm/gas.json execution_gas_model does not match expected Geas branch/ladder cost structure")
-    bound, min_bound, _ = gen.gas_bounds(base, merkle_bit_cost, cost)
-    check(gas.get("execution_gas") == bound and bound > 0,
-          f"evm/gas.json execution_gas ({gas.get('execution_gas')}) != DP model bound ({bound})")
-
-    worst_str = model.get("worst_layer_digits", "")
-    check(isinstance(worst_str, str) and len(worst_str) == S.CHAINS
-          and all(ch in "0123456789abcdef" for ch in worst_str),
-          "evm/gas.json worst_layer_digits is malformed")
-    if isinstance(worst_str, str) and len(worst_str) == S.CHAINS and all(ch in "0123456789abcdef" for ch in worst_str):
-        worst_digits = [int(ch, 16) for ch in worst_str]
-        w_counts = [0] * S.CHAIN_LENGTH
-        for d in worst_digits:
-            w_counts[d] += len(S.LAYERS)
-        max_zbits = S.FORS_TREES * S.FORS_HEIGHT + S.HEIGHT if merkle_bit_cost >= 0 else 0
-        check(sum(worst_digits) == S.TARGET_SUM
-              and gen.predicted_gas(base, merkle_bit_cost, cost, max_zbits, w_counts) == bound,
-              "evm/gas.json worst_layer_digits does not witness execution_gas")
-
-    expected_vec_gas = [
-        gen.predicted_gas(base, merkle_bit_cost, cost, *gen.signature_features(pk, m, sig))
-        for _, pk, m, sig in vectors
-    ]
-    expected_vec_zeros = [gen.call(pk, m, sig).count(0) for _, pk, m, sig in vectors]
-    check(gas.get("execution_gas_of_each_vector") == expected_vec_gas,
-          "evm/gas.json execution_gas_of_each_vector disagrees with gas model on accepted vectors")
-    check(gas.get("calldata_zero_bytes_of_each_vector") == expected_vec_zeros,
-          "evm/gas.json calldata_zero_bytes_of_each_vector disagrees with ABI-encoded vectors")
-
-    sample = gas["execution_gas_sample"]
-    check(sample.get("signatures") == gen.GAS_SAMPLE
-          and all(type(sample.get(k)) is int for k in ("least", "mean", "largest"))
-          and min_bound <= sample["least"] <= sample["mean"] <= sample["largest"] <= bound,
-          "evm/gas.json execution_gas_sample is inconsistent with model bounds")
-
-    inv = gas["execution_gas_of_invalid_digit_sums"]
-    check(inv.get("counters") == gen.INVALID_COUNTERS
-          and isinstance(inv.get("of_each_layer"), list)
-          and len(inv["of_each_layer"]) == len(S.LAYERS)
-          and all(type(x) is int and 0 < x < min_bound for x in inv["of_each_layer"]),
-          "evm/gas.json execution_gas_of_invalid_digit_sums is inconsistent with model bounds")
-except Exception as exc:
-    check(False, f"evm/gas.json validation error: {exc}")
+dep_src = read("evm", "src", "LeanSphincsDeployer.sol")
+initcode_hash = "0x" + keccak256(initcode).hex()
+m_ihash = re.search(r"INIT_CODE_HASH\s*=\s*(0x[0-9a-fA-F]{64})\s*;", dep_src)
+check(m_ihash is not None and m_ihash.group(1).lower() == initcode_hash,
+      f"evm/src/LeanSphincsDeployer.sol INIT_CODE_HASH does not match assembled initcode ({initcode_hash})")
+m_init = re.search(r'return\s+hex"([0-9a-fA-F]+)"\s*;', dep_src)
+check(m_init is not None and m_init.group(1).lower() == initcode.hex(),
+      "evm/src/LeanSphincsDeployer.sol initCode() does not match assembled initcode")
 
 if errors:
     print("\n".join("DIFFERS: " + e for e in errors))
     sys.exit(1)
-print("ok: the generated files are current, evm/gas.json measures this verifier, formal/ is the tree built last")
+print("ok: evm/ bytecode, manifest, and wrappers match asm/, and formal/ is current")

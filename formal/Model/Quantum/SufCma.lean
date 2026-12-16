@@ -122,21 +122,16 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
   let publicKeys := fun user ↦ (keys user).1
   let secretKeys := fun user ↦ (keys user).2
   -- Run the adversary on all public keys, recording signing requests and permutation rounds.
-  let run ← runAdversary scheme secretKeys (adversary publicKeys)
-  let forgery := run.1
-  let user := forgery.1
-  let message := forgery.2.1
-  let signature := forgery.2.2
-  let transcript := run.2.1
-  let directCalls := run.2.2
+  let ((user, message, signature), log, rounds) ←
+    runAdversary scheme secretKeys (adversary publicKeys)
   -- Verify the forgery under the chosen user's public key.
   let verified ← runClassical (scheme.verify (publicKeys user) message signature)
   return {
-    won := verified && decide (((user, message), some signature) ∉ transcript)
+    won := verified && decide (((user, message), some signature) ∉ log)
     counts := fun kind ↦ match kind with
-      | .direct => directCalls
-      | .sign => transcript.length
-      | .signTarget => transcript.countP fun entry ↦ decide (entry.1.1 = user) }
+      | .direct => rounds
+      | .sign => log.length
+      | .signTarget => log.countP fun entry ↦ entry.1.1 = user }
 
 /-- The probability that the adversary wins the game with work at most `q` in the counting mode
 `countingMode` and with at most `maxSignings` signing requests for the user of the forgery, over a

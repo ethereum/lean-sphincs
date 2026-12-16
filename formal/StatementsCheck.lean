@@ -1191,22 +1191,18 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
         leanSphincs.Model.Quantum.runClassical (scheme.generateKeys seed)
   have publicKeys : Fin numUsers → PublicKey := fun user => (keys user).1
   have secretKeys : Fin numUsers → SecretKey := fun user => (keys user).2
-  let run ← leanSphincs.Model.Quantum.runAdversary scheme secretKeys (adversary publicKeys)
-  have forgery : Fin numUsers × Message × Signature := run.1
-  have user : Fin numUsers := forgery.1
-  have message : Message := forgery.2.1
-  have signature : Signature := forgery.2.2
-  have transcript : List ((Fin numUsers × Message) × Option Signature) := run.2.1
-  have directCalls : ℕ := run.2.2
-  let verified ← leanSphincs.Model.Quantum.runClassical (scheme.verify (publicKeys user) message signature)
-  pure
-      { won := verified && decide (((user, message), some signature) ∉ transcript),
-        counts := fun kind =>
-          match kind with
-          | leanSphincs.Model.Quantum.QueryKind.direct => directCalls
-          | leanSphincs.Model.Quantum.QueryKind.sign => transcript.length
-          | leanSphincs.Model.Quantum.QueryKind.signTarget =>
-            List.countP (fun entry => decide (entry.1.1 = user)) transcript }
+  let __x ← leanSphincs.Model.Quantum.runAdversary scheme secretKeys (adversary publicKeys)
+  match __x with
+    | ((user, message, signature), log, rounds) => do
+      let verified ← leanSphincs.Model.Quantum.runClassical (scheme.verify (publicKeys user) message signature)
+      pure
+          { won := verified && decide (((user, message), some signature) ∉ log),
+            counts := fun kind =>
+              match kind with
+              | leanSphincs.Model.Quantum.QueryKind.direct => rounds
+              | leanSphincs.Model.Quantum.QueryKind.sign => log.length
+              | leanSphincs.Model.Quantum.QueryKind.signTarget =>
+                List.countP (fun entry => decide (entry.1.1 = user)) log }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Quantum.forgeryGame

@@ -4,11 +4,11 @@ The standalone EVM verifier of leanSPHINCS is written in [geas](https://github.c
 workflow as [ethereum/sys-asm](https://github.com/ethereum/sys-asm):
 
 ```sh
-make build                   # formats-check and assemble asm/*.eas -> bytecode/*.hex (auto-installs geas v0.3.3 via Go)
+make build                   # format-check and assemble asm/*.eas -> bytecode/*.hex (auto-installs geas v0.3.3 via Go)
 make check                   # verify asm/*.eas formatting, zero stack-comment warnings, and bytecode match
 make test                    # run make check + forge test
 make fmt                     # format asm/*.eas with geas -f -w
-forge test                   # run Foundry tests directly (ABI, deployer, library, and vectors)
+forge test                   # run Foundry tests directly (ABI, constructor, library, and vectors)
 ```
 
 Pass `GEAS=geas` if pinned `geas v0.3.3` is already on your `PATH`.
@@ -40,7 +40,7 @@ Selector: `0xde8f50a1` (computed in `asm/main.eas` via `.selector("verify(bytes,
 - `sig` is the 6,772-byte signature `R || FORS || 3 × (WOTS+C || Merkle path)`.
 - Invalid inputs (wrong `pk`, `message`, or `sig` length, off-sum codeword, or root mismatch) return ABI `false` (32 zero bytes).
 - Malformed calldata (non-zero `callvalue`, wrong selector, overflowing or truncated ABI offsets/lengths, non-canonical offsets `!= (0x60, 0xc0, 0x120)`, or non-zero ABI padding bytes after `pk`, `message`, or `sig` for valid 40/40/6,772 lengths) reverts. Calls made via Solidity (`abi.encodeCall`, `LeanSphincs.verify`, `LeanSphincs.verifyMemory`) always produce canonical offsets and zero padding; raw calldata forwarders must not forward deduplicated/reordered ABI tails or dirty padding.
-- Both standard ABI-padded calls (`7,108` bytes, with zero padding) and exact unpadded signature calls (`0x144 + 6772 = 7,096` bytes) are accepted, as well as extra trailing bytes past `7,108`. Following standard Solidity `bytes` ABI decoding, the 24-byte padding slots after `pk` (`0xac..0xc3`) and `message` (`0x10c..0x123`) and any trailing bytes past `0x144 + 6772` are ignored; callers needing replay/nullifier uniqueness must key on the decoded `(pk, message, sig)` rather than raw calldata.
+- Both standard ABI-padded calls (`7,108` bytes, with zero padding) and exact unpadded signature calls (`0x144 + 6772 = 7,096` bytes) are accepted. Extra trailing bytes past `7,108` are ignored; callers needing replay/nullifier uniqueness should key on the decoded `(pk, message, sig)` rather than raw calldata.
 
 ### Calling from Solidity
 

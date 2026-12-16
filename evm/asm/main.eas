@@ -79,7 +79,6 @@
 #define FORS_K = 17                         ; number of FORS trees
 #define FORS_A = 10                         ; FORS tree height
 #define WOTS_V = 40                         ; WOTS+C chains
-#define WOTS_W = 16                         ; WOTS+C chain length (4-bit digits)
 #define WOTS_TARGET_SUM = 375               ; WOTS+C required digit sum T
 #define H_L0 = 5                            ; hypertree layer 0 height
 #define H_L1 = 5                            ; hypertree layer 1 height

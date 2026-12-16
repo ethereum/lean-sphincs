@@ -7,7 +7,7 @@ import {ILeanSphincs} from "./ILeanSphincs.sol";
 
 /// @title LeanSphincs
 /// @notice Typed internal library for verifying leanSPHINCS signatures against the canonical verifier runtime.
-/// @dev Calls the standalone verifier runtime (`evm/bytecode/leansphincs.hex`, 15149 bytes, assembled from
+/// @dev Calls the standalone verifier runtime (`evm/bytecode/leansphincs.hex`, assembled from
 ///      `evm/asm/main.eas` with geas v0.3.3). Callers should validate the verifier address once at
 ///      deployment via `requireValidVerifier` so `extcodehash` is pinned
 ///      to `RUNTIME_CODEHASH`. Deployed bytecode uses PUSH0 (EIP-3855, Shanghai+).
@@ -22,7 +22,7 @@ library LeanSphincs {
     ///         three layers of (WOTS+C (804) || Merkle path).
     uint256 internal constant SIGNATURE_BYTES = 6772;
 
-    /// @notice Keccak-256 codehash of `evm/bytecode/leansphincs.hex` (15149 bytes).
+    /// @notice Keccak-256 codehash of `evm/bytecode/leansphincs.hex`.
     bytes32 internal constant RUNTIME_CODEHASH = 0x7a8561438f7f33ccaf0948338667f3d9cd88ed70dd3cec6d4e905f5cc6139d73;
 
     /// @notice Thrown when a verifier address does not hold the exact expected runtime bytecode.

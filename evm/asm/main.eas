@@ -336,7 +336,7 @@
 ;;; 2. FORS (17 trees of height 10) --------------------------------------------
 ;;; ----------------------------------------------------------------------------
 
-    %fors_tree_0
+    %fors_tree(0)
     %fors_tree(1)
     %fors_tree(2)
     %fors_tree(3)
@@ -579,8 +579,7 @@ wots:
     push REL_TABLE                          ; [REL_TABLE, 0x3e, 0x2a, 0x29, lo, hi, ret_pc, ...]
 
     ;; 6. Run all 40 chains in ascending order (0..39).
-    %wots_inline_even_0
-    %wots_inline_odd(1, 0)
+    %wots_inline_pair(0)
     %wots_inline_pair(1)
     %wots_inline_pair(2)
     %wots_inline_pair(3)
@@ -763,23 +762,6 @@ ordered:                                    ; [left, right, t, ...]
     %adrs_and_hash                          ; [h', t', base, ...]
 }
 
-;;; Fast hypertree Merkle level when t' < 256 (z = 13..19 in %path20).
-;;; Precondition: level 12 already wrote `P[10..19] || layer || tree || TYP_TREE || 0` to MEM_ADRS
-;;; with the upper 3 bytes of word2 and word3 zeroed; `base` stays on stack for %path_last_level.
-;;; Updating only low bytes MEM_ADRS_W2_LO (height z) and MEM_ADRS_W3_LO (index t') saves 3 gas/level.
-#define %merkle_level_byte(z, cd_off) {
-    %merkle_pair($cd_off)                   ; [t', base, ...]
-    push $z                                 ; [z, t', base, ...]
-    push MEM_ADRS_W2_LO                     ; [0x25, z, t', base, ...]
-    mstore8                                 ; [t', base, ...]
-    dup1                                    ; [t', t', base, ...]
-    push MEM_ADRS_W3_LO                     ; [0x29, t', t', base, ...]
-    mstore8                                 ; [t', base, ...]
-    push HASH_LEN_NODE                      ; [0x52, t', base, ...]
-    push 0                                  ; [0, 0x52, t', base, ...]
-    keccak256                               ; [h', t', base, ...]
-}
-
 ;;; Last level of a hypertree Merkle path (z = height): t' is always 0; consumes [h, t, base] -> [root].
 #define %path_last_level(z, cd_off) {
     %merkle_order($cd_off)                  ; [t, base, ...]
@@ -799,7 +781,6 @@ ordered:                                    ; [left, right, t, ...]
 }
 
 ;;; Height-20 Merkle path: consumes [h, leaf, base] -> [root].
-;;; At z = 12, t' = leaf2 >> 12 < 2^8 = 256 (20-bit leaf2), so z = 13..19 have t' < 128 and use %merkle_level_byte.
 #define %path20(path_at) {
     %merkle_level(1, CD_SIG + $path_at + (N * 0))
     %merkle_level(2, CD_SIG + $path_at + (N * 1))
@@ -813,13 +794,13 @@ ordered:                                    ; [left, right, t, ...]
     %merkle_level(10, CD_SIG + $path_at + (N * 9))
     %merkle_level(11, CD_SIG + $path_at + (N * 10))
     %merkle_level(12, CD_SIG + $path_at + (N * 11))
-    %merkle_level_byte(13, CD_SIG + $path_at + (N * 12))
-    %merkle_level_byte(14, CD_SIG + $path_at + (N * 13))
-    %merkle_level_byte(15, CD_SIG + $path_at + (N * 14))
-    %merkle_level_byte(16, CD_SIG + $path_at + (N * 15))
-    %merkle_level_byte(17, CD_SIG + $path_at + (N * 16))
-    %merkle_level_byte(18, CD_SIG + $path_at + (N * 17))
-    %merkle_level_byte(19, CD_SIG + $path_at + (N * 18))
+    %merkle_level(13, CD_SIG + $path_at + (N * 12))
+    %merkle_level(14, CD_SIG + $path_at + (N * 13))
+    %merkle_level(15, CD_SIG + $path_at + (N * 14))
+    %merkle_level(16, CD_SIG + $path_at + (N * 15))
+    %merkle_level(17, CD_SIG + $path_at + (N * 16))
+    %merkle_level(18, CD_SIG + $path_at + (N * 17))
+    %merkle_level(19, CD_SIG + $path_at + (N * 18))
     %path_last_level(20, CD_SIG + $path_at + (N * 19))
 }
 
@@ -932,16 +913,7 @@ ordered:                                    ; [left, right, t, ...]
     mstore                                  ; [...]
 }
 
-;;; FORS tree 0: special-cased because top 10 bits need no `& FORS_IDX_MASK` and `c = 0` needs no OR.
-;;; Stack: [1:b9, ..., 10:b0, 11:h_msg, ...] -> unchanged.
-#define %fors_tree_0 {
-    dup11                                   ; [h_msg, ...]
-    push 256 - FORS_A                       ; [246, h_msg, ...]
-    shr                                     ; [t, ...]
-    %fors_tree_body(0, CD_SIG + SIG_FORS)
-}
-
-;;; FORS tree c (1..16): extract 10-bit index c from h_msg, form t = (c << 10) | idx, run tree.
+;;; FORS tree c (0..16): extract 10-bit index c from h_msg, form t = (c << 10) | idx, run tree.
 ;;; Stack: [1:b9, ..., 10:b0, 11:h_msg, ...] -> unchanged.
 #define %fors_tree(c) {
     dup11                                   ; [h_msg, ...]
@@ -1019,13 +991,6 @@ ordered:                                    ; [left, right, t, ...]
 }
 
 ;;; Inline WOTS chains (even: digit from hi at dup8; odd: digit from lo at dup7).
-#define %wots_inline_even_0 {
-    ;; Chain 0: MEM_ADRS_W2_LO is already 0 from mstore(MEM_ADRS, kp).
-    %wots_load(0)                           ; [REL_TABLE, v, ...]
-    dup8                                    ; [hi, REL_TABLE, v, ...]
-    %wots_run_and_store(0, 0)               ; [...]
-}
-
 #define %wots_inline_even(i, k) {
     push $i                                 ; [i, ...]
     push MEM_ADRS_W2_LO                     ; [0x25, i, ...]

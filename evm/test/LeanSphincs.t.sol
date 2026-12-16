@@ -9,54 +9,11 @@ interface Vm {
     function parseBytes(string calldata s) external pure returns (bytes memory);
 }
 
-contract LibraryHarness {
-    function callVerify(
-        ILeanSphincs verifier,
-        bytes calldata pk,
-        bytes calldata message,
-        bytes calldata sig
-    ) external pure returns (bool) {
-        return LeanSphincs.verify(verifier, pk, message, sig);
-    }
-
-    function callVerifyChecked(
-        address verifier,
-        bytes calldata pk,
-        bytes calldata message,
-        bytes calldata sig
-    ) external view returns (bool) {
-        return LeanSphincs.verifyChecked(verifier, pk, message, sig);
-    }
-
-    function callVerifyMemory(
-        ILeanSphincs verifier,
-        bytes memory pk,
-        bytes memory message,
-        bytes memory sig
-    ) external pure returns (bool) {
-        return LeanSphincs.verifyMemory(verifier, pk, message, sig);
-    }
-
-    function callVerifyMemoryChecked(
-        address verifier,
-        bytes memory pk,
-        bytes memory message,
-        bytes memory sig
-    ) external view returns (bool) {
-        return LeanSphincs.verifyMemoryChecked(verifier, pk, message, sig);
-    }
-
-    function callRequireValid(address verifier) external view returns (ILeanSphincs) {
-        return LeanSphincs.requireValidVerifier(verifier);
-    }
-}
-
 contract LeanSphincsTest {
     event log_named_uint(string key, uint256 val);
 
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     ILeanSphincs v;
-    LibraryHarness harness;
 
     constructor() {
         bytes memory initcode = vm.parseBytes(vm.readFile("bytecode/leansphincs_initcode.hex"));
@@ -66,7 +23,10 @@ contract LeanSphincsTest {
         }
         require(addr != address(0), "verifier deployment failed");
         v = LeanSphincs.requireValidVerifier(addr);
-        harness = new LibraryHarness();
+    }
+
+    function requireValidExternal(address verifier) external view returns (ILeanSphincs) {
+        return LeanSphincs.requireValidVerifier(verifier);
     }
 
     function run(bytes memory cd) internal view returns (bool ok, uint256 used) {
@@ -134,24 +94,33 @@ contract LeanSphincsTest {
         }
         (ok,) = run(cd);
         require(ok);
+    }
+
+    function test_abi_edge_cases() public view {
+        (bytes memory pk, bytes memory message, bytes memory sig) = pythonKey0_0();
+        bytes memory cd = abi.encodeCall(v.verify, (pk, message, sig));
         // Non-zero ABI padding bytes in pk (0xac..0xc3), message (0x10c..0x123), or sig (0x1bb8..0x1bc3) must revert.
-        uint256[6] memory padOffsets = [
-            uint256(0xac), 0xc3, 0x10c, 0x123, 324 + sig.length, 324 + sig.length + 11
-        ];
-        for (uint256 i = 0; i < padOffsets.length; i++) {
-            cd[padOffsets[i]] = 0x01;
-            reverted(cd, "dirty ABI padding byte did not revert");
-            cd[padOffsets[i]] = 0x00;
+        {
+            uint256[6] memory padOffsets = [
+                uint256(0xac), 0xc3, 0x10c, 0x123, 324 + sig.length, 324 + sig.length + 11
+            ];
+            for (uint256 i = 0; i < padOffsets.length; i++) {
+                cd[padOffsets[i]] = 0x01;
+                reverted(cd, "dirty ABI padding byte did not revert");
+                cd[padOffsets[i]] = 0x00;
+            }
         }
         // Exact unpadded call (0x144 + 6772 bytes) and extra trailing byte are accepted.
-        bytes memory unpadded = new bytes(324 + sig.length);
-        assembly {
-            mcopy(add(unpadded, 32), add(cd, 32), add(324, mload(sig)))
+        {
+            bytes memory unpadded = new bytes(324 + sig.length);
+            assembly {
+                mcopy(add(unpadded, 32), add(cd, 32), add(324, mload(sig)))
+            }
+            (bool ok,) = run(unpadded);
+            require(ok, "exact unpadded valid call is rejected");
+            (ok,) = run(bytes.concat(cd, hex"01"));
+            require(ok, "a valid signature with a byte after the padding is rejected");
         }
-        (ok,) = run(unpadded);
-        require(ok, "exact unpadded valid call is rejected");
-        (ok,) = run(bytes.concat(cd, hex"01"));
-        require(ok, "a valid signature with a byte after the padding is rejected");
         // Wrong pk, message, or sig lengths (re-encoded via standard ABI) return false (do not revert).
         refused(abi.encodeCall(v.verify, (hex"", message, sig)), "empty pk accepted");
         refused(abi.encodeCall(v.verify, (bytes.concat(pk, hex"00"), message, sig)), "longer pk accepted");
@@ -159,42 +128,46 @@ contract LeanSphincsTest {
         refused(abi.encodeCall(v.verify, (pk, bytes.concat(message, hex"00"), sig)), "longer message accepted");
         refused(abi.encodeCall(v.verify, (pk, message, bytes.concat(sig, hex"00"))), "longer sig accepted");
         // Declared sig length one less / one more (within padded calldata) returns false; exceeding calldatasize reverts.
-        uint256 len = sig.length;
-        assembly {
-            mstore(add(cd, 324), sub(len, 1))
+        {
+            uint256 len = sig.length;
+            assembly {
+                mstore(add(cd, 324), sub(len, 1))
+            }
+            refused(cd, "a signature declared one byte shorter is accepted");
+            assembly {
+                mstore(add(cd, 324), add(len, 1))
+            }
+            refused(cd, "a signature declared one byte longer is accepted");
+            assembly {
+                mstore(add(cd, 324), add(len, 13))
+            }
+            reverted(cd, "a signature declared past calldatasize did not revert");
+            assembly {
+                mstore(add(cd, 324), len)
+            }
+            (bool ok,) = run(cd);
+            require(ok);
         }
-        refused(cd, "a signature declared one byte shorter is accepted");
-        assembly {
-            mstore(add(cd, 324), add(len, 1))
-        }
-        refused(cd, "a signature declared one byte longer is accepted");
-        assembly {
-            mstore(add(cd, 324), add(len, 13))
-        }
-        reverted(cd, "a signature declared past calldatasize did not revert");
-        assembly {
-            mstore(add(cd, 324), len)
-        }
-        (ok,) = run(cd);
-        require(ok);
         // Re-encoded shorter pk, message, and sig return false.
-        bytes memory shortPk = new bytes(39);
-        bytes memory shortMsg = new bytes(39);
-        assembly {
-            mcopy(add(shortPk, 32), add(pk, 32), 39)
-            mcopy(add(shortMsg, 32), add(message, 32), 39)
-            mstore(sig, sub(mload(sig), 1))
+        {
+            bytes memory shortPk = new bytes(39);
+            bytes memory shortMsg = new bytes(39);
+            assembly {
+                mcopy(add(shortPk, 32), add(pk, 32), 39)
+                mcopy(add(shortMsg, 32), add(message, 32), 39)
+                mstore(sig, sub(mload(sig), 1))
+            }
+            refused(abi.encodeCall(v.verify, (shortPk, message, sig)), "shorter pk + sig accepted");
+            assembly {
+                mstore(sig, add(mload(sig), 1))
+            }
+            refused(abi.encodeCall(v.verify, (shortPk, message, sig)), "shorter pk accepted");
+            refused(abi.encodeCall(v.verify, (pk, shortMsg, sig)), "shorter message accepted");
+            assembly {
+                mstore(sig, sub(mload(sig), 1))
+            }
+            refused(abi.encodeCall(v.verify, (pk, message, sig)), "shorter sig accepted");
         }
-        refused(abi.encodeCall(v.verify, (shortPk, message, sig)), "shorter pk + sig accepted");
-        assembly {
-            mstore(sig, add(mload(sig), 1))
-        }
-        refused(abi.encodeCall(v.verify, (shortPk, message, sig)), "shorter pk accepted");
-        refused(abi.encodeCall(v.verify, (pk, shortMsg, sig)), "shorter message accepted");
-        assembly {
-            mstore(sig, sub(mload(sig), 1))
-        }
-        refused(abi.encodeCall(v.verify, (pk, message, sig)), "shorter sig accepted");
     }
 
     function pythonKey0_0() internal pure returns (bytes memory pk, bytes memory message, bytes memory sig) {
@@ -421,32 +394,18 @@ contract LeanSphincsTest {
         require(LeanSphincs.isValidVerifier(address(v)), "valid verifier reported invalid");
         require(!LeanSphincs.isValidVerifier(address(this)), "wrong contract reported valid");
         require(!LeanSphincs.isValidVerifier(address(0)), "zero address reported valid");
-        require(address(harness.callRequireValid(address(v))) == address(v), "requireValidVerifier failed");
-        try harness.callRequireValid(address(this)) {
+        require(address(this.requireValidExternal(address(v))) == address(v), "requireValidVerifier failed");
+        try this.requireValidExternal(address(this)) {
             revert("requireValidVerifier accepted wrong contract");
         } catch (bytes memory err) {
             require(bytes4(err) == LeanSphincs.InvalidVerifierCodehash.selector, "wrong error selector");
         }
 
         (bytes memory pk, bytes memory message, bytes memory sig) = pythonKey0_0();
-        require(harness.callVerify(v, pk, message, sig), "library verify failed on python_key0_0");
-        require(harness.callVerifyChecked(address(v), pk, message, sig), "library verifyChecked failed");
-        require(harness.callVerifyMemory(v, pk, message, sig), "library verifyMemory failed");
-        require(harness.callVerifyMemoryChecked(address(v), pk, message, sig), "library verifyMemoryChecked failed");
-        require(!harness.callVerify(v, hex"", message, sig), "library verify accepted empty pk");
-        require(!harness.callVerify(v, pk, hex"", sig), "library verify accepted empty message");
-        require(!harness.callVerify(v, pk, message, hex""), "library verify accepted empty sig");
-        require(!harness.callVerifyMemory(v, pk, message, hex""), "library verifyMemory accepted empty sig");
-        try harness.callVerifyChecked(address(this), pk, message, sig) {
-            revert("verifyChecked accepted wrong verifier");
-        } catch (bytes memory err) {
-            require(bytes4(err) == LeanSphincs.InvalidVerifierCodehash.selector, "wrong error selector");
-        }
-        try harness.callVerifyMemoryChecked(address(this), pk, message, sig) {
-            revert("verifyMemoryChecked accepted wrong verifier");
-        } catch (bytes memory err) {
-            require(bytes4(err) == LeanSphincs.InvalidVerifierCodehash.selector, "wrong error selector");
-        }
+        require(v.verify(pk, message, sig), "interface verify failed on python_key0_0");
+        require(!v.verify(hex"", message, sig), "interface verify accepted empty pk");
+        require(!v.verify(pk, hex"", sig), "interface verify accepted empty message");
+        require(!v.verify(pk, message, hex""), "interface verify accepted empty sig");
     }
 
     function test_abi_reverts() public {
@@ -464,36 +423,31 @@ contract LeanSphincsTest {
         badSel[3] = 0xef;
         reverted(badSel, "wrong selector did not revert");
 
-        // Truncated sig with canonical offsets
-        bytes memory truncSig = abi.encodePacked(
-            v.verify.selector,
-            uint256(0x60), uint256(0xc0), uint256(0x120),
-            uint256(40), new bytes(64),
-            uint256(40), new bytes(64),
-            uint256(6772), new bytes(100)
+        // Shared canonical prefix: pk (40B zero) + message (40B zero)
+        bytes memory pkMsg = bytes.concat(
+            abi.encode(uint256(40)), new bytes(64), abi.encode(uint256(40)), new bytes(64)
         );
-        reverted(truncSig, "truncated sig did not revert");
+        bytes memory canonPrefix = bytes.concat(
+            abi.encodeWithSelector(v.verify.selector, uint256(0x60), uint256(0xc0), uint256(0x120)),
+            pkMsg
+        );
+
+        // Truncated sig with canonical offsets
+        reverted(bytes.concat(canonPrefix, abi.encode(uint256(6772)), new bytes(100)), "truncated sig did not revert");
 
         // Overflowing pk offset / msg offset / sig length
-        reverted(abi.encodePacked(v.verify.selector, type(uint256).max, uint256(0x60), uint256(0x60), uint256(0)),
+        reverted(abi.encodeWithSelector(v.verify.selector, type(uint256).max, uint256(0x60), uint256(0x60), uint256(0)),
             "overflowing pk offset did not revert");
-        reverted(abi.encodePacked(v.verify.selector, uint256(0x60), type(uint256).max, uint256(0x60), uint256(0)),
+        reverted(abi.encodeWithSelector(v.verify.selector, uint256(0x60), type(uint256).max, uint256(0x60), uint256(0)),
             "overflowing msg offset did not revert");
-        reverted(abi.encodePacked(
-            v.verify.selector,
-            uint256(0x60), uint256(0xc0), uint256(0x120),
-            uint256(40), new bytes(64),
-            uint256(40), new bytes(64),
-            type(uint256).max
-        ), "overflowing sig length did not revert");
+        reverted(bytes.concat(canonPrefix, abi.encode(type(uint256).max)), "overflowing sig length did not revert");
 
         // Non-canonical sig offset (0x140 instead of 0x120) with valid 40/40/6772 lengths reverts
         bytes memory nonCanonValid = bytes.concat(
             abi.encodeWithSelector(v.verify.selector, uint256(0x60), uint256(0xc0), uint256(0x140)),
-            abi.encode(uint256(40)), new bytes(64),
-            abi.encode(uint256(40)), new bytes(64),
-            abi.encode(uint256(0)), // 32B extra gap
-            abi.encode(uint256(6772)), new bytes(6772)
+            pkMsg,
+            abi.encode(uint256(0), uint256(6772)), // 32B extra gap + sig length
+            new bytes(6772)
         );
         reverted(nonCanonValid, "non-canonical offset with valid lengths did not revert");
 

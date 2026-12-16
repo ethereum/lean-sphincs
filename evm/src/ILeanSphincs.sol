@@ -10,7 +10,7 @@ pragma solidity ^0.8.20;
 ///      Malformed calldata, non-zero `callvalue`, non-canonical ABI offsets (anything other than
 ///      `0x60, 0xc0, 0x120`), or non-zero ABI padding bytes (`0xac..0xc4`, `0x10c..0x124`,
 ///      `0x1bb8..0x1bc4`) for valid 40/40/6772 lengths revert. Calls made through Solidity
-///      (`abi.encodeCall` or `LeanSphincs.verify`/`verifyMemory`) always emit canonical offsets
+///      (`ILeanSphincs.verify` or `abi.encodeCall`) always emit canonical offsets
 ///      and all-zero padding; raw calldata forwarders must not pass deduplicated/reordered tails
 ///      or dirty padding. Extra trailing bytes past `7108` are ignored; callers needing replay
 ///      protection should key on the decoded `(pk, message, sig)` rather than raw calldata.

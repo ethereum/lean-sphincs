@@ -6,11 +6,11 @@ pragma solidity ^0.8.20;
 import {ILeanSphincs} from "./ILeanSphincs.sol";
 
 /// @title LeanSphincs
-/// @notice Typed internal library for verifying leanSPHINCS signatures against the canonical verifier runtime.
-/// @dev Calls the standalone verifier runtime (`evm/bytecode/leansphincs.hex`, assembled from
-///      `evm/asm/main.eas` with geas v0.3.3). Callers should validate the verifier address once at
-///      deployment via `requireValidVerifier` so `extcodehash` is pinned
-///      to `RUNTIME_CODEHASH`. Deployed bytecode uses PUSH0 (EIP-3855, Shanghai+).
+/// @notice Constants and codehash validation helpers for the canonical leanSPHINCS verifier runtime.
+/// @dev Validate a deployed verifier address once at deployment via `requireValidVerifier` so
+///      `extcodehash` is pinned to `RUNTIME_CODEHASH`, then call `verifier.verify(pk, message, sig)`
+///      directly on the returned `ILeanSphincs` handle. Deployed bytecode (`evm/bytecode/leansphincs.hex`,
+///      assembled from `evm/asm/main.eas` with geas v0.3.3) uses PUSH0 (EIP-3855, Shanghai+).
 library LeanSphincs {
     /// @notice Exact byte length of a leanSPHINCS public key: P (20) || root (20).
     uint256 internal constant PUBLIC_KEY_BYTES = 40;
@@ -23,7 +23,7 @@ library LeanSphincs {
     uint256 internal constant SIGNATURE_BYTES = 6772;
 
     /// @notice Keccak-256 codehash of `evm/bytecode/leansphincs.hex`.
-    bytes32 internal constant RUNTIME_CODEHASH = 0x7a8561438f7f33ccaf0948338667f3d9cd88ed70dd3cec6d4e905f5cc6139d73;
+    bytes32 internal constant RUNTIME_CODEHASH = 0x3fc46f3194d414f758716104954a0cd6bede0d79c5224043d7f4e19e36f058d6;
 
     /// @notice Thrown when a verifier address does not hold the exact expected runtime bytecode.
     error InvalidVerifierCodehash(address verifier, bytes32 actual, bytes32 expected);
@@ -40,59 +40,5 @@ library LeanSphincs {
             revert InvalidVerifierCodehash(verifier, actual, RUNTIME_CODEHASH);
         }
         return ILeanSphincs(verifier);
-    }
-
-    /// @notice Verifies a 6772-byte signature in calldata for a 40-byte message under a 40-byte public key.
-    /// @dev `verifier` MUST be trusted (checked once via `requireValidVerifier`);
-    ///      this pure helper does not check `verifier.codehash`.
-    function verify(
-        ILeanSphincs verifier,
-        bytes calldata pk,
-        bytes calldata message,
-        bytes calldata sig
-    ) internal pure returns (bool) {
-        if (pk.length != PUBLIC_KEY_BYTES || message.length != MESSAGE_BYTES || sig.length != SIGNATURE_BYTES) {
-            return false;
-        }
-        return verifier.verify(pk, message, sig);
-    }
-
-    /// @notice Verifies `verifier.codehash == RUNTIME_CODEHASH` and then checks a calldata signature.
-    /// @dev Convenience entry point when `verifier` is not a validated immutable; reverts with `InvalidVerifierCodehash`
-    ///      if `verifier` does not hold the pinned runtime bytecode.
-    function verifyChecked(
-        address verifier,
-        bytes calldata pk,
-        bytes calldata message,
-        bytes calldata sig
-    ) internal view returns (bool) {
-        return verify(requireValidVerifier(verifier), pk, message, sig);
-    }
-
-    /// @notice Verifies a 6772-byte signature in memory for a 40-byte message under a 40-byte public key.
-    /// @dev `verifier` MUST be trusted (checked once via `requireValidVerifier`);
-    ///      this pure helper does not check `verifier.codehash`.
-    function verifyMemory(
-        ILeanSphincs verifier,
-        bytes memory pk,
-        bytes memory message,
-        bytes memory sig
-    ) internal pure returns (bool) {
-        if (pk.length != PUBLIC_KEY_BYTES || message.length != MESSAGE_BYTES || sig.length != SIGNATURE_BYTES) {
-            return false;
-        }
-        return verifier.verify(pk, message, sig);
-    }
-
-    /// @notice Verifies `verifier.codehash == RUNTIME_CODEHASH` and then checks a memory signature.
-    /// @dev Convenience entry point when `verifier` is not a validated immutable; reverts with `InvalidVerifierCodehash`
-    ///      if `verifier` does not hold the pinned runtime bytecode.
-    function verifyMemoryChecked(
-        address verifier,
-        bytes memory pk,
-        bytes memory message,
-        bytes memory sig
-    ) internal view returns (bool) {
-        return verifyMemory(requireValidVerifier(verifier), pk, message, sig);
     }
 }

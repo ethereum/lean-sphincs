@@ -19,10 +19,10 @@ Pass `GEAS=geas` if pinned `geas v0.3.3` is already on your `PATH`.
 | --- | --- |
 | [asm/main.eas](asm/main.eas) | Standalone `geas` verifier runtime (`#pragma target "shanghai"`, using `.selector(...)` for the Solidity ABI) |
 | [asm/ctor.eas](asm/ctor.eas) | Minimal non-payable 18-byte Shanghai+ constructor (`#bytes code: .assemble("main.eas")`) |
-| [bytecode/leansphincs.hex](bytecode/leansphincs.hex) | Deployed runtime bytecode (`15,149` bytes, plain hex) |
-| [bytecode/leansphincs_initcode.hex](bytecode/leansphincs_initcode.hex) | Creation bytecode (`15,167` bytes = 18-byte non-payable constructor + runtime, for `CREATE` / `CREATE2`) |
+| [bytecode/leansphincs.hex](bytecode/leansphincs.hex) | Deployed runtime bytecode (`15,187` bytes, plain hex) |
+| [bytecode/leansphincs_initcode.hex](bytecode/leansphincs_initcode.hex) | Creation bytecode (`15,205` bytes = 18-byte non-payable constructor + runtime, for `CREATE` / `CREATE2`) |
 | [src/ILeanSphincs.sol](src/ILeanSphincs.sol) | Pure external Solidity interface (`STATICCALL`) matching `bytecode/leansphincs.hex` |
-| [src/LeanSphincs.sol](src/LeanSphincs.sol) | Typed internal library pinning `RUNTIME_CODEHASH` (`isValidVerifier`, `requireValidVerifier`, `verify`, `verifyChecked`, `verifyMemory`, `verifyMemoryChecked`) |
+| [src/LeanSphincs.sol](src/LeanSphincs.sol) | Constants and codehash validation helpers pinning `RUNTIME_CODEHASH` (`isValidVerifier`, `requireValidVerifier`) |
 | [test/LeanSphincs.t.sol](test/LeanSphincs.t.sol) | Foundry suite testing vectors, bit flips, ABI edge cases, constructor/`CREATE2`, and library helpers |
 
 ## ABI and `STATICCALL` usage
@@ -39,12 +39,12 @@ Selector: `0xde8f50a1` (computed in `asm/main.eas` via `.selector("verify(bytes,
 - `message` is the 40-byte message.
 - `sig` is the 6,772-byte signature `R || FORS || 3 × (WOTS+C || Merkle path)`.
 - Invalid inputs (wrong `pk`, `message`, or `sig` length, off-sum codeword, or root mismatch) return ABI `false` (32 zero bytes).
-- Malformed calldata (non-zero `callvalue`, wrong selector, overflowing or truncated ABI offsets/lengths, non-canonical offsets `!= (0x60, 0xc0, 0x120)`, or non-zero ABI padding bytes after `pk`, `message`, or `sig` for valid 40/40/6,772 lengths) reverts. Calls made via Solidity (`abi.encodeCall`, `LeanSphincs.verify`, `LeanSphincs.verifyMemory`) always produce canonical offsets and zero padding; raw calldata forwarders must not forward deduplicated/reordered ABI tails or dirty padding.
+- Malformed calldata (non-zero `callvalue`, wrong selector, overflowing or truncated ABI offsets/lengths, non-canonical offsets `!= (0x60, 0xc0, 0x120)`, or non-zero ABI padding bytes after `pk`, `message`, or `sig` for valid 40/40/6,772 lengths) reverts. Calls made via Solidity (`ILeanSphincs.verify`, `abi.encodeCall`) always produce canonical offsets and zero padding; raw calldata forwarders must not forward deduplicated/reordered ABI tails or dirty padding.
 - Both standard ABI-padded calls (`7,108` bytes, with zero padding) and exact unpadded signature calls (`0x144 + 6772 = 7,096` bytes) are accepted. Extra trailing bytes past `7,108` are ignored; callers needing replay/nullifier uniqueness should key on the decoded `(pk, message, sig)` rather than raw calldata.
 
 ### Calling from Solidity
 
-Pin the verifier address once at deployment via `LeanSphincs.requireValidVerifier`, or use `LeanSphincs.verifyChecked` when the address is variable:
+Pin the verifier address once at deployment via `LeanSphincs.requireValidVerifier`, then call `verifier.verify(pk, message, sig)` directly (or inline `LeanSphincs.requireValidVerifier(addr).verify(...)` when the address is variable):
 
 ```solidity
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -63,7 +63,7 @@ contract Consumer {
     function check(
         bytes calldata pk, bytes calldata message, bytes calldata sig
     ) external view returns (bool) {
-        return LeanSphincs.verify(verifier, pk, message, sig);
+        return verifier.verify(pk, message, sig);
     }
 }
 ```

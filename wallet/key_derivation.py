@@ -27,6 +27,10 @@ HARDENED = 1 << 31
 
 
 def bip39_seed(words, passphrase=""):
+    """The BIP-39 seed B of a phrase of 24 words (rule 5 of the document: a phrase of another length is refused).
+    The words are not checked against a wordlist or for BIP-39's checksum."""
+    if len(words.split()) != 24:
+        raise ValueError("the recovery phrase must have 24 words")
     password = unicodedata.normalize("NFKD", words).encode("utf-8")
     salt = unicodedata.normalize("NFKD", "mnemonic" + passphrase).encode("utf-8")
     return hashlib.pbkdf2_hmac("sha512", password, salt, 2048, 64)
@@ -89,6 +93,12 @@ def self_checks():
                             "5489c6fc77dbd4e3dc1dd8cc6bc9f043db8ada1e243c4a0eafb290d399480840", "BIP-39 seed, no passphrase")
     eq(bip39_seed(ABANDON, "TREZOR"), "bda85446c68413707090a52022edd26a1c9462295029f2e60cd7c4f2bbd30971"
                                       "70af7a4d73245cafa9c3cca8d561a7c3de6f5d4a10be8ed2a5e608d68f92fcc8", "BIP-39 seed, TREZOR")
+    for short in (12, 15, 18, 21, 23, 25):            # rule 5: 24 words, nothing else
+        try:
+            bip39_seed(" ".join(["abandon"] * short))
+        except ValueError:
+            continue
+        sys.exit(f"SELF-CHECK FAILED: a phrase of {short} words was not refused")
     eq(SCHEME, 1272979177, "CRC-32 of leanSPHINCS")
     eq(" ".join(f"{HARDENED + w:08X}" for w in path_of()), "8000002C CBE01EE9 80000000 80000000 80000000", "the path's words")
 
@@ -113,7 +123,8 @@ def reference(pure):
 
 def main():
     self_checks()
-    print("self-checks pass: SLIP-0010's ed25519 vectors 1 and 2, BIP-39 (2), the scheme's number, the path's words")
+    print("self-checks pass: SLIP-0010's ed25519 vectors 1 and 2, BIP-39 (2), 24 words only, the scheme's number, "
+          "the path's words")
     check = "--check" in sys.argv
     keygen = None
     if check or "--pk" in sys.argv:

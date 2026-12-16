@@ -54,7 +54,11 @@ ed25519. Every 32-byte k is valid: nothing is tested, reduced or retried.
    key of any other scheme: no elliptic-curve public key is ever computed from a node of this tree.
 4. The profile (10 or 20) is an input of key generation, not of the path: one S has a different public key
    for each profile.
-5. A 12-word phrase limits every derived key to 128 bits. Wallets SHOULD use 24-word phrases.
+5. The recovery phrase MUST have 24 words, which is 256 bits of entropy. A shorter phrase caps every derived
+   key, and every later use of the phrase, at its own entropy: 128 bits for 12 words. A wallet that sees the
+   phrase MUST refuse to derive from one of another length. Software that cannot see the phrase, such as an
+   app on a hardware wallet whose operating system holds it, cannot check the length: its documentation MUST
+   state this requirement.
 6. A phrase restores a key, not the count of its signing requests, which the application must keep under the
    key's limit (130,687 or 33,981,680, by profile). After a restore, the count of the key in use, of index n,
    is unknown: with its next signature the wallet moves to the key of index n + 1. A wallet also moves to the

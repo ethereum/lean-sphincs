@@ -146,7 +146,6 @@ as the classical ones (§3). This means:
 A notion for quantum adversaries also has to settle some points that have no classical
 counterpart. In addition to the points of §3, it should make clear:
 
-- Whether signing queries are classical. State this in the definition's docstring.
 - How the adversary queries the idealized primitive in superposition (for example by XOR into a
   response register), in which directions a permutation is offered, and whether the choice of
   port or direction is classical or coherent. Where both choices are covered, they should be
@@ -154,6 +153,10 @@ counterpart. In addition to the points of §3, it should make clear:
 - Which measures of the adversary's work are parameters: depth (rounds of queries), width
   (queries per round) or the total number of queries. The docstring should say exactly what one
   unit of each is.
+
+Since honest signers have no quantum computer, it suffices to let the adversary make classical
+signing queries. A notion that also allows signing queries in superposition is stronger, which is
+fine, but it is not needed. The definition's docstring should say which of the two it is.
 
 Bits of security are where the quantum case has to depart. The classical definition assumes a
 bound that is linear in the adversary's work, and for a quantum adversary the dependence on the

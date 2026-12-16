@@ -76,9 +76,13 @@ structure GameResult where
   the signing requests for the user of the forgery only. -/
   counts : QueryCounts
 
-/-- Run the adversary with its signing requests answered by `scheme.sign` (over the shared random
-permutation), forwarding its quantum permutation rounds, counting those rounds, and recording every
-signing request and answer. Local quantum operations affect neither the round count nor the log. -/
+/-- Every signing request and its answer, in order, including repeats and failed requests. -/
+abbrev SigningLog (numUsers : ℕ) (Message Signature : Type) :=
+  List ((Fin numUsers × Message) × Option Signature)
+
+/-- The quantum counterpart of running the adversary with `countedOracles` in `Model/SufCma.lean`.
+The held register can change type at each step, so `go` carries the signing log and permutation
+round count through the program explicitly. -/
 noncomputable def runAdversary {numUsers width : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (secretKeys : Fin numUsers → SecretKey)
@@ -86,26 +90,30 @@ noncomputable def runAdversary {numUsers width : ℕ}
       (QuantumPermutationOracles width + SigningOracle numUsers Message Signature)
       (Fin numUsers × Message × Signature)) :
     QuantumOracleComp (QuantumRandomPermutationOracles width)
-      ((Fin numUsers × Message × Signature) ×
-        List ((Fin numUsers × Message) × Option Signature) × ℕ) :=
+      ((Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ) :=
   go program [] 0
 where
   go : {A : QReg} →
       QComp (QuantumPermutationOracles width + SigningOracle numUsers Message Signature)
         A UnitRegister (Fin numUsers × Message × Signature) →
-      List ((Fin numUsers × Message) × Option Signature) → ℕ →
+      SigningLog numUsers Message Signature → ℕ →
       QComp (QuantumRandomPermutationOracles width) A UnitRegister
-        ((Fin numUsers × Message × Signature) ×
-          List ((Fin numUsers × Message) × Option Signature) × ℕ)
-    | _, .pure forgery, log, calls => .pure (forgery, log, calls)
-    | _, .liftBind (.prim op) next, log, calls =>
-        .liftBind (.prim op) fun resp ↦ go (next resp) log calls
-    | _, .liftBind (.query (.inl port) E ℓ) next, log, calls =>
-        .liftBind (.query (.inl port) E ℓ) fun resp ↦ go (next resp) log (calls + 1)
-    | _, .liftBind (.query (.inr req) _ ℓ) next, log, calls =>
+        ((Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ)
+    -- Return the forgery with the final log and round count.
+    | _, .pure forgery, log, rounds => .pure (forgery, log, rounds)
+    -- Local operations leave the log and round count unchanged.
+    | _, .liftBind (.prim op) next, log, rounds =>
+        .liftBind (.prim op) fun resp ↦ go (next resp) log rounds
+    -- Forward all `width` slots together and count one `direct` round.
+    | _, .liftBind (.query (.inl port) E ℓ) next, log, rounds =>
+        .liftBind (.query (.inl port) E ℓ) fun resp ↦ go (next resp) log (rounds + 1)
+    -- Sign under the requested user's key and log the answer even when it is `none`.
+    | _, .liftBind (.query (.inr req) _ ℓ) next, log, rounds =>
         (runClassical (scheme.sign (secretKeys req.1) req.2)).bind fun answer ↦
+          -- The signer leaves the register untouched. Relabel it without measuring it
+          -- to give `next` the signing port's unit register paired with the workspace.
           (QComp.act (SubInstrument.relabel ℓ)).bind fun _ ↦
-            go (next ⟨answer⟩) (log ++ [(req, answer)]) calls
+            go (next ⟨answer⟩) (log ++ [(req, answer)]) rounds
 
 /-- The game: for each user, sample a seed and generate a key pair, run the adversary on all public
 keys with `runAdversary`, and verify the returned forgery under the chosen user's public key, all

@@ -16,7 +16,7 @@ variable {n : ℕ}
 
 /-- Use the game's abstract message and signature equality tests for transcript membership. -/
 def freshAnswer {M S : Type} [DecidableEq M] [DecidableEq S]
-    (f : Fin n × M × S) (log : List ((Fin n × M) × Option S)) : Bool :=
+    (f : Fin n × M × S) (log : Model.Quantum.SigningLog n M S) : Bool :=
   decide (((f.1, f.2.1), some f.2.2) ∉ log)
 
 /-- Evaluate the model's forgery test and counters on the recorded run. -/

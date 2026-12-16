@@ -11,7 +11,7 @@ namespace leanSphincs.QuantumGame.ModelBridge
 
 variable {n : ℕ}
 
-abbrev RawLog (n : ℕ) := List ((Fin n × Req) × Resp)
+abbrev RawLog (n : ℕ) := Model.Quantum.SigningLog n Req Spec.Bytes
 abbrev Run (n : ℕ) := Multi.Forgery n × RawLog n × ℕ
 
 /-- Reassociate the signing entries and expose the total number of signing attempts. -/

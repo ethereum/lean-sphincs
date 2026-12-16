@@ -75,7 +75,8 @@ def self_checks():
         if got != want:
             sys.exit(f"SELF-CHECK FAILED: {what}\n  got  {got}\n  want {want}")
 
-    # SLIP-0010's test vectors 1 and 2 for ed25519, with its own master key string
+    # SLIP-0010's published test vectors 1 and 2 for this hardened derivation. SLIP-0010 computes them under a
+    # master key string of its own, which is used for these two checks and nowhere else.
     n = derive(bytes.fromhex("000102030405060708090a0b0c0d0e0f"), [0], b"ed25519 seed")
     eq(n[0][0], "2b4be7f19ee27bbf30c667b642d5f4aa69fd169872f8fc3059c08ebae2eb19e7", "SLIP-0010 vector 1, m, key")
     eq(n[0][1], "90046a93de5380a72b5e45010748567d5ea02bbf6522f979e05c0d8d8ca9fffb", "SLIP-0010 vector 1, m, chain code")
@@ -120,8 +121,8 @@ def reference(pure):
 
 def main():
     self_checks()
-    print("self-checks pass: SLIP-0010's ed25519 vectors 1 and 2, BIP-39 (2), 24 words only, the scheme's number, "
-          "the path's words")
+    print("self-checks pass: SLIP-0010's vectors 1 and 2 for the hardened derivation, BIP-39 (2), 24 words only, "
+          "the scheme's number, the path's words")
     check = "--check" in sys.argv
     keygen = None
     if check or "--pk" in sys.argv:
@@ -152,7 +153,6 @@ def main():
         if full:
             show("S of account 1, index 0", seed(B, 1, 0).hex())
             show("S of account 0, index 1", seed(B, 0, 1).hex())
-            show('wrong: under "ed25519 seed"', derive(B, path_of(), b"ed25519 seed")[-1][0].hex())
     if check:
         text = open(os.path.join(HERE, "key-derivation.md")).read()
         missing = [what for what, value in values if value not in text]

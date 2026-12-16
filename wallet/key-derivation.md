@@ -4,8 +4,9 @@ This document is not part of the scheme, of its Lean model or of the audit's sco
 obtains the scheme's 32-byte key-generation seed, the `S` of `keygen`, from a BIP-39 recovery phrase, so that
 one phrase gives the same key in every wallet. The scheme is leanSPHINCS, as this repository defines it.
 
-The derivation uses HMAC-SHA512 only. It is SLIP-0010's hardened derivation for ed25519 with one change: the
-master key string is `leanSPHINCS seed`. No step involves an elliptic curve.
+The derivation uses HMAC-SHA512 only. It is SLIP-0010's derivation with every step hardened, as section 1
+defines it, and with one change: the master key string is `leanSPHINCS seed`. No step involves an elliptic
+curve.
 
 ## 1. Derivation
 
@@ -26,8 +27,18 @@ key    (public key, secret key) = keygen(S, profile)                       forma
 ```
 
 The key of the root is the 16 ASCII bytes `6c 65 61 6e 53 50 48 49 4e 43 53 20 73 65 65 64`, without a
-terminator. The two steps are SLIP-0010's master key generation and its hardened private child derivation for
-ed25519. Every 32-byte k is valid: nothing is tested, reduced or retried.
+terminator.
+
+Every step is **hardened**: a child is computed from its parent's secret. The HMAC is keyed with the parent's
+chain code c, and its data holds the parent's key k and an index of 2^31 or more. Without the parent's k and
+c nobody can compute a child, and from a child nobody can find its parent or its siblings short of inverting
+HMAC-SHA512. BIP-32 and SLIP-0010 also have a step that is not hardened, in which a child
+is computed from the parent's public key. It needs a key with a public point on an elliptic curve. A node of
+this tree has none, so that step does not exist here.
+
+The child key is the left half of the HMAC output, taken as is. This is SLIP-0010's rule where a key is a
+byte string and not a number modulo the order of a curve: it "uses the produced hashes directly as private
+keys". Every 32-byte k is valid: nothing is tested, reduced or retried.
 
 ## 2. The path
 
@@ -65,11 +76,11 @@ ed25519. Every 32-byte k is valid: nothing is tested, reduced or retried.
 
 ## 4. Hardware wallets
 
-On some hardware wallets the operating system derives and the app never sees B. The app asks for SLIP-0010's
-derivation for ed25519 at the path above, with `leanSPHINCS seed` as the master key string, and receives S.
-Such a system limits an app to the curves and the path prefixes it has declared, here `ed25519` and
-`44'/1272979177'`, and does not look at the string: the prefix is what keeps other apps away from this key.
-Not yet confirmed on a device: that the operating system honours a master key string of the app's own.
+On some hardware wallets the operating system derives and the app never sees B. The app asks for this
+hardened derivation at the path above, with `leanSPHINCS seed` as the master key string, and receives S. Such
+a system limits an app to the path prefixes it has declared, here `44'/1272979177'`, and does not look at the
+string: the prefix is what keeps other apps away from this key. Not yet confirmed on a device: that the
+operating system honours a master key string of the app's own.
 
 ## 5. Why
 
@@ -103,7 +114,6 @@ path         m/44'/1272979177'/0'/0'/0'       profile 10
    public key  356e036346283a7a775fce6000660fae57caa28a0eb83c7389e31ed651ff0bd4dd4e9227bbd63004
    S of account 1, index 0           d3ff20db0ed8319c0eaa183ec5169744c8424efc875833f4313415ff9cc830cc
    S of account 0, index 1           24d62e53ffc5d114eb1e59cba841cb93432db4b6ba1bb31b0074367e138dd54f
-   wrong: under "ed25519 seed"       6cfe3a913e18612ad45a4dbccafd39718b825a665b3fa498731dcb0c6549fcb3
 
 2. passphrase TREZOR
    B           bda85446c68413707090a52022edd26a1c9462295029f2e60cd7c4f2bbd30971

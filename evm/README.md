@@ -19,8 +19,8 @@ Pass `GEAS=geas` if pinned `geas v0.3.3` is already on your `PATH`.
 | --- | --- |
 | [asm/main.eas](asm/main.eas) | Standalone `geas` verifier runtime (`#pragma target "shanghai"`, using `.selector(...)` for the Solidity ABI) |
 | [asm/ctor.eas](asm/ctor.eas) | Minimal non-payable 18-byte Shanghai+ constructor (`#bytes code: .assemble("main.eas")`) |
-| [bytecode/leansphincs.hex](bytecode/leansphincs.hex) | Deployed runtime bytecode (`15,187` bytes, plain hex) |
-| [bytecode/leansphincs_initcode.hex](bytecode/leansphincs_initcode.hex) | Creation bytecode (`15,205` bytes = 18-byte non-payable constructor + runtime, for `CREATE` / `CREATE2`) |
+| [bytecode/leansphincs.hex](bytecode/leansphincs.hex) | Deployed runtime bytecode (`10,490` bytes, plain hex) |
+| [bytecode/leansphincs_initcode.hex](bytecode/leansphincs_initcode.hex) | Creation bytecode (`10,508` bytes = 18-byte non-payable constructor + runtime, for `CREATE` / `CREATE2`) |
 | [src/ILeanSphincs.sol](src/ILeanSphincs.sol) | Pure external Solidity interface (`STATICCALL`) matching `bytecode/leansphincs.hex` |
 | [src/LeanSphincs.sol](src/LeanSphincs.sol) | Constants and codehash validation helpers pinning `RUNTIME_CODEHASH` (`isValidVerifier`, `requireValidVerifier`) |
 | [test/LeanSphincs.t.sol](test/LeanSphincs.t.sol) | Foundry suite testing vectors, bit flips, ABI edge cases, constructor/`CREATE2`, and library helpers |

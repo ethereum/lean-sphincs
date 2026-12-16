@@ -1,5 +1,6 @@
 module
 
+public import Proof.Transfer.QueryCost
 public import Model.Correctness
 
 @[expose] public section

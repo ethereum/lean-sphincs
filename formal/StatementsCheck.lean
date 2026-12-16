@@ -300,14 +300,6 @@ fun {S} [DecidableEq S] [Fintype S] [SampleableType S] x =>
 #print leanSphincs.Model.lazyRandomPermutation
 
 /--
-info: def leanSphincs.Model.QueryCostAtMost : {ι : Type} →
-  {spec : OracleSpec ι} → {α : Type} → OracleComp spec α → (ι → ℕ) → ℕ → Prop :=
-fun {ι} {spec} {α} oa cost Q => oa.IsQueryBound Q (fun t b => cost t ≤ b) fun t b => b - cost t
--/
-#guard_msgs (whitespace := lax) in
-#print leanSphincs.Model.QueryCostAtMost
-
-/--
 info: @[reducible] def leanSphincs.Model.RandomPermutationOracles : OracleSpec
   (ℕ ⊕ leanSphincs.Model.PermutationQuery leanSphincs.Model.KeccakState) :=
 unifSpec + leanSphincs.Model.permutationOracleSpec leanSphincs.Model.KeccakState

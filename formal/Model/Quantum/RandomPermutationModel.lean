@@ -19,8 +19,9 @@ same permutation classically and draw any needed coins uniformly.
 Beyond `Model/SignatureScheme.lean`, this module depends on:
 - **VCVio**: `QReg`, `QComp`, `QuantumComp₂`, `QuantumOracleSpec`, `QuantumRuntime`,
   `SubInstrument`, `SubState.basis`, `QuantumRuntime.evalDist₂`, `QComp.act`, `QComp.coinImpl`,
-  `QComp.pi`, `OracleComp`, and `simulateQ`.
-- **Mathlib**: `MeasureTheory.Measure`, `Equiv.Perm`, and finite-type/equiv combinators.
+  `OracleComp`, `ProbComp`, and `simulateQ`.
+- **Mathlib**: `MeasurableSpace`, `Equiv.Perm`, `Fintype.card`, `ENNReal`, and finite-type/equiv
+  combinators.
 -/
 
 @[expose] public section

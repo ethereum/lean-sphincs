@@ -14,7 +14,7 @@ forward/inverse choice and XOR responses. Signing requests are classical.
 
 For a single user, `q` counts only quantum rounds. For up to `2^40` users, `q` counts rounds
 plus all signing requests, including repeats and failures. In both cases `maxSignings` limits
-requests for the forged user. See `SECURITYMODEL.md` for the work guarantees.
+requests for the forged user. See `SECURITYMODEL.md` for the security model summary.
 -/
 
 @[expose] public section

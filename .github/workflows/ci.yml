@@ -31,9 +31,21 @@ jobs:
       - name: Install pycryptodome
         run: python3 -m pip install pycryptodome
 
+      - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b # v5.4.0
+        with:
+          go-version: "1.24"
+
+      - name: Install geas
+        run: |
+          go install github.com/fjl/geas/cmd/geas@v0.3.3
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
       - name: forge test
         working-directory: evm
         run: forge test
+
+      - name: Check live REVM vector gas
+        run: python3 evm/gen.py --check-vectors
 
       - name: scripts/check.py
         run: python3 scripts/check.py

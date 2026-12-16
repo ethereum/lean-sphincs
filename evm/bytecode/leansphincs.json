@@ -1,0 +1,34 @@
+{
+ "verifier": "LeanSphincs",
+ "assembler": "geas",
+ "geas_version": "v0.3.3",
+ "evm_version": "prague",
+ "byte_length": 15126,
+ "sha256": "25779b066d3df27ff95ae467308b5d5225d4e6e14831194cb5277e58db52bad8",
+ "keccak256": "74a3ee42dba2a43a41e44f14b948e27d9681f399de050b9adc5e1618d4695a27",
+ "initcode_byte_length": 15144,
+ "initcode_sha256": "d3672bdb0e59feadc818cb3152cc938c3ae3d82fd682788204cb5450e1d9bca4",
+ "initcode_keccak256": "42521c4523f61497cce15cc76104f035eb2c908b904f9bf0159cd75a0a1c10b2",
+ "main_eas_sha256": "d760f5a84de5df2397ffad73149814014b5e3ca9f5afeb4d945532bbd7411268",
+ "ctor_eas_sha256": "df39390e757569ceeb3e6f328ab0b1d3860952a0b213b363482fecd4c867274d",
+ "selector": "0xde8f50a1",
+ "abi": "verify(bytes,bytes,bytes)(bool)",
+ "n": 20,
+ "layers": [
+  20,
+  5,
+  5
+ ],
+ "fors": [
+  17,
+  10
+ ],
+ "wots": [
+  40,
+  16,
+  375
+ ],
+ "public_key_bytes": 40,
+ "message_bytes": 40,
+ "signature_bytes": 6772
+}

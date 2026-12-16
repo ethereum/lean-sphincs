@@ -12,20 +12,22 @@ public import VerifierPowdr.Run
 namespace Comparison.Pw
 open leanSphincs leanSphincs.Evm Spec Comparison.Bridge
 
-theorem sound : Sound model where
+theorem soundFor (prog : Bridge.Program) : SoundAt prog (modelFor prog) where
   normal := by
     intro o h
     rcases h with stack | push | mem
-    · exact @stack_normal o stack
-    · exact @push_normal o push
-    · exact @memory_normal o mem
-  jump := @jump
-  branch := @branch
-  ret := @ret
+    · exact @stack_normal prog o stack
+    · exact @push_normal prog o push
+    · exact @memory_normal prog o mem
+  jump := @jump prog
+  branch := @branch prog
+  ret := @ret prog
   weaken := by
     intro c cap pc xs m g g' e le h
-    change Rep c cap pc xs m g e at h
+    change RepFor prog c cap pc xs m g e at h
     exact { h with paid := (Nat.add_le_add_right le _).trans h.paid }
+
+theorem sound : Sound model := soundFor .solidity
 
 /-- The upstream relational semantics is parametric in its opaque `keccak256`.
 Use exactly that function in the local EVM; no hash axiom is needed. -/

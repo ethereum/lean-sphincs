@@ -11,12 +11,14 @@ namespace Comparison.Eth
 open leanSphincs leanSphincs.Evm Spec Comparison.Bridge
 open EthLib.Execution.Evm (EvmError instruction STACK_LIMIT)
 
+variable {pr : Bridge.Program}
+
 /-- A step that pays `k` of the credit, sets the stack to `ys` and moves the program counter by `n`
 keeps the representation. -/
-private theorem Rep.next {c : Input} {cap pc : Nat} {xs : List Wd} {m : Mem} {g : Nat} {e : Frame}
-    (h : Rep c cap pc xs m g e) {k g' : Nat} (hg : g' + k ≤ g) (n : Nat) (ys : List Wd)
+private theorem RepFor.next {c : Input} {cap pc : Nat} {xs : List Wd} {m : Mem} {g : Nat} {e : Frame}
+    (h : RepFor pr c cap pc xs m g e) {k g' : Nat} (hg : g' + k ≤ g) (n : Nat) (ys : List Wd)
     (hy : ys.length ≤ STACK_LIMIT) {zs : List Wd} (hz : ys = zs) :
-    Rep c cap (pc + n) zs m g' { e with gas := e.gas - k, stack := ⟨ys, hy⟩, pc := e.pc + n } := by
+    RepFor pr c cap (pc + n) zs m g' { e with gas := e.gas - k, stack := ⟨ys, hy⟩, pc := e.pc + n } := by
   have cr := h.credit
   have p := h.paid
   exact { running := h.running, error := h.error, code := h.code, flags := h.flags,
@@ -75,15 +77,15 @@ private theorem push_decode {k : Nat} (lo : 95 ≤ k) (hi : k ≤ 127) :
   split <;> decide
 
 /-- The immediate of PUSH, read from the code past the opcode at `pc`. -/
-private theorem slice_at {pc : Nat} {t : UInt8} {bs tail : Bytes} (h : runtime.drop pc = (t :: bs) ++ tail) :
-    slice runtime (pc + 1) bs.length = bs := by
-  have h1 : runtime.drop (pc + 1) = bs ++ tail := by
+private theorem slice_at {pc : Nat} {t : UInt8} {code bs tail : Bytes}
+    (h : code.drop pc = (t :: bs) ++ tail) : slice code (pc + 1) bs.length = bs := by
+  have h1 : code.drop (pc + 1) = bs ++ tail := by
     rw [← List.drop_drop, h]; rfl
   have hl := congrArg List.length h1
   simp only [List.length_drop, List.length_append] at hl
-  simp [slice, h1, show bs.length - (runtime.length - (pc + 1)) = 0 by omega]
+  simp [slice, h1, show bs.length - (code.length - (pc + 1)) = 0 by omega]
 
-private theorem push_normal_push {o : Op} (lo : 95 ≤ o.tag) (hi : o.tag ≤ 127) : Normal model o := by
+private theorem push_normal_push {o : Op} (lo : 95 ≤ o.tag) (hi : o.tag ≤ 127) : NormalAt pr (modelFor pr) o := by
   intro c cap pc g s t e _ atpc depth hstep _ hcost rep
   have ht := push_step lo hi hstep
   subst ht
@@ -94,15 +96,15 @@ private theorem push_normal_push {o : Op} (lo : 95 ≤ o.tag) (hi : o.tag ≤ 12
   have cr := rep.credit
   have k2 : 2 ≤ (if o.tag = 95 then 2 else 3) := by split <;> omega
   obtain ⟨tail, hat⟩ := atpc
-  have imm : slice runtime (pc + 1) (o.tag - 95) = be o.width o.imm := by
+  have imm : slice pr.code (pc + 1) (o.tag - 95) = be o.width o.imm := by
     have := slice_at hat
     rw [length_be, hw] at this; rwa [hw]
   have hd : EthLib.Execution.Evm.pushData e.code e.pc (⟨o.tag - 95, by omega⟩ : Fin 33) =
       BitVec.ofNat 256 (o.imm % 256 ^ o.width) := by
     rw [rep.code, rep.pos]
     unfold EthLib.Execution.Evm.pushData EthLib.Execution.Evm.bufferRead
-    rw [raw, buffer_eq]
-    show BitVec.ofNat 256 (EthLib.Base.ByteOrder.ofBE (slice runtime (pc + 1) (o.tag - 95))) = _
+    rw [rawFor, buffer_eq]
+    show BitVec.ofNat 256 (EthLib.Base.ByteOrder.ofBE (slice pr.code (pc + 1) (o.tag - 95))) = _
     rw [imm, ofBE_eq, toNat_be]
   have hk : (if (⟨o.tag - 95, by omega⟩ : Fin 33).val = 0 then
       EthLib.Execution.Evm.GasCosts.OPCODE_PUSH0 else EthLib.Execution.Evm.GasCosts.OPCODE_PUSH) =
@@ -113,7 +115,7 @@ private theorem push_normal_push {o : Op} (lo : 95 ≤ o.tag) (hi : o.tag ≤ 12
   have hs : e.stack.val.length < STACK_LIMIT := by rw [rep.stack]; exact depth
   refine ⟨_, ⟨rep.running, dispatch (tag := UInt8.ofNat o.tag) (tail := be o.width o.imm)
     rep.code rep.pos ⟨tail, hat⟩ (push_decode lo hi) rfl
-    (pushN_ok (k := if o.tag = 95 then 2 else 3) hk (by omega) hs)⟩, ?_⟩
+    (pushN_ok (k := if o.tag = 95 then 2 else 3) hk (by omega) hs), ⟨rfl, rfl, rfl, rfl⟩⟩, ?_⟩
   rw [len]
   exact rep.next (k := if o.tag = 95 then 2 else 3) (by dsimp only; omega) (1 + (o.tag - 95)) _ _
     (by rw [hd, rep.stack])
@@ -150,7 +152,7 @@ private theorem dupN_ok {e : Frame} {n : Fin 16} {v : Wd} (hg : 3 ≤ e.gas)
   rw [pushWord_ok hs']
   rfl
 
-private theorem push_normal_dup {o : Op} (lo : 128 ≤ o.tag) (hi : o.tag ≤ 143) : Normal model o := by
+private theorem push_normal_dup {o : Op} (lo : 128 ≤ o.tag) (hi : o.tag ≤ 143) : NormalAt pr (modelFor pr) o := by
   intro c cap pc g s t e _ atpc depth hstep _ hcost rep
   obtain ⟨v, hv, ht⟩ := dup_step lo hi hstep
   subst ht
@@ -162,7 +164,8 @@ private theorem push_normal_dup {o : Op} (lo : 128 ≤ o.tag) (hi : o.tag ≤ 14
   have hv' : e.stack.val[(⟨o.tag - 128, by omega⟩ : Fin 16).val]? = some v := by rw [rep.stack]; exact hv
   obtain ⟨tail, hat⟩ := atpc
   refine ⟨_, ⟨rep.running, dispatch (tag := UInt8.ofNat o.tag) (tail := be o.width o.imm)
-    rep.code rep.pos ⟨tail, hat⟩ (dup_decode lo hi) rfl (dupN_ok (by omega) hv' hs)⟩, ?_⟩
+    rep.code rep.pos ⟨tail, hat⟩ (dup_decode lo hi) rfl (dupN_ok (by omega) hv' hs),
+    ⟨rfl, rfl, rfl, rfl⟩⟩, ?_⟩
   rw [len]
   exact rep.next (k := 3) (by dsimp only; omega) 1 _ _ (by rw [rep.stack])
 
@@ -200,7 +203,7 @@ private theorem swapN_ok {e : Frame} {n : Fin 16} {top x : Wd} {rest : List Wd} 
   simp only [hv]
   rfl
 
-private theorem push_normal_swap {o : Op} (lo : 144 ≤ o.tag) (hi : o.tag ≤ 159) : Normal model o := by
+private theorem push_normal_swap {o : Op} (lo : 144 ≤ o.tag) (hi : o.tag ≤ 159) : NormalAt pr (modelFor pr) o := by
   intro c cap pc g s t e _ atpc depth hstep _ hcost rep
   obtain ⟨x, xs, y, hs, hy, ht⟩ := swap_step lo hi hstep
   subst ht
@@ -212,12 +215,12 @@ private theorem push_normal_swap {o : Op} (lo : 144 ≤ o.tag) (hi : o.tag ≤ 1
   obtain ⟨hl, run⟩ := swapN_ok (n := ⟨o.tag - 144, by omega⟩) (by omega) hst hy
   obtain ⟨tail, hat⟩ := atpc
   refine ⟨_, ⟨rep.running, dispatch (tag := UInt8.ofNat o.tag) (tail := be o.width o.imm)
-    rep.code rep.pos ⟨tail, hat⟩ (swap_decode lo hi) rfl run⟩, ?_⟩
+    rep.code rep.pos ⟨tail, hat⟩ (swap_decode lo hi) rfl run, ⟨rfl, rfl, rfl, rfl⟩⟩, ?_⟩
   rw [len]
   exact rep.next (k := 3) (by dsimp only; omega) 1 _ _ rfl
 
 /-- PUSH0 to PUSH32, DUP1 to DUP16 and SWAP1 to SWAP16 are steps of EthLib at Cancun. -/
-theorem push_normal {o : Op} (h : 95 ≤ o.tag ∧ o.tag ≤ 159) : Normal model o := by
+theorem push_normal {o : Op} (h : 95 ≤ o.tag ∧ o.tag ≤ 159) : NormalAt pr (modelFor pr) o := by
   obtain ⟨lo, hi⟩ := h
   by_cases h1 : o.tag ≤ 127
   · exact push_normal_push lo h1

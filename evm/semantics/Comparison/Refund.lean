@@ -32,7 +32,7 @@ private theorem preserve {c : Input} {out : Bytes} {cap pc credit reserve : Nat}
     intro f pos loc _ hf
     rw [exit] at loc
     rw [← res]
-    exact .last (ret_paid loc fits (sound.weaken (by omega) hf))
+    exact .last (ret_paid (pr := .solidity) loc fits (sound.weaken (by omega) hf))
 
 /-- The credit is an upper bound on gas *spent*, even if the caller forwards more.
 The postcondition is on the interpreter's final meter, not a local gas estimate. -/
@@ -41,17 +41,11 @@ theorem refund {c : Input} {out : Bytes} {cap credit reserve : Nat} {e : Frame}
     (init : Rep c cap 0 [] zero (credit + reserve) e) {g : Nat}
     (child : MessageRunner fork Nat g) (b : GasMeter.gasHeld e.gas ≤ g) :
     ∃ f : Frame, runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child e b = .ok f ∧
-      f.running = false ∧ f.error = none ∧ f.output.data.toList = out ∧ reserve ≤ f.gas := by
-  have exec := preserve run init
-  clear run init
-  induction exec with
-  | last stop =>
-    obtain ⟨f, ⟨running, step⟩, halted, err, output, left⟩ := stop
-    refine ⟨f, ?_, halted, err, output, left⟩
-    rw [runFrame_next running step, runFrame_stopped halted]
-  | next mv _ ih =>
-    obtain ⟨running, step⟩ := mv
-    rw [runFrame_next running step]
-    exact ih _
+      f.running = false ∧ f.error = none ∧ f.output.data.toList = out ∧ reserve ≤ f.gas ∧
+      Isolated e f := by
+  obtain ⟨f, hf, halted, iso, err, output, left⟩ := halts_isolated (pr := .solidity)
+    (post := fun f => f.error = none ∧ f.output.data.toList = out ∧ reserve ≤ f.gas)
+    (preserve run init) child b
+  exact ⟨f, hf, halted, err, output, left, iso⟩
 
 end Comparison.Eth

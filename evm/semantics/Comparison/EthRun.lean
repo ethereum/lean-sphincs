@@ -13,11 +13,11 @@ open EthLib.Execution.State (TransactionState)
 
 /-- A frame at the start of the verifier's code. The caller, depth, state, substate
 and the static flag of the message are arbitrary. -/
-structure Start (c : Input) (g : Nat) (e : Frame) : Prop where
+structure StartFor (pr : Bridge.Program) (c : Input) (g : Nat) (e : Frame) : Prop where
   running : e.running = true
   error : e.error = none
-  code : e.code = raw
-  flags : e.validJumpDestinations = EthLib.Execution.Evm.validJumpDestinations raw
+  code : e.code = rawFor pr
+  flags : e.validJumpDestinations = EthLib.Execution.Evm.validJumpDestinations (rawFor pr)
   data : e.message.data = ⟨c.data.toArray⟩
   value : e.message.value = c.value
   pc : e.pc = 0
@@ -25,8 +25,11 @@ structure Start (c : Input) (g : Nat) (e : Frame) : Prop where
   memory : e.memory = .empty
   gas : g ≤ e.gas
 
-theorem Start.rep {c : Input} {g cap credit : Nat} {e : Frame} (s : Start c g e)
-    (paid : credit + memCost cap ≤ g) : Rep c cap 0 [] zero credit e := by
+abbrev Start := StartFor .solidity
+
+theorem StartFor.rep {pr : Bridge.Program} {c : Input} {g cap credit : Nat} {e : Frame}
+    (s : StartFor pr c g e) (paid : credit + memCost cap ≤ g) :
+    RepFor pr c cap 0 [] zero credit e := by
   refine ⟨s.running, s.error, s.code, s.flags, s.data, s.value, s.pc, s.stack, ?_, ?_, ?_, ?_⟩
   · intro i n
     rw [s.memory]
@@ -37,9 +40,10 @@ theorem Start.rep {c : Input} {g cap credit : Nat} {e : Frame} (s : Start c g e)
   · exact (paid.trans s.gas).trans (Nat.le_add_right _ _)
 
 /-- The frame that `processMessage` starts for a message to the verifier's code. -/
-theorem start_frame {c : Input} (m : Message fork) (st : TransactionState) (sub : Substate) (r : Nat)
-    (code : m.code = raw) (data : m.data = ⟨c.data.toArray⟩) (value : m.value = c.value) :
-    Start c m.gas (startFrame m st sub (GasMeter.start m.gas r)) :=
+theorem start_frame {pr : Bridge.Program} {c : Input} (m : Message fork) (st : TransactionState)
+    (sub : Substate) (r : Nat) (code : m.code = rawFor pr) (data : m.data = ⟨c.data.toArray⟩)
+    (value : m.value = c.value) :
+    StartFor pr c m.gas (startFrame m st sub (GasMeter.start m.gas r)) :=
   ⟨rfl, rfl, code, by simp only [startFrame, code], data, value, rfl, rfl, rfl, Nat.le_refl _⟩
 
 /-- `Eth.frame` with call data, value and static flag of the message. -/
@@ -57,35 +61,45 @@ private theorem start_flags (bs : Bytes) (static : Bool) (c : Input) (g : Nat) :
     (start bs static c g).validJumpDestinations =
       EthLib.Execution.Evm.validJumpDestinations ⟨bs.toArray⟩ := rfl
 
+theorem start_for (pr : Bridge.Program) (static : Bool) (c : Input) (g : Nat) :
+    StartFor pr c g (start pr.code static c g) :=
+  ⟨rfl, rfl, rfl, start_flags pr.code static c g, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _⟩
+
 theorem start_initial (static : Bool) (c : Input) (g : Nat) : Start c g (initialIn static c g) :=
-  ⟨rfl, rfl, rfl, start_flags runtime static c g, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _⟩
+  start_for .solidity static c g
 
 theorem init_rep (static : Bool) {c : Input} {g cap credit : Nat} (paid : credit + memCost cap ≤ g) :
     Rep c cap 0 [] zero credit (initialIn static c g) :=
   (start_initial static c g).rep paid
 
-def ReturnsDataIn (static : Bool) (c : Input) (g : Nat) (out : Bytes) : Prop :=
+def ReturnsFor (bs : Bytes) (static : Bool) (c : Input) (g : Nat) (out : Bytes) : Prop :=
   ∀ child : MessageRunner fork Nat g, ∃ f : Frame,
-    runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child (initialIn static c g) (le_refl g) = .ok f ∧
+    runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child
+      (start bs static c g) (le_refl g) = .ok f ∧
     f.running = false ∧ f.error = none ∧ f.output.data.toList = out
+
+abbrev ReturnsDataIn := ReturnsFor runtime
 
 abbrev ReturnsData := ReturnsDataIn false
 abbrev StaticReturnsData := ReturnsDataIn true
 
+/-- A simulated normal exit preserves the whole state, substate, message and code. -/
+theorem complete_isolated {pr : Bridge.Program} {e : Frame} {out : Bytes}
+    (h : Executes (modelFor pr) out e) :
+    IsolatedRun (fun f => f.error = none ∧ f.output.data.toList = out) e := by
+  induction h with
+  | last stop =>
+    obtain ⟨f, mv, halted, done⟩ := stop
+    exact Move.terminal mv halted done
+  | next mv _ ih => exact Move.prepend mv ih
+
 /-- A simulated run halts normally in `runFrame`, for any bound and any runner of messages. -/
-theorem complete {e : Frame} {out : Bytes} (h : Executes model out e)
+theorem complete {pr : Bridge.Program} {e : Frame} {out : Bytes} (h : Executes (modelFor pr) out e)
     {bound : Nat} (child : MessageRunner fork Nat bound) (b : GasMeter.gasHeld e.gas ≤ bound) :
     ∃ f : Frame, runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound child e b = .ok f ∧
       f.running = false ∧ f.error = none ∧ f.output.data.toList = out := by
-  induction h with
-  | last stop =>
-    obtain ⟨f, ⟨running, step⟩, halted, err, output⟩ := stop
-    refine ⟨f, ?_, halted, err, output⟩
-    rw [runFrame_next running step, runFrame_stopped halted]
-  | next mv _ ih =>
-    obtain ⟨running, step⟩ := mv
-    rw [runFrame_next running step]
-    exact ih _
+  obtain ⟨f, hf, halted, _, done⟩ := complete_isolated h child b
+  exact ⟨f, hf, halted, done⟩
 
 theorem execute (sound : Sound model) {c : Input} {g : Nat} {out : Bytes} {e : Frame}
     (run : Returns image hashes c g out) (s : Start c g e) : Executes model out e := by
@@ -103,8 +117,8 @@ theorem forward (sound : Sound model) {static : Bool} {c : Input} {g : Nat} {out
     (run : Returns image hashes c g out) : ReturnsDataIn static c g out :=
   fun child => runs sound run (start_initial static c g) child (le_refl g)
 
-theorem unique {static : Bool} {c : Input} {g : Nat} {a b : Bytes}
-    (ha : ReturnsDataIn static c g a) (hb : ReturnsDataIn static c g b) : a = b := by
+theorem unique {bs : Bytes} {static : Bool} {c : Input} {g : Nat} {a b : Bytes}
+    (ha : ReturnsFor bs static c g a) (hb : ReturnsFor bs static c g b) : a = b := by
   let child : MessageRunner fork Nat g := fun _ _ _ => .error .outOfGas
   obtain ⟨f, hf, _, _, ea⟩ := ha child
   obtain ⟨f', hf', _, _, eb⟩ := hb child

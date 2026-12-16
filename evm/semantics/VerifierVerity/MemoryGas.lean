@@ -50,6 +50,29 @@ theorem after_bounds {aw : UInt256} {cap x n : Nat} (bound : aw.toNat ≤ words 
     simp only [Nat.max_def, words]
     split <;> omega
 
+theorem Active.expand {m : Mem} {aw : UInt256} {cap x n : Nat} (h : Active m aw)
+    (bound : aw.toNat ≤ words cap) (small : cap < 2^32) (fits : n = 0 ∨ x + n ≤ cap) :
+    Active m (after aw x n) := by
+  have := (after_bounds bound small fits).1
+  exact fun i hi => h i (by omega)
+
+theorem Active.write {m : Mem} {aw : UInt256} {cap x n : Nat} {d : Bytes} (h : Active m aw)
+    (bound : aw.toNat ≤ words cap) (small : cap < 2^32) (fits : x + n ≤ cap) (hn : n ≠ 0) :
+    Active (Evm.write m x n d) (after aw x n) := by
+  intro i hi
+  have below : x + n ≤ i := by
+    have hm : EvmYul.MachineState.M aw.toNat x n = max aw.toNat ((x + n + 31) / 32) := by
+      unfold EvmYul.MachineState.M
+      split
+      · contradiction
+      · rfl
+    unfold after at hi
+    unfold words at bound
+    rw [hm, ofNat_toNat (by omega)] at hi
+    omega
+  rw [Evm.write, ite_eq_left (by simp [below])]
+  exact h.expand bound small (.inr fits) i hi
+
 /-- The gas of one range of memory and a base fee, out of `Rep`'s credit. -/
 theorem charge {aw : UInt256} {gas cap credit base x n : Nat} (bound : aw.toNat ≤ words cap)
     (small : cap < 2^32) (paid : credit + memCost cap ≤ gas + Cₘ aw)

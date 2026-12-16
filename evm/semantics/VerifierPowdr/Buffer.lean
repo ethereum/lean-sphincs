@@ -99,9 +99,13 @@ theorem Reads.mstore {m : Mem} {b : ByteArray} {a : Nat} {v : Wd} (h : Reads m b
   rwa [size_natToBytesPadded] at this
 
 theorem Reads.mstore8 {m : Mem} {b : ByteArray} {a : Nat} {v : Wd} (h : Reads m b) :
-    Reads (write m a 1 [UInt8.ofNat ((liftW v).toNat % 256)])
-      (MachineState.writeBytes b ⟨#[UInt8.ofNat ((liftW v).toNat % 256)]⟩ a) :=
-  Reads.writeBytes h (v := ⟨#[UInt8.ofNat ((liftW v).toNat % 256)]⟩) rfl
+    Reads (Geas.store8 m a v)
+      (MachineState.writeBytes b ⟨#[UInt8.ofNat ((liftW v).toNat % 256)]⟩ a) := by
+  have low : UInt8.ofNat ((liftW v).toNat % 256) = UInt8.ofNat v.toNat := by
+    apply UInt8.toNat_inj.mp
+    simp only [lift_nat, UInt8.toNat_ofNat', Nat.mod_mod]
+  rw [low]
+  exact Reads.writeBytes h (v := ⟨#[UInt8.ofNat v.toNat]⟩) rfl
 
 theorem Reads.readWord {m : Mem} {b : ByteArray} (h : Reads m b) (i : Nat) :
     MachineState.readWord b i = liftW (word (m i 32)) := by

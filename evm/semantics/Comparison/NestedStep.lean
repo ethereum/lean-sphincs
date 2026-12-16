@@ -5,10 +5,9 @@ public import EthLib.Execution.Evm.Call.MessageCall
 /-!
 # One STATICCALL step of a caller frame in EthLib
 
-The caller's STATICCALL at Cancun (`Fork.dencun`), with one gas counter (`Nat`), to a warm
-account that is no precompile, from a frame below the greatest depth.
+The caller's STATICCALL at Cancun (`Fork.dencun`), with one gas counter (`Nat`).
 
-The step pops the six operands, pays the warm access, the growth of memory and the gas it passes
+The step pops the six operands, pays the target access, the growth of memory and the gas it passes
 on, and asks for a message. The message runs through `processMessage`, and `resumeCall` gives
 the caller its flag, the return data and the copy of the output, whatever the callee returned.
 -/
@@ -64,11 +63,6 @@ private theorem pops {e : F} {gw aw io is oo os : U256} {rest : List U256}
   subst h
   rfl
 
-private theorem access_warm {x : F} {a : Address} (warm : a ∈ x.substate.accessedAddresses) :
-    accessAddress x a = (false, { x with substate := { x.substate with
-      accessedAddresses := x.substate.accessedAddresses.insert a } }) := by
-  simp [accessAddress, warm, show Fork.berlin ≤ Fork.dencun by decide]
-
 private theorem delegation {x : F} {a : Address} {code : ByteArray}
     (hc : accountCode x a = .ok code) (known : Nat) :
     accessDelegation x a known = .ok (⟨a, code, false, 0⟩, x) := by
@@ -91,17 +85,59 @@ theorem grant_le {e : F} {gw io is oo os : U256} (hgas : 100 + (growth e io is o
   unfold grant maxMessageCallGas
   omega
 
-private theorem msg_gas {e : F} {gw io is oo os : U256}
-    (hgas : 100 + (growth e io is oo os).cost ≤ e.gas) :
-    messageCallGas .dencun 0 gw.toNat e.gas (growth e io is oo os).cost 100 =
-      ⟨grant e gw io is oo os + 100, grant e gw io is oo os⟩ := by
+/-- Deduct just the cold surcharge, before applying the warm EIP-150 formula. -/
+def priced (e : F) (s : Nat) : F := { e with gas := e.gas - s }
+
+private theorem msg_gas {e : F} {gw io is oo os : U256} {s : Nat}
+    (hgas : 100 + s + (growth e io is oo os).cost ≤ e.gas) :
+    messageCallGas .dencun 0 gw.toNat e.gas (growth e io is oo os).cost (100 + s) =
+      ⟨grant (priced e s) gw io is oo os + (100 + s), grant (priced e s) gw io is oo os⟩ := by
   simp only [messageCallGas, messageCallGasUsing, ite_true, Nat.add_zero,
-    show Fork.dencun ≥ Fork.tangerineWhistle ∧ 100 + (growth e io is oo os).cost ≤ e.gas from
-      ⟨by decide, by omega⟩]
+    show Fork.dencun ≥ Fork.tangerineWhistle ∧ 100 + s + (growth e io is oo os).cost ≤ e.gas from
+      ⟨by decide, hgas⟩]
+  rw [show e.gas - (growth e io is oo os).cost - (100 + s) =
+    e.gas - s - (growth e io is oo os).cost - 100 by omega]
   rfl
 
-/-- STATICCALL to a warm account `toAddressMasked aw` below the greatest depth asks for
-`message` from `caller`, and resumes with `resumeCall`. -/
+/-- Factor out the EIP-2929 surcharge at the actual opcode. `genericCall` still
+performs the depth check, including a refund when no child can be started. -/
+theorem step_paid {e : F} {code : ByteArray} {gw aw io is oo os : U256} {rest : List U256}
+    {s : Nat} {result : StepResult .dencun Nat}
+    (hop : e.code[e.pc]? = some 0xfa)
+    (h : e.stack.val = gw :: aw :: io :: is :: oo :: os :: rest)
+    (price : callBaseCost .dencun (decide (toAddressMasked aw ∉ e.substate.accessedAddresses)) = 100 + s)
+    (hc : accountCode e (toAddressMasked aw) = .ok code)
+    (hgas : 100 + s + (growth e io is oo os).cost ≤ e.gas)
+    (finish : genericCall (caller (priced e s) (toAddressMasked aw) gw io is oo os)
+      (message (priced e s) (toAddressMasked aw) code gw io is oo os) 0 oo os = .ok result) :
+    step .dencun e = .ok result := by
+  have cap : 100 + (growth (priced e s) io is oo os).cost ≤ (priced e s).gas := by
+    change 100 + (growth e io is oo os).cost ≤ e.gas - s
+    omega
+  have cap' := grant_le (gw := gw) cap
+  change grant (priced e s) gw io is oo os + 100 + (growth e io is oo os).cost ≤ e.gas - s at cap'
+  rw [step_staticcall hop, callStep_eq, pops h]
+  simp only [bind, Except.bind, accessAddress, show Fork.berlin ≤ Fork.dencun by decide,
+    ite_true, checkGas, show ¬ (Fork.dencun ≥ Fork.glamsterdam) by decide,
+    false_and, ite_false, pure, Except.pure]
+  rw [delegation (code := code) ?hc]
+  case hc => exact hc
+  simp only [payCall_eq, callExtraGas, callNewAccountStateGas, callNewAccountExecutionGas,
+    show ¬ (Fork.dencun ≥ Fork.glamsterdam) by decide, false_and, ite_false, reduceCtorEq, price,
+    callValueCost, ite_true, Nat.add_zero, recordAccountRead, gasLeft_nat]
+  rw [← growth, msg_gas hgas, charge ?hle]
+  case hle =>
+    change grant (priced e s) gw io is oo os + (100 + s) + (growth e io is oo os).cost ≤ e.gas
+    omega
+  simp only [bind, Except.bind, pure, Except.pure, finishCall, finishCallUsing, reservoir_nat,
+    reduceCtorEq, false_and, ite_false, callerFrame, recordAccountRead, not_neg]
+  rw [show e.gas - (grant (priced e s) gw io is oo os + (100 + s) + (growth e io is oo os).cost) =
+    e.gas - s - (grant (priced e s) gw io is oo os + 100 + (growth e io is oo os).cost) by omega]
+  rcases e with ⟨_, ⟨stk, _⟩⟩
+  dsimp only at h
+  subst h
+  exact congrArg (keepReads _ .next) (congrArg (keepReads _ .next) finish) |>.trans rfl
+
 theorem step_child {e : F} {code : ByteArray} {gw aw io is oo os : U256} {rest : List U256}
     (hop : e.code[e.pc]? = some 0xfa)
     (h : e.stack.val = gw :: aw :: io :: is :: oo :: os :: rest)
@@ -111,25 +147,14 @@ theorem step_child {e : F} {code : ByteArray} {gw aw io is oo os : U256} {rest :
     step .dencun e = .ok (.child (caller e (toAddressMasked aw) gw io is oo os)
       (message e (toAddressMasked aw) code gw io is oo os)
       (resumeCall .dencun (caller e (toAddressMasked aw) gw io is oo os) 0 oo os)) := by
-  rw [step_staticcall hop, callStep_eq, pops h]
-  simp only [bind, Except.bind, access_warm, warm, checkGas,
-    show ¬ (Fork.dencun ≥ Fork.glamsterdam) by decide, false_and, ite_false, pure, Except.pure]
-  rw [delegation (code := code) ?hc]
-  case hc => exact hc
-  simp only [keepReads, payCall_eq, callExtraGas, callNewAccountStateGas,
-    callNewAccountExecutionGas, show ¬ (Fork.dencun ≥ Fork.glamsterdam) by decide, false_and,
-    ite_false, reduceCtorEq, callBaseCost, accountAccessCost, callValueCost, ite_true, Nat.add_zero,
-    show Fork.dencun ≥ Fork.berlin by decide, recordAccountRead, gasLeft_nat]
-  rw [show GasCosts.WARM_ACCESS = 100 from rfl, ← growth, msg_gas hgas]
-  rw [charge ?hle]
-  case hle => exact grant_le (gw := gw) hgas
-  simp only [bind, Except.bind, pure, Except.pure, finishCall, finishCallUsing, reservoir_nat,
-    reduceCtorEq, false_and, ite_false, callerFrame, genericCall, recordAccountRead,
-    STACK_DEPTH_LIMIT, not_neg, Functor.map, show ¬ e.message.depth + 1 > 1024 by omega]
-  rcases e with ⟨_, ⟨stk, _⟩⟩
-  dsimp only at h
-  subst h
-  rfl
+  refine step_paid (s := 0) hop h ?_ hc hgas ?_
+  · simp only [warm, not_true, decide_false]; rfl
+  · unfold genericCall
+    split
+    · rename_i deep
+      change e.message.depth + 1 > 1024 at deep
+      omega
+    · rfl
 
 /-! ## The message -/
 
@@ -269,6 +294,21 @@ structure Resumed (e : F) (a : Address) (gw io is oo os : U256) (rest : List U25
   code : after.code = e.code
   flags : after.validJumpDestinations = e.validJumpDestinations
   state : after.state = child.state
+  incorporated : after.substate =
+    (incorporateChild .dencun (caller e a gw io is oo os) child).substate
+
+/-- A child that leaves its initial substate alone contributes no new logs,
+refunds, deletions, touches or accesses, whether successful or reverted. -/
+theorem incorporate_unchanged {x child : F} (h : child.substate = x.substate.child) :
+    (incorporateChild .dencun x child).substate = x.substate := by
+  have same (s : Std.ExtTreeSet Address) : s.insertMany s.toList = s := by
+    ext a
+    simp only [Std.ExtTreeSet.mem_insertMany_list, List.contains_iff_mem,
+      Std.ExtTreeSet.mem_toList, or_self]
+  rw [incorporateChild_eq]
+  simp only [touchedOnError, touchedOnSuccess, show ¬ Fork.dencun < Fork.paris by decide,
+    and_false, false_and, ite_false, h, Substate.child, Substate.empty, same, Array.append_empty,
+    Int.add_zero, ite_self]
 
 theorem resume {e : F} {a : Address} {gw aw io is oo os : U256} {rest : List U256}
     (h : e.stack.val = gw :: aw :: io :: is :: oo :: os :: rest) (child : F) :
@@ -283,7 +323,8 @@ theorem resume {e : F} {a : Address} {gw aw io is oo os : U256} {rest : List U25
     simp only [hn, incorporateChild_eq, refillStateGas, pushWord, Stack.push, bind, Except.bind,
       pure, Except.pure, caller, drop, STACK_LIMIT, nf, dite_false, Bool.false_eq_true, ite_false,
       ite_true] <;>
-    exact ⟨_, rfl, ⟨by simp [advance, hn], rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
+    refine ⟨_, rfl, ⟨by simp [advance, hn], rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩⟩ <;>
+    simp only [incorporateChild_eq, hn, Bool.false_eq_true, ite_false, ite_true] <;> rfl
 
 /-! ## The loop of the caller -/
 

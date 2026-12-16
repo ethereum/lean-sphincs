@@ -9,20 +9,22 @@ import VerifierVerity.Stack
 namespace Comparison.Ve
 open leanSphincs leanSphincs.Evm Spec Comparison.Bridge
 
-theorem sound : Sound model where
+theorem soundFor (prog : Bridge.Program) : SoundAt prog (modelFor prog) where
   normal := by
     rintro ⟨k, imm⟩ h
     rcases h with hs | hp | hm
-    · exact @stack k imm hs
-    · exact @push ⟨k, imm⟩ hp.1 hp.2
-    · exact @memory k imm hm
-  jump := @jump
-  branch := @branch
-  ret := @ret
+    · exact @stack prog k imm hs
+    · exact @push prog ⟨k, imm⟩ hp.1 hp.2
+    · exact @memory prog k imm hm
+  jump := @jump prog
+  branch := @branch prog
+  ret := @ret prog
   weaken := by
     intro c cap pc xs m g g' e le h
-    change Rep c cap pc xs m g e at h
+    change Rep prog c cap pc xs m g e at h
     exact { h with paid := (Nat.add_le_add_right le _).trans h.paid }
+
+theorem sound : Sound model := soundFor .solidity
 
 /-- Full EVMYulLean frame execution with its own decoder, jump scanner, gas and
 opaque FFI hash. No assumption about native Keccak is needed for this statement. -/

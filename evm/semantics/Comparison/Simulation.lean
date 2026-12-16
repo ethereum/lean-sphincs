@@ -104,12 +104,14 @@ theorem monotone {H : Hashes Id} {c : Input} {ops : List Op} {s t : State}
     have inc := grows hu
     exact ⟨inc.1.trans (ih ht).1, inc.2.1.trans (ih ht).2⟩
 
-structure Sound {α : Type} (M : Model α) : Prop where
-  normal : ∀ o, Supported o.tag → Normal M o
-  jump : Jump M
-  branch : Branch M
-  ret : Return M
+structure SoundAt {α : Type} (p : Program) (M : Model α) : Prop where
+  normal : ∀ o, Supported o.tag → NormalAt p M o
+  jump : JumpAt p M
+  branch : BranchAt p M
+  ret : ReturnAt p M
   weaken : ∀ {c cap pc xs m g g' e}, g' ≤ g → M.rep c cap pc xs m g e → M.rep c cap pc xs m g' e
+
+abbrev Sound {α : Type} (M : Model α) := SoundAt .solidity M
 
 variable {α : Type} {M : Model α} {cap pc g : Nat} {c : Input} {out : Bytes}
 
@@ -123,9 +125,11 @@ inductive Halts (M : Model α) (stop : α → Prop) : α → Prop where
   | next {e f} : M.move e f → Halts M stop f → Halts M stop e
 
 /-- `REVERT(0, 0)` leads to `stop`, the model's empty revert. -/
-def Revert (M : Model α) (stop : α → Prop) : Prop :=
+def RevertAt (p : Program) (M : Model α) (stop : α → Prop) : Prop :=
   ∀ {c : Input} {cap pc g : Nat} {xs : List Wd} {m : Mem} {e : α},
-    At runtime pc [253] → M.rep c cap pc (0 :: 0 :: xs) m g e → stop e
+    At p.code pc [253] → M.rep c cap pc (0 :: 0 :: xs) m g e → stop e
+
+abbrev Revert (M : Model α) := RevertAt .solidity M
 
 theorem straight (a : Sound M) {Q : α → Prop} (back : ∀ {e f}, M.move e f → Q f → Q e)
     {ops : List Op} {s t : State} {suffix : Bytes} {e : α}

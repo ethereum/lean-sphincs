@@ -6,7 +6,7 @@ public import VerifierPowdr.Model
 # The price of memory in powdr's semantics
 
 The growth of the active words for one range that fits in `cap`, from active words within
-`words cap`, stays within `words cap` and is paid out of the credit that `Rep` keeps.
+`words cap`, stays within `words cap` and is paid out of the credit that `RepFor` keeps.
 -/
 
 @[expose] public section
@@ -42,7 +42,7 @@ theorem after_lt {curr x n : Nat} (hc : curr < 2^256) (hx : x < 2^256) (hn : n <
   · simp only [Nat.max_def]
     split <;> omega
 
-/-- The gas of one range of memory, out of `Rep`'s credit. -/
+/-- The gas of one range of memory, out of `RepFor`'s credit. -/
 theorem expand {curr gas cap credit base x n : Nat} (hc : curr < 2^256) (hx : x < 2^256)
     (hn : n < 2^256) (bound : curr ≤ words cap)
     (paid : credit + memCost cap ≤ gas + MachineState.memCost curr)

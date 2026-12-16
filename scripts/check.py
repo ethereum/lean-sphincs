@@ -49,6 +49,7 @@ def read(*path):
 FORMAL = os.path.join(ROOT, "formal")
 sources = sorted(p for p in glob.glob(os.path.join(FORMAL, "**", "*.lean"), recursive=True) if "/.lake/" not in p)
 sources.extend(os.path.join(ROOT, p) for p in runtime.SOURCES if not p.startswith("formal/"))
+sources.extend([runtime.GEAS_SOURCE, runtime.GEAS_HEX])
 sources.extend(os.path.join(FORMAL, p) for p in ("lean-toolchain", "lakefile.toml", "lake-manifest.json"))
 built = hashlib.sha256(b"".join(open(p, "rb").read() for p in sources)).hexdigest() + "\n"
 if "--built" in sys.argv:
@@ -73,6 +74,7 @@ def parameters(key, profile):
 
 
 figures = {
+    "GEAS_OBJECT": runtime.GEAS_HEX.read_text().strip(),
     "BITS": S.BITS, "MESSAGE_BITS": 8 * S.MESSAGE, "SIZE": S.SIZE, "VERIFY": S.VERIFY,
     "KEYGEN_STANDARD": S.keygen(standard["kept"]), "KEYGEN_AUTOMATED": S.keygen(automated["kept"]),
     "KEYGEN_CALLS_STANDARD": S.keygen_calls(standard["kept"]), "KEYGEN_CALLS_AUTOMATED": S.keygen_calls(automated["kept"]),

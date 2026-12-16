@@ -14,12 +14,13 @@ def Verdict (result : Option Bool) (f : Frame) : Prop :=
   | none => f.error = some .revert ∧ f.output.data.toList = []
   | some b => f.error = none ∧ f.output.data.toList = answer b
 
-/-- All callees, not just accepting signatures, return the unused gas. -/
+/-- For every input, a Solidity verifier frame returns unused gas without
+changing the state, substate, message or code, including on REVERT. -/
 theorem bounded_run {c : Input} {grant : Nat} {e : Frame} (enough : 91194 ≤ grant)
     (init : Start c grant e) {g : Nat} (child : MessageRunner fork Nat g)
     (b : GasMeter.gasHeld e.gas ≤ g) :
     ∃ f : Frame, runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child e b = .ok f ∧
-      f.running = false ∧ Verdict (evmResult c) f ∧ grant - 91194 ≤ f.gas := by
+      f.running = false ∧ Verdict (evmResult c) f ∧ grant - 91194 ≤ f.gas ∧ Isolated e f := by
   cases h : evmResult c with
   | none =>
     have run := (evm_calldata c 91194 le_rfl).2.1.mpr h
@@ -50,7 +51,7 @@ theorem warm_call {c : Input} {left : Nat} {e : Frame} (enough : 92741 ≤ left)
       ∀ pre post, price beforeCall = some pre → price afterCall = some post →
         post ≤ left - call.cost + f.gas ∧ left + pre - (left - call.cost + f.gas - post) ≤ 91330 := by
   obtain ⟨grant, cost, afford⟩ := forwarding left enough
-  obtain ⟨f, hf, stopped, result, unused⟩ := bounded_run grant init child b
+  obtain ⟨f, hf, stopped, result, unused, _⟩ := bounded_run grant init child b
   refine ⟨f, hf, stopped, result, ?_⟩
   rw [cost] at afford ⊢
   exact measured enough afford unused rfl

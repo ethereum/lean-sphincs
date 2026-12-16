@@ -19,18 +19,21 @@ theorem rejects_from {c : Input} {g credit : Nat} {e : Frame} (run : Rejects has
   ⟨f, hf, halted, err, out⟩
 
 /-- The call reverts with empty output, whatever runs the messages of the frame. -/
-def RevertsIn (static : Bool) (c : Input) (g : Nat) : Prop :=
+def RevertsFor (bs : Bytes) (static : Bool) (c : Input) (g : Nat) : Prop :=
   ∀ child : MessageRunner fork Nat g, ∃ f : Frame,
-    runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child (initialIn static c g) (le_refl g) = .ok f ∧
+    runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) g child
+      (start bs static c g) (le_refl g) = .ok f ∧
     f.running = false ∧ f.error = some .revert ∧ f.output.data.toList = []
+
+abbrev RevertsIn := RevertsFor runtime
 
 theorem rejects (static : Bool) {c : Input} {g credit : Nat} (run : Rejects hashes c 0 [] zero credit)
     (paid : credit + memCost 950 ≤ g) : RevertsIn static c g :=
   fun child => rejects_from run paid (start_initial static c g) child (le_refl g)
 
 /-- A reverted call has no normal return, with any output. -/
-theorem RevertsIn.not_returns {static : Bool} {c : Input} {g : Nat} (h : RevertsIn static c g)
-    (out : Bytes) : ¬ ReturnsDataIn static c g out := by
+theorem RevertsFor.not_returns {bs : Bytes} {static : Bool} {c : Input} {g : Nat}
+    (h : RevertsFor bs static c g) (out : Bytes) : ¬ ReturnsFor bs static c g out := by
   intro r
   let child : MessageRunner fork Nat g := fun _ _ _ => .error .outOfGas
   obtain ⟨f, hf, -, err, -⟩ := r child
@@ -39,6 +42,10 @@ theorem RevertsIn.not_returns {static : Bool} {c : Input} {g : Nat} (h : Reverts
   cases hf'
   rw [err] at err'
   contradiction
+
+theorem RevertsIn.not_returns {static : Bool} {c : Input} {g : Nat} (h : RevertsIn static c g)
+    (out : Bytes) : ¬ ReturnsDataIn static c g out :=
+  RevertsFor.not_returns h out
 
 theorem rejects_not_returns (static : Bool) {c : Input} {g credit : Nat}
     (run : Rejects hashes c 0 [] zero credit) (paid : credit + memCost 950 ≤ g) (out : Bytes) :

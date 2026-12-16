@@ -143,7 +143,7 @@ theorem Steps.exec {s s' : Cfg} {r : Halt} (h : Steps code H c s s') (e : Exec c
 /-! ### Straight-line opcodes -/
 
 /-- `step` uses the incoming cost and memory mark only to add to them. -/
-private theorem step_frame (stk : List Wd) (mem : Mem) (cost top k imm : ℕ) :
+theorem step_frame (stk : List Wd) (mem : Mem) (cost top k imm : ℕ) :
     step H c ⟨stk, mem, cost, top⟩ ⟨k, imm⟩ = (step H c ⟨stk, mem, 0, 0⟩ ⟨k, imm⟩).map
       fun r => ⟨r.stk, r.mem, cost + r.cost, max top r.top⟩ := by
   unfold step
@@ -191,9 +191,9 @@ private theorem step_frame (stk : List Wd) (mem : Mem) (cost top k imm : ℕ) :
   cases bin k x y <;> simp
 
 /-- Each opcode pushes at most one word, and changes memory only by a `write`. -/
-private theorem step_shape {stk : List Wd} {mem : Mem} {cost top : ℕ} {o : Op} {r : State}
+theorem step_shape {stk : List Wd} {mem : Mem} {cost top : ℕ} {o : Op} {r : State}
     (h : step H c ⟨stk, mem, cost, top⟩ o = some r) :
-    r.stk.length ≤ stk.length + 1 ∧ (r.mem = mem ∨ ∃ a n d, r.mem = write mem a n d) := by
+    r.stk.length ≤ stk.length + 1 ∧ (r.mem = mem ∨ ∃ a n d, r.mem = write mem a n d ∧ d.length = n) := by
   rcases o with ⟨k, imm⟩
   unfold step at h
   dsimp only at h
@@ -233,11 +233,13 @@ private theorem step_shape {stk : List Wd} {mem : Mem} {cost top : ℕ} {o : Op}
   · cases h
   dsimp only at h
   by_cases h82 : k = 82
-  · simp [h82] at h; cases h; simp [store]; omega
+  · simp [h82] at h; cases h
+    exact ⟨by simp; omega, .inr ⟨_, _, _, rfl, length_bytes _⟩⟩
   by_cases h55 : k = 55
   · rcases ys with _ | ⟨n, zs⟩
     · simp [h55] at h
-    · simp [h55] at h; cases h; simp; omega
+    · simp [h55] at h; cases h
+      exact ⟨by simp; omega, .inr ⟨_, _, _, rfl, by simp [slice]; omega⟩⟩
   by_cases h32 : k = 32
   · simp [h32] at h; cases h; simp
   simp only [h82, h55, h32, ite_false] at h
@@ -286,7 +288,7 @@ private theorem fold_empty : ∀ {ops : List Op} {s s' : State},
     rcases e : step H c ⟨st, m, f, t⟩ o with _ | s1 <;> rw [e] at h
     · cases h
     refine fold_empty h ?_
-    rcases (step_shape e).2 with e' | ⟨a, n, d, e'⟩ <;> rw [e']
+    rcases (step_shape e).2 with e' | ⟨a, n, d, e', _⟩ <;> rw [e']
     · exact hm
     · exact write_empty hm a n d
 
@@ -343,7 +345,7 @@ private theorem Laid.fetch {xs : List Segment} {raw : Bytes} {pc : ℕ} {b : Blo
 private theorem byte_toNat {k : ℕ} (h : k < 256) : (UInt8.ofNat k).toNat = k := by
   simp [Nat.mod_eq_of_lt h]
 
-private theorem width_tag (o : Op) : width o.tag = o.width := by
+theorem width_tag (o : Op) : width o.tag = o.width := by
   unfold width Op.width
   split_ifs <;> omega
 
@@ -362,7 +364,7 @@ private theorem scan_op {o : Op} (ho : o.tag < 256) (r : Bytes) (d : ℕ) :
     show o.width + 1 + d = (o.width + d) + 1 by omega, scan, Nat.add_one_ne_zero, ite_false,
     Nat.add_sub_cancel, byte_toNat ho, width_tag, e]
 
-private theorem scan_ops : ∀ {ops : List Op}, (∀ o ∈ ops, o.tag < 256) → ∀ r d,
+theorem scan_ops : ∀ {ops : List Op}, (∀ o ∈ ops, o.tag < 256) → ∀ r d,
     scan 0 (ops.flatMap Op.encode ++ r) ((ops.flatMap Op.encode).length + d) = scan 0 r d
   | [], _, r, d => by simp
   | o :: os, h, r, d => by
@@ -403,15 +405,15 @@ theorem Laid.dest {xs : List Segment} {raw : Bytes} {d : ℕ} (lay : Laid xs raw
     subst hd
     simp [Block.encode, hops, Op.encode, scan]
 
-private theorem drop_after {raw a b : Bytes} {P : ℕ} (h : raw.drop P = a ++ b) :
+theorem drop_after {raw a b : Bytes} {P : ℕ} (h : raw.drop P = a ++ b) :
     raw.drop (P + a.length) = b := by
   rw [← List.drop_drop, h, List.drop_left]
 
-private theorem opAt_of {raw r : Bytes} {P k : ℕ} (h : raw.drop P = UInt8.ofNat k :: r)
+theorem opAt_of {raw r : Bytes} {P k : ℕ} (h : raw.drop P = UInt8.ofNat k :: r)
     (hk : k < 256) : opAt raw P = k := by
   rw [opAt, h, List.headD_cons, byte_toNat hk]
 
-private theorem decode {raw r : Bytes} {P : ℕ} {o : Op} (h : raw.drop P = o.encode ++ r)
+theorem decode {raw r : Bytes} {P : ℕ} {o : Op} (h : raw.drop P = o.encode ++ r)
     (ht : o.tag < 256) (hi : o.imm < 256^o.width) : opAt raw P = o.tag ∧ immAt raw P = o.imm := by
   have hop : opAt raw P = o.tag := opAt_of h ht
   refine ⟨hop, ?_⟩

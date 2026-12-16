@@ -14,16 +14,17 @@ open EthLib.Execution.Evm (accountCode loadWord memoryReadBytes runFrame step_de
 
 /-- Entry at the first probe. `cd` points to the length word of the Solidity
 `bytes` object. Its allocated extent also covers the output word at zero. -/
-structure Entry (c : Input) (cd aw cont : U256) (rest : List U256) (e : Frame) : Prop where
+structure EntryFor (pr : Bridge.Program) (start : Nat) (c : Input) (cd aw cont : U256)
+    (rest : List U256) (e : Frame) : Prop where
   running : e.running = true
-  pc : e.pc = gasWindowPC
-  region : Region e.code gasWindowPC gasWindow
+  pc : e.pc = start
+  region : Region e.code start gasWindow
   stack : e.stack.val = cd :: 0 :: 32 :: cont :: aw :: rest
   space : rest.length + 8 ≤ 1024
-  gas : 92766 ≤ e.gas
+  gas : callGas pr + 25 ≤ e.gas
   fits : e.gas < 2^256
   warm : toAddressMasked aw ∈ e.substate.accessedAddresses
-  code : accountCode e (toAddressMasked aw) = .ok raw
+  code : accountCode e (toAddressMasked aw) = .ok (rawFor pr)
   depth : e.message.depth < 1024
   plain : ∀ p, e.message.txEnv.precompiles (toAddressMasked aw) = some p →
     EthLib.Execution.Evm.Precompiles.isPrecompile .dencun p.toU256.toNat = false
@@ -32,6 +33,21 @@ structure Entry (c : Input) (cd aw cont : U256) (rest : List U256) (e : Frame) :
   length : (word (memoryReadBytes e.memory cd.toNat 32).data.toList).toNat = c.data.length
   data : memoryReadBytes e.memory (cd.toNat + 32) c.data.length = ⟨c.data.toArray⟩
   value : c.value = 0
+
+abbrev Entry := EntryFor .solidity gasWindowPC
+
+/-- The charge is tied to the grant and refund in the actual child execution,
+not merely to an upper bound on the cost of a separate local run. -/
+def Receipt (pr : Bridge.Program) (c : Input) (cd aw cont : U256) (rest : List U256)
+    (e f : Frame) (used : Nat) : Prop :=
+  ∃ (call child after : Frame) (gw is : U256),
+    let st := cont :: BitVec.ofNat 256 (e.gas - 2) :: rest
+    Trace e (gasWindow.take 9) call ∧ call.gas = e.gas - 25 ∧ gw.toNat = call.gas ∧
+    PoisedFor pr c gw aw (cd + 32) is 0 32 st call ∧
+    budget pr ≤ grant call gw (cd + 32) is 0 32 ∧
+    Invocation pr c gw aw (cd + 32) is 0 32 st call child after ∧
+    Returned (decision pr c) st call after ∧ Trace after afterCall f ∧
+    used = 136 + (grant call gw (cd + 32) is 0 32 - child.gas)
 
 private theorem loaded {m : ByteArray} {i : Nat} (fit : i + 32 ≤ m.size) :
     loadWord (memoryReadBytes m i 32) 0 32 = word (memoryReadBytes m i 32).data.toList := by
@@ -42,15 +58,15 @@ private theorem loaded {m : ByteArray} {i : Nat} (fit : i + 32 ≤ m.size) :
     List.take_of_length_le len.le, ofBE_eq]
   rfl
 
-variable {c : Input} {cd aw cont : U256} {rest : List U256} {e : Frame}
+variable {pr : Bridge.Program} {start : Nat} {c : Input} {cd aw cont : U256} {rest : List U256} {e : Frame}
 
 /-- Derive every call operand, in particular the forwarded gas request and
 input range, from the compiled prefix and the `bytes` object in memory. -/
-private theorem setup (p : Entry c cd aw cont rest e) :
+private theorem setup (p : EntryFor pr start c cd aw cont rest e) :
     ∃ (call : Frame) (gw is : U256), Trace e (gasWindow.take 9) call ∧
-      call.gas = e.gas - 25 ∧ call.code = e.code ∧ call.pc = gasWindowPC + 9 ∧
+      call.gas = e.gas - 25 ∧ call.code = e.code ∧ call.pc = start + 9 ∧
       32 ≤ call.memory.size ∧ gw.toNat = call.gas ∧
-      Poised c gw aw (cd + 32) is 0 32 (cont :: BitVec.ofNat 256 (e.gas - 2) :: rest) call := by
+      PoisedFor pr c gw aw (cd + 32) is 0 32 (cont :: BitVec.ofNat 256 (e.gas - 2) :: rest) call := by
   have allocated := p.allocated
   have fit : cd.toNat + 32 ≤ e.memory.size := by omega
   have limit := p.noWrap
@@ -59,6 +75,7 @@ private theorem setup (p : Entry c cd aw cont rest e) :
   have bytes : Region e.code e.pc ((gasWindow.take 9) ++ 0xfa :: afterCall) := by
     rw [p.pc]; exact p.region
   have gas := p.gas
+  have buffer := margin pr
   have fits := p.fits
   have block := prepare (aw := aw) (cont := cont) (g := e.gas) (by omega) p.space fit
   rw [loaded fit] at block
@@ -94,14 +111,14 @@ private theorem returned_stack {result : Option Bool} {after : Frame}
     rw [st]
     exact ⟨rfl, by omega⟩
 
-private theorem finish_call {after : Frame} {first : U256}
-    (ret : Returned (evmResult c) (cont :: first :: rest) e after) (output : 32 ≤ e.memory.size)
+private theorem finish_call {after : Frame} {first : U256} {result : Option Bool}
+    (ret : Returned result (cont :: first :: rest) e after) (output : 32 ≤ e.memory.size)
     (running : after.running = true) (code : Region after.code after.pc afterCall)
     (space : rest.length + 8 ≤ 1024) (gas : 13 ≤ after.gas) :
     ∃ f : Frame, Trace after afterCall f ∧ f.running = true ∧ f.code = after.code ∧
       f.pc = after.pc + 5 ∧ f.gas = after.gas - 13 ∧
       f.stack.val = BitVec.ofNat 256 (after.gas - 13) :: first :: cont ::
-        (if evmResult c = some true then 1 else 0) :: rest := by
+        (if result = some true then 1 else 0) :: rest := by
   obtain ⟨st, allocated⟩ := returned_stack ret output
   have block := finish (flag := after.stack.val.headD 0) (cont := cont) (first := first)
     gas space allocated
@@ -112,24 +129,24 @@ private theorem finish_call {after : Frame} {first : U256}
 /-- Execute all fifteen bytes, from the first GAS through the second GAS.
 Both readings are the actual words on the stack. Neither wraps, and their
 ordinary unsigned difference is bounded for all three verifier outcomes. -/
-theorem probe (p : Entry c cd aw cont rest e) {bound : Nat} (b : GasMeter.gasHeld e.gas ≤ bound) :
+theorem probe (p : EntryFor pr start c cd aw cont rest e) :
     ∃ (f : Frame) (first second : U256) (used : Nat), Trace e gasWindow f ∧
-      f.running = true ∧ f.code = e.code ∧ f.pc = gasWindowPC + gasWindow.length ∧
-      f.stack.val = second :: first :: cont :: (if evmResult c = some true then 1 else 0) :: rest ∧
+      f.running = true ∧ f.code = e.code ∧ f.pc = start + gasWindow.length ∧
+      f.stack.val = second :: first :: cont :: (if decision pr c = some true then 1 else 0) :: rest ∧
       first.toNat = e.gas - 2 ∧ second.toNat = f.gas ∧ second.toNat ≤ first.toNat ∧
-      first.toNat - second.toNat = used ∧ used ≤ 91330 ∧
-      ∃ b', runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound (nested bound) e b =
-        runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound (nested bound) f b' := by
+      first.toNat - second.toNat = used ∧ used ≤ budget pr + 136 ∧ 6 ≤ f.gas ∧
+      Receipt pr c cd aw cont rest e f used := by
   obtain ⟨call, gw, is, pre, left, code, pc, output, requested, poised⟩ := setup p
   have gas := p.gas
-  obtain ⟨after, mid, running, same, next, ret, paid, cost⟩ :=
-    warm_trace poised output requested (by omega)
+  have enough : callGas pr ≤ call.gas := by omega
+  obtain ⟨child, after, inv, mid, running, same, next, ret, paid, exactCost, cost⟩ :=
+    warm_trace poised output requested enough
   have bytes : Region after.code after.pc afterCall := by
     rw [same, code, next, pc]
-    have r : Region e.code gasWindowPC ((gasWindow.take 9) ++ 0xfa :: afterCall) := p.region
+    have r : Region e.code start ((gasWindow.take 9) ++ 0xfa :: afterCall) := p.region
     exact r.split.2.tail
   obtain ⟨f, post, live, finalCode, finalPC, remaining, stack⟩ :=
-    finish_call ret output running bytes p.space paid
+    finish_call ret output running bytes p.space (by omega)
   have trace : Trace e gasWindow f := (pre.append mid).append post
   have fits := p.fits
   have le := mid.gas_le
@@ -138,7 +155,8 @@ theorem probe (p : Entry c cd aw cont rest e) {bound : Nat} (b : GasMeter.gasHel
   have second : (BitVec.ofNat 256 (after.gas - 13)).toNat = f.gas :=
     (Nat.mod_eq_of_lt (show after.gas - 13 < 2^256 by omega)).trans remaining.symm
   refine ⟨f, _, _, _, trace, live, finalCode.trans (same.trans code), ?_, stack, first, second,
-    by omega, rfl, by omega, trace.loop b⟩
+    by omega, rfl, by omega, by omega, call, child, after, gw, is, pre, left, requested, poised,
+    enough_grant poised.input output requested enough, inv, ret, post, by omega⟩
   rw [finalPC, next, pc]
   rfl
 

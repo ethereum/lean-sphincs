@@ -12,6 +12,8 @@ open leanSphincs leanSphincs.Evm Spec Comparison.Bridge
 open EvmYul (UInt256)
 open EvmYul.EVM (D_J_aux parseInstr argOnNBytesOfInstr)
 
+variable {prog : Bridge.Program}
+
 namespace Scan
 
 /-- Every byte below 256 parses, and the data it skips is the width of its `Op`. -/
@@ -73,13 +75,13 @@ end Scan
 
 open Scan in
 /-- A destination of the image is among the jump destinations EvmYulLean computes. -/
-theorem dest_mem {n : Nat} (h : Dest (assemble image) n) : UInt256.ofNat n ∈ jumps := by
-  have sets := Bridge.scan runtime_encoded h (fun pc => Sets raw pc n)
+theorem dest_mem {n : Nat} (h : prog.dest n) : UInt256.ofNat n ∈ (jumps prog) := by
+  have sets := prog.scan h (fun pc => Sets (raw prog) pc n)
     (fun lt byte => hit lt byte) (fun ht loc _ => op ht loc)
-  exact sets raw.size (Nat.sub_le _ _) #[]
+  exact sets (raw prog).size (Nat.sub_le _ _) #[]
 
-theorem notIn_dest {d : Wd} (h : Dest (assemble image) d.toNat) :
-    EvmYul.EVM.X.notIn (some (liftW d)) jumps = false := by
+theorem notIn_dest {d : Wd} (h : prog.dest d.toNat) :
+    EvmYul.EVM.X.notIn (some (liftW d)) (jumps prog) = false := by
   have m := dest_mem h
   have e : UInt256.ofNat d.toNat = liftW d := by
     simp only [UInt256.ofNat, liftW, BitVec.ofNat_toNat, BitVec.setWidth_eq]

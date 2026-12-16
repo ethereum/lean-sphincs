@@ -1,6 +1,7 @@
 import Comparison.RejectEthRun
 import Comparison.RejectPowdr
 import Comparison.RejectVerity
+import Comparison.ResultFor
 import Comparison.Verifier
 
 namespace Comparison
@@ -9,10 +10,6 @@ open leanSphincs leanSphincs.Evm Spec
 /-- The observation distinguishes a normal false word from a reverted message. -/
 def Observes (ret : Bytes → Prop) (rev : Prop) (result : Option Bool) : Prop :=
   (rev ↔ result = none) ∧ ∀ out, ret out ↔ result.map answer = some out
-
-def resultFor (H : Hashes Id) (c : Input) : Option Bool :=
-  (decode c).map fun sig => Evm.verify H sig (load c.data 4) (load c.data 36)
-    (load c.data 68) (load c.data 100)
 
 private theorem classify {c : Input} {H : Hashes Id} {ret : Bytes → Prop} {rev : Prop}
     (ok : ∀ {out}, Returns image H c 91194 out → ∀ other, ret other ↔ other = out)

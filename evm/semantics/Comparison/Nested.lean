@@ -28,12 +28,13 @@ open EthLib.Execution.Evm (accountCode memoryReadBytes memoryExtend memoryWrite 
 
 /-- A caller frame at STATICCALL to `toAddressMasked aw` with the operands `gw aw io is oo os`
 on top of `rest`. The call data `c` is in memory at `io`, and the target holds the verifier. -/
-structure Poised (c : Input) (gw aw io is oo os : U256) (rest : List U256) (e : Frame) : Prop where
+structure PoisedFor (pr : Bridge.Program) (c : Input) (gw aw io is oo os : U256)
+    (rest : List U256) (e : Frame) : Prop where
   running : e.running = true
   op : e.code[e.pc]? = some 0xfa
   stack : e.stack.val = gw :: aw :: io :: is :: oo :: os :: rest
   warm : toAddressMasked aw ∈ e.substate.accessedAddresses
-  code : accountCode e (toAddressMasked aw) = .ok raw
+  code : accountCode e (toAddressMasked aw) = .ok (rawFor pr)
   depth : e.message.depth < 1024
   plain : ∀ p, e.message.txEnv.precompiles (toAddressMasked aw) = some p →
     EthLib.Execution.Evm.Precompiles.isPrecompile .dencun p.toU256.toNat = false
@@ -42,26 +43,28 @@ structure Poised (c : Input) (gw aw io is oo os : U256) (rest : List U256) (e : 
   value : c.value = 0
   gas : 100 + (growth e io is oo os).cost ≤ e.gas
 
+abbrev Poised := PoisedFor .solidity
+
 section
 variable {c : Input} {gw aw io is oo os : U256} {rest : List U256} {e : Frame}
 
 /-- The frame of the verifier that `processMessage` starts, from any state and substate. -/
-private theorem callee_start (p : Poised c gw aw io is oo os rest e) (st sub) :
-    Start c (grant e gw io is oo os)
-      (EthLib.Execution.Evm.startFrame (message e (toAddressMasked aw) raw gw io is oo os) st sub
+theorem callee_start {pr : Bridge.Program} (p : PoisedFor pr c gw aw io is oo os rest e) (st sub) :
+    StartFor pr c (grant e gw io is oo os)
+      (EthLib.Execution.Evm.startFrame (message e (toAddressMasked aw) (rawFor pr) gw io is oo os) st sub
         (EthLib.Execution.Evm.GasMeter.start (grant e gw io is oo os) 0)) :=
-  start_frame (c := c) (message e (toAddressMasked aw) raw gw io is oo os) st sub 0 rfl
+  start_frame (c := c) (message e (toAddressMasked aw) (rawFor pr) gw io is oo os) st sub 0 rfl
     ((read_extend p.input).trans p.data) p.value.symm
 
 /-- The step of the caller, and the run of its message. -/
-private theorem callee (p : Poised c gw aw io is oo os rest e) {P : Frame → Prop}
+theorem callee {pr : Bridge.Program} (p : PoisedFor pr c gw aw io is oo os rest e) {P : Frame → Prop}
     (run : ∀ st sub {bound} (R : EthLib.Execution.Evm.MessageRunner fork Nat bound)
       (b : EthLib.Execution.Evm.GasMeter.gasHeld (grant e gw io is oo os) ≤ bound),
       ∃ f, runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound R
-        (EthLib.Execution.Evm.startFrame (message e (toAddressMasked aw) raw gw io is oo os) st sub
+        (EthLib.Execution.Evm.startFrame (message e (toAddressMasked aw) (rawFor pr) gw io is oo os) st sub
           (EthLib.Execution.Evm.GasMeter.start (grant e gw io is oo os) 0)) b = .ok f ∧ P f) :
     let x := caller e (toAddressMasked aw) gw io is oo os
-    let m := message e (toAddressMasked aw) raw gw io is oo os
+    let m := message e (toAddressMasked aw) (rawFor pr) gw io is oo os
     EthLib.Execution.Evm.step fork e = .ok (.child x m (resumeCall fork x 0 oo os)) ∧
       ∃ f, P f ∧ ∃ h, processMessage fork m x.state x.substate.child =
         .ok ⟨EthLib.Execution.Evm.rollbackOnError x.state f, h⟩ :=
@@ -88,7 +91,7 @@ theorem staticcall_returns (p : Poised c gw aw io is oo os rest e) {g : Nat} {ou
   obtain ⟨hs, f, ⟨hr, he, ho, hgas⟩, h, hp⟩ := callee p (P := fun f => f.running = false ∧
       f.error = none ∧ f.output.data.toList = out ∧ grant e gw io is oo os - g ≤ f.gas)
     (fun st sub _ R b => by
-      obtain ⟨f, eq, r, er, o, k⟩ := refund (reserve := grant e gw io is oo os - g) runs
+      obtain ⟨f, eq, r, er, o, k, _⟩ := refund (reserve := grant e gw io is oo os - g) runs
         ((callee_start p st sub).rep (by omega)) R b
       exact ⟨f, eq, r, er, o, k⟩)
   refine ⟨hs, _, h, hp, ?_⟩
@@ -115,7 +118,7 @@ theorem staticcall_rejects (p : Poised c gw aw io is oo os rest e) {credit : Nat
       f.error = some .revert ∧ f.output.data.toList = [] ∧
       grant e gw io is oo os - (credit + memCost 950) ≤ f.gas)
     (fun st sub _ R b => by
-      obtain ⟨f, eq, r, er, o, k⟩ :=
+      obtain ⟨f, eq, r, er, o, k, _⟩ :=
         refund_reject (reserve := grant e gw io is oo os - (credit + memCost 950)) run
           ((callee_start p st sub).rep (by omega)) R b
       exact ⟨f, eq, r, er, o, k⟩)

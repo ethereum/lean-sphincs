@@ -20,6 +20,8 @@ open EthLib.Execution.Evm (Stack memoryExtend memoryWrite memoryReadBytes buffer
   wordBytes keccak loadWord bufferRead keccak256Step calldataloadStep copyToMemory mstoreStep
   returnStep)
 
+variable {pr : Bridge.Program}
+
 namespace Memory
 
 theorem size_of_toList {v : ByteArray} {d : Bytes} (h : v.data.toList = d) :
@@ -41,11 +43,11 @@ theorem loadWord_eq (d : Bytes) (x : Nat) : loadWord ⟨d.toArray⟩ x 32 = load
   simp only [loadWord, bufferRead, buffer_eq, ofBE_eq, load, word, slice, List.length_drop]
 
 theorem rep_update {c : Input} {cap pc credit : Nat} {xs : List Wd} {m : Mem} {e : Frame}
-    (h : Rep c cap pc xs m credit e) {xs' : List Wd} {m' : Mem} {credit' gas : Nat}
+    (h : RepFor pr c cap pc xs m credit e) {xs' : List Wd} {m' : Mem} {credit' gas : Nat}
     {st : Stack} {mem : ByteArray} (hst : st.val = xs') (reads : Reads m' mem)
     (aligned : mem.size % 32 = 0) (bound : mem.size ≤ 32 * words cap)
     (paid : credit' + memCost cap ≤ gas + memCost mem.size) :
-    Rep c cap (pc + 1) xs' m' credit'
+    RepFor pr c cap (pc + 1) xs' m' credit'
       { e with pc := e.pc + 1, stack := st, gas := gas, memory := mem } :=
   ⟨h.running, h.error, h.code, h.flags, h.data, h.value, by rw [← h.pos], hst, reads, aligned,
     bound, paid⟩
@@ -55,11 +57,11 @@ end Memory
 open Memory
 
 theorem memory_normal {o : leanSphincs.Evm.Op} (h : o.tag ∈ [32, 53, 55, 82]) :
-    Normal model o := by
+    NormalAt pr (modelFor pr) o := by
   intro c cap pc g s t e _ atpc _ hstep htop hcost hrep
-  change Rep c cap pc s.stk s.mem (g - s.cost) e at hrep
+  change RepFor pr c cap pc s.stk s.mem (g - s.cost) e at hrep
   change step hashes c s o = some t at hstep
-  change ∃ e', Move e e' ∧ Rep c cap (pc + o.encode.length) t.stk t.mem (g - t.cost) e'
+  change ∃ e', Move e e' ∧ RepFor pr c cap (pc + o.encode.length) t.stk t.mem (g - t.cost) e'
   rw [encode_length h]
   obtain ⟨tag, imm⟩ := o
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -71,7 +73,8 @@ theorem memory_normal {o : leanSphincs.Evm.Op} (h : o.tag ∈ [32, 53, 55, 82]) 
       rw [size_extend]
       exact h4
     refine ⟨_, ⟨hrep.running, dispatch (op := .keccak256) (run := keccak256Step) hrep.code
-      hrep.pos atpc rfl rfl hrun⟩, rep_update hrep ?_ (Reads.extend hrep.reads k) ?_ ?_ ?_⟩
+      hrep.pos atpc rfl rfl hrun, ⟨rfl, rfl, rfl, rfl⟩⟩,
+      rep_update hrep ?_ (Reads.extend hrep.reads k) ?_ ?_ ?_⟩
     · exact congrArg (· :: ys) (keccak_eq (Reads.readBytes (Reads.extend hrep.reads k) hb))
     · rw [size_extend]
       exact h2
@@ -84,7 +87,7 @@ theorem memory_normal {o : leanSphincs.Evm.Op} (h : o.tag ∈ [32, 53, 55, 82]) 
     have credit := hrep.credit
     obtain ⟨p, hrun⟩ := calldataload_run (hrep.stack.trans hs) (by dsimp only at hcost; omega)
     refine ⟨_, ⟨hrep.running, dispatch (op := .calldataload) (run := calldataloadStep) hrep.code
-      hrep.pos atpc rfl rfl hrun⟩, ?_⟩
+      hrep.pos atpc rfl rfl hrun, ⟨rfl, rfl, rfl, rfl⟩⟩, ?_⟩
     have r := rep_update (st := ⟨loadWord e.message.data x.toNat 32 :: xs, p⟩) (gas := e.gas - 3)
       (credit' := g - (s.cost + 3)) hrep (xs' := load c.data x.toNat :: xs) ?_ hrep.reads
       hrep.aligned hrep.bound ?_
@@ -109,7 +112,7 @@ theorem memory_normal {o : leanSphincs.Evm.Op} (h : o.tag ∈ [32, 53, 55, 82]) 
       rw [size_write (by rw [hn]; exact hb), size_extend]
     refine ⟨_, ⟨hrep.running, dispatch (op := .calldatacopy)
       (run := fun evm => copyToMemory EthLib.Execution.Evm.GasCosts.OPCODE_CALLDATACOPY_BASE
-        evm.message.data evm) hrep.code hrep.pos atpc rfl rfl hrun⟩,
+        evm.message.data evm) hrep.code hrep.pos atpc rfl rfl hrun, ⟨rfl, rfl, rfl, rfl⟩⟩,
       rep_update hrep rfl (Reads.write (Reads.extend hrep.reads k) hv hn hb) ?_ ?_ ?_⟩
     · rw [hs]
       exact h2
@@ -129,7 +132,8 @@ theorem memory_normal {o : leanSphincs.Evm.Op} (h : o.tag ∈ [32, 53, 55, 82]) 
     have hn : (wordBytes y).size = 32 := by
       rw [size_of_toList hv, bytes, length_be]
     refine ⟨_, ⟨hrep.running, dispatch (op := .mstore) (run := mstoreStep) hrep.code hrep.pos
-      atpc rfl rfl hrun⟩, rep_update hrep rfl (Reads.write (Reads.extend hrep.reads k) hv hn hb) ?_ ?_ ?_⟩
+      atpc rfl rfl hrun, ⟨rfl, rfl, rfl, rfl⟩⟩,
+      rep_update hrep rfl (Reads.write (Reads.extend hrep.reads k) hv hn hb) ?_ ?_ ?_⟩
     · rw [size_write (hn ▸ hb), size_extend]
       exact h2
     · rw [size_write (hn ▸ hb), size_extend]
@@ -139,8 +143,8 @@ theorem memory_normal {o : leanSphincs.Evm.Op} (h : o.tag ∈ [32, 53, 55, 82]) 
       omega
 
 theorem ret_paid {c : Input} {cap pc g : Nat} {a n : Wd} {xs : List Wd} {m : Mem} {e : Frame}
-    (atpc : At runtime pc [243]) (fits : n = 0 ∨ a.toNat + n.toNat ≤ cap)
-    (hrep : Rep c cap pc (a :: n :: xs) m g e) :
+    (atpc : At pr.code pc [243]) (fits : n = 0 ∨ a.toNat + n.toNat ≤ cap)
+    (hrep : RepFor pr c cap pc (a :: n :: xs) m g e) :
     ∃ f, Move e f ∧ f.running = false ∧ f.error = none ∧
       f.output.data.toList = m a.toNat n.toNat ∧ g ≤ f.gas := by
   have fits' : n.toNat = 0 ∨ a.toNat + n.toNat ≤ cap :=
@@ -150,9 +154,10 @@ theorem ret_paid {c : Input} {cap pc g : Nat} {a n : Wd} {xs : List Wd} {m : Mem
     rw [size_extend]
     exact h4
   exact ⟨_, ⟨hrep.running, dispatch (op := .«return») (run := returnStep) hrep.code hrep.pos
-    atpc rfl rfl hrun⟩, rfl, hrep.error, Reads.readBytes (Reads.extend hrep.reads k) hb, paid⟩
+    atpc rfl rfl hrun, ⟨rfl, rfl, rfl, rfl⟩⟩, rfl, hrep.error,
+    Reads.readBytes (Reads.extend hrep.reads k) hb, paid⟩
 
-theorem ret : Return model := by
+theorem ret : ReturnAt pr (modelFor pr) := by
   intro c cap pc g a n xs m e atpc fits hrep
   obtain ⟨f, step, stop, ok, output, _⟩ := ret_paid atpc fits hrep
   exact ⟨f, step, stop, ok, output⟩

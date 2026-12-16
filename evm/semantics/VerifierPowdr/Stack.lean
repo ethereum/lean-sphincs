@@ -126,15 +126,17 @@ theorem lift_ofNat (n : Nat) : liftW (BitVec.ofNat 256 n) = UInt256.ofNat n := b
 
 /-! ## One step -/
 
-theorem tick_rep {c cap pc xs m g e} (r : Rep c cap pc xs m g e) {tag : UInt8} {tail : List UInt8}
-    (atpc : At runtime pc (tag :: tail)) {ys : List Wd} {cost : Nat} (le : cost ≤ g)
+variable {prog : Bridge.Program}
+
+theorem tick_rep {c cap pc xs m g e} (r : RepFor prog c cap pc xs m g e) {tag : UInt8} {tail : List UInt8}
+    (atpc : At prog.code pc (tag :: tail)) {ys : List Wd} {cost : Nat} (le : cost ≤ g)
     (depth : ys.length ≤ 1024) :
-    Rep c cap (pc + 1) ys m (g - cost)
+    RepFor prog c cap (pc + 1) ys m (g - cost)
       { e with stack := ys.map liftW, pc := e.pc.succ, gasAvailable := e.gasAvailable - cost } := by
   have cr := r.credit
   have p := r.paid
   exact
-    { running := r.running, calls := r.calls, notPre := r.notPre, fork := r.fork
+    { running := r.running, notPre := r.notPre, fork := r.fork
       code := r.code, data := r.data, value := r.value, pos := r.succ atpc, stack := rfl
       reads := r.reads, bound := r.bound, paid := by dsimp only; omega, depth }
 
@@ -149,12 +151,12 @@ theorem tick_normal {o : Op} {tag : UInt8} {op : Operation} (cost : Nat)
       cost ≤ e.gasAvailable →
       StepRunning e
         { e with stack := t.stk.map liftW, pc := e.pc.succ, gasAvailable := e.gasAvailable - cost }) :
-    Normal model o := by
+    NormalAt prog (modelFor prog) o := by
   intro c cap pc g s t e _ atpc depth hstep _ hc rep
   have cr := rep.credit
   obtain ⟨hm, hcs, hl⟩ := costs hstep
   rw [enc] at atpc ⊢
-  refine ⟨_, Step.running rep.running rep.notPre
+  refine ⟨_, Move.running rep.running rep.notPre
     (sem hstep depth rep.stack rep.value rep.data (rep.decode atpc dec avail simple) rep.fork
       (by omega)), ?_⟩
   rw [hm, show g - t.cost = g - s.cost - cost by omega]
@@ -176,12 +178,12 @@ theorem bin_normal {o : Op} {k : Nat} {op : Operation} {Fp : UInt256 → UInt256
           stack := Fp a b :: rest
           pc := e.pc.succ
           gasAvailable := e.gasAvailable - EvmSemantics.EVM.Gas.baseCost e.fork op })
-    (hF : ∀ x y v, bin k x y = some v → liftW v = Fp (liftW x) (liftW y)) : Normal model o := by
+    (hF : ∀ x y v, bin k x y = some v → liftW v = Fp (liftW x) (liftW y)) : NormalAt prog (modelFor prog) o := by
   obtain ⟨tag, imm⟩ := o
   simp only at h
   subst h
   have le : tag ≤ 95 := by simp at hk; omega
-  refine (@tick_normal _ _ _ (if tag = 2 then 5 else 3) (enc_of (o := ⟨tag, imm⟩) le) dec avail simple
+  refine (@tick_normal prog _ _ _ (if tag = 2 then 5 else 3) (enc_of (o := ⟨tag, imm⟩) le) dec avail simple
     (fun hs => ?_) (@fun c s t e hs hd he _ _ hop hf hg => ?_) :)
   · obtain ⟨_, _, _, _, hxs, _, ht, hm, hcs⟩ := step_bin hk hs
     exact ⟨hm, hcs, by rw [ht, hxs]; simp⟩
@@ -196,11 +198,11 @@ theorem bin_normal {o : Op} {k : Nat} {op : Operation} {Fp : UInt256 → UInt256
     rw [ht]
     exact r
 
-theorem iszero_normal {o : Op} (h : o.tag = 21) : Normal model o := by
+theorem iszero_normal {o : Op} (h : o.tag = 21) : NormalAt prog (modelFor prog) o := by
   obtain ⟨tag, imm⟩ := o
   simp only at h
   subst h
-  refine (@tick_normal _ _ _ 3 (enc_of (o := ⟨21, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
+  refine (@tick_normal prog _ _ _ 3 (enc_of (o := ⟨21, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
     (@fun c s t e hs hd he _ _ hop _ hg => ?_) :)
   · obtain ⟨_, _, hxs, ht, hm, hc⟩ := step_iszero hs
     exact ⟨hm, hc, by rw [ht, hxs]; simp only [List.length_cons]; omega⟩
@@ -213,11 +215,11 @@ theorem iszero_normal {o : Op} (h : o.tag = 21) : Normal model o := by
     rw [ht]
     exact r
 
-theorem pop_normal {o : Op} (h : o.tag = 80) : Normal model o := by
+theorem pop_normal {o : Op} (h : o.tag = 80) : NormalAt prog (modelFor prog) o := by
   obtain ⟨tag, imm⟩ := o
   simp only at h
   subst h
-  refine (@tick_normal _ _ _ 2 (enc_of (o := ⟨80, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
+  refine (@tick_normal prog _ _ _ 2 (enc_of (o := ⟨80, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
     (@fun c s t e hs hd he _ _ hop _ hg => ?_) :)
   · obtain ⟨_, _, hxs, ht, hm, hc⟩ := step_pop hs
     exact ⟨hm, hc, by rw [ht, hxs]; simp only [List.length_cons]; omega⟩
@@ -229,14 +231,14 @@ theorem pop_normal {o : Op} (h : o.tag = 80) : Normal model o := by
     rw [ht]
     exact r
 
-theorem jumpdest_normal {o : Op} (h : o.tag = 91) : Normal model o := by
+theorem jumpdest_normal {o : Op} (h : o.tag = 91) : NormalAt prog (modelFor prog) o := by
   obtain ⟨tag, imm⟩ := o
   simp only at h
   subst h
   have pu := fun {c : Input} {s t : State} (hs : step hashes c s ⟨91, imm⟩ = some t) =>
     step_push (v := 0) (.inl rfl) ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
       rfl hs
-  refine (@tick_normal _ _ _ 1 (enc_of (o := ⟨91, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
+  refine (@tick_normal prog _ _ _ 1 (enc_of (o := ⟨91, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
     (@fun c s t e hs hd he _ _ hop _ hg => ?_) :)
   · obtain ⟨ht, hm, hc⟩ := pu hs
     exact ⟨hm, hc, by rw [ht]; simp⟩
@@ -248,14 +250,14 @@ theorem jumpdest_normal {o : Op} (h : o.tag = 91) : Normal model o := by
     rw [← he]
     exact r
 
-theorem callvalue_normal {o : Op} (h : o.tag = 52) : Normal model o := by
+theorem callvalue_normal {o : Op} (h : o.tag = 52) : NormalAt prog (modelFor prog) o := by
   obtain ⟨tag, imm⟩ := o
   simp only at h
   subst h
   have pu := fun {c : Input} {s t : State} (hs : step hashes c s ⟨52, imm⟩ = some t) =>
     step_push (v := c.value) (.inr (.inl rfl)) ⟨fun _ => rfl, fun h => absurd h (by decide)⟩
       rfl hs
-  refine (@tick_normal _ _ _ 2 (enc_of (o := ⟨52, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
+  refine (@tick_normal prog _ _ _ 2 (enc_of (o := ⟨52, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
     (@fun c s t e hs hd he hv _ hop _ hg => ?_) :)
   · obtain ⟨ht, hm, hc⟩ := pu hs
     exact ⟨hm, hc, by rw [ht]; simp⟩
@@ -265,14 +267,14 @@ theorem callvalue_normal {o : Op} (h : o.tag = 52) : Normal model o := by
     rw [← he, ← hv]
     exact r
 
-theorem calldatasize_normal {o : Op} (h : o.tag = 54) : Normal model o := by
+theorem calldatasize_normal {o : Op} (h : o.tag = 54) : NormalAt prog (modelFor prog) o := by
   obtain ⟨tag, imm⟩ := o
   simp only at h
   subst h
   have pu := fun {c : Input} {s t : State} (hs : step hashes c s ⟨54, imm⟩ = some t) =>
     step_push (v := BitVec.ofNat 256 c.data.length) (.inr (.inr rfl))
       ⟨fun h => absurd h (by decide), fun _ => rfl⟩ rfl hs
-  refine (@tick_normal _ _ _ 2 (enc_of (o := ⟨54, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
+  refine (@tick_normal prog _ _ _ 2 (enc_of (o := ⟨54, imm⟩) (by simp)) rfl rfl rfl (fun hs => ?_)
     (@fun c s t e hs hd he _ hdata hop _ hg => ?_) :)
   · obtain ⟨ht, hm, hc⟩ := pu hs
     exact ⟨hm, hc, by rw [ht]; simp⟩
@@ -290,7 +292,7 @@ private theorem bin_of {k : Nat} {x y v w : Wd} (h : bin k x y = some v) (hw : b
     v = w := Option.some.inj (h.symm.trans hw)
 
 theorem stack_normal {o : Op} (h : o.tag ∈ [1, 2, 3, 16, 17, 18, 20, 21, 22, 23, 26, 27, 28, 52, 54,
-    80, 91]) : Normal model o := by
+    80, 91]) : NormalAt prog (modelFor prog) o := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · exact bin_normal (Fp := fun a b => a + b) h (by simp) rfl rfl rfl rfl (by decide)

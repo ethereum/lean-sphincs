@@ -7,14 +7,16 @@ open EvmYul (UInt256)
 open EvmYul.EVM (Cₘ X)
 open EvmYul.EVM.Proof
 
+variable {prog : Bridge.Program}
+
 /-- JUMP and JUMPI leave the pre-state of `step` with a new pc and stack. -/
 def jumped (fee : Nat) (e : Frame) (pc : UInt256) (xs : List Wd) : Frame :=
   { stepPre fee e with pc := pc, stack := xs.map liftW }
 
 theorem jumped_rep {c : Input} {cap pc g fee : Nat} {ys xs : List Wd} {m : Mem} {e : Frame}
-    {q : UInt256} (r : Rep c cap pc ys m g e) (hg : fee ≤ g) (hx : xs.length ≤ ys.length) :
-    Rep c cap q.toNat xs m (g - fee) (jumped fee (debit e 0) q xs) :=
-  ⟨r.code, r.data, r.value, rfl, rfl, r.reads, r.bound, by
+    {q : UInt256} (r : Rep prog c cap pc ys m g e) (hg : fee ≤ g) (hx : xs.length ≤ ys.length) :
+    Rep prog c cap q.toNat xs m (g - fee) (jumped fee (debit e 0) q xs) :=
+  ⟨r.code, r.data, r.value, rfl, rfl, r.reads, r.active, r.bound, by
     change g - fee + memCost cap ≤ (debit (debit e 0) fee).gasAvailable.toNat + Cₘ e.activeWords
     have h := r.credit
     have z := debit_nat (e := e) (Nat.zero_le _)
@@ -22,7 +24,7 @@ theorem jumped_rep {c : Input} {cap pc g fee : Nat} {ys xs : List Wd} {m : Mem} 
     have := r.paid
     omega, Nat.le_trans hx r.depth, r.small⟩
 
-theorem jump : Jump model := by
+theorem jump : JumpAt prog (modelFor prog) := by
   intro c cap pc g d xs m e at_pc dest hg r
   have dec := r.decode at_pc (op := .JUMP) rfl rfl
   have hz := accept r (op := .JUMP) (ins := 1) (outs := 0) (fee := 8) (exp := 0) rfl
@@ -40,10 +42,11 @@ theorem jump : Jump model := by
       | _ => Except.error EvmYul.EVM.ExecutionException.StackUnderflow) = _
     rw [r.stack]
     rfl
-  exact ⟨_, fun k => X_succ_of_continue dec hz (st k) rfl,
+  exact ⟨_, ⟨fun k => X_succ_of_continue dec hz (st k) rfl, rfl,
+    gas_le (e := e) (exp := 0) (fee := 8) (by have := r.credit; omega)⟩,
     jumped_rep r hg (by simp)⟩
 
-theorem branch : Branch model := by
+theorem branch : BranchAt prog (modelFor prog) := by
   intro c cap pc g d v xs m e at_pc dest hg r
   have dec := r.decode at_pc (op := .JUMPI) rfl rfl
   have hz := accept r (op := .JUMPI) (ins := 2) (outs := 0) (fee := 10) (exp := 0) rfl
@@ -77,7 +80,8 @@ theorem branch : Branch model := by
         intro h
         exact hv (congrArg UInt256.toBitVec h)
       simp only [q, this, ↓reduceIte, hv, lift_nat]
-  refine ⟨_, fun k => X_succ_of_continue dec hz (st k) rfl, ?_⟩
+  refine ⟨_, ⟨fun k => X_succ_of_continue dec hz (st k) rfl, rfl,
+    gas_le (e := e) (exp := 0) (fee := 10) (by have := r.credit; omega)⟩, ?_⟩
   rw [← hq]
   exact jumped_rep r hg (by simp only [List.length_cons]; omega)
 

@@ -8,13 +8,14 @@ open leanSphincs leanSphincs.Evm Spec Comparison.Bridge
 open EvmSemantics (UInt256 MachineState)
 open EvmSemantics.EVM (Step Eval ExecutionResult)
 
-/-- The frame steps to an empty revert at the outer call. -/
+/-- The frame steps to an empty revert, preserving suspended callers. -/
 def Reverted (e : Frame) : Prop :=
-  ∃ f, Step e f ∧ f.halt = .Reverted ∧ f.callStack = [] ∧ f.hReturn = ⟨#[]⟩
+  ∃ f, Move e f ∧ f.halt = .Reverted ∧ f.hReturn = ⟨#[]⟩
 
-theorem revert : Revert model Reverted := by
-  intro c cap pc g xs m e atpc hrep
-  change Rep c cap pc (0 :: 0 :: xs) m g e at hrep
+theorem revert_paid {prog : Bridge.Program} {c : Input} {cap pc g : Nat} {xs : List Wd}
+    {m : Mem} {e : Frame} (atpc : At prog.code pc [253])
+    (hrep : RepFor prog c cap pc (0 :: 0 :: xs) m g e) :
+    ∃ f, Move e f ∧ f.halt = .Reverted ∧ f.hReturn = ⟨#[]⟩ ∧ g ≤ f.gasAvailable := by
   have hc : e.activeWords.toNat < 2^256 := e.activeWords.val.isLt
   have hop := hrep.decode (op := .REVERT) atpc rfl rfl rfl
   have hst : e.stack = liftW 0 :: liftW 0 :: xs.map liftW := by rw [hrep.stack]; rfl
@@ -24,23 +25,35 @@ theorem revert : Revert model Reverted := by
       0 + MachineState.memExpansionDelta e.activeWords.toNat 0 0 := rfl
   have depth := hrep.depth
   refine ⟨_, .running hrep.running hrep.notPre (.revert e (liftW 0) (liftW 0) (xs.map liftW)
-    hop hst (by rw [tot]; exact g1) ?_), rfl, hrep.calls, byteArray_eq ?_⟩
+    hop hst (by rw [tot]; exact g1) ?_), rfl, byteArray_eq ?_, ?_⟩
   · rw [hst]
     simp only [List.length_cons, List.length_map] at depth ⊢
     show _ + 0 ≤ 1024 + 2
     omega
   · rw [readPadded_eq]
     simp [slice]
+  · change g ≤ e.gasAvailable - EvmSemantics.EVM.Gas.revertTotal e (liftW 0) (liftW 0)
+    rw [tot, MachineState.memExpansionDelta, MachineState.activeWordsAfter, ite_eq_left rfl,
+      Nat.sub_self, Nat.zero_add, Nat.sub_zero]
+    exact hrep.credit
+
+theorem revertFor (prog : Bridge.Program) : RevertAt prog (modelFor prog) Reverted := by
+  intro c cap pc g xs m e atpc hrep
+  obtain ⟨f, mv, halt, data, _⟩ := revert_paid (prog := prog) atpc hrep
+  exact ⟨f, mv, halt, data⟩
+
+theorem revert : Revert model Reverted := revertFor .solidity
 
 /-- A simulated rejection is an empty revert in powdr's `Eval`. -/
-theorem halts {e : Frame} (h : Halts model Reverted e) : Eval e (.reverted ⟨#[]⟩) := by
+theorem halts {prog : Bridge.Program} {e : Frame} (h : Halts (modelFor prog) Reverted e)
+    (calls : e.callStack = []) : Eval e (.reverted ⟨#[]⟩) := by
   induction h with
   | last stop =>
-    obtain ⟨f, st, halt, calls, output⟩ := stop
-    refine .stepThen st ?_
+    obtain ⟨f, mv, halt, output⟩ := stop
+    refine .stepThen mv.step ?_
     rw [← output, ← EvmSemantics.EVM.State.toResult_reverted f halt]
-    exact .halted (by simp [halt]) calls
-  | next mv _ ih => exact .stepThen mv ih
+    exact .halted (by simp [halt]) (mv.calls.trans calls)
+  | next mv _ ih => exact .stepThen mv.step (ih (mv.calls.trans calls))
 
 /-- The call reverts with empty output. -/
 def RevertsIn (static : Bool) (c : Input) (g : Nat) : Prop :=
@@ -48,7 +61,7 @@ def RevertsIn (static : Bool) (c : Input) (g : Nat) : Prop :=
 
 theorem rejects (static : Bool) {c : Input} {g credit : Nat} (run : Rejects hashes c 0 [] zero credit)
     (paid : credit + memCost 950 ≤ g) : RevertsIn static c g :=
-  halts (reject sound revert run (init_rep static paid))
+  halts (reject sound revert run (init_rep static paid)) rfl
 
 /-- The empty revert is the only result of the call in `Eval`. -/
 theorem rejects_result (static : Bool) {c : Input} {g credit : Nat}

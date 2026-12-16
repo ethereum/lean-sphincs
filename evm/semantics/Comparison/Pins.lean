@@ -1,8 +1,58 @@
 import Comparison.FrameAgreement
+import Comparison.GeasAgreement
+import Comparison.GeasMeters
 import Comparison.Used
 import Comparison.Local
 
 open leanSphincs leanSphincs.Evm Spec Comparison
+
+example (s : Bool) (c : Input) (g : Nat) :
+    let code := Spec.be 15126 Geas.object
+    let e := Eth.start code s c g
+    e.code = ⟨code.toArray⟩ ∧ e.message.isStatic = s ∧
+      e.message.value = c.value ∧ e.message.data = ⟨c.data.toArray⟩ :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+example (s : Bool) (c : Input) (g : Nat) :
+    let code := Spec.be 15126 Geas.object
+    Pw.initialFor .geas s c g = { powdrInit code g with executionEnv := { powdrEnv code with
+      calldata := ⟨c.data.toArray⟩, weiValue := Pw.liftW c.value, permitStateMutation := !s } } := rfl
+
+example (s : Bool) (c : Input) :
+    Ve.envFor .geas s c = { (Inhabited.default : EvmYul.ExecutionEnv .EVM) with
+      code := ⟨(Spec.be 15126 Geas.object).toArray⟩, calldata := ⟨c.data.toArray⟩,
+      weiValue := Ve.liftW c.value, perm := !s } := rfl
+
+example (s : Bool) (c : Input) (g : Nat) (hg : 76552 ≤ g) (fits : g < 2^256) :
+    GeasAgreement (Eth.ReturnsFor (Spec.be 15126 Geas.object) s c g)
+      (Eth.RevertsFor (Spec.be 15126 Geas.object) s c g) concrete c g ∧
+    GeasAgreement (fun b => EvmSemantics.EVM.Eval (Pw.initialFor .geas s c g) (.returned ⟨b.toArray⟩))
+      (EvmSemantics.EVM.Eval (Pw.initialFor .geas s c g) (.reverted ⟨#[]⟩)) Pw.hashes c g ∧
+    GeasAgreement (fun b => ∃ fuel f, EvmYul.EVM.Ξ fuel ∅ Inhabited.default #[] ∅ ∅ (.ofNat g)
+      Inhabited.default (Ve.envFor .geas s c) = .ok (.success f ⟨b.toArray⟩))
+      (Ve.RevertsFor .geas s c g) Ve.hashes c g :=
+  geas_upstream s c g hg fits
+
+-- Empty reverts never zero-fill the caller's output word. Exercise the two
+-- real transitions with overlapping buffers, not an assumed callee result.
+example (bs : Bytes) (size : bs.length < 2^32) (bad : Geas.dispatch ⟨bs, 0⟩ = none) :
+    let p := Pw.callerAtCap bs
+    let v := Ve.callerAtCap bs
+    (∃ post, EvmSemantics.EVM.Steps p post ∧ post.pc = p.pc.succ ∧
+      (post.stack.headD (Pw.liftW 0)).toNat = 0 ∧ post.returnData.data.toList = [] ∧ post.memory = p.memory) ∧
+    ∃ bound, ∀ fuel, bound ≤ fuel → ∃ post,
+      EvmYul.EVM.Proof.XStepAt (Ve.callerJumps v) fuel 76652 v post ∧ post.pc = v.pc + 1 ∧
+      (post.stack.headD (Ve.liftW 0)).toNat = 0 ∧ post.returnData.data.toList = [] ∧ post.memory = v.memory := by
+  have h := geas_nested_early ⟨bs, 0⟩ (by rw [bad]; decide)
+  rw [bad] at h
+  obtain ⟨⟨post, steps, pc, _, _, _, _, read⟩, bound, ve⟩ := h.atCap size
+  refine ⟨⟨post, steps, pc, read.2⟩, bound, fun fuel hf => ?_⟩
+  obtain ⟨f, step, _, next, _, _, _, result⟩ := ve fuel hf
+  exact ⟨f, step, next, result.2⟩
+
+/-- info: 'Comparison.Pw.geas_staticcall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Comparison.Pw.geas_staticcall
 
 example (c : Input) (g : Nat) : (Eth.staticInitial c g).message.isStatic = true := rfl
 example (c : Input) (g : Nat) : (Pw.staticInitial c g).executionEnv.permitStateMutation = false := rfl
@@ -93,6 +143,60 @@ example (c : Input) (cd aw cont : Wd) (rest : List Wd) (e : Eth.Frame)
         runFrame (EthLib.Execution.Evm.step .dencun) (step_decreases .dencun) bound (nested bound) last b' :=
   used (c := c) (cd := cd) (aw := aw) ⟨running, pc, region.split.1, stack, space, gas, fits, warm,
     code, depth, plain, allocated, noWrap, length, data, value⟩ region.split.2 b
+
+-- Pin the 17 opcodes and operands independently of the harness's link layout.
+example (c : Input) (cd aw cont : Wd) (rest : List Wd) (e : Eth.Frame) (start : Nat)
+    (running : e.running = true) (pc : e.pc = start)
+    (region : Probe.Region e.code start
+      [0x5a, 0x94, 0x83, 0x82, 0x51, 0x92, 0x01, 0x90, 0x5a, 0xfa, 0x5f, 0x51, 0x16, 0x91, 0x5a, 0x81, 0x03])
+    (stack : e.stack.val = cd :: 0 :: 32 :: cont :: aw :: rest) (space : rest.length + 8 ≤ 1024)
+    (gas : 77892 ≤ e.gas) (fits : e.gas < 2^256)
+    (warm : toAddressMasked aw ∈ e.substate.accessedAddresses)
+    (code : accountCode e (toAddressMasked aw) = .ok ⟨(Spec.be 15126 Geas.object).toArray⟩)
+    (depth : e.message.depth < 1024)
+    (plain : ∀ p, e.message.txEnv.precompiles (toAddressMasked aw) = some p →
+      EthLib.Execution.Evm.Precompiles.isPrecompile .dencun p.toU256.toNat = false)
+    (allocated : cd.toNat + 32 + c.data.length ≤ e.memory.size)
+    (noWrap : cd.toNat + 32 + c.data.length < 2^256)
+    (length : (word (memoryReadBytes e.memory cd.toNat 32).data.toList).toNat = c.data.length)
+    (data : memoryReadBytes e.memory (cd.toNat + 32) c.data.length = ⟨c.data.toArray⟩)
+    (value : c.value = 0) (bound : Nat) (b : GasMeter.gasHeld e.gas ≤ bound) :
+    ∃ (last : Eth.Frame) (charge first : Wd),
+      Probe.Trace e (gasWindow ++ gasDelta) last ∧ last.running = true ∧ last.pc = start + 17 ∧
+      last.stack.val = charge :: first :: cont :: (if Eth.geasDecision c = some true then 1 else 0) :: rest ∧
+      first.toNat = e.gas - 2 ∧ charge.toNat = first.toNat - (last.gas + 6) ∧
+      charge.toNat ≤ 76688 ∧ e.gas = last.gas + charge.toNat + 8 ∧
+      (∃ (call child after : Eth.Frame) (gw is : Wd),
+        Probe.Trace e (gasWindow.take 9) call ∧ call.gas = e.gas - 25 ∧
+        76552 ≤ grant call gw (cd + 32) is 0 32 ∧
+        Invocation .geas c gw aw (cd + 32) is 0 32 (cont :: first :: rest) call child after ∧
+        Returned (Eth.geasDecision c) (cont :: first :: rest) call after ∧
+        charge.toNat = 136 + (grant call gw (cd + 32) is 0 32 - child.gas)) ∧
+      ∃ b', runFrame (EthLib.Execution.Evm.step .dencun) (step_decreases .dencun) bound (nested bound) e b =
+        runFrame (EthLib.Execution.Evm.step .dencun) (step_decreases .dencun) bound (nested bound) last b' := by
+  change Probe.Region e.code start (gasWindow ++ gasDelta) at region
+  obtain ⟨last, charge, first, trace, live, finish, st, read, diff, cost, total,
+    ⟨_, receipt, _⟩, loop⟩ := geas_used (start := start) (c := c) (cd := cd) (aw := aw)
+      ⟨running, pc, region.split.1, stack, space, gas, fits, warm, code, depth, plain,
+        allocated, noWrap, length, data, value⟩ region.split.2 b
+  obtain ⟨call, child, after, gw, is, pre, left, _, _, enough, inv, ret, _, exactGas⟩ := receipt
+  have eq : BitVec.ofNat 256 (e.gas - 2) = first := by
+    rw [← read, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  rw [eq] at inv ret
+  exact ⟨last, charge, first, trace, live, finish, st, read, diff, cost, total,
+    ⟨call, child, after, gw, is, pre, left, enough, inv, ret, exactGas⟩, loop⟩
+
+/-- info: 'Comparison.Eth.Nested.geas_staticcall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Comparison.Eth.Nested.geas_staticcall
+
+/-- info: 'Comparison.Eth.Harness.geas_staticcall_verify' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Comparison.Eth.Harness.geas_staticcall_verify
+
+/-- info: 'Comparison.Eth.Harness.geas_used' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Comparison.Eth.Harness.geas_used
 
 /-- info: 'Comparison.Eth.Harness.used' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

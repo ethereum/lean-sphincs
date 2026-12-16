@@ -16,6 +16,52 @@ example : runtime = Spec.be 11918 deployedObject := runtime_eq_deployed
 example : Spec.LAYERS = [5, 5, 20] := rfl
 example : Spec.CONTEXT = "leanSPHINCS:160-v1".toUTF8.toList := rfl
 
+example : Geas.object = 0x@GEAS_OBJECT@ := rfl
+
+example (c : Input) (gas : ℕ) (hg : 76552 ≤ gas) (halt : SmallStep.Halt) :
+    Geas.Exec (Spec.be 15126 Geas.object) concrete c (SmallStep.start gas) halt ↔
+      halt = (Geas.dispatch c).elim (.revert []) (fun ok => .ret (answer (ok &&
+        Id.run (simulateQ keccakOracle (Spec.verify
+          (high (load c.data 132) ++ high (load c.data 152))
+          (bytes (load c.data 228) ++ (bytes (load c.data 260)).take 8)
+          ((c.data.drop 324).take 6772)))))) :=
+  geas_runtime c gas hg halt
+
+example (pk msg sig extra : Spec.Bytes) (hp : pk.length = 40) (hm : msg.length = 40)
+    (hs : sig.length = 6772) (fits : 7096 + extra.length < 2^256)
+    (gas : ℕ) (hg : 76552 ≤ gas) (halt : SmallStep.Halt) :
+    Geas.Exec (Spec.be 15126 Geas.object) concrete (Geas.callData pk msg sig extra) (SmallStep.start gas) halt ↔
+      halt = .ret (answer (Id.run (simulateQ keccakOracle (Spec.verify pk msg sig)))) :=
+  geas_verify pk msg sig extra hp hm hs fits gas hg halt
+
+example (pk msg sig extra a b : Spec.Bytes) (hp : pk.length = 40) (hm : msg.length = 40)
+    (hs : sig.length = 6772) (ha : a.length = 24) (hb : b.length = 24)
+    (fits : 7096 + extra.length < 2^256) (gas : ℕ) (hg : 76552 ≤ gas) (halt : SmallStep.Halt) :
+    Geas.Exec (Spec.be 15126 Geas.object) concrete
+      ⟨[0xde,0x8f,0x50,0xa1] ++ (Spec.be 32 96 ++ (Spec.be 32 192 ++ (Spec.be 32 288 ++
+        (Spec.be 32 pk.length ++ (pk ++ (a ++ (Spec.be 32 msg.length ++ (msg ++ (b ++
+        (Spec.be 32 sig.length ++ (sig ++ extra))))))))))), 0⟩ (SmallStep.start gas) halt ↔
+      halt = .ret (answer (Id.run (simulateQ keccakOracle (Spec.verify pk msg sig)))) :=
+  geas_verify_dirty_padding pk msg sig extra a b hp hm hs ha hb fits gas hg halt
+
+section
+open Geas.Dispatch
+variable (H : Spec.Hashes Id) (c : Input) (head : admitted c)
+  (gas : ℕ) (hg : 674 ≤ gas) (halt : SmallStep.Halt)
+include head hg
+
+example (hp : inBounds c 4) (hm : inBounds c 36) (hs : inBounds c 68)
+    (wrong : ¬ (argLen c 4 = 40 ∧ argLen c 36 = 40 ∧ argLen c 68 = 6772)) :
+    Geas.Exec (Spec.be 15126 Geas.object) H c (SmallStep.start gas) halt ↔
+      halt = .ret (answer false) :=
+  geas_wrong_length H c head hp hm hs wrong gas hg halt
+
+example (lengths : argLen c 4 = 40 ∧ argLen c 36 = 40 ∧ argLen c 68 = 6772)
+    (offsets : ¬ (load c.data 4 = 96 ∧ load c.data 36 = 192 ∧ load c.data 68 = 288)) :
+    Geas.Exec (Spec.be 15126 Geas.object) H c (SmallStep.start gas) halt ↔ halt = .revert [] :=
+  geas_noncanonical_reverts H c head lengths offsets gas hg halt
+end
+
 example (pk m sig : Spec.Bytes) (hp : pk.length = 40) (hm : m.length = 40)
     (hs : sig.length < 2^64) (g : ℕ) (hg : 91194 ≤ g) (halt : SmallStep.Halt) :
     SmallStep.Exec (Spec.be 11918 deployedObject) concrete (Evm.call pk m sig) (SmallStep.start g) halt ↔

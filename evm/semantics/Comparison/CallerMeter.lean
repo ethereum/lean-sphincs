@@ -1,7 +1,6 @@
 module
 
-public import Comparison.Measured
-public import Comparison.Nested
+public import Comparison.GeasNested
 public import Comparison.ProbeTrace
 
 @[expose] public section
@@ -23,27 +22,49 @@ theorem no_growth {e : Frame} {io is : U256} (input : io.toNat + is.toNat ≤ e.
   simp only [growth, extendMemory, mono input, out, ite_true]
   split <;> rfl
 
-/-- The GAS immediately before STATICCALL requests the remaining gas. -/
-theorem enough_grant {e : Frame} {gw io is : U256} (input : io.toNat + is.toNat ≤ e.memory.size)
-    (output : 32 ≤ e.memory.size) (requested : gw.toNat = e.gas) (gas : 92741 ≤ e.gas) :
-    91194 ≤ grant e gw io is 0 32 := by
+/-- Sufficient remaining gas at STATICCALL, before charging warm access and
+applying the EIP-150 cap. The preceding GAS requests all of it. -/
+def callGas : Bridge.Program → Nat
+  | .solidity => 92741
+  | .geas => 77867
+
+theorem margin (pr : Bridge.Program) : budget pr + 119 ≤ callGas pr := by cases pr <;> decide
+
+theorem enough_grant {pr : Bridge.Program} {e : Frame} {gw io is : U256}
+    (input : io.toNat + is.toNat ≤ e.memory.size)
+    (output : 32 ≤ e.memory.size) (requested : gw.toNat = e.gas) (gas : callGas pr ≤ e.gas) :
+    budget pr ≤ grant e gw io is 0 32 := by
+  rw [grant, no_growth input output, requested, maxMessageCallGas]
+  cases pr <;> simp only [callGas, budget] at gas ⊢ <;> omega
+
+/-- The threshold is exact for forwarding the proved frame budget (not a
+claim that every verification consumes the full budget). -/
+theorem geas_grant_iff {e : Frame} {gw io is : U256}
+    (input : io.toNat + is.toNat ≤ e.memory.size) (output : 32 ≤ e.memory.size)
+    (requested : gw.toNat = e.gas) :
+    76552 ≤ grant e gw io is 0 32 ↔ 77867 ≤ e.gas := by
   rw [grant, no_growth input output, requested, maxMessageCallGas]
   dsimp only
   omega
 
-/-- Bound the difference between GAS readings using the gas field of the
-*resumed caller*, including the gas returned by the verifier. -/
-theorem resumed_cost {e child after : Frame} {a : Address} {gw io is : U256} {rest : List U256}
-    (input : io.toNat + is.toNat ≤ e.memory.size) (output : 32 ≤ e.memory.size) (gas : 92741 ≤ e.gas)
-    (unused : grant e gw io is 0 32 - 91194 ≤ child.gas)
+/-- With already allocated buffers, the charge is exactly 23 + 100 + 13
+plus gas spent by the child. The last two opcodes need six additional gas. -/
+theorem resumed_cost {pr : Bridge.Program} {e child after : Frame} {a : Address} {gw io is : U256}
+    {rest : List U256} (input : io.toNat + is.toNat ≤ e.memory.size)
+    (output : 32 ≤ e.memory.size) (gas : callGas pr ≤ e.gas)
+    (unused : grant e gw io is 0 32 - budget pr ≤ child.gas)
+    (upper : child.gas ≤ grant e gw io is 0 32)
     (resume : Resumed e a gw io is 0 32 rest child after) :
-    13 ≤ after.gas ∧ e.gas + 23 - (after.gas - 13) ≤ 91330 := by
+    19 ≤ after.gas ∧ e.gas + 23 - (after.gas - 13) = 136 + (grant e gw io is 0 32 - child.gas) ∧
+      e.gas + 23 - (after.gas - 13) ≤ budget pr + 136 := by
   have free := no_growth input output
+  have buffer := (margin pr).trans gas
   have afford := grant_le (gw := gw) (e := e) (io := io) (is := is) (oo := 0) (os := 32)
-    (by rw [free]; exact Nat.le_trans (by decide : 100 + 0 ≤ 92741) gas)
+    (by rw [free]; exact (show 100 + 0 ≤ e.gas by omega))
   have paid := resume.gas
   rw [free] at afford paid
-  exact measured gas afford unused paid 23 13 window.2.1 window.2.2.1
+  dsimp only at afford paid
+  omega
 
 /-- Caller-visible effect of the actual resumed STATICCALL. Empty REVERT
 does not zero an existing word in memory: the stack flag is essential. -/
@@ -71,38 +92,35 @@ private theorem copied {e child after : Frame} {a : Address} {gw io is : U256}
 
 /-- The actual child, message run and resumption, with the caller still running
 the same code one byte later. -/
-theorem warm_trace {c : Input} {gw aw io is : U256} {rest : List U256} {e : Frame}
-    (p : Poised c gw aw io is 0 32 rest e) (output : 32 ≤ e.memory.size)
-    (requested : gw.toNat = e.gas) (gas : 92741 ≤ e.gas) :
-    ∃ after : Frame, Probe.Trace e [0xfa] after ∧ after.running = true ∧ after.code = e.code ∧
-      after.pc = e.pc + 1 ∧ Returned (evmResult c) rest e after ∧
-      13 ≤ after.gas ∧ e.gas + 23 - (after.gas - 13) ≤ 91330 := by
-  have hg := enough_grant p.input output requested gas
-  obtain ⟨_, bad, ok⟩ := evm_calldata c 91194 le_rfl
-  cases h : evmResult c with
+theorem warm_trace {pr : Bridge.Program} {c : Input} {gw aw io is : U256} {rest : List U256} {e : Frame}
+    (p : PoisedFor pr c gw aw io is 0 32 rest e) (output : 32 ≤ e.memory.size)
+    (requested : gw.toNat = e.gas) (gas : callGas pr ≤ e.gas) :
+    ∃ child after : Frame, Invocation pr c gw aw io is 0 32 rest e child after ∧
+      Probe.Trace e [0xfa] after ∧ after.running = true ∧ after.code = e.code ∧
+      after.pc = e.pc + 1 ∧ Returned (decision pr c) rest e after ∧
+      19 ≤ after.gas ∧ e.gas + 23 - (after.gas - 13) = 136 + (grant e gw io is 0 32 - child.gas) ∧
+      e.gas + 23 - (after.gas - 13) ≤ budget pr + 136 := by
+  obtain ⟨child, after, inv⟩ := invoke p (enough_grant p.input output requested gas)
+  obtain ⟨upper, run⟩ := inv.run
+  have r := inv.resumed
+  refine ⟨child, after, inv, .call p.running p.op inv.step rfl run inv.resume .done,
+    r.running.trans p.running, r.code, r.pc, ?_, resumed_cost p.input output gas inv.refund upper r⟩
+  have result := inv.verdict
+  generalize decision pr c = d at result ⊢
+  cases d with
   | none =>
-    have rev := bad.mpr h
-    rw [← hashes_eq] at rev
-    have price : 276 + memCost 950 ≤ 91194 := by decide
-    obtain ⟨step, child, h, run, _, err, out, left, after, resume, r⟩ :=
-      staticcall_rejects p rev (price.trans hg)
+    obtain ⟨err, out⟩ := result
     have empty : child.output.size = 0 := by simpa using congrArg List.length out
-    have paid := resumed_cost p.input output gas ((Nat.sub_le_sub_left price _).trans left) r
-    refine ⟨after, .call p.running p.op step rfl run resume .done, r.running.trans p.running,
-      r.code, r.pc, ⟨?_, ?_, ?_⟩, paid⟩
+    refine ⟨?_, ?_, ?_⟩
     · rw [r.stack, err]; rfl
     · rw [r.returnData, out]
     · rw [r.memory, no_growth p.input output, write_empty empty]
       rfl
   | some v =>
-    have run := (ok (answer v)).mpr (by rw [h]; rfl)
-    rw [← hashes_eq] at run
-    obtain ⟨step, child, h, result, _, err, out, left, after, resume, r⟩ :=
-      staticcall_returns p run hg
+    obtain ⟨err, out⟩ := result
     have size : child.output.size = 32 := by
       simpa [answer, length_bytes] using congrArg List.length out
-    refine ⟨after, .call p.running p.op step rfl result resume .done, r.running.trans p.running,
-      r.code, r.pc, ⟨?_, ?_, copied p.input output size r⟩, resumed_cost p.input output gas left r⟩
+    refine ⟨?_, ?_, copied p.input output size r⟩
     · rw [r.stack, err]; rfl
     · rw [r.returnData, out]
 
@@ -115,8 +133,8 @@ theorem warm_runtime {c : Input} {gw aw io is : U256} {rest : List U256} {e : Fr
       (13 ≤ after.gas ∧ e.gas + 23 - (after.gas - 13) ≤ 91330) ∧
       ∃ b', runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound (nested bound) e b =
         runFrame (EthLib.Execution.Evm.step fork) (step_decreases fork) bound (nested bound) after b' := by
-  obtain ⟨after, trace, _, _, pc, ret, cost⟩ := warm_trace p output requested gas
-  exact ⟨after, pc, ret, cost, trace.loop b⟩
+  obtain ⟨_, after, _, trace, _, _, pc, ret, enough, _, cost⟩ := warm_trace p output requested gas
+  exact ⟨after, pc, ret, ⟨by omega, cost⟩, trace.loop b⟩
 
 /-- `and(success, mload(0))` in `LeanSphincsTest.run` masks the stale output
 buffer on failure. The two false cases have different success flags. -/
@@ -132,5 +150,22 @@ theorem caller_bit {result : Option Bool} {rest : List U256} {e after : Frame}
     obtain ⟨stack, data, copy⟩ := ret
     rw [stack, copy, data, answer, word_bytes]
     cases v <;> simp
+
+/-- A canonical Geas call always succeeds at the EVM level. Signature
+validity determines the returned word, not the STATICCALL success flag. -/
+theorem geas_staticcall_verify {pk msg sig extra : Spec.Bytes} (hp : pk.length = 40)
+    (hm : msg.length = 40) (hs : sig.length = 6772) (size : 7096 + extra.length < 2^256)
+    {gw aw io is : U256} {rest : List U256} {e : Frame}
+    (p : PoisedFor .geas (Geas.callData pk msg sig extra) gw aw io is 0 32 rest e)
+    (output : 32 ≤ e.memory.size) (requested : gw.toNat = e.gas) (gas : 77867 ≤ e.gas) :
+    let expected := answer (Id.run (simulateQ keccakOracle (Spec.verify pk msg sig)))
+    ∃ child after, Invocation .geas (Geas.callData pk msg sig extra) gw aw io is 0 32 rest e child after ∧
+      after.stack.val = 1 :: rest ∧ after.returnData.data.toList = expected ∧
+      memoryReadBytes after.memory 0 32 = after.returnData ∧ e.gas - after.gas ≤ 76652 := by
+  obtain ⟨child, after, inv, _, _, _, _, ret, paid, _, cost⟩ := warm_trace p output requested gas
+  rw [decision, decision_verify _ _ _ _ hp hm hs size] at ret
+  obtain ⟨st,data,copy⟩ := ret
+  change e.gas + 23 - (after.gas - 13) ≤ 76688 at cost
+  exact ⟨child, after, inv, st, data, copy, by omega⟩
 
 end Comparison.Eth.Harness

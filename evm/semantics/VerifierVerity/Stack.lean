@@ -6,6 +6,8 @@ open EvmYul (UInt256)
 open EvmYul.EVM (C' δ α memoryExpansionCost parseInstr argOnNBytesOfInstr)
 open EvmYul.EVM.Proof
 
+variable {prog : Bridge.Program}
+
 /-! ## Words: EvmYul's operations on lifted words -/
 
 theorem lift_flag (p : Prop) [Decidable p] : liftW (flag p) = Bool.toUInt256 (decide p) := by
@@ -149,7 +151,7 @@ theorem normal_of {k imm : Nat} {op : Opcode} {fee ins outs : Nat}
         f.executionEnv.calldata = ⟨c.data.toArray⟩ →
         StepOk (n+1) fee (op, none) f
           ((stepPre fee f).replaceStackAndIncrPC (t.stk.map liftW) 1)) :
-    Normal model ⟨k, imm⟩ := by
+    NormalAt prog (modelFor prog) ⟨k, imm⟩ := by
   intro c cap pc g s t e _ atpc depth hstep _ hcost rep
   obtain ⟨hm, hc, hin, hlen, hst⟩ := sem hstep
   have enc : (⟨k, imm⟩ : Op).encode = [UInt8.ofNat k] := enc_of le
@@ -157,7 +159,7 @@ theorem normal_of {k imm : Nat} {op : Opcode} {fee ins outs : Nat}
   have pos := at_bound atpc (by simp)
   obtain ⟨e', mv, r⟩ := plain rep (rep.decode atpc dec width) cost mem di ao safe hin
     (by omega) (by omega) (show fee ≤ g - s.cost by omega) pos
-    (fun f n hf he => hst f n hf (by rw [he]; exact rep.value) (by rw [he]; exact rep.data))
+    (fun f n hf he _ => hst f n hf (by rw [he]; exact rep.value) (by rw [he]; exact rep.data))
   refine ⟨e', mv, ?_⟩
   rw [hm, show g - t.cost = g - s.cost - fee by omega]
   exact r
@@ -171,15 +173,15 @@ theorem bin_normal {k imm : Nat} {op : Opcode} {F : UInt256 → UInt256 → UInt
     (hop : ∀ (n fee : Nat) (s : Frame), EvmYul.EVM.step (n+1) fee (some (op, none)) s =
       EvmYul.EVM.execBinOp F (stepPre fee s))
     (hF : ∀ x y v, bin k x y = some v → F (liftW x) (liftW y) = liftW v) :
-    Normal model ⟨k, imm⟩ := by
+    NormalAt prog (modelFor prog) ⟨k, imm⟩ := by
   have le : k ≤ 95 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega
-  refine (@normal_of k imm op _ 2 1 le dec width cost mem di ao (by decide) safe (fun hs => ?_) :)
+  refine (@normal_of prog k imm op _ 2 1 le dec width cost mem di ao (by decide) safe (fun hs => ?_) :)
   obtain ⟨x, y, ys, v, hxs, hb, ht, hm, hc⟩ := step_bin hk hs
   refine ⟨hm, hc, by simp [hxs], by simp [hxs, ht], fun f n hf _ _ => ?_⟩
   rw [ht, List.map_cons, ← hF x y v hb]
   exact step_binOp (hop n _) (by rw [hf, hxs]; rfl)
 
-theorem iszero_normal (imm : Nat) : Normal model ⟨21, imm⟩ := by
+theorem iszero_normal (imm : Nat) : NormalAt prog (modelFor prog) ⟨21, imm⟩ := by
   refine normal_of (op := .ISZERO) (by decide) rfl rfl (fun _ => rfl)
     (fun _ => by simp only [memoryExpansionCost, memoryExpansionCost.μᵢ', Nat.sub_self])
     rfl rfl (by decide) (by decide) (fun hs => ?_)
@@ -188,7 +190,7 @@ theorem iszero_normal (imm : Nat) : Normal model ⟨21, imm⟩ := by
   rw [ht, List.map_cons, ← lift_isZero]
   exact step_ISZERO (by rw [hf, hxs]; rfl)
 
-theorem pop_normal (imm : Nat) : Normal model ⟨80, imm⟩ := by
+theorem pop_normal (imm : Nat) : NormalAt prog (modelFor prog) ⟨80, imm⟩ := by
   refine normal_of (op := .POP) (by decide) rfl rfl (fun _ => rfl)
     (fun _ => by simp only [memoryExpansionCost, memoryExpansionCost.μᵢ', Nat.sub_self])
     rfl rfl (by decide) (by decide) (fun hs => ?_)
@@ -197,7 +199,7 @@ theorem pop_normal (imm : Nat) : Normal model ⟨80, imm⟩ := by
   rw [ht]
   exact step_POP (by rw [hf, hxs]; rfl)
 
-theorem jumpdest_normal (imm : Nat) : Normal model ⟨91, imm⟩ := by
+theorem jumpdest_normal (imm : Nat) : NormalAt prog (modelFor prog) ⟨91, imm⟩ := by
   refine normal_of (op := .JUMPDEST) (by decide) rfl rfl (fun _ => rfl)
     (fun _ => by simp only [memoryExpansionCost, memoryExpansionCost.μᵢ', Nat.sub_self])
     rfl rfl (by decide) (by decide) (fun hs => ?_)
@@ -208,7 +210,7 @@ theorem jumpdest_normal (imm : Nat) : Normal model ⟨91, imm⟩ := by
   rw [ht, ← hf]
   exact step_JUMPDEST'
 
-theorem callvalue_normal (imm : Nat) : Normal model ⟨52, imm⟩ := by
+theorem callvalue_normal (imm : Nat) : NormalAt prog (modelFor prog) ⟨52, imm⟩ := by
   refine normal_of (op := .CALLVALUE) (by decide) rfl rfl (fun _ => rfl)
     (fun _ => by simp only [memoryExpansionCost, memoryExpansionCost.μᵢ', Nat.sub_self])
     rfl rfl (by decide) (by decide) (@fun c _ _ hs => ?_)
@@ -219,7 +221,7 @@ theorem callvalue_normal (imm : Nat) : Normal model ⟨52, imm⟩ := by
   rw [ht, List.map_cons, ← hf, ← hv]
   exact step_CALLVALUE
 
-theorem calldatasize_normal (imm : Nat) : Normal model ⟨54, imm⟩ := by
+theorem calldatasize_normal (imm : Nat) : NormalAt prog (modelFor prog) ⟨54, imm⟩ := by
   refine normal_of (op := .CALLDATASIZE) (by decide) rfl rfl (fun _ => rfl)
     (fun _ => by simp only [memoryExpansionCost, memoryExpansionCost.μᵢ', Nat.sub_self])
     rfl rfl (by decide) (by decide) (@fun c _ _ hs => ?_)
@@ -235,13 +237,13 @@ theorem calldatasize_normal (imm : Nat) : Normal model ⟨54, imm⟩ := by
 
 /-- A binary opcode, given its EvmYul name and the word lemma for its result. -/
 local macro "bin_case " op:term:max lem:term:max : tactic =>
-  `(tactic| exact @bin_normal _ _ $op _ (by simp) rfl rfl (fun _ => rfl)
+  `(tactic| exact @bin_normal _ _ _ $op _ (by simp) rfl rfl (fun _ => rfl)
     (fun _ => by simp only [memoryExpansionCost, memoryExpansionCost.μᵢ', Nat.sub_self])
     rfl rfl (by decide) (fun _ _ _ => rfl) (fun x y v h => by cases h; exact $lem x y))
 
 theorem stack (k imm : Nat)
     (hk : k ∈ [1, 2, 3, 16, 17, 18, 20, 21, 22, 23, 26, 27, 28, 52, 54, 80, 91]) :
-    Normal model ⟨k, imm⟩ := by
+    NormalAt prog (modelFor prog) ⟨k, imm⟩ := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl
@@ -252,15 +254,15 @@ theorem stack (k imm : Nat)
   · bin_case .GT lift_gt
   · bin_case .SLT lift_slt
   · bin_case .EQ lift_eq
-  · exact @iszero_normal imm
+  · exact iszero_normal imm
   · bin_case .AND lift_and
   · bin_case .OR lift_or
   · bin_case .BYTE lift_byte
   · bin_case .SHL lift_shl
   · bin_case .SHR lift_shr
-  · exact @callvalue_normal imm
-  · exact @calldatasize_normal imm
-  · exact @pop_normal imm
-  · exact @jumpdest_normal imm
+  · exact callvalue_normal imm
+  · exact calldatasize_normal imm
+  · exact pop_normal imm
+  · exact jumpdest_normal imm
 
 end Comparison.Ve

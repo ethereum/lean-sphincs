@@ -4,7 +4,8 @@
     python3 evm/runtime.py --write          writes the Lean files that are missing; refuses to replace one that differs
     python3 evm/runtime.py --write --force  replaces them too (the proofs over the blocks must then be redone)
 
-Both write only from the PR #90 sources (`PR90`, `SOURCES`), which are what Artifact.lean says it was compiled from.
+Writes only from the PR #90 sources (`PR90`, `SOURCES`). The check also assembles the separate Geas
+verifier. StatementsCheck.lean binds its assembled hex to the integer in Proof/Geas/Artifact.lean.
 
 - formal/Proof/Evm/Runtime.lean: the blocks, from the disassembler below;
 - formal/Proof/Evm/Artifact.lean: Forge's `deployedBytecode.object` verbatim, written without the disassembler,
@@ -18,6 +19,7 @@ When the commit is available (including in CI), compare the pins to its files to
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -29,6 +31,8 @@ FORMAL = HERE.parent / 'formal' / 'Proof' / 'Evm'
 TARGET = FORMAL / 'Runtime.lean'
 ARTIFACT = FORMAL / 'Artifact.lean'
 JSON = HERE / 'out' / 'LeanSphincs.sol' / 'LeanSphincs.json'
+GEAS_SOURCE = HERE / 'geas' / 'main.eas'
+GEAS_HEX = HERE / 'geas' / 'leansphincs.hex'
 
 # Pin both sides of the equivalence to the merge, not a moving PR head.
 PR90 = 'b8baf1bfaf5037632236cad4cb3479dfc36985fb'
@@ -173,7 +177,20 @@ def generated():
     return {TARGET: render(bytes.fromhex(obj[2:])), ARTIFACT: artifact(obj, compiler, window, delta)}
 
 
+def check_geas():
+    geas = os.environ.get('GEAS') or shutil.which('geas') or Path.home() / 'go/bin/geas'
+    help_text = subprocess.run([geas, '-h'], capture_output=True, text=True)
+    if 'Version: v0.3.3' not in (help_text.stdout + help_text.stderr).splitlines():
+        sys.exit('expected github.com/fjl/geas/cmd/geas@v0.3.3')
+    code = subprocess.check_output([geas, '-a', '-bin', GEAS_SOURCE.name], cwd=GEAS_SOURCE.parent)
+    if len(code) != 15126 or hashlib.sha256(code).hexdigest() != '25779b066d3df27ff95ae467308b5d5225d4e6e14831194cb5277e58db52bad8':
+        sys.exit('Geas assembly differs from the pinned 15,126-byte verifier')
+    if GEAS_HEX.read_text().strip() != code.hex():
+        sys.exit('evm/geas/leansphincs.hex differs from the assembled verifier')
+
+
 def check():
+    check_geas()
     errors = provenance()
     for path, text in generated().items():
         if not path.exists() or path.read_text() != text:

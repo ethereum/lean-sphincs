@@ -102,10 +102,15 @@ theorem valid_dest_of {xs : List Segment} {bs : Bytes} {n : Nat} (enc : Encodes 
     (fun lt byte => hit lt byte) (fun ht loc _ => op ht loc)
   exact sets (arr bs).size (Nat.sub_le _ _) (Vector.replicate (arr bs).size false)
 
-/-- A destination of the image is a valid jump destination of the code in EthLib. -/
-theorem valid_dest {n : Nat} (h : Dest (assemble image) n) :
-    isValidJumpDest (validJumpDestinations raw) n = true :=
-  valid_dest_of runtime_encoded h
+variable {pr : Bridge.Program}
+
+open Scan in
+/-- A checked destination is a valid jump destination of the code in EthLib. -/
+theorem valid_dest {n : Nat} (h : pr.dest n) :
+    isValidJumpDest (validJumpDestinations (rawFor pr)) n = true := by
+  have sets := pr.scan h (fun pc => Sets (rawFor pr) pc n)
+    (fun lt byte => hit lt byte) (fun ht loc _ => op ht loc)
+  exact sets (rawFor pr).size (Nat.sub_le _ _) (Vector.replicate (rawFor pr).size false)
 
 /-- The frame after a jump to `pc`, which pays `cost` and leaves `xs` on the stack. -/
 def jumped (e : Frame) (xs : List Wd) (hx : xs.length ≤ EthLib.Execution.Evm.STACK_LIMIT)
@@ -114,8 +119,8 @@ def jumped (e : Frame) (xs : List Wd) (hx : xs.length ≤ EthLib.Execution.Evm.S
 
 theorem jumped_rep {c : Input} {cap pc g cost : Nat} {xs : List Wd} {m : Mem} {e : Frame}
     {hx : xs.length ≤ EthLib.Execution.Evm.STACK_LIMIT} {ys : List Wd} (q : Nat)
-    (rep : Rep c cap pc ys m g e) (hg : cost ≤ g) :
-    Rep c cap q xs m (g - cost) (jumped e xs hx cost q) where
+    (rep : RepFor pr c cap pc ys m g e) (hg : cost ≤ g) :
+    RepFor pr c cap q xs m (g - cost) (jumped e xs hx cost q) where
   running := rep.running
   error := rep.error
   code := rep.code
@@ -133,7 +138,7 @@ theorem jumped_rep {c : Input} {cap pc g cost : Nat} {xs : List Wd} {m : Mem} {e
     simp only [jumped]
     omega
 
-theorem jump : Jump model := by
+theorem jump : JumpAt pr (modelFor pr) := by
   intro c cap pc g d xs m e at_pc dest hg rep
   have hl := rep.stack ▸ e.stack.property
   have hs : e.stack = ⟨d :: xs, hl⟩ := Subtype.ext rep.stack
@@ -146,9 +151,10 @@ theorem jump : Jump model := by
       EthLib.Execution.Evm.GasCosts.OPCODE_JUMP, EthLib.Execution.Evm.GasCosts.MID,
       bind, Except.bind, pure, Except.pure]
     simp [show ¬ e.gas < 8 by omega, v, jumped]
-  exact ⟨_, ⟨rep.running, dispatch rep.code rep.pos at_pc rfl rfl exec⟩, jumped_rep _ rep hg⟩
+  exact ⟨_, ⟨rep.running, dispatch rep.code rep.pos at_pc rfl rfl exec, ⟨rfl, rfl, rfl, rfl⟩⟩,
+    jumped_rep _ rep hg⟩
 
-theorem branch : Branch model := by
+theorem branch : BranchAt pr (modelFor pr) := by
   intro c cap pc g d v xs m e at_pc dest hg rep
   have hl := rep.stack ▸ e.stack.property
   have hs : e.stack = ⟨d :: v :: xs, hl⟩ := Subtype.ext rep.stack
@@ -165,6 +171,7 @@ theorem branch : Branch model := by
       rw [← rep.flags] at w
       have hv' : ¬ v = 0#256 := hv
       simp [show ¬ e.gas < 10 by omega, hv', w, jumped]
-  exact ⟨_, ⟨rep.running, dispatch rep.code rep.pos at_pc rfl rfl exec⟩, jumped_rep _ rep hg⟩
+  exact ⟨_, ⟨rep.running, dispatch rep.code rep.pos at_pc rfl rfl exec, ⟨rfl, rfl, rfl, rfl⟩⟩,
+    jumped_rep _ rep hg⟩
 
 end Comparison.Eth

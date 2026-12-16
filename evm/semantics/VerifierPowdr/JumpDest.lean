@@ -64,15 +64,11 @@ theorem op {o : Op} {pc target : Nat} (ht : o.tag < 256) (hat : At bs pc o.encod
 end Walk
 
 open Walk in
-/-- In the code of well-formed blocks, a destination is a valid jump destination of powdr. -/
-theorem valid_dest_of {xs : List Segment} {bs : Bytes} {n : Nat} (enc : Encodes xs bs)
-    (h : Dest (assemble xs) n) : isValidJumpDest (ByteArray.mk bs.toArray) n = true := by
-  have sets := Bridge.scan enc h (Sets (ByteArray.mk bs.toArray) n)
+/-- The program scan reaches every target in powdr's jumpdest walk. -/
+theorem valid_dest {prog : Bridge.Program} {n : Nat} (h : prog.dest n) :
+    isValidJumpDest (rawFor prog) n = true := by
+  have sets := prog.scan h (Sets (rawFor prog) n)
     (fun lt byte => hit lt byte) (fun ht loc le => op ht loc le)
   exact sets _ (Nat.sub_le _ _)
-
-/-- A destination of the image is a valid jump destination of the code in powdr. -/
-theorem valid_dest {n : Nat} (h : Dest (assemble image) n) : isValidJumpDest raw n = true :=
-  valid_dest_of runtime_encoded h
 
 end Comparison.Pw

@@ -11,10 +11,11 @@ open EvmSemantics.EVM (Eval ExecutionResult step_deterministic)
 
 /-- The top-level frame with call data and value of `c`. A STATICCALL-mode frame
 (`static = true`) does not permit state mutation. -/
-def initialIn (static : Bool) (c : Input) (g : Nat) : Frame :=
-  { powdrInit runtime g with executionEnv := { powdrEnv runtime with
+def initialFor (prog : Bridge.Program) (static : Bool) (c : Input) (g : Nat) : Frame :=
+  { powdrInit prog.code g with executionEnv := { powdrEnv prog.code with
       calldata := ⟨c.data.toArray⟩, weiValue := liftW c.value, permitStateMutation := !static } }
 
+abbrev initialIn := initialFor .solidity
 abbrev initial := initialIn false
 abbrev staticInitial := initialIn true
 
@@ -24,9 +25,9 @@ def ReturnsDataIn (static : Bool) (c : Input) (g : Nat) (out : Bytes) : Prop :=
 abbrev ReturnsData := ReturnsDataIn false
 abbrev StaticReturnsData := ReturnsDataIn true
 
-theorem init_rep (static : Bool) {c : Input} {g cap credit : Nat} (paid : credit + memCost cap ≤ g) :
-    Rep c cap 0 [] zero credit (initialIn static c g) := by
-  refine ⟨rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, Nat.zero_le _,
+theorem init_rep {prog : Bridge.Program} (static : Bool) {c : Input} {g cap credit : Nat} (paid : credit + memCost cap ≤ g) :
+    RepFor prog c cap 0 [] zero credit (initialFor prog static c g) := by
+  refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, Nat.zero_le _,
     paid.trans (Nat.le_add_right g _), Nat.zero_le _⟩
   · change EvmSemantics.EVM.Precompile.isPrecompileWithConfig
       (powdrEnv []).precompileConfig .Cancun powdrAddress = false
@@ -35,20 +36,20 @@ theorem init_rep (static : Bool) {c : Input} {g cap credit : Nat} (paid : credit
     change List.replicate n (0 : UInt8) = slice [] i n
     simp [slice]
 
-private theorem complete {e : Frame} {out : Bytes} (h : Executes model out e) :
-    Eval e (.returned ⟨out.toArray⟩) := by
+theorem complete {prog : Bridge.Program} {e : Frame} {out : Bytes} (h : Executes (modelFor prog) out e)
+    (calls : e.callStack = []) : Eval e (.returned ⟨out.toArray⟩) := by
   induction h with
   | last stop =>
-    obtain ⟨f, st, halt, calls, output⟩ := stop
-    refine .stepThen st ?_
+    obtain ⟨f, mv, halt, output⟩ := stop
+    refine .stepThen mv.step ?_
     rw [← output, ← EvmSemantics.EVM.State.toResult_returned f halt]
-    exact .halted (by simp [halt]) calls
-  | next mv _ ih => exact .stepThen mv ih
+    exact .halted (by simp [halt]) (mv.calls.trans calls)
+  | next mv _ ih => exact .stepThen mv.step (ih (mv.calls.trans calls))
 
 theorem forward (sound : Sound model) {static : Bool} {c : Input} {g : Nat} {out : Bytes}
     (run : Returns image hashes c g out) : ReturnsDataIn static c g out := by
   obtain ⟨_, _, gas, run⟩ := run
-  exact complete (simulate sound run (init_rep static gas))
+  exact complete (simulate sound run (init_rep static gas)) rfl
 
 theorem deterministic {e : Frame} {a b : ExecutionResult} (ha : Eval e a) (hb : Eval e b) : a = b := by
   induction ha generalizing b with
@@ -63,10 +64,14 @@ theorem deterministic {e : Frame} {a b : ExecutionResult} (ha : Eval e a) (hb : 
       cases step_deterministic step step'
       exact ih rest
 
-theorem unique {static : Bool} {c : Input} {g : Nat} {a b : Bytes}
-    (ha : ReturnsDataIn static c g a) (hb : ReturnsDataIn static c g b) : a = b := by
+theorem returned_unique {e : Frame} {a b : Bytes} (ha : Eval e (.returned ⟨a.toArray⟩))
+    (hb : Eval e (.returned ⟨b.toArray⟩)) : a = b := by
   have h := ExecutionResult.returned.inj (deterministic ha hb)
   simpa using congrArg (fun x => x.data.toList) h
+
+theorem unique {static : Bool} {c : Input} {g : Nat} {a b : Bytes}
+    (ha : ReturnsDataIn static c g a) (hb : ReturnsDataIn static c g b) : a = b :=
+  returned_unique ha hb
 
 theorem equivalentIn (sound : Sound model) (static : Bool) (sig : Bytes) (p r m n : Wd)
     (hs : sig.length < 2^64) (g : Nat) (hg : 91194 ≤ g) (out : Bytes) :

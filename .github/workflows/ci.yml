@@ -31,6 +31,11 @@ jobs:
       - name: Install pycryptodome
         run: python3 -m pip install pycryptodome
 
+      - name: Install geas
+        run: |
+          go install github.com/fjl/geas/cmd/geas@v0.3.3
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
       - name: forge test
         working-directory: evm
         run: forge test

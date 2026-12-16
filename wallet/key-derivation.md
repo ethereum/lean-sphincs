@@ -2,8 +2,7 @@
 
 Draft. This document is not part of the scheme, of its Lean model or of the audit's scope. It says how a
 wallet obtains the scheme's 32-byte key-generation seed, the `S` of `keygen`, from a BIP-39 recovery phrase, so
-that one phrase gives the same key in every wallet. It is for the parameter set of this repository,
-`leanSPHINCS:160-v1`.
+that one phrase gives the same key in every wallet. The scheme is leanSPHINCS, as this repository defines it.
 
 The derivation uses HMAC-SHA512 only. It is SLIP-0010's hardened derivation for ed25519 with one change: the
 master key string is `leanSPHINCS seed`. No step involves an elliptic curve.
@@ -47,9 +46,8 @@ ed25519. Every 32-byte k is valid: nothing is tested, reduced or retried.
 
 1. Every level is hardened, and the path has exactly these five levels, with the fourth always 0 and with
    account and index below 2^31. An implementation MUST refuse any other path.
-2. This master key string and this path are for `leanSPHINCS:160-v1` and for nothing else. A scheme that
-   differs from it in any parameter is another scheme: it MUST take a master key string and a scheme number of
-   its own.
+2. This master key string and this path are for leanSPHINCS and for nothing else. Another scheme MUST take a
+   master key string and a scheme number of its own.
 3. B and every k and c are as secret as the key. They MUST NOT leave the wallet, and MUST NOT be used as the
    key of any other scheme: no elliptic-curve public key is ever computed from a node of this tree.
 4. The profile (10 or 20) is an input of key generation, not of the path: one S has a different public key

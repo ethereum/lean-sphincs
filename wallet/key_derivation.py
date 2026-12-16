@@ -22,7 +22,6 @@ LABEL = b"leanSPHINCS seed"                 # the master key string: 16 ASCII by
 PURPOSE = 44
 SCHEME = zlib.crc32(b"leanSPHINCS")          # 1272979177 = 0x4BE01EE9
 FIXED = 0                                    # the fourth level: always 0
-CONTEXT = b"leanSPHINCS:160-v1"              # the parameter set this derivation is for
 HARDENED = 1 << 31
 
 
@@ -107,8 +106,6 @@ def reference(pure):
     """keygen of evm/sphincs.py for the standard profile, with the hashes evm/gen.py gives it unless pure."""
     sys.path.insert(0, os.path.join(HERE, "..", "evm"))
     import sphincs
-    if sphincs.CONTEXT != CONTEXT:
-        sys.exit(f"evm/sphincs.py is the parameter set {sphincs.CONTEXT!r}: this derivation is for {CONTEXT!r} only")
     how = "its own sponges"
     if not pure:
         try:

@@ -63,8 +63,9 @@ def signingRequests : RandomPermutationOracles.Domain ⊕ Message → ℕ
   | .inr _ => 1
 
 /-- Key generation from a uniform seed; the adversary, on the public key, with `π`, `π⁻¹` and the
-signing oracle, outputs a message; the signer signs it. Returns the answer, the signer's calls of `π`
-for that message, the adversary's own calls of `π` and `π⁻¹` and its signing requests. -/
+signing oracle, outputs a message; the signer signs it. Returns the answer, the number of calls of
+`π` the signer makes for that message, the number of the adversary's own calls of `π` and `π⁻¹`, and
+the number of its signing requests. -/
 noncomputable def signingCostGame
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : PublicKey →
@@ -84,7 +85,8 @@ noncomputable def signingCostGame
 every `q`, the probability that the signer of the adversary's message returns no signature or makes
 more than `calls` calls of `π`, with at most `q` calls of `π` and `π⁻¹` and at most `maxSignings`
 signing requests by the adversary, is at most `failure q`, the key coming from a uniform seed
-(`signingCostGame`). The adversary may exceed either budget on other runs. -/
+(`signingCostGame`). The adversary may exceed either budget in some runs, but those runs are not part
+of the event whose probability is bounded. -/
 def SignsWithin
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxSignings calls : ℕ) (failure : ℕ → ℝ≥0∞) : Prop :=

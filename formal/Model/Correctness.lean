@@ -31,7 +31,7 @@ variable {Seed PublicKey SecretKey Message Signature : Type}
 /-- The correctness game: the adversary queries coins, `π` and `π⁻¹` and chooses a seed and a
 message; then key generation from that seed, the signer on that message, and the verifier on the
 message and the signature. The game rejects when the signer returns no signature. It returns whether
-it accepts and the adversary's calls of `π` and `π⁻¹`. -/
+it accepts and the number of calls of `π` and `π⁻¹` made by the adversary. -/
 noncomputable def correctnessGame (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : OracleComp RandomPermutationOracles (Seed × Message)) :
     OracleComp RandomPermutationOracles (Bool × ℕ) := do
@@ -46,7 +46,8 @@ noncomputable def correctnessGame (scheme : SignatureScheme Seed PublicKey Secre
 /-- Correctness up to `failure`: for every adversary and every `q ≥ 1`, the probability that the
 correctness game, run against the lazily sampled random permutation, rejects with at most `q` calls
 of `π` and `π⁻¹` by the adversary is at most `failure q`. The calls of key generation, of the signer
-and of the verifier are not charged to `q`. The adversary may exceed `q` on other runs. -/
+and of the verifier are not charged to `q`. The adversary may exceed `q` in some runs, but those runs
+are not part of the event whose probability is bounded. -/
 def Correct (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (failure : ℕ → ℝ≥0∞) : Prop :=
   ∀ q : ℕ, 1 ≤ q → ∀ adversary : OracleComp RandomPermutationOracles (Seed × Message),

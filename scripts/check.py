@@ -112,8 +112,8 @@ asm_expected = {
     "FRAME_WORD": "0x" + sphincs.FRAME.hex() + "00" * (32 - len(sphincs.FRAME)),
 }
 for name, want in asm_expected.items():
-    m = re.search(rf"^#define\s+{name}\s*=\s*(\S+)", asm_src, re.M)
-    check(m is not None and m.group(1).lower() == want.lower(),
+    m = re.search(rf"^#define\s+{name}\s*=\s*([^;\n]+?)\s*(?:;.*)?$", asm_src, re.M)
+    check(m is not None and m.group(1).strip().lower() == want.lower(),
           f"evm/asm/main.eas #define {name} does not match {want}")
 
 test_src = read("evm", "test", "LeanSphincs.t.sol")

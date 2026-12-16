@@ -34,13 +34,17 @@ and self-contained:
   the type `Model.SignatureScheme`, which fixes the interface (seed sampling, key generation,
   signing, verification) and which oracles the algorithms may call. That type is part of
   `Model/`; `Scheme/` builds on it, not the other way round.
-- `Model/` should hold all definitions relevant to modeling security notions: what a signature
-  scheme is, the idealized primitives and how an adversary accesses them, the games, the winning
-  conditions, what is counted, and the security predicates. "Security notion" is meant broadly:
-  correctness is one, and so are the costs of the honest parties, since they enter the
-  bit-security levels. Up to explicit external dependencies (currently VCVio and Mathlib),
-  `Model/` is the single source of truth for them: no other folder of this repository defines a
-  part of the model or claims to.
+- `Model/` should hold all definitions relevant to modeling security notions. "Security notion"
+  is meant in a broad sense and covers:
+  - the syntax: what a signature scheme is (`Model.SignatureScheme`);
+  - correctness;
+  - unforgeability: the idealized primitives and how an adversary accesses them, the games, the
+    winning conditions, what is counted, and the security predicates;
+  - the costs of the honest parties, since they enter the bit-security levels.
+
+  Up to explicit external dependencies (currently VCVio and Mathlib), `Model/` is the single
+  source of truth for these definitions: no other folder of this repository defines a part of the
+  model or claims to.
 - `Statements/` should hold the headline theorems: what is claimed about `Spec.scheme`, in terms
   of the notions of `Model/`.
 - A definition that exists only for the proofs should live in `Proof/`, even if it resembles a

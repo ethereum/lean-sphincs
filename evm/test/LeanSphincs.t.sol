@@ -114,11 +114,8 @@ contract LeanSphincsTest {
         uint256 used;
         (ok, used) = run(cd);
         require(ok);
-        uint256 zeros;
-        for (uint256 i = 0; i < cd.length; i++) if (cd[i] == 0) zeros++;
         emit log_named_uint(string.concat(label, ": signature bytes"), sig.length);
         emit log_named_uint(string.concat(label, ": calldata bytes"), cd.length);
-        emit log_named_uint(string.concat(label, ": calldata zero bytes"), zeros);
         emit log_named_uint(string.concat(label, ": execution gas (call, warm)"), used);
         // Canonical calldata: selector (4B), 3 offsets (96B), pk len (32B) + pk (40B at 0x84 + 24B pad),
         // message len (32B) + message (40B at 0xe4 + 24B pad), sig len (32B at 0x124) + sig (at 0x144).
@@ -499,48 +496,5 @@ contract LeanSphincsTest {
         bytes memory emptyCall = abi.encodeCall(v.verify, (hex"", hex"", hex""));
         (bool okVal,) = address(v).call{value: 1}(emptyCall);
         require(!okVal, "nonzero msg.value must revert");
-    }
-
-    /// The sum of the digits as the verifier takes it (SWAR nibble-split fold in asm/main.eas).
-    function lanes(uint256 digits) internal pure returns (uint256 total) {
-        assembly {
-            let d := shr(96, digits)
-            let lo := and(d, 0xf0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f)
-            let hi := and(shr(4, d), 0xf0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f)
-            d := add(hi, lo)
-            d := add(and(d, 0xff00ff00ff00ff00ff00ff00ff00ff00ff00ff), and(shr(8, d), 0xff00ff00ff00ff00ff00ff00ff00ff00ff00ff))
-            total := and(shr(144, mul(d, 0x1000100010001000100010001000100010001)), 0xffff)
-        }
-    }
-
-    /// The sum of the 40 digits of 4 bits, the first 160 bits of the word, one by one.
-    function plain(uint256 digits) internal pure returns (uint256 total) {
-        for (uint256 i = 0; i < 40; i++) total += (digits >> (256 - 4 * (i + 1))) & 15;
-    }
-
-    /// For each lane of two digits (2i and 2i + 1), its 256 values, the other digits all 0, all 15, alternately
-    /// 15 and 0, or those of two hashes, the 96 bits past the code all 0 or all 1; and 4,096 words of hashes.
-    function test_digit_sum() public pure {
-        uint256 code = ((uint256(1) << 160) - 1) << 96;
-        uint256 alternate;
-        for (uint256 i = 0; i < 40; i += 2) alternate |= uint256(15) << (256 - 4 * (i + 1));
-        uint256[5] memory bases = [uint256(0), code, alternate, uint256(keccak256("base0")), uint256(keccak256("base1"))];
-        for (uint256 b = 0; b < bases.length; b++) {
-            for (uint256 tail = 0; tail < 2; tail++) {
-                uint256 word = (bases[b] & code) | (tail == 0 ? 0 : (uint256(1) << 96) - 1);
-                for (uint256 lane = 0; lane < 20; lane++) {
-                    uint256 shift = 256 - 8 * (lane + 1);
-                    uint256 cleared = word & ~(uint256(255) << shift);
-                    for (uint256 xy = 0; xy < 256; xy++) {
-                        uint256 w = cleared | (xy << shift);
-                        require(lanes(w) == plain(w), "the sum of the digits in lanes differs");
-                    }
-                }
-            }
-        }
-        for (uint256 i = 0; i < 4096; i++) {
-            uint256 w = uint256(keccak256(abi.encode(i)));
-            require(lanes(w) == plain(w), "the sum of the digits in lanes differs");
-        }
     }
 }

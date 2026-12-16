@@ -8,7 +8,7 @@ make build                   # formats-check and assemble asm/*.eas -> bytecode/
 make check                   # verify asm/*.eas formatting, zero stack-comment warnings, and bytecode match
 make test                    # run make check + forge test
 make fmt                     # format asm/*.eas with geas -f -w
-forge test                   # run Foundry tests directly (ABI, deployer, library, digit-sum, and vectors)
+forge test                   # run Foundry tests directly (ABI, deployer, library, and vectors)
 ```
 
 Pass `GEAS=geas` if pinned `geas v0.3.3` is already on your `PATH`. To update the manifest
@@ -27,7 +27,7 @@ from the repository root.
 | [src/ILeanSphincs.sol](src/ILeanSphincs.sol) | Pure external Solidity interface (`STATICCALL`) matching `bytecode/leansphincs.hex` |
 | [src/LeanSphincs.sol](src/LeanSphincs.sol) | Typed internal library pinning `RUNTIME_CODEHASH` (`isValidVerifier`, `requireValidVerifier`, `verify`, `verifyChecked`, `verifyMemory`, `verifyMemoryChecked`) |
 | [src/LeanSphincsDeployer.sol](src/LeanSphincsDeployer.sol) | Minimal `CREATE` / `CREATE2` deployer embedding `bytecode/leansphincs_initcode.hex` and verifying `extcodehash` |
-| [test/LeanSphincs.t.sol](test/LeanSphincs.t.sol) | Foundry suite testing vectors, bit flips, ABI edge cases, `CREATE2` deployer, library helpers, and digit summation |
+| [test/LeanSphincs.t.sol](test/LeanSphincs.t.sol) | Foundry suite testing vectors, bit flips, ABI edge cases, `CREATE2` deployer, and library helpers |
 
 ## ABI and `STATICCALL` usage
 

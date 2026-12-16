@@ -151,10 +151,13 @@ def sign(b):
 
 # ---------------------------------------------------------------- the EVM
 
-# verify(bytes pk, bytes message, bytes sig): selector, 3 offsets, pk (length + 64B padded), message (length + 64B padded),
-# sig length; then the signature, padded to 32 bytes
-CALLDATA_HEAD = 4 + 3 * 32 + (32 + -(-(2 * N) // 32) * 32) + (32 + -(-MESSAGE // 32) * 32) + 32
-CALLDATA = CALLDATA_HEAD + -(-SIZE // 32) * 32
+def abi_bytes(n):
+    """ABI-encoded size of a dynamic `bytes` tail: 32-byte length word + data padded to 32 bytes."""
+    return 32 + ((n + 31) // 32) * 32
+
+
+# verify(bytes pk, bytes message, bytes sig): 4-byte selector + 3 offset words + 3 dynamic `bytes` tails
+CALLDATA = 4 + 3 * 32 + abi_bytes(2 * N) + abi_bytes(MESSAGE) + abi_bytes(SIZE)
 
 
 # ---------------------------------------------------------------- output

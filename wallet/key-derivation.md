@@ -1,8 +1,8 @@
 # leanSPHINCS: key derivation from a BIP-39 recovery phrase
 
-Draft. This document is not part of the scheme, of its Lean model or of the audit's scope. It says how a
-wallet obtains the scheme's 32-byte key-generation seed, the `S` of `keygen`, from a BIP-39 recovery phrase, so
-that one phrase gives the same key in every wallet. The scheme is leanSPHINCS, as this repository defines it.
+This document is not part of the scheme, of its Lean model or of the audit's scope. It says how a wallet
+obtains the scheme's 32-byte key-generation seed, the `S` of `keygen`, from a BIP-39 recovery phrase, so that
+one phrase gives the same key in every wallet. The scheme is leanSPHINCS, as this repository defines it.
 
 The derivation uses HMAC-SHA512 only. It is SLIP-0010's hardened derivation for ed25519 with one change: the
 master key string is `leanSPHINCS seed`. No step involves an elliptic curve.

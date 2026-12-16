@@ -1,8 +1,8 @@
 # Modeling guidelines for security statements
 
 This file guides how security notions are defined in `formal/Model/` and stated in
-`formal/Statements/`. It is mostly targeted at agents, but human contributors should read it as
-well.
+`formal/Statements/`, and how they relate to the scheme in `formal/Scheme/`. It is mostly
+targeted at agents, but human contributors should read it as well.
 
 It can also help a reader of the formalization, since it explains why things are where they are.
 A reader who wants to find something should start elsewhere: [`README.md`](README.md) says what
@@ -10,7 +10,7 @@ each folder holds and lists the headline theorems with what each one says, and
 [`SECURITYMODEL.md`](SECURITYMODEL.md) explains the unforgeability notion they are stated in (the
 game, what counts as the adversary's work, bits of security).
 
-It does not constrain the actual proofs under `formal/Proof/` at all.
+It does not constrain the actual proofs under `formal/Proof/`.
 
 A reviewer likely reads `Scheme/`, `Model/` and `Statements/` and nothing else.
 Consequently, what goes in there should be as easy to read and understand as possible, very clear
@@ -19,8 +19,8 @@ and self-contained:
 - Whatever they need in order to believe a headline theorem means what it says should be in those
   three folders, or in an external dependency that those folders name.
 - The headline theorems should be enough to assess whether the scheme works and is secure.
-- External dependencies may be (implicitly) part of the model that a reviewer may need to trust
-  (or check): e.g., the quantum game's meaning depends on VCVio's `QComp` and `QuantumRuntime`.
+- External dependencies can be part of the model, and a reviewer then has to trust or check
+  them: e.g., the meaning of a quantum game may depend on VCVio's `QComp` and `QuantumRuntime`.
   Such dependencies should be stated explicitly: the module docstring of a `Model/` file that
   builds on one should name the external definitions its meaning depends on.
 
@@ -87,10 +87,9 @@ explicitly, and may need explicit theorems that tie the adjusted object to the a
 
 The reference notion is `Model.StronglyUnforgeable` (`Model/SufCma.lean`): strong unforgeability
 against a classical adversary in the random permutation model, in the multi-user setting.
-[`SECURITYMODEL.md`](SECURITYMODEL.md)
-explains it: the game, what counts as the adversary's work, and how bits of security are defined.
-Every other unforgeability notion is best understood, and should be explained, as a departure
-from it.
+[`SECURITYMODEL.md`](SECURITYMODEL.md) explains it: the game, what counts as the adversary's
+work, and how bits of security are defined. Every other unforgeability notion is best understood,
+and should be explained, as a departure from it.
 
 A new notion should, if applicable, make clear where it stands on each of these points:
 
@@ -103,7 +102,7 @@ A new notion should, if applicable, make clear where it stands on each of these 
 | What is counted | The game does not restrict the adversary. It counts the work of each run by kind (`QueryKind`), in calls of the permutation, including the calls made by the honest parties. | What is counted, and in which unit. |
 | What is charged | A counting mode selects which kinds are charged to the adversary's budget `q`. | Which of the counted work is charged to the adversary, in particular the work of the honest parties. |
 | Signing limits | `maxSignings` limits only the signing requests for the user of the forgery. | Which signing requests are limited. |
-| Budgets | Both budgets are part of the winning event. | Whether budgets are part of the event. |
+| Budgets | The work budget `q` and `maxSignings` are both part of the winning event. | Whether budgets are part of the event. |
 | The bound | `k` bits of security means `advantage ≤ q · 2^-k` for every `q ≥ 1`. The number is only meaningful together with the counting mode. | The shape of the bound, and how it relates to bits of security as defined here. |
 
 The cost bounds of `Statements/Costs.lean` relate counting modes to each other: for example, a
@@ -153,8 +152,8 @@ counterpart. In addition to the points of §3, it should make clear:
 
 - How the adversary queries the idealized primitive in superposition (for example by XOR into a
   response register), in which directions a permutation is offered, and whether the choice of
-  port or direction is classical or coherent. Where both choices are covered, they should be
-  separate, named notions.
+  port or direction is classical or in superposition. Where both choices are covered, they should
+  be separate, named notions.
 - Which measures of the adversary's work are parameters: depth (rounds of queries), width
   (queries per round) or the total number of queries. The docstring should say exactly what one
   unit of each is.
@@ -167,20 +166,21 @@ Bits of security are where the quantum case has to depart. The classical definit
 bound that is linear in the adversary's work, and for a quantum adversary the dependence on the
 resources is likely not linear. A quantum statement should therefore give an explicit formula
 rather than a number of bits: a function that maps the resources the adversary spent to an upper
-bound on its success probability. If the formula only holds under assumptions, such as a bound on the adversary's queries
-(from above or from below) or a threshold on the success probability, these should be made
-explicit. The formula may then be interpreted as a number of bits of security via an explanatory
-remark. If that remark is in `SECURITYMODEL.md`, the docstring of the theorem should refer to it.
+bound on its success probability. If the formula only holds under assumptions, such as a bound on
+the adversary's queries (from above or from below) or a threshold on the success probability,
+these should be made explicit. The formula may then be interpreted as a number of bits of
+security via an explanatory remark. If that remark is in `SECURITYMODEL.md`, the docstring of the
+theorem should refer to it.
 
 The docstring of a headline theorem should name the model (QROM or QRPM, §2) and the kind of
 access, so that the theorem can be read without opening the definitions.
 
 ## 6. Checklist for a PR that adds or changes a notion
 
-- [ ] `SECURITYMODEL.md` describes the notion and, for every aspect of section 3, how it differs
+- [ ] `SECURITYMODEL.md` describes the notion and, for every aspect of §3, how it differs
       from the classical one.
 - [ ] `StatementsCheck.lean` pins the new definitions.
-- [ ] None of the past issues of section 7 recurs.
+- [ ] None of the past issues of §7 recurs.
 
 ## 7. Past issues
 

@@ -134,19 +134,15 @@ contract LeanSphincsTest {
         }
         (ok,) = run(cd);
         require(ok);
-        // Dirty ABI padding bytes in pk (0xac..0xc3), message (0x10c..0x123), and sig are ignored.
-        cd[0xac] = 0xff;
-        cd[0xc3] = 0x5a;
-        cd[0x10c] = 0xff;
-        cd[0x123] = 0x5a;
-        cd[324 + sig.length] = 0x01;
-        (ok,) = run(cd);
-        require(ok, "a valid call with dirty ABI padding bytes is rejected");
-        cd[0xac] = 0x00;
-        cd[0xc3] = 0x00;
-        cd[0x10c] = 0x00;
-        cd[0x123] = 0x00;
-        cd[324 + sig.length] = 0x00;
+        // Non-zero ABI padding bytes in pk (0xac..0xc3), message (0x10c..0x123), or sig (0x1bb8..0x1bc3) must revert.
+        uint256[6] memory padOffsets = [
+            uint256(0xac), 0xc3, 0x10c, 0x123, 324 + sig.length, 324 + sig.length + 11
+        ];
+        for (uint256 i = 0; i < padOffsets.length; i++) {
+            cd[padOffsets[i]] = 0x01;
+            reverted(cd, "dirty ABI padding byte did not revert");
+            cd[padOffsets[i]] = 0x00;
+        }
         // Exact unpadded call (0x144 + 6772 bytes) and extra trailing byte are accepted.
         bytes memory unpadded = new bytes(324 + sig.length);
         assembly {

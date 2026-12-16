@@ -1,6 +1,6 @@
-;;; Minimal non-payable Prague constructor for the leanSPHINCS verifier.
+;;; Minimal non-payable Shanghai+ constructor for the leanSPHINCS verifier.
 
-#pragma target "prague"
+#pragma target "shanghai"
 
     ;; Reject non-zero callvalue.
     callvalue          ; [val]

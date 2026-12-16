@@ -11,7 +11,8 @@ build: $(GEAS)
 	$(GEAS) -a -no-nl -o bytecode/leansphincs_initcode.hex asm/ctor.eas
 
 fmt: $(GEAS)
-	$(GEAS) -f -w asm/main.eas asm/ctor.eas
+	$(GEAS) -f -w asm/main.eas
+	$(GEAS) -f -w asm/ctor.eas
 
 check: $(GEAS)
 	$(GEAS) -f -check asm/main.eas

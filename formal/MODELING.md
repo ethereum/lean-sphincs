@@ -184,18 +184,18 @@ access, so that the theorem can be read without opening the definitions.
 
 ## 7. Past issues
 
-Concrete problems found in review, kept as examples of what the rules above exclude. Add to this
-list; do not generalize from it.
+Concrete problems found in review, kept as examples of what the guidelines above are meant to
+prevent. Add to this list; do not generalize from it.
 
-- Proof-only definitions in `Model/` (PR #102, §1): syntactic budget invariants (`Bounded`) and
-  win probabilities without budgets.
-- A file under `Proof/` named and titled as "the model" (PR #102, `Proof/Quantum/Model.lean`, "The
-  quantum random-permutation model") that was a second, proof-internal formulation of the oracle
-  (§1). A reformulation used only by proofs, likely with a proof of equivalence to the actual
-  model, should say so in its name and its docstring.
-- The QROM notion of PR #102 ran a second transcription of the scheme's algorithms over two fixed
-  hash functions (`Model/Quantum/HashScheme.lean`) instead of `Spec.scheme`. The adjustment was
-  explained only by a docstring saying the text was that of `Spec`; the lemmas relating it to a
-  generic form of `Spec` were under `Proof/`, so the reader had to compare the two by hand (§2).
-- An additive constant in a bound that was explained neither in the docstring nor in
-  `SECURITYMODEL.md`: the `1/2^12` term of the multi-user QRPM theorems of PR #108 (§4).
+- Proof-only definitions in `Model/` (§1): invariants that only the proofs needed, such as a
+  syntactic bound on the adversary's queries, and win probabilities without budgets that no
+  headline statement used.
+- A file under `Proof/` that was named and titled as "the model", but was a second,
+  proof-internal formulation of an oracle (§1). A reformulation used only by proofs, likely with
+  a proof of equivalence to the actual model, should say so in its name and its docstring.
+- A QROM notion that ran a second transcription of the scheme's algorithms over two fixed hash
+  functions instead of `Spec.scheme` (§2). The adjustment was explained only by a docstring
+  saying the text was the same; the lemmas relating the transcription to the specification were
+  under `Proof/`, so the reader had to compare the two by hand.
+- An additive constant in a bound that was explained neither in the theorem's docstring nor in
+  `SECURITYMODEL.md` (§4).

@@ -38,9 +38,9 @@ Selector: `0xde8f50a1` (computed in `asm/main.eas` via `.selector("verify(bytes,
 - `pk` is the 40-byte public key `P || root` (20-byte public seed + 20-byte top Merkle root).
 - `message` is the 40-byte message.
 - `sig` is the 6,772-byte signature `R || FORS || 3 × (WOTS+C || Merkle path)`.
-- Invalid inputs (wrong `pk`, `message`, or `sig` length, off-sum codeword, or root mismatch) return ABI `false` (32 zero bytes).
-- Malformed calldata (non-zero `callvalue`, wrong selector, overflowing or truncated ABI offsets/lengths, non-canonical offsets `!= (0x60, 0xc0, 0x120)`, or non-zero ABI padding bytes after `pk`, `message`, or `sig` for valid 40/40/6,772 lengths) reverts. Calls made via Solidity (`ILeanSphincs.verify`, `abi.encodeCall`) always produce canonical offsets and zero padding; raw calldata forwarders must not forward deduplicated/reordered ABI tails or dirty padding.
-- Both standard ABI-padded calls (`7,108` bytes, with zero padding) and exact unpadded signature calls (`0x144 + 6772 = 7,096` bytes) are accepted. Extra trailing bytes past `7,108` are ignored; callers needing replay/nullifier uniqueness should key on the decoded `(pk, message, sig)` rather than raw calldata.
+- Invalid inputs (wrong `pk`, `message`, or `sig` length under valid Solidity ABI decoding — including zero-offset empty arguments — off-sum codeword, or root mismatch) return ABI `false` (32 zero bytes).
+- Malformed calldata (non-zero `callvalue`, wrong selector, overflowing or truncated ABI offsets/lengths) reverts, as do non-canonical offsets (`!= (0x60, 0xc0, 0x120)`) or non-zero ABI padding bytes after `pk`, `message`, or `sig` for valid `40 / 40 / 6,772`-byte lengths. Calls made via Solidity (`ILeanSphincs.verify`, `abi.encodeCall`) always produce canonical offsets and zero padding; raw calldata forwarders must not forward deduplicated/reordered ABI tails or dirty padding.
+- Any `calldatasize >= 7,096` bytes with all-zero padding in bytes `7,096..7,108` (including standard `7,108`-byte ABI-padded calls, `7,096`-byte unpadded calls, intermediate lengths `7,097..7,107`, and extra trailing bytes past `7,108`) is accepted. Because leanSPHINCS signatures are randomized (multiple valid signatures exist for the same `(pk, message)`), replay protection must bind a domain-separated nonce or action ID inside `message` rather than keying on `sig` or raw calldata.
 
 ### Calling from Solidity
 

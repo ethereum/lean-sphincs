@@ -79,6 +79,7 @@ contract LeanSphincsTest {
         uint256 used;
         (ok, used) = run(cd);
         require(ok);
+        require(used <= 76_800, "warm execution gas exceeded regression bound");
         emit log_named_uint(string.concat(label, ": signature bytes"), sig.length);
         emit log_named_uint(string.concat(label, ": calldata bytes"), cd.length);
         emit log_named_uint(string.concat(label, ": execution gas (call, warm)"), used);
@@ -110,7 +111,8 @@ contract LeanSphincsTest {
                 cd[padOffsets[i]] = 0x00;
             }
         }
-        // Exact unpadded call (0x144 + 6772 bytes) and extra trailing byte are accepted.
+        // Any calldatasize >= 7,096 with all-zero padding up to 7,108 (unpadded 7,096, intermediate 7,097..7,107,
+        // and extra trailing bytes past 7,108) is accepted; non-zero partial padding in 7,097..7,107 reverts.
         {
             bytes memory unpadded = new bytes(324 + sig.length);
             assembly {
@@ -118,6 +120,12 @@ contract LeanSphincsTest {
             }
             (bool ok,) = run(unpadded);
             require(ok, "exact unpadded valid call is rejected");
+            (ok,) = run(bytes.concat(unpadded, hex"00"));
+            require(ok, "7,097-byte zero-padded call is rejected");
+            reverted(bytes.concat(unpadded, hex"01"), "7,097-byte dirty-padded call did not revert");
+            (ok,) = run(bytes.concat(unpadded, new bytes(11)));
+            require(ok, "7,107-byte zero-padded call is rejected");
+            reverted(bytes.concat(unpadded, new bytes(10), hex"01"), "7,107-byte dirty-padded call did not revert");
             (ok,) = run(bytes.concat(cd, hex"01"));
             require(ok, "a valid signature with a byte after the padding is rejected");
         }
@@ -451,8 +459,10 @@ contract LeanSphincsTest {
         );
         reverted(nonCanonValid, "non-canonical offset with valid lengths did not revert");
 
-        // Valid ABI empty args return false (not revert)
+        // Valid ABI empty args (and zero-offset empty head, matching solc) return false (not revert)
         refused(abi.encodeCall(v.verify, (hex"", hex"", hex"")), "all-empty args did not return false");
+        refused(abi.encodeWithSelector(v.verify.selector, uint256(0), uint256(0), uint256(0)),
+            "zero-offset empty args did not return false");
 
         // Non-payable check: sending 1 wei must revert
         bytes memory emptyCall = abi.encodeCall(v.verify, (hex"", hex"", hex""));

@@ -8,6 +8,8 @@
 Checks:
 - formal/BUILT matches the current Lean sources;
 - formal/StatementsCheck.lean matches scripts/scheme.py;
+- evm/sphincs.py, evm/asm/main.eas, and evm/src/LeanSphincs.sol parameters match scripts/scheme.py;
+- evm/sphincs.py verifies the shared KAT vector in evm/test/LeanSphincs.t.sol;
 - `make -C evm check` passes (geas formatting, zero stack-comment warnings, bytecode/*.hex match asm/*.eas);
 - evm/src/LeanSphincs.sol (RUNTIME_CODEHASH) matches evm/bytecode/leansphincs.hex.
 """
@@ -83,7 +85,50 @@ now = read("formal", "StatementsCheck.lean") if os.path.exists(os.path.join(ROOT
 if now != statements:
     check(False, "formal/StatementsCheck.lean is stale: run `python3 scripts/check.py --write`")
 
-# ---------------------------------------------------------------- evm/ assembly, bytecode & wrapper
+# ---------------------------------------------------------------- evm/ parameters, KAT, assembly, bytecode & wrapper
+
+check(sphincs.N == S.N
+      and sphincs.LAYERS == tuple(reversed(S.LAYERS))
+      and (sphincs.K, sphincs.A) == (S.FORS_TREES, S.FORS_HEIGHT)
+      and (sphincs.V, sphincs.W, sphincs.T) == (S.CHAINS, S.CHAIN_LENGTH, S.TARGET_SUM)
+      and sphincs.MSG_LEN == S.MESSAGE
+      and sphincs.SIG == S.SIZE
+      and (sphincs.STANDARD, sphincs.AUTOMATED) == (S.STANDARD, S.AUTOMATED)
+      and len(sphincs.FRAME) == S.FRAME,
+      "evm/sphincs.py parameters do not match scripts/scheme.py")
+
+asm_src = read("evm", "asm", "main.eas")
+asm_expected = {
+    "N": str(S.N),
+    "ADRS_BYTES": str(S.ADRS),
+    "FORS_K": str(S.FORS_TREES),
+    "FORS_A": str(S.FORS_HEIGHT),
+    "WOTS_V": str(S.CHAINS),
+    "WOTS_TARGET_SUM": str(S.TARGET_SUM),
+    "H_L0": str(S.LAYERS[2]),
+    "H_L1": str(S.LAYERS[1]),
+    "H_L2": str(S.LAYERS[0]),
+    "MSG_BYTES": str(S.MESSAGE),
+    "FRAME_WORD": "0x" + sphincs.FRAME.hex() + "00" * (32 - len(sphincs.FRAME)),
+}
+for name, want in asm_expected.items():
+    m = re.search(rf"^#define\s+{name}\s*=\s*(\S+)", asm_src, re.M)
+    check(m is not None and m.group(1).lower() == want.lower(),
+          f"evm/asm/main.eas #define {name} does not match {want}")
+
+test_src = read("evm", "test", "LeanSphincs.t.sol")
+m_kat = re.search(
+    r'function pythonKey0_0\(\).*?pk = hex"([0-9a-fA-F]+)";\s*message = hex"([0-9a-fA-F]+)";\s*sig = hex"([0-9a-fA-F]+)";',
+    test_src,
+    re.S,
+)
+check(m_kat is not None, "could not locate pythonKey0_0() KAT in evm/test/LeanSphincs.t.sol")
+if m_kat is not None:
+    kat_pk, kat_msg, kat_sig = (bytes.fromhex(g) for g in m_kat.groups())
+    check(sphincs.verify(kat_pk, kat_msg, kat_sig),
+          "evm/sphincs.py rejected pythonKey0_0() KAT from evm/test/LeanSphincs.t.sol")
+    check(not sphincs.verify(kat_pk, kat_msg, kat_sig[:-1] + bytes([kat_sig[-1] ^ 1])),
+          "evm/sphincs.py accepted tampered pythonKey0_0() KAT")
 
 make_check = subprocess.run(["make", "-C", EVM, "check"], capture_output=True, text=True)
 check(make_check.returncode == 0, f"`make -C evm check` failed:\n{make_check.stdout}{make_check.stderr}")
@@ -91,6 +136,10 @@ check(make_check.returncode == 0, f"`make -C evm check` failed:\n{make_check.std
 runtime = bytes.fromhex(read("evm", "bytecode", "leansphincs.hex"))
 runtime_codehash = "0x" + sphincs.keccak256(runtime).hex()
 lib_src = read("evm", "src", "LeanSphincs.sol")
+for name, want in [("PUBLIC_KEY_BYTES", 2 * S.N), ("MESSAGE_BYTES", S.MESSAGE), ("SIGNATURE_BYTES", S.SIZE)]:
+    m = re.search(rf"\b{name}\s*=\s*(\d+)\s*;", lib_src)
+    check(m is not None and int(m.group(1)) == want,
+          f"evm/src/LeanSphincs.sol {name} does not match {want}")
 m_hash = re.search(r"RUNTIME_CODEHASH\s*=\s*(0x[0-9a-fA-F]{64})\s*;", lib_src)
 check(m_hash is not None and m_hash.group(1).lower() == runtime_codehash,
       f"evm/src/LeanSphincs.sol RUNTIME_CODEHASH does not match evm/bytecode/leansphincs.hex ({runtime_codehash})")

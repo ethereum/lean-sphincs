@@ -27,11 +27,10 @@
 ;;;   0x124..0x144 sig length  6772 (other valid-ABI lengths return false)
 ;;;   0x144..      sig         R (20) || FORS (3740) || 3 x (WOTS+C (804) || path)
 ;;;
-;;; Invalid inputs (wrong pk/message/sig length, off-sum codeword, or root mismatch)
-;;; return ABI `false` (32 zero bytes). Malformed calldata, non-zero callvalue,
-;;; non-canonical offsets, or non-zero ABI padding bytes for valid 40/40/6772 lengths revert.
-;;; Both standard ABI-padded calls (7108 B, with zero padding) and exact unpadded signature
-;;; calls (7096 B) are accepted, as well as extra trailing bytes past 7108 B.
+;;; Invalid inputs (wrong pk/message/sig length under valid Solidity ABI decoding, off-sum
+;;; codeword, or root mismatch) return ABI `false` (32 zero bytes). Malformed calldata, non-zero
+;;; callvalue, and non-canonical offsets or non-zero ABI padding bytes for valid 40/40/6772 lengths
+;;; revert. Any calldatasize >= 7096 B with all-zero padding up to 7108 B is accepted.
 ;;;
 ;;; Memory layout (half-open [start..end) ranges):
 ;;;   Phase 1 (message digest, temporary; overwritten before Phase 2):

@@ -6,14 +6,15 @@ pragma solidity ^0.8.20;
 /// @title ILeanSphincs
 /// @notice Interface of the standalone leanSPHINCS verifier runtime (`evm/bytecode/leansphincs.hex`).
 /// @dev `pk` is the 40-byte public key `P || root`; `message` is 40 bytes; `sig` is 6772 bytes.
-///      Invalid inputs (including wrong lengths for `pk`, `message`, or `sig`) return `false`.
-///      Malformed calldata, non-zero `callvalue`, non-canonical ABI offsets (anything other than
-///      `0x60, 0xc0, 0x120`), or non-zero ABI padding bytes (`0xac..0xc4`, `0x10c..0x124`,
-///      `0x1bb8..0x1bc4`) for valid 40/40/6772 lengths revert. Calls made through Solidity
-///      (`ILeanSphincs.verify` or `abi.encodeCall`) always emit canonical offsets
-///      and all-zero padding; raw calldata forwarders must not pass deduplicated/reordered tails
-///      or dirty padding. Extra trailing bytes past `7108` are ignored; callers needing replay
-///      protection should key on the decoded `(pk, message, sig)` rather than raw calldata.
+///      Invalid inputs (wrong lengths under valid Solidity ABI decoding, off-sum codeword, or root
+///      mismatch) return `false`. Malformed calldata (non-zero `callvalue`, wrong selector,
+///      overflowing/truncated offsets or lengths) reverts, as do non-canonical ABI offsets
+///      (`!= (0x60, 0xc0, 0x120)`) or non-zero ABI padding bytes (`0xac..0xc4`, `0x10c..0x124`,
+///      `0x1bb8..0x1bc4`) for valid `40 / 40 / 6,772`-byte lengths. Calls made through Solidity
+///      (`ILeanSphincs.verify` or `abi.encodeCall`) always emit canonical offsets and all-zero
+///      padding. Any `calldatasize >= 7,096` with all-zero padding up to `7,108` is accepted.
+///      Because leanSPHINCS is randomized (distinct signatures can verify for the same `(pk, message)`),
+///      replay protection must bind a domain-separated nonce or action ID inside `message`.
 interface ILeanSphincs {
     function verify(
         bytes calldata pk,

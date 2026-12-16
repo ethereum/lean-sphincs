@@ -27,10 +27,10 @@ fmt: $(GEAS_DEP)
 check: $(GEAS_DEP)
 	$(GEAS) -f -check asm/main.eas
 	$(GEAS) -f -check asm/ctor.eas
-	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-	err=$$($(GEAS) -a -no-nl -o "$$tmp/main.hex" asm/main.eas 2>&1); \
+	@tmp=$$(mktemp -d) || exit 1; trap 'rm -rf "$$tmp"' EXIT; \
+	err=$$($(GEAS) -a -no-nl -o "$$tmp/main.hex" asm/main.eas 2>&1) || { printf '%s\n' "$$err" >&2; exit 1; }; \
 	test -z "$$err" || { printf '%s\n' "$$err" >&2; exit 1; }; \
-	err=$$($(GEAS) -a -no-nl -o "$$tmp/ctor.hex" asm/ctor.eas 2>&1); \
+	err=$$($(GEAS) -a -no-nl -o "$$tmp/ctor.hex" asm/ctor.eas 2>&1) || { printf '%s\n' "$$err" >&2; exit 1; }; \
 	test -z "$$err" || { printf '%s\n' "$$err" >&2; exit 1; }; \
 	cmp -s "$$tmp/main.hex" bytecode/leansphincs.hex || { echo "bytecode/leansphincs.hex is out of date; run 'make build'" >&2; exit 1; }; \
 	cmp -s "$$tmp/ctor.hex" bytecode/leansphincs_initcode.hex || { echo "bytecode/leansphincs_initcode.hex is out of date; run 'make build'" >&2; exit 1; }

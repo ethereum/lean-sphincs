@@ -172,10 +172,12 @@
 
 ;;; Label-computed relative PC offsets for the shared 15-step WOTS fallthrough ladder
 ;;; (16 one-byte entries packed into the top 16 bytes of a 32-byte word for `byte`).
-#define WOTS_REL_0_3 = ((@wots_s0 - @.wots_pc) << 248) | ((@wots_s1 - @.wots_pc) << 240) | ((@wots_s2 - @.wots_pc) << 232) | ((@wots_s3 - @.wots_pc) << 224)
-#define WOTS_REL_4_7 = ((@wots_s4 - @.wots_pc) << 216) | ((@wots_s5 - @.wots_pc) << 208) | ((@wots_s6 - @.wots_pc) << 200) | ((@wots_s7 - @.wots_pc) << 192)
-#define WOTS_REL_8_11 = ((@wots_s8 - @.wots_pc) << 184) | ((@wots_s9 - @.wots_pc) << 176) | ((@wots_s10 - @.wots_pc) << 168) | ((@wots_s11 - @.wots_pc) << 160)
-#define WOTS_REL_12_15 = ((@wots_s12 - @.wots_pc) << 152) | ((@wots_s13 - @.wots_pc) << 144) | ((@wots_s14 - @.wots_pc) << 136) | ((@wots_s15 - @.wots_pc) << 128)
+;;; Invariant: each offset fits in one byte (`@wots_s15 - @.wots_pc = 197 < 256`).
+#define WOTS_REL(lbl, idx) = (($lbl - @.wots_pc) << (248 - (8 * $idx)))
+#define WOTS_REL_0_3 = WOTS_REL(@wots_s0, 0) | WOTS_REL(@wots_s1, 1) | WOTS_REL(@wots_s2, 2) | WOTS_REL(@wots_s3, 3)
+#define WOTS_REL_4_7 = WOTS_REL(@wots_s4, 4) | WOTS_REL(@wots_s5, 5) | WOTS_REL(@wots_s6, 6) | WOTS_REL(@wots_s7, 7)
+#define WOTS_REL_8_11 = WOTS_REL(@wots_s8, 8) | WOTS_REL(@wots_s9, 9) | WOTS_REL(@wots_s10, 10) | WOTS_REL(@wots_s11, 11)
+#define WOTS_REL_12_15 = WOTS_REL(@wots_s12, 12) | WOTS_REL(@wots_s13, 13) | WOTS_REL(@wots_s14, 14) | WOTS_REL(@wots_s15, 15)
 #define WOTS_REL_TABLE = WOTS_REL_0_3 | WOTS_REL_4_7 | WOTS_REL_8_11 | WOTS_REL_12_15
 
 ;;; ----------------------------------------------------------------------------
@@ -356,6 +358,11 @@
 ;;; ----------------------------------------------------------------------------
 ;;; 3. HYPERTREE LAYER 0 (WOTS+C + height-5 path) ------------------------------
 ;;; ----------------------------------------------------------------------------
+;;;
+;;; Hypertree index & message progression (matching Spec.lean `position index layer`):
+;;;   L0: tree0 = tree (25 b),     leaf0 = leaf0 (5 b),        msg = FORS_PK -> root0
+;;;   L1: tree1 = tree >> 5 (20 b), leaf1 = tree & 0x1f (5 b), msg = root0   -> root1
+;;;   L2: tree2 = 0,               leaf2 = tree1 (20 b),       msg = root1   -> h_root
 
     ;; Call wots([sig_off, kp, msg, ret_pc]) -> [w0]
     push @l0_after_wots                     ; [ret_pc, msg, kp, lay0, leaf0, tree, tail]
@@ -586,7 +593,9 @@ wots:
     jump                                    ; [wots_pk, ...]
 
 ;;; Shared 15-step WOTS fallthrough ladder: [d, v, ret_pc, ...] -> [v_end, ...]
-;;; Precondition: 0 <= d <= 15; MEM_ADRS_W2_LO holds chain index i; bytes 0x22..0x29 zeroed.
+;;; Precondition: 0 <= d <= 15; MEM_ADRS_W2_LO (0x25) holds chain index i; upper word2/word3
+;;; bytes 0x22..0x24 and 0x26..0x28 are zero (0x29 is overwritten by each executed step before
+;;; hashing; d = 15 skips straight to wots_s15 without hashing).
 wots_chain:                                 ; [d, v, ret_pc, ...]
     push WOTS_REL_TABLE                     ; [table, d, v, ret_pc, ...]
     swap1                                   ; [d, table, v, ret_pc, ...]

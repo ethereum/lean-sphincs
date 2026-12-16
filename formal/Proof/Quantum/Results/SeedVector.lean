@@ -17,7 +17,7 @@ variable {n P : ℕ} {α β : Type}
 /-- A seed branch scales the joint state by the seed mass, so the continuation need not be
 lossless. -/
 private theorem seed_bind (σ : Equiv.Perm Model.KeccakState) (p : Spec.Profile)
-    (k : Seed → Model.Quantum.QuantumComp (Model.Quantum.QuantumRandomPermutationOracles P) β)
+    (k : Seed → Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles P) β)
     [MeasurableSpace β] (E : Set β) (hE : MeasurableSet E) :
     (Model.Quantum.permutationRuntime P σ).evalDist₂ .instruments
         ((Model.Quantum.runProb (Spec.scheme p).sampleSeed).bind k) (SubState.basis ()) E =
@@ -46,11 +46,12 @@ private theorem seed_bind (σ : Equiv.Perm Model.KeccakState) (p : Spec.Profile)
 /-- Sequencing one deterministic key computation per uniform seed has the uniform vector law,
 including when distinct users draw equal seeds. -/
 theorem seed_vector (σ : Equiv.Perm Model.KeccakState) (p : Spec.Profile)
-    (g : Seed → Model.Quantum.QuantumComp (Model.Quantum.QuantumRandomPermutationOracles P) α)
+    (g : Seed → Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles P) α)
     (f : Seed → α)
     (hg : ∀ z, (Model.Quantum.permutationRuntime P σ).run₂ .instruments (g z) =
       SubInstrument.pure (f z))
-    (k : (Fin n → α) → Model.Quantum.QuantumComp (Model.Quantum.QuantumRandomPermutationOracles P) β)
+    (k : (Fin n → α) →
+      Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles P) β)
     (E : Set β) :
     letI : MeasurableSpace β := ⊤
     (Model.Quantum.permutationRuntime P σ).evalDist₂ .instruments

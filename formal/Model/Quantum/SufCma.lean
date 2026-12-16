@@ -65,7 +65,7 @@ queries `π` and `π⁻¹` (`width` slots in parallel per round, choosing forwar
 and the classical signing oracle, and returns a user, a message, and a signature. -/
 abbrev Adversary (numUsers width : ℕ) (PublicKey Message Signature : Type) :=
   (Fin numUsers → PublicKey) →
-    QuantumComp (QuantumPermutationOracles width + SigningOracle numUsers Message Signature)
+    QuantumOracleComp (QuantumPermutationOracles width + SigningOracle numUsers Message Signature)
       (Fin numUsers × Message × Signature)
 
 /-- What a run of the game returns. -/
@@ -82,10 +82,10 @@ signing request and answer. Local quantum operations affect neither the round co
 noncomputable def runAdversary {numUsers width : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (secretKeys : Fin numUsers → SecretKey)
-    (program : QuantumComp
+    (program : QuantumOracleComp
       (QuantumPermutationOracles width + SigningOracle numUsers Message Signature)
       (Fin numUsers × Message × Signature)) :
-    QuantumComp (QuantumRandomPermutationOracles width)
+    QuantumOracleComp (QuantumRandomPermutationOracles width)
       ((Fin numUsers × Message × Signature) ×
         List ((Fin numUsers × Message) × Option Signature) × ℕ) :=
   go program [] 0
@@ -114,7 +114,7 @@ forgery. -/
 noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (width : ℕ) (adversary : Adversary numUsers width PublicKey Message Signature) :
-    QuantumComp (QuantumRandomPermutationOracles width) GameResult := do
+    QuantumOracleComp (QuantumRandomPermutationOracles width) GameResult := do
   -- Sample an independent seed and generate the key pair for each user.
   let keys ← QComp.pi fun _ : Fin numUsers ↦ do
     let seed ← runProb scheme.sampleSeed

@@ -56,7 +56,8 @@ def permutationOracle (width : ℕ) (σ : Equiv.Perm KeccakState) : Equiv.Perm (
 abbrev UnitRegister := QReg.of Unit
 
 /-- A quantum computation with a classical result and no external quantum input or output. -/
-abbrev QuantumComp (spec : QuantumOracleSpec.{0, 0}) (α : Type) := QComp spec UnitRegister UnitRegister α
+abbrev QuantumOracleComp (spec : QuantumOracleSpec.{0, 0}) (α : Type) :=
+  QComp spec UnitRegister UnitRegister α
 
 /-- One call updates all `width` slots in place, returning no classical information. -/
 abbrev QuantumPermutationOracles (width : ℕ) : QuantumOracleSpec.{0, 0} where
@@ -126,7 +127,7 @@ noncomputable def permutationRuntime (width : ℕ) (σ : Equiv.Perm KeccakState)
 /-- Evaluate a quantum game over a uniform random permutation `σ` of `KeccakState`, returning
 the probability of the event `E`. -/
 noncomputable def runWithRandomPermutation {α : Type} (width : ℕ)
-    (game : QuantumComp (QuantumRandomPermutationOracles width) α) (E : Set α) : ℝ≥0∞ :=
+    (game : QuantumOracleComp (QuantumRandomPermutationOracles width) α) (E : Set α) : ℝ≥0∞ :=
   letI : MeasurableSpace α := ⊤
   (Fintype.card (Equiv.Perm KeccakState) : ℝ≥0∞)⁻¹ *
     ∑ σ : Equiv.Perm KeccakState,

@@ -886,11 +886,11 @@ Quantum.QReg.of Unit
 #print leanSphincs.Model.Quantum.UnitRegister
 
 /--
-info: @[reducible] def leanSphincs.Model.Quantum.QuantumComp : Quantum.QuantumOracleSpec → Type → Type 1 :=
+info: @[reducible] def leanSphincs.Model.Quantum.QuantumOracleComp : Quantum.QuantumOracleSpec → Type → Type 1 :=
 fun spec α => Quantum.QComp spec leanSphincs.Model.Quantum.UnitRegister leanSphincs.Model.Quantum.UnitRegister α
 -/
 #guard_msgs (whitespace := lax) in
-#print leanSphincs.Model.Quantum.QuantumComp
+#print leanSphincs.Model.Quantum.QuantumOracleComp
 
 /--
 info: @[reducible] def leanSphincs.Model.Quantum.QuantumPermutationOracles : ℕ → Quantum.QuantumOracleSpec :=
@@ -992,7 +992,7 @@ fun width σ =>
 /--
 info: def leanSphincs.Model.Quantum.runWithRandomPermutation : {α : Type} →
   (width : ℕ) →
-    leanSphincs.Model.Quantum.QuantumComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) α →
+    leanSphincs.Model.Quantum.QuantumOracleComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) α →
       Set α → ENNReal :=
 fun {α} width game E =>
   (↑(Fintype.card (Equiv.Perm leanSphincs.Model.KeccakState)))⁻¹ *
@@ -1043,7 +1043,7 @@ fun numUsers Message Signature => leanSphincs.Model.Quantum.classicalOracle (Fin
 info: @[reducible] def leanSphincs.Model.Quantum.Adversary : ℕ → ℕ → Type → Type → Type → Type 1 :=
 fun numUsers width PublicKey Message Signature =>
   (Fin numUsers → PublicKey) →
-    leanSphincs.Model.Quantum.QuantumComp
+    leanSphincs.Model.Quantum.QuantumOracleComp
       (leanSphincs.Model.Quantum.QuantumPermutationOracles width +
         leanSphincs.Model.Quantum.SigningOracle numUsers Message Signature)
       (Fin numUsers × Message × Signature)
@@ -1069,11 +1069,11 @@ info: def leanSphincs.Model.Quantum.runAdversary : {Seed PublicKey SecretKey Mes
   {numUsers width : ℕ} →
     leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
       (Fin numUsers → SecretKey) →
-        leanSphincs.Model.Quantum.QuantumComp
+        leanSphincs.Model.Quantum.QuantumOracleComp
             (leanSphincs.Model.Quantum.QuantumPermutationOracles width +
               leanSphincs.Model.Quantum.SigningOracle numUsers Message Signature)
             (Fin numUsers × Message × Signature) →
-          leanSphincs.Model.Quantum.QuantumComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width)
+          leanSphincs.Model.Quantum.QuantumOracleComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width)
             ((Fin numUsers × Message × Signature) × List ((Fin numUsers × Message) × Option Signature) × ℕ) :=
 fun {Seed PublicKey SecretKey Message Signature} {numUsers width} scheme secretKeys program =>
   leanSphincs.Model.Quantum.runAdversary.go scheme secretKeys program [] 0
@@ -1180,7 +1180,7 @@ info: def leanSphincs.Model.Quantum.forgeryGame : {Seed PublicKey SecretKey Mess
         leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
           (width : ℕ) →
             leanSphincs.Model.Quantum.Adversary numUsers width PublicKey Message Signature →
-              leanSphincs.Model.Quantum.QuantumComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width)
+              leanSphincs.Model.Quantum.QuantumOracleComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width)
                 leanSphincs.Model.Quantum.GameResult :=
 fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] {numUsers} scheme width
     adversary =>

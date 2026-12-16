@@ -82,32 +82,20 @@ that need such properties must get them in another way, e.g., by applying the pa
 
 ## Quantum adversaries
 
-[`Statements/QuantumSecurity.lean`](Statements/QuantumSecurity.lean) states four strong
+[`Statements/QuantumSecurity.lean`](Statements/QuantumSecurity.lean) states single-user and multi-user
 unforgeability theorems for [`Spec.scheme`](Scheme/Spec.lean) in the quantum random permutation
-model (QRPM): single-user (`qrpmUnforgeabilityStandard`, `qrpmUnforgeabilityAutomated`) and
-multi-user (`multiUserQrpmUnforgeabilityStandard`, `multiUserQrpmUnforgeabilityAutomated`).
+model (QRPM).
 
 The [quantum SUF-CMA game](Model/Quantum/SufCma.lean) mirrors the [classical game](Model/SufCma.lean):
 one uniform permutation `π` of the 1,600-bit Keccak state serves key generation, signing,
 verification, and the adversary (for an ideal permutation, not Keccak-f[1600] itself), and each
 of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In each
 [permutation round](Model/Quantum/RandomPermutationModel.lean) the adversary queries `P` slots in
-parallel, choosing forward (`π`) or inverse (`π⁻¹`) coherently in superposition with XOR response
+parallel, choosing forward (`π`) or inverse (`π⁻¹`) *coherently* in superposition with XOR response
 registers. Signing requests are classical (every request counts, including repeats and `none`).
 The winning run must meet both the work budget `q` and the signing cap for the forged user.
-Neither budget conditions the probability on success or on staying within the budget.
 
 * Single-user `{.direct}` counts only quantum rounds. Signing requests are limited separately.
 * Multi-user `{.direct, .sign}` counts each quantum round and each signing request to **any**
   user as one unit of `q`. Only the forged user has a separate signing cap. For `P ≥ 1`, `P · q`
   therefore bounds the number of parallel query slots, not the number of quantum gates.
-
-The last column gives a sufficient work bound for success probability at most `1/2` when
-`q ≤ 2^40`. These guarantees use the unexpanded estimates, not the larger polynomial bounds.
-
-| Users | Profile | Forged-user signing cap | Success probability at most | `P · q` at most |
-|---|---|---:|---|---:|
-| 1 | `standard` | 130,687 | `(5,400 · P · q² + 3,456 · P · q · 2^20) / 2^160 + 3 / 2^56` | `2^108` |
-| 1 | `automated` | 33,981,680 | `(7,776 · P · q² + 3,456 · P · q) / 2^160 + 3 / 2^56` | `2^107` |
-| `≤ 2^40` | `standard` | 130,687 | `(3,994,101,571 · P · q² + 155,526 · P · q · 2^20) / 2^160 + 1 / 2^12` | `2^91` |
-| `≤ 2^40` | `automated` | 33,981,680 | `(69,235,372 · P · q² + 155,526 · P · q) / 2^160 + 1 / 2^12` | `2^94` |

@@ -48,7 +48,9 @@ and self-contained:
 - `Statements/` should hold the headline theorems: what is claimed about `Spec.scheme`, in terms
   of the notions of `Model/`.
 - A definition that exists only for the proofs should live in `Proof/`, even if it resembles a
-  model object.
+  model object. This includes helper models that proofs use internally, such as hybrid games:
+  they are not part of the model in the sense above, and no headline statement should depend on
+  them.
 - `Model/` should contain no lemmas beyond what is needed to state definitions.
 - Definitions that are only relevant for quantum security should go under `Model/Quantum/`. The
   quantum part may reference the classical part, whereas the classical part should be
@@ -106,6 +108,8 @@ verification makes at most 920 calls, so 159 bits in the mode `{direct, verifier
 ## 4. Statements
 
 - Every hypothesis and every constant in a headline theorem should be explained in its docstring.
+- The docstring of a headline theorem should explain what the theorem says, not how it is proved:
+  it should not mention proof strategies or facts that only matter for the proof.
 - Everything a reader has to unfold in order to know what a headline theorem says should be
   defined in `Model/` or `Scheme/` (or in an external dependency), never in `Proof/`.
   This applies transitively: to the definitions the theorem mentions, the definitions those
@@ -154,8 +158,8 @@ counterpart. In addition to the points of §3, it should make clear:
 Bits of security are where the quantum case has to depart. The classical definition assumes a
 bound that is linear in the adversary's work, and for a quantum adversary the dependence on the
 resources is likely not linear. A quantum statement should therefore give an explicit formula
-that relates the success probability to the resources the adversary spent, rather than a number
-of bits. If the formula only holds under assumptions, such as a bound on the adversary's queries
+rather than a number of bits: a function that maps the resources the adversary spent to an upper
+bound on its success probability. If the formula only holds under assumptions, such as a bound on the adversary's queries
 (from above or from below) or a threshold on the success probability, these should be made
 explicit. The formula may then be interpreted as a number of bits of security via an explanatory
 remark. If that remark is in `SECURITYMODEL.md`, the docstring of the theorem should refer to it.

@@ -75,7 +75,8 @@ the actual `Spec.scheme`.
 ## 3. The classical model
 
 The reference notion is `Model.StronglyUnforgeable` (`Model/SufCma.lean`): strong unforgeability
-against a classical adversary in the random permutation model. [`SECURITYMODEL.md`](SECURITYMODEL.md)
+against a classical adversary in the random permutation model, in the multi-user setting.
+[`SECURITYMODEL.md`](SECURITYMODEL.md)
 explains it: the game, what counts as the adversary's work, and how bits of security are defined.
 Every other unforgeability notion is best understood, and should be explained, as a departure
 from it.
@@ -104,7 +105,8 @@ verification makes at most 920 calls, so 159 bits in the mode `{direct, verifier
 - Everything a reader has to unfold in order to know what a headline theorem says should be
   defined in `Model/` or `Scheme/` (or in an external dependency), never in `Proof/`.
   This applies transitively: to the definitions the theorem mentions, the definitions those
-  mention, and so on.
+  mention, and so on. In particular, no file under `Model/` or `Scheme/` should import a file
+  under `Proof/`.
 - A statement should say which work its parameters measure, and what is not charged at all. If
   the work of the honest parties is not counted, or is absorbed in a constant of the bound, the
   docstring should say so.

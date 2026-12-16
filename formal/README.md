@@ -42,7 +42,7 @@ The security game (with several users), the definition of bits of security, the 
 both profiles are explained in [`SECURITYMODEL.md`](SECURITYMODEL.md).
 
 [`MODELING.md`](MODELING.md) has the guidelines for defining and stating security notions; contributors, human or
-agent, should read it before changing `Model/` or `Statements/`.
+agent, should read it before changing `Model/`, `Scheme/` or `Statements/`.
 
 ## Check
 

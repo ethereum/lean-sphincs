@@ -73,10 +73,15 @@ random permutation model (RPM), where `π` is a random permutation, or the rando
 (ROM), where Keccak-256 and SHAKE256 themselves are random oracles; likewise for their quantum
 counterparts (QRPM, QROM).
 
-Since the construction of the hashes from `π` is part of `Spec.scheme`, a notion in the (quantum)
-random oracle model cannot use `Spec.scheme` as it stands and has to adjust it. These adjustments
-should be explained explicitly, and may need explicit theorems that tie the adjusted object to
-the actual `Spec.scheme`.
+Note: there are currently no headline statements in the (Q)ROM; random oracles appear only as
+helpers inside proofs. An adversary in the (Q)RPM is strictly more powerful than one in the
+(Q)ROM: it can query `π` itself, not only the hash functions built from it.
+
+The scheme is also defined in a way that is more amenable to the (Q)RPM than to the (Q)ROM: the
+construction of the hashes from `π` is part of `Spec.scheme`, so a notion in the (Q)ROM cannot
+use `Spec.scheme` as it stands and has to adjust it. Such adjustments should be explained
+explicitly, and may need explicit theorems that tie the adjusted object to the actual
+`Spec.scheme`.
 
 ## 3. The classical model
 

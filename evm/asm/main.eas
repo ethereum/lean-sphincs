@@ -27,10 +27,9 @@
 ;;;   0x124..0x144 sig length  6772 (other valid-ABI lengths return false)
 ;;;   0x144..0x1bb8 sig        R (20) || FORS (3740) || 3 x (WOTS+C (804) || path), padded to 0x1bc4
 ;;;
-;;; Invalid inputs (wrong pk/message/sig length under valid Solidity ABI decoding, off-sum
-;;; codeword, or root mismatch) return ABI `false` (32 zero bytes). Malformed calldata, non-zero
-;;; callvalue, and non-canonical offsets or non-zero ABI padding bytes for valid 40/40/6772 lengths
-;;; revert. Any calldatasize >= 7096 B with all-zero padding up to 7108 B is accepted.
+;;; Wrong lengths (valid ABI), off-sum codewords, or root mismatches return ABI `false` (32 zero B).
+;;; Malformed calldata, callvalue != 0, or non-canonical offsets / dirty padding for 40/40/6772 B
+;;; revert; any calldatasize >= 7096 B with zero padding up to 7108 B is accepted (see evm/README.md).
 ;;;
 ;;; Memory layout (half-open [start..end) ranges):
 ;;;   Phase 1 (message digest, temporary; dead after Phase 1):
@@ -49,15 +48,13 @@
 ;;;                  (ADRS itself at 0x74..0x8a), 20 B outputs from 0x8a;
 ;;;                  FORS_ROOTS hashes 382 B (0x60..0x1de); WOTS_PK hashes 842 B (0x60..0x3aa);
 ;;;                  0x3aa..0x3b6 is the 12 B overrun of chain 39's mstore at 0x396 (< 0x3c0)
-;;;     0x3c0..0x6e0: WOTS signature-element copy buffer (40 * 20 = 800 B; element i is chain i
-;;;                   at position d[i]); last mload at 0x6cc..0x6ec reads 12 zero-padded bytes past
-;;;                   0x6e0, excluded by HASH_LEN_STEP (62 B) and WOTS_PK_LEN (842 B, including when
-;;;                   d[39] = 15 skips hashing).
+;;;     0x3c0..0x6e0: WOTS signature-element copy buffer (40 * 20 = 800 B); last mload at
+;;;                   0x6cc..0x6ec reads 12 zero-padded bytes past 0x6e0, excluded by HASH_LEN_STEP
+;;;                   (62 B) and WOTS_PK_LEN (842 B, including when d[39] = 15 skips hashing).
 ;;;
 ;;;   20-byte stack representation invariant: N-byte node/hash values on the stack (distinct from
 ;;;   the full 32-byte H_msg digest) occupy the high 20 bytes; the low 12 bytes are unconstrained
-;;;   (including unmodified words returned when WOTS digit d = 15) and excluded from all hash
-;;;   inputs and the final root comparison.
+;;;   and excluded from all hash inputs and the final root comparison.
 ;;;
 ;;;   Overlapping 32-byte mstore invariant: 20-byte fields are written left-aligned with
 ;;;   full 32-byte mstores in ascending order. Each subsequent mstore overwrites the 12-byte
@@ -211,9 +208,7 @@
     xor                                     ; [diff]
     jumpi @do_revert                        ; []
 
-    ;; Fast-path check for canonical offsets (0x60, 0xc0, 0x120), valid lengths (40, 40, 6772),
-    ;; zero ABI padding (24 B after pk, 24 B after msg, 12 B after sig), and calldatasize >= 7096.
-    ;; Any mismatch falls back to @slow_validate.
+    ;; Fast path: canonical offsets, expected lengths, zero ABI padding, cds >= 7096; else @slow_validate.
     push CD_SIG + SIG_BYTES                 ; [7096]
     calldatasize                            ; [cds, 7096]
     lt                                      ; [cds < 7096]
@@ -312,7 +307,7 @@
     or                                      ; [lay0, h_msg, leaf0, tree, tail]
     swap1                                   ; [h_msg, lay0, leaf0, tree, tail]
 
-    ;; kp = lay0 | (leaf0 << 64)  (typ = CHAIN = 0, word2 = 0, word3 = 0)
+    ;; kp = lay0 | (leaf0 << 64)
     dup3                                    ; [leaf0, h_msg, lay0, leaf0, tree, tail]
     push SH_KEYPAIR                         ; [64, leaf0, h_msg, lay0, leaf0, tree, tail]
     shl                                     ; [leaf0<<64, h_msg, lay0, leaf0, tree, tail]
@@ -326,8 +321,7 @@
     push MEM_LEAF_ADRS                      ; [0x6a, roots_adrs, kp, h_msg, lay0, leaf0, tree, tail]
     mstore                                  ; [kp, h_msg, lay0, leaf0, tree, tail]
 
-    ;; Build FORS_TREE base address (word2 = 0, word3 = 0):
-    ;;   [1:fors_base, 2:h_msg, kp, lay0, leaf0, tree, tail]
+    ;; Build FORS_TREE base address (word2 = 0, word3 = 0).
     swap1                                   ; [h_msg, kp, lay0, leaf0, tree, tail]
     dup2                                    ; [kp, h_msg, kp, lay0, leaf0, tree, tail]
     push TYP_FORS_TREE                      ; [FORS_TREE, kp, h_msg, kp, lay0, leaf0, tree, tail]
@@ -355,7 +349,6 @@
     %fors_tree(15)
     %fors_tree(16)
 
-    ;; Clean up fors_base and h_msg.
     pop                                     ; [h_msg, kp, lay0, leaf0, tree, tail]
     pop                                     ; [kp, lay0, leaf0, tree, tail]
 
@@ -465,8 +458,7 @@ l2_after_wots:                              ; [w2, leaf2, lay2]
 ;;; 6. FINAL ROOT CHECK --------------------------------------------------------
 ;;; ----------------------------------------------------------------------------
 
-    ;; Compare the top 20 bytes of h_root with calldata root (at CD_ROOT = 0x98) branchlessly;
-    ;; iszero yields ABI bool (1 on match, 0 otherwise).
+    ;; Return ABI bool: top 20 bytes of h_root == calldata root (at CD_ROOT = 0x98).
     push CD_ROOT                            ; [0x98, h_root]
     calldataload                            ; [root_raw, h_root]
     xor                                     ; [diff]
@@ -509,7 +501,7 @@ wots:
     push 0                                  ; [0, 0x42, kp, sig_off, ret_pc, ...]
     keccak256                               ; [digits, kp, sig_off, ret_pc, ...]
 
-    ;; 2. Write WOTS_PK address at MEM_LEAF_ADRS and CHAIN (typ=0, chain=0, step=0) at MEM_ADRS.
+    ;; 2. Write WOTS_PK address at MEM_LEAF_ADRS and CHAIN (`kp`) at MEM_ADRS.
     swap1                                   ; [kp, digits, sig_off, ret_pc, ...]
     dup1                                    ; [kp, kp, digits, sig_off, ret_pc, ...]
     push TYP_WOTS_PK                        ; [WOTS_PK, kp, kp, digits, sig_off, ret_pc, ...]
@@ -558,8 +550,8 @@ wots:
     xor                                     ; [diff, hi, lo, sig_off, ret_pc, ...]
     jumpi @return_false                     ; [hi, lo, sig_off, ret_pc, ...]
 
-    ;; 4. Copy 800 bytes of WOTS signature elements (positions d[0..39], skipping 4-byte counter)
-    ;;    into MEM_WOTS_BUF. swap2 surfaces sig_off and flips [hi, lo] -> [lo, hi] (for dup3/dup4).
+    ;; 4. Copy 800 B of WOTS signature elements into MEM_WOTS_BUF.
+    ;;    swap2 surfaces sig_off and flips [hi, lo] -> [lo, hi] (for dup3/dup4).
     swap2                                   ; [sig_off, lo, hi, ret_pc, ...]
     push 4                                  ; [4, sig_off, lo, hi, ret_pc, ...]
     add                                     ; [sig_off+4, lo, hi, ret_pc, ...]
@@ -568,8 +560,7 @@ wots:
     push MEM_WOTS_BUF                       ; [0x3c0, sig_off+4, 800, lo, hi, ret_pc, ...]
     calldatacopy                            ; [lo, hi, ret_pc, ...]
 
-    ;; 5. Run all 40 chains (0..39): signature element i is at position d[i] of a 16-position chain,
-    ;;    so verification runs transitions d[i]..14 (0 hashes for d[i] = 15). Stack: [lo, hi, ret_pc, ...]
+    ;; 5. Run all 40 chains (transitions d[i]..14).
     %wots_pair(0)
     %wots_pair(1)
     %wots_pair(2)
@@ -591,7 +582,6 @@ wots:
     %wots_pair(18)
     %wots_pair(19)
 
-    ;; Clean up digit words.
     pop                                     ; [hi, ret_pc, ...]
     pop                                     ; [ret_pc, ...]
 
@@ -653,9 +643,7 @@ wots_s15:                                   ; [v_end, ret_pc, ...]
 ;;; ----------------------------------------------------------------------------
 
 slow_validate:                              ; []
-    ;; Cold path: validate all 3 dynamic `bytes` arguments against calldatasize.
-    ;; Any malformed offset/length reverts inside %check_bytes_arg.
-    ;; Any well-formed call with wrong pk/msg/sig length returns false.
+    ;; Cold path: validate all 3 dynamic `bytes` args (malformed reverts; wrong length returns false).
     ;; Reaching `jump @do_revert` means all 3 args are valid AND have lengths (40, 40, 6772),
     ;; so the fast path can only have failed on non-canonical offsets (including cds < 7096,
     ;; since canonical sig_off = 0x120 needs 0x120 + 0x24 + 6772 = 7096 <= cds) or non-zero
@@ -923,7 +911,6 @@ ordered:                                    ; [left, right, t, ...]
 
 ;;; Call shared wots_chain for chain i, then store the finished chain end into MEM_LEAF_OUT + 20*i.
 ;;; From the SWAR split: d[2k] = byte(12 + k, hi) (at dup4), d[2k + 1] = byte(12 + k, lo) (at dup3).
-;;; (`done:` is a Geas macro-local label scoped independently per expansion.)
 ;;; Stack: [lo, hi, ...] -> unchanged.
 #define %wots_even(i, k) {
     push $i                                 ; [i, lo, hi, ...]

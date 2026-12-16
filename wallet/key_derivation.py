@@ -62,8 +62,8 @@ def seed(B, account=0, index=0):
 
 
 ABANDON = " ".join(["abandon"] * 23 + ["art"])
-SPECULOS = ("glory promote mansion idle axis finger extra february uncover one trip resource lawn turtle enact "
-            "monster seven myth punch hobby comfort wild raise skin")
+GLORY = ("glory promote mansion idle axis finger extra february uncover one trip resource lawn turtle enact "
+         "monster seven myth punch hobby comfort wild raise skin")
 
 
 def self_checks():
@@ -126,7 +126,7 @@ def main():
         print(f"{indent}{what:<34}{value}")
 
     print(f"\npath m/{PURPOSE}'/{SCHEME}'/account'/{FIXED}'/index'; label bytes {LABEL.hex(' ')}")
-    for name, phrase, passphrase, full in (("1", ABANDON, "", True), ("2", ABANDON, "TREZOR", False), ("3", SPECULOS, "", False)):
+    for name, phrase, passphrase, full in (("1", ABANDON, "", True), ("2", ABANDON, "TREZOR", False), ("3", GLORY, "", False)):
         B = bip39_seed(phrase, passphrase)
         nodes = derive(B, path_of())
         print(f"\nvector {name}: {phrase.split()[0]} ... {phrase.split()[-1]}, passphrase {passphrase!r}")

@@ -10,7 +10,8 @@ master key string is `leanSPHINCS seed`. No step involves an elliptic curve.
 
 ## 1. Derivation
 
-`‖` is concatenation, `BE32` a 4-byte big-endian integer, `x[a..b)` the bytes a to b - 1 of x.
+`‖` is concatenation, `ser32(i)` is SLIP-0010's: the integer i as 4 bytes, most significant first, and
+`x[a..b)` is the bytes a to b - 1 of x.
 
 ```
 B      = the BIP-39 seed of the phrase and its passphrase, 64 bytes
@@ -18,7 +19,7 @@ B      = the BIP-39 seed of the phrase and its passphrase, 64 bytes
 root   I = HMAC-SHA512(key = "leanSPHINCS seed", data = B)
        k = I[0..32),  c = I[32..64)
 child  for each index i of the path, in order:
-       I = HMAC-SHA512(key = c, data = 0x00 ‖ k ‖ BE32(2^31 + i))          37 bytes of data
+       I = HMAC-SHA512(key = c, data = 0x00 ‖ k ‖ ser32(2^31 + i))         37 bytes of data
        k = I[0..32),  c = I[32..64)
 S      = k after the last index, taken as is; the last c is discarded
 path   m / 44' / 1272979177' / account' / 0' / index'
@@ -62,16 +63,11 @@ ed25519. Every 32-byte k is valid: nothing is tested, reduced or retried.
 
 ## 4. Hardware wallets
 
-On a Ledger the operating system derives; the app never sees B:
-
-```c
-os_derive_bip32_with_seed_no_throw(HDW_ED25519_SLIP10, CX_CURVE_Ed25519, path, 5, out64, NULL, "leanSPHINCS seed", 16)
-```
-
-with the curve `ed25519` and the path prefix `44'/1272979177'` in the app's install parameters; S is
-`out64[0..32)`. The operating system checks the curve and the prefix, not the string: the prefix is what keeps
-other apps away from this key. Not yet confirmed on a device: that the operating system honours a string of
-its own in this mode.
+On some hardware wallets the operating system derives and the app never sees B. The app asks for SLIP-0010's
+derivation for ed25519 at the path above, with `leanSPHINCS seed` as the master key string, and receives S.
+Such a system limits an app to the curves and the path prefixes it has declared, here `ed25519` and
+`44'/1272979177'`, and does not look at the string: the prefix is what keeps other apps away from this key.
+Not yet confirmed on a device: that the operating system honours a master key string of the app's own.
 
 ## 5. Why
 
@@ -113,8 +109,8 @@ path         m/44'/1272979177'/0'/0'/0'       profile 10
    S           96ebd446be37f3131aad58b8ff136d0b759ad3cbc4bb4b21b0ab5d066c9545e7
    public key  fc15fd66a70e21d9b8e39de3ac44c4dd662e558f8aa9fa0e1fcdd887b9318c87c8feee58c6a721ab
 
-3. the default phrase of Ledger's emulator (glory promote mansion idle axis finger extra february uncover one
-   trip resource lawn turtle enact monster seven myth punch hobby comfort wild raise skin), no passphrase
+3. another phrase (glory promote mansion idle axis finger extra february uncover one trip resource lawn
+   turtle enact monster seven myth punch hobby comfort wild raise skin), no passphrase
    S           5a7ecca605dd48c236fd92467a693b12faa2914f8a649392cedd7db27b0306a5
    public key  f8f51be54fa2eab46034bf639d5b12eadd84394fc79d24ef176c7b29e2e50fc6e55bfd2986f9dcd1
 ```

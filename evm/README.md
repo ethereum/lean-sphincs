@@ -11,9 +11,7 @@ make fmt                     # format asm/*.eas with geas -f -w
 forge test                   # run Foundry tests directly (ABI, deployer, library, and vectors)
 ```
 
-Pass `GEAS=geas` if pinned `geas v0.3.3` is already on your `PATH`. To update the manifest
-(`bytecode/leansphincs.json`) after editing `asm/*.eas`, run `python3 scripts/check.py --write`
-from the repository root.
+Pass `GEAS=geas` if pinned `geas v0.3.3` is already on your `PATH`.
 
 ## Artifacts
 
@@ -23,11 +21,9 @@ from the repository root.
 | [asm/ctor.eas](asm/ctor.eas) | Minimal non-payable 18-byte Prague constructor (`#bytes code: .assemble("main.eas")`) |
 | [bytecode/leansphincs.hex](bytecode/leansphincs.hex) | Deployed runtime bytecode (`15,126` bytes, plain hex) |
 | [bytecode/leansphincs_initcode.hex](bytecode/leansphincs_initcode.hex) | Creation bytecode (`15,144` bytes = 18-byte non-payable constructor + runtime, for `CREATE` / `CREATE2`) |
-| [bytecode/leansphincs.json](bytecode/leansphincs.json) | Manifest (raw binary `sha256` and `keccak256` digests, byte lengths, `geas` version, selector, ABI, scheme parameters) |
 | [src/ILeanSphincs.sol](src/ILeanSphincs.sol) | Pure external Solidity interface (`STATICCALL`) matching `bytecode/leansphincs.hex` |
 | [src/LeanSphincs.sol](src/LeanSphincs.sol) | Typed internal library pinning `RUNTIME_CODEHASH` (`isValidVerifier`, `requireValidVerifier`, `verify`, `verifyChecked`, `verifyMemory`, `verifyMemoryChecked`) |
-| [src/LeanSphincsDeployer.sol](src/LeanSphincsDeployer.sol) | Minimal `CREATE` / `CREATE2` deployer embedding `bytecode/leansphincs_initcode.hex` and verifying `extcodehash` |
-| [test/LeanSphincs.t.sol](test/LeanSphincs.t.sol) | Foundry suite testing vectors, bit flips, ABI edge cases, `CREATE2` deployer, and library helpers |
+| [test/LeanSphincs.t.sol](test/LeanSphincs.t.sol) | Foundry suite testing vectors, bit flips, ABI edge cases, constructor/`CREATE2`, and library helpers |
 
 ## ABI and `STATICCALL` usage
 
@@ -48,7 +44,7 @@ Selector: `0xde8f50a1` (computed in `asm/main.eas` via `.selector("verify(bytes,
 
 ### Calling from Solidity
 
-Pin the verifier address once at deployment via `LeanSphincs.requireValidVerifier` (or deploy via `LeanSphincsDeployer`), or use `LeanSphincs.verifyChecked` when the address is variable:
+Pin the verifier address once at deployment via `LeanSphincs.requireValidVerifier`, or use `LeanSphincs.verifyChecked` when the address is variable:
 
 ```solidity
 // SPDX-License-Identifier: MIT OR Apache-2.0

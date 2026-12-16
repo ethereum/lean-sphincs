@@ -39,14 +39,14 @@ The Lean specification is authoritative; the Python signer and EVM verifier are
 reference implementations. The standalone Geas verifier ([evm/asm/main.eas](evm/asm/main.eas))
 is assembled with pinned `geas v0.3.3` via [evm/Makefile](evm/Makefile) into [evm/bytecode/](evm/bytecode/),
 with typed Solidity wrappers in [evm/src/](evm/src/) and Foundry tests in [evm/test/](evm/test/).
-[scripts/check.py](scripts/check.py) checks that the bytecode, manifest, wrappers, and Lean statement checks stay consistent.
+[scripts/check.py](scripts/check.py) checks that the bytecode, wrapper, and Lean statement checks stay consistent.
 
 ## Verify
 
 ```sh
 (cd evm && make test)                            # check Geas assembly/bytecode and run Foundry tests
 (cd formal && lake exe cache get && lake build)  # Lean 4 proofs, axioms, and statement checks
-python3 scripts/check.py                         # bytecode, manifest, wrappers, and formal/BUILT
+python3 scripts/check.py                         # bytecode, wrapper, and formal/BUILT
 ```
 
 ## License

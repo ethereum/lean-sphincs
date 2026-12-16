@@ -7,8 +7,8 @@ build: $(GEAS)
 	mkdir -p bytecode
 	$(GEAS) -f -check asm/main.eas
 	$(GEAS) -f -check asm/ctor.eas
-	$(GEAS) -a -o bytecode/leansphincs.hex asm/main.eas
-	$(GEAS) -a -o bytecode/leansphincs_initcode.hex asm/ctor.eas
+	$(GEAS) -a -no-nl -o bytecode/leansphincs.hex asm/main.eas
+	$(GEAS) -a -no-nl -o bytecode/leansphincs_initcode.hex asm/ctor.eas
 
 fmt: $(GEAS)
 	$(GEAS) -f -w asm/main.eas asm/ctor.eas
@@ -17,9 +17,9 @@ check: $(GEAS)
 	$(GEAS) -f -check asm/main.eas
 	$(GEAS) -f -check asm/ctor.eas
 	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-	err=$$($(GEAS) -a -o "$$tmp/main.hex" asm/main.eas 2>&1); \
+	err=$$($(GEAS) -a -no-nl -o "$$tmp/main.hex" asm/main.eas 2>&1); \
 	test -z "$$err" || { printf '%s\n' "$$err" >&2; exit 1; }; \
-	err=$$($(GEAS) -a -o "$$tmp/ctor.hex" asm/ctor.eas 2>&1); \
+	err=$$($(GEAS) -a -no-nl -o "$$tmp/ctor.hex" asm/ctor.eas 2>&1); \
 	test -z "$$err" || { printf '%s\n' "$$err" >&2; exit 1; }; \
 	cmp -s "$$tmp/main.hex" bytecode/leansphincs.hex || { echo "bytecode/leansphincs.hex is out of date; run 'make build'" >&2; exit 1; }; \
 	cmp -s "$$tmp/ctor.hex" bytecode/leansphincs_initcode.hex || { echo "bytecode/leansphincs_initcode.hex is out of date; run 'make build'" >&2; exit 1; }

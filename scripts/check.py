@@ -2,7 +2,7 @@
 """Checks that the repository is consistent. Exits 1 and lists what differs.
 
     python3 scripts/check.py            (needs pycryptodome + geas v0.3.3)
-    python3 scripts/check.py --write    writes generated artifacts (StatementsCheck.lean, bytecode/*)
+    python3 scripts/check.py --write    writes formal/StatementsCheck.lean and evm/bytecode/*.hex
     python3 scripts/check.py --built    records the Lean sources as built: run it after `lake build` succeeds
 
 Checks:
@@ -10,13 +10,11 @@ Checks:
 - formal/StatementsCheck.lean matches scripts/scheme.py;
 - evm/asm/main.eas and evm/asm/ctor.eas pass `geas -f -check` and assemble cleanly (zero stack-comment
   warnings) to the exact committed evm/bytecode/leansphincs.hex and evm/bytecode/leansphincs_initcode.hex;
-- evm/bytecode/leansphincs.json matches the assembled bytecode, source hashes, foundry.toml, and scheme.py;
-- evm/src/LeanSphincs.sol (RUNTIME_CODEHASH) and evm/src/LeanSphincsDeployer.sol (INITCODE) match the bytecode.
+- evm/src/LeanSphincs.sol (RUNTIME_CODEHASH) matches the assembled runtime bytecode.
 """
 
 import glob
 import hashlib
-import json
 import os
 import re
 import shutil
@@ -32,8 +30,6 @@ sys.path[:0] = [HERE]
 import scheme as S
 
 GEAS_VERSION = "v0.3.3"
-ABI_SIG = "verify(bytes,bytes,bytes)"
-ABI_FULL = f"{ABI_SIG}(bool)"
 
 errors = []
 
@@ -85,11 +81,6 @@ def find_geas():
     )
 
 
-def foundry_evm_version():
-    text = read("evm", "foundry.toml")
-    return re.search(r'^evm_version\s*=\s*"([^"]+)"', text, re.M).group(1)
-
-
 # ---------------------------------------------------------------- formal/BUILT: the Lean sources of the last build
 
 FORMAL = os.path.join(ROOT, "formal")
@@ -124,7 +115,7 @@ statements = read("scripts", "StatementsCheck.lean.in")
 for name, value in figures.items():
     statements = statements.replace("@%s@" % name, str(value))
 
-# ---------------------------------------------------------------- evm/ Geas assembly, bytecode, manifest & wrappers
+# ---------------------------------------------------------------- evm/ Geas assembly, bytecode & wrapper
 
 geas = find_geas()
 for eas in ("asm/main.eas", "asm/ctor.eas"):
@@ -142,41 +133,10 @@ runtime = rt_proc.stdout
 initcode = ic_proc.stdout
 check(initcode.endswith(runtime), "evm/asm/ctor.eas initcode does not end with exact runtime bytecode")
 
-main_eas_text = read("evm", "asm", "main.eas")
-ctor_eas_text = read("evm", "asm", "ctor.eas")
-evm_version = foundry_evm_version()
-manifest = json.dumps(
-    dict(
-        verifier="LeanSphincs",
-        assembler="geas",
-        geas_version=GEAS_VERSION,
-        evm_version=evm_version,
-        byte_length=len(runtime),
-        sha256=hashlib.sha256(runtime).hexdigest(),
-        keccak256=keccak256(runtime).hex(),
-        initcode_byte_length=len(initcode),
-        initcode_sha256=hashlib.sha256(initcode).hexdigest(),
-        initcode_keccak256=keccak256(initcode).hex(),
-        main_eas_sha256=hashlib.sha256(main_eas_text.encode()).hexdigest(),
-        ctor_eas_sha256=hashlib.sha256(ctor_eas_text.encode()).hexdigest(),
-        selector="0x" + keccak256(ABI_SIG.encode())[:4].hex(),
-        abi=ABI_FULL,
-        n=S.N,
-        layers=list(S.LAYERS),
-        fors=[S.FORS_TREES, S.FORS_HEIGHT],
-        wots=[S.CHAINS, S.CHAIN_LENGTH, S.TARGET_SUM],
-        public_key_bytes=2 * S.N,
-        message_bytes=S.MESSAGE,
-        signature_bytes=S.SIZE,
-    ),
-    indent=1,
-) + "\n"
-
 generated = {
     "formal/StatementsCheck.lean": statements,
-    "evm/bytecode/leansphincs.hex": runtime.hex() + "\n",
-    "evm/bytecode/leansphincs_initcode.hex": initcode.hex() + "\n",
-    "evm/bytecode/leansphincs.json": manifest,
+    "evm/bytecode/leansphincs.hex": runtime.hex(),
+    "evm/bytecode/leansphincs_initcode.hex": initcode.hex(),
 }
 
 if "--write" in sys.argv:
@@ -192,27 +152,15 @@ for path, text in generated.items():
     full = os.path.join(ROOT, path)
     now = read(path) if os.path.exists(full) else ""
     if now != text:
-        lines = [i + 1 for i, (a, b) in enumerate(zip(now.split("\n"), text.split("\n"))) if a != b]
-        where = "from line %d" % lines[0] if lines else "the lengths differ"
-        check(False, f"{path} is stale ({where}): `scripts/check.py --write`")
+        check(False, f"{path} is stale: run `make -C evm build` or `scripts/check.py --write`")
 
-# Verify Solidity wrapper constants match assembled bytecode.
 runtime_codehash = "0x" + keccak256(runtime).hex()
 lib_src = read("evm", "src", "LeanSphincs.sol")
 m_hash = re.search(r"RUNTIME_CODEHASH\s*=\s*(0x[0-9a-fA-F]{64})\s*;", lib_src)
 check(m_hash is not None and m_hash.group(1).lower() == runtime_codehash,
       f"evm/src/LeanSphincs.sol RUNTIME_CODEHASH does not match assembled runtime ({runtime_codehash})")
 
-dep_src = read("evm", "src", "LeanSphincsDeployer.sol")
-initcode_hash = "0x" + keccak256(initcode).hex()
-m_ihash = re.search(r"INIT_CODE_HASH\s*=\s*(0x[0-9a-fA-F]{64})\s*;", dep_src)
-check(m_ihash is not None and m_ihash.group(1).lower() == initcode_hash,
-      f"evm/src/LeanSphincsDeployer.sol INIT_CODE_HASH does not match assembled initcode ({initcode_hash})")
-m_init = re.search(r'return\s+hex"([0-9a-fA-F]+)"\s*;', dep_src)
-check(m_init is not None and m_init.group(1).lower() == initcode.hex(),
-      "evm/src/LeanSphincsDeployer.sol initCode() does not match assembled initcode")
-
 if errors:
     print("\n".join("DIFFERS: " + e for e in errors))
     sys.exit(1)
-print("ok: evm/ bytecode, manifest, and wrappers match asm/, and formal/ is current")
+print("ok: evm/ bytecode and wrapper match asm/, and formal/ is current")

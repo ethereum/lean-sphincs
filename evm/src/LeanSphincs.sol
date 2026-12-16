@@ -9,7 +9,7 @@ import {ILeanSphincs} from "./ILeanSphincs.sol";
 /// @notice Typed internal library for verifying leanSPHINCS signatures against the canonical verifier runtime.
 /// @dev Calls the standalone verifier runtime (`evm/bytecode/leansphincs.hex`, 15126 bytes, assembled from
 ///      `evm/asm/main.eas` with geas v0.3.3). Callers should validate the verifier address once at
-///      deployment via `requireValidVerifier` (or deploy via `LeanSphincsDeployer`) so `extcodehash` is pinned
+///      deployment via `requireValidVerifier` so `extcodehash` is pinned
 ///      to `RUNTIME_CODEHASH`. Deployed bytecode uses PUSH0 (EIP-3855, Shanghai+).
 library LeanSphincs {
     /// @notice Exact byte length of a leanSPHINCS public key: P (20) || root (20).
@@ -43,7 +43,7 @@ library LeanSphincs {
     }
 
     /// @notice Verifies a 6772-byte signature in calldata for a 40-byte message under a 40-byte public key.
-    /// @dev `verifier` MUST be trusted (checked once via `requireValidVerifier` or deployed via `LeanSphincsDeployer`);
+    /// @dev `verifier` MUST be trusted (checked once via `requireValidVerifier`);
     ///      this pure helper does not check `verifier.codehash`.
     function verify(
         ILeanSphincs verifier,
@@ -70,7 +70,7 @@ library LeanSphincs {
     }
 
     /// @notice Verifies a 6772-byte signature in memory for a 40-byte message under a 40-byte public key.
-    /// @dev `verifier` MUST be trusted (checked once via `requireValidVerifier` or deployed via `LeanSphincsDeployer`);
+    /// @dev `verifier` MUST be trusted (checked once via `requireValidVerifier`);
     ///      this pure helper does not check `verifier.codehash`.
     function verifyMemory(
         ILeanSphincs verifier,

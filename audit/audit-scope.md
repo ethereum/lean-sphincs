@@ -16,7 +16,7 @@ The scope covers:
   of the lazy and eager random permutation models);
 - **the proofs:** `formal/Proof/`, with `AxiomsCheck.lean`, `StatementsCheck.lean` and the known-answer
   tests in `formal/Tests/`;
-- **the EVM verifier:** `evm/asm/main.eas`, `evm/asm/ctor.eas`, the assembled bytecode and manifest in
+- **the EVM verifier:** `evm/asm/main.eas`, `evm/asm/ctor.eas`, the assembled bytecode in
   `evm/bytecode/`, and the Solidity wrappers in `evm/src/`;
 - **the Python reference:** `evm/sphincs.py`, which produces the test vectors that link the Lean
   specification to the EVM verifier.

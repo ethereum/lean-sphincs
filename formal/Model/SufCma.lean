@@ -108,11 +108,11 @@ noncomputable def countedOracles {numUsers : ℕ}
       -- answer the adversary
       return answer
 
-/-- The game: for each user, the game samples a seed and generates a key pair from it. The adversary
-is given all public keys, may query coins, `π`, `π⁻¹` and the signing oracle (`countedOracles`), and
-returns a user, a message and a signature. The game then verifies the message and the signature
-under that user's public key. The adversary wins when the verifier accepts and the signing oracle
-never answered that message for that user with that signature. -/
+/-- The game: for each user, the game independently samples a seed and generates a key pair from it.
+The adversary is given all public keys, may query coins, `π`, `π⁻¹` and the signing oracle
+(`countedOracles`), and returns a user, a message and a signature. The game then verifies the
+message and the signature under that user's public key. The adversary wins when the verifier accepts
+and the signing oracle never answered that message for that user with that signature. -/
 noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : Adversary numUsers PublicKey Message Signature) :

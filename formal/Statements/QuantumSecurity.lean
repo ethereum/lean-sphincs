@@ -42,7 +42,7 @@ theorem qrpmUnforgeabilityStandard (P q : ℕ) :
   Proof.Quantum.qrpmUnforgeabilityStandard_proof P q
 
 /-- Single-user QRPM strong unforgeability for the `automated` profile: with at most 33,981,680
-classical signing requests and `q` rounds of `P` parallel coherent `π`/`π⁻¹` slots, gives a
+classical signing requests and `q` rounds of `P` parallel superposition `π`/`π⁻¹` slots, gives a
 general upper bound for all `(P, q)` and a `1/2` guarantee at `q ≤ 2^40`, `P * q ≤ 2^107`. -/
 theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
     -- General bound for all widths `P` and depths `q`

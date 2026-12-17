@@ -9,8 +9,9 @@ import Proof.Quantum.Main
 
 The SUF-CMA game (`Model/Quantum/SufCma.lean`) in the quantum random permutation model (QRPM):
 one uniform permutation `π` of the 1,600-bit Keccak state serves key generation, signing,
-verification, and the adversary. Each quantum round queries `P` parallel slots with coherent
-forward/inverse choice and XOR responses. Signing requests are classical.
+verification, and the adversary. Each quantum round queries `P` parallel slots with XOR responses;
+the direction (forward or inverse) of each slot can be chosen in superposition, independently of
+the other slots. Signing requests are classical.
 
 For a single user, `q` counts only quantum rounds. For up to `2^40` users, `q` counts rounds
 plus all signing requests, including repeats and failures. In both cases `maxSignings` limits

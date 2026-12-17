@@ -25,7 +25,7 @@ namespace leanSphincs
 open scoped ENNReal
 
 /-- Single-user QRPM strong unforgeability for the `standard` profile: with at most 130,687
-classical signing requests and `q` rounds of `P` parallel coherent `π`/`π⁻¹` slots, gives a
+classical signing requests and `q` rounds of `P` parallel superposition `π`/`π⁻¹` slots, gives a
 general upper bound for all `(P, q)` and a `1/2` guarantee at `q ≤ 2^40`, `P * q ≤ 2^108`. -/
 theorem qrpmUnforgeabilityStandard (P q : ℕ) :
     -- General bound for all widths `P` and depths `q`

@@ -36,9 +36,12 @@ namespace leanSphincs.Model.Quantum
 /-- A slot holds the direction bit, the input and the register to XOR the answer into. -/
 abbrev Slot := Bool × KeccakState × KeccakState
 
-/-- Apply `σ` for `false` and `σ⁻¹` for `true` without measuring either the direction or the input.
-XOR the answer into the response register lane by lane. The same permutation serves every slot,
-with no intervening computation. -/
+/-- The classical reversible map that the quantum oracle is built from. On each of the `width` slots
+independently, it maps `(useInverse, x, y)` to `(useInverse, x, y XOR σ x)` if `useInverse` is
+`false`, and to `(useInverse, x, y XOR σ⁻¹ x)` if it is `true`, the XOR taken lane by lane. The same
+`σ` serves every slot. This is a permutation of the tuples of slots; nothing here is quantum yet.
+`permutationRuntime` applies it to a quantum register, which is what lets the adversary query
+direction and input in superposition. -/
 def permutationOracle (width : ℕ) (σ : Equiv.Perm KeccakState) : Equiv.Perm (Fin width → Slot) :=
   let query : Slot → Slot := fun (inverse, x, y) ↦
     let answer := if inverse then σ.symm x else σ x

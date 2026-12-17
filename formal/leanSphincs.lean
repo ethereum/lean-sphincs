@@ -1385,6 +1385,13 @@ public import Proof.Quantum.Results.Translate
 public import Proof.Quantum.Routing.Block
 public import Proof.Quantum.Sampling.Function
 public import Proof.Quantum.Sampling.Permutation
+public import Proof.Quantum.Sanity.Agrees
+public import Proof.Quantum.Sanity.BasisCall
+public import Proof.Quantum.Sanity.Counted
+public import Proof.Quantum.Sanity.Embedding
+public import Proof.Quantum.Sanity.Game
+public import Proof.Quantum.Sanity.Main
+public import Proof.Quantum.Sanity.Simulation
 public import Proof.Quantum.Selection.Good
 public import Proof.Quantum.Selection.Keccak
 public import Proof.Quantum.Selection.Keys

@@ -866,9 +866,9 @@ info: def leanSphincs.Model.Quantum.permutationOracle : (width : ℕ) →
 fun width σ =>
   let query := fun x =>
     match x with
-    | (inverse, x, y) =>
-      have answer := if inverse = true then (Equiv.symm σ) x else σ x;
-      (inverse, x, Vector.zipWith (fun x1 x2 => x1 ^^^ x2) y answer);
+    | (useInverse, x, y) =>
+      have answer := if useInverse = true then (Equiv.symm σ) x else σ x;
+      (useInverse, x, Vector.zipWith (fun x1 x2 => x1 ^^^ x2) y answer);
   have twice := ⋯;
   Equiv.piCongrRight fun x => Function.Involutive.toPerm query twice
 -/

@@ -43,11 +43,11 @@ independently, it maps `(useInverse, x, y)` to `(useInverse, x, y XOR σ x)` if 
 `permutationRuntime` applies it to a quantum register, which is what lets the adversary query
 direction and input in superposition. -/
 def permutationOracle (width : ℕ) (σ : Equiv.Perm KeccakState) : Equiv.Perm (Fin width → Slot) :=
-  let query : Slot → Slot := fun (inverse, x, y) ↦
-    let answer := if inverse then σ.symm x else σ x
-    (inverse, x, y.zipWith (· ^^^ ·) answer)
+  let query : Slot → Slot := fun (useInverse, x, y) ↦
+    let answer := if useInverse then σ.symm x else σ x
+    (useInverse, x, y.zipWith (· ^^^ ·) answer)
   have twice : Function.Involutive query := by
-    rintro ⟨inverse, x, y⟩
+    rintro ⟨useInverse, x, y⟩
     refine Prod.ext rfl (Prod.ext rfl ?_)
     apply Vector.ext
     intro i hi

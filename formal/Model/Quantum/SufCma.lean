@@ -160,11 +160,11 @@ noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUs
 
 /-- Strong unforgeability for up to `maxUsers` users, up to `maxSignings` signatures of the user
 of the forgery, in the counting mode `countingMode`: for every number of users from `1` to
-`maxUsers` and every adversary making `width` parallel coherent permutation queries per round, the
-probability that the adversary wins with work at most `q` in `countingMode` and with at most
-`maxSignings` signing requests for the user of the forgery is at most `bound`. `maxSignings` does
-not limit the signing requests for the other users. Work of a kind outside `countingMode` is not
-charged to `q`. With `maxUsers = 0` there is no number of users to bound, and every scheme
+`maxUsers` and every adversary making `width` parallel superposition permutation queries per
+round, the probability that the adversary wins with work at most `q` in `countingMode` and with at
+most `maxSignings` signing requests for the user of the forgery is at most `bound`. `maxSignings`
+does not limit the signing requests for the other users. Work of a kind outside `countingMode` is
+not charged to `q`. With `maxUsers = 0` there is no number of users to bound, and every scheme
 satisfies the definition. -/
 def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)

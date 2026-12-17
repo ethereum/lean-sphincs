@@ -378,16 +378,16 @@ theorem digits_agrees {P M c : Bytes} (hP : P.length ≤ N) (hM : M.length ≤ N
 include hH in
 /-- The secrets of a one-time key or a FORS tree, six per call: at most `count` secrets in all. -/
 theorem keySecrets_agrees {P S : Bytes} (hP : P.length ≤ N) (hS : S.length ≤ 32)
-    (count l t typ kp first : ℕ) :
+    (count : ℕ) (address : ℕ → Bytes) (ha : ∀ i, (address i).length = 22) :
     Agrees (fun r : List Bytes ↦ r.length ≤ count ∧ ∀ x ∈ r, x.length ≤ N)
-      (Gen.keySecrets (logged H) P S count l t typ kp first)
-      (Gen.keySecrets H' P S count l t typ kp first) := by
+      (Gen.keySecrets (logged H) P S count address)
+      (Gen.keySecrets H' P S count address) := by
   have hc (j : ℕ) : min PER_CALL (count - PER_CALL * j) * N ≤ shakeOutCap := by
     have := Nat.min_le_left PER_CALL (count - PER_CALL * j)
     unfold PER_CALL at this ⊢
     simp only [N, shakeOutCap]
     omega
-  have hj (j : ℕ) := secrets_agrees hA hH hP hS (adrs_length l t typ kp 0 (first + PER_CALL * j)) (hc j)
+  have hj (j : ℕ) := secrets_agrees hA hH hP hS (ha (PER_CALL * j)) (hc j)
   unfold Gen.keySecrets
   obtain ⟨h1, hq, hcalls⟩ := (Agrees.mapM (R := fun r : List Bytes ↦ ∀ x ∈ r, x.length ≤ N)
     (List.range ((count + PER_CALL - 1) / PER_CALL)) fun j _ ↦ (hj j).mono fun _ h ↦ h.2).map
@@ -396,8 +396,7 @@ theorem keySecrets_agrees {P S : Bytes} (hP : P.length ≤ N) (hS : S.length ≤
         exact hrs.2 r hr x hxr
   refine ⟨h1, ⟨?_, hq⟩, hcalls⟩
   show (List.flatten (Id.run ((List.range ((count + PER_CALL - 1) / PER_CALL)).mapM fun j ↦
-    Gen.secrets H' P S (min PER_CALL (count - PER_CALL * j))
-      (adrs l t typ kp 0 (first + PER_CALL * j))))).length ≤ count
+    Gen.secrets H' P S (min PER_CALL (count - PER_CALL * j)) (address (PER_CALL * j))))).length ≤ count
   rw [List.idRun_mapM, List.length_flatten, List.map_map]
   calc _ ≤ ((List.range ((count + PER_CALL - 1) / PER_CALL)).map fun j ↦
           min PER_CALL (count - PER_CALL * j)).sum :=
@@ -408,7 +407,7 @@ include hH in
 theorem wotsSecrets_agrees {P S : Bytes} (hP : P.length ≤ N) (hS : S.length ≤ 32) (l t leaf : ℕ) :
     Agrees (fun r : List Bytes ↦ r.length ≤ V ∧ ∀ x ∈ r, x.length ≤ N)
       (Gen.wotsSecrets (logged H) P S l t leaf) (Gen.wotsSecrets H' P S l t leaf) :=
-  keySecrets_agrees hA hH hP hS _ _ _ _ _ _
+  keySecrets_agrees hA hH hP hS _ _ fun _ ↦ adrs_length ..
 
 include hH in
 theorem wotsPk_agrees {P S : Bytes} (hP : P.length ≤ N) (hS : S.length ≤ 32) (l t leaf : ℕ) :
@@ -515,7 +514,7 @@ theorem forsSign_agrees {P S : Bytes} (hP : P.length ≤ N) (hS : S.length ≤ 3
   · generalize indices.zipIdx[i] = p
     obtain ⟨s, c⟩ := p
     obtain ⟨roots, sig⟩ := rs
-    refine (keySecrets_agrees hA hH hP hS _ _ _ _ _ _).bind fun sk hsk ↦ ?_
+    refine (keySecrets_agrees hA hH hP hS _ _ fun _ ↦ adrs_length ..).bind fun sk hsk ↦ ?_
     refine (Agrees.mapM (R := fun b : Bytes ↦ b.length ≤ N) sk.zipIdx fun p hp ↦ ?_).bind fun leaves hl ↦ ?_
     · obtain ⟨x, j⟩ := p
       exact forsNode_agrees hA hP tree leaf c _ _ _

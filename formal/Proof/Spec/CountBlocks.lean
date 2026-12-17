@@ -213,9 +213,9 @@ theorem sameValue_secrets (P S : Bytes) (count : ℕ) (address : Bytes) :
     SameValue (Gen.secrets (counted H) P S count address) (Gen.secrets H P S count address) :=
   (sameValue_shake256 H _ _).map _
 
-theorem sameValue_keySecrets (P S : Bytes) (count layer tree typ keypair first : ℕ) :
-    SameValue (Gen.keySecrets (counted H) P S count layer tree typ keypair first)
-      (Gen.keySecrets H P S count layer tree typ keypair first) :=
+theorem sameValue_keySecrets (P S : Bytes) (count : ℕ) (address : ℕ → Bytes) :
+    SameValue (Gen.keySecrets (counted H) P S count address)
+      (Gen.keySecrets H P S count address) :=
   (SameValue.mapM (fun _ ↦ sameValue_secrets H _ _ _ _) _).map _
 
 /-- `merkle` over a node function whose every value lifts. -/
@@ -240,7 +240,7 @@ theorem sameValue_digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes)
 
 theorem sameValue_wotsSecrets (P S : Bytes) (layer tree leaf : ℕ) :
     SameValue (Gen.wotsSecrets (counted H) P S layer tree leaf) (Gen.wotsSecrets H P S layer tree leaf) :=
-  sameValue_keySecrets H _ _ _ _ _ _ _ _
+  sameValue_keySecrets H _ _ _ _
 
 theorem sameValue_wotsPk (P S : Bytes) (layer tree leaf : ℕ) :
     SameValue (Gen.wotsPk (counted H) P S layer tree leaf) (Gen.wotsPk H P S layer tree leaf) :=
@@ -276,7 +276,7 @@ theorem sameValue_forsNode (P : Bytes) (tree leaf c z i : ℕ) (x : Bytes) :
 theorem sameValue_forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) :
     SameValue (Gen.forsSign (counted H) P S tree leaf indices) (Gen.forsSign H P S tree leaf indices) :=
   (SameValue.foldlM (fun ⟨_, _⟩ ⟨_, c⟩ ↦
-    (sameValue_keySecrets H _ _ _ _ _ _ _ _).bind fun _ ↦
+    (sameValue_keySecrets H _ _ _ _).bind fun _ ↦
       (SameValue.mapM (fun ⟨_, _⟩ ↦ sameValue_forsNode H P tree leaf c _ _ _) _).bind fun _ ↦
         (sameValue_merkle (sameValue_forsNode H P tree leaf c) _ _).bind fun _ ↦ SameValue.of_pure _)
     _ _).bind fun ⟨_, _⟩ ↦ (sameValue_th H _ _ _).bind fun _ ↦ SameValue.of_pure _
@@ -392,31 +392,31 @@ theorem secrets_mem_length (hH : H.Sized) (P S : Bytes) (count : ℕ) (a : Bytes
   chunks_mem_length count N (by decide) _ (hH.shake256 _ _)
 
 /-- One call for each six secrets: a call reads at most 120 bytes, one block. -/
-theorem keySecrets_calls (P S : Bytes) (count layer tree typ keypair first : ℕ) (hP : P.length = N)
-    (hS : S.length = 32) :
-    (Gen.keySecrets (counted H) P S count layer tree typ keypair first).2 = (count + 6 - 1) / 6 := by
+theorem keySecrets_calls (P S : Bytes) (count : ℕ) (address : ℕ → Bytes) (hP : P.length = N)
+    (hS : S.length = 32) (ha : ∀ i, (address i).length = 22) :
+    (Gen.keySecrets (counted H) P S count address).2 = (count + 6 - 1) / 6 := by
   unfold Gen.keySecrets
   rw [Counted.map_snd, Counted.mapM_snd_const _ 1 _ (fun j _ ↦ by
-    rw [secrets_calls H P S _ _ hP hS (adrs_length ..)]
+    rw [secrets_calls H P S _ _ hP hS (ha _)]
     have : min PER_CALL (count - PER_CALL * j) ≤ 6 := Nat.min_le_left _ _
     simp only [N]
     omega), List.length_range, Nat.mul_one]
   rfl
 
-theorem keySecrets_length (hH : H.Sized) (P S : Bytes) (count layer tree typ keypair first : ℕ) :
-    (Gen.keySecrets (counted H) P S count layer tree typ keypair first).1.length = count := by
+theorem keySecrets_length (hH : H.Sized) (P S : Bytes) (count : ℕ) (address : ℕ → Bytes) :
+    (Gen.keySecrets (counted H) P S count address).1.length = count := by
   unfold Gen.keySecrets
   rw [Counted.map_fst, List.length_flatten, Counted.mapM_fst, List.map_map]
   have h : ((fun l : List Bytes ↦ l.length) ∘ fun j ↦ (Gen.secrets (counted H) P S
-      (min PER_CALL (count - PER_CALL * j)) (adrs layer tree typ keypair 0 (first + PER_CALL * j))).1) =
+      (min PER_CALL (count - PER_CALL * j)) (address (PER_CALL * j))).1) =
       fun j ↦ min 6 (count - 6 * j) := by
     funext j
     exact secrets_length H hH _ _ _ _
   rw [h]
   exact sum_min_blocks count
 
-theorem keySecrets_mem_length (hH : H.Sized) (P S : Bytes) (count layer tree typ keypair first : ℕ) :
-    ∀ x ∈ (Gen.keySecrets (counted H) P S count layer tree typ keypair first).1, x.length = N := by
+theorem keySecrets_mem_length (hH : H.Sized) (P S : Bytes) (count : ℕ) (address : ℕ → Bytes) :
+    ∀ x ∈ (Gen.keySecrets (counted H) P S count address).1, x.length = N := by
   unfold Gen.keySecrets
   intro x hx
   rw [Counted.map_fst, Counted.mapM_fst, List.mem_flatten] at hx
@@ -440,7 +440,7 @@ theorem chain_calls (hH : H.Sized) (P : Bytes) (l t leaf i : ℕ) (v : Bytes) (s
 
 theorem wotsSecrets_calls (P S : Bytes) (l t leaf : ℕ) (hP : P.length = N) (hS : S.length = 32) :
     (Gen.wotsSecrets (counted H) P S l t leaf).2 = 7 :=
-  keySecrets_calls H P S V _ _ _ _ _ hP hS
+  keySecrets_calls H P S V _ hP hS fun _ ↦ adrs_length ..
 
 /-- A one-time public key: the secrets, the chains and the compression. -/
 theorem wotsPk_calls (hH : H.Sized) (P S : Bytes) (l t leaf : ℕ) (hP : P.length = N)
@@ -451,7 +451,7 @@ theorem wotsPk_calls (hH : H.Sized) (P S : Bytes) (l t leaf : ℕ) (hP : P.lengt
   simp only [Counted.bind_fst, Counted.bind_snd]
   refine ⟨th_length H hH _ _ _, ?_⟩
   have hmem : ∀ p ∈ (Gen.wotsSecrets (counted H) P S l t leaf).1.zipIdx, p.1.length = N :=
-    fun p hp ↦ keySecrets_mem_length H hH _ _ _ _ _ _ _ _ _ (List.fst_mem_of_mem_zipIdx hp)
+    fun p hp ↦ keySecrets_mem_length H hH _ _ _ _ _ (List.fst_mem_of_mem_zipIdx hp)
   rw [wotsSecrets_calls H P S l t leaf hP hS, Counted.mapM_snd_const _ (W - 1) _ (fun p hp ↦ by
     simpa using (chain_calls H hH P l t leaf p.2 p.1 0 (W - 1) hP (hmem p hp)).2),
     List.length_zipIdx, Gen.wotsSecrets, keySecrets_length H hH, th_snd, List.length_append,

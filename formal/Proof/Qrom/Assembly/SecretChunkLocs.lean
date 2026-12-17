@@ -55,7 +55,7 @@ theorem surrogateSlot_lt_word (level : Fin maxLayerHeight) : surrogateSlot level
   have := maxLayerHeight_le_32
   omega
 
-/-- Both profiles read 20,480 bytes of SHAKE256. -/
+/-- A SHAKE256 answer has 20,480 bytes in both profiles (the scheme reads at most 200 of them). -/
 theorem shakeBytes_profile (p : Profile) : @shakeBytes p.params = 20480 := by
   let := p.params
   have := shakeOutputBits_eq p

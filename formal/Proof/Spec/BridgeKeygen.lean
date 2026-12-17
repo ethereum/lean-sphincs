@@ -149,9 +149,9 @@ theorem adrs_node (lay : Layer) (tree : TreeIndex) (z i : ℕ) :
 
 /-- The address of the chain starts of a one-time key. -/
 theorem adrs_ots (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (call : OtsCall) :
-    adrs (layerAddress lay) tree.val WOTS_PRF leaf.val 0 (secretsPerCall * call.val) =
+    adrs (layerAddress lay) tree.val WOTS_PRF leaf.val (secretsPerCall * call.val) =
       fieldBytes (keygenDomainFields (.ots lay tree leaf call)) :=
-  adrs_treeFields 5 lay tree leaf.val 0 _
+  adrs_treeFields 5 lay tree leaf.val _ 0
 
 /-- The address of the surrogates. -/
 theorem adrs_surrogates :
@@ -285,13 +285,14 @@ theorem wotsSecrets_bridge (hH : HashesAgree H f T) (par : PublicParameter) (lay
     have := ShakeRead.bytes_le .chains
     simpa [ShakeRead.bytes, secretsPerCall, Nat.mul_comm] using this
   unfold Gen.wotsSecrets
-  rw [keySecrets_eq_map H _ _ _ _ _ _ _ _
+  rw [keySecrets_eq_map H _ _ _ _
     (fun j i ↦ bytesLE hashBytes (secretOf i (T (keygenHashInput par (.ots lay tree leaf (call j)) seed))))
     (fun j k hj hk ↦ by
       have hj' : j < 7 := by rw [show V = 40 from rfl] at hj; exact hj
-      have hw : 0 + PER_CALL * j = secretsPerCall * (call j).val := by
-        simp only [call, hcalls, Nat.mod_eq_of_lt hj', Nat.zero_add]
+      have hw : PER_CALL * j = secretsPerCall * (call j).val := by
+        simp only [call, hcalls, Nat.mod_eq_of_lt hj']
         rfl
+      beta_reduce
       rw [hw, adrs_ots]
       exact secrets_bridge hH par _ seed k
         (le_trans (Nat.mul_le_mul_right hashBytes (show k ≤ 6 from hk)) hsix))]

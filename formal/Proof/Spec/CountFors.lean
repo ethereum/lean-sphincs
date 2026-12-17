@@ -14,7 +14,7 @@ theorem fors_step (H : Hashes Id) (hH : H.Sized) (P S : Bytes) (tree leaf : ℕ)
     (hS : S.length = 32) (roots sig : Bytes) (s c : ℕ) (r : Counted (Bytes × Bytes))
     (hr : r = do
       let node := Gen.forsNode (counted H) P tree leaf c
-      let sk ← Gen.keySecrets (counted H) P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
+      let sk ← Gen.keySecrets (counted H) P S (2 ^ A) fun i ↦ adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A + i)
       let leaves ← sk.zipIdx.mapM fun (x, j) ↦ node 0 j x
       let levels ← Gen.merkle node A leaves
       let path := (List.range A).map fun z ↦ (levels.getD z []).getD ((s / 2 ^ z).xor 1) []
@@ -24,10 +24,11 @@ theorem fors_step (H : Hashes Id) (hH : H.Sized) (P S : Bytes) (tree leaf : ℕ)
   have hnode := fun z i x (hx : x.length = 2 * N) ↦
     forsNode_calls H hH P tree leaf c hP z i x (Nat.le_of_eq hx)
   simp only [Counted.bind_fst, Counted.bind_snd, Counted.pure_fst, Counted.pure_snd, Nat.add_zero]
-  have hsl := keySecrets_length H hH P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
-  have hsm := keySecrets_mem_length H hH P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
-  have hsc := keySecrets_calls H P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A) hP hS
-  generalize Gen.keySecrets (counted H) P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A) = sk
+  have hsl := keySecrets_length H hH P S (2 ^ A) fun i ↦ adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A + i)
+  have hsm := keySecrets_mem_length H hH P S (2 ^ A) fun i ↦ adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A + i)
+  have hsc := keySecrets_calls H P S (2 ^ A) (fun i ↦ adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A + i)) hP hS
+    fun _ ↦ adrs_length ..
+  generalize Gen.keySecrets (counted H) P S (2 ^ A) (fun i ↦ adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A + i)) = sk
     at hsl hsm hsc ⊢
   have hone : ∀ p ∈ sk.1.zipIdx,
       ((fun (x, j) ↦ Gen.forsNode (counted H) P tree leaf c 0 j x : Bytes × ℕ → Counted Bytes)

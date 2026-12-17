@@ -116,12 +116,12 @@ theorem deriveFields_injective : Function.Injective keygenDomainFields := by
     simp [globalFields, instanceFields, treeFields] at htype
     done
   · rename_i lay tree leaf call lay' tree' leaf' call'
-    obtain ⟨rfl, rfl, hleaf, -, hword3⟩ := treeFields_inj h
+    obtain ⟨rfl, rfl, hleaf, hword2, -⟩ := treeFields_inj h
     cases leaf_ofNat_injective hleaf
     have h1 := call.first_lt
     have h2 := call'.first_lt
     have hv := numChains_eq
-    have := ofNat_inj_of_lt (w := 32) (by omega) (by omega) hword3
+    have := ofNat_inj_of_lt (w := 32) (by omega) (by omega) hword2
     have : call = call' := Fin.ext (by unfold secretsPerCall at this; omega)
     subst this
     rfl

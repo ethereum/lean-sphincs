@@ -22,9 +22,6 @@ theorem shakeOutputBits_eq_slots : shakeOutputBits = digestBits * shakeSlots := 
 theorem two_pow_shakeOutputBits : 2 ^ shakeOutputBits = (2 ^ digestBits) ^ shakeSlots := by
   rw [shakeOutputBits_eq_slots, ← pow_mul]
 
-theorem chain_lt_shakeSlots (chain : ChainIndex) : chain.val < shakeSlots :=
-  lt_of_lt_of_le chain.isLt (le_max_left _ _)
-
 /-- Part `i % 6` of a call of a one-time key or a FORS tree is a slot. -/
 theorem mod_lt_shakeSlots (i : Nat) : i % secretsPerCall < shakeSlots := by
   have : i % secretsPerCall < secretsPerCall := Nat.mod_lt _ (by decide)
@@ -32,9 +29,6 @@ theorem mod_lt_shakeSlots (i : Nat) : i % secretsPerCall < shakeSlots := by
   have : numChains ≤ shakeSlots := le_max_left _ _
   unfold secretsPerCall at *
   omega
-
-theorem leaf_lt_shakeSlots (leaf : FLeaf) : leaf.val < shakeSlots :=
-  lt_of_lt_of_le leaf.isLt (le_max_right _ _)
 
 /-- The part of the surrogates' answer that is the surrogate of a level of the top layer: `level - b` at
 a level above the kept part (`b = keptHeight topLayer`); the levels below take the parts after them. -/

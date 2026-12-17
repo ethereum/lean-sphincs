@@ -62,16 +62,16 @@ decreasing_by omega
 
 /-- `keySecrets` with fixed hashes: secret `i` is part `i % 6` of call `i / 6`, when call `j` read to
 `k ≤ 6` secrets gives the parts `g j 0, …, g j (k - 1)`. -/
-theorem keySecrets_eq_map (H : Hashes Id) (P S : Bytes) (count layer tree typ keypair first : ℕ)
+theorem keySecrets_eq_map (H : Hashes Id) (P S : Bytes) (count : ℕ) (address : ℕ → Bytes)
     (g : ℕ → ℕ → Bytes)
     (hg : ∀ j k, j < (count + PER_CALL - 1) / PER_CALL → k ≤ PER_CALL →
-      Gen.secrets H P S k (adrs layer tree typ keypair 0 (first + PER_CALL * j)) = (List.range k).map (g j)) :
-    Gen.keySecrets H P S count layer tree typ keypair first =
+      Gen.secrets H P S k (address (PER_CALL * j)) = (List.range k).map (g j)) :
+    Gen.keySecrets H P S count address =
       (List.range count).map fun i ↦ g (i / PER_CALL) (i % PER_CALL) := by
   unfold Gen.keySecrets
   rw [show PER_CALL = 6 from rfl] at hg ⊢
   show List.flatten ((List.range ((count + 6 - 1) / 6)).mapM fun j ↦ Gen.secrets H P S (min 6 (count - 6 * j))
-    (adrs layer tree typ keypair 0 (first + 6 * j)) : Id _) = _
+    (address (6 * j)) : Id _) = _
   rw [show ∀ (f : ℕ → Id (List Bytes)) (l : List ℕ), l.mapM f = l.map f from fun _ _ ↦ List.idRun_mapM,
     ← flatten_blocks g count]
   congr 1

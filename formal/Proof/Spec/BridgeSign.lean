@@ -382,17 +382,18 @@ theorem sign_wotsSecrets_bridge (hH : Agree H T) (P : PublicParameter) (lay : La
   have hcalls : otsCalls = 7 := by unfold otsCalls secretsPerCall; rw [numChains_eq]
   let call (j : ℕ) : OtsCall := ⟨j % otsCalls, Nat.mod_lt _ (by rw [hcalls]; decide)⟩
   unfold Gen.wotsSecrets
-  rw [keySecrets_eq_map H _ _ _ _ _ _ _ _
+  rw [keySecrets_eq_map H _ _ _ _
     (fun j i ↦ bytesLE hashBytes (secretOf i (T (keygenHashInput P (.ots lay tree leaf (call j)) seed))))
     (fun j k hj hk ↦ by
       have hj' : j < 7 := hj
-      have hadr : adrs (layerAddress lay) tree.val WOTS_PRF leaf.val 0 (0 + PER_CALL * j) =
+      have hadr : adrs (layerAddress lay) tree.val WOTS_PRF leaf.val (PER_CALL * j) =
           fieldBytes (keygenDomainFields (.ots lay tree leaf (call j))) := by
-        have hw : secretsPerCall * (call j).val = 0 + PER_CALL * j := by
-          simp only [call, hcalls, Nat.mod_eq_of_lt hj', Nat.zero_add]
+        have hw : secretsPerCall * (call j).val = PER_CALL * j := by
+          simp only [call, hcalls, Nat.mod_eq_of_lt hj']
           rfl
         rw [keygenDomainFields, hw]
-        exact sign_adrs_treeFields 5 lay tree leaf.val 0 _
+        exact sign_adrs_treeFields 5 lay tree leaf.val _ 0
+      beta_reduce
       rw [sign_secrets_bridge hH _ _ _ _ (by unfold PER_CALL at hk; omega), hadr]
       rfl)]
   refine sign_map_range_eq_ofFn _ _ fun c ↦ ?_
@@ -805,14 +806,14 @@ theorem sign_forsLeaf_val (lf : FLeaf) : sign_forsLeaf lf.val = lf :=
 /-- The secrets of a FORS tree: 171 calls of 6. -/
 theorem sign_fors_secrets (hH : Agree H T) (P : PublicParameter) (index : Index) (seed : MasterSeed)
     (κ : FTree) :
-    Gen.keySecrets H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10) 0 (instanceTree index).val FORS_PRF
-        (instanceKeypair index).val (κ.val * 2 ^ 10) =
+    Gen.keySecrets H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10)
+        (fun i ↦ adrs 0 (instanceTree index).val FORS_PRF (instanceKeypair index).val 0 (κ.val * 2 ^ 10 + i)) =
       (List.range (2 ^ 10)).map fun j ↦
         bytesLE hashBytes (forsSecrets (m := Id) P index κ seed (sign_forsLeaf j)) := by
   have hcalls : forsCalls = 171 := by
     unfold forsCalls secretsPerCall; rw [show forsHeight = 10 from rfl]; decide
   let call (j : ℕ) : ForsCall := ⟨j % forsCalls, Nat.mod_lt _ (by rw [hcalls]; decide)⟩
-  rw [keySecrets_eq_map H _ _ _ _ _ _ _ _
+  rw [keySecrets_eq_map H _ _ _ _
     (fun j i ↦ bytesLE hashBytes (secretOf i (T (keygenHashInput P (.fors index κ (call j)) seed))))
     (fun j k hj hk ↦ by
       have hj' : j < 171 := hj
@@ -824,6 +825,7 @@ theorem sign_fors_secrets (hH : Agree H T) (P : PublicParameter) (index : Index)
           rfl
         rw [← hi]
         exact sign_adrs_treeFields 6 bottomLayer (instanceTree index) (instanceKeypair index).val 0 _
+      beta_reduce
       rw [sign_secrets_bridge hH _ _ _ _ (by unfold PER_CALL at hk; omega), hadr]
       rfl)]
   refine List.map_congr_left fun j hj ↦ ?_
@@ -903,8 +905,8 @@ theorem sign_fors_levels (hH : Agree H T) (P : PublicParameter) (index : Index) 
         (instanceKeypair index).val κ.val) 10
       (List.map (fun x : Bytes × ℕ ↦ Gen.forsNode H (bytesLE hashBytes P) (instanceTree index).val
           (instanceKeypair index).val κ.val 0 x.2 x.1)
-        (List.zipIdx (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10) 0 (instanceTree index).val
-            FORS_PRF (instanceKeypair index).val (κ.val * 2 ^ 10)))) =
+        (List.zipIdx (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10)
+            fun i ↦ adrs 0 (instanceTree index).val FORS_PRF (instanceKeypair index).val 0 (κ.val * 2 ^ 10 + i)))) =
     (List.range (10 + 1)).map fun z ↦ (List.range (2 ^ (10 - z))).map fun i ↦
       bytesLE hashBytes (Seeded.forsNode (m := Id) P index κ (forsSecrets (m := Id) P index κ seed) z i) := by
   rw [sign_fors_secrets hH, sign_zipIdx_map_range, List.map_map]
@@ -943,17 +945,17 @@ theorem sign_fors_step (hH : Agree H T) (P : PublicParameter) (index : Index) (s
           (instanceKeypair index).val κ.val) 10
         (List.map (fun x : Bytes × ℕ ↦ Gen.forsNode H (bytesLE hashBytes P) (instanceTree index).val
             (instanceKeypair index).val κ.val 0 x.2 x.1)
-          (List.zipIdx (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10) 0 (instanceTree index).val
-            FORS_PRF (instanceKeypair index).val (κ.val * 2 ^ 10))))) 10 []).getD 0 [],
-      acc.2 ++ List.getD (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10) 0 (instanceTree index).val
-            FORS_PRF (instanceKeypair index).val (κ.val * 2 ^ 10))
+          (List.zipIdx (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10)
+            fun i ↦ adrs 0 (instanceTree index).val FORS_PRF (instanceKeypair index).val 0 (κ.val * 2 ^ 10 + i))))) 10 []).getD 0 [],
+      acc.2 ++ List.getD (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10)
+            fun i ↦ adrs 0 (instanceTree index).val FORS_PRF (instanceKeypair index).val 0 (κ.val * 2 ^ 10 + i))
           lf.val [] ++
         (List.map (fun z ↦ (List.getD (Gen.merkle (F := Id) (Gen.forsNode H (bytesLE hashBytes P)
             (instanceTree index).val (instanceKeypair index).val κ.val) 10
           (List.map (fun x : Bytes × ℕ ↦ Gen.forsNode H (bytesLE hashBytes P) (instanceTree index).val
               (instanceKeypair index).val κ.val 0 x.2 x.1)
-            (List.zipIdx (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10) 0 (instanceTree index).val
-            FORS_PRF (instanceKeypair index).val (κ.val * 2 ^ 10))))) z []).getD ((lf.val / 2 ^ z).xor 1) [])
+            (List.zipIdx (Gen.keySecrets (F := Id) H (bytesLE hashBytes P) (bytesLE 32 seed) (2 ^ 10)
+            fun i ↦ adrs 0 (instanceTree index).val FORS_PRF (instanceKeypair index).val 0 (κ.val * 2 ^ 10 + i))))) z []).getD ((lf.val / 2 ^ z).xor 1) [])
           (List.range 10)).flatten) =
     (acc.1 ++ bytesLE hashBytes (forsRoot (m := Id) P index κ seed),
       acc.2 ++ serializeTree (treeOpen (m := Id) P index κ lf seed)) := by

@@ -34,9 +34,11 @@ bits of the kept instances (`idx < 2^r`); `k` FORS trees of height `a`; `v = 40`
 * Randomizer: `R0` is the first `n` bytes of `Keccak256(SK.prf ‖ P ‖ M')` (112 bytes); the signer
   tries `R0, R0 + 1, …` until the index is a kept instance.
 * Secrets: `SHAKE256(P ‖ ADRS ‖ S)` (74 bytes). A WOTS+C key and a FORS tree derive six secrets per
-  call, read to `6 n` bytes (one block): call `j` has `word3 = 6 j` (WOTS+C) or `κ 2^a + 6 j` (FORS),
-  and secret `i` is bytes `n (i % 6) .. n (i % 6) + n - 1` of call `i / 6`: 7 calls per WOTS+C key,
-  171 per FORS tree. One call for the surrogates of a pruned top layer. Key derivation: `SHAKE256(T ‖ ADRS ‖ S)` read to 52 bytes, `P` then the 32-byte `SK.prf`.
+  call, read to `6 n` bytes (one block). Call `j` has FIPS 205's address of its first secret `6 j`:
+  the chain address `word2 = 6 j` (WOTS+C) or the tree index `word3 = κ 2^a + 6 j` (FORS). Secret `i`
+  is bytes `n (i % 6) .. n (i % 6) + n - 1` of call `i / 6`: 7 calls per WOTS+C key, 171 per FORS
+  tree. One call for the surrogates of a pruned top layer. Key derivation: `SHAKE256(T ‖ ADRS ‖ S)`
+  read to 52 bytes, `P` then the 32-byte `SK.prf`.
   The seed enters SHAKE256 only, and the verifier calls Keccak-256 only.
 * Signature: `R`, then per FORS tree the secret and its `a` auth nodes, then per layer from the bottom
   up the counter (4 bytes), the `v` chain values and the path.
@@ -504,11 +506,11 @@ inductive KeygenDomain where
   | keys
 deriving DecidableEq
 
-/-- Their addresses: `WOTS_PRF = 5` (key pair the leaf, `word3 = 6 j` for call `j`), `FORS_PRF = 6`
-(the instance, `word3 = κ 2^a + 6 j`, the index of the call's first leaf), `SURROGATE = 8` (the top
-layer, tree 0), `KEYS = 9`; every other field is 0. -/
+/-- Their addresses, FIPS 205's address of the first secret of a call: `WOTS_PRF = 5` (key pair the
+leaf, chain address `word2 = 6 j` for call `j`), `FORS_PRF = 6` (the instance, tree index
+`word3 = κ 2^a + 6 j`), `SURROGATE = 8` (the top layer, tree 0), `KEYS = 9`; every other field is 0. -/
 def keygenDomainFields : KeygenDomain → TweakFields
-  | .ots lay tree leaf call => treeFields 5 lay tree leaf 0 (secretsPerCall * call.val)
+  | .ots lay tree leaf call => treeFields 5 lay tree leaf (secretsPerCall * call.val) 0
   | .fors index κ call => instanceFields 6 index 0 (forsTreeIndex κ 0 (secretsPerCall * call.val))
   | .surrogates => treeFields 8 topLayer ⟨0, Nat.two_pow_pos _⟩ 0 0 0
   | .keys => globalFields 9 0 0

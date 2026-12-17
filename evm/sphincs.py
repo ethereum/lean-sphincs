@@ -100,11 +100,11 @@ def secrets(P, S, count, address):
     return chunks(shake256(P + address + S, count * N), N)
 
 
-def key_secrets(P, S, count, layer, tree, typ, keypair, first):
-    """Secrets 0 to count - 1 of a one-time key or a FORS tree, PER_CALL from each SHAKE256 call: call j has the
-    address adrs(layer, tree, typ, keypair, 0, first + 6 j) and gives secrets 6 j to 6 j + 5 (the last call fewer)."""
+def key_secrets(P, S, count, address):
+    """Secrets 0 to count - 1 of a one-time key or a FORS tree, PER_CALL from each SHAKE256 call: call j has
+    address(6 j), FIPS 205's address of its first secret, and gives secrets 6 j to 6 j + 5 (the last call fewer)."""
     return [x for j in range(-(-count // PER_CALL)) for x in
-            secrets(P, S, min(PER_CALL, count - PER_CALL * j), adrs(layer, tree, typ, keypair, 0, first + PER_CALL * j))]
+            secrets(P, S, min(PER_CALL, count - PER_CALL * j), address(PER_CALL * j))]
 
 
 def merkle(leaves, node):
@@ -142,8 +142,8 @@ def digits(P, layer, tree, leaf, M, counter):
 
 
 def wots_secrets(P, S, layer, tree, leaf):
-    """The V chain starts: 7 SHAKE256 calls, at the words 0, 6, ..., 36."""
-    return key_secrets(P, S, V, layer, tree, WOTS_PRF, leaf, 0)
+    """The V chain starts: 7 SHAKE256 calls, call j at the chain address 6 j (word2)."""
+    return key_secrets(P, S, V, lambda i: adrs(layer, tree, WOTS_PRF, leaf, i))
 
 
 def wots_pk(P, S, layer, tree, leaf):
@@ -184,7 +184,7 @@ def fors_sign(P, S, tree, leaf, indices):
     roots, sig = b"", b""
     for c, s in enumerate(indices):
         node = fors_node(P, tree, leaf, c)
-        sk = key_secrets(P, S, 1 << A, 0, tree, FORS_PRF, leaf, c << A)        # 171 calls, at the words c 2^A + 6 j
+        sk = key_secrets(P, S, 1 << A, lambda i: adrs(0, tree, FORS_PRF, leaf, 0, (c << A) + i))   # 171 calls, at c 2^A + 6 j
         levels = merkle([node(0, j, x) for j, x in enumerate(sk)], node)
         roots += levels[A][0]
         sig += sk[s] + b"".join(levels[z][(s >> z) ^ 1] for z in range(A))

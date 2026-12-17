@@ -116,11 +116,11 @@ block of output (136 bytes). -/
 def PER_CALL : ℕ := 6
 
 /-- Secrets `0` to `count - 1` of a one-time key or a FORS tree, `PER_CALL` from each SHAKE256 call:
-call `j` has the address `adrs layer tree typ keypair 0 (first + 6 j)` and gives secrets `6 j` to
+call `j` has `address (6 j)`, FIPS 205's address of its first secret, and gives secrets `6 j` to
 `6 j + 5` (the last call fewer), so secret `i` is part `i % 6` of call `i / 6`. -/
-def keySecrets (P S : Bytes) (count layer tree typ keypair first : ℕ) : Perm (List Bytes) :=
+def keySecrets (P S : Bytes) (count : ℕ) (address : ℕ → Bytes) : Perm (List Bytes) :=
   List.flatten <$> (List.range ((count + PER_CALL - 1) / PER_CALL)).mapM fun j ↦
-    secrets P S (min PER_CALL (count - PER_CALL * j)) (adrs layer tree typ keypair 0 (first + PER_CALL * j))
+    secrets P S (min PER_CALL (count - PER_CALL * j)) (address (PER_CALL * j))
 
 /-- The levels of a tree of height `height`, leaves first; `node z i x` hashes the two children `x`
 of node `i` at height `z`. -/
@@ -151,9 +151,9 @@ def digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes) : Perm (List 
   let h ← toNat <$> keccak256 (P ++ adrs layer tree ENCODING leaf ++ M ++ counter)
   pure ((List.range V).map fun i ↦ h / 2 ^ (256 - 4 * (i + 1)) % 16)
 
-/-- The `V` chain starts: 7 SHAKE256 calls, at the words `0, 6, …, 36`. -/
+/-- The `V` chain starts: 7 SHAKE256 calls, call `j` at the chain address `6 j` (`word2`). -/
 def wotsSecrets (P S : Bytes) (layer tree leaf : ℕ) : Perm (List Bytes) :=
-  keySecrets P S V layer tree WOTS_PRF leaf 0
+  keySecrets P S V fun i ↦ adrs layer tree WOTS_PRF leaf i
 
 def wotsPk (P S : Bytes) (layer tree leaf : ℕ) : Perm Bytes := do
   let starts ← wotsSecrets P S layer tree leaf
@@ -192,8 +192,8 @@ def forsNode (P : Bytes) (tree leaf c : ℕ) : ℕ → ℕ → Bytes → Perm By
 def forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) : Perm (Bytes × Bytes) := do
   let (roots, sig) ← indices.zipIdx.foldlM (fun (roots, sig) (s, c) ↦ do
     let node := forsNode P tree leaf c
-    -- the `2^A` secrets: 171 SHAKE256 calls, at the words `c 2^A + 6 j`
-    let sk ← keySecrets P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
+    -- the `2^A` secrets: 171 SHAKE256 calls, call `j` at the tree index `c 2^A + 6 j` (`word3`)
+    let sk ← keySecrets P S (2 ^ A) fun i ↦ adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A + i)
     let leaves ← sk.zipIdx.mapM fun (x, j) ↦ node 0 j x
     let levels ← merkle node A leaves
     let path := (List.range A).map fun z ↦ (levels.getD z []).getD ((s / 2 ^ z).xor 1) []

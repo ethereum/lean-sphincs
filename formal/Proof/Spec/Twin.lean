@@ -27,9 +27,9 @@ def th (P address x : Bytes) : F Bytes :=
 def secrets (P S : Bytes) (count : ℕ) (address : Bytes) : F (List Bytes) :=
   (chunks · N) <$> H.shake256 (P ++ address ++ S) (count * N)
 
-def keySecrets (P S : Bytes) (count layer tree typ keypair first : ℕ) : F (List Bytes) :=
+def keySecrets (P S : Bytes) (count : ℕ) (address : ℕ → Bytes) : F (List Bytes) :=
   List.flatten <$> (List.range ((count + PER_CALL - 1) / PER_CALL)).mapM fun j ↦
-    secrets H P S (min PER_CALL (count - PER_CALL * j)) (adrs layer tree typ keypair 0 (first + PER_CALL * j))
+    secrets H P S (min PER_CALL (count - PER_CALL * j)) (address (PER_CALL * j))
 
 def merkle (node : ℕ → ℕ → Bytes → F Bytes) : (height : ℕ) → List Bytes → F (List (List Bytes))
   | 0, leaves => pure [leaves]
@@ -55,7 +55,7 @@ def digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes) : F (List ℕ
   pure ((List.range V).map fun i ↦ h / 2 ^ (256 - 4 * (i + 1)) % 16)
 
 def wotsSecrets (P S : Bytes) (layer tree leaf : ℕ) : F (List Bytes) :=
-  keySecrets H P S V layer tree WOTS_PRF leaf 0
+  keySecrets H P S V fun i ↦ adrs layer tree WOTS_PRF leaf i
 
 def wotsPk (P S : Bytes) (layer tree leaf : ℕ) : F Bytes := do
   let starts ← wotsSecrets H P S layer tree leaf
@@ -90,7 +90,7 @@ def forsNode (P : Bytes) (tree leaf c : ℕ) : ℕ → ℕ → Bytes → F Bytes
 def forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) : F (Bytes × Bytes) := do
   let (roots, sig) ← indices.zipIdx.foldlM (fun (roots, sig) (s, c) ↦ do
     let node := forsNode H P tree leaf c
-    let sk ← keySecrets H P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
+    let sk ← keySecrets H P S (2 ^ A) fun i ↦ adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A + i)
     let leaves ← sk.zipIdx.mapM fun (x, j) ↦ node 0 j x
     let levels ← merkle node A leaves
     let path := (List.range A).map fun z ↦ (levels.getD z []).getD ((s / 2 ^ z).xor 1) []

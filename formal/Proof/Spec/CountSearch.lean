@@ -69,10 +69,10 @@ theorem wotsSign_calls_le (H : Hashes Id) (hH : H.Sized) (P S : Bytes) (layer tr
   · obtain ⟨hsum, hlen⟩ := h2 c x rfl
     simp only [Counted.bind_snd, Counted.pure_snd]
     have hmem : ∀ a ∈ (Gen.wotsSecrets (counted H) P S layer tree leaf).1, a.length = N :=
-      keySecrets_mem_length H hH _ _ _ _ _ _ _ _
+      keySecrets_mem_length H hH _ _ _ _
     have hlen' : (Gen.wotsSecrets (counted H) P S layer tree leaf).1.length = x.length := by
       rw [hlen]
-      exact keySecrets_length H hH _ _ _ _ _ _ _ _
+      exact keySecrets_length H hH _ _ _ _
     rw [wotsSecrets_calls H P S layer tree leaf hP hS,
       Counted.mapM_zipIdx_snd _ (fun i ↦ x.getD i 0) _ (fun a ha i ↦ by
         simpa using (chain_calls H hH P layer tree leaf i a 0 (x.getD i 0) hP (hmem a ha)).2),

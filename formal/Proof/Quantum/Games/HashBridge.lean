@@ -39,7 +39,7 @@ theorem th_eq : HashScheme.th H = Gen.th (toHashes H) := rfl
 theorem secrets_eq : HashScheme.secrets H = Gen.secrets (toHashes H) := rfl
 
 theorem keySecrets_eq : HashScheme.keySecrets H = Gen.keySecrets (toHashes H) := by
-  funext P S count layer tree typ keypair first
+  funext P S count address
   rw [HashScheme.keySecrets, secrets_eq]
   rfl
 

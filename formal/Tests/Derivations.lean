@@ -41,7 +41,7 @@ def index : Index := ⟨0x123456 * 32 + 5, by decide⟩
 
 def forsTree : FTree := ⟨3, by decide⟩
 
-/-! ## A WOTS+C key: call `j` is `P ‖ A(1, 0x123456, 5, 5, 0, 6 j) ‖ S`, read to 120 bytes -/
+/-! ## A WOTS+C key: call `j` is `P ‖ A(1, 0x123456, 5, 5, 6 j, 0) ‖ S`, read to 120 bytes -/
 
 def otsInput (j : OtsCall) : HashInput := keygenHashInput parameter (.ots middle tree keypair j) seed
 
@@ -51,9 +51,9 @@ def otsInput (j : OtsCall) : HashInput := keygenHashInput parameter (.ots middle
     "000102030405060708090a0b0c0d0e0f1011121301000000000012345605000000050000000000000000808182838485" ++
     "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
--- The last call, at the word `6 · 6 = 36`.
+-- The last call, at the chain address `6 · 6 = 36` (`word2`).
 #guard otsInput ⟨6, by decide⟩ = hex (
-    "000102030405060708090a0b0c0d0e0f1011121301000000000012345605000000050000000000000024808182838485" ++
+    "000102030405060708090a0b0c0d0e0f1011121301000000000012345605000000050000002400000000808182838485" ++
     "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
 def otsOutput (j : OtsCall) : List UInt8 := (shake256 (otsInput j) 120).toList
@@ -69,7 +69,7 @@ def otsOutput (j : OtsCall) : List UInt8 := (shake256 (otsInput j) 120).toList
 #guard ((otsOutput ⟨0, by decide⟩).drop 60).take 20 = hex "8b1b326281f498b0b353dafdbaa297a38d6a3dbe"
 
 -- Chain 39, part 3 of call 6.
-#guard ((otsOutput ⟨6, by decide⟩).drop 60).take 20 = hex "874b5ad86246d8ffd198cce3074c39c5b9d8fe66"
+#guard ((otsOutput ⟨6, by decide⟩).drop 60).take 20 = hex "06bbcfffbe7c494a0772474fcba21e646d076d3f"
 
 /-! ## A FORS tree: call `j` is `P ‖ A(0, 0x123456, 6, 5, 0, 3 · 1024 + 6 j) ‖ S`, read to 120 bytes -/
 
@@ -81,7 +81,7 @@ def forsInput (j : ForsCall) : HashInput := keygenHashInput parameter (.fors ind
     "000102030405060708090a0b0c0d0e0f1011121300000000000012345606000000050000000000000c00808182838485" ++
     "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
--- The last call, at the word `3 · 1024 + 6 · 170 = 4092`.
+-- The last call, at the tree index `3 · 1024 + 6 · 170 = 4092` (`word3`).
 #guard forsInput ⟨170, by decide⟩ = hex (
     "000102030405060708090a0b0c0d0e0f1011121300000000000012345606000000050000000000000ffc808182838485" ++
     "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")

@@ -31,7 +31,7 @@ open scoped ENNReal
 
 namespace leanSphincs.Model.Quantum
 
-/-! ## One coherent oracle for both directions -/
+/-! ## One coherent oracle for both directions of the permutation (`π` and `π⁻¹`) -/
 
 /-- A slot holds the direction bit, the input and the register to XOR the answer into. -/
 abbrev Slot := Bool × KeccakState × KeccakState

@@ -91,8 +91,9 @@ one uniform permutation `π` of the 1,600-bit Keccak state serves key generation
 verification, and the adversary (for an ideal permutation, not Keccak-f[1600] itself), and each
 of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In each
 [permutation round](Model/Quantum/RandomPermutationModel.lean) the adversary queries `P` slots in
-parallel, choosing forward (`π`) or inverse (`π⁻¹`) *coherently* in superposition with XOR response
-registers. Signing requests are classical (every request counts, including repeats and `none`).
+parallel, with XOR response registers. The direction (forward `π` or inverse `π⁻¹`) of each slot
+can be chosen in superposition, independently of the other slots. Signing requests are classical
+(every request counts, including repeats and `none`).
 The winning run must meet both the work budget `q` and the signing cap for the forged user.
 
 * Single-user `{.direct}` counts only quantum rounds. Signing requests are limited separately.

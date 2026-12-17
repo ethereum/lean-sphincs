@@ -122,8 +122,8 @@ def digestCallCost : ℕ := callCost (3 * hashBytes + 60)
 def randomizerCost : ℕ := callCost (hashBytes + 92)
 
 def chainsCost : ℕ := numChains * ((chainLength - 1) * chainStepCost)
-/-- The chain starts of a one-time key: one SHAKE256 derivation, read to `n v` bytes. -/
-def secretsCost : ℕ := shakeCost .chains
+/-- The chain starts of a one-time key: `⌈v / 6⌉` SHAKE256 derivations, read to `6 n` bytes. -/
+def secretsCost : ℕ := otsCalls * shakeCost .chains
 def otsKeyCost : ℕ := secretsCost + chainsCost
 
 /-- A node of a tree at level `l`: `2^l` one-time keys and leaves, `2^l - 1` nodes. -/
@@ -180,7 +180,8 @@ theorem CostAtMost.otsSecrets (parameter : PublicParameter) (lay : Layer) (tree 
     CostAtMost (Seeded.otsSecrets parameter lay tree leaf seed :
       OracleComp TwoHash (ChainIndex → Digest)) secretsCost := by
   unfold Seeded.otsSecrets
-  exact (CostAtMost.deriveSecrets _ _ _ _).bind (fun _ ↦ CostAtMost.pure _ 0) (by simp [secretsCost])
+  exact (CostAtMost.sequenceFin_const _ _ fun _ ↦ CostAtMost.deriveSecrets _ _ _ _).bind
+    (fun _ ↦ CostAtMost.pure _ 0) (by simp [secretsCost])
 
 theorem CostAtMost.oneTimePublicKey (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) :
@@ -288,8 +289,8 @@ theorem treeNodeCost_double (l : ℕ) : 2 * treeNodeCost l ≤ treeNodeCost (l +
 
 /-! ## The signer -/
 
-/-- The secrets of a FORS tree: one SHAKE256 derivation, read to `n 2^a` bytes. -/
-def forsSecretsCost : ℕ := shakeCost .leaves
+/-- The secrets of a FORS tree: `⌈2^a / 6⌉` SHAKE256 derivations, read to `6 n` bytes. -/
+def forsSecretsCost : ℕ := forsCalls * shakeCost .leaves
 
 def forsNodeCost : ℕ → ℕ
   | 0 => chainStepCost
@@ -335,8 +336,8 @@ theorem CostAtMost.forsSecrets (parameter : PublicParameter) (index : Index) (κ
     CostAtMost (Seeded.forsSecrets parameter index κ seed : OracleComp TwoHash (FLeaf → Digest))
       forsSecretsCost := by
   unfold Seeded.forsSecrets
-  exact (CostAtMost.deriveSecrets _ _ _ _).bind (fun _ ↦ CostAtMost.pure _ 0)
-    (by simp [forsSecretsCost])
+  exact (CostAtMost.sequenceFin_const _ _ fun _ ↦ CostAtMost.deriveSecrets _ _ _ _).bind
+    (fun _ ↦ CostAtMost.pure _ 0) (by simp [forsSecretsCost])
 
 theorem CostAtMost.forsNode (parameter : PublicParameter) (index : Index) (κ : FTree)
     (secrets : FLeaf → Digest) : ∀ level node,

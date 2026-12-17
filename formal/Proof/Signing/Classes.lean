@@ -81,7 +81,7 @@ theorem AllIn.otsSecrets (P : PublicParameter) (lay : Layer) (tree : TreeIndex)
     AllIn tweakClass (Seeded.otsSecrets P lay tree leaf seed :
       OracleComp TwoHash (ChainIndex → Digest)) := by
   unfold Seeded.otsSecrets
-  exact (AllIn.deriveSecrets _ _ _ _ _).bind fun _ ↦ AllIn.pure _ _
+  exact (AllIn.sequenceFin _ fun _ ↦ AllIn.deriveSecrets _ _ _ _ _).bind fun _ ↦ AllIn.pure _ _
 
 theorem AllIn.oneTimePublicKey (P : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) :
@@ -179,7 +179,7 @@ theorem AllIn.forsLeafHash (P : PublicParameter) (index : Index) (κ : FTree)
 theorem AllIn.forsSecrets (P : PublicParameter) (index : Index) (κ : FTree) (seed : MasterSeed) :
     AllIn tweakClass (Seeded.forsSecrets P index κ seed : OracleComp TwoHash (FLeaf → Digest)) := by
   unfold Seeded.forsSecrets
-  exact (AllIn.deriveSecrets _ _ _ _ _).bind fun _ ↦ AllIn.pure _ _
+  exact (AllIn.sequenceFin _ fun _ ↦ AllIn.deriveSecrets _ _ _ _ _).bind fun _ ↦ AllIn.pure _ _
 
 theorem AllIn.forsNode (P : PublicParameter) (index : Index) (κ : FTree)
     (secrets : FLeaf → Digest) : ∀ level node,

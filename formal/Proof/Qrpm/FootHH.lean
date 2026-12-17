@@ -157,7 +157,7 @@ theorem sign_footprint (π : Equiv.Perm KeccakState) (P : Word) (k : Seed) (T : 
     sign_calls_le _ (sized_HH π P k T r) sk hsk m.toList Vector.length_toList
   have ht := signTries_le_attempts (HH π P k T r) sk m.toList
   have hf := sign_signFixed
-  have hA : 77807 + 4 * ATTEMPTS ≤ 2 ^ 35 := by decide
+  have hA : 78214 + 4 * ATTEMPTS ≤ 2 ^ 35 := by decide
   omega
 
 end leanSphincs.QuantumGame.Qrpm

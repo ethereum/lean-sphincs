@@ -250,23 +250,23 @@ def domainSlot (d : KeygenDomain)
   ⟨Private.vec (fieldBytes (keygenDomainFields d)) (fieldBytes_length _), by
     rw [Private.vec_toList]; exact fieldBytes_ne_keys hd⟩
 
-theorem ots_type_ne (l : Layer) (t : TreeIndex) (a : LeafIndex) :
-    (keygenDomainFields (.ots l t a)).type ≠ (keygenDomainFields .keys).type := by
+theorem ots_type_ne (l : Layer) (t : TreeIndex) (a : LeafIndex) (call : OtsCall) :
+    (keygenDomainFields (.ots l t a call)).type ≠ (keygenDomainFields .keys).type := by
   simp only [keygenDomainFields, treeFields, globalFields]
   decide
 
-theorem fors_type_ne (idx : Index) (κ : FTree) :
-    (keygenDomainFields (.fors idx κ)).type ≠ (keygenDomainFields .keys).type := by
+theorem fors_type_ne (idx : Index) (κ : FTree) (call : ForsCall) :
+    (keygenDomainFields (.fors idx κ call)).type ≠ (keygenDomainFields .keys).type := by
   simp only [keygenDomainFields, instanceFields, treeFields, globalFields]
   decide
 
-/-- The private slot of the chain starts of the key `(l, t, a)`. -/
-def otsSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) : Private.Slot :=
-  domainSlot (.ots l t a) (ots_type_ne l t a)
+/-- The private slot of call `call` of the chain starts of the key `(l, t, a)`. -/
+def otsSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) (call : OtsCall) : Private.Slot :=
+  domainSlot (.ots l t a call) (ots_type_ne l t a call)
 
-/-- The private slot of the leaf secrets of FORS tree `κ` of instance `idx`. -/
-def forsSlot (idx : Index) (κ : FTree) : Private.Slot :=
-  domainSlot (.fors idx κ) (fors_type_ne idx κ)
+/-- The private slot of call `call` of the leaf secrets of FORS tree `κ` of instance `idx`. -/
+def forsSlot (idx : Index) (κ : FTree) (call : ForsCall) : Private.Slot :=
+  domainSlot (.fors idx κ call) (fors_type_ne idx κ call)
 
 /-- The private expansion of a derivation input is its slot of the private table. -/
 theorem expansion_domain (P : Private.Word) (T : Private.Table) (par : PublicParameter)
@@ -278,21 +278,22 @@ theorem expansion_domain (P : Private.Word) (T : Private.Table) (par : PublicPar
     dite_eq_left (fieldBytes_ne_keys hd), Private.resize_eq (by simp)]
   exact List.take_of_length_le (by simp)
 
-theorem slice_bound_chain (i : ChainIndex) : 20 * i.val + 20 ≤ 20480 := by
-  have := i.isLt
-  have h := numChains_eq
+theorem slice_bound_chain (i : ChainIndex) : 20 * (i.val % secretsPerCall) + 20 ≤ 20480 := by
+  have : i.val % secretsPerCall < secretsPerCall := Nat.mod_lt _ (by decide)
+  unfold secretsPerCall at *
   omega
 
-theorem slice_bound_fleaf (hsb : shakeBytes = 20480) (lf : FLeaf) : 20 * lf.val + 20 ≤ 20480 := by
-  have hle : hashBytes * 2 ^ forsHeight ≤ shakeBytes := Nat.mul_le_mul_left _ (le_max_right _ _)
-  rw [hashBytes_eq, hsb] at hle
-  have := lf.isLt
+theorem slice_bound_fleaf (_hsb : shakeBytes = 20480) (lf : FLeaf) :
+    20 * (lf.val % secretsPerCall) + 20 ≤ 20480 := by
+  have : lf.val % secretsPerCall < secretsPerCall := Nat.mod_lt _ (by decide)
+  unfold secretsPerCall at *
   omega
 
 /-- The private stream a sealed (keyed) position reads, with the offset of its secret. -/
 def keyedRead : Position → Option (Private.Slot × ℕ)
-  | .chain l t a i j => if j.val = 0 then some (otsSlot l t a, 20 * i.val) else none
-  | .fleaf idx κ lf => some (forsSlot idx κ, 20 * lf.val)
+  | .chain l t a i j =>
+      if j.val = 0 then some (otsSlot l t a (otsCallOf i), 20 * (i.val % secretsPerCall)) else none
+  | .fleaf idx κ lf => some (forsSlot idx κ (forsCallOf lf), 20 * (lf.val % secretsPerCall))
   | _ => none
 
 theorem keyedRead_bound (hsb : shakeBytes = 20480) (s : Position) {sl : Private.Slot} {o : ℕ}
@@ -364,8 +365,8 @@ theorem keyedRead_mem (hsb : shakeBytes = 20480)
         rw [slotBytes_chain_zero _ _ _ _ hz hpos v]
         change _ = bytesLE hashBytes (Completeness.otsSecret f par l t a seed i)
         rw [Completeness.otsSecret_eq]
-        exact (secret_slice P T hsb hsh par (.ots l t a) (ots_type_ne l t a) seed i.val
-          (slice_bound_chain i)).symm
+        exact (secret_slice P T hsb hsh par (.ots l t a (otsCallOf i)) (ots_type_ne l t a _) seed
+          (i.val % secretsPerCall) (slice_bound_chain i)).symm
       · cases hs
   | fleaf idx κ lf =>
       simp only [keyedRead] at hs
@@ -373,8 +374,8 @@ theorem keyedRead_mem (hsb : shakeBytes = 20480)
       rw [slotBytes_fleaf _ _ _ _ hpos v]
       change _ = bytesLE hashBytes (Completeness.forsSecretValue f par idx κ seed lf)
       rw [Completeness.forsSecretValue_eq]
-      exact (secret_slice P T hsb hsh par (.fors idx κ) (fors_type_ne idx κ) seed lf.val
-        (slice_bound_fleaf hsb lf)).symm
+      exact (secret_slice P T hsb hsh par (.fors idx κ (forsCallOf lf)) (fors_type_ne idx κ _) seed
+        (lf.val % secretsPerCall) (slice_bound_fleaf hsb lf)).symm
   | leaf => simp [keyedRead] at hs
   | node => simp [keyedRead] at hs
   | fnode => simp [keyedRead] at hs
@@ -421,8 +422,10 @@ theorem hiddenChain_read_gen (hsb : shakeBytes = 20480)
         (j.val = 0 ∧ (Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).sealed
             ⟨_, h⟩ ∧
           keyedRead (.chain lay (keyTree idx lay) (keyLeaf idx lay) i j) =
-            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 20 * i.val) ∧
-          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay))).toList.drop (20 * i.val)).take 20 =
+            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay) (otsCallOf i),
+              20 * (i.val % secretsPerCall)) ∧
+          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay) (otsCallOf i))).toList.drop
+              (20 * (i.val % secretsPerCall))).take 20 =
             (slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell
               ⟨_, h⟩ v) 0)) ∨
         ∃ hj0 : 0 < j.val,
@@ -437,7 +440,8 @@ theorem hiddenChain_read_gen (hsb : shakeBytes = 20480)
   rcases chain_below_source (P := par) (ots := otsSecrets f par seed) (fts := ftsSecrets f par seed)
     (sur := sur) hRv hact hj v with ⟨hz, hsealed, -⟩ | hsrc
   · have hk : keyedRead (.chain lay (keyTree idx lay) (keyLeaf idx lay) i j) =
-        some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 20 * i.val) := by
+        some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay) (otsCallOf i),
+              20 * (i.val % secretsPerCall)) := by
       simp only [keyedRead, hz, ↓reduceIte]
     exact Or.inl ⟨hz, hsealed, hk, @keyedRead_mem _ _ P T hsb hsh f par seed sur v
       ⟨.chain lay (keyTree idx lay) (keyLeaf idx lay) i j, hact⟩ _ _ hk⟩
@@ -459,8 +463,8 @@ theorem hiddenSecret_read_gen (hsb : shakeBytes = 20480)
       (∃ x ∈ tr, address x = (Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed)
           sur).cell ⟨.fleaf idx κ lf, trivial⟩ v ∧
         H (address x) = v ⟨.fleaf idx κ lf, trivial⟩) ∧
-      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 20 * lf.val) ∧
-      ((T (forsSlot idx κ)).toList.drop (20 * lf.val)).take 20 =
+      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ (forsCallOf lf), 20 * (lf.val % secretsPerCall)) ∧
+      ((T (forsSlot idx κ (forsCallOf lf))).toList.drop (20 * (lf.val % secretsPerCall))).take 20 =
         (slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell
           ⟨.fleaf idx κ lf, trivial⟩ v) 0) ∧
       ∀ Rv : Set Act, LeavesDisclosed Rv rev →
@@ -468,7 +472,7 @@ theorem hiddenSecret_read_gen (hsb : shakeBytes = 20480)
         ¬ (Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).Known Rv
           ⟨.fleaf idx κ lf, trivial⟩ := by
   obtain ⟨idx, κ, lf, hlf, hmem⟩ := hiddenSecretQuery_hit f par seed sur v hq
-  have hk : keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 20 * lf.val) := rfl
+  have hk : keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ (forsCallOf lf), 20 * (lf.val % secretsPerCall)) := rfl
   refine ⟨idx, κ, lf, hlf, ⟨_, hmem, rfl, hagree _⟩, hk,
     @keyedRead_mem _ _ P T hsb hsh f par seed sur v ⟨.fleaf idx κ lf, trivial⟩ _ _ hk,
     fun Rv hRv ↦ ?_⟩
@@ -534,8 +538,10 @@ theorem hiddenChain_read (H : Digests) (P : Private.Word) (T : Private.Table) (R
         (j.val = 0 ∧ (Graph.table pk.parameter (otsSecrets f pk.parameter seed)
             (ftsSecrets f pk.parameter seed) sur).sealed ⟨_, h⟩ ∧
           keyedRead (.chain lay (keyTree idx lay) (keyLeaf idx lay) i j) =
-            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay), 20 * i.val) ∧
-          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay))).toList.drop (20 * i.val)).take 20 =
+            some (otsSlot lay (keyTree idx lay) (keyLeaf idx lay) (otsCallOf i),
+              20 * (i.val % secretsPerCall)) ∧
+          ((T (otsSlot lay (keyTree idx lay) (keyLeaf idx lay) (otsCallOf i))).toList.drop
+              (20 * (i.val % secretsPerCall))).take 20 =
             (slotBytes ((Graph.table pk.parameter (otsSecrets f pk.parameter seed)
               (ftsSecrets f pk.parameter seed) sur).cell ⟨_, h⟩ v) 0)) ∨
         ∃ hj0 : 0 < j.val, (Graph.table pk.parameter (otsSecrets f pk.parameter seed)
@@ -570,8 +576,8 @@ theorem hiddenSecret_read (H : Digests) (P : Private.Word) (T : Private.Table) (
       (∃ x ∈ trace f pk m σ, address x = (Graph.table pk.parameter (otsSecrets f pk.parameter seed)
           (ftsSecrets f pk.parameter seed) sur).cell ⟨.fleaf idx κ lf, trivial⟩ v ∧
         H (address x) = v ⟨.fleaf idx κ lf, trivial⟩) ∧
-      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ, 20 * lf.val) ∧
-      ((T (forsSlot idx κ)).toList.drop (20 * lf.val)).take 20 =
+      keyedRead (.fleaf idx κ lf) = some (forsSlot idx κ (forsCallOf lf), 20 * (lf.val % secretsPerCall)) ∧
+      ((T (forsSlot idx κ (forsCallOf lf))).toList.drop (20 * (lf.val % secretsPerCall))).take 20 =
         (slotBytes ((Graph.table pk.parameter (otsSecrets f pk.parameter seed)
           (ftsSecrets f pk.parameter seed) sur).cell ⟨.fleaf idx κ lf, trivial⟩ v) 0) ∧
       ∀ Rv : Set Act, LeavesDisclosed Rv rev →

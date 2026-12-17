@@ -6,7 +6,7 @@ import Proof.Scheme.Basic
 # The hash calls of the scheme, on fixed inputs
 
 Every hash of the scheme for the standard users' key, on `P = 00 01 … 13` and `S = 80 81 … 9f`: the
-four SHAKE256 derivations (74-byte inputs `P ‖ ADRS ‖ S`, `T ‖ ADRS ‖ S` for the key
+SHAKE256 derivations (74-byte inputs `P ‖ ADRS ‖ S`, `T ‖ ADRS ‖ S` for the key
 derivation), the tweakable hashes of every address type, the two Keccak-256 inputs without an address
 and the fields of the digest. `ADRS` is
 `layer (1) ‖ tree (8) ‖ type (1) ‖ key pair (4) ‖ word2 (4) ‖ word3 (4)`, big-endian, written
@@ -41,47 +41,65 @@ def index : Index := ⟨0x123456 * 32 + 5, by decide⟩
 
 def forsTree : FTree := ⟨3, by decide⟩
 
-/-! ## A WOTS+C key: `P ‖ A(1, 0x123456, 5, 5, 0, 0) ‖ S`, read to 800 bytes -/
+/-! ## A WOTS+C key: call `j` is `P ‖ A(1, 0x123456, 5, 5, 0, 6 j) ‖ S`, read to 120 bytes -/
 
-def otsInput : HashInput := keygenHashInput parameter (.ots middle tree keypair) seed
+def otsInput (j : OtsCall) : HashInput := keygenHashInput parameter (.ots middle tree keypair j) seed
 
-#guard otsInput = hex (
+#guard otsCalls = 7 ∧ ShakeRead.bytes .chains = 120 ∧ ShakeRead.blocks .chains = 1
+
+#guard otsInput ⟨0, by decide⟩ = hex (
     "000102030405060708090a0b0c0d0e0f1011121301000000000012345605000000050000000000000000808182838485" ++
     "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
-#guard ShakeRead.bytes .chains = 800 ∧ ShakeRead.blocks .chains = 6
+-- The last call, at the word `6 · 6 = 36`.
+#guard otsInput ⟨6, by decide⟩ = hex (
+    "000102030405060708090a0b0c0d0e0f1011121301000000000012345605000000050000000000000024808182838485" ++
+    "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
-def otsOutput : List UInt8 := (shake256 otsInput 800).toList
+def otsOutput (j : OtsCall) : List UInt8 := (shake256 (otsInput j) 120).toList
 
-#guard otsOutput.take 40 = hex "d3f5fcb8c8a7fa209f3c78b2c8724168c3185c101eee0de36574138b599ea230f58125499fb20692"
+#guard (otsOutput ⟨0, by decide⟩).take 40 = hex "d3f5fcb8c8a7fa209f3c78b2c8724168c3185c101eee0de36574138b599ea230f58125499fb20692"
 
--- The start of chain `c` is bytes `20 c … 20 c + 19`: chains 0, 3 and 39.
+-- The start of chain `c` is bytes `20 (c % 6) … 20 (c % 6) + 19` of call `c / 6`: chains 0, 3 and 39.
 #guard [0, 3, 39].all fun c ↦
-  bytesLE hashBytes (secretOf c (Rpm.shakeReading otsOutput)) = (otsOutput.drop (20 * c)).take 20
+  bytesLE hashBytes (secretOf (c % 6) (Rpm.shakeReading (otsOutput (otsCallOf ⟨c % 40, Nat.mod_lt _ (by decide)⟩)))) =
+    ((otsOutput (otsCallOf ⟨c % 40, Nat.mod_lt _ (by decide)⟩)).drop (20 * (c % 6))).take 20
 
-#guard (otsOutput.drop 60).take 20 = hex "8b1b326281f498b0b353dafdbaa297a38d6a3dbe"
+-- Chain 3, part 3 of call 0: unchanged from a single call, which reads the same first block.
+#guard ((otsOutput ⟨0, by decide⟩).drop 60).take 20 = hex "8b1b326281f498b0b353dafdbaa297a38d6a3dbe"
 
-#guard (otsOutput.drop 780).take 20 = hex "01f19c5c6f51321adf293bb986ed434c0adad457"
+-- Chain 39, part 3 of call 6.
+#guard ((otsOutput ⟨6, by decide⟩).drop 60).take 20 = hex "874b5ad86246d8ffd198cce3074c39c5b9d8fe66"
 
-/-! ## A FORS tree: `P ‖ A(0, 0x123456, 6, 5, 0, 3 · 1024) ‖ S`, read to 20,480 bytes -/
+/-! ## A FORS tree: call `j` is `P ‖ A(0, 0x123456, 6, 5, 0, 3 · 1024 + 6 j) ‖ S`, read to 120 bytes -/
 
-def forsInput : HashInput := keygenHashInput parameter (.fors index forsTree) seed
+def forsInput (j : ForsCall) : HashInput := keygenHashInput parameter (.fors index forsTree j) seed
 
-#guard forsInput = hex (
+#guard forsCalls = 171 ∧ ShakeRead.bytes .leaves = 120 ∧ ShakeRead.blocks .leaves = 1
+
+#guard forsInput ⟨0, by decide⟩ = hex (
     "000102030405060708090a0b0c0d0e0f1011121300000000000012345606000000050000000000000c00808182838485" ++
     "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
-#guard ShakeRead.bytes .leaves = 20480 ∧ ShakeRead.blocks .leaves = 151
+-- The last call, at the word `3 · 1024 + 6 · 170 = 4092`.
+#guard forsInput ⟨170, by decide⟩ = hex (
+    "000102030405060708090a0b0c0d0e0f1011121300000000000012345606000000050000000000000ffc808182838485" ++
+    "868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
 
-def forsOutput : List UInt8 := (shake256 forsInput 20480).toList
+def forsOutput (j : ForsCall) : List UInt8 := (shake256 (forsInput j) 120).toList
 
-#guard forsOutput.take 40 = hex "7e15d865173028f23d8c546160c41aaf54d80e3c2778298cdc242bdeed4eee7b0140eabb9edba09b"
+#guard (forsOutput ⟨0, by decide⟩).take 40 = hex "7e15d865173028f23d8c546160c41aaf54d80e3c2778298cdc242bdeed4eee7b0140eabb9edba09b"
 
--- The secret of leaf `j` is bytes `20 j … 20 j + 19`: leaves 0, 7 and 1023.
-#guard [0, 7, 1023].all fun j ↦
-  bytesLE hashBytes (secretOf j (Rpm.shakeReading forsOutput)) = (forsOutput.drop (20 * j)).take 20
+-- The secret of leaf `i` is bytes `20 (i % 6) … 20 (i % 6) + 19` of call `i / 6`: leaves 0, 7 and 1023.
+#guard [0, 7, 1023].all fun i ↦
+  bytesLE hashBytes (secretOf (i % 6) (Rpm.shakeReading (forsOutput (forsCallOf ⟨i % 1024, Nat.mod_lt _ (by decide)⟩)))) =
+    ((forsOutput (forsCallOf ⟨i % 1024, Nat.mod_lt _ (by decide)⟩)).drop (20 * (i % 6))).take 20
 
-#guard (forsOutput.drop 20460).take 20 = hex "bd35b81600e453917e6f72ee7b7310a5fc99becd"
+-- Leaf 7, part 1 of call 1.
+#guard ((forsOutput ⟨1, by decide⟩).drop 20).take 20 = hex "2333fa4c38ef7ea5b1afa68402b4864829a75b42"
+
+-- Leaf 1023, part 3 of call 170.
+#guard ((forsOutput ⟨170, by decide⟩).drop 60).take 20 = hex "ab953b8d962d4a18cb1b92e5ce465614f3a6bb92"
 
 /-! ## The key derivation: `T ‖ A(0, 0, 9, 0, 0, 0) ‖ S`, read to 52 bytes -/
 

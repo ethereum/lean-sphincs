@@ -139,7 +139,7 @@ def revealLayer (u : Fin N) (index : Index) (lay : Layer) (found : Counter × En
 its authentication path. -/
 def revealOpening (u : Fin N) (index : Index) (sel : Sel) : KeyProg N (FTree → TreeOpening) :=
   sequenceFin fun κ : FTree => do
-    let secret ← revealAtom u (secAtom (.inr (.fsec index κ)) (sel κ).val)
+    let secret ← revealAtom u (fsecAtom index κ (sel κ))
     let path ← sequenceFin fun level : FLevel =>
       revealAtom u (fnodeAtom index κ level.val (Nat.xor ((sel κ).val / 2 ^ level.val) 1))
     return ⟨secret, path⟩

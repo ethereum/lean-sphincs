@@ -141,7 +141,7 @@ theorem map_messageDigest (parameter : PublicParameter) (root : Digest) (message
 theorem map_otsSecrets (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) :
     φ.map (otsSecrets parameter lay tree leaf seed) = otsSecrets parameter lay tree leaf seed := by
-  simp only [otsSecrets, φ.map_bind, φ.map_pure, map_deriveSecrets]
+  simp only [otsSecrets, φ.map_bind, φ.map_pure, map_sequenceFin, map_deriveSecrets]
 
 theorem map_oneTimePublicKey (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) :
@@ -215,7 +215,7 @@ theorem map_treePath (parameter : PublicParameter) (lay : Layer) (tree : TreeInd
 theorem map_forsSecrets (parameter : PublicParameter) (index : Index) (κ : FTree)
     (seed : MasterSeed) :
     φ.map (forsSecrets parameter index κ seed) = forsSecrets parameter index κ seed := by
-  simp only [forsSecrets, φ.map_bind, φ.map_pure, map_deriveSecrets]
+  simp only [forsSecrets, φ.map_bind, φ.map_pure, map_sequenceFin, map_deriveSecrets]
 
 theorem map_forsNode (parameter : PublicParameter) (index : Index) (κ : FTree)
     (secrets : FLeaf → Digest) (level node : Nat) :

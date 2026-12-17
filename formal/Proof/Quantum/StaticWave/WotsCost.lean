@@ -40,7 +40,8 @@ theorem costH_otsSecrets (parameter : PublicParameter) (lay : Layer) (tree : Tre
     CostAtMost (spec := HashSpec) (Seeded.otsSecrets parameter lay tree leaf seed :
       OracleComp HashSpec (ChainIndex → Digest)) secretsCost := by
   unfold Seeded.otsSecrets
-  exact (costH_deriveSecrets _ _ _ _).bind (fun _ ↦ CostAtMost.pure _ 0) (by simp [secretsCost])
+  exact (CostAtMost.sequenceFin_const _ _ fun _ ↦ costH_deriveSecrets _ _ _ _).bind
+    (fun _ ↦ CostAtMost.pure _ 0) (by simp [secretsCost])
 
 theorem costH_oneTimePublicKey (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) :
@@ -87,8 +88,8 @@ theorem costH_forsSecrets (parameter : PublicParameter) (index : Index) (κ : FT
     CostAtMost (spec := HashSpec) (Seeded.forsSecrets parameter index κ seed :
       OracleComp HashSpec (FLeaf → Digest)) forsSecretsCost := by
   unfold Seeded.forsSecrets
-  exact (costH_deriveSecrets _ _ _ _).bind (fun _ ↦ CostAtMost.pure _ 0)
-    (by simp [forsSecretsCost])
+  exact (CostAtMost.sequenceFin_const _ _ fun _ ↦ costH_deriveSecrets _ _ _ _).bind
+    (fun _ ↦ CostAtMost.pure _ 0) (by simp [forsSecretsCost])
 
 theorem costH_forsKey (parameter : PublicParameter) (index : Index) (seed : MasterSeed) :
     CostAtMost (spec := HashSpec) (Seeded.forsKey parameter index seed :

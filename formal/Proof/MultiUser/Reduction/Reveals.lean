@@ -174,7 +174,7 @@ def layerCoords (u : Fin N) (index : Index) (lay : Layer) (found : Counter × En
 
 /-- The coordinates of the FORS opening of a selection. -/
 def openingCoords (u : Fin N) (index : Index) (sel : Sel) : List (Coord N) :=
-  (List.ofFn fun κ : FTree => atomCoords u (secAtom (.inr (.fsec index κ)) (sel κ).val) ++
+  (List.ofFn fun κ : FTree => atomCoords u (fsecAtom index κ (sel κ)) ++
     ((List.ofFn fun level : FLevel =>
       atomCoords u (fnodeAtom index κ level.val (Nat.xor ((sel κ).val / 2 ^ level.val) 1))).flatten ++
       [])).flatten
@@ -416,8 +416,8 @@ theorem pub_openingCoords {u : Fin N} {index : Index} {sel : Sel} (hO : (u, inde
   rw [List.append_nil, List.mem_append] at hcl
   rcases hcl with hcl | hcl
   · refine pub_atomCoords ?_ c hcl
-    rw [secAtom_eq (leaf_lt_shakeSlots (sel κ))]
-    exact ⟨sel, hO, rfl⟩
+    rw [fsecAtom, secAtom_eq (mod_lt_shakeSlots _)]
+    exact ⟨sel, hO, rfl, rfl⟩
   · obtain ⟨l', hl', hcl'⟩ := List.mem_flatten.mp hcl
     obtain ⟨level, rfl⟩ := List.mem_ofFn.mp hl'
     exact pub_atomCoords (fnodeAtom_pub_of ⟨sel, hO⟩) c hcl'

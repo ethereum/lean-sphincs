@@ -296,7 +296,7 @@ theorem hit_of_hiddenSecret (h : EInv T (g, z)) (hH : Compatible T z.1 H) (u : F
   have hlog' : z.1.log (build T (ixNode u (.inr (.fleaf index κ leaf)))) = some y :=
     (congrArg z.1.log (input_of_node (i := .inr (.fleaf index κ leaf)) rfl
       (fleaf_payload hKL index κ leaf))).symm.trans hlog
-  exact hit_of_logged h.inv.sound hlog' (atom := secAtom (.inr (.fsec index κ)) leaf.val)
+  exact hit_of_logged h.inv.sound hlog' (atom := fsecAtom index κ leaf)
     (by simp [Ix.atoms]) (hiddenSecret_not_pub hKL (h.sigs_of_opened hH u) hunopened)
 
 /-- **A collision with a signed encoding**: a guess at a hidden value was right, or the first valid

@@ -117,7 +117,7 @@ theorem spineH_table {steps : ℕ} (hsteps : steps ≤ layerHeight topLayer - ke
 /-- The secrets of a FORS tree. -/
 theorem forsSecretH_table (index : Index) (κ : FTree) :
     forsSecretH H (param T u) (seed T u) index κ =
-      fun leaf => atomVal (lab T u) (secAtom (.inr (.fsec index κ)) leaf.val) :=
+      fun leaf => atomVal (lab T u) (fsecAtom index κ leaf) :=
   (reads_forsSecrets hH index κ).1
 
 /-- A node of a FORS tree. -/
@@ -160,8 +160,9 @@ theorem step_payload (index : Index) (lay : Layer) (c : ChainIndex) (step : Chai
 theorem fleaf_payload (index : Index) (κ : FTree) (leaf : FLeaf) :
     payOf (Ix.atoms (.inr (.fleaf index κ leaf))) (lab T u) =
       bytesLE hashBytes (forsSecretH H (param T u) (seed T u) index κ leaf) := by
-  change payOf [secAtom (.inr (.fsec index κ)) leaf.val] (lab T u) = _
-  rw [payOf_singleton, Atom.eval_of_isValue (isValue_secAtom _ _), forsSecretH_table hH]
+  change payOf [fsecAtom index κ leaf] (lab T u) = _
+  rw [payOf_singleton, Atom.eval_of_isValue (by unfold fsecAtom; exact isValue_secAtom _ _),
+    forsSecretH_table hH]
 
 /-- **An honest hash of the key is the input of a node** that is not an encoding: its payload is
 the honest payload and its address aims at the node's first `n` bytes. -/
@@ -305,12 +306,14 @@ theorem hiddenSecret_not_pub {signed : List (Message × Signature)} {Ou : Index 
       ∃ e ∈ signed, signedDigest H (tablePublicKey T u) e = (index, sel))
     {index : Index} {κ : FTree} {leaf : FLeaf}
     (hunopened : ¬∃ s ∈ openedAt H (publicKeyOf H (seed T u)) signed index, s κ = leaf) :
-    ¬ (secAtom (.inr (.fsec index κ)) leaf.val).Pub (PubIx (lab T u) Ou) := by
+    ¬ (fsecAtom index κ leaf).Pub (PubIx (lab T u) Ou) := by
   intro hpub
-  rw [secAtom_eq (leaf_lt_shakeSlots leaf)] at hpub
-  obtain ⟨s, hs, hj⟩ := hpub
+  rw [fsecAtom, secAtom_eq (mod_lt_shakeSlots _)] at hpub
+  obtain ⟨s, hs, hc, hj⟩ := hpub
   obtain ⟨e, he, hed⟩ := hOu index s hs
-  refine hunopened ⟨s, ?_, Fin.ext hj⟩
+  have h1 := congrArg Fin.val hc
+  simp only [forsCallOf] at h1 hj
+  refine hunopened ⟨s, ?_, Fin.ext (by unfold secretsPerCall at h1 hj; omega)⟩
   rw [publicKeyOf_table hH]
   unfold openedAt Cover.openedAt
   refine List.mem_map.mpr ⟨(index, s), List.mem_filter.mpr ⟨List.mem_map.mpr ⟨e, he, hed⟩, ?_⟩, rfl⟩

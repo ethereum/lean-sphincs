@@ -9,11 +9,11 @@ public import Proof.MultiUser.Reduction.Formats
 # The nodes of the hidden table
 
 The hash inputs of one key, as nodes (`Ix`): for every WOTS+C key of the hypertree (`KeyAt`) its
-chain starts (one SHAKE256 derivation), its chain steps, its public key and its encodings, one per
+chain starts (`⌈v / 6⌉` SHAKE256 derivations), its chain steps, its public key and its encodings, one per
 counter; the nodes of every tree up to the kept height (`keptHeight`: the whole tree below the top
 layer, the kept subtree in the top layer), the spine above the kept subtree of the top layer, and the
 surrogates of the top layer (one SHAKE256 derivation); for every FORS instance and tree its secrets
-(one SHAKE256 derivation), its leaves and nodes, and the instance's `T_k`.
+(`⌈2^a / 6⌉` SHAKE256 derivations), its leaves and nodes, and the instance's `T_k`.
 
 The top layer is described as if nothing were pruned up to the kept height: every tree position up
 to that height of the top layer is a node, though the key hashes only those of the kept subtree
@@ -44,9 +44,9 @@ deriving DecidableEq, Fintype
 
 /-- The nodes of the hypertree of one key. -/
 inductive HNode where
-  /-- The SHAKE256 derivation of the chain starts of a key (`KeygenDomain.ots`, read to `n v`
-  bytes). -/
-  | wsec (key : KeyAt)
+  /-- A SHAKE256 derivation of the chain starts of a key, chains `6 j .. 6 j + 5` for call `j`
+  (`KeygenDomain.ots`, read to `6 n` bytes). -/
+  | wsec (key : KeyAt) (call : OtsCall)
   /-- The chain step that leaves position `pos` of chain `i` of a key (`HashDomain.chain`). -/
   | step (key : KeyAt) (i : ChainIndex) (pos : ChainStep)
   /-- The hash of the chain ends of a key, its leaf (`HashDomain.leaf`). -/
@@ -66,8 +66,9 @@ deriving DecidableEq, Fintype
 
 /-- The nodes of the FORS instances of one key. -/
 inductive FNode where
-  /-- The SHAKE256 derivation of the secrets of tree `κ` of instance `idx` (`KeygenDomain.fors`). -/
-  | fsec (idx : Index) (κ : FTree)
+  /-- A SHAKE256 derivation of the secrets of tree `κ` of instance `idx`, leaves `6 j .. 6 j + 5`
+  for call `j` (`KeygenDomain.fors`). -/
+  | fsec (idx : Index) (κ : FTree) (call : ForsCall)
   /-- Leaf `j` of tree `κ` of instance `idx` (`HashDomain.forsLeaf`). -/
   | fleaf (idx : Index) (κ : FTree) (j : FLeaf)
   /-- Node `j` at height `lv + 1` of tree `κ` of instance `idx` (`HashDomain.forsNode`). -/
@@ -79,12 +80,11 @@ deriving DecidableEq, Fintype
 /-- The nodes of one key. -/
 abbrev Ix := HNode ⊕ FNode
 
-/-- The kind of a node of a key: the three SHAKE256 derivations are `secrets`, the others
-`keccak`. -/
+/-- The kind of a node of a key: the SHAKE256 derivations are `secrets`, the others `keccak`. -/
 def Ix.kind : Ix → Kind
-  | .inl (.wsec _) => .secrets
+  | .inl (.wsec _ _) => .secrets
   | .inl .sur => .secrets
-  | .inr (.fsec _ _) => .secrets
+  | .inr (.fsec _ _ _) => .secrets
   | _ => .keccak
 
 /-- The nodes of `N` users: per user, the key derivation (`.inl ()`), the nodes of the key, and the
@@ -217,7 +217,7 @@ inductive Site where
 
 /-- Where a node of a key is hashed. -/
 def Ix.site : Ix → Site
-  | .inl (.wsec key) => .derive .chains (.ots key.lay key.treeIx key.leafIx)
+  | .inl (.wsec key call) => .derive .chains (.ots key.lay key.treeIx key.leafIx call)
   | .inl (.step key i pos) => .tweak (.chain key.lay key.treeIx key.leafIx i pos)
   | .inl (.wpk key) => .tweak (.leaf key.lay key.treeIx key.leafIx)
   | .inl (.enc key _) => .tweak (.encoding key.lay key.treeIx key.leafIx)
@@ -225,7 +225,7 @@ def Ix.site : Ix → Site
   | .inl (.spine s) =>
     .tweak (.node topLayer Concrete.rootTree (keptHeight topLayer + s.val + 1) 0)
   | .inl .sur => .derive .surrogates .surrogates
-  | .inr (.fsec idx κ) => .derive .leaves (.fors idx κ)
+  | .inr (.fsec idx κ call) => .derive .leaves (.fors idx κ call)
   | .inr (.fleaf idx κ j) => .tweak (.forsLeaf idx κ j)
   | .inr (.fnode idx κ lv j) =>
     .tweak (.forsNode idx κ lv
@@ -271,10 +271,10 @@ theorem Ix.eq_of_derive {i j : Ix} {read read' : ShakeRead} {dom : KeygenDomain}
     rcases j with (_ | _ | _ | _ | _ | _ | _) | (_ | _ | _ | _) <;>
     simp only [Ix.site, Site.derive.injEq, reduceCtorEq, KeygenDomain.ots.injEq,
       KeygenDomain.fors.injEq, and_false] at hj
-  · obtain ⟨-, hl, ht, hf⟩ := hj
+  · obtain ⟨-, hl, ht, hf, rfl⟩ := hj
     rw [KeyAt.eq_of_ix hl.symm ht.symm hf.symm]
   · rfl
-  · obtain ⟨-, rfl, rfl⟩ := hj
+  · obtain ⟨-, rfl, rfl, rfl⟩ := hj
     rfl
 
 /-- The address of a Keccak-256 node is in range. -/
@@ -406,10 +406,14 @@ def loAtom (i : Ix) : Atom Ix := .part i .lo
 /-- Secret `j` of a derivation of secrets. -/
 def secAtom (i : Ix) (j : ℕ) : Atom Ix := if h : j < shakeSlots then .part i (.sec ⟨j, h⟩) else noAtom
 
-/-- The value of chain `i` of a key at a position: its start (a secret of the key's derivation) at
-position `0`, the output of the step below otherwise. -/
+/-- The secret of leaf `j` of tree `κ` of instance `idx`: secret `j % 6` of its derivation `j / 6`. -/
+def fsecAtom (idx : Index) (κ : FTree) (j : FLeaf) : Atom Ix :=
+  secAtom (.inr (.fsec idx κ (forsCallOf j))) (j.val % secretsPerCall)
+
+/-- The value of chain `i` of a key at a position: its start (secret `i % 6` of the key's derivation
+`i / 6`) at position `0`, the output of the step below otherwise. -/
 def chainAtom (key : KeyAt) (i : ChainIndex) : ℕ → Atom Ix
-  | 0 => secAtom (.inl (.wsec key)) i.val
+  | 0 => secAtom (.inl (.wsec key (otsCallOf i))) (i.val % secretsPerCall)
   | pos + 1 => if h : pos < chainLength - 1 then loAtom (.inl (.step key i ⟨pos, h⟩)) else noAtom
 
 /-- The leaf (WOTS+C public key) of a key. -/
@@ -452,7 +456,7 @@ def messageAtom (key : KeyAt) : Atom Ix :=
 
 /-- The atoms of the payload of a node (none for a derivation, whose input is not a payload). -/
 def Ix.atoms : Ix → List (Atom Ix)
-  | .inl (.wsec _) => []
+  | .inl (.wsec _ _) => []
   | .inl (.step key i pos) => [chainAtom key i pos.val]
   | .inl (.wpk key) => List.ofFn fun i => chainAtom key i (chainLength - 1)
   | .inl (.enc key c) => [messageAtom key, .const (bytesBE 4 c)]
@@ -460,20 +464,20 @@ def Ix.atoms : Ix → List (Atom Ix)
     [nodeAtom lay tree.val z.val (2 * n.val), nodeAtom lay tree.val z.val (2 * n.val + 1)]
   | .inl (.spine s) => [spineAtom s.val, secAtom (.inl .sur) s.val]
   | .inl .sur => []
-  | .inr (.fsec _ _) => []
-  | .inr (.fleaf idx κ j) => [secAtom (.inr (.fsec idx κ)) j.val]
+  | .inr (.fsec _ _ _) => []
+  | .inr (.fleaf idx κ j) => [fsecAtom idx κ j]
   | .inr (.fnode idx κ lv j) =>
     [fnodeAtom idx κ lv.val (2 * j.val), fnodeAtom idx κ lv.val (2 * j.val + 1)]
   | .inr (.froots idx) => List.ofFn fun κ => fnodeAtom idx κ forsHeight 0
 
 /-! ## The parts in which two users are told apart -/
 
-/-- The number of secrets that a derivation's answer is read for: `v` for a WOTS+C key, `2^a` for a
-FORS tree, `h - r` for the surrogates; none for a Keccak-256 node. -/
+/-- The number of secrets that a derivation's answer is read for: six for a call of a WOTS+C key or of
+a FORS tree (fewer for the last), `h - r` for the surrogates; none for a Keccak-256 node. -/
 def Ix.secCount : Ix → ℕ
-  | .inl (.wsec _) => numChains
+  | .inl (.wsec _ call) => min secretsPerCall (numChains - secretsPerCall * call.val)
   | .inl .sur => layerHeight topLayer - keptHeight topLayer
-  | .inr (.fsec _ _) => 2 ^ forsHeight
+  | .inr (.fsec _ _ call) => min secretsPerCall (2 ^ forsHeight - secretsPerCall * call.val)
   | _ => 0
 
 /-- Whether a node is an encoding. -/
@@ -528,14 +532,14 @@ def layerRank (lay : Layer) : ℕ := rankBase + (numLayers - 1 - lay.val) * rank
 
 /-- The rank of a node. -/
 def Ix.rank : Ix → ℕ
-  | .inl (.wsec _) => 0
+  | .inl (.wsec _ _) => 0
   | .inl (.step key _ pos) => layerRank key.lay + 1 + pos.val
   | .inl (.wpk key) => layerRank key.lay + chainLength
   | .inl (.enc key _) => layerRank key.lay
   | .inl (.node lay _ z _) => layerRank lay + chainLength + 1 + z.val
   | .inl (.spine s) => layerRank topLayer + chainLength + 1 + keptHeight topLayer + s.val
   | .inl .sur => 0
-  | .inr (.fsec _ _) => 0
+  | .inr (.fsec _ _ _) => 0
   | .inr (.fleaf _ _ _) => 1
   | .inr (.fnode _ _ lv _) => lv.val + 2
   | .inr (.froots _) => forsHeight + 2
@@ -574,7 +578,8 @@ theorem chainAtom_part {key : KeyAt} {i : ChainIndex} {pos : ℕ} {j : Ix} {t : 
   cases pos with
   | zero =>
     obtain ⟨rfl, hn, rfl⟩ := secAtom_part h
-    exact ⟨by simp [sepPart, Ix.secCount], by simp [Ix.rank]⟩
+    exact ⟨by simp only [sepPart, Ix.secCount, otsCallOf]; exact decide_eq_true (mod_lt_callCount i.isLt),
+      by simp [Ix.rank]⟩
   | succ pos =>
     simp only [chainAtom] at h
     split at h
@@ -596,7 +601,7 @@ theorem length_chainAtom (key : KeyAt) (i : ChainIndex) (pos : ℕ) :
 theorem chainAtom_isPart (key : KeyAt) (i : ChainIndex) {pos : ℕ} (hpos : pos ≤ chainLength - 1) :
     ∃ j t, chainAtom key i pos = .part j t := by
   cases pos with
-  | zero => exact ⟨_, _, secAtom_eq (chain_lt_shakeSlots i)⟩
+  | zero => exact ⟨_, _, secAtom_eq (mod_lt_shakeSlots _)⟩
   | succ pos =>
     have h : pos < chainLength - 1 := by omega
     exact ⟨_, _, by simp only [chainAtom, dite_eq_left h, loAtom]; rfl⟩
@@ -772,7 +777,8 @@ theorem Ix.part_of_mem_atoms {i j : Ix} {t : Tag} (h : Atom.part j t ∈ i.atoms
       have hs := s.isLt
       exact ⟨by simp [sepPart, Ix.secCount, hs], by simp only [Ix.rank]; omega⟩
   · obtain ⟨rfl, hn, rfl⟩ := secAtom_part h.symm
-    exact ⟨by simp [sepPart, Ix.secCount], by simp [Ix.rank]⟩
+    exact ⟨by simp only [sepPart, Ix.secCount, forsCallOf]; exact decide_eq_true (mod_lt_callCount l.isLt),
+      by simp [Ix.rank]⟩
   · rcases h with h | h <;>
     · obtain ⟨hsep, hrank⟩ := fnodeAtom_part h.symm
       exact ⟨hsep, by rw [hrank]; simp only [Ix.rank]; omega⟩
@@ -815,8 +821,8 @@ theorem Ix.exists_sep (i : Ix) (hi : i.kind = .keccak) :
   · have hs : s.val < shakeSlots := by
       have := s.isLt; have := layerHeight_lt_shakeSlots topLayer; omega
     exact ⟨.inl .sur, .sec ⟨s.val, hs⟩, by simp [Ix.atoms, secAtom_eq hs]⟩
-  · exact ⟨.inr (.fsec idx κ), .sec ⟨l.val, leaf_lt_shakeSlots l⟩,
-      by simp [Ix.atoms, secAtom_eq (leaf_lt_shakeSlots l)]⟩
+  · exact ⟨.inr (.fsec idx κ (forsCallOf l)), .sec ⟨l.val % secretsPerCall, mod_lt_shakeSlots _⟩,
+      by simp [Ix.atoms, fsecAtom, secAtom_eq (mod_lt_shakeSlots _)]⟩
   · obtain ⟨j, t, h⟩ := fnodeAtom_isPart idx κ (height := lv.val) (n := 2 * l.val)
       lv.isLt.le (Nat.lt_of_succ_lt (Security.child_index_bound lv.isLt l.isLt))
     exact ⟨j, t, by simp [Ix.atoms, h]⟩
@@ -846,7 +852,7 @@ theorem Ix.atomsLength_eq {i : Ix} {dom : HashDomain} (h : i.site = .tweak dom) 
   · simp only [Ix.atoms, honestLength, atomsLength_cons, atomsLength_nil, length_spineAtom,
       length_secAtom]
     omega
-  · simp [Ix.atoms, honestLength, length_secAtom]
+  · simp [Ix.atoms, honestLength, fsecAtom, length_secAtom]
   · simp only [Ix.atoms, honestLength, atomsLength_cons, atomsLength_nil, length_fnodeAtom]
     omega
   · simp only [Ix.atoms, honestLength]

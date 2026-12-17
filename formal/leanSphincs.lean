@@ -1680,6 +1680,7 @@ public import Proof.Spec.CountVerify
 public import Proof.Spec.Counted
 public import Proof.Spec.Decode
 public import Proof.Spec.Eager
+public import Proof.Spec.KeySecrets
 public import Proof.Spec.LiftCount
 public import Proof.Spec.LiftRpm
 public import Proof.Spec.LiftSpec

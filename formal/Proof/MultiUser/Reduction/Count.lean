@@ -9,8 +9,8 @@ public import Proof.MultiUser.Reduction.Layout
 
 The bound on the tables that are not `Good` counts the parts of `sep` and the encodings of a key
 (`count_le`): at most twice `hashCount`, a closed form that counts per WOTS+C key its `2^32`
-encodings, `v (w - 1)` chain steps, its derivation, its public key, a tree node and its `v` secrets;
-per FORS instance its `k` derivations, `k 2^a` secrets, `k 2^a` leaves, at most `k 2^a` nodes and
+encodings, `v (w - 1)` chain steps, its `⌈v / 6⌉` derivations, its public key, a tree node and its
+`v` secrets; per FORS instance its `k ⌈2^a / 6⌉` derivations, `k 2^a` secrets, `k 2^a` leaves, at most `k 2^a` nodes and
 `T_k`; and the spine, the derivation of the surrogates and the surrogates. For the keys of height
 `30` in `3` layers of height `5` and below, with `17` FORS trees of height `10`, `hashCount` is at most
 `2^62 + 2^58` (`hashCount_h30`).
@@ -66,7 +66,7 @@ theorem keyCount_eq :
 /-! ## The nodes of a key -/
 
 theorem card_hnode_le :
-    Fintype.card HNode ≤ keyCount * (3 + numChains * (chainLength - 1) + 2 ^ 32) +
+    Fintype.card HNode ≤ keyCount * (otsCalls + 2 + numChains * (chainLength - 1) + 2 ^ 32) +
       (layerHeight topLayer - keptHeight topLayer) + 1 := by
   have htree : ∑ x : Layer, 2 ^ treeBits x * ∑ z : Fin (keptHeight x), 2 ^ (layerHeight x - (z.val + 1)) ≤
       keyCount :=
@@ -78,13 +78,14 @@ theorem card_hnode_le :
   simp only [Fintype.card_sum, Fintype.card_sigma, Fintype.card_fin, Finset.sum_const,
     Finset.card_univ, smul_eq_mul, Fintype.card_unit]
   rw [show Fintype.card Counter = 2 ^ 32 from Fintype.card_bitVec 32]
-  have e1 : Fintype.card KeyAt * (3 + numChains * (chainLength - 1) + 2 ^ 32) =
-      3 * Fintype.card KeyAt + Fintype.card KeyAt * (numChains * (chainLength - 1)) +
-        Fintype.card KeyAt * 2 ^ 32 := by ring
+  have e1 : Fintype.card KeyAt * (otsCalls + 2 + numChains * (chainLength - 1) + 2 ^ 32) =
+      Fintype.card KeyAt * otsCalls + 2 * Fintype.card KeyAt +
+        Fintype.card KeyAt * (numChains * (chainLength - 1)) + Fintype.card KeyAt * 2 ^ 32 := by ring
+  have e1' : otsCalls * Fintype.card KeyAt = Fintype.card KeyAt * otsCalls := Nat.mul_comm _ _
   omega
 
 theorem card_fnode_le :
-    Fintype.card FNode ≤ 2 ^ totalHeight * (forsTrees * (2 * 2 ^ forsHeight + 1) + 1) := by
+    Fintype.card FNode ≤ 2 ^ totalHeight * (forsTrees * (2 * 2 ^ forsHeight + forsCalls) + 1) := by
   have hsum : ∑ x : FLevel, 2 ^ (forsHeight - (x.val + 1)) ≤ 2 ^ forsHeight :=
     sum_pow_sub_le le_rfl
   have h1 : forsTrees * ∑ x : FLevel, 2 ^ (forsHeight - (x.val + 1)) ≤ forsTrees * 2 ^ forsHeight :=
@@ -95,9 +96,10 @@ theorem card_fnode_le :
   rw [Fintype.ofEquiv_card]
   simp only [Fintype.card_sum, Fintype.card_sigma, Fintype.card_fin, Finset.sum_const,
     Finset.card_univ, smul_eq_mul]
-  have e : 2 ^ totalHeight * (forsTrees * (2 * 2 ^ forsHeight + 1) + 1) =
-      2 ^ totalHeight * forsTrees + 2 ^ totalHeight * (forsTrees * 2 ^ forsHeight) +
+  have e : 2 ^ totalHeight * (forsTrees * (2 * 2 ^ forsHeight + forsCalls) + 1) =
+      2 ^ totalHeight * (forsTrees * forsCalls) + 2 ^ totalHeight * (forsTrees * 2 ^ forsHeight) +
         2 ^ totalHeight * (forsTrees * 2 ^ forsHeight) + 2 ^ totalHeight := by ring
+  have e' : 2 ^ totalHeight * (forsTrees * forsCalls) = 2 ^ totalHeight * forsTrees * forsCalls := by ring
   omega
 
 /-! ## The parts of `sep` -/
@@ -106,8 +108,9 @@ theorem card_fnode_le :
 def secPart :
     (KeyAt × ChainIndex) ⊕ ((Index × FTree × FLeaf) ⊕
       Fin (layerHeight topLayer - keptHeight topLayer)) → Ix × Tag
-  | .inl (key, c) => (.inl (.wsec key), .sec ⟨c.val, chain_lt_shakeSlots c⟩)
-  | .inr (.inl (idx, κ, j)) => (.inr (.fsec idx κ), .sec ⟨j.val, leaf_lt_shakeSlots j⟩)
+  | .inl (key, c) => (.inl (.wsec key (otsCallOf c)), .sec ⟨c.val % secretsPerCall, mod_lt_shakeSlots _⟩)
+  | .inr (.inl (idx, κ, j)) =>
+    (.inr (.fsec idx κ (forsCallOf j)), .sec ⟨j.val % secretsPerCall, mod_lt_shakeSlots _⟩)
   | .inr (.inr s) =>
     (.inl .sur, .sec ⟨s.val, by
       have := s.isLt; have := layerHeight_lt_shakeSlots topLayer; omega⟩)
@@ -126,11 +129,24 @@ theorem card_sepSec_le :
     cases t with
     | sec j =>
       simp only [sepPart, decide_eq_true_eq] at hsep
-      rcases i with (key | _ | _ | _ | _ | _ | _) | (⟨idx, κ⟩ | _ | _ | _) <;>
+      rcases i with (⟨key, call⟩ | _ | _ | _ | _ | _ | _) | (⟨idx, κ, call⟩ | _ | _ | _) <;>
         simp only [Ix.secCount] at hsep <;> try omega
-      · exact ⟨.inl (key, ⟨j.val, hsep⟩), Finset.mem_univ _, rfl⟩
+      · have hc : secretsPerCall * call.val + j.val < numChains := by
+          unfold secretsPerCall at *; omega
+        refine ⟨.inl (key, ⟨_, hc⟩), Finset.mem_univ _, ?_⟩
+        simp only [secPart, Prod.mk.injEq, Sum.inl.injEq, HNode.wsec.injEq, true_and, Tag.sec.injEq]
+        constructor
+        · exact Fin.ext (by simp only [otsCallOf]; unfold secretsPerCall at *; omega)
+        · exact Fin.ext (by simp only; unfold secretsPerCall at *; omega)
       · exact ⟨.inr (.inr ⟨j.val, hsep⟩), Finset.mem_univ _, rfl⟩
-      · exact ⟨.inr (.inl (idx, κ, ⟨j.val, hsep⟩)), Finset.mem_univ _, rfl⟩
+      · have hc : secretsPerCall * call.val + j.val < 2 ^ forsHeight := by
+          unfold secretsPerCall at *; omega
+        refine ⟨.inr (.inl (idx, κ, ⟨_, hc⟩)), Finset.mem_univ _, ?_⟩
+        simp only [secPart, Prod.mk.injEq, Sum.inr.injEq, FNode.fsec.injEq, true_and,
+          Tag.sec.injEq]
+        constructor
+        · exact Fin.ext (by simp only [forsCallOf]; unfold secretsPerCall at *; omega)
+        · exact Fin.ext (by simp only; unfold secretsPerCall at *; omega)
     | lo => exact absurd rfl hlo
     | _ => simp [sepPart] at hsep
   refine (Finset.card_le_card hsub).trans (Finset.card_image_le.trans ?_)
@@ -189,8 +205,8 @@ theorem card_sep_add_le : sep.card + keyCount * 2 ^ 32 ≤ Fintype.card Ix + sec
 
 /-- A bound on the hashes of a key, counted with the secrets of its derivations. -/
 def hashCount : ℕ :=
-  keyCount * (2 ^ 32 + numChains * (chainLength - 1) + 3 + numChains) +
-    2 ^ totalHeight * (forsTrees * (3 * 2 ^ forsHeight + 1) + 1) +
+  keyCount * (2 ^ 32 + numChains * (chainLength - 1) + (otsCalls + 2) + numChains) +
+    2 ^ totalHeight * (forsTrees * (3 * 2 ^ forsHeight + forsCalls) + 1) +
       2 * (layerHeight topLayer - keptHeight topLayer) + 1
 
 /-- **What the bound on the tables that are not `Good` counts is at most twice the hashes of a key,
@@ -203,14 +219,15 @@ theorem count_le : 1 + sep.card + 2 * (Fintype.card KeyAt * 2 ^ 32) ≤ 2 * hash
   rw [card_keyAt]
   unfold hashCount
   unfold secretCount at h1
-  have e1 : keyCount * (3 + numChains * (chainLength - 1) + 2 ^ 32) =
-      3 * keyCount + keyCount * (numChains * (chainLength - 1)) + keyCount * 2 ^ 32 := by ring
-  have e2 : keyCount * (2 ^ 32 + numChains * (chainLength - 1) + 3 + numChains) =
-      keyCount * 2 ^ 32 + keyCount * (numChains * (chainLength - 1)) + 3 * keyCount +
+  have e1 : keyCount * (otsCalls + 2 + numChains * (chainLength - 1) + 2 ^ 32) =
+      keyCount * (otsCalls + 2) + keyCount * (numChains * (chainLength - 1)) + keyCount * 2 ^ 32 := by
+    ring
+  have e2 : keyCount * (2 ^ 32 + numChains * (chainLength - 1) + (otsCalls + 2) + numChains) =
+      keyCount * 2 ^ 32 + keyCount * (numChains * (chainLength - 1)) + keyCount * (otsCalls + 2) +
         keyCount * numChains := by ring
-  have e3 : 2 ^ totalHeight * (forsTrees * (2 * 2 ^ forsHeight + 1) + 1) +
+  have e3 : 2 ^ totalHeight * (forsTrees * (2 * 2 ^ forsHeight + forsCalls) + 1) +
       2 ^ totalHeight * (forsTrees * 2 ^ forsHeight) =
-      2 ^ totalHeight * (forsTrees * (3 * 2 ^ forsHeight + 1) + 1) := by ring
+      2 ^ totalHeight * (forsTrees * (3 * 2 ^ forsHeight + forsCalls) + 1) := by ring
   omega
 
 /-- **The keys of height `30` have at most `2^62 + 2^58` hashes**: `3` layers, the lower two of height
@@ -222,8 +239,10 @@ theorem hashCount_h30 (hH : totalHeight = 30) (hd : numLayers = 3) (hl : lowerHe
     simp [Finset.sum_range_succ]
   have htop : layerHeight topLayer - keptHeight topLayer ≤ 32 :=
     (Nat.sub_le _ _).trans (layerHeight_le_32 topLayer)
+  have hots : otsCalls = 7 := by unfold otsCalls secretsPerCall; rw [numChains_eq]
+  have hfors : forsCalls = 171 := by unfold forsCalls secretsPerCall; rw [ha]; decide
   unfold hashCount
-  rw [hkey, hH, hk, ha, numChains_eq, chainLength_eq]
+  rw [hkey, hH, hk, ha, numChains_eq, chainLength_eq, hots, hfors]
   omega
 
 end leanSphincs.MultiUser.Core

@@ -213,7 +213,8 @@ theorem Within.oneTimePublicKey (parameter : PublicParameter) (lay : Layer) (tre
     (leaf : LeafIndex) (seed : MasterSeed) :
     Within Clean (oneTimePublicKey parameter lay tree leaf seed :
       OracleComp HashSpec (ChainIndex → Digest)) :=
-  Selection.Within.bind (Selection.Within.bind (Selection.Within.deriveSecrets _ _ _ _)
+  Selection.Within.bind (Selection.Within.bind
+    (Selection.Within.sequenceFin _ fun _ => Selection.Within.deriveSecrets _ _ _ _)
     (fun _ => Selection.Within.pure' _)) (fun _ =>
     Selection.Within.sequenceFin _ fun _ => Selection.Within.chainWalk _ _ _ _ _ _ _ _)
 
@@ -277,7 +278,8 @@ theorem Within.forsKey (parameter : PublicParameter) (index : Index) (seed : Mas
     Within Clean (forsKey parameter index seed : OracleComp HashSpec ForsKey) := by
   unfold leanSphincs.Seeded.forsKey leanSphincs.Seeded.forsRoot leanSphincs.Seeded.forsSecrets
   exact Selection.Within.bind (Selection.Within.sequenceFin _ fun κ =>
-      Selection.Within.bind (Selection.Within.bind (Selection.Within.deriveSecrets _ _ _ _)
+      Selection.Within.bind (Selection.Within.bind
+    (Selection.Within.sequenceFin _ fun _ => Selection.Within.deriveSecrets _ _ _ _)
         (fun _ => Selection.Within.pure' _)) (fun _ => Within.forsNode _ _ _ _ _ _))
     (fun _ => Selection.Within.tweakableHash _ _ _ forsTrees (Short.rootsPayload_length _)
       Params.forsTrees_le)

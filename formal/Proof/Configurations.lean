@@ -108,10 +108,10 @@ abbrev deriveCost (read : ShakeRead) : Nat := shakeCallCost (hashBytes + 54) rea
 /-- The hash of a WOTS+C public key over its `v` chain ends: `n + 22 + n v` bytes (842, 7 permutations). -/
 abbrev leafHashCost : Nat := callCost (hashBytes + 22 + hashBytes * numChains)
 
-/-- One one-time leaf of key generation: the SHAKE256 derivation of its chain starts, its
-`v (w - 1)` chain steps and its leaf hash, `6 + 600 + 7 = 613` permutations. -/
+/-- One one-time leaf of key generation: the `⌈v / 6⌉` SHAKE256 derivations of its chain starts, its
+`v (w - 1)` chain steps and its leaf hash, `7 + 600 + 7 = 614` permutations. -/
 def keygenLeafCost : Nat :=
-  deriveCost .chains + numChains * (chainLength - 1) * stepCost + leafHashCost
+  otsCalls * deriveCost .chains + numChains * (chainLength - 1) * stepCost + leafHashCost
 
 def surrogatesPermutations (lay : Layer) : Nat :=
   if keptHeight lay < layerHeight lay then deriveCost .surrogates else 0
@@ -133,15 +133,15 @@ theorem permutations_deriveSecrets (f : QueryImpl SchemeHashSpec Id) (read : Sha
 theorem permutations_otsSecrets (f : QueryImpl SchemeHashSpec Id) (parameter : PublicParameter)
     (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (seed : MasterSeed) :
     permutations f (Seeded.otsSecrets parameter lay tree leaf seed :
-      OracleComp SchemeHashSpec (ChainIndex → Digest)) = deriveCost .chains := by
-  simp only [Seeded.otsSecrets, permutations_bind, permutations_deriveSecrets, permutations_pure,
-    Nat.add_zero]
+      OracleComp SchemeHashSpec (ChainIndex → Digest)) = otsCalls * deriveCost .chains := by
+  simp only [Seeded.otsSecrets, permutations_bind, permutations_sequenceFin, permutations_deriveSecrets,
+    permutations_pure, Nat.add_zero, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
 theorem permutations_oneTimePublicKey (f : QueryImpl SchemeHashSpec Id) (parameter : PublicParameter)
     (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (seed : MasterSeed) :
     permutations f (Seeded.oneTimePublicKey parameter lay tree leaf seed :
       OracleComp SchemeHashSpec (ChainIndex → Digest)) =
-      deriveCost .chains + numChains * (chainLength - 1) * stepCost := by
+      otsCalls * deriveCost .chains + numChains * (chainLength - 1) * stepCost := by
   simp only [Seeded.oneTimePublicKey, permutations_bind, permutations_otsSecrets,
     permutations_sequenceFin]
   have walk (chain : ChainIndex) (value : Digest) :
@@ -268,45 +268,45 @@ theorem keptHeight_layerHeight_h30 :
   · rw [Completeness.keptHeight_top, Completeness.heightBelow_top, hd, hl]
   · rw [Completeness.layerHeight_top, maxLayerHeight, hd, hH, hl]
 
-/-- Key generation keeping `2^c` leaves of the top layer (`c = subtreeHeight - 10`) costs `614 · 2^c + (20 - c)`
+/-- Key generation keeping `2^c` leaves of the top layer (`c = subtreeHeight - 10`) costs `615 · 2^c + (20 - c)`
 Keccak-f permutations, plus the SHAKE256 derivation of the `20 - c` surrogates (`20 (20 - c)` bytes) if `c < 20`. -/
 theorem keygenPermutationCost_h30 :
     keygenPermutationCost =
-      614 * 2 ^ (subtreeHeight - 10) + (20 - (subtreeHeight - 10)) +
+      615 * 2 ^ (subtreeHeight - 10) + (20 - (subtreeHeight - 10)) +
         (if subtreeHeight - 10 < 20 then (20 * (30 - subtreeHeight) - 1) / 136 + 1 else 0) := by
   obtain ⟨hk, hlt⟩ := keptHeight_layerHeight_h30 hH hd hl
   have hp : 1 ≤ 2 ^ (subtreeHeight - 10) := Nat.one_le_two_pow
   rw [keygenPermutationCost, keygenLeafCost, surrogatesPermutations, hk, hlt]
   simp only [deriveCost, shakeCallCost, ShakeRead.blocks, ShakeRead.bytes, leafHashCost, stepCost,
-    nodeCost, callCost, hashBytes_eq, numChains_eq, chainLength_eq, hH]
+    nodeCost, callCost, otsCalls, secretsPerCall, hashBytes_eq, numChains_eq, chainLength_eq, hH]
   generalize 2 ^ (subtreeHeight - 10) = p at *
   split <;> norm_num <;> omega
 
-/-- Key generation of a key keeping `2^c` leaves of its top layer makes `603 · 2^c + (20 - c)` hash
+/-- Key generation of a key keeping `2^c` leaves of its top layer makes `609 · 2^c + (20 - c)` hash
 calls, and one more for the surrogates of a pruned top layer. A SHAKE256 call counts one. -/
 theorem keygenHashCost_h30 :
     Security.Prefix.keygenHashCost =
-      603 * 2 ^ (subtreeHeight - 10) + (20 - (subtreeHeight - 10)) +
+      609 * 2 ^ (subtreeHeight - 10) + (20 - (subtreeHeight - 10)) +
         (if subtreeHeight - 10 < 20 then 1 else 0) := by
   obtain ⟨hk, hlt⟩ := keptHeight_layerHeight_h30 hH hd hl
   rw [Security.Prefix.keygenHashCost, Security.Prefix.leafCost, Security.Prefix.surrogatesCost, hk,
-    hlt, numChains_eq, chainLength_eq]
+    hlt, otsCalls, secretsPerCall, numChains_eq, chainLength_eq]
 
 /-- Key generation of the key that keeps all `2^20` leaves of the top layer (`subtreeHeight = 30`)
-costs 643,825,664 Keccak-f permutations, `614 · 2^20`. -/
+costs 644,874,240 Keccak-f permutations, `615 · 2^20`. -/
 theorem keygen_h30_b30 (hb : subtreeHeight = 30) (f : QueryImpl SchemeHashSpec Id)
     (seed : MasterSeed) :
     permutations f (Seeded.keygenFromSeed seed :
-      OracleComp SchemeHashSpec (PublicKey × Seeded.SecretKey)) = 643_825_664 := by
+      OracleComp SchemeHashSpec (PublicKey × Seeded.SecretKey)) = 644_874_240 := by
   rw [keygen_permutations, keygenPermutationCost_h30 hH hd hl, hb]
   norm_num
 
-/-- Key generation of the key that keeps `2^10` leaves of the top layer costs 628,748 Keccak-f permutations,
-`614 · 2^10 + 10 + 2` (the 10 surrogates: 200 bytes of one SHAKE256 call, 2 permutations). -/
+/-- Key generation of the key that keeps `2^10` leaves of the top layer costs 629,772 Keccak-f permutations,
+`615 · 2^10 + 10 + 2` (the 10 surrogates: 200 bytes of one SHAKE256 call, 2 permutations). -/
 theorem keygen_h30_b20 (hb : subtreeHeight = 20) (f : QueryImpl SchemeHashSpec Id)
     (seed : MasterSeed) :
     permutations f (Seeded.keygenFromSeed seed :
-      OracleComp SchemeHashSpec (PublicKey × Seeded.SecretKey)) = 628_748 := by
+      OracleComp SchemeHashSpec (PublicKey × Seeded.SecretKey)) = 629_772 := by
   rw [keygen_permutations, keygenPermutationCost_h30 hH hd hl, hb]
   norm_num
 
@@ -317,17 +317,17 @@ section keygenCalls30
 variable [ShakeTable] (hH : totalHeight = 30) (hd : numLayers = 3) (hl : lowerHeight = 5)
 include hH hd hl
 
-/-- Key generation keeping all `2^20` leaves of the top layer makes 632,291,328 hash calls, `603 · 2^20`. -/
+/-- Key generation keeping all `2^20` leaves of the top layer makes 638,582,784 hash calls, `609 · 2^20`. -/
 theorem keygenCalls_h30_b30 (hb : subtreeHeight = 30) (f : QueryImpl HashSpec Id)
     (seed : MasterSeed) :
-    Security.Prefix.hashCalls f (Seeded.keygenFromSeed seed) = 632_291_328 := by
+    Security.Prefix.hashCalls f (Seeded.keygenFromSeed seed) = 638_582_784 := by
   rw [Security.Prefix.hashCalls_keygenFromSeed, keygenHashCost_h30 hH hd hl, hb]
   norm_num
 
-/-- Key generation keeping `2^10` leaves of the top layer makes 617,483 hash calls, `603 · 2^10 + 10 + 1`. -/
+/-- Key generation keeping `2^10` leaves of the top layer makes 623,627 hash calls, `609 · 2^10 + 10 + 1`. -/
 theorem keygenCalls_h30_b20 (hb : subtreeHeight = 20) (f : QueryImpl HashSpec Id)
     (seed : MasterSeed) :
-    Security.Prefix.hashCalls f (Seeded.keygenFromSeed seed) = 617_483 := by
+    Security.Prefix.hashCalls f (Seeded.keygenFromSeed seed) = 623_627 := by
   rw [Security.Prefix.hashCalls_keygenFromSeed, keygenHashCost_h30 hH hd hl, hb]
   norm_num
 

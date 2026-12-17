@@ -45,12 +45,14 @@ attribute [local irreducible] firstEncoding ReferenceChoice.search encodingAttem
   Seeded.forsKey Seeded.forsOpen Seeded.treePath Seeded.treeNodes Seeded.otsSignFrom Seeded.signLayer
   chainWalk sequenceFin encode Seeded.treeRoot Seeded.forsNode
 
-/-- The cost of the FORS key: per tree one derivation, `2^a` leaf hashes and `2^a - 1` nodes; then `T_k`. -/
-def forsKeyCost : Nat := forsTrees * (1 + (2 ^ (forsHeight + 1) - 1)) + 1
+/-- The cost of the FORS key: per tree `⌈2^a / 6⌉` derivations, `2^a` leaf hashes and `2^a - 1`
+nodes; then `T_k`. -/
+def forsKeyCost : Nat := forsTrees * (forsCalls + (2 ^ (forsHeight + 1) - 1)) + 1
 
-/-- The cost of opening one tree: one derivation, then the path nodes, `2^(z+1) - 1` calls at height `z`. -/
+/-- The cost of opening one tree: `⌈2^a / 6⌉` derivations, then the path nodes, `2^(z+1) - 1` calls
+at height `z`. -/
 def treeOpenCost : Nat :=
-  1 + ∑ level : Fin forsHeight, (2 ^ (level.val + 1) - 1)
+  forsCalls + ∑ level : Fin forsHeight, (2 ^ (level.val + 1) - 1)
 
 theorem hashCalls_forsKey_exact (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (index : Index) (seed : MasterSeed) :
@@ -74,8 +76,9 @@ theorem hashCalls_forsOpen_exact (f : QueryImpl HashSpec Id) (parameter : Public
   simp only [Seeded.forsOpen, hashCalls_sequenceFin, hashCalls_treeOpen_exact, Finset.sum_const,
     Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
-/-- The published values of a WOTS+C signature cost one derivation and `T = 375` chain steps: 376 calls. -/
-def publishedCost : Nat := 1 + targetSum
+/-- The published values of a WOTS+C signature cost `⌈v / 6⌉ = 7` derivations and `T = 375` chain
+steps: 382 calls. -/
+def publishedCost : Nat := otsCalls + targetSum
 
 theorem hashCalls_published_values (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (seed : MasterSeed) (word : Encoding)
@@ -91,7 +94,7 @@ theorem hashCalls_published_values (f : QueryImpl HashSpec Id) (parameter : Publ
     hashCalls_chainWalk f parameter lay tree leaf chain 0 (word chain).val value
       (by have := (word chain).isLt; omega)
   simp only [hwalk]
-  change 1 + TargetSum.sum word = publishedCost
+  change otsCalls + TargetSum.sum word = publishedCost
   rw [show TargetSum.sum word = targetSum from hword]
   rfl
 

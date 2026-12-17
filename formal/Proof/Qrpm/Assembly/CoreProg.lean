@@ -167,6 +167,11 @@ theorem lifts_secrets (P S : Bytes) (count : ℕ) (address : Bytes) :
     Lifts φ (Gen.secrets H P S count address) (Gen.secrets G P S count address) :=
   (h.shake256 _ _).map _
 
+theorem lifts_keySecrets (P S : Bytes) (count layer tree typ keypair first : ℕ) :
+    Lifts φ (Gen.keySecrets H P S count layer tree typ keypair first)
+      (Gen.keySecrets G P S count layer tree typ keypair first) :=
+  (Lifts.mapM (fun _ ↦ lifts_secrets h _ _ _ _) _).map _
+
 omit h in
 theorem lifts_merkle {node : ℕ → ℕ → Bytes → Prog Q A Bytes} {node' : ℕ → ℕ → Bytes → Id Bytes}
     (h : ∀ z i x, Lifts φ (node z i x) (node' z i x)) : ∀ (height : ℕ) (leaves : List Bytes),
@@ -195,7 +200,7 @@ theorem lifts_digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes) :
 
 theorem lifts_wotsPk (P S : Bytes) (layer tree leaf : ℕ) :
     Lifts φ (Gen.wotsPk H P S layer tree leaf) (Gen.wotsPk G P S layer tree leaf) :=
-  (lifts_secrets h _ _ _ _).bind fun _ ↦
+  (lifts_keySecrets h _ _ _ _ _ _ _ _).bind fun _ ↦
     (Lifts.mapM (fun ⟨_, _⟩ ↦ lifts_chain h _ _ _ _ _ _ _ _) _).bind fun _ ↦ lifts_th h _ _ _
 
 theorem lifts_wotsCounter (P : Bytes) (layer tree leaf : ℕ) (M : Bytes) : ∀ attempts c : ℕ,
@@ -213,7 +218,7 @@ theorem lifts_wotsSign (P S : Bytes) (layer tree leaf : ℕ) (M : Bytes) :
   exact (lifts_wotsCounter h _ _ _ _ _ _ _).bind fun r ↦
     match r with
     | none => Lifts.of_pure _
-    | some (_, _) => (lifts_secrets h _ _ _ _).bind fun _ ↦
+    | some (_, _) => (lifts_keySecrets h _ _ _ _ _ _ _ _).bind fun _ ↦
         (Lifts.mapM (fun ⟨_, _⟩ ↦ lifts_chain h _ _ _ _ _ _ _ _) _).bind fun _ ↦ Lifts.of_pure _
 
 theorem lifts_wotsPkFromSig (P : Bytes) (layer tree leaf : ℕ) (M sig : Bytes) :
@@ -235,7 +240,7 @@ theorem lifts_forsNode (P : Bytes) (tree leaf c z i : ℕ) (x : Bytes) :
 theorem lifts_forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) :
     Lifts φ (Gen.forsSign H P S tree leaf indices) (Gen.forsSign G P S tree leaf indices) :=
   (Lifts.foldlM (fun ⟨_, _⟩ ⟨_, c⟩ ↦
-    (lifts_secrets h _ _ _ _).bind fun _ ↦
+    (lifts_keySecrets h _ _ _ _ _ _ _ _).bind fun _ ↦
       (Lifts.mapM (fun ⟨_, _⟩ ↦ lifts_forsNode h P tree leaf c _ _ _) _).bind fun _ ↦
         (lifts_merkle (lifts_forsNode h P tree leaf c) _ _).bind fun _ ↦ Lifts.of_pure _)
     _ _).bind fun ⟨_, _⟩ ↦ (lifts_th h _ _ _).bind fun _ ↦ Lifts.of_pure _

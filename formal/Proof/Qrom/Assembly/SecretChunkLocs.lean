@@ -12,9 +12,10 @@ public import Proof.Quantum.StaticWave.WotsTables
 Every secret of the private game is one word of the split table (`SecretChunks.split`) at an exact
 location:
 
-* `chainLoc l t a i`: the start of chain `i` of the WOTS+C key `(l, t, a)`, word `i` of `otsSlot`;
-* `leafLoc hsb idx κ lf`: the secret of FORS leaf `lf` of tree `κ` of instance `idx`, word `lf` of
-  `forsSlot` (`hsb : shakeBytes = 20480`: the leaf fits the stream, `shakeBytes_profile`);
+* `chainLoc l t a i`: the start of chain `i` of the WOTS+C key `(l, t, a)`, word `i % 6` of the
+  `otsSlot` of call `i / 6`;
+* `leafLoc hsb idx κ lf`: the secret of FORS leaf `lf` of tree `κ` of instance `idx`, word `lf % 6`
+  of the `forsSlot` of call `lf / 6` (`hsb : shakeBytes = 20480`: the leaf fits the stream, `shakeBytes_profile`);
 * `surLoc level`: the surrogate of a top-layer level, word `surrogateSlot level` of `surSlot`.
 
 The slots are the 22 address bytes of their derivation (`domainSlot`), so they separate by
@@ -41,12 +42,11 @@ variable [Params]
 
 /-! ## Bounds -/
 
-theorem chain_lt (i : ChainIndex) : i.val < 1024 := by
-  have := i.isLt
-  have := numChains_eq
+theorem chain_lt (i : ChainIndex) : i.val % secretsPerCall < 1024 := by
+  have := slice_bound_chain i
   omega
 
-theorem leaf_lt (hsb : shakeBytes = 20480) (lf : FLeaf) : lf.val < 1024 := by
+theorem leaf_lt (hsb : shakeBytes = 20480) (lf : FLeaf) : lf.val % secretsPerCall < 1024 := by
   have := slice_bound_fleaf hsb lf
   omega
 
@@ -81,47 +81,49 @@ theorem domainSlot_inj {d d' : KeygenDomain}
   simp only [domainSlot, Private.vec_toList] at e
   exact deriveFields_injective (leanSphincs.fieldBytes_injective e)
 
-theorem otsSlot_inj {l l' : Layer} {t t' : TreeIndex} {a a' : LeafIndex} :
-    otsSlot l t a = otsSlot l' t' a' ↔ l = l' ∧ t = t' ∧ a = a' := by
+theorem otsSlot_inj {l l' : Layer} {t t' : TreeIndex} {a a' : LeafIndex} {c c' : OtsCall} :
+    otsSlot l t a c = otsSlot l' t' a' c' ↔ l = l' ∧ t = t' ∧ a = a' ∧ c = c' := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have e : KeygenDomain.ots l t a = .ots l' t' a' := domainSlot_inj h
+  · have e : KeygenDomain.ots l t a c = .ots l' t' a' c' := domainSlot_inj h
+    cases e
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  · rintro ⟨rfl, rfl, rfl, rfl⟩
+    rfl
+
+theorem forsSlot_inj {idx idx' : Index} {κ κ' : FTree} {c c' : ForsCall} :
+    forsSlot idx κ c = forsSlot idx' κ' c' ↔ idx = idx' ∧ κ = κ' ∧ c = c' := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have e : KeygenDomain.fors idx κ c = .fors idx' κ' c' := domainSlot_inj h
     cases e
     exact ⟨rfl, rfl, rfl⟩
   · rintro ⟨rfl, rfl, rfl⟩
     rfl
 
-theorem forsSlot_inj {idx idx' : Index} {κ κ' : FTree} :
-    forsSlot idx κ = forsSlot idx' κ' ↔ idx = idx' ∧ κ = κ' := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have e : KeygenDomain.fors idx κ = .fors idx' κ' := domainSlot_inj h
-    cases e
-    exact ⟨rfl, rfl⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
-
-theorem otsSlot_ne_forsSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) (idx : Index)
-    (κ : FTree) : otsSlot l t a ≠ forsSlot idx κ := fun h ↦ by
-  have e : KeygenDomain.ots l t a = .fors idx κ := domainSlot_inj h
+theorem otsSlot_ne_forsSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) (c : OtsCall) (idx : Index)
+    (κ : FTree) (c' : ForsCall) : otsSlot l t a c ≠ forsSlot idx κ c' := fun h ↦ by
+  have e : KeygenDomain.ots l t a c = .fors idx κ c' := domainSlot_inj h
   cases e
 
-theorem otsSlot_ne_surSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) :
-    otsSlot l t a ≠ surSlot := fun h ↦ by
-  have e : KeygenDomain.ots l t a = .surrogates := domainSlot_inj h
+theorem otsSlot_ne_surSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) (c : OtsCall) :
+    otsSlot l t a c ≠ surSlot := fun h ↦ by
+  have e : KeygenDomain.ots l t a c = .surrogates := domainSlot_inj h
   cases e
 
-theorem forsSlot_ne_surSlot (idx : Index) (κ : FTree) : forsSlot idx κ ≠ surSlot := fun h ↦ by
-  have e : KeygenDomain.fors idx κ = .surrogates := domainSlot_inj h
+theorem forsSlot_ne_surSlot (idx : Index) (κ : FTree) (c : ForsCall) :
+    forsSlot idx κ c ≠ surSlot := fun h ↦ by
+  have e : KeygenDomain.fors idx κ c = .surrogates := domainSlot_inj h
   cases e
 
 /-! ## Locations -/
 
-/-- The start of chain `i` of the WOTS+C key `(l, t, a)`: word `i` of its slot. -/
+/-- The start of chain `i` of the WOTS+C key `(l, t, a)`: word `i % 6` of the slot of call `i / 6`. -/
 def chainLoc (l : Layer) (t : TreeIndex) (a : LeafIndex) (i : ChainIndex) : Loc :=
-  (otsSlot l t a, ⟨i.val, chain_lt i⟩)
+  (otsSlot l t a (otsCallOf i), ⟨i.val % secretsPerCall, chain_lt i⟩)
 
-/-- The secret of FORS leaf `lf` of tree `κ` of instance `idx`: word `lf` of its slot. -/
+/-- The secret of FORS leaf `lf` of tree `κ` of instance `idx`: word `lf % 6` of the slot of call
+`lf / 6`. -/
 def leafLoc (hsb : shakeBytes = 20480) (idx : Index) (κ : FTree) (lf : FLeaf) : Loc :=
-  (forsSlot idx κ, ⟨lf.val, leaf_lt hsb lf⟩)
+  (forsSlot idx κ (forsCallOf lf), ⟨lf.val % secretsPerCall, leaf_lt hsb lf⟩)
 
 /-- The surrogate of a level of the top layer: word `surrogateSlot level` of the surrogates' slot. -/
 def surLoc (level : Fin maxLayerHeight) : Loc :=
@@ -131,8 +133,11 @@ theorem chainLoc_inj {l l' : Layer} {t t' : TreeIndex} {a a' : LeafIndex} {i i' 
     chainLoc l t a i = chainLoc l' t' a' i' ↔ l = l' ∧ t = t' ∧ a = a' ∧ i = i' := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨hs, hi⟩ := Prod.mk.inj h
-    obtain ⟨rfl, rfl, rfl⟩ := otsSlot_inj.mp hs
-    exact ⟨rfl, rfl, rfl, Fin.ext (Fin.mk.inj hi)⟩
+    obtain ⟨rfl, rfl, rfl, hc⟩ := otsSlot_inj.mp hs
+    have h1 := congrArg Fin.val hc
+    have h2 := Fin.mk.inj hi
+    simp only [otsCallOf] at h1
+    exact ⟨rfl, rfl, rfl, Fin.ext (by unfold secretsPerCall at h1 h2; omega)⟩
   · rintro ⟨rfl, rfl, rfl, rfl⟩
     rfl
 
@@ -141,8 +146,11 @@ theorem leafLoc_inj (hsb : shakeBytes = 20480) {idx idx' : Index} {κ κ' : FTre
     leafLoc hsb idx κ lf = leafLoc hsb idx' κ' lf' ↔ idx = idx' ∧ κ = κ' ∧ lf = lf' := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨hs, hi⟩ := Prod.mk.inj h
-    obtain ⟨rfl, rfl⟩ := forsSlot_inj.mp hs
-    exact ⟨rfl, rfl, Fin.ext (Fin.mk.inj hi)⟩
+    obtain ⟨rfl, rfl, hc⟩ := forsSlot_inj.mp hs
+    have h1 := congrArg Fin.val hc
+    have h2 := Fin.mk.inj hi
+    simp only [forsCallOf] at h1
+    exact ⟨rfl, rfl, Fin.ext (by unfold secretsPerCall at h1 h2; omega)⟩
   · rintro ⟨rfl, rfl, rfl⟩
     rfl
 
@@ -169,17 +177,17 @@ theorem surLoc_injective : Function.Injective surLoc := fun _ _ h ↦ surLoc_inj
 theorem chainLoc_ne_leafLoc (hsb : shakeBytes = 20480) (l : Layer) (t : TreeIndex)
     (a : LeafIndex) (i : ChainIndex) (idx : Index) (κ : FTree) (lf : FLeaf) :
     chainLoc l t a i ≠ leafLoc hsb idx κ lf := fun h ↦
-  otsSlot_ne_forsSlot l t a idx κ (Prod.mk.inj h).1
+  otsSlot_ne_forsSlot l t a _ idx κ _ (Prod.mk.inj h).1
 
 /-- **No chain start lies in the surrogates' slot**: in particular at no surrogate. -/
 theorem chainLoc_fst_ne_surSlot (l : Layer) (t : TreeIndex) (a : LeafIndex) (i : ChainIndex) :
     (chainLoc l t a i).1 ≠ surSlot :=
-  otsSlot_ne_surSlot l t a
+  otsSlot_ne_surSlot l t a _
 
 /-- **No FORS leaf secret lies in the surrogates' slot**: in particular at no surrogate. -/
 theorem leafLoc_fst_ne_surSlot (hsb : shakeBytes = 20480) (idx : Index) (κ : FTree) (lf : FLeaf) :
     (leafLoc hsb idx κ lf).1 ≠ surSlot :=
-  forsSlot_ne_surSlot idx κ
+  forsSlot_ne_surSlot idx κ _
 
 theorem chainLoc_ne_surLoc (l : Layer) (t : TreeIndex) (a : LeafIndex) (i : ChainIndex)
     (level : Fin maxLayerHeight) : chainLoc l t a i ≠ surLoc level := fun h ↦
@@ -229,23 +237,24 @@ theorem shakeTable_bytes (hsb : shakeBytes = 20480) (x : HashInput) :
 seed. -/
 theorem chain_secret (hsb : shakeBytes = 20480) (par : PublicParameter) (seed : MasterSeed)
     (l : Layer) (t : TreeIndex) (a : LeafIndex) (i : ChainIndex) :
-    bytesLE hashBytes (secretOf i.val
-        (StaticWave.Wots.shakeTable P T (keygenHashInput par (.ots l t a) seed))) =
+    bytesLE hashBytes (secretOf (i.val % secretsPerCall)
+        (StaticWave.Wots.shakeTable P T (keygenHashInput par (.ots l t a (otsCallOf i)) seed))) =
       (split T (chainLoc l t a i)).toList := by
   let : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
-  exact (secret_slice P T hsb (shakeTable_bytes P T hsb) par (.ots l t a) (ots_type_ne l t a) seed
-    i.val (slice_bound_chain i)).trans (split_toList T (otsSlot l t a) ⟨i.val, chain_lt i⟩).symm
+  exact (secret_slice P T hsb (shakeTable_bytes P T hsb) par (.ots l t a (otsCallOf i))
+    (ots_type_ne l t a _) seed (i.val % secretsPerCall) (slice_bound_chain i)).trans
+    (split_toList T (otsSlot l t a (otsCallOf i)) ⟨i.val % secretsPerCall, chain_lt i⟩).symm
 
 /-- **A FORS leaf secret of the proofs' SHAKE table is the word of its location.** -/
 theorem fors_secret (hsb : shakeBytes = 20480) (par : PublicParameter) (seed : MasterSeed)
     (idx : Index) (κ : FTree) (lf : FLeaf) :
-    bytesLE hashBytes (secretOf lf.val
-        (StaticWave.Wots.shakeTable P T (keygenHashInput par (.fors idx κ) seed))) =
+    bytesLE hashBytes (secretOf (lf.val % secretsPerCall)
+        (StaticWave.Wots.shakeTable P T (keygenHashInput par (.fors idx κ (forsCallOf lf)) seed))) =
       (split T (leafLoc hsb idx κ lf)).toList := by
   let : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
-  exact (secret_slice P T hsb (shakeTable_bytes P T hsb) par (.fors idx κ) (fors_type_ne idx κ)
-    seed lf.val (slice_bound_fleaf hsb lf)).trans
-    (split_toList T (forsSlot idx κ) ⟨lf.val, leaf_lt hsb lf⟩).symm
+  exact (secret_slice P T hsb (shakeTable_bytes P T hsb) par (.fors idx κ (forsCallOf lf))
+    (fors_type_ne idx κ _) seed (lf.val % secretsPerCall) (slice_bound_fleaf hsb lf)).trans
+    (split_toList T (forsSlot idx κ (forsCallOf lf)) ⟨lf.val % secretsPerCall, leaf_lt hsb lf⟩).symm
 
 /-- **A surrogate of the proofs' SHAKE table is the word of its location.** -/
 theorem sur_secret (hsb : shakeBytes = 20480) (par : PublicParameter) (seed : MasterSeed)

@@ -70,13 +70,13 @@ variable [Params] (Tt : HashInput → ShakeOutput) (seed : MasterSeed)
 /-- The public parameter of the key: the first bytes of the key derivation. -/
 def parT : PublicParameter := keyParameter (Tt (keygenHashInput keyTag .keys seed))
 
-/-- The chain starts, read from the SHAKE table. -/
+/-- The chain starts, read from the SHAKE table: chain `i` is part `i % 6` of call `i / 6`. -/
 def otsT : Layer → TreeIndex → LeafIndex → ChainIndex → Digest := fun l t a i ↦
-  secretOf i.val (Tt (keygenHashInput (parT Tt seed) (.ots l t a) seed))
+  secretOf (i.val % secretsPerCall) (Tt (keygenHashInput (parT Tt seed) (.ots l t a (otsCallOf i)) seed))
 
-/-- The FORS leaf secrets, read from the SHAKE table. -/
+/-- The FORS leaf secrets, read from the SHAKE table: leaf `i` is part `i % 6` of call `i / 6`. -/
 def ftsT : ForsSecrets := fun idx κ lf ↦
-  secretOf lf.val (Tt (keygenHashInput (parT Tt seed) (.fors idx κ) seed))
+  secretOf (lf.val % secretsPerCall) (Tt (keygenHashInput (parT Tt seed) (.fors idx κ (forsCallOf lf)) seed))
 
 /-- The surrogates of the top layer, read from the SHAKE table. -/
 def surT : Fin maxLayerHeight → Digest :=

@@ -53,7 +53,7 @@ theorem wotsCounter_some (H : Hashes Id) (P : Bytes) (layer tree leaf : ℕ) (M 
 theorem wotsSign_calls_le (H : Hashes Id) (hH : H.Sized) (P S : Bytes) (layer tree leaf : ℕ)
     (M : Bytes) (hP : P.length = N) (hS : S.length = 32) (hM : M.length = N) :
     (Gen.wotsSign (counted H) P S layer tree leaf M).2 ≤
-      counterTries H P layer tree leaf M ATTEMPTS 0 + (6 + T) := by
+      counterTries H P layer tree leaf M ATTEMPTS 0 + (7 + T) := by
   unfold Gen.wotsSign
   have h1 := wotsCounter_calls H P layer tree leaf M hP hM ATTEMPTS 0
   have h2 := wotsCounter_some H P layer tree leaf M ATTEMPTS 0
@@ -69,10 +69,10 @@ theorem wotsSign_calls_le (H : Hashes Id) (hH : H.Sized) (P S : Bytes) (layer tr
   · obtain ⟨hsum, hlen⟩ := h2 c x rfl
     simp only [Counted.bind_snd, Counted.pure_snd]
     have hmem : ∀ a ∈ (Gen.wotsSecrets (counted H) P S layer tree leaf).1, a.length = N :=
-      secrets_mem_length H hH _ _ _ _
+      keySecrets_mem_length H hH _ _ _ _ _ _ _ _
     have hlen' : (Gen.wotsSecrets (counted H) P S layer tree leaf).1.length = x.length := by
       rw [hlen]
-      exact secrets_length H hH _ _ _ _
+      exact keySecrets_length H hH _ _ _ _ _ _ _ _
     rw [wotsSecrets_calls H P S layer tree leaf hP hS,
       Counted.mapM_zipIdx_snd _ (fun i ↦ x.getD i 0) _ (fun a ha i ↦ by
         simpa using (chain_calls H hH P layer tree leaf i a 0 (x.getD i 0) hP (hmem a ha)).2),

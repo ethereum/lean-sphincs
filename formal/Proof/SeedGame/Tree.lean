@@ -42,9 +42,11 @@ def secretsOf (shake : HashInput → ShakeOutput) (parameter : PublicParameter)
     (seed : MasterSeed) : Secrets := fun position : Security.SeedModel.SecretPosition =>
   match position with
   | .inl (lay, tree, leaf, chain) =>
-      widen (secretOf chain.val (shake (keygenHashInput parameter (.ots lay tree leaf) seed)))
+      widen (secretOf (chain.val % secretsPerCall)
+        (shake (keygenHashInput parameter (.ots lay tree leaf (otsCallOf chain)) seed)))
   | .inr (.inl (index, κ, leaf)) =>
-      widen (secretOf leaf.val (shake (keygenHashInput parameter (.fors index κ) seed)))
+      widen (secretOf (leaf.val % secretsPerCall)
+        (shake (keygenHashInput parameter (.fors index κ (forsCallOf leaf)) seed)))
   | .inr (.inr level) =>
       widen (secretOf (surrogateSlot level.val) (shake (keygenHashInput parameter .surrogates seed)))
 

@@ -12,7 +12,7 @@ namespace leanSphincs.Spec
 
 /-- The permutation calls of key generation with `2^b` kept leaves. -/
 def keygenCalls (b : ℕ) : ℕ :=
-  1 + 2 ^ b * (6 + V * (W - 1) + 7) + (2 ^ b - 1) +
+  1 + 2 ^ b * (7 + V * (W - 1) + 7) + (2 ^ b - 1) +
     (if b < 20 then 1 + ((20 - b) * N - 1) / 136 + (20 - b) else 0)
 
 /-- The most permutation calls of one verification. -/
@@ -213,6 +213,11 @@ theorem sameValue_secrets (P S : Bytes) (count : ℕ) (address : Bytes) :
     SameValue (Gen.secrets (counted H) P S count address) (Gen.secrets H P S count address) :=
   (sameValue_shake256 H _ _).map _
 
+theorem sameValue_keySecrets (P S : Bytes) (count layer tree typ keypair first : ℕ) :
+    SameValue (Gen.keySecrets (counted H) P S count layer tree typ keypair first)
+      (Gen.keySecrets H P S count layer tree typ keypair first) :=
+  (SameValue.mapM (fun _ ↦ sameValue_secrets H _ _ _ _) _).map _
+
 /-- `merkle` over a node function whose every value lifts. -/
 theorem sameValue_merkle {node : ℕ → ℕ → Bytes → Counted Bytes} {node' : ℕ → ℕ → Bytes → Id Bytes}
     (h : ∀ z i x, SameValue (node z i x) (node' z i x)) : ∀ (height : ℕ) (leaves : List Bytes),
@@ -235,7 +240,7 @@ theorem sameValue_digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes)
 
 theorem sameValue_wotsSecrets (P S : Bytes) (layer tree leaf : ℕ) :
     SameValue (Gen.wotsSecrets (counted H) P S layer tree leaf) (Gen.wotsSecrets H P S layer tree leaf) :=
-  sameValue_secrets H _ _ _ _
+  sameValue_keySecrets H _ _ _ _ _ _ _ _
 
 theorem sameValue_wotsPk (P S : Bytes) (layer tree leaf : ℕ) :
     SameValue (Gen.wotsPk (counted H) P S layer tree leaf) (Gen.wotsPk H P S layer tree leaf) :=
@@ -271,7 +276,7 @@ theorem sameValue_forsNode (P : Bytes) (tree leaf c z i : ℕ) (x : Bytes) :
 theorem sameValue_forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) :
     SameValue (Gen.forsSign (counted H) P S tree leaf indices) (Gen.forsSign H P S tree leaf indices) :=
   (SameValue.foldlM (fun ⟨_, _⟩ ⟨_, c⟩ ↦
-    (sameValue_secrets H _ _ _ _).bind fun _ ↦
+    (sameValue_keySecrets H _ _ _ _ _ _ _ _).bind fun _ ↦
       (SameValue.mapM (fun ⟨_, _⟩ ↦ sameValue_forsNode H P tree leaf c _ _ _) _).bind fun _ ↦
         (sameValue_merkle (sameValue_forsNode H P tree leaf c) _ _).bind fun _ ↦ SameValue.of_pure _)
     _ _).bind fun ⟨_, _⟩ ↦ (sameValue_th H _ _ _).bind fun _ ↦ SameValue.of_pure _
@@ -386,6 +391,39 @@ theorem secrets_mem_length (hH : H.Sized) (P S : Bytes) (count : ℕ) (a : Bytes
     ∀ x ∈ (Gen.secrets (counted H) P S count a).1, x.length = N :=
   chunks_mem_length count N (by decide) _ (hH.shake256 _ _)
 
+/-- One call for each six secrets: a call reads at most 120 bytes, one block. -/
+theorem keySecrets_calls (P S : Bytes) (count layer tree typ keypair first : ℕ) (hP : P.length = N)
+    (hS : S.length = 32) :
+    (Gen.keySecrets (counted H) P S count layer tree typ keypair first).2 = (count + 6 - 1) / 6 := by
+  unfold Gen.keySecrets
+  rw [Counted.map_snd, Counted.mapM_snd_const _ 1 _ (fun j _ ↦ by
+    rw [secrets_calls H P S _ _ hP hS (adrs_length ..)]
+    have : min PER_CALL (count - PER_CALL * j) ≤ 6 := Nat.min_le_left _ _
+    simp only [N]
+    omega), List.length_range, Nat.mul_one]
+  rfl
+
+theorem keySecrets_length (hH : H.Sized) (P S : Bytes) (count layer tree typ keypair first : ℕ) :
+    (Gen.keySecrets (counted H) P S count layer tree typ keypair first).1.length = count := by
+  unfold Gen.keySecrets
+  rw [Counted.map_fst, List.length_flatten, Counted.mapM_fst, List.map_map]
+  have h : ((fun l : List Bytes ↦ l.length) ∘ fun j ↦ (Gen.secrets (counted H) P S
+      (min PER_CALL (count - PER_CALL * j)) (adrs layer tree typ keypair 0 (first + PER_CALL * j))).1) =
+      fun j ↦ min 6 (count - 6 * j) := by
+    funext j
+    exact secrets_length H hH _ _ _ _
+  rw [h]
+  exact sum_min_blocks count
+
+theorem keySecrets_mem_length (hH : H.Sized) (P S : Bytes) (count layer tree typ keypair first : ℕ) :
+    ∀ x ∈ (Gen.keySecrets (counted H) P S count layer tree typ keypair first).1, x.length = N := by
+  unfold Gen.keySecrets
+  intro x hx
+  rw [Counted.map_fst, Counted.mapM_fst, List.mem_flatten] at hx
+  obtain ⟨l, hl, hxl⟩ := hx
+  obtain ⟨j, -, rfl⟩ := List.mem_map.mp hl
+  exact secrets_mem_length H hH _ _ _ _ x hxl
+
 /-! ### Chains and one-time keys -/
 
 /-- A chain makes one call per step, and its values have `N` bytes. -/
@@ -401,27 +439,27 @@ theorem chain_calls (hH : H.Sized) (P : Bytes) (l t leaf i : ℕ) (v : Bytes) (s
   simpa using this
 
 theorem wotsSecrets_calls (P S : Bytes) (l t leaf : ℕ) (hP : P.length = N) (hS : S.length = 32) :
-    (Gen.wotsSecrets (counted H) P S l t leaf).2 = 6 :=
-  secrets_calls H P S V _ hP hS (adrs_length ..)
+    (Gen.wotsSecrets (counted H) P S l t leaf).2 = 7 :=
+  keySecrets_calls H P S V _ _ _ _ _ hP hS
 
 /-- A one-time public key: the secrets, the chains and the compression. -/
 theorem wotsPk_calls (hH : H.Sized) (P S : Bytes) (l t leaf : ℕ) (hP : P.length = N)
     (hS : S.length = 32) :
     (Gen.wotsPk (counted H) P S l t leaf).1.length = N ∧
-      (Gen.wotsPk (counted H) P S l t leaf).2 = 6 + V * (W - 1) + 7 := by
+      (Gen.wotsPk (counted H) P S l t leaf).2 = 7 + V * (W - 1) + 7 := by
   unfold Gen.wotsPk
   simp only [Counted.bind_fst, Counted.bind_snd]
   refine ⟨th_length H hH _ _ _, ?_⟩
   have hmem : ∀ p ∈ (Gen.wotsSecrets (counted H) P S l t leaf).1.zipIdx, p.1.length = N :=
-    fun p hp ↦ secrets_mem_length H hH _ _ _ _ _ (List.fst_mem_of_mem_zipIdx hp)
+    fun p hp ↦ keySecrets_mem_length H hH _ _ _ _ _ _ _ _ _ (List.fst_mem_of_mem_zipIdx hp)
   rw [wotsSecrets_calls H P S l t leaf hP hS, Counted.mapM_snd_const _ (W - 1) _ (fun p hp ↦ by
     simpa using (chain_calls H hH P l t leaf p.2 p.1 0 (W - 1) hP (hmem p hp)).2),
-    List.length_zipIdx, Gen.wotsSecrets, secrets_length H hH, th_snd, List.length_append,
+    List.length_zipIdx, Gen.wotsSecrets, keySecrets_length H hH, th_snd, List.length_append,
     List.length_append, hP, adrs_length, flatten_length_const N _ (fun x hx ↦ by
       rw [Counted.mapM_fst, List.mem_map] at hx
       obtain ⟨p, hp, rfl⟩ := hx
       exact (chain_calls H hH P l t leaf p.2 p.1 0 (W - 1) hP (hmem p hp)).1),
-    Counted.mapM_fst, List.length_map, List.length_zipIdx, secrets_length H hH]
+    Counted.mapM_fst, List.length_map, List.length_zipIdx, keySecrets_length H hH]
   decide
 
 /-! ### Trees -/

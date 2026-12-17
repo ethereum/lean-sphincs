@@ -83,13 +83,18 @@ theorem secretOf_shakePrefix (read : ShakeRead) (output : ShakeOutput) {i : Nat}
   rw [Nat.mul_assoc]
   omega
 
-theorem secretOf_shakePrefix_chains (output : ShakeOutput) (chain : ChainIndex) :
-    secretOf chain.val (shakePrefix .chains output) = secretOf chain.val output :=
-  secretOf_shakePrefix .chains output (Nat.mul_le_mul_left _ chain.isLt)
+/-- Part `i` of a call of a one-time key, `i < 6`, is among the bytes that the call reads. -/
+theorem secretOf_shakePrefix_chains (output : ShakeOutput) {i : Nat} (h : i < secretsPerCall) :
+    secretOf i (shakePrefix .chains output) = secretOf i output :=
+  secretOf_shakePrefix .chains output (Nat.mul_le_mul_left _ h)
 
-theorem secretOf_shakePrefix_leaves (output : ShakeOutput) (leaf : FLeaf) :
-    secretOf leaf.val (shakePrefix .leaves output) = secretOf leaf.val output :=
-  secretOf_shakePrefix .leaves output (Nat.mul_le_mul_left _ leaf.isLt)
+/-- Part `i` of a call of a FORS tree, `i < 6`, is among the bytes that the call reads. -/
+theorem secretOf_shakePrefix_leaves (output : ShakeOutput) {i : Nat} (h : i < secretsPerCall) :
+    secretOf i (shakePrefix .leaves output) = secretOf i output :=
+  secretOf_shakePrefix .leaves output (Nat.mul_le_mul_left _ h)
+
+theorem mod_secretsPerCall_lt (i : Nat) : i % secretsPerCall < secretsPerCall :=
+  Nat.mod_lt _ (by decide)
 
 /-- Surrogate `j` of the `h - r` is among the bytes that the surrogates' call reads. -/
 theorem secretOf_shakePrefix_surrogates (output : ShakeOutput) {j : Nat}

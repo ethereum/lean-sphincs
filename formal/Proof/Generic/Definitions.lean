@@ -33,9 +33,10 @@ bits of the kept instances (`idx < 2^r`); `k` FORS trees of height `a`; `v = 40`
   the bottom layer, big-endian.
 * Randomizer: `R0` is the first `n` bytes of `Keccak256(SK.prf ‖ P ‖ M')` (112 bytes); the signer
   tries `R0, R0 + 1, …` until the index is a kept instance.
-* Secrets: `SHAKE256(P ‖ ADRS ‖ S)` (74 bytes), one call per WOTS+C key (`n v` bytes: chain `c` starts
-  at bytes `n c .. n c + n - 1`), one per FORS tree (`n 2^a` bytes), one for the surrogates of a pruned
-  top layer. Key derivation: `SHAKE256(T ‖ ADRS ‖ S)` read to 52 bytes, `P` then the 32-byte `SK.prf`.
+* Secrets: `SHAKE256(P ‖ ADRS ‖ S)` (74 bytes). A WOTS+C key and a FORS tree derive six secrets per
+  call, read to `6 n` bytes (one block): call `j` has `word3 = 6 j` (WOTS+C) or `κ 2^a + 6 j` (FORS),
+  and secret `i` is bytes `n (i % 6) .. n (i % 6) + n - 1` of call `i / 6`: 7 calls per WOTS+C key,
+  171 per FORS tree. One call for the surrogates of a pruned top layer. Key derivation: `SHAKE256(T ‖ ADRS ‖ S)` read to 52 bytes, `P` then the 32-byte `SK.prf`.
   The seed enters SHAKE256 only, and the verifier calls Keccak-256 only.
 * Signature: `R`, then per FORS tree the secret and its `a` auth nodes, then per layer from the bottom
   up the counter (4 bytes), the `v` chain values and the path.
@@ -147,7 +148,8 @@ def digestBits : Nat := 8 * hashBytes
 /-- The public parameter `P` has the size of a hash value. -/
 def publicParameterBits : Nat := digestBits
 
-/-- The bytes of the longest read of a SHAKE256 call, `n · max(v, 2^a)`: 20,480. -/
+/-- The bytes of an answer of the SHAKE256 oracle, `n · max(v, 2^a)`: 20,480, at least every read of
+the scheme (`ShakeRead.bytes_le`). -/
 def shakeBytes : Nat := hashBytes * max numChains (2 ^ forsHeight)
 
 /-- The bits of an answer of the SHAKE256 oracle. -/
@@ -191,6 +193,57 @@ abbrev FTree := Fin forsTrees
 abbrev FLeaf := Fin (2 ^ forsHeight)
 /-- A level of a FORS tree above the leaves, `1 .. a` (the root), as `level - 1`. -/
 abbrev FLevel := Fin forsHeight
+
+/-! ### The SHAKE256 calls of a one-time key and of a FORS tree -/
+
+/-- The secrets of one SHAKE256 call of a one-time key or a FORS tree: 6, the `6 n = 120` bytes within
+one block of output (136 bytes). -/
+def secretsPerCall : Nat := 6
+
+/-- The SHAKE256 calls of a one-time key, `⌈v / 6⌉ = 7`. -/
+def otsCalls : Nat := (numChains + secretsPerCall - 1) / secretsPerCall
+
+/-- The SHAKE256 calls of a FORS tree, `⌈2^a / 6⌉ = 171`. -/
+def forsCalls : Nat := (2 ^ forsHeight + secretsPerCall - 1) / secretsPerCall
+
+/-- A SHAKE256 call of a one-time key: call `j` gives the chain starts `6 j .. 6 j + 5`. -/
+abbrev OtsCall := Fin otsCalls
+
+/-- A SHAKE256 call of a FORS tree: call `j` gives the secrets of the leaves `6 j .. 6 j + 5`. -/
+abbrev ForsCall := Fin forsCalls
+
+theorem div_secretsPerCall_lt {count i : Nat} (h : i < count) :
+    i / secretsPerCall < (count + secretsPerCall - 1) / secretsPerCall := by
+  unfold secretsPerCall
+  omega
+
+theorem mul_secretsPerCall_lt {count j : Nat} (h : j < (count + secretsPerCall - 1) / secretsPerCall) :
+    secretsPerCall * j < count := by
+  unfold secretsPerCall at *
+  omega
+
+/-- The first chain of a call of a one-time key, `6 j`, is a chain. -/
+theorem OtsCall.first_lt (call : OtsCall) : secretsPerCall * call.val < numChains :=
+  mul_secretsPerCall_lt call.isLt
+
+/-- The first leaf of a call of a FORS tree, `6 j`, is a leaf. -/
+theorem ForsCall.first_lt (call : ForsCall) : secretsPerCall * call.val < 2 ^ forsHeight :=
+  mul_secretsPerCall_lt call.isLt
+
+/-- Secret `i` is among the secrets that its call `i / 6` reads. -/
+theorem mod_lt_callCount {count i : Nat} (h : i < count) :
+    i % secretsPerCall < min secretsPerCall (count - secretsPerCall * (i / secretsPerCall)) := by
+  unfold secretsPerCall
+  omega
+
+/-- The call of a one-time key that gives chain start `i`: call `i / 6`. -/
+def otsCallOf (chainIdx : ChainIndex) : OtsCall :=
+  ⟨chainIdx.val / secretsPerCall, div_secretsPerCall_lt chainIdx.isLt⟩
+
+/-- The call of a FORS tree that gives the secret of leaf `i`: call `i / 6`. -/
+def forsCallOf (leaf : FLeaf) : ForsCall :=
+  ⟨leaf.val / secretsPerCall, div_secretsPerCall_lt leaf.isLt⟩
+
 /-- The height of a layer: `maxLayerHeight` at the top, `lowerHeight` below. -/
 def layerHeight (lay : Layer) : Nat := if lay.val = 0 then maxLayerHeight else lowerHeight
 
@@ -206,15 +259,15 @@ def heightBelow (lay : Layer) : Nat := lowerHeight * (numLayers - 1 - lay.val)
 def truncateHash (output : HashOutput) : Digest :=
   output.extractLsb' 0 digestBits
 
-/-- Bytes `n i .. n i + n - 1` of a SHAKE256 answer: the start of chain `i`, the secret of leaf `i`
-or surrogate `i`. -/
+/-- Bytes `n i .. n i + n - 1` of a SHAKE256 answer: part `i` of a call of a one-time key or a FORS
+tree, or surrogate `i`. -/
 def secretOf (i : Nat) (output : ShakeOutput) : Digest :=
   output.extractLsb' (digestBits * i) digestBits
 
 /-! ### What a SHAKE256 call is read to -/
 
-/-- What a SHAKE256 call is read to: `P` and `SK.prf`, the `v` chain starts of a WOTS+C key, the `2^a`
-secrets of a FORS tree, or the surrogates of the top layer. -/
+/-- What a SHAKE256 call is read to: `P` and `SK.prf`, six chain starts of a WOTS+C key, six secrets
+of a FORS tree, or the surrogates of the top layer. -/
 inductive ShakeRead where
   | keys
   | chains
@@ -222,12 +275,14 @@ inductive ShakeRead where
   | surrogates
 deriving DecidableEq
 
-/-- The bytes read: `n + 32` (52), `n v` (800), `n 2^a` (20,480) and `n (h - r)`, one hash value per
-level of the top layer above its kept part (160 for the standard users, none for the automated users). -/
+/-- The bytes read: `n + 32` (52), `6 n` (120) for the calls of a one-time key and of a FORS tree, and
+`n (h - r)`, one hash value per level of the top layer above its kept part (200 for the standard users,
+none for the automated users). The last call of a one-time key or a FORS tree is read to `6 n` bytes
+here and to `4 n` in `Scheme/Spec.lean`: both read the first block of the same output. -/
 def ShakeRead.bytes : ShakeRead → Nat
   | .keys => hashBytes + 32
-  | .chains => hashBytes * numChains
-  | .leaves => hashBytes * 2 ^ forsHeight
+  | .chains => hashBytes * secretsPerCall
+  | .leaves => hashBytes * secretsPerCall
   | .surrogates => hashBytes * (totalHeight - subtreeHeight)
 
 /-- The blocks of 136 bytes that a read covers. A call costs the permutations of its input and one more
@@ -440,20 +495,21 @@ def messageDigestInput (parameter : PublicParameter) (root : Digest) (message : 
   bytesBE hashBytes randomness ++ bytesLE hashBytes parameter ++ bytesLE hashBytes root ++
     framedMessage message
 
-/-- The SHAKE256 derivations from the seed: the chain starts of a WOTS+C key, the secrets of a FORS
-tree, the surrogates of a pruned top layer, and the key derivation. -/
+/-- The SHAKE256 derivations from the seed: a call of the chain starts of a WOTS+C key, a call of the
+secrets of a FORS tree, the surrogates of a pruned top layer, and the key derivation. -/
 inductive KeygenDomain where
-  | ots (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
-  | fors (index : Index) (κ : FTree)
+  | ots (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (call : OtsCall)
+  | fors (index : Index) (κ : FTree) (call : ForsCall)
   | surrogates
   | keys
 deriving DecidableEq
 
-/-- Their addresses: `WOTS_PRF = 5` (key pair the leaf), `FORS_PRF = 6` (the instance,
-`word3 = κ 2^a`), `SURROGATE = 8` (the top layer, tree 0), `KEYS = 9`; every other field is 0. -/
+/-- Their addresses: `WOTS_PRF = 5` (key pair the leaf, `word3 = 6 j` for call `j`), `FORS_PRF = 6`
+(the instance, `word3 = κ 2^a + 6 j`, the index of the call's first leaf), `SURROGATE = 8` (the top
+layer, tree 0), `KEYS = 9`; every other field is 0. -/
 def keygenDomainFields : KeygenDomain → TweakFields
-  | .ots lay tree leaf => treeFields 5 lay tree leaf 0 0
-  | .fors index κ => instanceFields 6 index 0 (forsTreeIndex κ 0 0)
+  | .ots lay tree leaf call => treeFields 5 lay tree leaf 0 (secretsPerCall * call.val)
+  | .fors index κ call => instanceFields 6 index 0 (forsTreeIndex κ 0 (secretsPerCall * call.val))
   | .surrogates => treeFields 8 topLayer ⟨0, Nat.two_pow_pos _⟩ 0 0 0
   | .keys => globalFields 9 0 0
 
@@ -854,11 +910,12 @@ structure SecretKey where
 
 variable {m : Type → Type} [Monad m] [HasQuery HashSpec m] [HasQuery ShakeCallSpec m]
 
-/-- The `v` chain starts of a WOTS+C key: one SHAKE256 call read to `n v` bytes. -/
+/-- The `v` chain starts of a WOTS+C key: `⌈v / 6⌉` SHAKE256 calls read to `6 n` bytes, chain `i`
+from part `i % 6` of call `i / 6`. -/
 def otsSecrets (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) : m (ChainIndex → Digest) := do
-  let output ← deriveSecrets .chains parameter (.ots lay tree leaf) seed
-  return fun chainIdx => secretOf chainIdx.val output
+  let outputs ← sequenceFin fun call => deriveSecrets .chains parameter (.ots lay tree leaf call) seed
+  return fun chainIdx => secretOf (chainIdx.val % secretsPerCall) (outputs (otsCallOf chainIdx))
 
 def oneTimePublicKey (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) : m (ChainIndex → Digest) := do
@@ -976,11 +1033,12 @@ open Concrete
 
 variable {m : Type → Type} [Monad m] [HasQuery HashSpec m] [HasQuery ShakeCallSpec m]
 
-/-- The `2^a` secrets of a FORS tree: one SHAKE256 call read to `n 2^a` bytes. -/
+/-- The `2^a` secrets of a FORS tree: `⌈2^a / 6⌉` SHAKE256 calls read to `6 n` bytes, leaf `i` from
+part `i % 6` of call `i / 6`. -/
 def forsSecrets (parameter : PublicParameter) (index : Index) (κ : FTree)
     (seed : MasterSeed) : m (FLeaf → Digest) := do
-  let output ← deriveSecrets .leaves parameter (.fors index κ) seed
-  return fun leaf => secretOf leaf.val output
+  let outputs ← sequenceFin fun call => deriveSecrets .leaves parameter (.fors index κ call) seed
+  return fun leaf => secretOf (leaf.val % secretsPerCall) (outputs (forsCallOf leaf))
 
 omit [HasQuery ShakeCallSpec m] in
 /-- A node of a FORS tree over the secrets of its leaves. -/

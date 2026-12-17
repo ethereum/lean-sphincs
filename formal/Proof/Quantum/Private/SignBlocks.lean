@@ -176,6 +176,22 @@ theorem Matched.secrets_eq (mh : Matched s H G P k' T) {a : Bytes} {count : ℕ}
   unfold Gen.secrets
   exact (mh.shake_eq ha hk hc).map fun o ho ↦ chunks_mem_length count N (by decide) o ho
 
+/-- The secrets of a one-time key or a FORS tree, six per SHAKE256 call: each call reads the stream
+of its address. -/
+theorem Matched.keySecrets_eq (mh : Matched s H G P k' T) (count l t typ kp first : ℕ)
+    (hty : be 1 typ ≠ be 1 KEYS) :
+    Same (fun r ↦ ∀ x ∈ r, x.length = N) (Gen.keySecrets H P.toList s.toList count l t typ kp first)
+      (Gen.keySecrets (hashes G P k' T) P.toList zeros.toList count l t typ kp first) := by
+  unfold Gen.keySecrets
+  refine (Same.mapM (R := fun r : List Bytes ↦ ∀ x ∈ r, x.length = N) _ fun j _ ↦
+    mh.secrets_eq (adrs_length ..) (adrs_ne_keys hty) ?_).map fun rs hrs x hx ↦ ?_
+  · have := Nat.min_le_left PER_CALL (count - PER_CALL * j)
+    unfold PER_CALL at this ⊢
+    simp only [N]
+    omega
+  · obtain ⟨r, hr, hxr⟩ := List.mem_flatten.mp hx
+    exact hrs.2 r hr x hxr
+
 theorem Matched.chain_eq (mh : Matched s H G P k' T) {v : Bytes} (hv : v.length = N)
     (l t leaf i st sp : ℕ) :
     Same (fun r ↦ r.length = N) (Gen.chain H P.toList l t leaf i v st sp)
@@ -198,7 +214,7 @@ theorem Matched.digits_eq (mh : Matched s H G P k' T) {M c : Bytes} (hM : M.leng
 theorem Matched.wotsSecrets_eq (mh : Matched s H G P k' T) (l t leaf : ℕ) :
     Same (fun r ↦ ∀ x ∈ r, x.length = N) (Gen.wotsSecrets H P.toList s.toList l t leaf)
       (Gen.wotsSecrets (hashes G P k' T) P.toList zeros.toList l t leaf) :=
-  mh.secrets_eq (adrs_length ..) (adrs_ne_keys (by decide)) (by decide)
+  mh.keySecrets_eq _ _ _ _ _ _ (by decide)
 
 theorem Matched.wotsPk_eq (mh : Matched s H G P k' T) (l t leaf : ℕ) :
     Same (fun r ↦ r.length = N) (Gen.wotsPk H P.toList s.toList l t leaf)
@@ -295,7 +311,7 @@ theorem Matched.forsSign_eq (mh : Matched s H G P k' T) (tree leaf : ℕ) (indic
   · obtain ⟨si, c⟩ := q
     obtain ⟨roots, sig⟩ := rs
     have hroots : roots.length % 20 = 0 := hrs
-    refine (mh.secrets_eq (adrs_length ..) (adrs_ne_keys (by decide)) (by decide)).bind
+    refine (mh.keySecrets_eq _ _ _ _ _ _ (by decide)).bind
       fun sk hsk ↦ ?_
     refine (Same.mapM (R := fun b : Bytes ↦ b.length = N) sk.zipIdx fun q hq ↦ ?_).bind
       fun leaves hl ↦ ?_

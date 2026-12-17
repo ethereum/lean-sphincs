@@ -1,6 +1,7 @@
 module
 
 public import Proof.Spec.Codec
+public import Proof.Spec.KeySecrets
 import all Batteries.Data.List.Basic
 
 @[expose] public section
@@ -147,10 +148,10 @@ theorem adrs_node (lay : Layer) (tree : TreeIndex) (z i : ℕ) :
   adrs_treeFields 2 lay tree 0 z i
 
 /-- The address of the chain starts of a one-time key. -/
-theorem adrs_ots (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) :
-    adrs (layerAddress lay) tree.val WOTS_PRF leaf.val =
-      fieldBytes (keygenDomainFields (.ots lay tree leaf)) :=
-  adrs_treeFields 5 lay tree leaf.val 0 0
+theorem adrs_ots (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (call : OtsCall) :
+    adrs (layerAddress lay) tree.val WOTS_PRF leaf.val 0 (secretsPerCall * call.val) =
+      fieldBytes (keygenDomainFields (.ots lay tree leaf call)) :=
+  adrs_treeFields 5 lay tree leaf.val 0 _
 
 /-- The address of the surrogates. -/
 theorem adrs_surrogates :
@@ -270,20 +271,51 @@ theorem chain_bridge (hH : HashesAgree H f T) (par : PublicParameter) (lay : Lay
       exact congrArg (bytesLE hashBytes)
         (chainWalk_succ par lay tree leaf c start steps value hlt).symm
 
+/-- The chain starts of a one-time key of the spec are those of the proofs. -/
+theorem wotsSecrets_bridge (hH : HashesAgree H f T) (par : PublicParameter) (lay : Layer)
+    (tree : TreeIndex) (leaf : LeafIndex) (seed : MasterSeed) :
+    Gen.wotsSecrets H (bytesLE hashBytes par) (bytesLE 32 seed) (layerAddress lay) tree.val leaf.val =
+      (List.range V).map fun i ↦ bytesLE hashBytes
+        (@Seeded.otsSecrets _ Id _ (idShake T) par lay tree leaf seed
+          ⟨i % numChains, Nat.mod_lt _ (by rw [numChains_eq]; decide)⟩) := by
+  have hv := numChains_eq
+  have hcalls : otsCalls = 7 := by unfold otsCalls secretsPerCall; rw [hv]
+  let call (j : ℕ) : OtsCall := ⟨j % otsCalls, Nat.mod_lt _ (by rw [hcalls]; decide)⟩
+  have hsix : 6 * hashBytes ≤ shakeBytes := by
+    have := ShakeRead.bytes_le .chains
+    simpa [ShakeRead.bytes, secretsPerCall, Nat.mul_comm] using this
+  unfold Gen.wotsSecrets
+  rw [keySecrets_eq_map H _ _ _ _ _ _ _ _
+    (fun j i ↦ bytesLE hashBytes (secretOf i (T (keygenHashInput par (.ots lay tree leaf (call j)) seed))))
+    (fun j k hj hk ↦ by
+      have hj' : j < 7 := by rw [show V = 40 from rfl] at hj; exact hj
+      have hw : 0 + PER_CALL * j = secretsPerCall * (call j).val := by
+        simp only [call, hcalls, Nat.mod_eq_of_lt hj', Nat.zero_add]
+        rfl
+      rw [hw, adrs_ots]
+      exact secrets_bridge hH par _ seed k
+        (le_trans (Nat.mul_le_mul_right hashBytes (show k ≤ 6 from hk)) hsix))]
+  refine List.map_congr_left fun i hi ↦ ?_
+  have hi' : i < 40 := List.mem_range.mp hi
+  have hm : i % numChains = i := Nat.mod_eq_of_lt (by rw [hv]; exact hi')
+  have hc : otsCallOf (⟨i % numChains, Nat.mod_lt _ (by rw [hv]; decide)⟩ : ChainIndex) = call (i / PER_CALL) :=
+    Fin.ext (by simp only [otsCallOf, call, hm, hcalls]; unfold secretsPerCall PER_CALL; omega)
+  simp only [Seeded.otsSecrets, id_bind, id_pure, sequenceFin_id]
+  rw [hc, hm]
+  show _ = bytesLE hashBytes (secretOf (i % secretsPerCall) (shakePrefix .chains (T _)))
+  rw [secretOf_shakePrefix_chains _ (mod_secretsPerCall_lt _)]
+  rfl
+
 /-- A one-time public key of the spec is the leaf of the proofs. -/
 theorem wotsPk_bridge (hH : HashesAgree H f T) (par : PublicParameter) (lay : Layer)
     (tree : TreeIndex) (leaf : LeafIndex) (seed : MasterSeed) :
     Gen.wotsPk H (bytesLE hashBytes par) (bytesLE 32 seed) (layerAddress lay) tree.val leaf.val =
       bytesLE hashBytes (@Concrete.leafHash _ Id _ (idHash f) par lay tree leaf
         (@Seeded.oneTimePublicKey _ Id _ (idHash f) (idShake T) par lay tree leaf seed)) := by
-  have hV : V * hashBytes ≤ shakeBytes := by
-    have := ShakeRead.bytes_le .chains
-    rw [show V = numChains from numChains_eq.symm, Nat.mul_comm]
-    exact this
-  have hsec := secrets_bridge hH par (.ots lay tree leaf) seed V hV
+  have hsec := wotsSecrets_bridge hH par lay tree leaf seed
   have hW : W - 1 = 0 + (chainLength - 1) := by rw [chainLength_eq]; rfl
-  simp only [Gen.wotsPk, Gen.wotsSecrets, id_bind, mapM_id]
-  rw [adrs_ots, hsec, zipIdx_map_range, List.map_map, adrs_leaf, th_bridge hH]
+  simp only [Gen.wotsPk, id_bind, mapM_id]
+  rw [hsec, zipIdx_map_range, List.map_map, adrs_leaf, th_bridge hH]
   show _ = bytesLE hashBytes (@Concrete.tweakableHash _ Id _ (idHash f) par (.leaf lay tree leaf)
     (Concrete.leafPayload _))
   congr 2
@@ -293,9 +325,10 @@ theorem wotsPk_bridge (hH : HashesAgree H f T) (par : PublicParameter) (lay : La
   have hi : i < numChains := by simpa using h2
   simp only [List.getElem_map, List.getElem_range, List.getElem_ofFn, Function.comp_apply]
   rw [hW, chain_bridge hH par lay tree leaf ⟨i, hi⟩ _ 0 _ (by omega)]
-  simp only [Seeded.oneTimePublicKey, Seeded.otsSecrets, id_bind, id_pure, sequenceFin_id]
-  congr 2
-  exact (secretOf_shakePrefix_chains _ ⟨i, hi⟩).symm
+  simp only [Seeded.oneTimePublicKey, id_bind, sequenceFin_id]
+  have e : (⟨i % numChains, Nat.mod_lt _ (by rw [numChains_eq]; decide)⟩ : ChainIndex) = ⟨i, hi⟩ :=
+    Fin.ext (Nat.mod_eq_of_lt hi)
+  rw [e]
 
 /-! ### Trees -/
 

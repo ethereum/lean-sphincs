@@ -14,21 +14,20 @@ theorem fors_step (H : Hashes Id) (hH : H.Sized) (P S : Bytes) (tree leaf : ℕ)
     (hS : S.length = 32) (roots sig : Bytes) (s c : ℕ) (r : Counted (Bytes × Bytes))
     (hr : r = do
       let node := Gen.forsNode (counted H) P tree leaf c
-      let sk ← Gen.secrets (counted H) P S (2 ^ A) (adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A))
+      let sk ← Gen.keySecrets (counted H) P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
       let leaves ← sk.zipIdx.mapM fun (x, j) ↦ node 0 j x
       let levels ← Gen.merkle node A leaves
       let path := (List.range A).map fun z ↦ (levels.getD z []).getD ((s / 2 ^ z).xor 1) []
       pure (roots ++ (levels.getD A []).getD 0 [], sig ++ sk.getD s [] ++ path.flatten)) :
-    r.1.1.length = roots.length + N ∧ r.2 = 151 + 2 ^ A + (2 ^ A - 1) := by
+    r.1.1.length = roots.length + N ∧ r.2 = 171 + 2 ^ A + (2 ^ A - 1) := by
   subst hr
   have hnode := fun z i x (hx : x.length = 2 * N) ↦
     forsNode_calls H hH P tree leaf c hP z i x (Nat.le_of_eq hx)
   simp only [Counted.bind_fst, Counted.bind_snd, Counted.pure_fst, Counted.pure_snd, Nat.add_zero]
-  have hsl := secrets_length H hH P S (2 ^ A) (adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A))
-  have hsm := secrets_mem_length H hH P S (2 ^ A) (adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A))
-  have hsc := secrets_calls H P S (2 ^ A) (adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A)) hP hS
-    (adrs_length ..)
-  generalize Gen.secrets (counted H) P S (2 ^ A) (adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A)) = sk
+  have hsl := keySecrets_length H hH P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
+  have hsm := keySecrets_mem_length H hH P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
+  have hsc := keySecrets_calls H P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A) hP hS
+  generalize Gen.keySecrets (counted H) P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A) = sk
     at hsl hsm hsc ⊢
   have hone : ∀ p ∈ sk.1.zipIdx,
       ((fun (x, j) ↦ Gen.forsNode (counted H) P tree leaf c 0 j x : Bytes × ℕ → Counted Bytes)
@@ -79,7 +78,7 @@ theorem fors_fold {α β γ : Type} (l : List α) (c d : ℕ) (b : Bytes × β)
 /-- FORS signing makes, per tree, the calls of its secrets, leaves and nodes, then 3 for the key. -/
 theorem forsSign_calls (H : Hashes Id) (hH : H.Sized) (P S : Bytes) (tree leaf : ℕ)
     (indices : List ℕ) (hP : P.length = N) (hS : S.length = 32) (hK : indices.length = K) :
-    (Gen.forsSign (counted H) P S tree leaf indices).2 = K * (151 + 2 ^ A + (2 ^ A - 1)) + 3 := by
+    (Gen.forsSign (counted H) P S tree leaf indices).2 = K * (171 + 2 ^ A + (2 ^ A - 1)) + 3 := by
   unfold Gen.forsSign
   have hl : indices.zipIdx.length = K := by rw [List.length_zipIdx, hK]
   rw [← hl]

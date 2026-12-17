@@ -136,6 +136,11 @@ theorem lifts_secrets (P S : Bytes) (count : ℕ) (address : Bytes) :
     Lifts σ (secrets P S count address) (Gen.secrets (hashesOf σ) P S count address) :=
   (lifts_shake256 σ _ _).map _
 
+theorem lifts_keySecrets (P S : Bytes) (count layer tree typ keypair first : ℕ) :
+    Lifts σ (keySecrets P S count layer tree typ keypair first)
+      (Gen.keySecrets (hashesOf σ) P S count layer tree typ keypair first) :=
+  (Lifts.mapM (fun _ ↦ lifts_secrets σ _ _ _ _) _).map _
+
 /-- `merkle` over a node function whose every value lifts. -/
 theorem lifts_merkle {node : ℕ → ℕ → Bytes → Perm Bytes} {node' : ℕ → ℕ → Bytes → Id Bytes}
     (h : ∀ z i x, Lifts σ (node z i x) (node' z i x)) : ∀ (height : ℕ) (leaves : List Bytes),
@@ -165,7 +170,7 @@ theorem lifts_digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes) :
 
 theorem lifts_wotsSecrets (P S : Bytes) (layer tree leaf : ℕ) :
     Lifts σ (wotsSecrets P S layer tree leaf) (Gen.wotsSecrets (hashesOf σ) P S layer tree leaf) :=
-  lifts_secrets σ _ _ _ _
+  lifts_keySecrets σ _ _ _ _ _ _ _ _
 
 theorem lifts_wotsPk (P S : Bytes) (layer tree leaf : ℕ) :
     Lifts σ (wotsPk P S layer tree leaf) (Gen.wotsPk (hashesOf σ) P S layer tree leaf) :=
@@ -209,7 +214,7 @@ theorem lifts_forsNode (P : Bytes) (tree leaf c z i : ℕ) (x : Bytes) :
 theorem lifts_forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) :
     Lifts σ (forsSign P S tree leaf indices) (Gen.forsSign (hashesOf σ) P S tree leaf indices) :=
   (Lifts.foldlM (fun ⟨_, _⟩ ⟨_, c⟩ ↦
-    (lifts_secrets σ _ _ _ _).bind fun _ ↦
+    (lifts_keySecrets σ _ _ _ _ _ _ _ _).bind fun _ ↦
       (Lifts.mapM (fun ⟨_, _⟩ ↦ lifts_forsNode σ P tree leaf c _ _ _) _).bind fun _ ↦
         (lifts_merkle σ (lifts_forsNode σ P tree leaf c) _ _).bind fun _ ↦ Lifts.of_pure _)
     _ _).bind fun ⟨_, _⟩ ↦ (lifts_th σ _ _ _).bind fun _ ↦ Lifts.of_pure _

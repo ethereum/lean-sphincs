@@ -118,7 +118,7 @@ def layerOf (lab : Ix → Tag → Digest) (index : Index) (lay : Layer)
 /-- The FORS opening of a selection at an index: per tree the secret of the selected leaf and its
 authentication path. -/
 def openingOf (lab : Ix → Tag → Digest) (index : Index) (sel : Sel) : FTree → TreeOpening :=
-  fun κ => ⟨atomVal lab (secAtom (.inr (.fsec index κ)) (sel κ).val),
+  fun κ => ⟨atomVal lab (fsecAtom index κ (sel κ)),
     fun level => atomVal lab (fnodeAtom index κ level.val (Nat.xor ((sel κ).val / 2 ^ level.val) 1))⟩
 
 /-- The tail of a signature at an index with a selection: the opening and the layers, if the
@@ -425,9 +425,9 @@ theorem reads_derive {i : Ix} {read' : ShakeRead} {dom : KeygenDomain}
 omit hH in
 theorem atomVal_chainAtom_zero (key : KeyAt) (c : ChainIndex) :
     atomVal (lab T u) (chainAtom key c 0) =
-      secretOf c.val (label T (ixNode u (.inl (.wsec key)))).2 := by
-  simp only [chainAtom, secAtom_eq (chain_lt_shakeSlots c)]
-  exact (secretOf_label T (b := ixNode u (.inl (.wsec key))) rfl _).symm
+      secretOf (c.val % secretsPerCall) (label T (ixNode u (.inl (.wsec key (otsCallOf c))))).2 := by
+  simp only [chainAtom, secAtom_eq (mod_lt_shakeSlots _)]
+  exact (secretOf_label T (b := ixNode u (.inl (.wsec key (otsCallOf c)))) rfl _).symm
 
 /-- The chain starts of a key. -/
 theorem reads_otsSecrets (key : KeyAt) :
@@ -436,9 +436,10 @@ theorem reads_otsSecrets (key : KeyAt) :
         OracleComp SchemeHashSpec _)
       (fun c => atomVal (lab T u) (chainAtom key c 0)) := by
   unfold Seeded.otsSecrets
-  refine Reads.bind (reads_derive hH (i := .inl (.wsec key)) rfl .chains) ?_
+  refine Reads.bind
+    (Reads.sequenceFin fun call => reads_derive hH (i := .inl (.wsec key call)) rfl .chains) ?_
   refine (Reads.pure _).congr (funext fun c => ?_)
-  rw [atomVal_chainAtom_zero, secretOf_shakePrefix_chains]
+  rw [atomVal_chainAtom_zero, secretOf_shakePrefix_chains _ (mod_secretsPerCall_lt _)]
 
 /-- A walk along a chain of a key, from the value at a position. -/
 theorem reads_chainWalk (key : KeyAt) (c : ChainIndex) : ∀ (steps start : ℕ),
@@ -657,12 +658,13 @@ theorem reads_treeRoot {lay : Layer} (hlay : lay.val ≠ 0) {tree : TreeIndex}
 theorem reads_forsSecrets (index : Index) (κ : FTree) :
     Reads H (userInputs T u)
       (Seeded.forsSecrets (param T u) index κ (seed T u) : OracleComp SchemeHashSpec _)
-      (fun leaf => atomVal (lab T u) (secAtom (.inr (.fsec index κ)) leaf.val)) := by
+      (fun leaf => atomVal (lab T u) (fsecAtom index κ leaf)) := by
   unfold Seeded.forsSecrets
-  refine Reads.bind (reads_derive hH (i := .inr (.fsec index κ)) rfl .leaves) ?_
+  refine Reads.bind
+    (Reads.sequenceFin fun call => reads_derive hH (i := .inr (.fsec index κ call)) rfl .leaves) ?_
   refine (Reads.pure _).congr (funext fun leaf => ?_)
-  rw [secretOf_shakePrefix_leaves, secAtom_eq (leaf_lt_shakeSlots leaf)]
-  exact secretOf_label T (b := ixNode u (.inr (.fsec index κ))) rfl ⟨_, _⟩
+  rw [secretOf_shakePrefix_leaves _ (mod_secretsPerCall_lt _), fsecAtom, secAtom_eq (mod_lt_shakeSlots _)]
+  exact secretOf_label T (b := ixNode u (.inr (.fsec index κ (forsCallOf leaf)))) rfl ⟨_, _⟩
 
 omit hH in
 theorem fleaf_mod {node : ℕ} (h : node < 2 ^ forsHeight) :
@@ -674,7 +676,7 @@ theorem reads_forsNode (index : Index) (κ : FTree) : ∀ (level node : ℕ), le
     node < 2 ^ (forsHeight - level) →
     Reads H (userInputs T u)
       (Seeded.forsNode (param T u) index κ
-        (fun leaf => atomVal (lab T u) (secAtom (.inr (.fsec index κ)) leaf.val)) level node :
+        (fun leaf => atomVal (lab T u) (fsecAtom index κ leaf)) level node :
         OracleComp SchemeHashSpec Digest)
       (atomVal (lab T u) (fnodeAtom index κ level node))
   | 0, node, _, hn => by
@@ -683,7 +685,7 @@ theorem reads_forsNode (index : Index) (κ : FTree) : ∀ (level node : ℕ), le
     rw [fleaf_mod hn']
     refine (reads_tweak hH (i := .inr (.fleaf index κ ⟨node, hn'⟩)) rfl ?_).congr ?_
     · change payOf [_] (lab T u) = _
-      rw [payOf_singleton, Atom.eval_of_isValue (isValue_secAtom _ _), Nat.mod_eq_of_lt hn']
+      rw [payOf_singleton, fsecAtom, Atom.eval_of_isValue (isValue_secAtom _ _)]
     · simp only [fnodeAtom, dite_eq_left hn']
       rfl
   | level + 1, node, hlevel, hn => by

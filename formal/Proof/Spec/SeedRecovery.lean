@@ -170,15 +170,15 @@ theorem wotsSign_none_calls_ge (H : Hashes Id) (P S : Bytes) (layer tree leaf : 
   · simp only [Counted.bind_fst, Counted.pure_fst] at h
     cases h
 
-/-- A lower layer of `Gen.signLayer` makes at least `19,647` calls on every path, and at least
+/-- A lower layer of `Gen.signLayer` makes at least `19,679` calls on every path, and at least
 `ATTEMPTS` calls whenever it returns `none`. -/
 theorem signLayer_lower_calls_ge (H : Hashes Id) (hH : H.Sized) (sk : SecretKey)
     (hsk : sk.WellFormed) (index layer : ℕ) (hl : layer < 2) (M : Bytes) (hM : M.length = N) :
-    19647 ≤ (Gen.signLayer (counted H) sk index layer M).2 ∧
+    19679 ≤ (Gen.signLayer (counted H) sk index layer M).2 ∧
       ((Gen.signLayer (counted H) sk index layer M).1 = none →
         ATTEMPTS ≤ (Gen.signLayer (counted H) sk index layer M).2) := by
-  have htree : 32 * (6 + V * (W - 1) + 7) + 31 = 19647 := by decide
-  have hatt : 19647 ≤ ATTEMPTS := by decide
+  have htree : 32 * (7 + V * (W - 1) + 7) + 31 = 19679 := by decide
+  have hatt : 19679 ≤ ATTEMPTS := by decide
   unfold Gen.signLayer
   have hw := wotsSign_none_calls_ge H sk.P sk.S layer (position index layer).1
     (position index layer).2 M hsk.P hM
@@ -206,12 +206,12 @@ private theorem ge_bind {α β : Type} {x : Counted α} {F : α → Counted β} 
   exact h
 
 /-- Every execution of `Gen.sign` under a well-formed secret key and a 40-byte message makes at
-least `76,663` permutation calls, whether it succeeds or returns `none`. -/
+least `77,067` permutation calls, whether it succeeds or returns `none`. -/
 theorem sign_calls_ge (H : Hashes Id) (hH : H.Sized) (sk : SecretKey) (hsk : sk.WellFormed)
     (m : Bytes) (hm : m.length = MSG_LEN) :
-    76663 ≤ (Gen.sign (counted H) sk m).run.2 := by
-  have hfors : K * (151 + 2 ^ A + (2 ^ A - 1)) + 3 = 37369 := by decide
-  have hatt : 76663 ≤ ATTEMPTS := by decide
+    77067 ≤ (Gen.sign (counted H) sk m).run.2 := by
+  have hfors : K * (171 + 2 ^ A + (2 ^ A - 1)) + 3 = 37709 := by decide
+  have hatt : 77067 ≤ ATTEMPTS := by decide
   have hrc := randomizer_calls H sk m hsk.P hsk.root hm ATTEMPTS
   have hrn := randomizer_none_tries H sk m ATTEMPTS
   have hrs := randomizer_some H sk m ATTEMPTS
@@ -260,8 +260,8 @@ theorem sign_calls_ge (H : Hashes Id) (hH : H.Sized) (sk : SecretKey) (hsk : sk.
     have h1 := (hrc R0).trans (hrn R0 hnone)
     omega
 
-/-- Signing under any generated key of `Spec.scheme p` makes at least `76,663` calls of `π`. -/
-theorem sign_min_cost (p : Profile) : SignMinCost (scheme p) 76663 := by
+/-- Signing under any generated key of `Spec.scheme p` makes at least `77,067` calls of `π`. -/
+theorem sign_min_cost (p : Profile) : SignMinCost (scheme p) 77067 := by
   intro σ seed keys hkeys message out hout
   simp only [scheme, simulateQ_keygen, support_pure, Set.mem_singleton_iff] at hkeys
   subst hkeys
@@ -343,17 +343,17 @@ theorem seedRecoveryResistant (p : Profile) :
     have hH : maxLayerHeight = 20 := by cases p <;> rfl
     have hW : chainLength = 16 := by cases p <;> rfl
     have hKcost : Rpm.Cost.keygenCost ≤ keygenCalls p.b := by cases p <;> decide +kernel
-    have hScost : Rpm.Cost.signCost ≤ 17_180_024_328 := by cases p <;> decide +kernel
+    have hScost : Rpm.Cost.signCost ≤ 17_180_025_138 := by cases p <;> decide +kernel
     set b₁ := q - keygenCalls p.b
-    set b₂ := (q - keygenCalls p.b) / 76663
+    set b₂ := (q - keygenCalls p.b) / 77067
     set Q := Rpm.Cost.keygenCost + (b₁ + Rpm.Cost.signCost * b₂) + Rpm.Cost.keygenCost
     have hQ : Q ≤ 224_100 * q := by
-      have hmul : 76663 * b₂ ≤ q - keygenCalls p.b := Nat.mul_div_le _ _
+      have hmul : 77067 * b₂ ≤ q - keygenCalls p.b := Nat.mul_div_le _ _
       have hs : Rpm.Cost.signCost * b₂ ≤ 224_098 * (q - keygenCalls p.b) := by
         calc Rpm.Cost.signCost * b₂
-            ≤ 17_180_024_328 * b₂ := Nat.mul_le_mul_right b₂ hScost
-          _ ≤ (224_098 * 76663) * b₂ := Nat.mul_le_mul_right b₂ (by decide)
-          _ = 224_098 * (76663 * b₂) := by ring
+            ≤ 17_180_025_138 * b₂ := Nat.mul_le_mul_right b₂ hScost
+          _ ≤ (224_098 * 77067) * b₂ := Nat.mul_le_mul_right b₂ (by decide)
+          _ = 224_098 * (77067 * b₂) := by ring
           _ ≤ 224_098 * (q - keygenCalls p.b) := Nat.mul_le_mul_left 224_098 hmul
       have hs' : Rpm.Cost.signCost * b₂ ≤ 224_098 * q :=
         hs.trans (Nat.mul_le_mul_left 224_098 (Nat.sub_le _ _))

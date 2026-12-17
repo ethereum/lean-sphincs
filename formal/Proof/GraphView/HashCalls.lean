@@ -9,8 +9,8 @@ public import Proof.Classification.Tree
 section
 
 /-! Exact hash-call counts (`hashCalls`) of the honest seeded computations on a fixed answer function. A
-SHAKE256 derivation counts as one call: the `v` chain starts of a one-time key, the `2^a` secrets of a
-FORS tree, the surrogates of the top layer. -/
+SHAKE256 derivation counts as one call: six chain starts of a one-time key (7 calls per key), six
+secrets of a FORS tree (171 calls per tree), the surrogates of the top layer. -/
 
 open OracleComp OracleSpec
 
@@ -83,16 +83,17 @@ theorem hashCalls_chainWalk (f : QueryImpl HashSpec Id) (parameter : PublicParam
 theorem hashCalls_otsSecrets (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (seed : MasterSeed) :
     hashCalls f (Seeded.otsSecrets parameter lay tree leaf seed :
-      OracleComp HashSpec (ChainIndex → Digest)) = 1 := by
-  simp only [Seeded.otsSecrets, hashCalls_bind, hashCalls_deriveSecrets, hashCalls_pure,
-    Nat.add_zero]
+      OracleComp HashSpec (ChainIndex → Digest)) = otsCalls := by
+  simp only [Seeded.otsSecrets, hashCalls_bind, hashCalls_sequenceFin, hashCalls_deriveSecrets,
+    hashCalls_pure, Nat.add_zero, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+    Nat.mul_one]
 
-/-- A one-time key costs `1 + v (w - 1)` calls: `1 + 40 · 15 = 601`. -/
+/-- A one-time key costs `⌈v / 6⌉ + v (w - 1)` calls: `7 + 40 · 15 = 607`. -/
 theorem hashCalls_oneTimePublicKey (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex) (seed : MasterSeed) :
     hashCalls f (Seeded.oneTimePublicKey parameter lay tree leaf seed :
       OracleComp HashSpec (ChainIndex → Digest)) =
-      1 + numChains * (chainLength - 1) := by
+      otsCalls + numChains * (chainLength - 1) := by
   simp only [Seeded.oneTimePublicKey, hashCalls_sequenceFin, hashCalls_bind, hashCalls_otsSecrets]
   have walk (chain : ChainIndex) (value : Digest) :
       hashCalls f (chainWalk parameter lay tree leaf chain 0 (chainLength - 1) value :
@@ -100,8 +101,8 @@ theorem hashCalls_oneTimePublicKey (f : QueryImpl HashSpec Id) (parameter : Publ
     hashCalls_chainWalk f parameter lay tree leaf chain 0 (chainLength - 1) value (by omega)
   simp only [walk, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
-/-- The hash calls of a one-time leaf with one node of its tree: `1 + v (w - 1) + 1 + 1 = 603`. -/
-def leafCost : Nat := 1 + numChains * (chainLength - 1) + 2
+/-- The hash calls of a one-time leaf with one node of its tree: `7 + v (w - 1) + 1 + 1 = 609`. -/
+def leafCost : Nat := otsCalls + numChains * (chainLength - 1) + 2
 
 omit [ShakeTable] in
 theorem leafCost_ge : 98 ≤ leafCost := by
@@ -148,9 +149,10 @@ theorem hashCalls_treeNodes (f : QueryImpl HashSpec Id) (parameter : PublicParam
 theorem hashCalls_forsSecrets (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (index : Index) (κ : FTree) (seed : MasterSeed) :
     hashCalls f (Seeded.forsSecrets parameter index κ seed : OracleComp HashSpec (FLeaf → Digest)) =
-      1 := by
-  simp only [Seeded.forsSecrets, hashCalls_bind, hashCalls_deriveSecrets, hashCalls_pure,
-    Nat.add_zero]
+      forsCalls := by
+  simp only [Seeded.forsSecrets, hashCalls_bind, hashCalls_sequenceFin, hashCalls_deriveSecrets,
+    hashCalls_pure, Nat.add_zero, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+    Nat.mul_one]
 
 theorem hashCalls_forsNode (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (index : Index) (κ : FTree) (secrets : FLeaf → Digest) (level node : Nat)
@@ -169,13 +171,13 @@ theorem hashCalls_forsNode (f : QueryImpl HashSpec Id) (parameter : PublicParame
 theorem hashCalls_forsRoot (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (index : Index) (κ : FTree) (seed : MasterSeed) :
     hashCalls f (Seeded.forsRoot parameter index κ seed : OracleComp HashSpec Digest) =
-      1 + (2 ^ (forsHeight + 1) - 1) := by
+      forsCalls + (2 ^ (forsHeight + 1) - 1) := by
   rw [Seeded.forsRoot, hashCalls_bind, hashCalls_forsSecrets, hashCalls_forsNode f _ _ _ _ _ _ le_rfl]
 
 theorem hashCalls_forsKey (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (index : Index) (seed : MasterSeed) :
     hashCalls f (Seeded.forsKey parameter index seed : OracleComp HashSpec ForsKey) =
-      forsTrees * (1 + (2 ^ (forsHeight + 1) - 1)) + 1 := by
+      forsTrees * (forsCalls + (2 ^ (forsHeight + 1) - 1)) + 1 := by
   rw [Seeded.forsKey, hashCalls_bind, hashCalls_sequenceFin, forsRootsHash, hashCalls_tweakableHash]
   simp only [hashCalls_forsRoot, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 

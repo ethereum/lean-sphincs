@@ -324,7 +324,8 @@ theorem Only.otsSecrets (parameter : PublicParameter) (lay : Layer) (tree : Tree
     (leaf : LeafIndex) (seed : MasterSeed) :
     Only (otsSecrets parameter lay tree leaf seed :
       OracleComp HashSpec (ChainIndex → Digest)) :=
-  Short.Only.bind (Short.Only.deriveSecrets _ _ _ _) (fun _ => Short.Only.pure' _)
+  Short.Only.bind (Short.Only.sequenceFin _ fun _ => Short.Only.deriveSecrets _ _ _ _)
+    (fun _ => Short.Only.pure' _)
 
 theorem Only.oneTimePublicKey (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) :
@@ -378,7 +379,8 @@ theorem Only.treeNodes (parameter : PublicParameter) (lay : Layer) (tree : TreeI
 theorem Only.forsSecrets (parameter : PublicParameter) (index : Index) (κ : FTree)
     (seed : MasterSeed) :
     Short.Only (forsSecrets parameter index κ seed : OracleComp HashSpec (FLeaf → Digest)) :=
-  Short.Only.bind (Short.Only.deriveSecrets _ _ _ _) (fun _ => Short.Only.pure' _)
+  Short.Only.bind (Short.Only.sequenceFin _ fun _ => Short.Only.deriveSecrets _ _ _ _)
+    (fun _ => Short.Only.pure' _)
 
 omit [ShakeTable] in
 theorem Only.forsNode (parameter : PublicParameter) (index : Index) (κ : FTree)

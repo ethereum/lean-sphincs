@@ -115,18 +115,18 @@ def otsSecret (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex) (le
 theorem otsSecret_eq (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
     (seed : MasterSeed) (chainIdx : ChainIndex) :
     otsSecret f parameter lay tree leaf seed chainIdx =
-      secretOf chainIdx.val
-        (ShakeTable.fn (keygenHashInput parameter (.ots lay tree leaf) seed)) := by
+      secretOf (chainIdx.val % secretsPerCall)
+        (ShakeTable.fn (keygenHashInput parameter (.ots lay tree leaf (otsCallOf chainIdx)) seed)) := by
   simp only [otsSecret, otsStart, evalWithAnswerFn_bind, evalWithAnswerFn_pure, eval_deriveSecrets,
-    secretOf_shakePrefix_chains]
+    secretOf_shakePrefix_chains _ (mod_secretsPerCall_lt _)]
 
 @[simp] theorem eval_otsSecrets (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (seed : MasterSeed) :
     evalWithAnswerFn f (otsSecrets parameter lay tree leaf seed : OracleComp HashSpec (ChainIndex → Digest))
       = otsSecret f parameter lay tree leaf seed := by
   funext chainIdx
-  simp only [otsSecrets, otsSecret_eq, evalWithAnswerFn_bind, evalWithAnswerFn_pure,
-    eval_deriveSecrets, secretOf_shakePrefix_chains]
+  simp only [otsSecrets, otsSecret_eq, evalWithAnswerFn_bind, evalWithAnswerFn_pure, eval_sequenceFin,
+    eval_deriveSecrets, secretOf_shakePrefix_chains _ (mod_secretsPerCall_lt _)]
 
 def otsEndpoint (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex) (leaf : LeafIndex)
     (seed : MasterSeed) (chainIdx : ChainIndex) : Digest :=
@@ -302,17 +302,17 @@ def forsSecretValue (leaf : FLeaf) : Digest :=
 
 theorem forsSecretValue_eq (leaf : FLeaf) :
     forsSecretValue f parameter index κ seed leaf =
-      secretOf leaf.val
-        (ShakeTable.fn (keygenHashInput parameter (.fors index κ) seed)) := by
+      secretOf (leaf.val % secretsPerCall)
+        (ShakeTable.fn (keygenHashInput parameter (.fors index κ (forsCallOf leaf)) seed)) := by
   simp only [forsSecretValue, Seeded.forsSecret, evalWithAnswerFn_bind, evalWithAnswerFn_pure,
-    eval_deriveSecrets, secretOf_shakePrefix_leaves]
+    eval_deriveSecrets, secretOf_shakePrefix_leaves _ (mod_secretsPerCall_lt _)]
 
 @[simp] theorem eval_forsSecrets :
     evalWithAnswerFn f (Seeded.forsSecrets parameter index κ seed : OracleComp HashSpec (FLeaf → Digest))
       = forsSecretValue f parameter index κ seed := by
   funext leaf
   simp only [Seeded.forsSecrets, forsSecretValue_eq, evalWithAnswerFn_bind, evalWithAnswerFn_pure,
-    eval_deriveSecrets, secretOf_shakePrefix_leaves]
+    eval_sequenceFin, eval_deriveSecrets, secretOf_shakePrefix_leaves _ (mod_secretsPerCall_lt _)]
 
 /-- The honest value of a FORS node at tree level `level`. -/
 def forsNodeValue (level node : Nat) : Digest :=

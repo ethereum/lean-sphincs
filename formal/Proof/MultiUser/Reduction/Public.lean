@@ -71,9 +71,9 @@ def HNode.OffKept : HNode → Prop
 /-- The parts of the answers of the nodes of a key that are public when the indices and selections
 `Ou` are opened (see the module docstring). -/
 def PubIx (lab : Ix → Tag → Digest) (Ou : Index → Sel → Prop) : Ix → Tag → Prop
-  | .inl (.wsec key), .sec j => ∃ d, UsedKey Ou key ∧ digitsOf lab key = some d ∧
-      ∃ i : ChainIndex, i.val = j.val ∧ (d i).val = 0
-  | .inl (.wsec _), _ => False
+  | .inl (.wsec key call), .sec j => ∃ d, UsedKey Ou key ∧ digitsOf lab key = some d ∧
+      ∃ i : ChainIndex, otsCallOf i = call ∧ i.val % secretsPerCall = j.val ∧ (d i).val = 0
+  | .inl (.wsec _ _), _ => False
   | .inl (.step key i pos), _ => ∃ d, UsedKey Ou key ∧ digitsOf lab key = some d ∧
       (d i).val ≤ pos.val + 1
   | .inl (.wpk key), _ => ¬ (HNode.wpk key).OffKept ∧
@@ -83,8 +83,9 @@ def PubIx (lab : Ix → Tag → Digest) (Ou : Index → Sel → Prop) : Ix → T
       (lay = topLayer ∨ UsedTree Ou lay tree)
   | .inl (.spine _), _ => True
   | .inl .sur, _ => True
-  | .inr (.fsec idx κ), .sec j => ∃ s, Ou idx s ∧ (s κ).val = j.val
-  | .inr (.fsec _ _), _ => False
+  | .inr (.fsec idx κ call), .sec j => ∃ s, Ou idx s ∧ forsCallOf (s κ) = call ∧
+      (s κ).val % secretsPerCall = j.val
+  | .inr (.fsec _ _ _), _ => False
   | .inr (.fleaf idx _ _), _ => ∃ s, Ou idx s
   | .inr (.fnode idx _ _ _), _ => ∃ s, Ou idx s
   | .inr (.froots idx), _ => ∃ s, Ou idx s
@@ -149,13 +150,15 @@ theorem chainAtom_pub_iff (key : KeyAt) (ci : ChainIndex) {pos : ℕ} (hpos : po
       ∃ d, UsedKey Ou key ∧ digitsOf lab key = some d ∧ (d ci).val ≤ pos := by
   cases pos with
   | zero =>
-    simp only [chainAtom, secAtom_eq (chain_lt_shakeSlots ci), Atom.Pub, PubIx]
+    simp only [chainAtom, secAtom_eq (mod_lt_shakeSlots _), Atom.Pub, PubIx]
     constructor
-    · rintro ⟨d, hu, hd, i, hi, hz⟩
-      obtain rfl : i = ci := Fin.ext hi
+    · rintro ⟨d, hu, hd, i, hc, hm, hz⟩
+      have h1 := congrArg Fin.val hc
+      simp only [otsCallOf] at h1
+      obtain rfl : i = ci := Fin.ext (by unfold secretsPerCall at h1 hm; omega)
       exact ⟨d, hu, hd, by omega⟩
     · rintro ⟨d, hu, hd, hz⟩
-      exact ⟨d, hu, hd, ci, rfl, by omega⟩
+      exact ⟨d, hu, hd, ci, rfl, rfl, by omega⟩
   | succ p =>
     have hlt : p < chainLength - 1 := by omega
     simp only [chainAtom, dite_eq_left hlt, loAtom, Atom.Pub, PubIx]
@@ -249,8 +252,8 @@ theorem pubIx_closed (hland : ∀ index sel, Ou index sel → Landed index) {i :
   · trivial
   · exact node_pub_of_child (hatoms _ (by simp [Ix.atoms])) t
   · trivial
-  · have hmem := hatoms (secAtom (.inr (.fsec idx κ)) l.val) (by simp [Ix.atoms])
-    rw [secAtom_eq (leaf_lt_shakeSlots l)] at hmem
+  · have hmem := hatoms (fsecAtom idx κ l) (by simp [Ix.atoms])
+    rw [fsecAtom, secAtom_eq (mod_lt_shakeSlots _)] at hmem
     obtain ⟨s, hs, -⟩ := hmem
     exact ⟨s, hs⟩
   · have hmem := hatoms (fnodeAtom idx κ lv.val (2 * l.val)) (by simp [Ix.atoms])

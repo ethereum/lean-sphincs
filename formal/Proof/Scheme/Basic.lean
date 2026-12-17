@@ -95,8 +95,12 @@ theorem ShakeRead.bytes_le (read : ShakeRead) : read.bytes ≤ shakeBytes := by
   · simp only [ShakeRead.bytes, shakeBytes, hn, hv]
     have : 40 ≤ max 40 (2 ^ forsHeight) := le_max_left _ _
     omega
-  · exact Nat.mul_le_mul_left _ (le_max_left _ _)
-  · exact Nat.mul_le_mul_left _ (le_max_right _ _)
+  · simp only [ShakeRead.bytes, shakeBytes, hn, hv, secretsPerCall]
+    have : 40 ≤ max 40 (2 ^ forsHeight) := le_max_left _ _
+    omega
+  · simp only [ShakeRead.bytes, shakeBytes, hn, hv, secretsPerCall]
+    have : 40 ≤ max 40 (2 ^ forsHeight) := le_max_left _ _
+    omega
   · refine Nat.mul_le_mul_left _ (le_trans ?_ (le_max_left _ _))
     have := Params.topHeight_le
     have := Params.below_le

@@ -27,7 +27,8 @@ def callCost (n : Nat) : Nat := n / 136 + 1
 
 /-- Keccak-f permutations of a SHAKE256 call on an `n`-byte input read to `read`: those of the
 input, and one more per further block of 136 bytes read. On the scheme's inputs of 74 bytes: 1 for
-the key derivation, 6 for a WOTS+C key, 151 for a FORS tree, 2 for the surrogates of the standard users. -/
+the key derivation, 1 for each call of a WOTS+C key or a FORS tree (six secrets), 2 for the surrogates
+of the standard users. -/
 def shakeCallCost (n : Nat) (read : ShakeRead) : Nat := callCost n + (read.blocks - 1)
 
 /-- The hash inputs of the run under an answer function. -/

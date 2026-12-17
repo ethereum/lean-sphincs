@@ -91,8 +91,21 @@ def derive(count):
     return DERIVE + -(-count * N // RATE) - 1
 
 
-WOTS_DERIVE = derive(CHAINS)                         # the chain starts of a one-time key: one call
-FORS_TREE_DERIVE = derive(2**FORS_HEIGHT)            # the leaf secrets of one FORS tree: one call
+PER_CALL = 6    # secrets per SHAKE256 call of a one-time key or a FORS tree: 6 n = 120 bytes, one block
+
+
+def key_calls(count):
+    """SHAKE256 calls that give `count` secrets of a one-time key or a FORS tree, PER_CALL per call."""
+    return -(-count // PER_CALL)
+
+
+def key_derive(count):
+    """Permutations of the calls that give `count` secrets of a one-time key or a FORS tree."""
+    return sum(derive(min(PER_CALL, count - PER_CALL * j)) for j in range(key_calls(count)))
+
+
+WOTS_DERIVE = key_derive(CHAINS)                     # the chain starts of a one-time key: 7 calls of one block
+FORS_TREE_DERIVE = key_derive(2**FORS_HEIGHT)        # the leaf secrets of one FORS tree: 171 calls of one block
 WOTS_PK = call(CHAINS * N)                           # the one-time public key, from its chain ends
 FRAME = 2 + 18  # 0x00, the length of the context, the context (18 bytes): FIPS 205's framing of the message
 RND_LENGTH = 32 + N + FRAME + MESSAGE     # PRF_msg over SK.prf || P || M' (112 bytes): the randomizer
@@ -124,10 +137,10 @@ def keygen(b):
 
 
 def keygen_calls(b):
-    """Hash calls of the same key generation: one derivation of P and SK.prf from SK.seed, per leaf one derivation
-    of its chain starts, a call per chain step and the one-time public key, a call per node, a surrogate and a node per
-    level above the kept subtree."""
-    leaf = 1 + CHAINS * (CHAIN_LENGTH - 1) + 1
+    """Hash calls of the same key generation: one derivation of P and SK.prf from SK.seed, per leaf the derivations
+    of its chain starts (six per call), a call per chain step and the one-time public key, a call per node, a surrogate
+    and a node per level above the kept subtree."""
+    leaf = key_calls(CHAINS) + CHAINS * (CHAIN_LENGTH - 1) + 1
     return 1 + 2**b * leaf + (2**b - 1) + (1 if b < TOP else 0) + (TOP - b)
 
 

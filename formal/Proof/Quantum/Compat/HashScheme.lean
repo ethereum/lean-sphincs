@@ -15,7 +15,7 @@ are not part of the security model.
 namespace leanSphincs.QuantumGame.HashScheme
 
 open Spec (Bytes N LAYERS K A V W T MSG_LEN SIG ATTEMPTS Profile TAG FRAME CHAIN WOTS_PK TREE
-  FORS_TREE FORS_ROOTS WOTS_PRF FORS_PRF ENCODING SURROGATE KEYS be toNat chunks adrs position
+  FORS_TREE FORS_ROOTS WOTS_PRF FORS_PRF ENCODING SURROGATE KEYS PER_CALL be toNat chunks adrs position
   SecretKey)
 open _root_.Quantum.Qrom QuantumBridge
 
@@ -48,6 +48,10 @@ def th (P address x : Bytes) : Id Bytes :=
 def secrets (P S : Bytes) (count : ℕ) (address : Bytes) : Id (List Bytes) :=
   pure (chunks (H.shake256 (P ++ address ++ S) (count * N)) N)
 
+def keySecrets (P S : Bytes) (count layer tree typ keypair first : ℕ) : Id (List Bytes) :=
+  List.flatten <$> (List.range ((count + PER_CALL - 1) / PER_CALL)).mapM fun j ↦
+    secrets H P S (min PER_CALL (count - PER_CALL * j)) (adrs layer tree typ keypair 0 (first + PER_CALL * j))
+
 def chain (P : Bytes) (layer tree leaf i : ℕ) (value : Bytes) (start stop : ℕ) : Id Bytes :=
   (List.range' start (stop - start)).foldlM
     (fun value j ↦ th H P (adrs layer tree CHAIN leaf i j) value) value
@@ -57,7 +61,7 @@ def digits (P : Bytes) (layer tree leaf : ℕ) (M counter : Bytes) : Id (List �
   pure ((List.range V).map fun i ↦ h / 2 ^ (256 - 4 * (i + 1)) % 16)
 
 def wotsSecrets (P S : Bytes) (layer tree leaf : ℕ) : Id (List Bytes) :=
-  secrets H P S V (adrs layer tree WOTS_PRF leaf)
+  keySecrets H P S V layer tree WOTS_PRF leaf 0
 
 def wotsPk (P S : Bytes) (layer tree leaf : ℕ) : Id Bytes := do
   let starts ← wotsSecrets H P S layer tree leaf
@@ -93,7 +97,7 @@ def forsNode (P : Bytes) (tree leaf c : ℕ) : ℕ → ℕ → Bytes → Id Byte
 def forsSign (P S : Bytes) (tree leaf : ℕ) (indices : List ℕ) : Id (Bytes × Bytes) := do
   let (roots, sig) ← indices.zipIdx.foldlM (fun (roots, sig) (s, c) ↦ do
     let node := forsNode H P tree leaf c
-    let sk ← secrets H P S (2 ^ A) (adrs 0 tree FORS_PRF leaf 0 (c * 2 ^ A))
+    let sk ← keySecrets H P S (2 ^ A) 0 tree FORS_PRF leaf (c * 2 ^ A)
     let leaves ← sk.zipIdx.mapM fun (x, j) ↦ node 0 j x
     let levels ← merkle node A leaves
     let path := (List.range A).map fun z ↦ (levels.getD z []).getD ((s / 2 ^ z).xor 1) []

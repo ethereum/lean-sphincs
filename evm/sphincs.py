@@ -10,6 +10,7 @@ V, W, T = 40, 16, 375     # WOTS+C: V chains of W positions, digits of sum T
 MSG_LEN = 40              # bytes of a message
 SEED_LEN = 32             # bytes of a key-generation seed
 ATTEMPTS = 2**32          # attempts per randomizer or WOTS+C search
+PER_CALL = 6              # secrets per SHAKE256 call of a one-time key or a FORS tree: 120 bytes, one block
 STANDARD, AUTOMATED = 10, 20    # the two pruning profiles: the signer keeps the first 2^10 leaves of the top tree, or all 2^20
 SIG = N + K * (A + 1) * N + sum(4 + V * N + h * N for h in LAYERS)
 TAG = b"leanSPHINCS"
@@ -99,6 +100,13 @@ def secrets(P, S, count, address):
     return chunks(shake256(P + address + S, count * N), N)
 
 
+def key_secrets(P, S, count, layer, tree, typ, keypair, first):
+    """Secrets 0 to count - 1 of a one-time key or a FORS tree, PER_CALL from each SHAKE256 call: call j has the
+    address adrs(layer, tree, typ, keypair, 0, first + 6 j) and gives secrets 6 j to 6 j + 5 (the last call fewer)."""
+    return [x for j in range(-(-count // PER_CALL)) for x in
+            secrets(P, S, min(PER_CALL, count - PER_CALL * j), adrs(layer, tree, typ, keypair, 0, first + PER_CALL * j))]
+
+
 def merkle(leaves, node):
     """The levels of a tree, leaves first; `node(z, i, x)` hashes the two children x of node i at height z."""
     levels = [leaves]
@@ -134,7 +142,8 @@ def digits(P, layer, tree, leaf, M, counter):
 
 
 def wots_secrets(P, S, layer, tree, leaf):
-    return secrets(P, S, V, adrs(layer, tree, WOTS_PRF, leaf))
+    """The V chain starts: 7 SHAKE256 calls, at the words 0, 6, ..., 36."""
+    return key_secrets(P, S, V, layer, tree, WOTS_PRF, leaf, 0)
 
 
 def wots_pk(P, S, layer, tree, leaf):
@@ -175,7 +184,7 @@ def fors_sign(P, S, tree, leaf, indices):
     roots, sig = b"", b""
     for c, s in enumerate(indices):
         node = fors_node(P, tree, leaf, c)
-        sk = secrets(P, S, 1 << A, adrs(0, tree, FORS_PRF, leaf, 0, c << A))      # the address of the tree's first leaf
+        sk = key_secrets(P, S, 1 << A, 0, tree, FORS_PRF, leaf, c << A)        # 171 calls, at the words c 2^A + 6 j
         levels = merkle([node(0, j, x) for j, x in enumerate(sk)], node)
         roots += levels[A][0]
         sig += sk[s] + b"".join(levels[z][(s >> z) ^ 1] for z in range(A))

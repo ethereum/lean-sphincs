@@ -48,16 +48,18 @@ noncomputable def sampleMaterial : ProbComp Material := do
   let outputs ← $ᵗ SecretOutputs
   return (keyOutput, outputs)
 
-/-- The SHAKE256 call that gives a secret: its one-time key's, its FORS tree's, or the surrogates'. -/
+/-- The SHAKE256 call that gives a secret: a call of its one-time key or of its FORS tree (`i / 6`),
+or the surrogates'. -/
 def secretDomain : SecretPosition → KeygenDomain
-  | .inl (lay, tree, leaf, _) => .ots lay tree leaf
-  | .inr (.inl (index, κ, _)) => .fors index κ
+  | .inl (lay, tree, leaf, chain) => .ots lay tree leaf (otsCallOf chain)
+  | .inr (.inl (index, κ, leaf)) => .fors index κ (forsCallOf leaf)
   | .inr (.inr _) => .surrogates
 
-/-- The part of the answer of its derivation that a secret is. -/
+/-- The part of the answer of its derivation that a secret is: `i % 6` in a call of a one-time key or
+of a FORS tree. -/
 def secretSlot : SecretPosition → Fin shakeSlots
-  | .inl (_, _, _, chain) => ⟨chain.val, chain_lt_shakeSlots chain⟩
-  | .inr (.inl (_, _, leaf)) => ⟨leaf.val, leaf_lt_shakeSlots leaf⟩
+  | .inl (_, _, _, chain) => ⟨chain.val % secretsPerCall, mod_lt_shakeSlots _⟩
+  | .inr (.inl (_, _, leaf)) => ⟨leaf.val % secretsPerCall, mod_lt_shakeSlots _⟩
   | .inr (.inr level) => ⟨surrogateSlot level.val, surrogateSlot_lt_shakeSlots level⟩
 
 theorem secretDomain_slot_injective {p p' : SecretPosition}
@@ -65,14 +67,16 @@ theorem secretDomain_slot_injective {p p' : SecretPosition}
   rcases p with ⟨lay, tree, leaf, chain⟩ | ⟨index, κ, leaf⟩ | level <;>
     rcases p' with ⟨lay', tree', leaf', chain'⟩ | ⟨index', κ', leaf'⟩ | level' <;>
     simp only [secretDomain, KeygenDomain.ots.injEq, KeygenDomain.fors.injEq, reduceCtorEq] at hd
-  · obtain ⟨rfl, rfl, rfl⟩ := hd
-    have := congrArg Fin.val hs
-    simp only [secretSlot] at this
-    rw [Fin.ext this]
-  · obtain ⟨rfl, rfl⟩ := hd
-    have := congrArg Fin.val hs
-    simp only [secretSlot] at this
-    rw [Fin.ext this]
+  · obtain ⟨rfl, rfl, rfl, hc⟩ := hd
+    have h1 := congrArg Fin.val hc
+    have h2 := congrArg Fin.val hs
+    simp only [secretSlot, otsCallOf] at h1 h2
+    rw [Fin.ext (show chain.val = chain'.val by unfold secretsPerCall at h1 h2; omega)]
+  · obtain ⟨rfl, rfl, hc⟩ := hd
+    have h1 := congrArg Fin.val hc
+    have h2 := congrArg Fin.val hs
+    simp only [secretSlot, forsCallOf] at h1 h2
+    rw [Fin.ext (show leaf.val = leaf'.val by unfold secretsPerCall at h1 h2; omega)]
   · have := congrArg Fin.val hs
     simp only [secretSlot] at this
     rw [surrogateSlot_injective this]
@@ -90,11 +94,11 @@ def keysInput (seed : MasterSeed) : HashInput := keygenHashInput keyTag .keys se
 
 /-- The table of SHAKE256 answers gives the secrets of the material at the seed. -/
 def TableAgreement [ShakeTable] (seed : MasterSeed) (material : Material) : Prop :=
-  (∀ lay tree leaf chain, secretOf chain.val (ShakeTable.fn
-      (keygenHashInput (parameter material) (.ots lay tree leaf) seed)) =
+  (∀ lay tree leaf chain, secretOf (chain.val % secretsPerCall) (ShakeTable.fn
+      (keygenHashInput (parameter material) (.ots lay tree leaf (otsCallOf chain)) seed)) =
         truncateHash (material.2 (.inl (lay, tree, leaf, chain)))) ∧
-    (∀ index κ leaf, secretOf leaf.val (ShakeTable.fn
-      (keygenHashInput (parameter material) (.fors index κ) seed)) =
+    (∀ index κ leaf, secretOf (leaf.val % secretsPerCall) (ShakeTable.fn
+      (keygenHashInput (parameter material) (.fors index κ (forsCallOf leaf)) seed)) =
         truncateHash (material.2 (.inr (.inl (index, κ, leaf))))) ∧
     ∀ level : Fin maxLayerHeight, secretOf (surrogateSlot level.val) (ShakeTable.fn
       (keygenHashInput (parameter material) .surrogates seed)) =
@@ -103,13 +107,13 @@ def TableAgreement [ShakeTable] (seed : MasterSeed) (material : Material) : Prop
 /-- The parts of the answer of a derivation: the material's secrets, zero where no call reads. -/
 noncomputable def materialSlots (outputs : SecretOutputs) :
     KeygenDomain → Fin shakeSlots → Digest
-  | .ots lay tree leaf, j =>
-      if h : j.val < numChains then
-        truncateHash (outputs (.inl (lay, tree, leaf, ⟨j.val, h⟩)))
+  | .ots lay tree leaf call, j =>
+      if h : j.val < secretsPerCall ∧ secretsPerCall * call.val + j.val < numChains then
+        truncateHash (outputs (.inl (lay, tree, leaf, ⟨secretsPerCall * call.val + j.val, h.2⟩)))
       else 0
-  | .fors index κ, j =>
-      if h : j.val < 2 ^ forsHeight then
-        truncateHash (outputs (.inr (.inl (index, κ, ⟨j.val, h⟩))))
+  | .fors index κ call, j =>
+      if h : j.val < secretsPerCall ∧ secretsPerCall * call.val + j.val < 2 ^ forsHeight then
+        truncateHash (outputs (.inr (.inl (index, κ, ⟨secretsPerCall * call.val + j.val, h.2⟩))))
       else 0
   | .surrogates, j =>
       if h : ∃ level : Fin maxLayerHeight, surrogateSlot level.val = j.val then
@@ -119,14 +123,28 @@ noncomputable def materialSlots (outputs : SecretOutputs) :
 
 theorem materialSlots_ots (outputs : SecretOutputs) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (chain : ChainIndex) :
-    materialSlots outputs (.ots lay tree leaf) ⟨chain.val, chain_lt_shakeSlots chain⟩ =
+    materialSlots outputs (.ots lay tree leaf (otsCallOf chain)) ⟨chain.val % secretsPerCall, mod_lt_shakeSlots _⟩ =
       truncateHash (outputs (.inl (lay, tree, leaf, chain))) := by
-  simp only [materialSlots, chain.isLt, ↓reduceDIte, Fin.eta]
+  have hc : secretsPerCall * (otsCallOf chain).val + chain.val % secretsPerCall = chain.val :=
+    Nat.div_add_mod _ _
+  have h : chain.val % secretsPerCall < secretsPerCall ∧
+      secretsPerCall * (otsCallOf chain).val + chain.val % secretsPerCall < numChains :=
+    ⟨mod_secretsPerCall_lt _, by rw [hc]; exact chain.isLt⟩
+  simp only [materialSlots]
+  rw [dite_eq_left h]
+  exact congrArg (fun c ↦ truncateHash (outputs (.inl (lay, tree, leaf, c)))) (Fin.ext hc)
 
 theorem materialSlots_fors (outputs : SecretOutputs) (index : Index) (κ : FTree) (leaf : FLeaf) :
-    materialSlots outputs (.fors index κ) ⟨leaf.val, leaf_lt_shakeSlots leaf⟩ =
+    materialSlots outputs (.fors index κ (forsCallOf leaf)) ⟨leaf.val % secretsPerCall, mod_lt_shakeSlots _⟩ =
       truncateHash (outputs (.inr (.inl (index, κ, leaf)))) := by
-  simp only [materialSlots, leaf.isLt, ↓reduceDIte, Fin.eta]
+  have hc : secretsPerCall * (forsCallOf leaf).val + leaf.val % secretsPerCall = leaf.val :=
+    Nat.div_add_mod _ _
+  have h : leaf.val % secretsPerCall < secretsPerCall ∧
+      secretsPerCall * (forsCallOf leaf).val + leaf.val % secretsPerCall < 2 ^ forsHeight :=
+    ⟨mod_secretsPerCall_lt _, by rw [hc]; exact leaf.isLt⟩
+  simp only [materialSlots]
+  rw [dite_eq_left h]
+  exact congrArg (fun l ↦ truncateHash (outputs (.inr (.inl (index, κ, l))))) (Fin.ext hc)
 
 theorem materialSlots_surrogates (outputs : SecretOutputs) (level : Fin maxLayerHeight) :
     materialSlots outputs .surrogates ⟨surrogateSlot level.val, surrogateSlot_lt_shakeSlots level⟩ =
@@ -160,10 +178,10 @@ theorem materialTable_fn (material : Material) (parameter : PublicParameter) (do
 theorem materialTable_agreement (material : Material) (seed : MasterSeed) :
     @TableAgreement _ (materialTable material) seed material := by
   refine ⟨fun lay tree leaf chain => ?_, fun index κ leaf => ?_, fun level => ?_⟩
-  · show secretOf chain.val ((materialTable material).fn _) = _
-    rw [materialTable_fn, secretOf_joinSlots (chain_lt_shakeSlots chain), materialSlots_ots]
-  · show secretOf leaf.val ((materialTable material).fn _) = _
-    rw [materialTable_fn, secretOf_joinSlots (leaf_lt_shakeSlots leaf), materialSlots_fors]
+  · show secretOf (chain.val % secretsPerCall) ((materialTable material).fn _) = _
+    rw [materialTable_fn, secretOf_joinSlots (mod_lt_shakeSlots _), materialSlots_ots]
+  · show secretOf (leaf.val % secretsPerCall) ((materialTable material).fn _) = _
+    rw [materialTable_fn, secretOf_joinSlots (mod_lt_shakeSlots _), materialSlots_fors]
   · show secretOf (surrogateSlot level.val) ((materialTable material).fn _) = _
     rw [materialTable_fn, secretOf_joinSlots (surrogateSlot_lt_shakeSlots level),
       materialSlots_surrogates]

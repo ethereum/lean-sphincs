@@ -38,6 +38,11 @@ theorem th_eq : HashScheme.th H = Gen.th (toHashes H) := rfl
 
 theorem secrets_eq : HashScheme.secrets H = Gen.secrets (toHashes H) := rfl
 
+theorem keySecrets_eq : HashScheme.keySecrets H = Gen.keySecrets (toHashes H) := by
+  funext P S count layer tree typ keypair first
+  rw [HashScheme.keySecrets, secrets_eq]
+  rfl
+
 theorem chain_eq : HashScheme.chain H = Gen.chain (toHashes H) := by
   funext P layer tree leaf i value start stop
   rw [HashScheme.chain, th_eq]
@@ -47,7 +52,7 @@ theorem digits_eq : HashScheme.digits H = Gen.digits (toHashes H) := rfl
 
 theorem wotsSecrets_eq : HashScheme.wotsSecrets H = Gen.wotsSecrets (toHashes H) := by
   funext P S layer tree leaf
-  rw [HashScheme.wotsSecrets, secrets_eq]
+  rw [HashScheme.wotsSecrets, keySecrets_eq]
   rfl
 
 theorem wotsPk_eq : HashScheme.wotsPk H = Gen.wotsPk (toHashes H) := by
@@ -80,7 +85,7 @@ theorem forsNode_eq : HashScheme.forsNode H = Gen.forsNode (toHashes H) := rfl
 
 theorem forsSign_eq : HashScheme.forsSign H = Gen.forsSign (toHashes H) := by
   funext P S tree leaf indices
-  rw [HashScheme.forsSign, forsNode_eq, secrets_eq, merkle_eq, th_eq]
+  rw [HashScheme.forsSign, forsNode_eq, keySecrets_eq, merkle_eq, th_eq]
   rfl
 
 theorem forsPkFromSig_eq : HashScheme.forsPkFromSig H = Gen.forsPkFromSig (toHashes H) := by

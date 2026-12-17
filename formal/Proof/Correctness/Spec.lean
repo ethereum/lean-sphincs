@@ -23,7 +23,7 @@ theorem specScheme_correct (profile : Spec.Profile) :
   cases profile
   · let : Params := standardUsersKey
     -- key generation and one signature make fewer than `2^35` calls
-    have hcosts : keygenCost + signCost ≤ 628_748 + 21_474_991_624 := by decide +kernel
+    have hcosts : keygenCost + signCost ≤ 629_772 + 21_474_991_624 := by decide +kernel
     have hland : landFail = 1 - ((2 : ℝ≥0∞) ^ 10)⁻¹ := rfl
     have henc : encodeFail = rejectShare := by simp [encodeFail, rejectShare, codeWords]
     have h := Spec.correct_of_rpm .standard
@@ -33,7 +33,7 @@ theorem specScheme_correct (profile : Spec.Profile) :
     exact Transfer.correct_of_onPaths _ fun q hq1 adversary hq ↦
       (h q hq1 adversary hq).trans (bound_le_sq q _ hq1 (by omega))
   · let : Params := automatedUsersKey
-    have hcosts : keygenCost + signCost ≤ 643_825_664 + 21_474_991_624 := by decide +kernel
+    have hcosts : keygenCost + signCost ≤ 644_874_240 + 21_474_991_624 := by decide +kernel
     have hland : landFail = 1 - ((2 : ℝ≥0∞) ^ 0)⁻¹ := rfl
     have henc : encodeFail = rejectShare := by simp [encodeFail, rejectShare, codeWords]
     have h := Spec.correct_of_rpm .automated

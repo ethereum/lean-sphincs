@@ -43,14 +43,14 @@ variable {m : Type → Type} [Monad m] [HasQuery HashSpec m] [HasQuery ShakeCall
 /-- The start of one chain of a one-time key: its part of the derivation of the key. -/
 def otsStart (parameter : PublicParameter) (lay : Layer) (tree : TreeIndex)
     (leaf : LeafIndex) (chainIdx : ChainIndex) (seed : MasterSeed) : m Digest := do
-  let output ← deriveSecrets .chains parameter (.ots lay tree leaf) seed
-  return secretOf chainIdx.val output
+  let output ← deriveSecrets .chains parameter (.ots lay tree leaf (otsCallOf chainIdx)) seed
+  return secretOf (chainIdx.val % secretsPerCall) output
 
 /-- The secret of one FORS leaf: its part of the derivation of its tree. -/
 def forsSecret (parameter : PublicParameter) (index : Index) (κ : FTree) (leaf : FLeaf)
     (seed : MasterSeed) : m Digest := do
-  let output ← deriveSecrets .leaves parameter (.fors index κ) seed
-  return secretOf leaf.val output
+  let output ← deriveSecrets .leaves parameter (.fors index κ (forsCallOf leaf)) seed
+  return secretOf (leaf.val % secretsPerCall) output
 
 /-- Assemble the signature once a randomizer lands: the digest, the FORS opening and the layers. -/
 def finishSign [ShakeTable] (sk : SecretKey) (message : Message) (randomness : Randomness) :

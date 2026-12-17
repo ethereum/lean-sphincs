@@ -25,6 +25,14 @@ theorem two_pow_shakeOutputBits : 2 ^ shakeOutputBits = (2 ^ digestBits) ^ shake
 theorem chain_lt_shakeSlots (chain : ChainIndex) : chain.val < shakeSlots :=
   lt_of_lt_of_le chain.isLt (le_max_left _ _)
 
+/-- Part `i % 6` of a call of a one-time key or a FORS tree is a slot. -/
+theorem mod_lt_shakeSlots (i : Nat) : i % secretsPerCall < shakeSlots := by
+  have : i % secretsPerCall < secretsPerCall := Nat.mod_lt _ (by decide)
+  have hv : numChains = 40 := numChains_eq
+  have : numChains ≤ shakeSlots := le_max_left _ _
+  unfold secretsPerCall at *
+  omega
+
 theorem leaf_lt_shakeSlots (leaf : FLeaf) : leaf.val < shakeSlots :=
   lt_of_lt_of_le leaf.isLt (le_max_right _ _)
 

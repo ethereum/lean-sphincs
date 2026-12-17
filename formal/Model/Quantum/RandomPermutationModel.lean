@@ -120,8 +120,8 @@ noncomputable def runClassical {width : ℕ} {B : QReg} {α : Type}
       (fun q ↦ callClassical (width := width) (B := B) q))
     algorithm
 
-/-- Answer both the `width`-slot coherent permutation oracle and the classical permutation oracle
-using the same permutation `σ`, without disturbing the adversary's private workspace. -/
+/-- Answer both the `width`-slot superposition permutation oracle and the classical permutation
+oracle using the same permutation `σ`, without disturbing the adversary's private workspace. -/
 noncomputable def permutationRuntime (width : ℕ) (σ : Equiv.Perm KeccakState) :
     QuantumRuntime (QuantumRandomPermutationOracles width) where
   D := UnitRegister

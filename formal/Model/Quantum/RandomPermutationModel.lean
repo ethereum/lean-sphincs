@@ -92,8 +92,8 @@ abbrev classicalOracle (Query Answer : Type) : QuantumOracleSpec.{0, 0} where
 abbrev ClassicalPermutationOracle : QuantumOracleSpec.{0, 0} :=
   classicalOracle (PermutationQuery KeccakState) KeccakState
 
-/-- The random permutation oracles of a game: `width` parallel coherent slots for the adversary
-together with classical permutation queries for the honest algorithms. -/
+/-- The random permutation oracles of a game: `width` parallel superposition slots for the
+adversary together with classical permutation queries for the honest algorithms. -/
 abbrev QuantumRandomPermutationOracles (width : ℕ) : QuantumOracleSpec.{0, 0} :=
   QuantumPermutationOracles width + ClassicalPermutationOracle
 

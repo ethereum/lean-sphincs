@@ -28,10 +28,11 @@ namespace leanSphincs.Model
 
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
-/-- The correctness game: the adversary queries coins, `π` and `π⁻¹` and chooses a seed and a
-message; then key generation from that seed, the signer on that message, and the verifier on the
-message and the signature. The game rejects when the signer returns no signature. It returns whether
-it accepts and the number of calls of `π` and `π⁻¹` made by the adversary. -/
+/-- The correctness game: the adversary queries coins, `π` and `π⁻¹`, and then chooses a seed and a
+message. The game generates a key pair from that seed, signs the message with the secret key, and
+verifies the resulting signature under the public key. It accepts if the signer returns a signature
+and the verifier accepts it. It returns whether it accepts and the number of calls of `π` and `π⁻¹`
+made by the adversary. -/
 noncomputable def correctnessGame (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : OracleComp RandomPermutationOracles (Seed × Message)) :
     OracleComp RandomPermutationOracles (Bool × ℕ) := do
@@ -51,8 +52,8 @@ are not part of the event whose probability is bounded. -/
 def Correct (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (failure : ℕ → ℝ≥0∞) : Prop :=
   ∀ q : ℕ, 1 ≤ q → ∀ adversary : OracleComp RandomPermutationOracles (Seed × Message),
-    Pr{let result ← runWithRandomPermutation (correctnessGame scheme adversary)}[
-      result.1 = false ∧ result.2 ≤ q] ≤ failure q
+    Pr{let ⟨accepted, adversaryCalls⟩ ← runWithRandomPermutation (correctnessGame scheme adversary)}[
+      accepted = false ∧ adversaryCalls ≤ q] ≤ failure q
 
 end leanSphincs.Model
 

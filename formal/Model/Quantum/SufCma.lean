@@ -35,7 +35,11 @@ open scoped ENNReal
 
 namespace leanSphincs.Model.Quantum
 
-/-- The kinds of work that the quantum game counts. -/
+/-- The kinds of work that the quantum game counts. Unlike in the classical game
+(`Model/SufCma.lean`), where every resource that can be part of a budget is a `QueryKind`, these
+kinds do not cover all of the adversary's resources: parallelism is a resource as well, but it is
+not counted here. It is the separate parameter `width` (the number of slots queried in one round) of
+the adversary, of the game and of the security notion. -/
 inductive QueryKind where
   /-- All classical signing requests across all users, including repeats and failures. -/
   | sign

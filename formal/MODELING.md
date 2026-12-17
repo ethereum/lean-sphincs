@@ -38,17 +38,19 @@ and self-contained:
   is meant in a broad sense and covers:
   - the syntax: what a signature scheme is (`Model.SignatureScheme`);
   - correctness;
-  - unforgeability: the games, the winning conditions, what is counted, and the security
-    predicates;
+  - unforgeability;
   - the costs of the honest parties, since they enter the bit-security levels.
 
-  The theorems we are after are statements in an idealized model such as the RPM, and the
-  notions have to be formalized so that such theorems can be stated. For this, everything is
-  defined relative to an oracle `π`: the algorithms of a scheme and the games are computations
-  that may call `π`, and an advantage or a predicate fixes how `π` is answered, for instance
-  by a random permutation. This relativized formulation is part of the model, together with
-  how the oracle is answered and how an adversary accesses it, so all of it belongs in
-  `Model/`. §2 says more on this.
+  For correctness and unforgeability, this includes the games, the winning conditions, what is
+  counted, and the predicates.
+
+  The theorems we are after are statements in an idealized model such as the random permutation
+  model (RPM), and the notions have to be formalized so that such theorems can be stated. For
+  this, everything is defined relative to an oracle `π` and its inverse `π⁻¹`: the algorithms of a
+  scheme and the games are computations that may call `π` and `π⁻¹`, and an advantage or a
+  predicate fixes how they are answered, for instance by a random permutation and its inverse.
+  This relativized formulation is part of the model, together with how the oracles are answered
+  and how an adversary accesses them, so all of it belongs in `Model/`. §2 says more on this.
 
   Up to explicit external dependencies (currently VCVio and Mathlib), `Model/` is the single
   source of truth for these definitions: no other folder of this repository defines a part of the

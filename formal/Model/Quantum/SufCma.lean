@@ -9,9 +9,10 @@ The SUF-CMA game of a signature scheme in the quantum random permutation model (
 `numUsers` users, each with a key generated from its own seed, the seeds sampled independently;
 security bounds the adversary for every number of users from `1` to `maxUsers`.
 
-The adversary gets every public key, makes parallel coherent XOR superposition queries to the
-shared random permutation `π` and its inverse `π⁻¹` (`width` slots per round, choosing direction
-coherently in each slot), and makes classical signing requests for any user. It wins if it returns
+The adversary gets every public key, makes parallel XOR superposition queries to the shared
+random permutation `π` and its inverse `π⁻¹` (`width` slots per round; the direction of each slot
+can be chosen in superposition, independently of the other slots), and makes classical signing
+requests for any user. It wins if it returns
 a user, a message, and a verifying signature that the signing oracle never returned for that user
 and message on the same run.
 

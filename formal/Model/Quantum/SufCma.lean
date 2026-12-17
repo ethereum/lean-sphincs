@@ -66,7 +66,8 @@ abbrev SigningOracle (numUsers : ℕ) (Message Signature : Type) : QuantumOracle
   classicalOracle (Fin numUsers × Message) (Option Signature)
 
 /-- An adversary against `numUsers` users: from their public keys, a quantum computation that
-queries `π` and `π⁻¹` (`width` slots in parallel per round, choosing forward or inverse coherently)
+queries `π` and `π⁻¹` (`width` slots in parallel per round; the direction of each slot can be
+chosen in superposition, independently of the other slots)
 and the classical signing oracle, and returns a user, a message, and a signature. -/
 abbrev Adversary (numUsers width : ℕ) (PublicKey Message Signature : Type) :=
   (Fin numUsers → PublicKey) →

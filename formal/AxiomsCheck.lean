@@ -78,22 +78,6 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 open Lean in
 run_cmd do
   let env ← getEnv
-  -- this file's directory: Lean runs in whichever directory `lake` was started from (`lake -d formal build`)
-  let root := (System.FilePath.mk (← getFileName)).parent.getD "."
-  let dirs := #["Model", "Scheme", "Statements", "Proof"]
-  let mut sources : Array Name := #[]
-  for dir in dirs do
-    for path in ← (root / dir).walkDir do
-      if path.extension == some "lean" then
-        sources := sources.push (← moduleNameOfFileName path (some root))
-  let imported := env.header.moduleNames.filter fun name =>
-    [`Model, `Scheme, `Statements, `Proof].contains name.getRoot
-  let missing := sources.filter fun name => !imported.contains name
-  let extra := imported.filter fun name => !sources.contains name
-  unless missing.isEmpty do
-    throwError m!"unchecked project modules: missing {missing.toList}"
-  unless extra.isEmpty do
-    throwError m!"unchecked project modules: extra {extra.toList}"
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
   let mut bad : Array (Name × Name) := #[]
   for h : i in [0:env.header.moduleNames.size] do

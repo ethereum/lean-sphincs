@@ -1338,7 +1338,7 @@ example (T : @leanSphincs.ShakeTable leanSphincs.automatedUsersKey) (f : QueryIm
 
 /-! ## The kernel checks every proof
 
-The command fails if the options of `lakefile.lean`, or the command line, turn the kernel's type checking
+The command fails if the options of `lakefile.toml`, or the command line, turn the kernel's type checking
 off. -/
 
 run_cmd do

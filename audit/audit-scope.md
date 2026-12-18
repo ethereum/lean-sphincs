@@ -76,7 +76,7 @@ Quantum security (`Statements/QuantumSecurity.lean`):
     for quantum adversaries against sponge-based constructions?  Does the meaning of
     the quantum game depend correctly on the external definitions (VCVio) it uses?
 14. Is the quantum SUF-CMA game a correct quantum counterpart of the classical game:
-    the freshness of the forgery, the measurement of the adversary's output, and what is counted and charged? Is counting rounds and parallel slots, rather than quantum
+    the freshness of the forgery, how the adversary's classical output is obtained, and what is counted and charged? Is counting rounds and parallel slots, rather than quantum
     gates and memory, an appropriate measure of a quantum adversary's work? In the multi-user mode the
     signing requests to all users share the budget `q` with the quantum rounds: does the statement cover
     a realistic number of signatures, for example $2^{40}$ users that each sign up to the limit?

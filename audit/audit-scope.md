@@ -77,7 +77,7 @@ Quantum security (`Statements/QuantumSecurity.lean`):
     the quantum game depend correctly on the external definitions (VCVio) it uses?
 14. Is the quantum SUF-CMA game a correct quantum counterpart of the classical game:
     the freshness of the forgery, the measurement of the adversary's output, and what is counted and charged? Is counting rounds and parallel slots, rather than quantum
-    gates and memory, an appropriate measure of a quantum adversary's work? In the multi-user mode the $2^{40}$ users each sign up to the limit?
+    gates and memory, an appropriate measure of a quantum adversary's work? In the multi-user mode the
     signing requests to all users share the budget `q` with the quantum rounds: does the statement cover
     a realistic number of signatures, for example $2^{40}$ users that each sign up to the limit?
 15. Do the Lean statements prove the claimed bounds, and what security level do they give?  How do the bounds compare with the best known quantum attacks (Grover search over 160-bit
@@ -91,7 +91,7 @@ Seed recovery (`Statements/SeedRecovery.lean`):
 
 17. Is the seed-recovery game (the adversary sees the public key, requests any number of signatures,
     and outputs a seed that re-derives the public key) a meaningful notion for the intended use, and
-    do the Lean statements prove $236$ bits of resistance in the mode `{direct, sign, verifier}`?
+    do the Lean statements prove $236$ bits of resistance in the mode `{direct, signer, verifier}`?
 
 The audit does not answer the following questions:
 

@@ -87,9 +87,14 @@ Quantum security (`Statements/QuantumSecurity.lean`):
     there quantum cryptanalysis of Keccak-f[1600], or a structural property of the permutation, that
     the quantum random permutation model does not capture?
 
+Seed recovery (`Statements/SeedRecovery.lean`):
+
+17. Is the seed-recovery game (the adversary sees the public key, requests any number of signatures,
+    and outputs a seed that re-derives the public key) a meaningful notion for the intended use, and
+    do the Lean statements prove $236$ bits of resistance in the mode `{direct, signer, verifier}`?
+
 The audit does not answer the following questions:
 
 1. Properties beyond strong unforgeability, such as the BUFF properties (exclusive ownership,
    message-bound and non-resignability), which the scheme does not claim (`SECURITYMODEL.md`).
 2. The derivation of key-generation seeds in wallets, for example from a BIP-39 recovery phrase.
-3. Security of the seed recovery.

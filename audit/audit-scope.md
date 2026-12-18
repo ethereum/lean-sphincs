@@ -6,7 +6,7 @@ standardized SPHINCS+). It places FORS (17 trees of height 10) under a three-lay
 (heights 20, 5 and 5) of WOTS+C one-time keys (40 chains of length 16, target sum 375). Its hash
 values are Keccak-256 outputs truncated to 20 bytes, and its keys and secrets are derived with
 SHAKE256. The scheme is specified in Lean 4 (`formal/Scheme/Spec.lean`), comes with Lean 4 proofs of
-its security against classical adversaries, for one user and for up to 2^40 users, and against quantum
+its security against classical adversaries in the random permutation model, for one user and for up to 2^40 users, and against quantum
 adversaries in the quantum random permutation model, and has an on-chain verifier written in Geas EVM
 assembly (`evm/asm/main.eas`).
 
@@ -72,7 +72,7 @@ Multi-user security (`Statements/Security.lean`, `multiUserUnforgeabilityStandar
 
 Quantum security (`Statements/QuantumSecurity.lean`):
 
-13. Is the quantum random permutation model (QRPM) of `Model/Quantum/` sound, and is it a common model
+13. Is the quantum random permutation model (QRPM) of `Model/Quantum/` a reasonable heuristic, and is it a common model
     for quantum adversaries against sponge-based constructions?  Does the meaning of
     the quantum game depend correctly on the external definitions (VCVio) it uses?
 14. Is the quantum SUF-CMA game a correct quantum counterpart of the classical game:

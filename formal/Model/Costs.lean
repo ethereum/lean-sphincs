@@ -6,10 +6,10 @@ public import Model.SignatureScheme
 # The costs of the honest parties
 
 The work of the honest parties, in calls of `π`. The worst case of key generation and of one
-verification, with probability one over the random permutation (`CostsAtMost`). A signature within a
-number of calls in the random permutation model, for a message chosen by an adversary that sees the
-public key and earlier signatures, except with a small probability (`SignsWithin`); the game counts
-the adversary's calls and signing requests, and the bound is on runs within the budgets.
+verification, for every permutation `π` (`CostsAtMost`). A signature within a number of calls in the
+random permutation model, for a message chosen by an adversary that sees the public key and earlier
+signatures, except with a small probability (`SignsWithin`); the game counts the adversary's calls
+and signing requests, and the bound is on runs within the budgets.
 
 ## External dependencies
 
@@ -17,7 +17,7 @@ Besides the definitions of `Model/`, this module depends on:
 - **VCVio**: `OracleComp`, `OracleComp.construct`, `ProbComp`, `QueryImpl`, `QueryImpl.ofLift`,
   `simulateQ`, and the output distribution of an `OracleComp`.
 - **PolyFun** (through VCVio): the probability of an event, `Pr{…}[…]` (`prEvent`).
-- **Mathlib**: `ENNReal`.
+- **Mathlib**: `ENNReal`, `Equiv.Perm`.
 -/
 
 @[expose] public section
@@ -38,18 +38,18 @@ noncomputable def withQueryCost {ι : Type} {spec : OracleSpec.{0, 0} ι} {α : 
 
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
-/-- The fixed costs of the honest parties in the random permutation model (RPM): with probability
-one over the choice of a uniformly random `π`, key generation from any seed makes at most
-`keygenCalls` calls of `π`, and a verification of any message and signature at most
-`verifyCalls`. -/
+/-- The fixed costs of the honest parties: for every permutation `π`, key generation from any seed
+makes at most `keygenCalls` calls of `π`, and a verification of any message and signature at most
+`verifyCalls`. Each bound holds with probability one over the coins of the algorithm. -/
 structure CostsAtMost
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (keygenCalls verifyCalls : ℕ) : Prop where
-  keygen : ∀ seed : Seed,
-    Pr{let ⟨_keys, calls⟩ ← runWithRandomPermutation
+  keygen : ∀ (π : Equiv.Perm KeccakState) (seed : Seed),
+    Pr{let ⟨_keys, calls⟩ ← simulateQ (permutationImpl π)
         (withQueryCost permutationCallCost (scheme.generateKeys seed))}[keygenCalls < calls] = 0
-  verify : ∀ (publicKey : PublicKey) (message : Message) (signature : Signature),
-    Pr{let ⟨_accepted, calls⟩ ← runWithRandomPermutation
+  verify : ∀ (π : Equiv.Perm KeccakState) (publicKey : PublicKey) (message : Message)
+      (signature : Signature),
+    Pr{let ⟨_accepted, calls⟩ ← simulateQ (permutationImpl π)
         (withQueryCost permutationCallCost (scheme.verify publicKey message signature))}[
       verifyCalls < calls] = 0
 

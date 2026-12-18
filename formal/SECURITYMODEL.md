@@ -24,9 +24,9 @@ means.
 
 ## Notions in the random permutation model
 
-Every notion of `Model/` is a notion in the random permutation model (RPM): strong unforgeability, and also
-correctness, seed-recovery resistance and the costs of the honest parties. The algorithms of a scheme and the games
-are written relative to a permutation `π` of the Keccak state, and each advantage or predicate runs its game with a
+Every notion of `Model/` with an adversary is a notion in the random permutation model (RPM): strong unforgeability,
+and also correctness, seed-recovery resistance and the cost of signing. The algorithms of a scheme and the games are
+written relative to a permutation `π` of the Keccak state, and each advantage or predicate runs its game with a
 uniformly random `π` (`runWithRandomPermutation`). All parties use the same `π`, and the adversary can call `π` and
 `π⁻¹`. This means:
 
@@ -51,6 +51,9 @@ How a notion relates to one without an idealized primitive differs between the n
   adversary's calls.
 - **Signing costs.** `SignsWithin` (`Model/Costs.lean`) is like unforgeability in this respect: the game samples the
   seed and the adversary only sees the public key and signatures, so a bad message cannot be built in.
+
+The fixed costs of key generation and of a verification (`CostsAtMost`, `Model/Costs.lean`) involve no adversary and
+are not notions in the RPM: they are bounds for every permutation `π`.
 
 ## Defining bits of security
 

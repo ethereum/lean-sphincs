@@ -35,9 +35,7 @@ The audit aims to answer, with evidence, the following questions.
    of 130,687 signing requests for standard users and 33,981,680 for automated users. Repeated requests
    and requests that return no signature count toward the limit.
 2. Is the security game in Lean a correct instantiation of strong unforgeability under chosen-message
-   attacks (SUF-CMA)? Is it appropriate that the bounds on the adversary's work and on its signing
-   requests are part of the winning event, so that the theorems bound the probability of winning
-   within those bounds?
+   attacks (SUF-CMA)? Are the  bounds on the adversary's work   defined appropriately?
 3.  Is the random permutation model (RPM) used in the Lean proofs sound, and is it a common model for the protocols employing sponge-based hash functions?
 4. What evidence justifies instantiating the random permutation with Keccak-f[1600], so that SUF-CMA
    carries over to the scheme over the real permutation?
@@ -59,55 +57,44 @@ The audit aims to answer, with evidence, the following questions.
 Multi-user security (`Statements/Security.lean`, `multiUserUnforgeabilityStandardSignMode` and
 `multiUserUnforgeabilityAutomatedSignMode`):
 
-10. Is the multi-user game an adequate model of a deployment in which many keys share Keccak-f[1600]?
+10. Is the multi-user game an adequate model of a deployment in which many keys share the same Keccak-f[1600]?
     In the game every user has its own uniformly random seed, all users share one permutation and use
     one profile, the adversary may request signatures from every user and wins with a fresh forgery
     for any of them, no user is corrupted (no secret key or seed is revealed), and only the
     signing requests for the user of the forgery are limited.
-11. Do the Lean statements prove the claims: 154, 148, 144 and 140 bits for the standard profile and
-    155, 151, 147 and 144 bits for the automated profile, for up to 2^10, 2^20, 2^30 and 2^40 users? Is
+11. Do the Lean statements prove the bits-of-security claims for both profiles for up to $2^{40}$ users? Is
     the counting mode `{direct, sign, verifier}`, which charges each signing request to any user as one
     unit, an appropriate measure of the adversary's work, and how do these levels compare with those of
-    the single-user theorems, which are stated in another counting mode? Is the loss in the number of
-    users close to what the best known multi-target attacks achieve?
+    the single-user theorems, which are stated in another counting mode?
 12. Is the argument of `SECURITYMODEL.md` that security for users of both profiles sharing one
     permutation follows from security for each profile alone correct, and under which counting modes?
-13. What must the application guarantee about the seeds of different keys (independence, entropy)
-    for the multi-user theorems to apply?
+
 
 Quantum security (`Statements/QuantumSecurity.lean`):
 
-14. Is the quantum random permutation model (QRPM) of `Model/Quantum/` sound, and is it a common model
-    for quantum adversaries against sponge-based constructions? In the model one uniformly random
-    permutation of the 1,600-bit Keccak state serves all parties, the adversary queries `P` slots in
-    parallel per round with XOR responses and chooses the direction of each slot (forward or inverse) in
-    superposition, and signing requests and the honest parties' calls of the permutation are classical.
-    Does the meaning of the quantum game depend correctly on the external definitions it uses?
-15. Is the quantum SUF-CMA game a correct quantum counterpart of the classical game: the freshness
-    of the forgery, the measurement of the adversary's output, and what is counted and charged (quantum
-    rounds of width `P` in the mode `{direct}` for one user, rounds and signing requests in the mode
-    `{direct, sign}` for up to 2^40 users)? Is counting rounds and parallel slots, rather than quantum
-    gates, an appropriate measure of a quantum adversary's work?
-16. Do the Lean statements prove the claimed bounds, and what security level do they give? The bounds
-    have the form `(a*P*q^2 + b*P*q) / 2^160` plus an additive term independent of the adversary's work
-    (`3 / 2^56` for one user, `1 / 2^12` for up to 2^40 users), with success probability at most 1/2
-    when `q <= 2^40` and `P*q` is at most `2^108`, `2^107`, `2^91` or `2^94`. Where do the additive terms
-    come from, are they inherent or an artifact of the proof, and how do the bounds compare with the
-    best known quantum attacks (Grover search over 160-bit values, with and without many targets) and
-    with the levels a quantum-resistant scheme for Ethereum should reach?
-17. Do the evidence and the margin asked for in questions 4 and 5 hold for quantum adversaries: is
+13. Is the quantum random permutation model (QRPM) of `Model/Quantum/` sound, and is it a common model
+    for quantum adversaries against sponge-based constructions?  Does the meaning of
+    the quantum game depend correctly on the external definitions (VCVio) it uses?
+14. Is the quantum SUF-CMA game a correct quantum counterpart of the classical game: the freshness
+    the freshness of the forgery, the measurement of the adversary's output, and what is counted and charged? Is counting rounds and parallel slots, rather than quantum
+    gates and memory, an appropriate measure of a quantum adversary's work? In the multi-user mode the $2^{40}$ users each sign up to the limit?
+    signing requests to all users share the budget `q` with the quantum rounds: does the statement cover
+    a realistic number of signatures, for example $2^{40}$ users that each sign up to the limit?
+15. Do the Lean statements prove the claimed bounds, and what security level do they give?  How do the bounds compare with the best known quantum attacks (Grover search over 160-bit
+    values, with and without many targets, at a given depth) and with the levels a quantum-resistant
+    scheme for Ethereum should reach?
+16. Do the evidence and the margin asked for in questions 4 and 5 hold for quantum adversaries: is
     there quantum cryptanalysis of Keccak-f[1600], or a structural property of the permutation, that
     the quantum random permutation model does not capture?
 
 Seed recovery (`Statements/SeedRecovery.lean`):
 
-18. Is the seed-recovery game (the adversary sees the public key, requests any number of signatures,
+17. Is the seed-recovery game (the adversary sees the public key, requests any number of signatures,
     and outputs a seed that re-derives the public key) a meaningful notion for the intended use, and
-    do the Lean statements prove 236 bits of resistance in the mode `{direct, signer, verifier}`?
+    do the Lean statements prove $236$ bits of resistance in the mode `{direct, sign, verifier}`?
 
 The audit does not answer the following questions:
 
 1. Properties beyond strong unforgeability, such as the BUFF properties (exclusive ownership,
    message-bound and non-resignability), which the scheme does not claim (`SECURITYMODEL.md`).
-2. The derivation of key-generation seeds in wallets, for example from a BIP-39 recovery phrase,
-   beyond what question 13 asks of the application.
+2. The derivation of key-generation seeds in wallets, for example from a BIP-39 recovery phrase.

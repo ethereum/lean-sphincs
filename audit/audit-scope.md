@@ -36,7 +36,7 @@ The audit aims to answer, with evidence, the following questions.
    and requests that return no signature count toward the limit.
 2. Is the security game in Lean a correct instantiation of strong unforgeability under chosen-message
    attacks (SUF-CMA)? Are the  bounds on the adversary's work   defined appropriately?
-3.  Is the random permutation model (RPM) used in the Lean proofs sound, and is it a common model for the protocols employing sponge-based hash functions?
+3. Is the random permutation model (RPM) used in the Lean proofs a reasonable heuristic, and is it a common model for the protocols employing sponge-based hash functions?
 4. What evidence justifies instantiating the random permutation with Keccak-f[1600], so that SUF-CMA
    carries over to the scheme over the real permutation?
 5. Does the proven security level provide an adequate security margin if the security properties of

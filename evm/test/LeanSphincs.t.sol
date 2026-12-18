@@ -31,12 +31,18 @@ contract LeanSphincsTest {
 
     function run(bytes memory cd) internal view returns (bool ok, uint256 used) {
         address a = address(v);
-        uint256 g = gasleft();
+        bool success;
+        uint256 size;
+        uint256 value;
         assembly {
-            let success := staticcall(gas(), a, add(cd, 32), mload(cd), 0, 32)
-            ok := and(success, mload(0))
+            mstore(0, 0)
+            let g := gas()
+            success := staticcall(gas(), a, add(cd, 32), mload(cd), 0, 32)
+            used := sub(g, gas())
+            size := returndatasize()
+            value := mload(0)
         }
-        used = g - gasleft();
+        ok = success && size == 32 && value == 1;
     }
 
     /// The call returns false: it neither returns true nor reverts.

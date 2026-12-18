@@ -105,6 +105,36 @@ requests for the users of the other profile at no cost, and each of them costs t
 So it suffices to prove multi-user security for each profile separately, and a generic composition lemma, without
 complicating the underlying security proofs. This is a sketch: the composition lemma is not formalized yet.
 
+## Seed-recovery resistance
+
+`Model/SeedRecovery.lean` defines another security notion, and `Statements/SeedRecovery.lean` proves it for both
+profiles: seed-recovery resistance under chosen-message attacks. Its game is the SUF-CMA game for one user with a
+different goal. The game samples a seed and generates the key pair from it. The adversary gets the public key and
+can call `π`, `π⁻¹` and the signing oracle. At the end it outputs a candidate seed. It wins if key generation from
+the candidate gives the same public key; the candidate need not be the seed that the game sampled.
+
+It differs from strong unforgeability as follows:
+
+- **Users.** There is one user. The notion has no parameter for the number of users.
+- **Signing limits.** There is none: the adversary may make any number of signing requests, but the signer's calls
+  of `π` are charged to the adversary.
+- **What is counted.** The work is counted by the same kinds (`QueryKind`). The calls of `π` of the key generation
+  from the candidate are counted as `verifier`, since this is the game's final check.
+- **What is charged.** The theorems are in the counting mode `{direct, signer, verifier}`: `q` counts the
+  adversary's own calls of `π` and `π⁻¹`, the signer's calls of `π` over all signing requests, and the calls of the
+  final key generation. The key generation at the start of the game is not charged.
+- **The bound.** Bits of security are defined as for unforgeability, with the bound on the work as part of the
+  event: `k` bits means that for every adversary and every `q ≥ 1`, the probability of winning with work at most `q`
+  is at most `q / 2^k`.
+
+`seedRecoveryStandardUsers` and `seedRecoveryAutomatedUsers` give 236 bits for either profile.
+
+The notion is there for a future in which 159 bits of unforgeability are no longer enough. A user could then prove
+knowledge of a seed for its public key with a non-interactive argument of knowledge (a proof of seed), and the
+security of that proof reduces to this game: the statement is the public key, and a witness is any seed from which
+key generation gives it. We do not formalize proofs of seed or arguments of knowledge; the game is what such a
+construction would rely on.
+
 ## BUFF properties not covered
 We define and prove strong unforgeability but none of the [BUFF properties](https://eprint.iacr.org/2020/1525).
 We do not make any claims about security of the scheme with respect to such properties. For instance, an attacker can

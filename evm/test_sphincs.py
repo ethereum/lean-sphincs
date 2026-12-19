@@ -206,6 +206,57 @@ class SigningBoundaryTests(unittest.TestCase):
             self.assertTrue(sphincs.verify(pk, m_first, sig))
 
 
+    def test_automated_profile_keygen_and_top_path(self):
+        """Exercise the real AUTOMATED (20) profile in keygen() and sign()."""
+        seed = bytes([13]) * sphincs.SEED_LEN
+        expected_o = sphincs.shake256(
+            sphincs.TAG + bytes(sphincs.N - 12) + bytes([sphincs.AUTOMATED]) + sphincs.adrs(0, 0, sphincs.KEYS) + seed,
+            sphincs.N + 32,
+        )
+        expected_p, expected_prf = expected_o[:sphincs.N], expected_o[sphincs.N:]
+        root = bytes([0xAA]) * sphincs.N
+
+        class _ConstLevel:
+            def __init__(self, byte):
+                self.byte = byte
+            def __getitem__(self, _idx):
+                return bytes([self.byte]) * sphincs.N
+
+        kept_levels = [_ConstLevel(z) for z in range(sphincs.AUTOMATED)] + [[root]]
+        with (
+            patch.object(sphincs, "wots_pk", return_value=bytes(sphincs.N)),
+            patch.object(sphincs, "merkle", return_value=kept_levels) as mock_merkle,
+        ):
+            pk, sk = sphincs.keygen(seed, sphincs.AUTOMATED)
+
+        self.assertEqual(pk, expected_p + root)
+        self.assertEqual(sk[1], expected_p)
+        self.assertEqual(sk[2], expected_prf)
+        self.assertEqual(sk[4], sphincs.AUTOMATED)
+        self.assertEqual(sk[6], [])
+        self.assertEqual(len(mock_merkle.call_args.args[0]), 1 << sphincs.AUTOMATED)
+
+        # Sign a message whose top leaf is >= 2^17 and check the full 20-level top path.
+        msg = bytes(range(sphincs.MSG_LEN))
+        top_leaf = (1 << 17) | 5
+        index = top_leaf << sum(sphincs.LAYERS[:2])
+        value = bytes(sphincs.N)
+        lower_levels = [[value, value]] * sphincs.LAYERS[0] + [[value]]
+        with (
+            patch.object(sphincs, "digest", return_value=(index, [])),
+            patch.object(sphincs, "fors_sign", return_value=(value, b"fors")),
+            patch.object(sphincs, "wots_sign", return_value=b"wots"),
+            patch.object(sphincs, "wots_pk", return_value=value),
+            patch.object(sphincs, "merkle", return_value=lower_levels),
+        ):
+            sig = sphincs.sign(sk, msg)
+
+        self.assertIsNotNone(sig)
+        expected_top_path = b"".join(bytes([z]) * sphincs.N for z in range(sphincs.AUTOMATED))
+        self.assertTrue(sig.endswith(expected_top_path))
+        self.assertEqual(len(expected_top_path), sphincs.LAYERS[2] * sphincs.N)
+
+
 class SpecificationConstantTests(unittest.TestCase):
     def test_constants_are_those_of_the_specification(self):
         # Each constant that sphincs.py shares with formal/Scheme/Spec.lean, read from its def there.

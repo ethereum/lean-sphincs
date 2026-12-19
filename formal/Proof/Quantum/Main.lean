@@ -41,6 +41,15 @@ private theorem many (p : Spec.Profile) (P q : ℕ) {b : ℝ≥0∞}
   obtain ⟨padded, he⟩ := Multi.rpmChoiceWinWithin_pad p q q p.limit hu (ModelBridge.translate a)
   exact he.le.trans (h padded)
 
+private theorem manySeparate (p : Spec.Profile) (P B q : ℕ) {b : ℝ≥0∞}
+    (h : ∀ a : Multi.Adversary (2^40) P Parallel.CoherentPermutationPorts,
+      Multi.rpmChoiceWinWithin p q B p.limit a ≤ b) :
+    Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme p) (2^40) P p.limit B q b := by
+  intro n _ hu a
+  rw [ModelBridge.advantageSeparate_eq]
+  obtain ⟨padded, he⟩ := Multi.rpmChoiceWinWithin_pad p q B p.limit hu (ModelBridge.translate a)
+  exact he.le.trans (h padded)
+
 theorem qrpmUnforgeabilityStandard_proof (P q : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 1) (width := P) (maxSignings := 130_687)
@@ -104,5 +113,40 @@ theorem multiUserQrpmUnforgeabilityAutomated_proof (P q : ℕ) (hP : 1 ≤ P) :
       countedCoherent .automated P q hP
   · intro hq hw
     exact many .automated P q (countedCoherent_half .automated P q hq hw)
+
+theorem multiUserQrpmUnforgeabilityStandardSeparate_proof (P q : ℕ) :
+    Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .standard)
+      (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
+      (maxTotalSignings := 2 ^ 40 * 130_687) (q := q)
+      (((768_759_040 * P * q ^ 2 + 155_526 * P * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+    ∧
+    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 91 →
+      Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .standard)
+        (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
+        (maxTotalSignings := 2 ^ 40 * 130_687) (q := q) (1 / 2)) := by
+  constructor
+  · exact manySeparate .standard P (2 ^ 40 * 130_687) q
+      (separateCoherent .standard P q (2 ^ 40 * 130_687) le_rfl)
+  · intro hq hw
+    exact manySeparate .standard P (2 ^ 40 * 130_687) q
+      (separateCoherent_half .standard P q (2 ^ 40 * 130_687) le_rfl hq hw)
+
+theorem multiUserQrpmUnforgeabilityAutomatedSeparate_proof (P q : ℕ) :
+    Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .automated)
+      (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
+      (maxTotalSignings := 2 ^ 40 * 33_981_680) (q := q)
+      (((69_234_809 * P * q ^ 2 + 155_526 * P * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+    ∧
+    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 94 →
+      Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .automated)
+        (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
+        (maxTotalSignings := 2 ^ 40 * 33_981_680) (q := q) (1 / 2)) := by
+  constructor
+  · apply manySeparate .automated P (2 ^ 40 * 33_981_680) q
+    simpa only [Multi.Qrpm.separateBound, Multi.Qrpm.separateCoeff, Stopped.limit, mul_one] using
+      separateCoherent .automated P q (2 ^ 40 * 33_981_680) le_rfl
+  · intro hq hw
+    exact manySeparate .automated P (2 ^ 40 * 33_981_680) q
+      (separateCoherent_half .automated P q (2 ^ 40 * 33_981_680) le_rfl hq hw)
 
 end leanSphincs.Proof.Quantum

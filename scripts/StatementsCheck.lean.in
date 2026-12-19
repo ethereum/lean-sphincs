@@ -207,6 +207,33 @@ info: leanSphincs.multiUserQrpmUnforgeabilityAutomated : ∀ (P q : ℕ),
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.multiUserQrpmUnforgeabilityAutomated
 
+/--
+info: leanSphincs.multiUserQrpmUnforgeabilityStandardSeparate : ∀ (P q : ℕ),
+  leanSphincs.Model.Quantum.StronglyUnforgeableSeparate (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
+      (2 ^ 40) P @LIMIT_STANDARD@ (2 ^ 40 * @LIMIT_STANDARD@) q
+      (↑(768759040 * P * q ^ 2 + 155526 * P * q * 2 ^ 20) / 2 ^ 160 + 1 / 2 ^ 12) ∧
+    (q ≤ 2 ^ 40 →
+      P * q ≤ 2 ^ 91 →
+        leanSphincs.Model.Quantum.StronglyUnforgeableSeparate (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
+          (2 ^ 40) P @LIMIT_STANDARD@ (2 ^ 40 * @LIMIT_STANDARD@) q (1 / 2))
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.multiUserQrpmUnforgeabilityStandardSeparate
+
+/--
+info: leanSphincs.multiUserQrpmUnforgeabilityAutomatedSeparate : ∀ (P q : ℕ),
+  leanSphincs.Model.Quantum.StronglyUnforgeableSeparate (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated)
+      (2 ^ 40) P @LIMIT_AUTOMATED@ (2 ^ 40 * @LIMIT_AUTOMATED@) q
+      (↑(69234809 * P * q ^ 2 + 155526 * P * q) / 2 ^ 160 + 1 / 2 ^ 12) ∧
+    (q ≤ 2 ^ 40 →
+      P * q ≤ 2 ^ 94 →
+        leanSphincs.Model.Quantum.StronglyUnforgeableSeparate
+          (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40) P @LIMIT_AUTOMATED@
+          (2 ^ 40 * @LIMIT_AUTOMATED@) q (1 / 2))
+-/
+#guard_msgs (whitespace := lax) in
+#check @leanSphincs.multiUserQrpmUnforgeabilityAutomatedSeparate
+
 /-! ## The scheme over the permutation
 
 `Proof/Generic/OverPermutation.lean`: each Keccak-256 call is Keccak-256 over `π` and each SHAKE256 call is SHAKE256
@@ -1254,6 +1281,44 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Quantum.StronglyUnforgeable
+
+/--
+info: def leanSphincs.Model.Quantum.advantageSeparate : {Seed PublicKey SecretKey Message Signature : Type} →
+  [DecidableEq Message] →
+    [DecidableEq Signature] →
+      {numUsers : ℕ} →
+        leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+          (width : ℕ) →
+            ℕ → ℕ → ℕ → leanSphincs.Model.Quantum.Adversary numUsers width PublicKey Message Signature → ENNReal :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] {numUsers} scheme width
+    maxSignings maxTotalSignings q adversary =>
+  leanSphincs.Model.Quantum.runWithRandomPermutation width
+    (leanSphincs.Model.Quantum.forgeryGame scheme width adversary)
+    {r |
+      r.won = true ∧
+        r.counts leanSphincs.Model.Quantum.QueryKind.direct ≤ q ∧
+          r.counts leanSphincs.Model.Quantum.QueryKind.signingRequests ≤ maxTotalSignings ∧
+            r.counts leanSphincs.Model.Quantum.QueryKind.targetSigningRequests ≤ maxSignings}
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.Quantum.advantageSeparate
+
+/--
+info: def leanSphincs.Model.Quantum.StronglyUnforgeableSeparate : {Seed PublicKey SecretKey Message Signature : Type} →
+  [DecidableEq Message] →
+    [DecidableEq Signature] →
+      leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
+        ℕ → ℕ → ℕ → ℕ → ℕ → ENNReal → Prop :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme maxUsers width
+    maxSignings maxTotalSignings q bound =>
+  ∀ (numUsers : ℕ),
+    1 ≤ numUsers →
+      numUsers ≤ maxUsers →
+        ∀ (adversary : leanSphincs.Model.Quantum.Adversary numUsers width PublicKey Message Signature),
+          leanSphincs.Model.Quantum.advantageSeparate scheme width maxSignings maxTotalSignings q adversary ≤ bound
+-/
+#guard_msgs (whitespace := lax) in
+#print leanSphincs.Model.Quantum.StronglyUnforgeableSeparate
 
 /-! ## The parameters of the two keys -/
 

@@ -209,3 +209,7 @@ The winning run must meet both the work budget `q` and the signing cap for the f
 * Multi-user `{.direct, .signingRequests}` counts each quantum round and each signing request to **any**
   user as one unit of `q`. Only the forged user has a separate signing cap. For `P ≥ 1`, `P · q`
   therefore bounds the number of parallel query slots, not the number of quantum gates.
+* Multi-user separate-budget (`StronglyUnforgeableSeparate`) bounds quantum rounds (`.direct ≤ q`),
+  total classical signing requests across all users (`.signingRequests ≤ 2^40 · maxSignings`), and
+  signing requests for the forged user (`.targetSigningRequests ≤ maxSignings`) separately, so
+  classical signing volume does not consume the quantum round budget `q`.

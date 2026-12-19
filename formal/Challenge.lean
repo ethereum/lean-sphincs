@@ -13,7 +13,7 @@ public import Scheme.Spec
 /-!
 # Comparator challenge: headline theorems of leanSPHINCS
 
-This file imports only `Model/` and `Scheme/Spec.lean` (no `Proof/` modules) and states all 17
+This file imports only `Model/` and `Scheme/Spec.lean` (no `Proof/` modules) and states all 19
 headline theorems with `sorry` proofs. Run `lake comparator` from `formal/` to check in a `bwrap`
 sandbox that the proof library (`leanSphincs`) proves these exact statements using only
 `[propext, Quot.sound, Classical.choice]`.
@@ -187,6 +187,30 @@ theorem multiUserQrpmUnforgeabilityAutomated (P q : ℕ) (hP : 1 ≤ P) :
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
         (countingMode := {.direct, .signingRequests}) (q := q) (1 / 2)) :=
+  sorry
+
+theorem multiUserQrpmUnforgeabilityStandardSeparate (P q : ℕ) :
+    Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .standard)
+      (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
+      (maxTotalSignings := 2 ^ 40 * 130_687) (q := q)
+      (((768_759_040 * P * q ^ 2 + 155_526 * P * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+    ∧
+    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 91 →
+      Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .standard)
+        (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
+        (maxTotalSignings := 2 ^ 40 * 130_687) (q := q) (1 / 2)) :=
+  sorry
+
+theorem multiUserQrpmUnforgeabilityAutomatedSeparate (P q : ℕ) :
+    Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .automated)
+      (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
+      (maxTotalSignings := 2 ^ 40 * 33_981_680) (q := q)
+      (((69_234_809 * P * q ^ 2 + 155_526 * P * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+    ∧
+    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 94 →
+      Model.Quantum.StronglyUnforgeableSeparate (Spec.scheme .automated)
+        (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
+        (maxTotalSignings := 2 ^ 40 * 33_981_680) (q := q) (1 / 2)) :=
   sorry
 
 end leanSphincs

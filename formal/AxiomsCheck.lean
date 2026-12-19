@@ -88,6 +88,14 @@ algorithms (`Spec.keygen`, `Spec.sign`, `Spec.verify`) do not depend on `Classic
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.multiUserQrpmUnforgeabilityAutomated
 
+/-- info: 'leanSphincs.multiUserQrpmUnforgeabilityStandardSeparate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiUserQrpmUnforgeabilityStandardSeparate
+
+/-- info: 'leanSphincs.multiUserQrpmUnforgeabilityAutomatedSeparate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.multiUserQrpmUnforgeabilityAutomatedSeparate
+
 open Lean in
 run_cmd do
   let env ← getEnv

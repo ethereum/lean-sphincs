@@ -18,7 +18,9 @@
     "leanSphincs.qrpmUnforgeabilityStandard",
     "leanSphincs.qrpmUnforgeabilityAutomated",
     "leanSphincs.multiUserQrpmUnforgeabilityStandard",
-    "leanSphincs.multiUserQrpmUnforgeabilityAutomated"
+    "leanSphincs.multiUserQrpmUnforgeabilityAutomated",
+    "leanSphincs.multiUserQrpmUnforgeabilityStandardSeparate",
+    "leanSphincs.multiUserQrpmUnforgeabilityAutomatedSeparate"
   ],
   "permitted_axioms": [
     "propext",

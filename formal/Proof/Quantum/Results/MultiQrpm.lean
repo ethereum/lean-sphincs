@@ -37,4 +37,21 @@ theorem countedCoherent_half (p : Profile) (P q : ℕ) (hq : q ≤ 2^40)
   exact (Multi.rpmSecure_widen p (Multi.Qrpm.secure p (2^40) q (2*P) ht) q a).trans
     (Multi.Qrpm.curve_depth40_half_coherent p hq hw)
 
+/-- Separate-budget coherent polynomial bound covering `2^40` users each signing up to `p.limit`,
+valid for every width `P` and depth `q`. -/
+theorem separateCoherent (p : Profile) (P q B : ℕ) (hB : B ≤ 2^40 * p.limit)
+    (a : Multi.Adversary (2^40) P Parallel.CoherentPermutationPorts) :
+    Multi.rpmChoiceWinWithin p q B p.limit a ≤ Multi.Qrpm.separateBound p P q :=
+  (Multi.rpmSecure_widen p (Multi.Qrpm.secure p (2^40) B (2*P) hB) q a).trans
+    (Multi.Qrpm.separate_closed p)
+
+/-- Separate-budget `1/2` bound at depth `q ≤ 2^40` covering `2^40` users each signing up to
+`p.limit`. -/
+theorem separateCoherent_half (p : Profile) (P q B : ℕ) (hB : B ≤ 2^40 * p.limit)
+    (hq : q ≤ 2^40) (hw : P * q ≤ 2^Multi.Qrpm.depth40Exp p)
+    (a : Multi.Adversary (2^40) P Parallel.CoherentPermutationPorts) :
+    Multi.rpmChoiceWinWithin p q B p.limit a ≤ 1 / 2 :=
+  (Multi.rpmSecure_widen p (Multi.Qrpm.secure p (2^40) B (2*P) hB) q a).trans
+    (Multi.Qrpm.curve_depth40_half_coherent_separate p hB hq hw)
+
 end leanSphincs.QuantumEstimates

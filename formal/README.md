@@ -20,12 +20,14 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 - `multiUserUnforgeabilityStandardSignMode` and `multiUserUnforgeabilityAutomatedSignMode` (`Statements/Security.lean`):
   strong unforgeability for the multi-user setting: for up to `2^10`, `2^20`, `2^30` and `2^40` users (see
   [`SECURITYMODEL.md`](SECURITYMODEL.md) for more details).
-- `qrpmUnforgeabilityStandard`, `qrpmUnforgeabilityAutomated`, `multiUserQrpmUnforgeabilityStandard` and
-  `multiUserQrpmUnforgeabilityAutomated` (`Statements/QuantumSecurity.lean`): strong unforgeability against a quantum
-  adversary in the quantum random permutation model, for one user and for up to `2^40` users. Each gives an explicit
-  bound on the success probability in terms of the number `P` of queries per round and a budget `q`: the rounds of
-  queries for one user, and the rounds plus the signing requests for many users (see
-  [`SECURITYMODEL.md`](SECURITYMODEL.md) for the game).
+- `qrpmUnforgeabilityStandard`, `qrpmUnforgeabilityAutomated`, `multiUserQrpmUnforgeabilityStandard`,
+  `multiUserQrpmUnforgeabilityAutomated`, `multiUserQrpmUnforgeabilityStandardSeparate` and
+  `multiUserQrpmUnforgeabilityAutomatedSeparate` (`Statements/QuantumSecurity.lean`): strong unforgeability against
+  a quantum adversary in the quantum random permutation model, for one user and for up to `2^40` users. Each gives an
+  explicit bound on the success probability in terms of the number `P` of queries per round and a budget `q`: the
+  rounds of queries for one user, the rounds plus the signing requests for the combined-budget multi-user theorems,
+  and the rounds alone alongside a separate full-population signing budget (`2^40 * maxSignings`) for the
+  separate-budget multi-user theorems (see [`SECURITYMODEL.md`](SECURITYMODEL.md) for the game).
 - `seedRecoveryStandardUsers` and `seedRecoveryAutomatedUsers` (`Statements/SeedRecovery.lean`): seed-recovery
   resistance under chosen-message attacks in the random permutation model, at 236 bits, with no limit on signing
   requests: an adversary cannot find a seed for a given public key.
@@ -67,7 +69,7 @@ The build also runs `AxiomsCheck.lean` (the theorems, and every module `leanSphi
 `propext`, `Classical.choice` and `Quot.sound`), `StatementsCheck.lean` (the statements and the definitions they
 are stated with are the ones written there) and the known answers of `Tests/`.
 
-`Challenge.lean` (configured by `comparator.json`) states all 17 headline theorems using only `Model/` and
+`Challenge.lean` (configured by `comparator.json`) states all 19 headline theorems using only `Model/` and
 `Scheme/Spec.lean`, with no `Proof/` imports. Running `lake comparator` independently verifies in a `bwrap`
 sandbox that `leanSphincs` proves those exact statements using only `[propext, Quot.sound, Classical.choice]`,
 closing `lake build`-only gaps such as `debug.skipKernelTC` or instance/delaborator overrides in `Proof/`.

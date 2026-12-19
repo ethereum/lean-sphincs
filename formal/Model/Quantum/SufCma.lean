@@ -175,4 +175,32 @@ def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
   ∀ adversary : Adversary numUsers width PublicKey Message Signature,
     advantage scheme width maxSignings countingMode q adversary ≤ bound
 
+/-- The advantage in the quantum random permutation model (QRPM) with separate budgets: the
+probability that the adversary wins the game with at most `q` quantum permutation rounds
+(`direct`), at most `maxTotalSignings` classical signing requests across all users
+(`signingRequests`), and at most `maxSignings` signing requests for the user of the forgery
+(`targetSigningRequests`), over a uniform random permutation and independent user seeds. -/
+noncomputable def advantageSeparate [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
+    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
+    (width maxSignings maxTotalSignings q : ℕ)
+    (adversary : Adversary numUsers width PublicKey Message Signature) : ℝ≥0∞ :=
+  runWithRandomPermutation width (forgeryGame scheme width adversary)
+    {r | r.won = true ∧ r.counts .direct ≤ q ∧
+      r.counts .signingRequests ≤ maxTotalSignings ∧
+      r.counts .targetSigningRequests ≤ maxSignings}
+
+/-- Strong unforgeability in the quantum random permutation model (QRPM) with separate budgets for
+quantum permutation rounds (`q`), total classical signing requests across all users
+(`maxTotalSignings`), and signing requests for the user of the forgery (`maxSignings`): for every
+number of users from `1` to `maxUsers` and every adversary making `width` parallel superposition
+permutation queries per round, the probability that the adversary wins within these budgets is at
+most `bound`. With `maxUsers = 0` there is no number of users to bound, and every scheme satisfies
+the definition. -/
+def StronglyUnforgeableSeparate [DecidableEq Message] [DecidableEq Signature]
+    (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
+    (maxUsers width maxSignings maxTotalSignings q : ℕ) (bound : ℝ≥0∞) : Prop :=
+  ∀ numUsers : ℕ, 1 ≤ numUsers → numUsers ≤ maxUsers →
+  ∀ adversary : Adversary numUsers width PublicKey Message Signature,
+    advantageSeparate scheme width maxSignings maxTotalSignings q adversary ≤ bound
+
 end leanSphincs.Model.Quantum

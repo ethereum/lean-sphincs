@@ -85,6 +85,13 @@ theorem advantage_le (p : Spec.Profile) (s q : ℕ)
   simp [Model.Quantum.QueryCounts.work] at hq
   exact ⟨hw, (Nat.le_add_right _ _).trans hq, (Nat.le_add_left _ _).trans hq, hs⟩
 
+/-- Charging rounds and signing requests separately matches the coherent multi-user game exactly. -/
+theorem advantageSeparate_eq (p : Spec.Profile) (s B q : ℕ)
+    (a : Model.Quantum.Adversary n P PK Req Spec.Bytes) :
+    Model.Quantum.advantageSeparate (Spec.scheme p) P s B q a =
+      Multi.rpmChoiceWinWithin p q B s (translate a) :=
+  event_eq p s B q a _ (fun h ↦ test_iff h s B q)
+
 /-- At one user no signing budget is lost in passing to the single-key estimate. -/
 theorem advantage_one (p : Spec.Profile) (s q : ℕ)
     (a : Model.Quantum.Adversary 1 P PK Req Spec.Bytes) :

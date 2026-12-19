@@ -62,9 +62,11 @@ theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
         (countingMode := {.direct}) (q := q) (1 / 2)) :=
   Proof.Quantum.qrpmUnforgeabilityAutomated_proof P q
 
-/-- Multi-user QRPM strong unforgeability for the `standard` profile: up to `2^40` users,
-at most 130,687 signing requests for the forged user, and at most `q` quantum rounds and
-signing requests combined. Success is at most `1/2` if `q ≤ 2^40` and `P * q ≤ 2^91`.
+/-- Multi-user QRPM strong unforgeability for the `standard` profile: with up to `2^40` users, at
+most 130,687 classical signing requests for the forged user, and at most `q` rounds of `P` parallel
+superposition `π`/`π⁻¹` slots and classical signing requests (for all users) combined, gives a
+general upper bound for all `(P, q)` with `P ≥ 1` and a `1/2` guarantee at `q ≤ 2^40`,
+`P * q ≤ 2^91`.
 
 For one user, `qrpmUnforgeabilityStandard` is stronger: every term of its general bound is smaller
 (the additive one is `3 / 2^56` instead of `1 / 2^12`), its `1/2` part holds up to `P * q ≤ 2^108`
@@ -83,9 +85,11 @@ theorem multiUserQrpmUnforgeabilityStandard (P q : ℕ) (hP : 1 ≤ P) :
         (countingMode := {.direct, .sign}) (q := q) (1 / 2)) :=
   Proof.Quantum.multiUserQrpmUnforgeabilityStandard_proof P q hP
 
-/-- Multi-user QRPM strong unforgeability for the `automated` profile: up to `2^40` users,
-at most 33,981,680 signing requests for the forged user, and at most `q` quantum rounds and
-signing requests combined. Success is at most `1/2` if `q ≤ 2^40` and `P * q ≤ 2^94`.
+/-- Multi-user QRPM strong unforgeability for the `automated` profile: with up to `2^40` users, at
+most 33,981,680 classical signing requests for the forged user, and at most `q` rounds of `P`
+parallel superposition `π`/`π⁻¹` slots and classical signing requests (for all users) combined,
+gives a general upper bound for all `(P, q)` with `P ≥ 1` and a `1/2` guarantee at `q ≤ 2^40`,
+`P * q ≤ 2^94`.
 
 For one user, `qrpmUnforgeabilityAutomated` is stronger: every term of its general bound is smaller
 (the additive one is `3 / 2^56` instead of `1 / 2^12`), its `1/2` part holds up to `P * q ≤ 2^107`

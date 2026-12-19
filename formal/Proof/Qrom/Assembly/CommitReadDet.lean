@@ -20,7 +20,7 @@ invariant `SecInv T H` (sector-fixed for `H` on `T`, no cell of `T` hardwired):
 * that run keeps the erased label (`runsE_runStageAt`), so it moves it as the continuation does.
 
 The honest WOTS trials of a valid index are reads of the honest trial addresses
-(`allIn_trials`), whose answers at `H` are the selections of `Commit.selection`
+(`allCalls_trials`), whose answers at `H` are the selections of `Commit.selection`
 (`eval_trials`).
 -/
 

@@ -7,7 +7,7 @@ public import Proof.Qrpm.Assembly.GraphLabels
 /-!
 # The static loads at the actual root
 
-`Loaded.regular` asks for `HStatic18 ∧ SelfLoad36` at the root of the key generated under the
+`Load.regular` asks for `HStatic18 ∧ SelfLoad36` at the root of the key generated under the
 transformed permutation, a root that depends on all coordinates `(h, k, k', π)`. A union over the
 `2^160` roots does not bound the failure of `HStatic18` (`2^160 · 2^-128 > 1`). Instead:
 
@@ -16,7 +16,7 @@ transformed permutation, a root that depends on all coordinates `(h, k, k', π)`
   `Function.Injective (capAt M π y f)`, at the functions `overwrite (frozen M π y f) t`
   (`A.avg_mask_fn`, `A.avg_flag_not_tab`, `avg_keys`, `freeze_law`, for `A = Paths.table`).
 * On this mask the actual root is `rootBytes p y`, a function of the structural outputs `y` alone
-  (`GraphLabels.root_material`; `Loaded.perm` and `toKeccak` are the same permutation). The
+  (`GraphLabels.root_material`; `Load.perm` and `toKeccak` are the same permutation). The
   irregularity is then a test of the overwritten keys alone at fixed `(π, y)`, and
   `freeze_test_le` bounds its weighted frozen average by the fresh average over `(k, k')`; no
   independence under the mask is asserted. With `y` before the fresh `(π, k, k')`, the fixed-root

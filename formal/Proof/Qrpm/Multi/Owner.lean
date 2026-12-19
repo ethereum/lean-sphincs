@@ -15,7 +15,7 @@ block, never off its slot:
 
 * `TweakHead P b`, `Owns P t`: the first block of `t` opens a tweakable input under the parameter
   `P` (any domain, any payload). `Owns.unique`: the first block fixes the parameter
-  (`Paths.tweak_head_inj`, the first 20 bytes at offset 0). Graph inputs (`owns_canonical`,
+  (`Paths.tweak_head_inj`, the first 20 bytes at offset 0). Graph inputs (`tweakHead_canonical`,
   honest prefixes `owns_take_honTail`), encoding openings (`encOpen_owns`) and static trials
   (`owns_trial`) are owned by their parameter; the empty tail by none.
 * `DigestOwns P root t`: `t` is the one-block message digest input with the field `P` at

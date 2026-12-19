@@ -13,10 +13,10 @@ public import Proof.Quantum.Games.Compare
 capacity pairs `(a, b)` have distinct points `(x, a) ≠ (x', b)` with images of equal rate. This file
 bounds the probability that a uniform permutation is `PermGood π 18` but not `SparseLines π`.
 
-1. **Graph step** (`SparseGreedy.exists_lineSep`): under `PermGood π G` each domain point lies on
+1. **Graph step** (`exists_lineSep`): under `PermGood π G` each domain point lies on
    at most `2 G` hits of a line pair, so a hit shares a point with at most `4 G` hits. More than
    `4 G k` hits contain `k` hits with `2 k` distinct domain points.
-2. **Exposure** (`SparseTail.card_forall_line_le`): for fixed lines and a fixed separated family of
+2. **Exposure** (`card_forall_line_le`): for fixed lines and a fixed separated family of
    `k` capacity pairs, a uniform permutation matches all rates with probability at most
    `(|Z| / (N - 2 k)) ^ k`, from the swap argument of `Sponge.PermTail`. This step does not
    condition on `PermGood`.

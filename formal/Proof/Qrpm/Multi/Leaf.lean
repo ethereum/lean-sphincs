@@ -23,7 +23,7 @@ contact (`noContact_hwOn`). The static trial rows are those of the **global** re
 of all users (`Sub` of the decompressed witness by the global sector), the frozen register is the
 global start register `startₙ = fullJ` over `gStatic`.
 
-The scalar classification is rerun at the hit construction (`Hit.judge_hit_own`), with the owned
+The scalar classification is rerun at the hit construction (`judge_hit_own`), with the owned
 targets `strAt … i` and the coverage tails `covAt … i` of `i` only. Its shadow hit on the projected
 databases is a shadow hit on the global databases (`union_startₙ_hwOff`), hence in the joint event
 (`mem_shadow7ₙ_of_hit`). Only one user is selected; there is no union over possible targets.

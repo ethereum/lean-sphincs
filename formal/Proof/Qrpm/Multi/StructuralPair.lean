@@ -38,7 +38,7 @@ the cut passes `rt j = rootBytes p (y j)`.
   two labels off the entering rates, a union over owner, request and the ordered pair of bases).
   The exceptions are additive flags, not a conditioning denominator. No root multiplier.
 * `avg_not_hwLoad2J_users_le`: over the public words as well, at the actual roots
-  `rootBytes p (y j)`, at most `hwCost n R = E_hw` (`ShadowWorld.avg_not_apart` for the parameters).
+  `rootBytes p (y j)`, at most `hwCost n R = E_hw` (`Pruning.avg_not_apart` for the parameters).
   `hwCost_le`: at most `n 2^-67` for `n ≤ 2^40` users and `R ≤ n 2^64`.
 -/
 

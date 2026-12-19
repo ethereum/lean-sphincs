@@ -13,8 +13,8 @@ programs to every program port. Programming a cell discards its database content
 A list of programs whose values are those of a register `F` stamps `F` on its cells
 (`listEff_eq_stamp3`): the databases are erased there, the hardwired cells take the values of `F`,
 nothing else changes. The stamp keeps `W ⊆ F`, contains the programmed rows, shrinks the databases,
-and keeps the databases free on the rows of `F` not yet hardwired (`sub_stamp3`, `progOf_stamp3`,
-`db_sub_stamp3`, `noContact_stamp3`, stated field by field as `Shadow.Sub` / `Shadow.NoContact`).
+and keeps the databases free on the rows of `F` not yet hardwired (`within_stamp3`, `progOf_stamp3`,
+`db_within_stamp3`, `free_stamp3`, stated field by field as `Shadow.Sub` / `Shadow.NoContact`).
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly.Deploy

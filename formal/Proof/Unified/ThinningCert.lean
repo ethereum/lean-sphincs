@@ -7730,7 +7730,7 @@ theorem checkInterval_sound [Params] (hb0 : 0 < keptHeight topLayer)
     calc (x : ℝ) * (landing * H0.wbarOf x).toReal ≤ (iv.xHi : ℝ) * (lwHi : ℝ) :=
           mul_le_mul (by exact_mod_cast hxHi) h1 ENNReal.toReal_nonneg (Nat.cast_nonneg _)
       _ = (xlw : ℝ) := by simp only [xlw, Rat.cast_mul, Rat.cast_natCast]
-  -- Common bounds: `lossRat`, `excRat`, `meanP_mul`, `meanC_mul`
+  -- Common bounds: `lossRat`, `excRat`, `meanP_mul`
   have hbLo_le : ENNReal.ofReal (iv.bLo : ℝ) ≤ budget 0 iv.xLo := by
     rcases hbLoChk with hber | ⟨harg, hexp⟩
     · exact budget_zero_ge_bernoulli hxLoS hber

@@ -17,8 +17,8 @@ log of the reads. If `oa p` makes at most `l_h`, `l_k`, `l_k'` queries to `h`, `
 path, then every event `E` of the leaf, result and log has probability, with uniform
 `(h, k, k')`, at most its probability jointly with "the measured databases hold every logged
 answer" (`DbReg.Agrees`), under the joint law of the three compressed oracles and their measured
-databases (`spongeJointLaw`), plus `2 (l_h / |X| + (l_k + l_k') / |Z|)`
-(`spongeEvalDistMap_withReads_le`).
+databases (`jointLaw` at `spongeCompressedRuntime X Z`), plus
+`2 (l_h / |X| + (l_k + l_k') / |Z|)` (`spongeEvalDistMap_withReads_le`).
 
 The proof is that of `Quantum.Sponge.qromEvalDistMap_withReads_le`, factor by factor: the
 consistency projectors and the compression of the three databases are tensor products, so the

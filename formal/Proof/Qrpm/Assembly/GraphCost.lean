@@ -20,7 +20,7 @@ every read result, aborting branches and failed requests included):
   (`permRead`);
 * `graphGame_total`: at `s = p.limit`, at most `6 q + graphReads p` calls in all, with
   `graphReads p + 38 ≤ 2^48` (`graphReads_add_le`), the budget `K` of
-  `EligibleWindow.prior_window_struct`.
+  `Load.prior_window_struct`.
 
 The game-level statements are instances of `isChargeBound_gameOf`: any key program, any request
 programs and any verifier programs over runtime 1's ports, with a direct budget of the adversary
@@ -157,7 +157,7 @@ end game
 def graphReads (p : Profile) : ℕ :=
   3 * (p.limit * (limit p + @numLayers p.params * 2 ^ 19) + 920)
 
-/-- The budget of `EligibleWindow.prior_window_struct`. -/
+/-- The budget of `Load.prior_window_struct`. -/
 theorem graphReads_add_le (p : Profile) : graphReads p + 38 ≤ 2 ^ 48 := by
   cases p <;> decide
 

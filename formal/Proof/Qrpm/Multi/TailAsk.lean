@@ -13,7 +13,7 @@ updates applied to `u`'s slot of the vector of inner memories (`liftC`, `liftMar
 `RequestLift`).
 
 * `markLens`: a read program of `u` with its reads `liftC u` (its updates on `u`'s slot,
-  `RequestLift.liftUpd`) and results read back at `u`.
+  `liftUpd`) and results read back at `u`.
 * `liftₙ_readLift`: **the lane lift of a read template is the read template of the marked
   program**, for every read program.
 * `markLens_chain`, `liftₙ_ask`: the user's call `Staged.ask π mk` in the joint machine is the

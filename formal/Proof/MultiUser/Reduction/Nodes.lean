@@ -396,8 +396,8 @@ theorem keptHeight_of_ne_top {lay : Layer} (h : lay.val ≠ 0) : keptHeight lay 
 
 /-! ## The payloads -/
 
-/-- `n` zero bytes: the atom that stands for a node outside the structure of a key. Honest payloads
-never contain it (`Ix.isPart_of_mem_atoms`). -/
+/-- `n` zero bytes: the atom that stands for a node outside the structure of a key. It is never a
+part atom (`noAtom_ne_part`). -/
 def noAtom : Atom Ix := .const (List.replicate hashBytes 0)
 
 /-- The first `n` bytes of the answer of a node. -/

@@ -22,7 +22,7 @@ The tail `Trial.contR` on a state of the invariant `Inv3` (`DeployTrialSign`):
 
 * `contR_safe`, `contR_dsupp_safe`: safe registers stay safe, the issued batch, if any, pushed
   (`issued`, `push`);
-* `contR_charge`: every program port of the realized tail, on every path, is a program of a row of
+* `contR_free`: every program port of the realized tail, on every path, is a program of a row of
   the full frozen register; hence for a registry `B` off the frozen register, every decompressed
   database event on `B` is kept (`contR_dsupp_db`), and so is the triple sector (`contR_sector`);
 * `contR_inv3`: the invariant is kept, for safe states and the trial registry off the frozen rows;

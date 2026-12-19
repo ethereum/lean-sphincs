@@ -13,7 +13,7 @@ A stream of the private table (`Private.Stream`, 20,480 bytes) is `1024` words o
 word per location `Loc = Private.Slot × Fin 1024` (`split`), an equivalence, so a uniform table is a
 uniform family of independent words. A secret of the private game is one word
 (`split_toList`: the word at `(sl, i)` is the slice `drop (20 i)` / `take 20` of slot `sl`, the slice
-of `HiddenHit.keyedRead`), and a fixed word is met with probability `2^-160` (`frac_word_le`).
+of `keyedRead`), and a fixed word is met with probability `2^-160` (`frac_word_le`).
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly.Chunks

@@ -16,7 +16,8 @@ joint record runtime is the value of the native joint call with the lifted mark:
   memory `Fin n → M`, changing user `i`'s slot only.
 * `upd_liftRead`, `read_liftRead`: the lane's read of a lifted local read is the lifted read of
   the joint read (the disclosed set is unchanged by a read).
-* `vR_liftR_readCall`, `vR_liftR_bind`, `vR_liftR_map`: the value calculus of lifted reads.
+* `vR_liftR_readK`, `vR_liftR_readK'`, `vR_liftR_readH`, `vR_liftR_bind`, `vR_liftR_map`: the
+  value calculus of lifted reads.
 * `vR_liftR_ask`: **the value of user `i`'s lifted digest call is the joint `Trial.trial`** at the
   lifted mark. The lifted continuation sees the user's view of the memory; the call's continuation
   reads only the three answers.

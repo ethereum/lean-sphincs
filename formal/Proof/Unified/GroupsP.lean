@@ -684,7 +684,7 @@ theorem probe_step_P (s : State) (p : Pair) (hp0 : s.cache (pblk parameter data 
       landing * grpP parameter data s m Δ P d := by
     refine mul_le_mul_right (mul_le_mul_right ?_ c) landing
     exact gv_hit_zero_le_fresh nextRand landing st itemΔ baseΔ favgΔ y hy digestAttemptLimit
-  -- Bound the `U` part via `creation_le` (identical to `Group.probe_step`)!
+  -- Bound the `U` part via `creation_le` (identical to `LoopWalk.probe_step`)!
   have hbf : baseU ≤ favgU := by
     calc baseU = freshAvg Finset.univ (fun _ : View => F_r P d) := (freshAvg_const _ Finset.univ_nonempty _).symm
       _ ≤ _ := freshAvg_mono _ fun v _ => hFr.monoD P _ _ (Multiset.le_add_right _ _)

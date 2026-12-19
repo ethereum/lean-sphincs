@@ -13,7 +13,7 @@ public import Proof.Quantum.StaticWave.WotsBound
 Fix the profile, the public parameter `A`, the graph data `data`, `π` and the keys `k`, `k'`. The
 honest table is the actual Keccak-256 `keccakAt π k k' h` of `spongePerm (h, k, k') π`. Each honest
 trial reads `h` at its `h` cell `κ = trialCap` only, through the projection `out256 (ξ + h κ)`
-(`FixedTrialRates.keccakOf_keyTrial`).
+(`keccakOf_keyTrial`).
 
 * **Reading `h` at the trial caps** (`agreeTrials_of_caps`): tables of `h`, `h'` agreeing at the
   caps of the active trials agree on the honest trials; committedness, the selections, the layer

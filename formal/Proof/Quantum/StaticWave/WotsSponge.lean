@@ -23,7 +23,7 @@ lanes (`TrialState`). The first input of a sponge call of the derivations is not
 input is not `66` bytes long, or is not one block and does not start with the address of an encoding
 (`Clear`, `firstInput_not_trial`). Every later input of a sponge call has the capacity of an answer of
 the permutation (`absorbWith`), and so is not a trial state as long as no answer has zero capacity
-(`ZeroCap`, at most `2^1088` states).
+(`ZeroCapacity`, at most `2^1088` states).
 -/
 
 open OracleComp OracleSpec Finset

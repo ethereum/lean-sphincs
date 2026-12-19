@@ -18,7 +18,7 @@ read-port program followed by the relabelling of the request.
   signer, through the embedding `blockAt W₀ m₀` of the trivial register as the block
   `((), W₀, m₀)`. Arbitrary adversary, entangled workspace, aborting branches and failed
   requests included.
-* `ReadsFrom.run₂_bind`: a program with a certain result is replaced by its result.
+* `ReadsFrom.branch_bind`: a program with a certain result is replaced by its result.
 * `evalDist₂_eq_of_intertwines`: intertwining runs, a trace-preserving `V` and matching initial
   states give equal outcome laws, for different programs over different signatures. -/
 

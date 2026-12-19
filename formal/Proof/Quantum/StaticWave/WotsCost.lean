@@ -11,7 +11,8 @@ public import Proof.Quantum.StaticWave.WotsSponge
 SHAKE256 derivations read the fixed private table (`ShakeTable`), behind one Keccak-256 call of their
 `n + 54`-byte input, which costs no more than the SHAKE256 call (`costH_deriveSecrets`). So what a key
 signs costs at most `keyMessageCost` calls (`costH_keyMessage`), and its forward program queries at
-most that many inputs (`qcount_keyProg`): at most `2^40` for both keys (`keyMessageCost_le`).
+most that many inputs (`qcount_keyProg`): at most `2^40` for both keys
+(`keyMessageCost_automated`, `keyMessageCost_standard`).
 -/
 
 open OracleComp OracleSpec Finset

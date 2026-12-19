@@ -24,7 +24,7 @@ event).
   hidden-input indicator (`hid_iff_of_spongeHardwired_U_ne_zero`);
 * a read of a cell that is not hidden likewise (`contact_of_hwReadKraus_ne_zero`);
 * a program port only installs rows, so contact never starts (`contact_of_hwProgKraus_ne_zero`);
-* a record port keeps the databases and the hardwired cells (`contact_of_recKraus_ne_zero`).
+* a record port keeps the databases and the hardwired cells (`eq_of_recKraus_ne_zero`).
 
 **The operator bound** (`re_trace_sum_kraus_le`): for Kraus operators moving the hidden-input
 indicator only within itself and moving the contact indicator only off it, the summed contact

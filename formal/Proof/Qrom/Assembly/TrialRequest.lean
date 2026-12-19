@@ -19,8 +19,9 @@ On the retained clear support `Cut.retain (clear …) ρ` of a first request, ev
 fresh, so the transcript weights are exactly those of the stopped scan of an independent uniform
 table (`pay_scanned`), exhaustion included, for both profiles; any continuation bound per
 transcript integrates against that law (`pay_request_le`), and in particular against the kept view
-(`pay_request_kept_le`, `_standard`, `_automated`). Only the first request of a message is
-projected: a repeat runs the request at the recorded word without a new draw.
+(`pay_request_kept_le`, `pay_request_kept_standard`, `pay_request_kept_automated`). Only the
+first request of a message is projected: a repeat runs the request at the recorded word without a
+new draw.
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly.Trial

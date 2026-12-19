@@ -11,9 +11,9 @@ public import Proof.Qrpm.Assembly.TrialCross
 After a fresh read of `k` (or `k'`) at `x` with outcome `(some z, m)`, the compressed database
 records `z` at `x` up to its one-cell compression. The mass on which it does not
 (`{s | s.1.2.1 x ≠ some z}`, resp. `s.1.2.2`) is exactly `|Z|⁻¹ (1 - (1 - |Z|⁻¹)²)` times the
-fresh mass of memory `m` (`gram_unrecK`, `gram_unrecK'`). Over all outcomes it is at most
-`2 |Z|⁻¹` of the weight (`miss_witnessK`, `miss_witnessK'`). With these witness guards the `h`
-cell of a call is visibly the end of the chain `k`, `π`, `k'` from its input.
+fresh mass of memory `m` (`gramK_set`, `gramK'_set` at `S = {o | o ≠ some z}`). Over all
+outcomes it is at most `2 |Z|⁻¹` of the weight (`miss_qK`, `miss_qK'`). With these witness
+guards the `h` cell of a call is visibly the end of the chain `k`, `π`, `k'` from its input.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.Trial

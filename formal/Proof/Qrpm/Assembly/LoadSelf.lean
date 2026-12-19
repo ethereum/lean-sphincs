@@ -8,7 +8,7 @@ public import Proof.Qrpm.Assembly.LoadRoot
 # Aliases inside one message's randomizer window
 
 For a request `m`, a base `b` is **self-aliased** (`selfBad`) when another base `b'` of the same
-request reads `h` at the same cell. Under `CapLoad18`, more than thirty-six self-aliased bases give
+request reads `h` at the same cell. Under `HCapLoad18`, more than thirty-six self-aliased bases give
 three colliding pairs at three different cells (`exists_pairs_of_card_bad`: two fibers of at most
 eighteen are removed greedily), hence six distinct labels with three independent capacity
 equalities (`Pairs3`, `pairs3_of_not_selfLoad36`).
@@ -172,7 +172,7 @@ def Pairs3 : Prop :=
 
 variable {P root k k' π}
 
-/-- **Over `CapLoad18`, more than thirty-six self-aliased bases give three colliding pairs.** -/
+/-- **Over `HCapLoad18`, more than thirty-six self-aliased bases give three colliding pairs.** -/
 theorem pairs3_of_not_selfLoad36 (hL : HCapLoad18 P root k k' π)
     (h : ¬SelfLoad36 P root k k' π) : Pairs3 P root k k' π := by
   unfold SelfLoad36 at h

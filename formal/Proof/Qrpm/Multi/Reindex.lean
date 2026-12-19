@@ -10,7 +10,7 @@ public import Proof.Qrpm.Multi.Pruned
 
 The projection stage averages the public words `A` (with the flag of injective words outside),
 then the permutation `π`, the private words `R` of all keys and the global value `w`. The physical
-cut (`Pruned.cut_total`) averages the tables `T`, the public words, the round outputs `y`, `π`,
+cut (`cut_total`) averages the tables `T`, the public words, the round outputs `y`, `π`,
 the shared keys `f`, and inside the injectivity flag the private words. The uniform global value
 is the uniform triple `(T, y, f)` (`avg_world`), and the averages commute.
 

@@ -12,7 +12,7 @@ public import Proof.Qrpm.Assembly.PathsRounds
 The mask of `Paths.table` asks the `h` cells of all structural rounds to be distinct. For uniform
 round outputs `y` and uniform `(π, k, k')` this fails with probability at most
 `R² / |X| + R² |X| / (|X × Z| - 1)`, `R` the number of rounds (`maskBad_le`;
-`maskBad_le_keccak`: `R² (2^-1088 + 2^-511)`).
+at Keccak's sizes `R² (2^-1088 + 2^-511)`, in the proof of `Load.mask_cost`).
 
 1. The rate entering round `r` (`xp M y r`, its `k` cell) is a function of `y` alone. First
    rounds of distinct positions enter at distinct first blocks (`Paths.cell_head_ne`); a later

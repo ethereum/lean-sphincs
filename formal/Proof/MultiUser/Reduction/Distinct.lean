@@ -9,8 +9,9 @@ public import Proof.MultiUser.Infrastructure.Product
 # Users with the same seed, and users with the same parameter
 
 In a uniform table, two given users have the same seed with probability `2^-256`
-(`average_seed_eq`) and the same parameter with probability `2^-160` (`average_param_eq`). Two
-users with the same parameter are told apart by their keys of the randomizers and by the parts of
+(`average_seed_eq_le`) and the same parameter with probability `2^-160`
+(`average_param_eq_le`). Two users with the same parameter are told apart by their keys of the
+randomizers and by the parts of
 `sep`; they also agree in the key of the randomizers with probability at most `2^-400`
 (`average_param_prf_le`) and in a given part of `sep` with probability at most `2^-320`
 (`average_param_lab_le`). So the tables that are not `Good` have probability at most

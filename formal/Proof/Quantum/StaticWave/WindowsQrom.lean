@@ -17,8 +17,9 @@ root of the honest key, a function of `H, P, T`. For fixed `P, T` the root is a 
 covered by the union over all `2^160` roots (`Windows.prob_miss_xor_rootOf`): no independence
 between the root and `H` is assumed. Hence `qromBad .standard < 2^-800` and `qromBad .automated = 0`.
 
-`privateWin_le` bounds `Qrom.privateWin` by the flagged stopped scan of `Stopped.Digest.detached`
-plus `qromBad`; the automated private win is the stopped scan exactly (`privateWin_automated`).
+`qrom_privateWin_le` bounds `Qrom.privateWin` by the flagged stopped scan of
+`Stopped.Digest.detached` plus `qromBad`; the automated private win is the stopped scan exactly
+(`qrom_privateWin_automated`).
 -/
 
 open scoped ENNReal

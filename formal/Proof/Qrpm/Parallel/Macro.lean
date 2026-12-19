@@ -22,7 +22,7 @@ post-state from every input, including coherences between lanes and with the rem
 works in the basis where every database cell is decompressed (`conjReg` by `compressReg`): both
 runtimes become table oracles of the **same** reads of the shared databases and hardwired cells
 (`read2`, `read1 L`), so both programs run as the controlled basis map of the pointwise action
-`act P (rpmAct φ_t) d` (`MacroLane.runsAs_layer_ctrl`, `Schedule.runsAs_layerCore`), and conjugating
+`act P (rpmAct φ_t) d` (`Macro.runsAs_layer_ctrl`, `Schedule.runsAs_layerCore`), and conjugating
 back gives equal subinstruments. Nothing is measured and no database is copied.
 -/
 

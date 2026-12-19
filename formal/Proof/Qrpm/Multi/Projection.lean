@@ -20,7 +20,7 @@ users against the global extra layer `layerₙ` of `Sources`, then with the bare
 * `avg_keys_disabled_le`, `disabled_le`: the global layer is disabled for at most
   `disabledCost n (singleBound n) = n 2^-68 + S² 2^-1087 + S³ 2^-1024` (`S = n·2^221`) of the
   permutations and joint keys, for injective public words: the world average is rewritten by
-  `avg_world` and `fs_assign` to the joint keys, where `Single.avg_keys_not_enabled_le` keeps the
+  `avg_world` and `fs_assign` to the joint keys, where `avg_keys_not_enabled_le` keeps the
   entering key outside and `π`, `k'` uniform inside.
 * `monitoredAt_le`: **real to restricted**. At a world, the monitored payoff is at most the
   restricted payoff of the linked program plus the disabled flag, given the identity of the read

@@ -64,7 +64,11 @@ theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
 
 /-- Multi-user QRPM strong unforgeability for the `standard` profile: up to `2^40` users,
 at most 130,687 signing requests for the forged user, and at most `q` quantum rounds and
-signing requests combined. Success is at most `1/2` if `q ≤ 2^40` and `P * q ≤ 2^91`. -/
+signing requests combined. Success is at most `1/2` if `q ≤ 2^40` and `P * q ≤ 2^91`.
+
+For one user, `qrpmUnforgeabilityStandard` is stronger: every term of its general bound is smaller
+(the additive one is `3 / 2^56` instead of `1 / 2^12`), its `1/2` part holds up to `P * q ≤ 2^108`
+instead of `2^91`, and its mode `{direct}` does not charge the signing requests. -/
 theorem multiUserQrpmUnforgeabilityStandard (P q : ℕ) (hP : 1 ≤ P) :
     -- General bound for positive widths and all combined budgets
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
@@ -81,7 +85,11 @@ theorem multiUserQrpmUnforgeabilityStandard (P q : ℕ) (hP : 1 ≤ P) :
 
 /-- Multi-user QRPM strong unforgeability for the `automated` profile: up to `2^40` users,
 at most 33,981,680 signing requests for the forged user, and at most `q` quantum rounds and
-signing requests combined. Success is at most `1/2` if `q ≤ 2^40` and `P * q ≤ 2^94`. -/
+signing requests combined. Success is at most `1/2` if `q ≤ 2^40` and `P * q ≤ 2^94`.
+
+For one user, `qrpmUnforgeabilityAutomated` is stronger: every term of its general bound is smaller
+(the additive one is `3 / 2^56` instead of `1 / 2^12`), its `1/2` part holds up to `P * q ≤ 2^107`
+instead of `2^94`, and its mode `{direct}` does not charge the signing requests. -/
 theorem multiUserQrpmUnforgeabilityAutomated (P q : ℕ) (hP : 1 ≤ P) :
     -- General bound for positive widths and all combined budgets
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)

@@ -818,16 +818,17 @@ info: structure leanSphincs.Model.CostsAtMost {Seed PublicKey SecretKey Message 
   (keygenCalls verifyCalls : ℕ) : Prop
 number of parameters: 8
 fields:
-  leanSphincs.Model.CostsAtMost.keygen : ∀ (seed : Seed),
+  leanSphincs.Model.CostsAtMost.keygen : ∀ (π : Equiv.Perm leanSphincs.Model.KeccakState) (seed : Seed),
       Pr{let z ←
-              leanSphincs.Model.runWithRandomPermutation
+              simulateQ (leanSphincs.Model.permutationImpl π)
                   (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
                     (scheme.generateKeys seed))}[match z with
           | (_keys, calls) => keygenCalls < calls] =
         0
-  leanSphincs.Model.CostsAtMost.verify : ∀ (publicKey : PublicKey) (message : Message) (signature : Signature),
+  leanSphincs.Model.CostsAtMost.verify : ∀ (π : Equiv.Perm leanSphincs.Model.KeccakState) (publicKey : PublicKey)
+      (message : Message) (signature : Signature),
       Pr{let z ←
-              leanSphincs.Model.runWithRandomPermutation
+              simulateQ (leanSphincs.Model.permutationImpl π)
                   (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
                     (scheme.verify publicKey message signature))}[match z with
           | (_accepted, calls) => verifyCalls < calls] =
@@ -837,17 +838,18 @@ constructor:
     {scheme : leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature}
     {keygenCalls verifyCalls : ℕ}
     (keygen :
-      ∀ (seed : Seed),
+      ∀ (π : Equiv.Perm leanSphincs.Model.KeccakState) (seed : Seed),
         Pr{let z ←
-                leanSphincs.Model.runWithRandomPermutation
+                simulateQ (leanSphincs.Model.permutationImpl π)
                     (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
                       (scheme.generateKeys seed))}[match z with
             | (_keys, calls) => keygenCalls < calls] =
           0)
     (verify :
-      ∀ (publicKey : PublicKey) (message : Message) (signature : Signature),
+      ∀ (π : Equiv.Perm leanSphincs.Model.KeccakState) (publicKey : PublicKey) (message : Message)
+        (signature : Signature),
         Pr{let z ←
-                leanSphincs.Model.runWithRandomPermutation
+                simulateQ (leanSphincs.Model.permutationImpl π)
                     (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
                       (scheme.verify publicKey message signature))}[match z with
             | (_accepted, calls) => verifyCalls < calls] =

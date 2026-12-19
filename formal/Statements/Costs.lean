@@ -8,8 +8,8 @@ public import Proof.Spec.Costs
 /-!
 # leanSPHINCS: the costs of the honest parties
 
-The costs of the honest parties in the random permutation model. Key generation and verification
-make a fixed number of calls of `π` (`fixedCosts…`). Signing is bounded for a message chosen by an
+For every permutation `π`, key generation and verification make at most a fixed number of calls of
+`π` (`fixedCosts…`). In the random permutation model, signing is bounded for a message chosen by an
 adversary that sees the public key, makes its own calls of `π` and `π⁻¹` and asks for earlier
 signatures, except with a probability linear in those calls (`signingCost…`).
 -/
@@ -19,13 +19,13 @@ namespace leanSphincs
 open Model
 open scoped ENNReal
 
-/-- In the random permutation model, the standard profile: with probability one, key generation
-makes at most 628,748 calls of `π` and a verification at most 920. -/
+/-- The standard profile: for every permutation `π`, key generation makes at most 628,748 calls of
+`π` and a verification at most 920. -/
 theorem fixedCostsStandardUsers : CostsAtMost (Spec.scheme .standard) 628_748 920 :=
   Spec.costsAtMost .standard
 
-/-- In the random permutation model, the automated profile: with probability one, key generation
-makes at most 643,825,664 calls of `π` and a verification at most 920. -/
+/-- The automated profile: for every permutation `π`, key generation makes at most 643,825,664 calls
+of `π` and a verification at most 920. -/
 theorem fixedCostsAutomatedUsers : CostsAtMost (Spec.scheme .automated) 643_825_664 920 :=
   Spec.costsAtMost .automated
 

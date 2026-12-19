@@ -13,9 +13,9 @@ public import VCVio.EvalDist.Monad.UniformTable
 
 Keccak-f[1600] is modelled as a uniformly random permutation `π` of its state, which every party
 queries and the adversary also inverts (`π⁻¹`). This file has the lazily sampled permutation, the
-oracles of the model, the run of a computation in it, its cost in calls of `π` and `π⁻¹`, and the
-eagerly sampled counterpart (`uniformPermutation`, `permutationImpl`) proved equivalent in
-`Statements/RandomPermutationModel.lean`.
+oracles of the model, the run of a computation in it, its cost in calls of `π` and `π⁻¹`, the
+oracles answered by a fixed permutation (`permutationImpl`), and the eagerly sampled counterpart
+(`uniformPermutation`) proved equivalent in `Statements/RandomPermutationModel.lean`.
 
 ## External dependencies
 
@@ -115,17 +115,24 @@ noncomputable def runWithRandomPermutation {α : Type}
     (game : OracleComp RandomPermutationOracles α) : ProbComp α :=
   (simulateQ lazyRandomPermutationOracles game).run' []
 
-/-! ## The eagerly sampled random permutation
+/-! ## A fixed permutation
 
-Sampling a uniformly random bijection of `KeccakState` at the start and answering `π` and `π⁻¹`
-with it; `Statements/RandomPermutationModel.lean` proves that this gives the same output
-distribution as `runWithRandomPermutation`. -/
+The oracles of the model can also be answered by one fixed permutation of the Keccak state. A
+statement about every permutation is written with it (`CostsAtMost` in `Model/Costs.lean`), and
+so is the eagerly sampled random permutation below. -/
 
-/-- The model's oracles answered by a fixed permutation: coins as they are, `π` and `π⁻¹` its values. -/
+/-- The model's oracles answered by a fixed permutation `σ`: coins as they are, `π` by `σ` and `π⁻¹`
+by its inverse. -/
 def permutationImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles ProbComp
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr (.forward x) => pure (σ x)
   | .inr (.inverse y) => pure (σ.symm y)
+
+/-! ## The eagerly sampled random permutation
+
+Sampling a uniformly random bijection of `KeccakState` at the start and answering `π` and `π⁻¹`
+with it (`permutationImpl`); `Statements/RandomPermutationModel.lean` proves that this gives the
+same output distribution as `runWithRandomPermutation`. -/
 
 /-- A uniformly random permutation of the Keccak state. -/
 noncomputable def uniformPermutation : ProbComp (Equiv.Perm KeccakState) :=

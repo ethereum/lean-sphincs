@@ -25,10 +25,10 @@ means.
 ## Notions in the random permutation model
 
 Every notion of `Model/` is a notion in the random permutation model (RPM): strong unforgeability, and also
-correctness, seed-recovery resistance and the costs of the honest parties, which this file does not describe
-otherwise. The algorithms of a scheme and the games are written relative to a permutation `π` of the Keccak state,
-and each advantage or predicate runs its game with a uniformly random `π` (`runWithRandomPermutation`). All parties
-use the same `π`, and the adversary can call `π` and `π⁻¹`. This means:
+correctness, seed-recovery resistance and the costs of the honest parties. The algorithms of a scheme and the games
+are written relative to a permutation `π` of the Keccak state, and each advantage or predicate runs its game with a
+uniformly random `π` (`runWithRandomPermutation`). All parties use the same `π`, and the adversary can call `π` and
+`π⁻¹`. This means:
 
 - **`π` is random, and chosen as part of the game.** A probability is over the choice of `π` together with the seeds
   and the adversary's coins, for an adversary that is fixed before `π` is chosen. An adversary cannot depend on `π`

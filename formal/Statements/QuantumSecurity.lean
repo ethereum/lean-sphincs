@@ -16,6 +16,10 @@ the other slots. Signing requests are classical.
 For a single user, `q` counts only quantum rounds. For up to `2^40` users, `q` counts rounds
 plus all signing requests, including repeats and failures. In both cases `maxSignings` limits
 requests for the forged user. See `SECURITYMODEL.md` for the security model summary.
+
+Each theorem below has two parts: a general bound for all `P` and `q`, and a bound of `1/2` under
+explicit limits on `q` and on `P · q`. The second part is a statement of its own: it need not follow
+from the first part.
 -/
 
 @[expose] public section

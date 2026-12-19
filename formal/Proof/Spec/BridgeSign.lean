@@ -288,7 +288,7 @@ theorem sign_flatMap_ofFn {α β : Type} {n : ℕ} (e : Fin n → α) (g : α �
 
 /-! ### The parameters and the hashes -/
 
-/-- A kept height and a signature limit that `Params.hyper18` accepts. -/
+/-- A kept height and a signature limit that `Params.ofTrees` accepts. -/
 class Par where
   b : ℕ
   limit : ℕ
@@ -296,7 +296,7 @@ class Par where
 
 /-- The proofs' parameters with a kept height. -/
 @[reducible] instance Par.params [Par] : Params :=
-  .hyper18 30 3 5 Par.b 17 10 Par.limit (hb := Par.hb)
+  .ofTrees 30 3 5 Par.b 17 10 Par.limit (hb := Par.hb)
 
 variable [Par] [HasQuery HashSpec Id] [HasQuery ShakeCallSpec Id]
 

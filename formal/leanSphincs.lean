@@ -1737,6 +1737,7 @@ public import Proof.Unified.TermP
 public import Proof.Unified.ThinningCert
 public import Proof.Unified.UnarmedA4
 public import Scheme.Keccak
+public import Scheme.Run
 public import Scheme.Shake
 public import Scheme.Spec
 public import Statements.Correctness

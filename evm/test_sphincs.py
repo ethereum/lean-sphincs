@@ -1,5 +1,7 @@
-"""Tests of the reference signer's input checks and search bounds: `python3 -m unittest discover -s evm`."""
+"""Tests of the reference signer's input checks and search bounds, and of the WOTS ladder in
+bytecode/leansphincs.hex: `python3 -m unittest discover -s evm`."""
 from contextlib import contextmanager
+import os
 import unittest
 from unittest.mock import patch
 
@@ -175,6 +177,27 @@ class SigningBoundaryTests(unittest.TestCase):
             self.assertEqual(len(sig), sig_len)
             self.assertEqual(sig[:sphincs.N], r0)
             self.assertTrue(sphincs.verify(pk, m_first, sig))
+
+
+class RuntimeTests(unittest.TestCase):
+    def test_wots_ladder_entries_are_jumpdests_13_bytes_apart(self):
+        """Digit d enters the WOTS ladder at s0 + 13 * d, s0 being pushed by the runtime: each of the 16 targets is
+        a JUMPDEST instruction, not a byte of PUSH data, and the step there hashes step d (d = 15 only returns)."""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bytecode", "leansphincs.hex")) as f:
+            code = bytes.fromhex(f.read())
+        instructions, pc = set(), 0
+        while pc < len(code):
+            instructions.add(pc)
+            pc += 1 + (code[pc] - 0x5f if 0x60 <= code[pc] <= 0x7f else 0)
+        pushed = {int.from_bytes(code[pc + 1:pc + 3], "big") for pc in instructions if code[pc] == 0x61}  # PUSH2
+        s0 = [x for x in pushed if x in instructions and code[x:x + 3] == bytes([0x5b, 0x60, 0])]  # JUMPDEST, PUSH1 0
+        self.assertEqual(len(s0), 1)
+        for d in range(16):
+            with self.subTest(d=d):
+                entry = s0[0] + 13 * d
+                self.assertIn(entry, instructions)
+                self.assertEqual(code[entry], 0x5b)
+                self.assertEqual(code[entry + 1:entry + 3], bytes([0x60, d]) if d < 15 else bytes([0x90, 0x56]))
 
 
 if __name__ == "__main__":

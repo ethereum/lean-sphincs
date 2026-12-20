@@ -23,7 +23,7 @@ library LeanSphincs {
     uint256 internal constant SIGNATURE_BYTES = 6772;
 
     /// @notice Keccak-256 codehash of `evm/bytecode/leansphincs.hex`.
-    bytes32 internal constant RUNTIME_CODEHASH = 0x7f4f01064748f915da5d2761162d0899c90e50e4071630be24cde7e2200375ba;
+    bytes32 internal constant RUNTIME_CODEHASH = 0xdeea519772493f23d87edac644535a0133b86d9c337e694d94dfd15a42252cf8;
 
     /// @notice Thrown when a verifier address does not hold the exact expected runtime bytecode.
     error InvalidVerifierCodehash(address verifier, bytes32 actual, bytes32 expected);

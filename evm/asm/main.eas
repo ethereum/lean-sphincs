@@ -167,15 +167,10 @@
 ;;; Digest domain frame: 0x00 || 0x12 || "leanSPHINCS:160-v1" (20 bytes, left-aligned).
 #define FRAME_WORD = 0x00126c65616e535048494e43533a3136302d7631000000000000000000000000
 
-;;; Label-computed relative PC offsets for the shared 15-step WOTS fallthrough ladder
-;;; (16 one-byte entries packed into the top 16 bytes of a 32-byte word for `byte`).
-;;; Invariant: each offset fits in one byte (`@wots_s15 - @.wots_pc = 197 < 256`).
-#define WOTS_REL(lbl, idx) = (($lbl - @.wots_pc) << (248 - (8 * $idx)))
-#define WOTS_REL_0_3 = WOTS_REL(@wots_s0, 0) | WOTS_REL(@wots_s1, 1) | WOTS_REL(@wots_s2, 2) | WOTS_REL(@wots_s3, 3)
-#define WOTS_REL_4_7 = WOTS_REL(@wots_s4, 4) | WOTS_REL(@wots_s5, 5) | WOTS_REL(@wots_s6, 6) | WOTS_REL(@wots_s7, 7)
-#define WOTS_REL_8_11 = WOTS_REL(@wots_s8, 8) | WOTS_REL(@wots_s9, 9) | WOTS_REL(@wots_s10, 10) | WOTS_REL(@wots_s11, 11)
-#define WOTS_REL_12_15 = WOTS_REL(@wots_s12, 12) | WOTS_REL(@wots_s13, 13) | WOTS_REL(@wots_s14, 14) | WOTS_REL(@wots_s15, 15)
-#define WOTS_REL_TABLE = WOTS_REL_0_3 | WOTS_REL_4_7 | WOTS_REL_8_11 | WOTS_REL_12_15
+;;; Size of each step of the shared 15-step WOTS fallthrough ladder (%wots_step): digit d enters
+;;; the ladder at @.wots_s0 + WOTS_STEP_BYTES * d. Invariant: 15 * 13 = 195 < 256, so the digits
+;;; scaled by WOTS_STEP_BYTES in their SWAR bytes do not carry into each other.
+#define WOTS_STEP_BYTES = 13
 
 ;;; ----------------------------------------------------------------------------
 ;;; PROGRAM START: ABI DISPATCH AND VALIDATION ---------------------------------
@@ -544,17 +539,26 @@ wots:
 
 wots_copy:                                  ; [hi, lo, sig_off, ret_pc, ...]
 
-    ;; 4. Copy 800 B of WOTS signature elements into MEM_WOTS_BUF.
-    ;;    swap2 surfaces sig_off and flips [hi, lo] -> [lo, hi] (for dup3/dup4).
-    swap2                                   ; [sig_off, lo, hi, ret_pc, ...]
-    push 4                                  ; [4, sig_off, lo, hi, ret_pc, ...]
-    add                                     ; [sig_off+4, lo, hi, ret_pc, ...]
-    push WOTS_BYTES                         ; [800, sig_off+4, lo, hi, ret_pc, ...]
-    swap1                                   ; [sig_off+4, 800, lo, hi, ret_pc, ...]
-    push MEM_WOTS_BUF                       ; [0x3c0, sig_off+4, 800, lo, hi, ret_pc, ...]
-    calldatacopy                            ; [lo, hi, ret_pc, ...]
+    ;; 4. Scale every digit by WOTS_STEP_BYTES in its byte (13 * 15 = 195 < 256, no carry),
+    ;;    so byte(12 + k, hi13) = 13 * d[2k] and byte(12 + k, lo13) = 13 * d[2k + 1].
+    push WOTS_STEP_BYTES                    ; [13, hi, lo, sig_off, ret_pc, ...]
+    mul                                     ; [hi13, lo, sig_off, ret_pc, ...]
+    swap1                                   ; [lo, hi13, sig_off, ret_pc, ...]
+    push WOTS_STEP_BYTES                    ; [13, lo, hi13, sig_off, ret_pc, ...]
+    mul                                     ; [lo13, hi13, sig_off, ret_pc, ...]
 
-    ;; 5. Run all 40 chains (transitions d[i]..14).
+    ;; 5. Copy 800 B of WOTS signature elements into MEM_WOTS_BUF.
+    ;;    swap2 surfaces sig_off and flips [lo13, hi13] -> [hi13, lo13].
+    swap2                                   ; [sig_off, hi13, lo13, ret_pc, ...]
+    push 4                                  ; [4, sig_off, hi13, lo13, ret_pc, ...]
+    add                                     ; [sig_off+4, hi13, lo13, ret_pc, ...]
+    push WOTS_BYTES                         ; [800, sig_off+4, hi13, lo13, ret_pc, ...]
+    swap1                                   ; [sig_off+4, 800, hi13, lo13, ret_pc, ...]
+    push MEM_WOTS_BUF                       ; [0x3c0, sig_off+4, 800, hi13, lo13, ret_pc, ...]
+    calldatacopy                            ; [hi13, lo13, ret_pc, ...]
+
+    ;; 6. Run all 40 chains (transitions d[i]..14): chain i enters the ladder at s0 + 13 * d[i].
+    push @.wots_s0                          ; [s0, hi13, lo13, ret_pc, ...]
     %wots_pair(0)
     %wots_pair(1)
     %wots_pair(2)
@@ -576,59 +580,41 @@ wots_copy:                                  ; [hi, lo, sig_off, ret_pc, ...]
     %wots_pair(18)
     %wots_pair(19)
 
-    pop                                     ; [hi, ret_pc, ...]
+    pop                                     ; [hi13, lo13, ret_pc, ...]
+    pop                                     ; [lo13, ret_pc, ...]
     pop                                     ; [ret_pc, ...]
 
-    ;; 6. Hash WOTS_PK leaf (842 bytes at MEM_LEAF_BUF) and return.
+    ;; 7. Hash WOTS_PK leaf (842 bytes at MEM_LEAF_BUF) and return.
     push WOTS_PK_LEN                        ; [842, ret_pc, ...]
     push MEM_LEAF_BUF                       ; [0x60, 842, ret_pc, ...]
     keccak256                               ; [wots_pk, ret_pc, ...]
     swap1                                   ; [ret_pc, wots_pk, ...]
     jump                                    ; [wots_pk, ...]
 
-;;; Shared 15-step WOTS fallthrough ladder: [d, v, ret_pc, ...] -> [v_end, ...]
+;;; Shared 15-step WOTS fallthrough ladder: [v, ret_pc, ...] -> [v_end, ...]
+;;; %wots_even / %wots_odd enter it at s0 + 13 * d (s0 = @.wots_s0): every step is one %wots_step
+;;; of WOTS_STEP_BYTES = 13 bytes that starts with its JUMPDEST, so step d sits at s0 + 13 * d and
+;;; the exit, reached by d = 15 without hashing, at s0 + 195.
 ;;; Precondition: 0 <= d <= 15; MEM_ADRS_W2_LO (0x25) holds chain index i; upper word2/word3
 ;;; bytes 0x22..0x24 and 0x26..0x28 are zero (0x29 is overwritten by each executed step before
-;;; hashing; d = 15 skips straight to wots_s15 without hashing).
-wots_chain:                                 ; [d, v, ret_pc, ...]
-    push WOTS_REL_TABLE                     ; [table, d, v, ret_pc, ...]
-    swap1                                   ; [d, table, v, ret_pc, ...]
-    byte                                    ; [rel_off, v, ret_pc, ...]
-.wots_pc:                                   ; dotted Geas label emits no JUMPDEST
-    pc                                      ; [pc, rel_off, v, ret_pc, ...]
-    add                                     ; [target, v, ret_pc, ...]
-    jump                                    ; [v, ret_pc, ...]
-wots_s0:
+;;; hashing).
+.wots_s0:                                   ; dotted: %wots_step(0) emits its JUMPDEST
     %wots_step(0)
-wots_s1:
     %wots_step(1)
-wots_s2:
     %wots_step(2)
-wots_s3:
     %wots_step(3)
-wots_s4:
     %wots_step(4)
-wots_s5:
     %wots_step(5)
-wots_s6:
     %wots_step(6)
-wots_s7:
     %wots_step(7)
-wots_s8:
     %wots_step(8)
-wots_s9:
     %wots_step(9)
-wots_s10:
     %wots_step(10)
-wots_s11:
     %wots_step(11)
-wots_s12:
     %wots_step(12)
-wots_s13:
     %wots_step(13)
-wots_s14:
     %wots_step(14)
-wots_s15:                                   ; [v_end, ret_pc, ...]
+    jumpdest                                ; [v_end, ret_pc, ...]
     swap1                                   ; [ret_pc, v_end, ...]
     jump                                    ; [v_end, ...]
 
@@ -829,52 +815,59 @@ ordered:                                    ; [left, right, t, ...]
 ;;; MACROS: WOTS ---------------------------------------------------------------
 ;;; ----------------------------------------------------------------------------
 
-;;; Single step of the shared 15-step WOTS fallthrough ladder.
+;;; Step j of the shared 15-step WOTS fallthrough ladder, entered at s0 + 13 * j.
+;;; Explicit push sizes keep every step WOTS_STEP_BYTES = 13 bytes long, j = 0 included.
 ;;; Stack: [v, ret_pc, ...] -> [v', ret_pc, ...]
 #define %wots_step(j) {
-    push $j                                 ; [j, v, ret_pc, ...]
-    push MEM_ADRS_W3_LO                     ; [0x29, j, v, ret_pc, ...]
+    jumpdest                                ; [v, ret_pc, ...]
+    push1 $j                                ; [j, v, ret_pc, ...]
+    push1 MEM_ADRS_W3_LO                    ; [0x29, j, v, ret_pc, ...]
     mstore8                                 ; [v, ret_pc, ...]
-    push MEM_PAYLOAD_0                      ; [0x2a, v, ret_pc, ...]
+    push1 MEM_PAYLOAD_0                     ; [0x2a, v, ret_pc, ...]
     mstore                                  ; [ret_pc, ...]
-    push HASH_LEN_STEP                      ; [0x3e, ret_pc, ...]
-    push 0                                  ; [0, 0x3e, ret_pc, ...]
+    push1 HASH_LEN_STEP                     ; [0x3e, ret_pc, ...]
+    push0                                   ; [0, 0x3e, ret_pc, ...]
     keccak256                               ; [v', ret_pc, ...]
 }
 
-;;; Call shared wots_chain for chain i, then store the finished chain end into MEM_LEAF_OUT + 20*i.
-;;; From the SWAR split: d[2k] = byte(12 + k, hi) (at dup4), d[2k + 1] = byte(12 + k, lo) (at dup3).
-;;; Stack: [lo, hi, ...] -> unchanged.
+;;; Run chain i through the shared ladder from its entry s0 + 13 * d[i], then store the finished
+;;; chain end into MEM_LEAF_OUT + 20*i. From the scaled SWAR split: 13 * d[2k] = byte(12 + k, hi13)
+;;; (at dup4), 13 * d[2k + 1] = byte(12 + k, lo13) (at dup5).
+;;; Stack: [s0, hi13, lo13, ...] -> unchanged.
 #define %wots_even(i, k) {
-    push $i                                 ; [i, lo, hi, ...]
-    push MEM_ADRS_W2_LO                     ; [0x25, i, lo, hi, ...]
-    mstore8                                 ; [lo, hi, ...]
-    push @done                              ; [ret, lo, hi, ...]
-    push MEM_WOTS_BUF + (N * $i)            ; [src, ret, lo, hi, ...]
-    mload                                   ; [v, ret, lo, hi, ...]
-    dup4                                    ; [hi, v, ret, lo, hi, ...]
-    push WOTS_DIGIT_BYTE0 + $k              ; [12+k, hi, v, ret, lo, hi, ...]
-    byte                                    ; [d, v, ret, lo, hi, ...]
-    jump @wots_chain                        ; [d, v, ret, lo, hi, ...]
-done:                                       ; [v_end, lo, hi, ...]
-    push MEM_LEAF_OUT + (N * $i)            ; [out, v_end, lo, hi, ...]
-    mstore                                  ; [lo, hi, ...]
+    push $i                                 ; [i, s0, hi13, lo13, ...]
+    push MEM_ADRS_W2_LO                     ; [0x25, i, s0, hi13, lo13, ...]
+    mstore8                                 ; [s0, hi13, lo13, ...]
+    push @done                              ; [ret, s0, hi13, lo13, ...]
+    push MEM_WOTS_BUF + (N * $i)            ; [src, ret, s0, hi13, lo13, ...]
+    mload                                   ; [v, ret, s0, hi13, lo13, ...]
+    dup4                                    ; [hi13, v, ret, s0, hi13, lo13, ...]
+    push WOTS_DIGIT_BYTE0 + $k              ; [12+k, hi13, v, ret, s0, hi13, lo13, ...]
+    byte                                    ; [13d, v, ret, s0, hi13, lo13, ...]
+    dup4                                    ; [s0, 13d, v, ret, s0, hi13, lo13, ...]
+    add                                     ; [entry, v, ret, s0, hi13, lo13, ...]
+    jump                                    ; [v, ret, s0, hi13, lo13, ...]
+done:                                       ; [v_end, s0, hi13, lo13, ...]
+    push MEM_LEAF_OUT + (N * $i)            ; [out, v_end, s0, hi13, lo13, ...]
+    mstore                                  ; [s0, hi13, lo13, ...]
 }
 
 #define %wots_odd(i, k) {
-    push $i                                 ; [i, lo, hi, ...]
-    push MEM_ADRS_W2_LO                     ; [0x25, i, lo, hi, ...]
-    mstore8                                 ; [lo, hi, ...]
-    push @done                              ; [ret, lo, hi, ...]
-    push MEM_WOTS_BUF + (N * $i)            ; [src, ret, lo, hi, ...]
-    mload                                   ; [v, ret, lo, hi, ...]
-    dup3                                    ; [lo, v, ret, lo, hi, ...]
-    push WOTS_DIGIT_BYTE0 + $k              ; [12+k, lo, v, ret, lo, hi, ...]
-    byte                                    ; [d, v, ret, lo, hi, ...]
-    jump @wots_chain                        ; [d, v, ret, lo, hi, ...]
-done:                                       ; [v_end, lo, hi, ...]
-    push MEM_LEAF_OUT + (N * $i)            ; [out, v_end, lo, hi, ...]
-    mstore                                  ; [lo, hi, ...]
+    push $i                                 ; [i, s0, hi13, lo13, ...]
+    push MEM_ADRS_W2_LO                     ; [0x25, i, s0, hi13, lo13, ...]
+    mstore8                                 ; [s0, hi13, lo13, ...]
+    push @done                              ; [ret, s0, hi13, lo13, ...]
+    push MEM_WOTS_BUF + (N * $i)            ; [src, ret, s0, hi13, lo13, ...]
+    mload                                   ; [v, ret, s0, hi13, lo13, ...]
+    dup5                                    ; [lo13, v, ret, s0, hi13, lo13, ...]
+    push WOTS_DIGIT_BYTE0 + $k              ; [12+k, lo13, v, ret, s0, hi13, lo13, ...]
+    byte                                    ; [13d, v, ret, s0, hi13, lo13, ...]
+    dup4                                    ; [s0, 13d, v, ret, s0, hi13, lo13, ...]
+    add                                     ; [entry, v, ret, s0, hi13, lo13, ...]
+    jump                                    ; [v, ret, s0, hi13, lo13, ...]
+done:                                       ; [v_end, s0, hi13, lo13, ...]
+    push MEM_LEAF_OUT + (N * $i)            ; [out, v_end, s0, hi13, lo13, ...]
+    mstore                                  ; [s0, hi13, lo13, ...]
 }
 
 #define %wots_pair(k) {

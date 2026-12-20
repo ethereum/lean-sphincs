@@ -79,7 +79,7 @@ contract LeanSphincsTest {
         uint256 used;
         (ok, used) = run(cd);
         require(ok);
-        require(used <= 81_200, "warm execution gas exceeded regression bound");
+        require(used <= 78_875, "warm execution gas exceeded regression bound");
         emit log_named_uint(string.concat(label, ": signature bytes"), sig.length);
         emit log_named_uint(string.concat(label, ": calldata bytes"), cd.length);
         emit log_named_uint(string.concat(label, ": execution gas (call, warm)"), used);

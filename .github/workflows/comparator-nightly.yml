@@ -1,0 +1,110 @@
+name: Nightly Comparator
+
+on:
+  schedule:
+    # Run daily at 02:17 UTC (off the top of the hour to avoid cron congestion).
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      paranoid:
+        description: "Run `lake comparator --paranoid` (also runs bundled external kernels)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  comparator:
+    name: lake comparator
+    # Scheduled and manual runs only execute trusted repository code, never fork PRs.
+    runs-on: ["self-hosted-ghr", "size-gigachungus-x64"]
+    timeout-minutes: 360
+    steps:
+      - name: Runner
+        run: |
+          nproc
+          free -g
+          df -h
+          lscpu | grep -E 'Model name|MHz' || true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Ensure bubblewrap (bwrap) is installed
+        run: |
+          if ! command -v bwrap >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y bubblewrap
+          fi
+          bwrap --version
+
+      - name: Install elan
+        run: |
+          # elan-init.sh at elan v4.5.0
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b667caf5ee2a55137eb5a89a/elan-init.sh \
+            | sh -s -- -y --default-toolchain "$(cat formal/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: lake exe cache get
+        working-directory: formal
+        run: lake exe cache get
+
+      # Reuse the same cache keys as `.github/workflows/ci.yml` so nightly runs start from a warm build.
+      - name: Cache non-Mathlib Lake dependencies
+        uses: actions/cache@55cc8345863c7cc4c667caf5ee2a55137eb5a89a # v6.1.0
+        with:
+          path: |
+            formal/.lake/packages/VCVio/.lake/build
+            formal/.lake/packages/QuantumFoundations/.lake/build
+            formal/.lake/packages/PolyFun/.lake/build
+            formal/.lake/packages/cslib/.lake/build
+          key: lean-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json') }}
+
+      - name: Cache Lean build
+        uses: actions/cache@55cc8345863c7cc4c667caf5ee2a55137eb5a89a # v6.1.0
+        with:
+          path: formal/.lake/build
+          key: lean-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json', 'formal/lakefile.toml') }}-${{ hashFiles('formal/**/*.lean', '!formal/.lake/**') }}
+          restore-keys: |
+            lean-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json', 'formal/lakefile.toml') }}-
+
+      - name: Prune stale cached Lean artifacts
+        working-directory: formal
+        run: |
+          python3 -c '
+          import pathlib
+          root = pathlib.Path(".")
+          for base in (root / ".lake/build/lib/lean", root / ".lake/build/ir"):
+              if not base.exists():
+                  continue
+              for p in base.rglob("*"):
+                  if p.is_file():
+                      rel = p.relative_to(base)
+                      mod = rel.with_name(rel.name.split(".", 1)[0])
+                      if not (root / mod.with_suffix(".lean")).exists():
+                          p.unlink()
+          '
+
+      - name: Build solution and challenge
+        working-directory: formal
+        run: lake build && lake build Challenge
+
+      - name: lake comparator
+        working-directory: formal
+        env:
+          PARANOID: ${{ inputs.paranoid }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "${PARANOID}" = "true" ]; then
+            args+=(--paranoid)
+          fi
+          if command -v /usr/bin/time >/dev/null 2>&1; then
+            /usr/bin/time -v lake comparator "${args[@]}"
+          else
+            lake comparator "${args[@]}"
+          fi

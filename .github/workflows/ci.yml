@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       lean: ${{ steps.filter.outputs.lean }}
+      evm_lean: ${{ steps.filter.outputs.evm_lean }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,38 +33,46 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          # Manual runs, and runs whose changed files are unknown, run every Lean job.
+          run_all() {
             echo "lean=true" >> "$GITHUB_OUTPUT"
+            echo "evm_lean=true" >> "$GITHUB_OUTPUT"
             exit 0
+          }
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            run_all
           fi
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
             if git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
-              changed="$(git -c core.quotePath=false diff --name-only HEAD^1 HEAD)"
+              changed="$(git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD)"
             else
-              echo "lean=true" >> "$GITHUB_OUTPUT"
-              exit 0
+              run_all
             fi
           elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
             if git rev-parse --verify "${BEFORE_SHA}^{commit}" >/dev/null 2>&1 \
                || git fetch --no-tags --depth=1 origin "$BEFORE_SHA" >/dev/null 2>&1; then
-              changed="$(git -c core.quotePath=false diff --name-only "$BEFORE_SHA" HEAD)"
+              changed="$(git -c core.quotePath=false diff --no-renames --name-only "$BEFORE_SHA" HEAD)"
             else
-              echo "lean=true" >> "$GITHUB_OUTPUT"
-              exit 0
+              run_all
             fi
           else
-            echo "lean=true" >> "$GITHUB_OUTPUT"
-            exit 0
+            run_all
           fi
 
           printf 'Changed files:\n%s\n' "$changed"
-          if printf '%s\n' "$changed" | grep -Eq '^\.github/workflows/ci\.yml$' \
-             || printf '%s\n' "$changed" | grep -E '^formal/' | grep -vqE '\.md$'; then
-            echo "lean=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "lean=false" >> "$GITHUB_OUTPUT"
-          fi
+          # awk reads the whole list. `grep -q` stops at the first match, and on a list longer than a pipe buffer
+          # the printf feeding it then dies of SIGPIPE, which pipefail turns into no match.
+          # evm_lean: the proof of the EVM verifier is about the bytecode, its geas sources and the contract,
+          # against the scheme of `formal/Scheme/`, the `formal/Model/` it imports and the Lake setup of `formal/`.
+          printf '%s\n' "$changed" | awk '
+            $0 == ".github/workflows/ci.yml" || (/^formal\// && !/\.md$/) { lean = 1 }
+            /^(\.github\/workflows\/ci\.yml$|evm\/(bytecode|asm|src)\/|formal\/(Scheme|Model)\/|formal\/(lakefile\.toml|lake-manifest\.json|lean-toolchain)$)/ ||
+              (/^evm\/formal\// && !/\.md$/) { evm_lean = 1 }
+            END {
+              print "lean=" (lean ? "true" : "false")
+              print "evm_lean=" (evm_lean ? "true" : "false")
+            }' >> "$GITHUB_OUTPUT"
 
   evm:
     name: EVM and Python
@@ -83,6 +92,14 @@ jobs:
       - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b # v5.4.0
         with:
           go-version: "1.24"
+
+      # The proof of the EVM verifier reads the bytecode and the geas sources through generated files.
+      - name: Check generated EVM formal files
+        run: |
+          python3 evm/formal/tools/generate-code.py --check
+          python3 evm/formal/tools/generate-fors.py --check
+          python3 evm/formal/tools/generate-levels.py --check
+          python3 evm/formal/tools/generate-chains.py --check
 
       - name: Build check and forge test
         working-directory: evm
@@ -162,3 +179,75 @@ jobs:
       - name: lake build
         working-directory: formal
         run: lake build && lake build Challenge
+
+  evm-lean:
+    name: EVM Lean
+    needs: changes
+    if: needs.changes.outputs.evm_lean == 'true'
+    # The runners of the Lean job.
+    runs-on: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) && '["self-hosted-ghr", "size-gigachungus-x64"]' || '"ubuntu-24.04"') }}
+    # A cold build of the proof takes about 30 CPU-minutes; the rest is for dependencies that miss the cache.
+    timeout-minutes: 60
+    steps:
+      - name: Runner
+        run: |
+          nproc
+          free -g
+          df -h
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install elan
+        run: |
+          # elan-init.sh at elan v4.5.0
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b667caf5ee2a55137eb5a89a/elan-init.sh \
+            | sh -s -- -y --default-toolchain "$(cat evm/formal/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: lake exe cache get
+        working-directory: evm/formal
+        run: lake exe cache get
+
+      # Restore caches after `lake exe cache get` so Lake has already cloned all packages under
+      # `evm/formal/.lake/packages/` and fetched Mathlib's own cache.
+      - name: Cache non-Mathlib Lake dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            evm/formal/.lake/packages/EthLib/.lake/build
+            evm/formal/.lake/packages/VCVio/.lake/build
+            evm/formal/.lake/packages/QuantumFoundations/.lake/build
+            evm/formal/.lake/packages/PolyFun/.lake/build
+            evm/formal/.lake/packages/cslib/.lake/build
+          key: evm-lean-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('evm/formal/lean-toolchain', 'evm/formal/lake-manifest.json') }}
+
+      # `formal/` is a path dependency: Lake builds the modules of it that the proof imports in `formal/.lake/build`.
+      - name: Cache Lean build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            evm/formal/.lake/build
+            formal/.lake/build
+          key: evm-lean-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('evm/formal/lean-toolchain', 'evm/formal/lake-manifest.json', 'evm/formal/lakefile.lean', 'formal/lakefile.toml') }}-${{ hashFiles('evm/formal/**/*.lean', 'formal/**/*.lean', '!**/.lake/**') }}
+          restore-keys: |
+            evm-lean-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('evm/formal/lean-toolchain', 'evm/formal/lake-manifest.json', 'evm/formal/lakefile.lean', 'formal/lakefile.toml') }}-
+
+      - name: Prune stale cached Lean artifacts
+        run: |
+          python3 -c '
+          import pathlib
+          for root in (pathlib.Path("evm/formal"), pathlib.Path("formal")):
+              for base in (root / ".lake/build/lib/lean", root / ".lake/build/ir"):
+                  if not base.exists():
+                      continue
+                  for p in base.rglob("*"):
+                      if p.is_file():
+                          rel = p.relative_to(base)
+                          mod = rel.with_name(rel.name.split(".", 1)[0])
+                          if not (root / mod.with_suffix(".lean")).exists():
+                              p.unlink()
+          '
+
+      - name: lake build
+        working-directory: evm/formal
+        run: lake build --wfail LeanSphincsFv Checks

@@ -1,5 +1,5 @@
 import Tests.Vectors
-import Scheme.Spec
+import Scheme.Run
 
 /-!
 # The scheme on the vectors of `sphincs.py`
@@ -12,15 +12,6 @@ the last leaf of the top tree, and parts of key generation and of signing.
 namespace Tests.Spec
 
 open leanSphincs leanSphincs.Spec leanSphincs.Model OracleComp OracleSpec
-
-/-- The model's oracles answered by Keccak-f[1600] (no coin and no inverse call is made). -/
-def keccakF : QueryImpl RandomPermutationOracles Id
-  | .inl n => (0 : Fin (n + 1))
-  | .inr (.forward x) => Keccak.keccakF1600 x
-  | .inr (.inverse y) => y
-
-/-- A computation of the scheme, run over Keccak-f[1600]. -/
-def run {α : Type} (x : Perm α) : α := Id.run (simulateQ keccakF x)
 
 def seed : Bytes := (ramp 32).map (· + 0x80)
 

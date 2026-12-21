@@ -7,7 +7,7 @@ public import Proof.Qrom.Assembly.WinHit
 
 /-! # The win-to-register step with no unrecorded selection match
 
-`WinHit.mem_badE_of_classes` left one non-target case, `UnrecordedMatch`: an encoding match at a
+`mem_badE_of_classes` left one non-target case, `UnrecordedMatch`: an encoding match at a
 landed key whose honest selection exists but is not recorded. With the selection-free classes
 (`win_classesR`) that case is replaced by a precise nondisclosure hit that never mentions the honest
 selection (`mem_badE_of_classesR`):

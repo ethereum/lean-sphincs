@@ -18,8 +18,8 @@ A read call of the signer is the read port beside the held register `B` (relabel
 * at a fresh cell the outcome `none` has no weight (`qpost_none_zero`);
 * **conditional expectations are preserved by fresh reads** (`diag_qpost`): for every diagonal
   event `Bad` that the read does not move, the outcome `(some v, m)` carries exactly `|V|⁻¹` of the
-  mass of `Bad` with memory `m`. Summed over memories (`sum_diag_qpost`) the read value is
-  independent of `Bad` and uniform.
+  mass of `Bad` with memory `m`. Summed over memories (`sum_diag_fresh` in
+  `TrialLaw`) the read value is independent of `Bad` and uniform.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.Trial

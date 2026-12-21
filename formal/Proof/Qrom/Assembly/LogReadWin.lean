@@ -16,7 +16,7 @@ forgery, each input `x` logged as the read `⟨address x, H (address x)⟩`, in 
 (`verifyOC_log_detached`). The typed Keccak-256 `keccakFn H R` differs from the digest register only
 on 112-byte inputs, which the trace never holds (`fit_of_mem_trace`), so the trace is that of
 `readFn H` (`trace_keccakFn`); the byte verifier makes the typed verifier's calls one for one
-(`LogRead.reads_verify`). The same holds for every transcript of `verifyOC` whose answers are `H`
+(`reads_verify`). The same holds for every transcript of `verifyOC` whose answers are `H`
 (`transcript_log_detached`), which is what the classical reads of `withReads` record at a database
 holding `H`.
 

@@ -210,8 +210,8 @@ theorem termP_of_indep (s : State) (Ms : List Message) (L : QueryLog SigningSpec
   congr 1; funext I
   exact grpAllP_of_indep s _ _ P d
 
-/-- At the start (`Ms = []`, `P = []`, `L = []`, `d = 0`), `termP` equals the standard `startValue`
-over `Multiset View`! -/
+/-- At the start (`Ms = []`, `P = []`, `L = []`, `d = 0`), `termP` equals the standard start value
+over `Multiset View` (`startVal` when `n = signatureLimit`)! -/
 theorem termP_start (s : State) (F : List PV → Multiset View → ℝ≥0∞) (n k : ℕ) :
     termP parameter data w s [] [] F [] 0 n k =
       creations Finset.univ landing (fun I => virtualOnce Finset.univ w (F []) n I 0) k [] :=

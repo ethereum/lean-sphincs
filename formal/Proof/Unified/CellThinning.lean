@@ -2771,7 +2771,7 @@ theorem poisIID_sum_marks (μ : ℝ≥0) (φ : Multiset (FTree → FLeaf) → �
 
 end PoisCellDecomp
 
-/-! ### Section 4: `bellmanDelta_ge_linear`, `excFn`, `bellmanUFn` splitting, and `hExtraRate_le` -/
+/-! ### Section 4: `bellmanDelta_ge_linear`, `excFn`, `bellmanUFn` splitting, `hExtraRate_le_capped` -/
 
 section BellmanLinearAndSplit
 
@@ -3285,8 +3285,8 @@ theorem covFnW_le_of_thr (x Lmax : ℕ) (T : ℝ≥0∞) (d : Multiset View) :
     rw [ite_eq_left hlt]
     exact ((FCovW_monoP x Lmax x le_rfl).le_one [] d).trans le_add_self
 
-/-- Single-level lower bound on `bellmanDelta` when `C = forsTrees * P` and `M0 = B_min / (neighborBound + 1)`:
-eliminates `eP` and `eZ` variance loss completely! -/
+/-- Single-level lower bound on `bellmanDelta` when `C = forsTrees * P` and
+`M0 = B_min / (neighborBound + 1)`. -/
 theorem bellmanDelta_ge_sib_step {x : ℕ} (hx1 : 1 ≤ x) (hx : (x : ℝ) < spaceReal)
     {s_cap B_min P r_eff expF : ℝ≥0∞}
     (hB_le : B_min ≤ budget 0 x)

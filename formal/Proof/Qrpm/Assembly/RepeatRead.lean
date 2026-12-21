@@ -17,8 +17,8 @@ content (hardwired value, else database value: `cH`, `cK`, `cK'`) is fixed to `v
 * **the outcome `(some v, m)` is exactly the classical update of the memory**: the post-state is
   the input conjugated by `memKraus m m'` (`qpost_classical`, from `readKrausH_fix`, …);
 * hence for every diagonal event `Bad` that ignores the memory (`MemBlind`) the outcome
-  `(some v, m)` carries exactly the mass of `Bad` with memory `m` (`diag_qpost_fix`), and the
-  outcomes together carry exactly the mass of `Bad` (`sum_diag_readH`, …): no resampling, no change
+  `(some v, m)` carries exactly the mass of `Bad` with memory `m` (`diag_qpost_mem`), and the
+  outcomes together carry exactly the mass of `Bad` (`sum_diag_qH`, …): no resampling, no change
   of any memory-blind potential.
 -/
 

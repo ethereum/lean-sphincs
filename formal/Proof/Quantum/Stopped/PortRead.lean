@@ -9,7 +9,7 @@ public import Proof.Quantum.Hybrid.Grade.Template
 /-!
 # The stopped scan as read-port program
 
-The stopped scan of `Basic.grindR` as a program over runtime 1's ports (`hwReadSpec X Z M`): it
+The stopped scan of `grindR` as a program over runtime 1's ports (`hwReadSpec X Z M`): it
 reads cell `z` of `h` for each address of `ds` in order through the classical read port
 `readH z (upd z)`, records the pair `(z, x)` of every read, and stops on the first accepted value
 (`hit x`), after the last address (all rejected), or on an empty outcome (`none`, bottom). It

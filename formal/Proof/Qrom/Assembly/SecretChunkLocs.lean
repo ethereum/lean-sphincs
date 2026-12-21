@@ -26,7 +26,7 @@ standard profile).
 At the proofs' SHAKE256 table `StaticWave.Wots.shakeTable P T` (any parameter, any seed, in
 particular `privSeed`), the secret read from a location is its word (`chain_secret`, `fors_secret`,
 `sur_secret`; `otsT_eq`, `ftsT_eq`, `surT_eq` for the structural table `Qrom.Graph.tableT`):
-`secret = digestOf (split T loc)`. `HiddenHit.keyedRead` is the location map `locOf` at byte offsets
+`secret = digestOf (split T loc)`. `keyedRead` is the location map `locOf` at byte offsets
 (`keyedRead_eq`), so the keyed cell carries the word of its location (`locOf_mem`), and a fixed
 digest is met by the word of a location with probability `2^-160` (`frac_digest_le`).
 -/
@@ -351,7 +351,7 @@ theorem keyedRead_slice (hsb : shakeBytes = 20480) (T : Private.Table) {s : Posi
   obtain ⟨c, hc, rfl, rfl⟩ := locOf_of_keyedRead hsb h
   exact ⟨c, hc, (split_toList T c.1 c.2).symm⟩
 
-/-- **The cell of a keyed position carries the word of its location** (`HiddenHit.keyedRead_mem`),
+/-- **The cell of a keyed position carries the word of its location** (`keyedRead_mem`),
 at any SHAKE table of the private expansion. -/
 theorem locOf_mem [ShakeTable] (P : Private.Word) (T : Private.Table) (hsb : shakeBytes = 20480)
     (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)

@@ -16,7 +16,7 @@ registry partition is such a partition (`compatible3K`); on a substate without e
 cell the keyed game is the sum over the tables on the registry of the game on the sector cuts
 (`prunedK_split3`). This is one split of the **common** database shared by all users.
 
-**The three stages and their aggregation** (`sector_levels`). Fix `k` at the rates `R₁` first (table
+**The three stages and their aggregation** (`Stages.le_avg`). Fix `k` at the rates `R₁` first (table
 `a`), `k'` at the middle rates `R₂ a` next (table `b`), `h` at the caps `R₃ a b` last (table `c`) —
 for the global trial registry `R₁ = gRates`, `R₂ a = gXis (kOf a)`, `R₃ a b = gCaps`. Given the
 stage splits, the stage weights `|Z|⁻¹^#R₁`, `|Z|⁻¹^#R₂`, `|X|⁻¹^#R₃` of the zero-charge entry,

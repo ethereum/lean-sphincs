@@ -70,7 +70,8 @@ def p2HiQ (a n : ℕ) : ℚ := (p2N a n : ℚ) / 2 ^ 128
 def p1LoQ (a n : ℕ) : ℚ :=
   ((2 ^ 64 * ((2 ^ a) ^ n - (2 ^ a - 1) ^ n) / (2 ^ a) ^ n : ℕ) : ℚ) / 2 ^ 64
 
-/-- Scaled moments (`× 2^(D - H)`) of `yM`, `yN`, `yZ = yM + yN` at count `n`, rounded to 64 bits. -/
+/-- Scaled moments (`× 2^(D - H)`) of `yM`, `yNU`, `yZ = yM + yNU` at count `n`, rounded to 64
+bits. -/
 def yM1Hi (D H k a n : ℕ) : ℚ := rup ((p1HiQ a n) ^ k * (2 : ℚ) ^ (D - H)) 64
 def yM1Lo (D H k a n : ℕ) : ℚ := rdown ((p1LoQ a n) ^ k * (2 : ℚ) ^ (D - H)) 64
 def yM2Hi (D H k a n : ℕ) : ℚ := rup ((p2HiQ a n) ^ k * (2 : ℚ) ^ (2 * (D - H))) 64
@@ -667,7 +668,8 @@ def excN6Val (D H b k a xLo : ℕ) (bStar bLoUb uLo binE : ℚ) (exactN6 : Optio
         else uLo * n6.price8Ge
       (bLoUb * (2 ^ b : ℚ) * (n6.pBin6 * f6 + n6.pBin7 * f7) + t8 + binE) / (2 * uLo)
 
-/-- Sanity check that `a(y) < 1` for all `classLaw` buckets at `n ∈ {6, 7}` when `exactN6 = some n6`. -/
+/-- Sanity check that `a(y) < 1` for all buckets of `classLawExc` at `n ∈ {6, 7}` when
+`exactN6 = some n6`. -/
 def okExactN6 (D H k a : ℕ) (bStar S : ℚ) (exactN6 : Option ExactN6Cert) : Bool :=
   let sc : ℚ := (2 : ℚ) ^ (D - H) / (2 ^ a : ℚ) ^ k
   match exactN6 with
@@ -682,7 +684,7 @@ structure IntervalCert where
   xHi : ℕ
   useBellman : Bool
   useMulDelta : Bool
-  excIdx : ℕ          -- index into `excTabs` (threshold `bStarSc`)
+  excIdx : ℕ          -- index into `excTabs` (threshold `bStar`)
   nearIdx : ℕ         -- index into `nearTabs` (hinge at `P_1`, only used when `useBellman`)
   p1Idx : ℕ           -- index into `p1Tabs` (prob tail at `P_1`, only used when `useBellman`)
   bLo : ℚ             -- lower bound on `budget 0 xLo`

@@ -83,7 +83,7 @@ theorem coreWeight_record_fleaf_fresh (K : Ctx) {s : St} (F_arm : Set FIn) (f : 
         = (probeFactor probes * jointWeight K s F_arm) * (if K.WotsBad s then 0 else 1) * uaSurvival K s := by ring
       _ ≤ _ := mul_le_mul_left (mul_le_mul_left hw.2 _) _
 
-/-! ### `IsOther` (neither WOTS nor FORS leaf) -/
+/-! ### Other reads (neither WOTS nor FORS leaf) -/
 
 theorem coreWeight_readOutside_other (K : Ctx) {s : St} {x : HashInput} (F_arm : Set FIn)
     (hx : s.cache x = none) (hprep : Prepared K.initial s)

@@ -32,9 +32,9 @@ One store carries the live databases, the shared hardwired register and the mark
   list with room and the book state at the installed batches of every user (`batchesJ`).
 * **Entry** (`stateJ_start`, `roomJ_start`, `validJ_start`): the label-level conditions after the
   setup of all users (`initJ`), with every saved list, journal and log empty.
-* `window_offJ`: on a safe register, a free `k` cell at a digest input of user `u` is off the frozen
-  `k` rows of **every** user (setup installs all multi-block first rows; a hidden one-block row is
-  apart from every `H_msg` input).
+* `frozen_k_freeJ`: on a safe register, a free `k` cell at a digest input of user `u` is off the
+  frozen `k` rows of **every** user (setup installs all multi-block first rows; a hidden one-block
+  row is apart from every `H_msg` input).
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm.Pages

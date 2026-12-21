@@ -15,11 +15,10 @@ public import Proof.Qrpm.Assembly.ShadowWorld
   the trials (no hitting opening is a static trial).
 * `disclosed_congr`, `pairSigned_congr`, `sameSigned_filter`: a transcript and its successful
   entries disclose and sign alike.
-* `leaf_bad`: on a prepared world without surrogate coordinate hit, a held fresh acceptance of the
-  judge, with the journal fitting its log and reporting the total table, the static rows held by
-  the decompressed databases and the physical register inside the frozen one without contact,
-  puts the physical state in `Book.bad … j j.seen`. The structural facts `TraceShaped` and the
-  missing rows of the hidden chain positions and unrevealed FORS leaves are hypotheses.
+* The leaf case of the judge is built on these facts in `leaf_held` (`JudgeCasesLeaf`): on a
+  prepared world without surrogate coordinate hit, for a journal fitting the output's log and saved
+  with the calls `L`, the terminal leaf of the QRPM journal is held in
+  `Book.bad … j j.seen ∪ contactJ`.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.JudgeCases

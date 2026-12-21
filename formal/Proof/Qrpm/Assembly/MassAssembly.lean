@@ -13,7 +13,7 @@ against runtime 1 (`L θ`, covered by `Hh θ`, `Hk θ`, `Hk' θ`). On the good s
 `e` into data and hidden values `(p, v)` identifies the datum, the table values agree with `v` off
 charged coordinates `B t`, and the cover sets lie in the union of two families of hidden cells
 with sources of weights `κ₁` (e.g. structural, `structSources`) and `κ₂` (e.g. `H_msg` at load
-eighteen, `hmSourcesKeccak`). With at most `6q` sponge calls on every path, a masked first-meeting
+eighteen, `hmsgSources`). With at most `6q` sponge calls on every path, a masked first-meeting
 mass at most `c` (e.g. `uavg_mask_revW_le`) and a masked read mass at most `ν`:
 
   `E P₁ ≤ (√(E P₂) + hybTermS q (κ₁ + κ₂ + c) ν)² + bad(G)`,

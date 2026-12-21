@@ -11,7 +11,8 @@ public import Proof.Quantum.StaticWave.Experiment
 `StaticWave.boundedHonest p H P T R` at `H = publicH σ` (the private expansion tables, the private
 randomizer bases `R`, the bounded stopped scan of the `H_msg` window and the signer after it) is
 computed by adaptive classical calls of `σ` alone: `keyProg`, `signProg`, `verifyProg` evaluate at
-`σ` to its key pair, replies and verifier (`eval_keyProg`, `eval_signProg`, `eval_verifyProg`).
+`σ` to its key pair, replies and verifier (`eval_keyProg_fst`, `eval_keyProg_snd`,
+`eval_signProg`, `eval_verifyProg`).
 Only `Keccak-256` inputs other than 112 bytes call the permutation; the 112-byte `PRF_msg` inputs
 and the SHAKE expansion are answered by the private tables, as in `Private.detached`. -/
 

@@ -19,8 +19,7 @@ selected the selected word is the fixed codeword `dummyWord`. On the compressed 
 * **Enc** (`encTgt`): an encoding cell of `K` (`EncCell`) has the target `d` of its key's selection
   `(c, d)` unless it is the selected cell `c`, and the fixed target `pack dummyWord` while `K` is
   unselected (`encDigest`). Each cell belongs to one key (`encCell_unique`), so one digest:
-  `2^-160` (`card_encTgt_le`). Encoding cells carry no structural target (`structTgt_encCell`),
-  and honest structural cells no Enc or coverage target (`tgtE_cell`).
+  `2^-160` (`card_encTgt_le`). Encoding cells carry no structural target (`structTgt_encCell`).
 * **The full event** `BadE` (struct ∪ Enc ∪ Cov) with the graded-bound hypotheses and the event bound
   of runtime 2 at the same `ε = 2^-160 + coverFraction S` (`eventWeight_runtimeR_badE_le`).
 * **The win** (`encTgt_of_match`): an encoding match under a memory recording the honest

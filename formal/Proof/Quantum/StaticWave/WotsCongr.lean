@@ -12,7 +12,7 @@ What an active WOTS+C key signs (`SignatureWitness.keyMessageValue`: the FORS ke
 the tree below) is computed (`Seeded.keyMessage`) by tweakable hashes `P ‖ ADRS ‖ payload` with a
 payload of `n k` bytes (`k ≤ 40`) and an address that is never a WOTS+C encoding address, and by SHAKE
 derivations of `n + 54` bytes. `within_keyMessage` is this fact for any property `Q` of these
-inputs (the analogue of `Selection.Within.keyMessage`).
+inputs (the analogue of `Selection.Seeded.Within.keyMessage`).
 
 * `Off`: short, not `66` bytes (never an encoding trial), not `112` bytes (never a PRF_msg input).
   So `Selection.WotsGood` is the same under two Keccak-256 tables agreeing off the `112`-byte inputs

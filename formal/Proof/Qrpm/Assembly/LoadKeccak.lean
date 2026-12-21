@@ -8,7 +8,7 @@ public import Proof.Transfer.Keccak
 @[expose] public section
 
 /-!
-# `CapLoad18`: the `H_msg` capacity load at Keccak's sizes
+# `HCapLoad18`: the `H_msg` capacity load at Keccak's sizes
 
 The labels of `H_msg` are a request and a randomizer base, `Lab = Req × Base` (`2^480`,
 `card_lab`). Under a public pair `(P, root)` of 20 bytes the input of label `(m, b)` is
@@ -144,17 +144,17 @@ theorem hashBits_addr_spongePerm (σ : Equiv.Perm KeccakState) (h : Z → X) (k 
       out256 (rateOut k π (hmIn P root a) + h (capCell k k' π (hmIn P root a))) := by
   rw [hashBits_addr σ hP hr, hσ, spongePerm_cell]
 
-/-! ## `CapLoad18` -/
+/-! ## `HCapLoad18` -/
 
 /-- The `H_msg` rates of all labels are distinct. -/
 def HRateInj (P root : Bytes) (k : X → Z) (π : Equiv.Perm (X × Z)) : Prop :=
   RateInj k π (hmIn P root)
 
-/-- **`CapLoad18`**: at most eighteen labels read `h` at any one cell. -/
+/-- **The `H_msg` capacity load**: at most eighteen labels read `h` at any one cell. -/
 def HCapLoad18 (P root : Bytes) (k k' : X → Z) (π : Equiv.Perm (X × Z)) : Prop :=
   CapLoad 18 fun a ↦ capCell k k' π (hmIn P root a)
 
-/-- **The `H_msg` static condition**: distinct rates and `CapLoad18`. -/
+/-- **The `H_msg` static condition**: distinct rates and `HCapLoad18`. -/
 def HStatic18 (P root : Bytes) (k k' : X → Z) (π : Equiv.Perm (X × Z)) : Prop :=
   HRateInj P root k π ∧ HCapLoad18 P root k k' π
 
@@ -166,7 +166,7 @@ theorem mem_cellLabels {P root : Bytes} {k k' : X → Z} {π : Equiv.Perm (X × 
     a ∈ cellLabels P root k k' π z ↔ capCell k k' π (hmIn P root a) = z := by
   simp [cellLabels]
 
-/-- Under `CapLoad18` every cell carries at most eighteen labels. -/
+/-- Under `HCapLoad18` every cell carries at most eighteen labels. -/
 theorem card_cellLabels_le {P root : Bytes} {k k' : X → Z} {π : Equiv.Perm (X × Z)}
     (h : HCapLoad18 P root k k' π) (z : Z) : (cellLabels P root k k' π z).card ≤ 18 :=
   h z
@@ -183,7 +183,7 @@ theorem avg_not_hCapLoad18_le {P root : Bytes} {k : X → Z} {π : Equiv.Perm (X
     avg (fun k' : X → Z ↦ flag (¬HCapLoad18 P root k k' π)) ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹ :=
   (avg_not_capLoad_le (hmIn P root) hR 18).trans_eq loadTerm_eq
 
-/-- **`CapLoad18` with distinct rates fails for at most `2^-128 + 2^-96`** of `(π, k')`, for every
+/-- **`HCapLoad18` with distinct rates fails for at most `2^-128 + 2^-96`** of `(π, k')`, for every
 public pair and every `k`. -/
 theorem avg_not_hStatic18_le {P root : Bytes} (hP : P.length = N) (hr : root.length = N)
     (k : X → Z) :

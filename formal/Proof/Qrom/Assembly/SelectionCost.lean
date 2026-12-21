@@ -34,7 +34,7 @@ the memory.
 * **The square-root form** (`potential_trialRead_le_sqrt`): `(√w + √(∑ selE σ))² + ∑ selD σ +
   2 √(∑ selE σ · ∑ selM σ)` with `selE = (2 + C) / 2^160` on the empty read cells (`selE_eq`), the
   diagonal `selD` and the recorded co-hits `selM`; a recorded read cell in its own target pays only
-  `2 / 2^256`. `SelectionCostMono` carries these `BadS` costs to the forgery event `BadE`.
+  `2 / 2^256`. `badE_subset_badS` carries these `BadS` costs to the forgery event `BadE`.
 -/
 
 open scoped ENNReal ComplexOrder

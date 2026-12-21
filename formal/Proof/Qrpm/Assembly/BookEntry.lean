@@ -17,7 +17,7 @@ The entry state of the book is the setup state cut by the static trial sector:
 * `start_support`: its states agree, off the registry, with a setup state: empty databases off the
   registry, hardwired cells exactly `initW`, and grade `0`.
 * `start_graded`: grade at most `3 · 2^50 ≤ 2^52` (the registry cells).
-* `start_bank_zero`: the shadow-ledger event has no mass (`ShadowLedger.initial_not_bad`).
+* `start_bank_zero`: the shadow-ledger event has no mass (`initial_not_bad_prepared`).
 * `start_fixed` (`Inv3`), `start_total` (no decompressed `⊥`), `start_reads` (`PageD []`),
   `start_saved`, `start_room` and `start_fits`: the remaining parts of `Book.Valid` at the empty
   journal, except the hardware safety (`Deploy.Safe`), which follows from `start_hw`.

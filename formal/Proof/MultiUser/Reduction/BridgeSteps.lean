@@ -13,7 +13,7 @@ that the log of the model holds (as a sublist: each answered request once, in or
 request in the log of the model is signed again with the same answer and no change from every
 later cache.
 
-Every query keeps the correspondence (`world_step`, `sign_step`, `verify_step`):
+Every query keeps the correspondence (`world_step_aux`, `sign_step`, `verify_step`):
 
 * a sample or a hash call is answered alike; a hash call takes one unit of the budget;
 * a new signing request is signed alike: the game's two queries to the keys make the signature of

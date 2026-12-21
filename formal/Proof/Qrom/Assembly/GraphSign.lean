@@ -10,7 +10,7 @@ public import Proof.Quantum.Stopped.ConcreteSign
 
 Off the structural cells (`AgreeOff`: inputs of at most 842 bytes that address no position) the
 honest signer reads Keccak-256 only at the randomizer, digest and encoding inputs; everything else it
-reads is a table value or a secret (`GraphHonest.finishSign_tab`). So two answer functions that
+reads is a table value or a secret (`finishSign_tab`). So two answer functions that
 agree off the cells and have the same structural table sign alike (`sign_congr`).
 -/
 

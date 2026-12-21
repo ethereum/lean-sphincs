@@ -20,10 +20,10 @@ lifted tail `liftRₙ u (realizeT (restrict w u) (Trial.contR …))` on the comm
 * `tail_branch_eq`, `tail_branch_eq_zero`, `tail_mass_eq`: on `Inv3 B t` for a registry `B` holding
   `u`'s honest trial cells, the tail is deterministic: one response, and at it the erased label
   moves by the scalar `moveR` of `u` (the stamp of the issued batch).
-* `tail_charge`, `tail_sector`, `tail_noBot`, `tail_reads`: every program of the tail is a row of the
-  shared register, so the tail keeps the triple sector and every database event of a registry off
-  the shared register (in particular the page event of the global saved list), and no decompressed
-  `⊥` appears.
+* `tail_charge`, `tail_sector`: every program of the tail is a row of the shared register, so the
+  tail keeps the triple sector and every database event of a registry off the shared register
+  (`Trial.dsupp_run3`; in particular the page event of the global saved list), and no
+  decompressed `⊥` appears (`TotalDB.runtimeR_run₂_post_decNoBot`).
 * `stateJ_tail`: **the common book state through the tail**, the issued batch pushed at `u`, and
   `validJ_tail`: with the journals of the new page at `u`.
 -/

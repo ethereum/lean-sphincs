@@ -18,7 +18,7 @@ values on the honest cells:
 
 `agree_of_held`: a held read at a hardwired honest cell (installed rows are hardwired) or off the honest cells answers as `fG`.
 `merkle_td`: a Merkle fold whose result is the label of its top position, with every position on
-the path retained or a boundary and every read held, is a hit of `BadJ`, or starts at the label of
+the path retained or a boundary and every read held, is a hit of `BadH`, or starts at the label of
 its bottom position with every read answering as `fG`.
 -/
 

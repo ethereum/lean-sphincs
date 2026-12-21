@@ -13,9 +13,10 @@ public import Proof.Quantum.Sponge.Keccak
 The end-to-end bounds of Corollaries 6.13 and 6.14 of Alagic, Carolan, Majenz and Tokat
 (ePrint 2025/731), with explicit constants. A program `x` in the quantum random-permutation model
 on `X × Z` makes at most `q` calls; at its leaf it names two nonempty messages of at most `l`
-blocks (`qrpm_sponge_collision_le`), or one (`qrpm_sponge_preimage_le`). The `_permBadFrac`
-versions keep the fraction of permutations that are not `PermGood π G`, for any `G`; at
-Keccak-256 sizes they give `keccak256_qrpm_collision_le` and `keccak256_qrpm_preimage_le`.
+blocks (`qrpm_sponge_collision_le`), or one (`qrpm_sponge_preimage_le`). The versions
+`qrpm_sponge_collision_le_permBadFrac` and `qrpm_sponge_preimage_le_permBadFrac` keep the
+fraction of permutations that are not `PermGood π G`, for any `G`; at Keccak-256 sizes they give
+`keccak256_qrpm_collision_le` and `keccak256_qrpm_preimage_le`.
 
 1. Given `π`, `x` is simulated by the three random functions (`qrpmEvalDistMap_eq_simulate`).
 2. The sponge is evaluated classically after the simulation, through reads of `h`, `k` and `k'`

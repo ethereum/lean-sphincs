@@ -25,7 +25,7 @@ The static side conditions are collected in `CutReady`: global rate injection an
 the exclusion sets, and the local `SelfLoad36` of every user. These are the conditions on the
 reference coordinates paid by `E_cut`; the proof tracks the actual adaptive reads separately.
 
-* `ScanGrowth.gPot_growth`: on `DigestLoad1024` the potential grows by at most the charge at
+* `gPot_growth`: on `DigestLoad1024` the potential grows by at most the charge at
   every port; `wCost_le_gDirect`: a direct call costs `G`.
 * `live_retire`: the retirement hypothesis of the twin, with slack `38`.
 * `live_twin`: the comparison in either direction; `live_fwd`, `live_rev`.

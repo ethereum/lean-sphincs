@@ -15,8 +15,8 @@ avoiding static or frozen addresses, records equal to the measured answers.
 * `trialG_cut`: projecting the actual call (`trialG_univ`) costs at most `(√γ₁ + √γ₂) √wt` in amplitude, when the guards miss
   mass `γ₁` after the `k` read and `γ₂` after the `k'` read, for every payoff continuation;
 * `diag_inter_compl_le`: guard misses add up;
-* `trialG_wt`: when `G₂ ⊆ FreshH`, the digest is uniform: the `a`-weighted weight of the leaves is at
-  most `avg a` times the weight;
+* `crossV_univ` (`TrialCross`): when `G₂ ⊆ FreshH`, the digest is uniform: the `a`-weighted
+  weight of the leaves is at most `avg a` times the weight;
 * `trialG_shift`, `payoff_trialG`, `freshAll_g₃`, `grade_g₃`: as for `trial`.
 -/
 

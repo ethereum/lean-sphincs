@@ -811,7 +811,7 @@ theorem reveal_idx_le_all (hparse : ∀ p call, model.Plain (pblk parameter data
 
 end RevealIdx
 
-/-! ### Deterministic bound on `offSum` via `LiveCachedInv` and `Lmax` -/
+/-! ### Deterministic bound on the sum of `offMass` via `LiveCachedInv` and `Lmax` -/
 
 /-- Total cached digest blocks across all live messages plus remaining queries `y` is at most `Qtot`. -/
 def LiveCachedInv (parameter : PublicParameter) (data : PublicData) (Qtot : ℕ)

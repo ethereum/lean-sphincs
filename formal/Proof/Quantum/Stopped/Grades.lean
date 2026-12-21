@@ -28,8 +28,8 @@ of each record, and carries the count through arbitrary interactions.
   invariant; `sum_charge_le` turns the charges into `ports · n + K + P`, and `Run.card_eligible_le`,
   `Run.card_eligible_le_counts` give the prior eligible bound `k (ports · n + K + P)` for a fresh
   message after any path, including rejected trials, repeats and the verifier's calls.
-* **Scan transcripts** (`scanActs`, `Run.scanActs`): a stopped scan of `m` adds visited cells only,
-  whatever its outcome.
+* **Scan transcripts** (`scanActs`, `Run.grade_scanActs`): a stopped scan of `m` adds visited cells
+  only, whatever its outcome.
 -/
 
 open Finset

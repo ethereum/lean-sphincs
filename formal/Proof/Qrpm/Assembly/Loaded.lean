@@ -21,7 +21,7 @@ def perm (θ : Sample) := Paths.sigmaOf (spongePerm θ.2.1 θ.2.2)
 def sampledRoot (p : Profile) (θ : Sample) := root p (publicH (perm θ)) θ.1.1 θ.1.2
 
 /-- The static loads at the actual root of the sampled key. This root depends on `π`, `k` and
-`k'`, so no union over roots bounds the failure of `HStatic18` here; `LoadConcrete.irregular_le`
+`k'`, so no union over roots bounds the failure of `HStatic18` here; `Load.irregular_le`
 rewrites the root to the structural outputs first. -/
 def regular (p : Profile) (θ : Sample) : Prop :=
   HStatic18 θ.1.1.toList (sampledRoot p θ) θ.2.1.2.1 θ.2.1.2.2 θ.2.2 ∧

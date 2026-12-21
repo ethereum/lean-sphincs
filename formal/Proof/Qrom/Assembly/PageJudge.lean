@@ -17,7 +17,7 @@ the installed invariant `Deploy.Installed p P w j.batches`, the classical hypoth
 memory is `selected p P w H`, the hard cells are `installed p P w j`, the static cells are
 `staticAt p P w`, and the judge's event lies in `Staged.event p P w H j j.seen`.
 
-* `hlog_page`: the successful log entries are the private signer's (`log_sign`);
+* the successful log entries are the private signer's (`log_sign`);
 * `fits_page`, `hard_page`: hardwired cells are honest cells with their table values, and the
   installed rows are hardwired (from `Deploy.Installed`);
 * `chain_page`, `fleaf_page`: installed chain cells lie at or above the honest digit, installed

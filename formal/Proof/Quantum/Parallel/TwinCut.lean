@@ -49,7 +49,7 @@ theorem twin_symm (h : Twin ρ σ ε) : Twin σ ρ ε := by
     le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) hε⟩
   rw [← neg_sub, leafW_neg]
 
-/-- `Gentle.paired_sum` with a nonnegative credit on each branch. -/
+/-- `Cut.paired_sum` with a nonnegative credit on each branch. -/
 theorem paired_credit {ι : Type} {Y : ι → Type} [∀ i, Fintype (Y i)] (d : DSubInstrument J ι Y)
     (h : Twin ρ σ ε) (C f g : ι → ℝ≥0∞)
     (hfg : ∀ i e, Twin (d.post ρ i) (d.post σ i) e →

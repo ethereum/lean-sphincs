@@ -119,7 +119,7 @@ theorem goodF_cost_le (p : Profile) (n : ℕ) :
         exact sepCost_le_sepCeiling p n
     _ = _ := by ring
 
-/-- **The trial surcharge** of `TrialHits.surcharge_le` is the `bookCost` summand `1024 N L u`. -/
+/-- **The trial surcharge** of `surcharge_le` is the `bookCost` summand `1024 N L u`. -/
 theorem surcharge_eq (N' L : ℕ) :
     1024 * (N' : ℝ≥0∞) * ((L : ℝ≥0∞) / 2 ^ 160) = 1024 * N' * L * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
   rw [div_eq_mul_inv]; ring

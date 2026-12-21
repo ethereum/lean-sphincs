@@ -13,21 +13,19 @@ The continuation `Trial.tailStage` of a request after its digest scan, on the tr
 nothing on exhaustion; on a landed digest the disclosure of the key messages, the WOTS trials, and
 on success the installation and the opening.
 
-From an operator satisfying the invariant `SecInv T H` (fixed by the sector of `H` on the honest trial
-addresses `T`, none of them hardwired), the run of the tail is **exactly** the run of
-`detTailStage`, which performs the same disclosures and reads but continues with the answers of
-`H` (`tailStage_branch_eq`, and for the whole request continuation `tailRun_branch_eq`):
+This file holds the tools for such a tail on the comparison runtime, from an operator satisfying
+the invariant `SecInv T H` (`T` the honest trial addresses):
 
-* every read of a trial is deterministic; only the memory changes along the trials;
-* the continuation is fixed: the selections `allSome (eval answers)` at `H`, then the installation
-  of that selection only (no other database change), then the opening;
-* its only outcome is `tailAnswer` (`returns_detTailStage`, `returns_detTailRun`): the other
-  outcomes have weight zero;
-* it moves the erased label exactly as the installation of the selection does
-  (`runsE_detTailStage`, `movesE_detTailRun`), for every input operator.
+* a disclosure, realized, is one call of the record port, then its continuation (`run_next`);
+* a disclosure keeps the equality of continuations on the invariant (`next_branch_eq`);
+* `Returns`, `ReturnsT`: a single outcome, the other outcomes of weight zero; binds and disclosures
+  keep it (`Returns.bind`, `ReturnsT.bind_all`, `ReturnsT.next`);
+* a disclosure moves the erased label as its continuation does (`RunsE.next`); a local
+  relabelling then a return keeps it and has a single outcome (`runsE_act_relabel`,
+  `returnsT_act_relabel`).
 
-On the actual world (`implements_world`, `trialData`), with a committed digest table, the outcome is
-the assembled signature of the stopped selections (`tailAnswer_committed`).
+The QRPM tail is run with them (`DeployTrial.contR_branch_eq`, `DeployTrial.returns_detContR`,
+`DeployTrial.runsB_detContR`).
 -/
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly.CommitRead

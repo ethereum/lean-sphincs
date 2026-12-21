@@ -19,7 +19,7 @@ are turned into database events in two ways.
   `qromEvalDistMap_withReads_le`).
 * **QRPM, the verifier's basis footprint.** Over partial tables of basis answers, `VerdictHeld pk f b`
   holds the answers of a footprint of at most `920` permutation calls on which the verdict `b` of the
-  forgery `f` depends (`Games.Verifier.verifier_footprint`). It is upward closed
+  forgery `f` depends (`verifier_footprint`). It is upward closed
   (`verdictHeld_mono`, `verdictHeld_fill`), contains every table holding a reference permutation's
   answers on its footprint (`exists_footprint_mem_verdictHeld`), and fixes the verdict of every
   permutation completing the table (`verify_eq_of_mem_verdictHeld`). Hence acceptance with a consistent

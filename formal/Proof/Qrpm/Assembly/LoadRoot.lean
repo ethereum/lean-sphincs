@@ -9,9 +9,9 @@ public import Proof.Qrpm.Assembly.LoadKeccak
 
 * `rootOfBase`, `card_base`: the `2^160` roots of `N = 20` bytes, indexed by bases (big-endian).
   Only unions that stay below one may range over all roots: `HwLoad2` (`EligibleLoad`) and the
-  self-aliases (`LoadSelf.avg_not_selfLoad36_rootOf_le`). The load `HStatic18` is bounded only at
+  self-aliases (`Load.avg_not_selfLoad36_rootOf_le`). The load `HStatic18` is bounded only at
   a root fixed beside `(π, k')` (`LoadKeccak`); at the actual root of the sampled key it is
-  `LoadConcrete.irregular_le`, through the root `rootBytes p y` of the structural outputs.
+  `Load.irregular_le`, through the root `rootBytes p y` of the structural outputs.
 * `exists_of_not_capLoad'`, `avg_not_capLoad_iid'`, `avg_not_capLoad_le'`, `avg_not_static_le'`:
   generic unordered witnesses, `C(|L|, m + 1) / |Z|^m` instead of `|L|^(m+1) / |Z|^m`.
 -/

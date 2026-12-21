@@ -17,7 +17,7 @@ history, so the guards take the excluded sets as arguments:
 * `rateGuard rates`, `capGuard rates caps`: the sampled rate is fresh and not in `rates`; the
   capacity is fresh and not in `caps`, and the rate is not in `rates`.
 * `misses_sites`: the guard price depends only on the cardinalities of the sites,
-  `(G + 2^76 + K) 4 2^k ≤ 2^512` (`KeepTriple.bad_k'S_at`, `KeepTriple.bad_hS_at`), where `G` bounds
+  `(G + 2^76 + K) 4 2^k ≤ 2^512` (`Trial.bad_k'S_at`, `Trial.bad_hS_at`), where `G` bounds
   the actual grade and `2^76` is the selected user's frozen allowance.
 * `sites_fit`, `misses_global`: at grade `≤ 2^156` and at most `2^105` sites per set,
   `2^156 + 2^76 + 2^105 ≤ 2^157`, so the guards miss at most `2^-352 = guardFee` per read.

@@ -9,7 +9,7 @@ public import Proof.Qrpm.Parallel.Twin
 # Retirement of the frozen-label potential at a first request
 
 At a first request for `m` the window of `L` bases starting at a uniform base `w` is cut by
-`WindowCut.clear`. A fixed base belongs to at most `L` of the `2^160` windows, so the mean window
+`Pruning.clear`. A fixed base belongs to at most `L` of the `2^160` windows, so the mean window
 mass of a basis register is `L u` times the number of labels of `m` it carries: incident to the
 live databases, to the actual hardwire or self-aliased. The request retires the incidences of `m`
 from the potential, and the remaining labels are at most `2 + 36` (`Scan.retire_count`). Summing
@@ -19,7 +19,7 @@ over the input diagonal,
 
 * `Scan.retire_window`: the averaged inequality for any record sets and grades.
 * `scanPot`, `scanCost`: the QRPM potential at the frozen labels of `keys f`, `π` and
-  `rootBytes p y`, off the structural rows, and its port charge (eighteen times `PrunedBound.cost`).
+  `rootBytes p y`, off the structural rows, and its port charge (eighteen times `Pruning.cost`).
 * `retire`: the retirement hypothesis of `qrpm_twin` on `Pruning.Good`.
 -/
 

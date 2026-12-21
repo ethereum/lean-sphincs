@@ -23,8 +23,8 @@ exactly, on arbitrary entangled inputs (`run₂_pairBlock`). Nothing is measured
 is the adjoint.
 
 Through the compiler of `Proof.Quantum.Compile.Basic` (`double`): exact fixed-world law with the
-signing log (`lawOf_double`), the same depth `q` and signing count (`bounded_double`), and the
-security transfer from width `2 * P` to coherent choice at width `P` (`secure_double`). Width
+signing log (`lawOf_widen`), the same depth `q` and signing count (`bounded_widen`), and the
+security transfer from width `2 * P` to coherent choice at width `P` (`secure_widen`). Width
 zero is included.
 -/
 

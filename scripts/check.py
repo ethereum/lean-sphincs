@@ -145,7 +145,7 @@ for mod_root in MODULE_ROOTS:
 
 root_imports = set()
 for line in strip_lean_comments(read("formal", "leanSphincs.lean")).splitlines():
-    m = re.match(r"^\s*(?:(?:public|private|meta)\s+)*import\s+(?:all\s+)?([A-Za-z0-9_.]+)\s*$", line)
+    m = re.match(r"^\s*public\s+(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z0-9_.]+)\s*$", line)
     if m and m.group(1).split(".", 1)[0] in MODULE_ROOTS:
         root_imports.add(m.group(1))
 

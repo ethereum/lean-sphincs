@@ -166,27 +166,33 @@ theorem qrpmUnforgeabilityAutomated (P d : ℕ) :
   sorry
 
 theorem multiUserQrpmUnforgeabilityStandard (P d : ℕ) :
+    let maxUsers := 2 ^ 40
+    let maxSignings := 130_687
+
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-      (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 130_687)
-      (countingMode := {.signingRequests}) (q := 2 ^ 40 * 130_687)
+      (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+      (countingMode := {.signingRequests}) (q := maxUsers * maxSignings)
       (((768_759_040 * P * d ^ 2 + 155_526 * P * d * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 91 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-        (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 130_687)
-        (countingMode := {.signingRequests}) (q := 2 ^ 40 * 130_687) (1 / 2)) :=
+        (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+        (countingMode := {.signingRequests}) (q := maxUsers * maxSignings) (1 / 2)) :=
   sorry
 
 theorem multiUserQrpmUnforgeabilityAutomated (P d : ℕ) :
+    let maxUsers := 2 ^ 40
+    let maxSignings := 33_981_680
+
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-      (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 33_981_680)
-      (countingMode := {.signingRequests}) (q := 2 ^ 40 * 33_981_680)
+      (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+      (countingMode := {.signingRequests}) (q := maxUsers * maxSignings)
       (((69_234_809 * P * d ^ 2 + 155_526 * P * d : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-        (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 33_981_680)
-        (countingMode := {.signingRequests}) (q := 2 ^ 40 * 33_981_680) (1 / 2)) :=
+        (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+        (countingMode := {.signingRequests}) (q := maxUsers * maxSignings) (1 / 2)) :=
   sorry
 
 end leanSphincs

@@ -203,17 +203,19 @@ of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In 
 parallel, with XOR response registers. The direction (forward `π` or inverse `π⁻¹`) of each slot
 can be chosen in superposition, independently of the other slots. Signing requests are classical
 (every request counts, including repeats and `none`).
-The depth of a run is the number of its rounds; its work is counted by kind, as in the classical game.
-Depth and work are bounded separately: the winning run must have depth at most `d`, meet the work
-budget `q` in the theorem's counting mode, and meet the signing cap for the forged user.
 
-* `.direct` counts the adversary's queries of `π` and `π⁻¹`: `P` per round, so `P · d` for depth `d`.
-  It counts parallel query slots, not quantum gates.
-* `.keygen`, `.signer` and `.verifier` count the calls of `π` of the honest parties, as in the
-  classical game: key generation for all users, all signers across all signing requests, and the
-  verification of the forgery. The theorems' counting modes do not contain them.
-* Single-user theorems use the mode `{.direct}` with `q = P · d`, which every adversary of width `P`
-  and depth `d` meets. Signing requests are limited by the cap for the forged user, here the only user.
-* Multi-user theorems use the mode `{.signingRequests}` with `q = 2^40 · maxSignings`: the signing
-  requests to **any** user, at most as many as `2^40` users signing up to the per-key limit. The forged
-  user has its own signing cap. The `2^40` limit of the `1/2` guarantee is on the depth only.
+All four quantum theorems use the mode `{.signingRequests}`. They bound the probability that
+the adversary wins within three limits.
+
+* **Depth.** The adversary makes at most `d` rounds of `P` parallel queries. The game records
+  `P` query slots per round under `.direct`, so this count is already at most `P · d`. The
+  `1/2` guarantees require `d ≤ 2^40` and a bound on `P · d` specific to each theorem.
+* **Total signing requests.** Only signing requests count toward `q = maxUsers · maxSignings`.
+  The multi-user theorems allow enough requests for all `2^40` users to sign up to the limit
+  for one key. The total stays the same even when fewer users participate.
+* **Signing requests for the forged user.** Only this user has an individual cap of `maxSignings`.
+  In the single-user theorems, `q = maxSignings` and both limits apply to exactly the same requests.
+
+The game also counts the calls of `π` made by key generation for all users (`.keygen`), by the
+signers across all requests (`.signer`) and by verification of the forgery (`.verifier`).
+These calls consume none of the signing budget.

@@ -154,12 +154,12 @@ example : leanSphincs.Model.SignsWithin (leanSphincs.Spec.scheme leanSphincs.Spe
 /--
 info: leanSphincs.qrpmUnforgeabilityStandard : ∀ (P d : ℕ),
   leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 P d 130687
-      {leanSphincs.Model.Quantum.QueryKind.direct} (P * d)
+      {leanSphincs.Model.Quantum.QueryKind.signingRequests} 130687
       (↑(5400 * P * d ^ 2 + 3456 * P * d * 2 ^ 20) / 2 ^ 160 + 3 / 2 ^ 56) ∧
     (d ≤ 2 ^ 40 →
       P * d ≤ 2 ^ 108 →
         leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 P d
-          130687 {leanSphincs.Model.Quantum.QueryKind.direct} (P * d) (1 / 2))
+          130687 {leanSphincs.Model.Quantum.QueryKind.signingRequests} 130687 (1 / 2))
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.qrpmUnforgeabilityStandard
@@ -167,12 +167,12 @@ info: leanSphincs.qrpmUnforgeabilityStandard : ∀ (P d : ℕ),
 /--
 info: leanSphincs.qrpmUnforgeabilityAutomated : ∀ (P d : ℕ),
   leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 P d
-      33981680 {leanSphincs.Model.Quantum.QueryKind.direct} (P * d)
+      33981680 {leanSphincs.Model.Quantum.QueryKind.signingRequests} 33981680
       (↑(7776 * P * d ^ 2 + 3456 * P * d) / 2 ^ 160 + 3 / 2 ^ 56) ∧
     (d ≤ 2 ^ 40 →
       P * d ≤ 2 ^ 107 →
         leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 P d
-          33981680 {leanSphincs.Model.Quantum.QueryKind.direct} (P * d) (1 / 2))
+          33981680 {leanSphincs.Model.Quantum.QueryKind.signingRequests} 33981680 (1 / 2))
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.qrpmUnforgeabilityAutomated

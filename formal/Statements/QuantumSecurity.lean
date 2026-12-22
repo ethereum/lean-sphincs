@@ -13,13 +13,15 @@ verification, and the adversary. Each quantum round queries `P` parallel slots w
 the direction (forward or inverse) of each slot can be chosen in superposition, independently of
 the other slots. Signing requests are classical.
 
-Every theorem bounds adversaries of width `P` and depth at most `d`, the number of their rounds.
-Depth and work are bounded separately. For a single user, the work is the `P * d` queries of `π` and
-`π⁻¹` (mode `{direct}`), which every adversary of width `P` and depth `d` meets. For up to `2^40`
-users, the work is the signing requests across all users, including repeats and failures (mode
-`{signingRequests}`), at most `2^40` times the signing limit of one key: every user may sign up to
-its limit. In both cases `maxSignings` limits requests for the forged user. See `SECURITYMODEL.md`
-for the security model summary.
+All four theorems use the counting mode `{.signingRequests}`.
+
+- At width `P` and depth at most `d`, the adversary makes at most `P * d` queries of `π` and `π⁻¹`.
+- `q = maxUsers * maxSignings` limits classical signing requests across all users, including
+  repeats and failures. Only these requests count toward `q`.
+- `maxSignings` limits requests for the forged user. When `maxUsers = 1`, both limits have the
+  same value and cover the same requests.
+
+See `SECURITYMODEL.md` for the security model summary.
 
 Each theorem below has two parts: a general bound for all `P` and `d`, and a bound of `1/2` under
 explicit limits on `d` and on `P · d`. The second part is a statement of its own: it need not follow
@@ -32,40 +34,44 @@ namespace leanSphincs
 
 open scoped ENNReal
 
-/-- Single-user QRPM strong unforgeability for the `standard` profile: with at most 130,687
-classical signing requests and depth `d` with `P` parallel superposition `π`/`π⁻¹` slots per round
-(work at most `P * d`), gives a general upper bound for all `(P, d)` and a `1/2` guarantee at
-`d ≤ 2^40`, `P * d ≤ 2^108`. -/
+/-- Single-user QRPM strong unforgeability for the `standard` profile.
+
+- The adversary makes at most 130,687 classical signing requests and at most `d` rounds of
+  `P` parallel superposition queries to `π` or `π⁻¹`.
+- The general bound holds for all `(P, d)`. The `1/2` guarantee holds when `d ≤ 2^40` and
+  `P * d ≤ 2^108`. -/
 theorem qrpmUnforgeabilityStandard (P d : ℕ) :
     -- General bound for all widths `P` and depths `d`
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 1) (width := P) (depth := d) (maxSignings := 130_687)
-      (countingMode := {.direct}) (q := P * d)
+      (countingMode := {.signingRequests}) (q := 130_687)
       (((5400 * P * d ^ 2 + 3456 * P * d * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 56)
     ∧
     -- Concrete 1/2 guarantee at depth `d ≤ 2^40`
     (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 108 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
         (maxUsers := 1) (width := P) (depth := d) (maxSignings := 130_687)
-        (countingMode := {.direct}) (q := P * d) (1 / 2)) :=
+        (countingMode := {.signingRequests}) (q := 130_687) (1 / 2)) :=
   Proof.Quantum.qrpmUnforgeabilityStandard_proof P d
 
-/-- Single-user QRPM strong unforgeability for the `automated` profile: with at most 33,981,680
-classical signing requests and depth `d` with `P` parallel superposition `π`/`π⁻¹` slots per round
-(work at most `P * d`), gives a general upper bound for all `(P, d)` and a `1/2` guarantee at
-`d ≤ 2^40`, `P * d ≤ 2^107`. -/
+/-- Single-user QRPM strong unforgeability for the `automated` profile.
+
+- The adversary makes at most 33,981,680 classical signing requests and at most `d` rounds of
+  `P` parallel superposition queries to `π` or `π⁻¹`.
+- The general bound holds for all `(P, d)`. The `1/2` guarantee holds when `d ≤ 2^40` and
+  `P * d ≤ 2^107`. -/
 theorem qrpmUnforgeabilityAutomated (P d : ℕ) :
     -- General bound for all widths `P` and depths `d`
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 1) (width := P) (depth := d) (maxSignings := 33_981_680)
-      (countingMode := {.direct}) (q := P * d)
+      (countingMode := {.signingRequests}) (q := 33_981_680)
       (((7776 * P * d ^ 2 + 3456 * P * d : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 56)
     ∧
     -- Concrete 1/2 guarantee at depth `d ≤ 2^40`
     (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 107 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := 1) (width := P) (depth := d) (maxSignings := 33_981_680)
-        (countingMode := {.direct}) (q := P * d) (1 / 2)) :=
+        (countingMode := {.signingRequests}) (q := 33_981_680) (1 / 2)) :=
   Proof.Quantum.qrpmUnforgeabilityAutomated_proof P d
 
 /-- Multi-user QRPM strong unforgeability for the `standard` profile: with up to `2^40` users, at

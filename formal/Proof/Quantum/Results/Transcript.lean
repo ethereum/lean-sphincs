@@ -47,12 +47,6 @@ private theorem userCount_pack (P : ℕ) (h : Multi.Honest n) (r : Run n) :
   rw [Multi.userCount, ← List.countP_eq_length_filter, pack, List.countP_map]
   rfl
 
-/-- With one user, every signing attempt is for the target, including failed requests. -/
-theorem targetSigningRequests_one (P : ℕ) (h : Multi.Honest 1) (r : Run 1) :
-    (judge P h r).counts .targetSigningRequests = (judge P h r).counts .signingRequests := by
-  simp only [judge, List.countP_eq_length_filter]
-  rw [List.filter_eq_self.2 fun e _ ↦ decide_eq_true (Subsingleton.elim e.1.1 r.1.1)]
-
 /-- Both games bound the depth by `q`, count all attempts toward `B` and only the forged user's
 attempts toward `s`. -/
 theorem test_iff (P : ℕ) (h : Multi.Honest n) (s B q : ℕ) (r : Run n) :

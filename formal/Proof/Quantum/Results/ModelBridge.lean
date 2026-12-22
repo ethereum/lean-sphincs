@@ -111,25 +111,12 @@ theorem advantage_eq (p : Spec.Profile) (s B q : ℕ)
     simp [forget, Model.Quantum.QueryCounts.work]
   · simp [← test_iff P h s B q r, Model.Quantum.QueryCounts.work]
 
-/-- At one user no signing budget is lost in passing to the single-key estimate. The work
-`P * q` in the mode `{direct}` follows from the depth `q`. -/
-theorem advantage_one (p : Spec.Profile) (s q : ℕ)
+/-- With one user, both signing limits apply to the same requests. Taking both limits to be
+`s` gives the single-key game with signing limit `s`. -/
+theorem advantage_one (p : Spec.Profile) (s d : ℕ)
     (a : Model.Quantum.Adversary 1 P PK Req Spec.Bytes) :
-    Model.Quantum.advantage (Spec.scheme p) P q s {.direct} (P * q) a =
-      Parallel.rpmChoiceWinWithin p q s (Multi.toParallel (translate a)) := by
-  unfold Model.Quantum.advantage
-  refine (event_eq p s s q a _ ?_ ?_).trans ?_
-  · ext r
-    simp [forget, Model.Quantum.QueryCounts.work]
-  · intro h r
-    have ht := targetSigningRequests_one P h r
-    rw [← test_iff P h s s q r]
-    simp only [Set.mem_ofPred_eq, Model.Quantum.QueryCounts.work, Finset.sum_singleton]
-    constructor
-    · rintro ⟨hw, hd, -, hs⟩
-      exact ⟨hw, hd, ht ▸ hs, hs⟩
-    · rintro ⟨hw, hd, -, hs⟩
-      exact ⟨hw, hd, Nat.mul_le_mul_left P hd, hs⟩
-  · rw [Multi.rpmChoiceWinWithin_one, min_self]
+    Model.Quantum.advantage (Spec.scheme p) P d s {.signingRequests} s a =
+      Parallel.rpmChoiceWinWithin p d s (Multi.toParallel (translate a)) := by
+  rw [advantage_eq, Multi.rpmChoiceWinWithin_one, min_self]
 
 end leanSphincs.QuantumGame.ModelBridge

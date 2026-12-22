@@ -78,17 +78,20 @@ For one user, `qrpmUnforgeabilityStandard` is stronger: every term of its genera
 (the additive one is `3 / 2^56` instead of `1 / 2^12`), and its `1/2` part holds up to
 `P * d ≤ 2^108` instead of `2^91`. -/
 theorem multiUserQrpmUnforgeabilityStandard (P d : ℕ) :
+    let maxUsers := 2 ^ 40
+    let maxSignings := 130_687
+
     -- General bound for all widths and depths, every user signing up to its limit
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-      (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 130_687)
-      (countingMode := {.signingRequests}) (q := 2 ^ 40 * 130_687)
+      (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+      (countingMode := {.signingRequests}) (q := maxUsers * maxSignings)
       (((768_759_040 * P * d ^ 2 + 155_526 * P * d * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     -- Concrete 1/2 guarantee at depth `d ≤ 2^40`, every user signing up to its limit
     (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 91 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-        (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 130_687)
-        (countingMode := {.signingRequests}) (q := 2 ^ 40 * 130_687) (1 / 2)) :=
+        (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+        (countingMode := {.signingRequests}) (q := maxUsers * maxSignings) (1 / 2)) :=
   Proof.Quantum.multiUserQrpmUnforgeabilityStandard_proof P d
 
 /-- Multi-user QRPM strong unforgeability for the `automated` profile: with up to `2^40` users, at
@@ -101,17 +104,20 @@ For one user, `qrpmUnforgeabilityAutomated` is stronger: every term of its gener
 (the additive one is `3 / 2^56` instead of `1 / 2^12`), and its `1/2` part holds up to
 `P * d ≤ 2^107` instead of `2^94`. -/
 theorem multiUserQrpmUnforgeabilityAutomated (P d : ℕ) :
+    let maxUsers := 2 ^ 40
+    let maxSignings := 33_981_680
+
     -- General bound for all widths and depths, every user signing up to its limit
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-      (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 33_981_680)
-      (countingMode := {.signingRequests}) (q := 2 ^ 40 * 33_981_680)
+      (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+      (countingMode := {.signingRequests}) (q := maxUsers * maxSignings)
       (((69_234_809 * P * d ^ 2 + 155_526 * P * d : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     -- Concrete 1/2 guarantee at depth `d ≤ 2^40`, every user signing up to its limit
     (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-        (maxUsers := 2 ^ 40) (width := P) (depth := d) (maxSignings := 33_981_680)
-        (countingMode := {.signingRequests}) (q := 2 ^ 40 * 33_981_680) (1 / 2)) :=
+        (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+        (countingMode := {.signingRequests}) (q := maxUsers * maxSignings) (1 / 2)) :=
   Proof.Quantum.multiUserQrpmUnforgeabilityAutomated_proof P d
 
 end leanSphincs

@@ -179,26 +179,32 @@ info: leanSphincs.qrpmUnforgeabilityAutomated : ∀ (P d : ℕ),
 
 /--
 info: leanSphincs.multiUserQrpmUnforgeabilityStandard : ∀ (P d : ℕ),
-  leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 40) P d
-      130687 {leanSphincs.Model.Quantum.QueryKind.signingRequests} (2 ^ 40 * 130687)
+  have maxUsers := 2 ^ 40;
+  have maxSignings := 130687;
+  leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) maxUsers P d
+      maxSignings {leanSphincs.Model.Quantum.QueryKind.signingRequests} (maxUsers * maxSignings)
       (↑(768759040 * P * d ^ 2 + 155526 * P * d * 2 ^ 20) / 2 ^ 160 + 1 / 2 ^ 12) ∧
     (d ≤ 2 ^ 40 →
       P * d ≤ 2 ^ 91 →
         leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
-          (2 ^ 40) P d 130687 {leanSphincs.Model.Quantum.QueryKind.signingRequests} (2 ^ 40 * 130687) (1 / 2))
+          maxUsers P d maxSignings {leanSphincs.Model.Quantum.QueryKind.signingRequests} (maxUsers * maxSignings)
+          (1 / 2))
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.multiUserQrpmUnforgeabilityStandard
 
 /--
 info: leanSphincs.multiUserQrpmUnforgeabilityAutomated : ∀ (P d : ℕ),
-  leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40) P
-      d 33981680 {leanSphincs.Model.Quantum.QueryKind.signingRequests} (2 ^ 40 * 33981680)
+  have maxUsers := 2 ^ 40;
+  have maxSignings := 33981680;
+  leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) maxUsers P d
+      maxSignings {leanSphincs.Model.Quantum.QueryKind.signingRequests} (maxUsers * maxSignings)
       (↑(69234809 * P * d ^ 2 + 155526 * P * d) / 2 ^ 160 + 1 / 2 ^ 12) ∧
     (d ≤ 2 ^ 40 →
       P * d ≤ 2 ^ 94 →
         leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated)
-          (2 ^ 40) P d 33981680 {leanSphincs.Model.Quantum.QueryKind.signingRequests} (2 ^ 40 * 33981680) (1 / 2))
+          maxUsers P d maxSignings {leanSphincs.Model.Quantum.QueryKind.signingRequests} (maxUsers * maxSignings)
+          (1 / 2))
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.multiUserQrpmUnforgeabilityAutomated

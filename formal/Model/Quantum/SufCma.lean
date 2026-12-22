@@ -1,5 +1,6 @@
 module
 
+public import Model.Costs
 public import Model.Quantum.RandomPermutationModel
 
 /-!
@@ -17,7 +18,8 @@ a user, a message, and a verifying signature that the signing oracle never retur
 and message on the same run.
 
 The game returns whether the adversary wins, its depth (the number of its rounds of permutation
-queries) and a count for each kind of work of the run (`QueryKind`). A counting mode is a set of
+queries) and a count for each kind of work of the run (`QueryKind`): the adversary's signing
+requests and queries of `π` and `π⁻¹`, and the calls of `π` of the honest parties. A counting mode is a set of
 kinds: the work of a run in that mode is the sum of its counts of these kinds. Depth and work are
 bounded separately. Security in a mode, up to depth `depth` and `maxSignings` signatures, bounds for
 every adversary the probability that it wins with depth at most `depth`, with work at most `q` in
@@ -26,7 +28,7 @@ that mode and with at most `maxSignings` signing requests for the user of the fo
 
 ## External dependencies
 
-Beyond `Model/Quantum/RandomPermutationModel.lean`, this module depends on:
+Beyond `Model/Quantum/RandomPermutationModel.lean` and `Model/Costs.lean`, this module depends on:
 - **VCVio**: `QuantumOracleSpec`, `QReg`, `QComp`, `QComp.act`, `QComp.pi`, `SubInstrument.relabel`.
 - **Mathlib**: `ENNReal`, `Finset`, `Finset.sum`.
 -/
@@ -38,12 +40,12 @@ open scoped ENNReal
 
 namespace leanSphincs.Model.Quantum
 
-/-- The kinds of work that the quantum game counts. Unlike in the classical game
-(`Model/SufCma.lean`), where every resource that can be part of a budget is a `QueryKind`, these
-kinds do not cover all of the adversary's resources. Its depth, the number of its rounds of
-permutation queries, is not work: the game returns it separately, and the security notion bounds it
-by its own parameter `depth`. Its width, the number of slots queried in one round, is the parameter
-`width` of the adversary, of the game and of the security notion. -/
+/-- The kinds of work that the quantum game counts, with the names of the kinds of the classical
+game (`Model/SufCma.lean`). Unlike there, these kinds do not cover all of the adversary's
+resources. Its depth, the number of its rounds of permutation queries, is not work: the game returns
+it separately, and the security notion bounds it by its own parameter `depth`. Its width, the number
+of slots queried in one round, is the parameter `width` of the adversary, of the game and of the
+security notion. -/
 inductive QueryKind where
   /-- All classical signing requests across all users, including repeats and failures. -/
   | signingRequests
@@ -51,6 +53,12 @@ inductive QueryKind where
   | targetSigningRequests
   /-- The adversary's queries of `π` and `π⁻¹`: `width` slots in each of its rounds. -/
   | direct
+  /-- The calls of `π` of key generation, for all users. -/
+  | keygen
+  /-- The calls of `π` made by all signers across all signing requests. -/
+  | signer
+  /-- The calls of `π` of the verification of the adversary's output. -/
+  | verifier
 deriving DecidableEq
 
 /-- A count for each kind of work. -/
@@ -83,8 +91,9 @@ structure GameResult where
   won : Bool
   /-- The depth of the run: the number of the adversary's rounds of permutation queries. -/
   depth : ℕ
-  /-- The work of the run by kind. `direct` is `width` times the depth. `signingRequests` sums
-  over all users. `targetSigningRequests` counts only requests for the user of the forgery. -/
+  /-- The work of the run by kind. `direct` is `width` times the depth. `signingRequests`,
+  `keygen` and `signer` sum over all users. `targetSigningRequests` counts only requests for the
+  user of the forgery. -/
   counts : QueryCounts
 
 /-- Every signing request and its answer, in order, including repeats and failed requests. -/
@@ -92,8 +101,9 @@ abbrev SigningLog (numUsers : ℕ) (Message Signature : Type) :=
   List ((Fin numUsers × Message) × Option Signature)
 
 /-- The quantum counterpart of running the adversary with `countedOracles` in `Model/SufCma.lean`.
-The held register can change type at each step, so `go` carries the signing log and the depth
-through the program explicitly. -/
+Each signing request is logged, and the signer's calls of `π` are counted. The held register can
+change type at each step, so `go` carries the signing log, the depth and the signer's calls through
+the program explicitly. -/
 noncomputable def runAdversary {numUsers width : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (secretKeys : Fin numUsers → SecretKey)
@@ -101,57 +111,67 @@ noncomputable def runAdversary {numUsers width : ℕ}
       (QuantumPermutationOracles width + SigningOracle numUsers Message Signature)
       (Fin numUsers × Message × Signature)) :
     QuantumOracleComp (QuantumRandomPermutationOracles width)
-      ((Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ) :=
-  go program [] 0
+      ((Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ × ℕ) :=
+  go program [] 0 0
 where
   go : {A : QReg} →
       QComp (QuantumPermutationOracles width + SigningOracle numUsers Message Signature)
         A UnitRegister (Fin numUsers × Message × Signature) →
-      SigningLog numUsers Message Signature → ℕ →
+      SigningLog numUsers Message Signature → ℕ → ℕ →
       QComp (QuantumRandomPermutationOracles width) A UnitRegister
-        ((Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ)
-    -- Return the forgery with the final log and depth.
-    | _, .pure forgery, log, depth => .pure (forgery, log, depth)
-    -- Local operations leave the log and depth unchanged.
-    | _, .liftBind (.prim op) next, log, depth =>
-        .liftBind (.prim op) fun resp ↦ go (next resp) log depth
+        ((Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ × ℕ)
+    -- Return the forgery with the final log, depth and signer's calls.
+    | _, .pure forgery, log, depth, signerCalls => .pure (forgery, log, depth, signerCalls)
+    -- Local operations leave the log, depth and signer's calls unchanged.
+    | _, .liftBind (.prim op) next, log, depth, signerCalls =>
+        .liftBind (.prim op) fun resp ↦ go (next resp) log depth signerCalls
     -- Forward all `width` slots together as one round: the depth grows by one.
-    | _, .liftBind (.query (.inl port) E ℓ) next, log, depth =>
-        .liftBind (.query (.inl port) E ℓ) fun resp ↦ go (next resp) log (depth + 1)
-    -- Sign under the requested user's key and log the answer even when it is `none`.
-    | _, .liftBind (.query (.inr req) _ ℓ) next, log, depth =>
-        (runClassical (scheme.sign (secretKeys req.1) req.2)).bind fun answer ↦
+    | _, .liftBind (.query (.inl port) E ℓ) next, log, depth, signerCalls =>
+        .liftBind (.query (.inl port) E ℓ) fun resp ↦ go (next resp) log (depth + 1) signerCalls
+    -- Sign under the requested user's key, counting the signer's calls of `π`, and log the answer
+    -- even when it is `none`.
+    | _, .liftBind (.query (.inr req) _ ℓ) next, log, depth, signerCalls =>
+        (runClassical (withQueryCost permutationCallCost
+          (scheme.sign (secretKeys req.1) req.2))).bind fun signed ↦
           -- The signer leaves the register untouched. Relabel it without measuring it
           -- to give `next` the signing port's unit register paired with the workspace.
           (QComp.act (SubInstrument.relabel ℓ)).bind fun _ ↦
-            go (next ⟨answer⟩) (log ++ [(req, answer)]) depth
+            go (next ⟨signed.1⟩) (log ++ [(req, signed.1)]) depth (signerCalls + signed.2)
 
 /-- The game: for each user, sample a seed and generate a key pair, run the adversary on all public
 keys with `runAdversary`, and verify the returned forgery under the chosen user's public key, all
-over the same random permutation. A new signature on a previously signed message still counts as a
+over the same random permutation, counting the calls of `π` of key generation, of the signers and of
+the verification. A new signature on a previously signed message still counts as a
 forgery. -/
 noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (width : ℕ) (adversary : Adversary numUsers width PublicKey Message Signature) :
     QuantumOracleComp (QuantumRandomPermutationOracles width) GameResult := do
-  -- Sample an independent seed and generate the key pair for each user.
+  -- Sample an independent seed and generate the key pair for each user, counting key generation's
+  -- calls of `π`.
   let keys ← QComp.pi fun _ : Fin numUsers ↦ do
     let seed ← runProb scheme.sampleSeed
-    runClassical (scheme.generateKeys seed)
-  let publicKeys := fun user ↦ (keys user).1
-  let secretKeys := fun user ↦ (keys user).2
-  -- Run the adversary on all public keys, recording signing requests and the depth.
-  let ((user, message, signature), log, depth) ←
+    runClassical (withQueryCost permutationCallCost (scheme.generateKeys seed))
+  let publicKeys := fun user ↦ (keys user).1.1
+  let secretKeys := fun user ↦ (keys user).1.2
+  -- Run the adversary on all public keys, recording signing requests, the depth and the signer's
+  -- calls of `π`.
+  let ((user, message, signature), log, depth, signerCalls) ←
     runAdversary scheme secretKeys (adversary publicKeys)
-  -- Verify the forgery under the chosen user's public key.
-  let verified ← runClassical (scheme.verify (publicKeys user) message signature)
+  -- Verify the forgery under the chosen user's public key, counting the verifier's calls of `π`.
+  let (verified, verifierCalls) ←
+    runClassical (withQueryCost permutationCallCost
+      (scheme.verify (publicKeys user) message signature))
   return {
     won := verified && decide (((user, message), some signature) ∉ log)
     depth := depth
     counts := fun kind ↦ match kind with
       | .direct => width * depth
       | .signingRequests => log.length
-      | .targetSigningRequests => log.countP fun entry ↦ entry.1.1 = user }
+      | .targetSigningRequests => log.countP fun entry ↦ entry.1.1 = user
+      | .keygen => ∑ user, (keys user).2
+      | .signer => signerCalls
+      | .verifier => verifierCalls }
 
 /-- The advantage in the quantum random permutation model (QRPM): the probability that the adversary
 wins the game with depth at most `depth`, with work at most `q` in the counting mode `countingMode`

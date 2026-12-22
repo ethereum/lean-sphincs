@@ -209,6 +209,9 @@ budget `q` in the theorem's counting mode, and meet the signing cap for the forg
 
 * `.direct` counts the adversary's queries of `π` and `π⁻¹`: `P` per round, so `P · d` for depth `d`.
   It counts parallel query slots, not quantum gates.
+* `.keygen`, `.signer` and `.verifier` count the calls of `π` of the honest parties, as in the
+  classical game: key generation for all users, all signers across all signing requests, and the
+  verification of the forgery. The theorems' counting modes do not contain them.
 * Single-user theorems use the mode `{.direct}` with `q = P · d`, which every adversary of width `P`
   and depth `d` meets. Signing requests are limited by the cap for the forged user, here the only user.
 * Multi-user theorems use the mode `{.signingRequests}` with `q = 2^40 · maxSignings`: the signing

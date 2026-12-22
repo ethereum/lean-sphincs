@@ -1012,6 +1012,9 @@ constructors:
 leanSphincs.Model.Quantum.QueryKind.signingRequests : leanSphincs.Model.Quantum.QueryKind
 leanSphincs.Model.Quantum.QueryKind.targetSigningRequests : leanSphincs.Model.Quantum.QueryKind
 leanSphincs.Model.Quantum.QueryKind.direct : leanSphincs.Model.Quantum.QueryKind
+leanSphincs.Model.Quantum.QueryKind.keygen : leanSphincs.Model.Quantum.QueryKind
+leanSphincs.Model.Quantum.QueryKind.signer : leanSphincs.Model.Quantum.QueryKind
+leanSphincs.Model.Quantum.QueryKind.verifier : leanSphincs.Model.Quantum.QueryKind
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Quantum.QueryKind
@@ -1082,9 +1085,9 @@ info: def leanSphincs.Model.Quantum.runAdversary : {Seed PublicKey SecretKey Mes
             (Fin numUsers × Message × Signature) →
           leanSphincs.Model.Quantum.QuantumOracleComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width)
             ((Fin numUsers × Message × Signature) ×
-              leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ) :=
+              leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ × ℕ) :=
 fun {Seed PublicKey SecretKey Message Signature} {numUsers width} scheme secretKeys program =>
-  leanSphincs.Model.Quantum.runAdversary.go scheme secretKeys program [] 0
+  leanSphincs.Model.Quantum.runAdversary.go scheme secretKeys program [] 0 0
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Quantum.runAdversary
@@ -1101,21 +1104,24 @@ info: def leanSphincs.Model.Quantum.runAdversary.go : {Seed PublicKey SecretKey 
               A leanSphincs.Model.Quantum.UnitRegister (Fin numUsers × Message × Signature) →
             leanSphincs.Model.Quantum.SigningLog numUsers Message Signature →
               ℕ →
-                Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
-                  leanSphincs.Model.Quantum.UnitRegister
-                  ((Fin numUsers × Message × Signature) ×
-                    leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ) :=
-fun {Seed PublicKey SecretKey Message Signature} {numUsers width} scheme secretKeys {A} a a_1 a_2 =>
+                ℕ →
+                  Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
+                    leanSphincs.Model.Quantum.UnitRegister
+                    ((Fin numUsers × Message × Signature) ×
+                      leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ × ℕ) :=
+fun {Seed PublicKey SecretKey Message Signature} {numUsers width} scheme secretKeys {A} a a_1 a_2 a_3 =>
   IPFunctor.IFreeM.brecOn (motive := fun {A} a =>
     leanSphincs.Model.Quantum.SigningLog numUsers Message Signature →
       ℕ →
-        Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
-          leanSphincs.Model.Quantum.UnitRegister
-          ((Fin numUsers × Message × Signature) × leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ))
+        ℕ →
+          Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
+            leanSphincs.Model.Quantum.UnitRegister
+            ((Fin numUsers × Message × Signature) ×
+              leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ × ℕ))
     a
     (@leanSphincs.Model.Quantum.runAdversary.go._f Seed PublicKey SecretKey Message Signature numUsers width scheme
       secretKeys)
-    a_1 a_2
+    a_1 a_2 a_3
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Quantum.runAdversary.go
@@ -1134,18 +1140,20 @@ info: @[reducible] def leanSphincs.Model.Quantum.runAdversary.go._f : {Seed Publ
             IPFunctor.IFreeM.below (motive := fun {A} a =>
                 leanSphincs.Model.Quantum.SigningLog numUsers Message Signature →
                   ℕ →
-                    Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
-                      leanSphincs.Model.Quantum.UnitRegister
-                      ((Fin numUsers × Message × Signature) ×
-                        leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ))
+                    ℕ →
+                      Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
+                        leanSphincs.Model.Quantum.UnitRegister
+                        ((Fin numUsers × Message × Signature) ×
+                          leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ × ℕ))
                 a →
               leanSphincs.Model.Quantum.SigningLog numUsers Message Signature →
                 ℕ →
-                  Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
-                    leanSphincs.Model.Quantum.UnitRegister
-                    ((Fin numUsers × Message × Signature) ×
-                      leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ) :=
-fun {Seed PublicKey SecretKey Message Signature} {numUsers width} scheme secretKeys {A} a f a_1 a_2 =>
+                  ℕ →
+                    Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
+                      leanSphincs.Model.Quantum.UnitRegister
+                      ((Fin numUsers × Message × Signature) ×
+                        leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ × ℕ) :=
+fun {Seed PublicKey SecretKey Message Signature} {numUsers width} scheme secretKeys {A} a f a_1 a_2 a_3 =>
   (match (motive :=
       (x : Quantum.QReg) →
         (x_1 :
@@ -1155,31 +1163,38 @@ fun {Seed PublicKey SecretKey Message Signature} {numUsers width} scheme secretK
               x leanSphincs.Model.Quantum.UnitRegister (Fin numUsers × Message × Signature)) →
           leanSphincs.Model.Quantum.SigningLog numUsers Message Signature →
             ℕ →
-              IPFunctor.IFreeM.below (motive := fun {A} a =>
-                  leanSphincs.Model.Quantum.SigningLog numUsers Message Signature →
-                    ℕ →
-                      Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
-                        leanSphincs.Model.Quantum.UnitRegister
-                        ((Fin numUsers × Message × Signature) ×
-                          leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ))
-                  x_1 →
-                Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) x
-                  leanSphincs.Model.Quantum.UnitRegister
-                  ((Fin numUsers × Message × Signature) ×
-                    leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ))
-      A, a, a_1, a_2 with
-    | .(leanSphincs.Model.Quantum.UnitRegister), IPFunctor.IFreeM.pure ⟨⋯, forgery⟩, log, depth => fun x =>
-      Quantum.QuantumComp₂.pure (forgery, log, depth)
-    | A, IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.prim op) next, log, depth => fun x =>
-      IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.prim op) fun resp => (x resp).1 log depth
-    | A, IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.query (Sum.inl port) E ℓ) next, log, depth => fun x =>
+              ℕ →
+                IPFunctor.IFreeM.below (motive := fun {A} a =>
+                    leanSphincs.Model.Quantum.SigningLog numUsers Message Signature →
+                      ℕ →
+                        ℕ →
+                          Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) A
+                            leanSphincs.Model.Quantum.UnitRegister
+                            ((Fin numUsers × Message × Signature) ×
+                              leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ × ℕ))
+                    x_1 →
+                  Quantum.QComp (leanSphincs.Model.Quantum.QuantumRandomPermutationOracles width) x
+                    leanSphincs.Model.Quantum.UnitRegister
+                    ((Fin numUsers × Message × Signature) ×
+                      leanSphincs.Model.Quantum.SigningLog numUsers Message Signature × ℕ × ℕ))
+      A, a, a_1, a_2, a_3 with
+    | .(leanSphincs.Model.Quantum.UnitRegister), IPFunctor.IFreeM.pure ⟨⋯, forgery⟩, log, depth, signerCalls => fun x =>
+      Quantum.QuantumComp₂.pure (forgery, log, depth, signerCalls)
+    | A, IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.prim op) next, log, depth, signerCalls => fun x =>
+      IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.prim op) fun resp => (x resp).1 log depth signerCalls
+    | A, IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.query (Sum.inl port) E ℓ) next, log, depth, signerCalls =>
+      fun x =>
       IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.query (Sum.inl port) E ℓ) fun resp =>
-        (x resp).1 log (depth + 1)
-    | A, IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.query (Sum.inr req) E ℓ) next, log, depth => fun x =>
-      Quantum.QuantumComp₂.bind (leanSphincs.Model.Quantum.runClassical (scheme.sign (secretKeys req.1) req.2))
-        fun answer =>
+        (x resp).1 log (depth + 1) signerCalls
+    | A, IPFunctor.IFreeM.liftBind (Quantum.QuantumComp.Cmd.query (Sum.inr req) E ℓ) next, log, depth, signerCalls =>
+      fun x =>
+      Quantum.QuantumComp₂.bind
+        (leanSphincs.Model.Quantum.runClassical
+          (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
+            (scheme.sign (secretKeys req.1) req.2)))
+        fun signed =>
         Quantum.QuantumComp₂.bind (Quantum.QComp.act (Quantum.SubInstrument.relabel ℓ)) fun x_1 =>
-          (x { down := answer }).1 (log ++ [(req, answer)]) depth)
+          (x { down := signed.1 }).1 (log ++ [(req, signed.1)]) depth (signerCalls + signed.2))
     f
 -/
 #guard_msgs (whitespace := lax) in
@@ -1202,21 +1217,30 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
   let keys ←
     Quantum.QComp.pi fun x => do
         let seed ← leanSphincs.Model.Quantum.runProb scheme.sampleSeed
-        leanSphincs.Model.Quantum.runClassical (scheme.generateKeys seed)
-  have publicKeys : Fin numUsers → PublicKey := fun user => (keys user).1
-  have secretKeys : Fin numUsers → SecretKey := fun user => (keys user).2
+        leanSphincs.Model.Quantum.runClassical
+            (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost (scheme.generateKeys seed))
+  have publicKeys : Fin numUsers → PublicKey := fun user => (keys user).1.1
+  have secretKeys : Fin numUsers → SecretKey := fun user => (keys user).1.2
   let __x ← leanSphincs.Model.Quantum.runAdversary scheme secretKeys (adversary publicKeys)
   match __x with
-    | ((user, message, signature), log, depth) => do
-      let verified ← leanSphincs.Model.Quantum.runClassical (scheme.verify (publicKeys user) message signature)
-      pure
-          { won := verified && decide (((user, message), some signature) ∉ log), depth := depth,
-            counts := fun kind =>
-              match kind with
-              | leanSphincs.Model.Quantum.QueryKind.direct => width * depth
-              | leanSphincs.Model.Quantum.QueryKind.signingRequests => List.length log
-              | leanSphincs.Model.Quantum.QueryKind.targetSigningRequests =>
-                List.countP (fun entry => decide (entry.1.1 = user)) log }
+    | ((user, message, signature), log, depth, signerCalls) => do
+      let __x ←
+        leanSphincs.Model.Quantum.runClassical
+            (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
+              (scheme.verify (publicKeys user) message signature))
+      match __x with
+        | (verified, verifierCalls) =>
+          pure
+            { won := verified && decide (((user, message), some signature) ∉ log), depth := depth,
+              counts := fun kind =>
+                match kind with
+                | leanSphincs.Model.Quantum.QueryKind.direct => width * depth
+                | leanSphincs.Model.Quantum.QueryKind.signingRequests => List.length log
+                | leanSphincs.Model.Quantum.QueryKind.targetSigningRequests =>
+                  List.countP (fun entry => decide (entry.1.1 = user)) log
+                | leanSphincs.Model.Quantum.QueryKind.keygen => ∑ user, (keys user).2
+                | leanSphincs.Model.Quantum.QueryKind.signer => signerCalls
+                | leanSphincs.Model.Quantum.QueryKind.verifier => verifierCalls }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Quantum.forgeryGame

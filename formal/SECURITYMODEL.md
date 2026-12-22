@@ -216,6 +216,10 @@ wins within four limits.
 * **Total signing requests.** `maxTotalSignings = maxUsers · maxSignings` limits the signing
   requests across all users. The multi-user theorems allow enough requests for all `2^40` users to
   sign up to the limit for one key. The total stays the same even when fewer users participate.
+  It is a cap on the total only: the adversary may request more than `maxSignings` signatures
+  from some users and fewer from others. Only the forged user is held to `maxSignings` (next
+  item): a forgery for a user that was asked for more than `maxSignings` signatures is outside
+  the event the theorems bound.
 * **Signing requests for the forged user.** Only this user has an individual cap of `maxSignings`.
   In the single-user theorems, both signing limits apply to exactly the same requests.
 

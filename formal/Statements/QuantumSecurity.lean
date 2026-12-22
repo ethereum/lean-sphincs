@@ -96,7 +96,7 @@ theorem multiUserQrpmUnforgeabilityStandard (q depth : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)
       (maxTotalSignings := maxUsers * maxSignings) (countingMode := {.direct}) (q := q)
-      (((768_759_040 * q * depth + 155_526 * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+      (((683_341_369 * q * depth + 138_246 * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     -- Concrete 1/2 guarantee at `depth ≤ 2^40`, signing requests capped in total
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 91 →
@@ -123,7 +123,7 @@ theorem multiUserQrpmUnforgeabilityAutomated (q depth : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)
       (maxTotalSignings := maxUsers * maxSignings) (countingMode := {.direct}) (q := q)
-      (((69_234_809 * q * depth + 155_526 * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+      (((61_542_052 * q * depth + 138_246 * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     -- Concrete 1/2 guarantee at `depth ≤ 2^40`, signing requests capped in total
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 94 →

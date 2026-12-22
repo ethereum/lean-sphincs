@@ -183,7 +183,7 @@ info: leanSphincs.multiUserQrpmUnforgeabilityStandard : ∀ (q depth : ℕ),
   have maxSignings := @LIMIT_STANDARD@;
   leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) maxUsers
       depth maxSignings (maxUsers * maxSignings) {leanSphincs.Model.Quantum.QueryKind.direct} q
-      (↑(768759040 * q * depth + 155526 * q * 2 ^ 20) / 2 ^ 160 + 1 / 2 ^ 12) ∧
+      (↑(683341369 * q * depth + 138246 * q * 2 ^ 20) / 2 ^ 160 + 1 / 2 ^ 12) ∧
     (depth ≤ 2 ^ 40 →
       q ≤ 2 ^ 91 →
         leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
@@ -198,7 +198,7 @@ info: leanSphincs.multiUserQrpmUnforgeabilityAutomated : ∀ (q depth : ℕ),
   have maxSignings := @LIMIT_AUTOMATED@;
   leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) maxUsers
       depth maxSignings (maxUsers * maxSignings) {leanSphincs.Model.Quantum.QueryKind.direct} q
-      (↑(69234809 * q * depth + 155526 * q) / 2 ^ 160 + 1 / 2 ^ 12) ∧
+      (↑(61542052 * q * depth + 138246 * q) / 2 ^ 160 + 1 / 2 ^ 12) ∧
     (depth ≤ 2 ^ 40 →
       q ≤ 2 ^ 94 →
         leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated)

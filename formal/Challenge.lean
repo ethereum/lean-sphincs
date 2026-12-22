@@ -13,7 +13,7 @@ public import Scheme.Spec
 /-!
 # Comparator challenge: headline theorems of leanSPHINCS
 
-This file imports only `Model/` and `Scheme/Spec.lean` (no `Proof/` modules) and states all 19
+This file imports only `Model/` and `Scheme/Spec.lean` (no `Proof/` modules) and states all 17
 headline theorems with `sorry` proofs. Run `lake comparator` from `formal/` to check in a `bwrap`
 sandbox that the proof library (`leanSphincs`) proves these exact statements using only
 `[propext, Quot.sound, Classical.choice]`.

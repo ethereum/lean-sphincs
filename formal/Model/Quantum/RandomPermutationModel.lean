@@ -64,12 +64,12 @@ abbrev UnitRegister := QReg.of Unit
 abbrev QuantumOracleComp (spec : QuantumOracleSpec.{0, 0}) (α : Type) :=
   QComp spec UnitRegister UnitRegister α
 
-/-- The interface of the adversary's oracle for `π` and `π⁻¹`: one port for each width `w`, whose
-call acts on a quantum register of `w` slots and returns no classical information. The width of a
-round is classical: the adversary chooses it for each round, possibly depending on the outcomes of
-its earlier measurements and on earlier classical answers. The direction bit is part of each slot,
-not a choice of port, so the adversary can choose the direction in superposition. What a call does
-to the register is fixed by `permutationRuntime`. -/
+/-- The interface of the adversary's oracle for `π` and `π⁻¹`: one port for each width `width`,
+whose call acts on a quantum register of `width` slots and returns no classical information. The
+width of a round is classical: the adversary chooses it for each round, possibly depending on the
+outcomes of its earlier measurements and on earlier classical answers. The direction bit is part of
+each slot, not a choice of port, so the adversary can choose the direction in superposition. What a
+call does to the register is fixed by `permutationRuntime`. -/
 abbrev QuantumPermutationOracles : QuantumOracleSpec.{0, 0} where
   Port := ℕ
   In width := QReg.of (Fin width → Slot)

@@ -77,8 +77,8 @@ Quantum security (`Statements/QuantumSecurity.lean`):
     the quantum game depend correctly on the external definitions (VCVio) it uses?
 14. Is the quantum SUF-CMA game a correct quantum counterpart of the classical game:
     the freshness of the forgery, how the adversary's classical output is obtained, and what is counted and charged? Is counting the depth (rounds) and the
-    queries (parallel slots), rather than quantum gates and memory, an appropriate measure of a quantum adversary? Depth and work
-    are bounded separately: the `1/2` guarantees limit the depth to $2^{40}$, and the multi-user theorems allow up to
+    queries (parallel slots, whose number may vary from round to round), rather than quantum gates and memory, an appropriate
+    measure of a quantum adversary? Depth and work are bounded separately: the `1/2` guarantees limit the depth to $2^{39}$, and the multi-user theorems allow up to
     $2^{40}$ times the per-key signing limit in signing requests to all users. Is that the right split?
 15. Do the Lean statements prove the claimed bounds, and what security level do they give?  How do the bounds compare with the best known quantum attacks (Grover search over 160-bit
     values, with and without many targets, at a given depth) and with the levels a quantum-resistant

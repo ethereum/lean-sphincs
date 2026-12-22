@@ -10,9 +10,9 @@ quantum game (`Model/Quantum/SufCma.lean`) by `ofClassical`: each permutation ca
 round of the superposition port on a basis input, and each signing request a classical request.
 At width `1`, the embedded adversary has the advantage of the classical one, with its depth read
 as the classical count `direct` and the quantum kinds of work read as the classical kinds of the
-same names (`advantage_ofClassical`). So quantum strong unforgeability at width `1` bounds the
-advantage of every classical adversary (`StronglyUnforgeable.classical_advantage_le`). At a larger
-width, each call of the classical adversary is still one round, but `width` queries of work. -/
+same names (`advantage_ofClassical`). So quantum strong unforgeability bounds the advantage of
+every classical adversary (`StronglyUnforgeable.classical_advantage_le`). At a larger width, each
+call of the classical adversary is still one round, but `width` queries of kind `direct`. -/
 
 @[expose] public section
 
@@ -23,16 +23,16 @@ open _root_.Quantum OracleComp OracleSpec Model.Quantum ENNReal MeasureTheory
 variable {width : ℕ} {α : Type} {σ : Equiv.Perm Model.KeccakState}
 
 /-- A program that runs as a classical sampler at `σ` gives each event the sampler's probability. -/
-theorem Agrees.evalDist₂_apply {x : QuantumOracleComp (QuantumRandomPermutationOracles width) α}
+theorem Agrees.evalDist₂_apply {x : QuantumOracleComp QuantumRandomPermutationOracles α}
     {p : ProbComp α} (h : Agrees σ x p) (E : Set α) :
     letI : MeasurableSpace α := ⊤
-    (permutationRuntime width σ).evalDist₂ .instruments x (SubState.basis ()) E =
+    (permutationRuntime σ).evalDist₂ .instruments x (SubState.basis ()) E =
       Pr{let a ← p}[a ∈ E] := by
   let : MeasurableSpace α := ⊤
-  change ((permutationRuntime width σ).run₂ .instruments x).outcomeMeasure _ E = _
+  change ((permutationRuntime σ).run₂ .instruments x).outcomeMeasure _ E = _
   rw [h]
   erw [outcomeMeasure_run₂_toQuantumAt_coinImpl]
-  have htrace : ((SubState.basis ()).prod (permutationRuntime width σ).init).matrix.trace.re = 1 := by
+  have htrace : ((SubState.basis ()).prod (permutationRuntime σ).init).matrix.trace.re = 1 := by
     rw [SubState.trace_re_prod]
     simp [permutationRuntime, Matrix.trace]
     rfl
@@ -42,9 +42,9 @@ theorem Agrees.evalDist₂_apply {x : QuantumOracleComp (QuantumRandomPermutatio
 /-- A program that runs as the classical sampler `p σ` at every permutation `σ` gives each event,
 over a uniform random permutation, the probability of the samplers over a uniform permutation. -/
 theorem runWithRandomPermutation_eq_of_agrees
-    {x : QuantumOracleComp (QuantumRandomPermutationOracles width) α}
+    {x : QuantumOracleComp QuantumRandomPermutationOracles α}
     {p : Equiv.Perm Model.KeccakState → ProbComp α} (h : ∀ σ, Agrees σ x (p σ)) (E : Set α) :
-    runWithRandomPermutation width x E =
+    runWithRandomPermutation x E =
       Pr{let a ← Model.uniformPermutation >>= p}[a ∈ E] := by
   let := SampleableType.ofFintype (Equiv.Perm Model.KeccakState)
   rw [runWithRandomPermutation, prEvent_bind_eq_sum_fintype, Model.uniformPermutation, Finset.mul_sum]
@@ -88,7 +88,7 @@ theorem quantumResult_eq_classicalResult
     (hsign : run.2.1.2.2 .signingRequests = run.2.1.2.1.length)
     (htarget : run.2.1.2.2 .targetSigningRequests = 0) (hkeygen : run.2.1.2.2 .keygen = 0)
     (hverifier : run.2.1.2.2 .verifier = 0) :
-    let result := quantumResult 1 (∑ user, (run.1 user).2) (adversaryView run.2.1) run.2.2
+    let result := quantumResult (∑ user, (run.1 user).2) (adversaryView 1 run.2.1) run.2.2
     result.won = (classicalResult run).won ∧ result.depth = (classicalResult run).counts .direct ∧
       ∀ kind, result.counts kind = (classicalResult run).counts (classicalKind kind) := by
   obtain ⟨keys, ⟨forgery, log, counts⟩, verified, calls⟩ := run
@@ -98,8 +98,6 @@ theorem quantumResult_eq_classicalResult
   · cases kind <;>
       simp_all [quantumResult, classicalResult, adversaryView, toSigningLog,
         Model.QueryCounts.single, List.countP_map, Function.comp_def]
-    -- `targetSigningRequests`: the same count, through the two shapes of a log entry
-    rfl
 
 omit [DecidableEq Message] [DecidableEq Signature] in
 /-- The adversary's phase of the classical game records all requests in `signingRequests`
@@ -121,13 +119,16 @@ theorem counts_of_mem_support_classicalRun
 `adversary`, run as the quantum adversary `ofClassical _ adversary`, has in the quantum game the
 probability of winning it has in the classical game, with the depth read as the classical count
 `direct` and the counting mode read as the classical kinds of the same names. -/
-theorem advantage_ofClassical (depth maxSignings : ℕ) (countingMode : Finset QueryKind) (q : ℕ)
+theorem advantage_ofClassical (depth maxSignings maxTotalSignings : ℕ)
+    (countingMode : Finset QueryKind) (q : ℕ)
     (adversary : Model.Adversary numUsers PublicKey Message Signature) :
-    advantage scheme 1 depth maxSignings countingMode q (ofClassical Nat.one_pos adversary) =
+    advantage scheme depth maxSignings maxTotalSignings countingMode q
+        (ofClassical Nat.one_pos adversary) =
       Pr{let result ← Model.runWithRandomPermutation (Model.forgeryGame scheme adversary)}[
         result.won = true ∧ result.counts .direct ≤ depth ∧
           result.counts.work (countingMode.map classicalKind) ≤ q ∧
-          result.counts .targetSigningRequests ≤ maxSignings] := by
+          result.counts .targetSigningRequests ≤ maxSignings ∧
+          result.counts .signingRequests ≤ maxTotalSignings] := by
   rw [advantage, runWithRandomPermutation_eq_of_agrees
       (fun σ ↦ agrees_forgeryGame scheme Nat.one_pos adversary),
     (Model.runWithRandomPermutation_evalDistEq _).prEvent_eq,
@@ -141,28 +142,32 @@ theorem advantage_ofClassical (depth maxSignings : ℕ) (countingMode : Finset Q
   obtain ⟨hwon, hdepth, hcounts⟩ :=
     quantumResult_eq_classicalResult run hsign htarget hkeygen hverifier
   simp only [Set.mem_ofPred_eq, hwon, hdepth, QueryCounts.work, Model.QueryCounts.work,
-    Finset.sum_map, hcounts, classicalKind_targetSigningRequests]
+    Finset.sum_map, hcounts, classicalKind_targetSigningRequests, classicalKind_signingRequests]
 
 /-- **Quantum strong unforgeability bounds every classical adversary.** If the scheme is strongly
-unforgeable in the quantum game at width `1`, then for every number of users from `1` to
-`maxUsers`, every classical adversary has advantage at most `bound` in the classical game with work
-at most `classicalQ` in any counting mode that contains `direct` and the classical kinds of
-`countingMode`, for `classicalQ` at most `depth` and at most `q`. -/
-theorem StronglyUnforgeable.classical_advantage_le {maxUsers depth maxSignings : ℕ}
+unforgeable in the quantum game, then for every number of users from `1` to `maxUsers`, every
+classical adversary has advantage at most `bound` in the classical game with work at most
+`classicalQ` in any counting mode that contains `direct`, `signingRequests` and the classical kinds
+of `countingMode`, for `classicalQ` at most `depth`, `q` and `maxTotalSignings`. -/
+theorem StronglyUnforgeable.classical_advantage_le {maxUsers depth maxSignings maxTotalSignings : ℕ}
     {countingMode : Finset QueryKind} {q : ℕ} {bound : ℝ≥0∞}
-    (h : StronglyUnforgeable scheme maxUsers 1 depth maxSignings countingMode q bound)
+    (h : StronglyUnforgeable scheme maxUsers depth maxSignings maxTotalSignings countingMode q bound)
     (h₁ : 1 ≤ numUsers) (h₂ : numUsers ≤ maxUsers)
     {classicalMode : Finset Model.QueryKind} (hdirect : .direct ∈ classicalMode)
+    (hsigning : .signingRequests ∈ classicalMode)
     (hmode : countingMode.map classicalKind ⊆ classicalMode)
     {classicalQ : ℕ} (hdepth : classicalQ ≤ depth) (hq : classicalQ ≤ q)
+    (htotal : classicalQ ≤ maxTotalSignings)
     (adversary : Model.Adversary numUsers PublicKey Message Signature) :
     Model.advantage scheme maxSignings classicalMode classicalQ adversary ≤ bound := by
-  refine le_trans ?_ ((advantage_ofClassical scheme depth maxSignings countingMode q adversary) ▸
-    h numUsers h₁ h₂ (ofClassical Nat.one_pos adversary))
-  refine prEvent_mono _ _ _ fun result ⟨hwon, hwork, htarget⟩ ↦ ⟨hwon, ?_, ?_, htarget⟩
+  refine le_trans ?_ ((advantage_ofClassical scheme depth maxSignings maxTotalSignings
+    countingMode q adversary) ▸ h numUsers h₁ h₂ (ofClassical Nat.one_pos adversary))
+  refine prEvent_mono _ _ _ fun result ⟨hwon, hwork, htarget⟩ ↦ ⟨hwon, ?_, ?_, htarget, ?_⟩
   · exact le_trans (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hdirect)
       (hwork.trans hdepth)
   · exact le_trans (Finset.sum_le_sum_of_subset hmode) (hwork.trans hq)
+  · exact le_trans (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hsigning)
+      (hwork.trans htotal)
 
 end game
 

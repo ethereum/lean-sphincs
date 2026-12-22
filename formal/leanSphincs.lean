@@ -1156,6 +1156,9 @@ public import Proof.Quantum.Certificate.Bound
 public import Proof.Quantum.Certificate.FixedPow
 public import Proof.Quantum.Choice.Basic
 public import Proof.Quantum.Choice.Public
+public import Proof.Quantum.Chunk.Count
+public import Proof.Quantum.Chunk.Game
+public import Proof.Quantum.Chunk.Layer
 public import Proof.Quantum.Classification.Chain
 public import Proof.Quantum.Classification.Event
 public import Proof.Quantum.Classification.Fixed

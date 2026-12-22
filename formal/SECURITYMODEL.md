@@ -198,24 +198,27 @@ model (QRPM).
 The [quantum SUF-CMA game](Model/Quantum/SufCma.lean) mirrors the [classical game](Model/SufCma.lean):
 one uniform permutation `π` of the 1,600-bit Keccak state serves key generation, signing,
 verification, and the adversary (for an ideal permutation, not Keccak-f[1600] itself), and each
-of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In each
-[permutation round](Model/Quantum/RandomPermutationModel.lean) the adversary queries `P` slots in
-parallel, with XOR response registers. The direction (forward `π` or inverse `π⁻¹`) of each slot
-can be chosen in superposition, independently of the other slots. Signing requests are classical
-(every request counts, including repeats and `none`).
+of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In each [permutation
+round](Model/Quantum/RandomPermutationModel.lean) the adversary queries some number of slots in
+parallel, with XOR response registers. The number of slots, the round's width, is chosen classically
+and adaptively, and may differ from round to round. The direction (forward `π` or inverse `π⁻¹`) of
+each slot can be chosen in superposition, independently of the other slots. Signing requests are
+classical (every request counts, including repeats and `none`).
 
-All four quantum theorems use the mode `{.signingRequests}`. They bound the probability that
-the adversary wins within three limits.
+All four quantum theorems use the mode `{.direct}`. They bound the probability that the adversary
+wins within four limits.
 
-* **Depth.** The adversary makes at most `d` rounds of `P` parallel queries. The game records
-  `P` query slots per round under `.direct`, so this count is already at most `P · d`. The
-  `1/2` guarantees require `d ≤ 2^40` and a bound on `P · d` specific to each theorem.
-* **Total signing requests.** Only signing requests count toward `q = maxUsers · maxSignings`.
-  The multi-user theorems allow enough requests for all `2^40` users to sign up to the limit
-  for one key. The total stays the same even when fewer users participate.
+* **Queries.** The game records the adversary's queries of `π` and `π⁻¹` under `.direct`, one for
+  each slot of each round, so the count is the sum of the widths. Only these queries count toward
+  `q`. It counts query slots, not quantum gates. The `1/2` guarantees require a bound on `q + d`
+  specific to each theorem.
+* **Depth.** The adversary makes at most `d` rounds. The `1/2` guarantees require `d ≤ 2^39`.
+* **Total signing requests.** `maxTotalSignings = maxUsers · maxSignings` limits the signing
+  requests across all users. The multi-user theorems allow enough requests for all `2^40` users to
+  sign up to the limit for one key. The total stays the same even when fewer users participate.
 * **Signing requests for the forged user.** Only this user has an individual cap of `maxSignings`.
-  In the single-user theorems, `q = maxSignings` and both limits apply to exactly the same requests.
+  In the single-user theorems, both signing limits apply to exactly the same requests.
 
 The game also counts the calls of `π` made by key generation for all users (`.keygen`), by the
 signers across all requests (`.signer`) and by verification of the forgery (`.verifier`).
-These calls consume none of the signing budget.
+These calls count toward none of the limits.

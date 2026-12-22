@@ -40,12 +40,9 @@ open scoped ENNReal
 
 namespace leanSphincs.Model.Quantum
 
-/-- The kinds of work that the quantum game counts, with the names of the kinds of the classical
-game (`Model/SufCma.lean`). Unlike there, these kinds do not cover all of the adversary's
-resources. Its depth, the number of its rounds of permutation queries, is not work: the game returns
-it separately, and the security notion bounds it by its own parameter `depth`. Its width, the number
-of slots queried in one round, is the parameter `width` of the adversary, of the game and of the
-security notion. -/
+/-- The kinds of work that the quantum game counts. Unlike the classical setting, the elements below do not cover all
+of the adversary's resources. In particular, the depth (i.e. the number of its rounds of permutation queries) is not
+part of the elements below and hence the game returns it separately. -/
 inductive QueryKind where
   /-- All classical signing requests across all users, including repeats and failures. -/
   | signingRequests
@@ -91,9 +88,7 @@ structure GameResult where
   won : Bool
   /-- The depth of the run: the number of the adversary's rounds of permutation queries. -/
   depth : ℕ
-  /-- The work of the run by kind. `direct` is `width` times the depth. `signingRequests`,
-  `keygen` and `signer` sum over all users. `targetSigningRequests` counts only requests for the
-  user of the forgery. -/
+  /-- The work of the run by kind. -/
   counts : QueryCounts
 
 /-- Every signing request and its answer, in order, including repeats and failed requests. -/
@@ -173,10 +168,16 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
       | .signer => signerCalls
       | .verifier => verifierCalls }
 
-/-- The advantage in the quantum random permutation model (QRPM): the probability that the adversary
-wins the game with depth at most `depth`, with work at most `q` in the counting mode `countingMode`
-and with at most `maxSignings` signing requests for the user of the forgery, over a uniform random
-permutation and independent user seeds. -/
+/-- The advantage in the quantum random permutation model (QRPM).
+
+The probability, over a uniform random permutation and independent user seeds, that the adversary
+wins the game within these limits:
+- Depth at most `depth`.
+- Work at most `q` in the counting mode `countingMode`. Work of a kind outside `countingMode` is
+  not charged to `q`.
+- At most `maxSignings` signing requests for the user of the forgery. `maxSignings` does not limit
+  the signing requests for the other users.
+-/
 noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (width depth maxSignings : ℕ) (countingMode : Finset QueryKind) (q : ℕ)
@@ -185,15 +186,14 @@ noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUs
     {r | r.won = true ∧ r.depth ≤ depth ∧ r.counts.work countingMode ≤ q ∧
       r.counts .targetSigningRequests ≤ maxSignings}
 
-/-- Strong unforgeability in the quantum random permutation model (QRPM) for up to `maxUsers`
-users, up to depth `depth`, up to `maxSignings` signatures of the user of the forgery, in the
-counting mode `countingMode`: for every number of users from `1` to `maxUsers` and every adversary
-making `width` parallel superposition permutation queries per round, the probability that the
-adversary wins with depth at most `depth`, with work at most `q` in `countingMode` and with at most
-`maxSignings` signing requests for the user of the forgery is at most `bound`. `maxSignings` does
-not limit the signing requests for the other users. Work of a kind outside `countingMode` is not
-charged to `q`. With `maxUsers = 0` there is no number of users to bound, and every scheme satisfies
-the definition. -/
+/-- Strong unforgeability in the quantum random permutation model (QRPM).
+
+For every number of users from `1` to `maxUsers` and every adversary making `width` parallel
+superposition permutation queries per round, the adversary's `advantage` with the limits
+`depth`, `q` (in `countingMode`) and `maxSignings` is at most `bound`.
+
+With `maxUsers = 0` there is no number of users to bound, and every scheme satisfies the
+definition. -/
 def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxUsers width depth maxSignings : ℕ) (countingMode : Finset QueryKind)

@@ -23,6 +23,8 @@ the whole layer, injective public words) at every completion and the live grade 
 the forecast bank grows by `6 √P` (`simLayer_grows`), once per layer, never once per lane.
 
 * `bookₙ_prim`, `bookₙ_layer`: the two laws, for every forecast `Tp` and residual map.
+* `bookₙ_wlayer`: the layer law of a wide round of `w` slots for the book at width `1`, whose
+  index counts slots: valid at `h + w` becomes valid at `h`, and the bank grows by `6 √w`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -218,6 +220,39 @@ theorem bookₙ_layer (hA : Function.Injective A) (hπ : PermGood π 18) (hS : S
       (fun g e ↦ bareRule_bad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) (P := P)
         (T := T) (y := y) hA hπ hS hF (staticSelₙ π p A T y t) (fun i ↦ Book.visited p (g i)) e) m₀ π d E ℓ j cap ρ (k := m) ?_ ?_
     · have : 6 * P ≤ 6 * P * (h + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos h)
+      omega
+    · exact hg.imp fun a ha ↦ (Room.dbGrade_live_le _ _ _ a.2).trans ha
+
+/-- **The layer law of a round of any width** (`WideMeterRules.layer`), for the book of room
+`6` per slot: a round of `w` slots moves validity from `h + w` to `h` slots left, paying `6 w` from
+the physical room, and the bank grows by `6 √w`. -/
+theorem bookₙ_wlayer (hA : Function.Injective A) (hπ : PermGood π 18) (hS : Short.SparseLines π)
+    (hF : dbGrade F ≤ 2 ^ 119) (m₀ : Finset (@Coord p.params n) × (Fin n → M))
+    (b : QuantumGame.Wide.Port Bool) (E : QReg) {D : QReg}
+    (ℓ : D ≃ QuantumGame.Wide.reg (rpmReg (QuantumBridge.X × QuantumBridge.Z)) b × E)
+    (j : Fin n → @Journal p.params) (cl : CtxJ n) (h r : ℕ) (cap : Q → ℕ)
+    (ρ : SubState (D × QReg.of (StoreJ p n M)))
+    (hv : (bookₙ π p A T y f F t B 1 Tp res).valid j cl (h + b.1) r cap ρ) :
+    (bookₙ π p A T y f F t B 1 Tp res).valid j cl h r cap (wsimLayer m₀ π b E ℓ ρ) ∧
+      (bookₙ π p A T y f F t B 1 Tp res).Grows (6 * ((b.1 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ)) j cap ρ
+        (wsimLayer m₀ π b E ℓ ρ) := by
+  obtain ⟨w, d⟩ := b
+  change (bookₙ π p A T y f F t B 1 Tp res).valid j cl (h + w) r cap ρ at hv
+  rw [bookₙ_valid] at hv
+  obtain ⟨m, hm, hg⟩ := hv.live.choose_spec.2.1.space
+  refine ⟨?_, ?_⟩
+  · rw [bookₙ_valid]
+    rw [show 6 * 1 * (h + w) = 6 * 1 * h + 6 * w by ring] at hv
+    exact validJ_step hv (keepsJ_simLayer m₀ π d E ℓ ρ) fun m' hm' ↦
+      gradedJ_flow m₀ _ (StaticWave.Cut.compiledMacro_charge_signing id (simCompiler π) d E ℓ)
+        (sim_macro_charge_direct π d E ℓ) ρ hm'
+  · refine simLayer_grows Tp res _
+      (fun g e ↦ bookBad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) π p A T y F t g e)
+      _ _ _ _ _ (Cl := 2 ^ 157)
+      (fun g e ↦ bareRule_bad7ₙ (M := Finset (@Coord p.params n) × (Fin n → M)) (P := w)
+        (T := T) (y := y) hA hπ hS hF (staticSelₙ π p A T y t) (fun i ↦ Book.visited p (g i)) e)
+        m₀ π d E ℓ j cap ρ (k := m) ?_ ?_
+    · have : 6 * w ≤ 6 * 1 * (h + w) := by omega
       omega
     · exact hg.imp fun a ha ↦ (Room.dbGrade_live_le _ _ _ a.2).trans ha
 

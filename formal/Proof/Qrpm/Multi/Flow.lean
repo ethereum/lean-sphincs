@@ -4,6 +4,7 @@ public import Proof.Qrpm.Multi.Macro
 public import Proof.Qrpm.Multi.Reserve
 public import Proof.Qrpm.Parallel.Layer
 public import Proof.Quantum.Multi.Layer
+public import Proof.Quantum.Wide.Basic
 
 @[expose] public section
 
@@ -24,7 +25,8 @@ of §5.3) charges the whole layer **once** with `6 √P`, never once per lane:
 * `simLayer_grows`: for an event family frozen at every completion of a forecast, the metered
   forecast book grows by `increment P = 6 √P` (Minkowski over the **same** completion for the
   event and the rate);
-* `massEv_prim`: a framed local instrument contracts the bank of the same book.
+* `massEv_prim`: a framed local instrument contracts the bank of the same book;
+* `wsimLayer`: the state map of a wide round, `simLayer` at the round's own width.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -47,6 +49,11 @@ serialized layer, run against the direct sponge steps of `runtimeR m₀`. -/
 noncomputable def simLayer (m₀ : Finset S × M) (π : Equiv.Perm (X × Z)) :
     LayerMap (reg P (rpmReg (X × Z))) (QReg.of (Reg X Z S M)) :=
   fun d E ℓ ρ ↦ flow id (runtimeR m₀) (StaticWave.Cut.compiledMacro id (simCompiler π) d E ℓ) ρ ()
+
+/-- **The state map of one round of any width**: a round `⟨w, d⟩` is the layer of width `w`. -/
+noncomputable def wsimLayer (m₀ : Finset S × M) (π : Equiv.Perm (X × Z)) :
+    LayerMap (QuantumGame.Wide.reg (rpmReg (X × Z))) (QReg.of (Reg X Z S M)) :=
+  fun b E ℓ ρ ↦ simLayer (P := b.1) m₀ π b.2 E ℓ ρ
 
 /-- The state map is the post-state of the tagged lane-major layer, for every vector of
 signers. -/

@@ -31,6 +31,11 @@ order:
 coefficient uses `2 √(6 G) + √12 ≤ 161` with `L ≥ 1`. When `B ≤ n p.limit` the fixed terms
 cover all signing fees; otherwise `extraFee` charges `B fSign`. `le_rawAt` gives the squared
 bound across both guards of `amendedRaw`.
+
+The same rows with the depth rows (switch, grouped, bank) at `(m, q)` and the work rows (cut,
+contact) at `(m', q')` are `ledger2`, bounded by `ampAt2` (`ledger2_le_ampAt2`). For a wide
+adversary with `d` rounds and `W` slots, `wledger` takes the depth rows at `(d W, 1)` and the work
+rows at `(W, 1)`; `le_wrawAt` gives the squared bound across both guards of `wamendedRaw`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -90,6 +95,20 @@ def ledger (p : Profile) (n B m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
     groupedRow p n B m q + cutRow p n B m q + contactRow p n B m q + sectorRow p n +
     bankRow p n B m q d
 
+/-- The ledger with the depth rows (switches, grouped graph, bank) at `(m, q)` and the work rows
+(cut, contact) at `(m', q')`. -/
+def ledger2 (p : Profile) (n B m q m' q' : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
+  switchRow p n B m q (edgeBound n) (requestBound n) + staticRow p n + projectionRow p n +
+    groupedRow p n B m q + cutRow p n B m' q' + contactRow p n B m' q' + sectorRow p n +
+    bankRow p n B m q d
+
+theorem ledger_eq_ledger2 (p : Profile) (n B m q : ℕ) (d : ℝ≥0∞) :
+    ledger p n B m q d = ledger2 p n B m q m q d := rfl
+
+/-- **The ledger of rounds of any width**: `d` rounds and `W` slots in all; the depth rows at
+`(d W, 1)`, the work rows at `(W, 1)`. -/
+def wledger (p : Profile) (n B d W : ℕ) (x : ℝ≥0∞) : ℝ≥0∞ := ledger2 p n B (d * W) 1 W 1 x
+
 /-- The signing fee outside the range covered by the fixed amplitude. -/
 def extraFee (p : Profile) (n B : ℕ) : ℝ≥0∞ :=
   if B ≤ n * p.limit then 0 else (B : ℝ≥0∞) * fSign p
@@ -98,6 +117,12 @@ def extraFee (p : Profile) (n B : ℕ) : ℝ≥0∞ :=
 def amendedRaw (p : Profile) (n B m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
   if n = 0 then 0 else if 2^40 < n ∨ 2^151 < m * q then 1 else
     (ampAt p n m q d + extraFee p n B) ^ 2
+
+/-- The guarded squared amplitude of rounds of any width, with the extra signing fee: `1`
+beyond `2^40` keys or `2^151` slots. -/
+def wamendedRaw (p : Profile) (n B d W : ℕ) (x : ℝ≥0∞) : ℝ≥0∞ :=
+  if n = 0 then 0 else if 2^40 < n ∨ 2^151 < W then 1 else
+    (ampAt2 p n (d * W) 1 W 1 x + extraFee p n B) ^ 2
 
 /-! ## Row estimates -/
 
@@ -223,19 +248,20 @@ end rows
 
 /-! ## The ledger against the curve's amplitude -/
 
-/-- **§7: the ledger is at most `ampAt + extraFee`** at `0 < n ≤ 2^40` and any certified price,
-for all widths and depths. -/
-theorem ledger_le_ampAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} (h0 : 0 < n) (hn : n ≤ 2 ^ 40)
-    (hd : d ≤ certPrice p n B) : ledger p n B m q d ≤ ampAt p n m q d + extraFee p n B := by
+/-- **§7: the split ledger is at most `ampAt2 + extraFee`** at `0 < n ≤ 2^40` and any certified
+price. -/
+theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (h0 : 0 < n)
+    (hn : n ≤ 2 ^ 40) (hd : d ≤ certPrice p n B) :
+    ledger2 p n B m q m' q' d ≤ ampAt2 p n m q m' q' d + extraFee p n B := by
   have hr : 1 ≤ (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) := one_le_root h0
   have he := entry_le_certPrice p hn hd
   set x := (q : ℝ≥0∞) * (m : ℝ≥0∞) ^ (2⁻¹ : ℝ) with hx
-  set w := workAmp p m q with hw
+  set w := workAmp p m' q' with hw
   set r := (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) with hrr
   set ρ := Parallel.Qrpm.portRateAt d with hρ
   have hS := switchRow_le p (B := B) (m := m) (q := q) h0 hn (M := edgeBound n)
     (Y := requestBound n) le_rfl le_rfl
-  have hscan := scanAmp_le p B m q h0
+  have hscan := scanAmp_le p B m' q' h0
   have hg : 12 * (2 : ℝ≥0∞) ^ (2⁻¹ : ℝ) * x / 2 ^ 80 ≤ 17 * x / 2 ^ 80 := by
     gcongr
     calc 12 * (2 : ℝ≥0∞) ^ (2⁻¹ : ℝ) ≤ 12 * (17 / 12) := by
@@ -256,7 +282,7 @@ theorem ledger_le_ampAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} (h0 : 0 <
       _ = 6 * x * ρ + (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 42)⁻¹) +
           (r * (6 * ((2 : ℝ≥0∞) ^ 31)⁻¹) + extraFee p n B) := by ring
       _ ≤ _ := by gcongr
-  unfold ledger cutRow groupedRow
+  unfold ledger2 cutRow groupedRow
   calc _ ≤ (((2 : ℝ≥0∞) ^ 25)⁻¹ * x / 2 ^ 80 + 9 * (r * ((2 : ℝ≥0∞) ^ 56)⁻¹)) +
         r * ((2 : ℝ≥0∞) ^ 39)⁻¹ + r * ((2 : ℝ≥0∞) ^ 33)⁻¹ +
         (17 * x / 2 ^ 80 + r * ((2 : ℝ≥0∞) ^ 54)⁻¹) +
@@ -268,7 +294,7 @@ theorem ledger_le_ampAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} (h0 : 0 <
           (add_le_add hS (staticRow_le p hn)) (projectionRow_le p hn))
           (add_le_add hg (readsAmp_le p B h0)))
           (add_le_add (mul_le_mul' le_rfl hscan) (cutCeiling_root_le hn)))
-          (contactRow_le p B m q h0)) (sectorRow_le p h0 hn)) hbank
+          (contactRow_le p B m' q' h0)) (sectorRow_le p h0 hn)) hbank
     _ = (17 * x / 2 ^ 80 + ((2 : ℝ≥0∞) ^ 25)⁻¹ * x / 2 ^ 80 + 6 * x * ρ) +
         (2 * (315 / 4) + 7 / 2) * w +
         r * (9 * ((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 39)⁻¹ + ((2 : ℝ≥0∞) ^ 33)⁻¹ +
@@ -282,9 +308,15 @@ theorem ledger_le_ampAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} (h0 : 0 <
         gcongr
         · ennreal_num
         · ennreal_num
-    _ = ampAt p n m q d + extraFee p n B := by
-        rw [ampAt, depth_split]
+    _ = ampAt2 p n m q m' q' d + extraFee p n B := by
+        rw [ampAt2, depth_split]
         rfl
+
+/-- **§7: the ledger is at most `ampAt + extraFee`** at `0 < n ≤ 2^40` and any certified price,
+for all widths and depths. -/
+theorem ledger_le_ampAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} (h0 : 0 < n) (hn : n ≤ 2 ^ 40)
+    (hd : d ≤ certPrice p n B) : ledger p n B m q d ≤ ampAt p n m q d + extraFee p n B :=
+  ledger2_le_ampAt2 p h0 hn hd
 
 /-- A probability at most one, zero without keys, whose square root is at most the ledger in
 the useful range is at most `amendedRaw`. -/
@@ -302,6 +334,23 @@ theorem le_rawAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} {win : ℝ≥0�
       obtain ⟨hn, hw⟩ := not_or.mp hr
       exact le_sq_of_root_le ((h (Nat.pos_of_ne_zero h0) (not_lt.mp hn) (not_lt.mp hw)).trans
         (ledger_le_ampAt p (Nat.pos_of_ne_zero h0) (not_lt.mp hn) hd))
+
+/-- The same for rounds of any width: below the guards the square root is at most the wide
+ledger. -/
+theorem le_wrawAt (p : Profile) {n B d W : ℕ} {x : ℝ≥0∞} {win : ℝ≥0∞}
+    (hd : x ≤ certPrice p n B) (h1 : win ≤ 1) (hzero : n = 0 → win = 0)
+    (h : 0 < n → n ≤ 2 ^ 40 → W ≤ 2 ^ 151 → win ^ (2⁻¹ : ℝ) ≤ wledger p n B d W x) :
+    win ≤ wamendedRaw p n B d W x := by
+  unfold wamendedRaw
+  split
+  · exact (hzero ‹n = 0›).le
+  · rename_i h0
+    split
+    · exact h1
+    · rename_i hr
+      obtain ⟨hn, hw⟩ := not_or.mp hr
+      exact le_sq_of_root_le ((h (Nat.pos_of_ne_zero h0) (not_lt.mp hn) (not_lt.mp hw)).trans
+        (ledger2_le_ampAt2 p (Nat.pos_of_ne_zero h0) (not_lt.mp hn) hd))
 
 end
 end leanSphincs.QuantumGame.Multi.Qrpm

@@ -62,8 +62,8 @@ theorem regCharge_recPort {n : ℕ} {S G : Type} [DecidableEq S] [DecidableEq G]
 end charge
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : Profile)
-  {n P : ℕ} (A : Fin n → Word) (w : @World p.params n) (us : Req → Mark M) (m₀ : Fin n → M)
-  (b : Multi.Adversary n P Parallel.Rpm) (Bg : Registry X Z)
+  {n : ℕ} (A : Fin n → Word) (w : @World p.params n) (us : Req → Mark M) (m₀ : Fin n → M)
+  (b : Multi.TaggedAdversary n Parallel.Rpm) (Bg : Registry X Z)
 
 /-! ## The paths off a registry -/
 

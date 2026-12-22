@@ -44,10 +44,10 @@ noncomputable def issueAt (us : Req → Mark M) (z : Word) (i : Fin n) :
   fun m B ↦ liftₙ i (publishSign π p (A i) (table w i) (fun _ ↦ z) us m B)
 
 /-- The logged six-call simulation of the serial expansion against the actual public keys. -/
-noncomputable def userAt (b : Adversary n P Parallel.Rpm) :
+noncomputable def userAt (b : TaggedAdversary n Parallel.Rpm) :
     QComp (taggedSpec n (spongeIn X Z)) U U (Output n) :=
   letI := p.params
-  logged (simSerial π b fun i ↦
+  logged (simulate π b fun i ↦
     (A i).toList ++ rootBytes p (ys w i) ++ (Surrogates.nodes p (table w i)).flatten)
 
 /-- The template runtime of the joint machine, from the empty record and inner memories `m₀`. -/
@@ -79,7 +79,7 @@ theorem verdict_judge (o : Output n) :
   rfl
 
 /-- **The factorization**: setup prefix, realized tagged template at the private words, judge. -/
-theorem factorₙ (R : Fin n → Bases) (us : Req → Mark M) (b : Adversary n P Parallel.Rpm) :
+theorem factorₙ (R : Fin n → Bases) (us : Req → Mark M) (b : TaggedAdversary n Parallel.Rpm) :
     realizeT w (programmedₙ π p A R us b) =
       (setupPrefix π p A w).bind fun _ ↦
         QuantumComp₂.bind (realizeT w (Keyed.template id
@@ -94,7 +94,7 @@ theorem factorₙ (R : Fin n → Bases) (us : Req → Mark M) (b : Adversary n P
 /-- **The law factors** through the state after the setup: the private words are those of the
 eager tagged game, the setup runs once before the adversary and the judge once after the
 forgery. -/
-theorem law_factorₙ (R : Fin n → Bases) (us : Req → Mark M) (b : Adversary n P Parallel.Rpm)
+theorem law_factorₙ (R : Fin n → Bases) (us : Req → Mark M) (b : TaggedAdversary n Parallel.Rpm)
     (m₀ : Fin n → M) :
     letI := p.params
     letI : MeasurableSpace (Output n × Bool) := ⊤

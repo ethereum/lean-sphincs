@@ -42,8 +42,8 @@ open _root_.leanSphincs.QuantumGame.Qrpm _root_.leanSphincs.QuantumGame.Qrpm.Pat
   _root_.leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged
 open Spec Private QuantumBridge _root_.Quantum _root_.Quantum.Sponge
 
-variable {M : Type} [Fintype M] [DecidableEq M] (p : Profile) {n P : ℕ} (us : Req → Mark M)
-  (m₀ : Fin n → M) (b : Multi.Adversary n P Parallel.Rpm)
+variable {M : Type} [Fintype M] [DecidableEq M] (p : Profile) {n : ℕ} (us : Req → Mark M)
+  (m₀ : Fin n → M) (b : Multi.TaggedAdversary n Parallel.Rpm)
 
 /-- **The sector split at one ready world**: the pruned game is at most the weighted sector payoff
 `Gv`, the exceptional weight and the contact residual of the pruned game. -/
@@ -79,8 +79,8 @@ theorem avg_disabled_le :
 
 /-- **The sector join**: the compressed game of all users against the averaged sector payoff, the
 exceptional weight, the uncut contact, the cut estimate and the failure of the load certificate. -/
-theorem sector_total {q B : ℕ}
-    (hb : Multi.Bounded b q (min B (n * 2^27)) p.limit)
+theorem sector_total {W B : ℕ}
+    (hb : TaggedBounded b W (min B (n * 2^27)) p.limit)
     (Gv : (Fin n → Table) → (Fin n → Word) → (Fin n → @Round p.params → X) →
       Equiv.Perm (X × Z) → JointKey → (X → Z) → (X → Z) → (Z → X) → ℝ≥0∞)
     (J : (Fin n → Table) → (Fin n → Word) → (Fin n → @Round p.params → X) →
@@ -100,7 +100,7 @@ theorem sector_total {q B : ℕ}
           avg fun f : JointKey ↦ flag (Function.Injective A) *
             contactAtₙ π p A (worldOf p T y f) us m₀ b (J T A y π f) (fun _ _ _ ↦ Set.univ))
         ^ (2⁻¹ : ℝ) +
-      2 * liveCredit p n B (P * q) ^ (2⁻¹ : ℝ) + cutCost p n ^ (2⁻¹ : ℝ) := by
+      2 * liveCredit p n B W ^ (2⁻¹ : ℝ) + cutCost p n ^ (2⁻¹ : ℝ) := by
   let _ := p.params
   refine (cut_total p us m₀ b hb
     (fun T A y π f ↦ avg (fun k ↦ avg fun k' ↦ avg fun h ↦ Gv T A y π f k k' h) +

@@ -1146,6 +1146,15 @@ public import Proof.Qrpm.SupportForce
 public import Proof.Qrpm.Swap
 public import Proof.Qrpm.Switch
 public import Proof.Qrpm.SwitchCore
+public import Proof.Qrpm.Wide.Award
+public import Proof.Qrpm.Wide.Backward
+public import Proof.Qrpm.Wide.Decouple
+public import Proof.Qrpm.Wide.Grouped
+public import Proof.Qrpm.Wide.Hidden
+public import Proof.Qrpm.Wide.Mix
+public import Proof.Qrpm.Wide.MixPairs
+public import Proof.Qrpm.Wide.Polynomial
+public import Proof.Qrpm.Wide.Security
 public import Proof.Quantum.Bounds.Common
 public import Proof.Quantum.Bounds.Grid
 public import Proof.Quantum.Bounds.Parallel
@@ -1230,6 +1239,8 @@ public import Proof.Quantum.Multi.Serial
 public import Proof.Quantum.Multi.Stop
 public import Proof.Quantum.Multi.Tiers
 public import Proof.Quantum.Multi.Twin
+public import Proof.Quantum.Multi.Wide.Basic
+public import Proof.Quantum.Multi.Wide.Widen
 public import Proof.Quantum.Multi.Widen
 public import Proof.Quantum.Multi.Within
 public import Proof.Quantum.Parallel.AddressBlocks
@@ -1277,6 +1288,8 @@ public import Proof.Quantum.Results.ParallelQrpm
 public import Proof.Quantum.Results.SeedVector
 public import Proof.Quantum.Results.Transcript
 public import Proof.Quantum.Results.Translate
+public import Proof.Quantum.Results.WideBridge
+public import Proof.Quantum.Results.WideQrpm
 public import Proof.Quantum.Routing.Block
 public import Proof.Quantum.Sampling.Function
 public import Proof.Quantum.Sampling.Permutation
@@ -1415,6 +1428,9 @@ public import Proof.Quantum.Truncation.Bytes
 public import Proof.Quantum.Truncation.Generated
 public import Proof.Quantum.Truncation.Good
 public import Proof.Quantum.Truncation.Signer
+public import Proof.Quantum.Wide.Basic
+public import Proof.Quantum.Wide.Compare
+public import Proof.Quantum.Wide.Widen
 public import Proof.Quantum.Width.Block
 public import Proof.Quantum.Windows.Cutoff
 public import Proof.Quantum.Windows.Defs

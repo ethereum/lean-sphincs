@@ -72,11 +72,13 @@ theorem loss_le_switchRow (p : Profile) (n B P q : ℕ) :
           (cost_add_le_switchAmp n P q _ (shakeHitN_le n) (shakeBadN_le n))
     _ = _ := by ring
 
-/-- **Both joint switches at the ledger row.** -/
-theorem decouple_row (p : Profile) {q B : ℕ} {a : Adversary n P Parallel.Rpm}
-    (ha : Capped a q B p.limit) :
-    rpmWin p a ^ (2⁻¹ : ℝ) ≤
-      privateWin p a ^ (2⁻¹ : ℝ) + switchRow p n B P q (edgeBound n) (requestBound n) :=
-  (decouple p ha.tighten).trans (add_le_add le_rfl (loss_le_switchRow p n B P q))
+/-- **Both joint switches at the ledger row**, at one layer of width `d W`. -/
+theorem decouple_row (p : Profile) {d W B : ℕ} {a : Wide.Adversary n Parallel.Rpm}
+    (ha : Wide.Bounded a d W B p.limit) (hB : B ≤ n * 2^27) :
+    wideRpmWin p a ^ (2⁻¹ : ℝ) ≤ privateWin p (Wide.serial W a) ^ (2⁻¹ : ℝ) +
+      switchRow p n B (d * W) 1 (edgeBound n) (requestBound n) := by
+  have ha' : Wide.Bounded a d W (attempts p n B) p.limit := by
+    rwa [attempts, min_eq_left hB]
+  exact (decouple p ha').trans (add_le_add le_rfl (loss_le_switchRow p n B (d * W) 1))
 
 end leanSphincs.QuantumGame.Multi.Qrpm

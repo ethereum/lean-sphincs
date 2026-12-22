@@ -91,14 +91,14 @@ end localKey
 variable {n P : ℕ} (A : Fin n → Word) (T : Fin n → Table) (y : Fin n → @Round p.params → X)
   {f : JointKey} (hi : ∀ i, Function.Injective (@capAt p.params (material p (A i) (T i)) π (y i) f))
   (hw : letI := p.params; ∀ i c, ProgOf (frozen (material p (A i) (T i)) π (y i) f) c → ProgOf W c)
-  (b : Adversary n P Parallel.Rpm)
+  (b : TaggedAdversary n Parallel.Rpm)
 
 /-- The read target is independent of the fresh functions averaged out by compression. -/
 noncomputable def graphRead (R : Fin n → Bases) : QComp (hwReadSpec X Z Unit) U U (Output n × Bool) :=
   letI := p.params
   QuantumComp₂.bind (taggedErased id (fun i m B ↦ Core.compile (blockRead π B)
       (GraphSigner.request p (A i) (T i) (R i) (lab (material p (A i) (T i)) (y i)) m))
-    (logged (simSerial π b fun i ↦ (A i).toList ++ rootBytes p (y i) ++
+    (logged (simulate π b fun i ↦ (A i).toList ++ rootBytes p (y i) ++
       (Surrogates.nodes p (T i)).flatten))) fun o ↦
     QuantumComp₂.map (fun r ↦ (o, r)) (Core.compile (keccakRead π U)
       (verifyProg (A o.1.1) (T o.1.1) ((A o.1.1).toList ++ rootBytes p (y o.1.1)) o.1.2))
@@ -109,7 +109,7 @@ def graphWon (n : ℕ) : Set (Output n × Bool) :=
 include hi hw in
 theorem cappedValue_eq_reads :
     letI : MeasurableSpace (Output n × Bool) := ⊤
-    cappedValue p A T (fun σ ↦ Parallel.oracle P (rpmAction σ)) b
+    cappedValue p A T (fun σ ↦ unitaryOracle (rpmAction σ)) b
         (toKeccak (spongePerm (overwrite W t) π)) =
       avg fun R ↦ (spongeFnReadRuntime X Z t W ()).evalDist₂ .instruments
         (graphRead p π A T y b R) (SubState.basis ()) (graphWon n) := by
@@ -118,9 +118,9 @@ theorem cappedValue_eq_reads :
   unfold cappedValue
   refine avg_congr fun R ↦ ?_
   dsimp only
-  rw [rpmAction_toKeccak, ← winOf_simSerial_fn]
+  rw [rpmAction_toKeccak, ← winOf_simulate_fn]
   exact winOf_tagged t W (revealₙ p T (cappedₙ p (publicH (toKeccak (spongePerm (overwrite W t) π))) A T R))
-    (simSerial π b) (fun i ↦ (A i).toList ++ rootBytes p (y i) ++ (Surrogates.nodes p (T i)).flatten)
+    (simulate π b) (fun i ↦ (A i).toList ++ rootBytes p (y i) ++ (Surrogates.nodes p (T i)).flatten)
     (fun i m B ↦ Core.compile (blockRead π B)
       (GraphSigner.request p (A i) (T i) (R i) (lab (material p (A i) (T i)) (y i)) m))
     (fun g ↦ Core.compile (keccakRead π U)
@@ -136,7 +136,7 @@ noncomputable def graphRun : ℝ≥0∞ :=
 
 include hi hw in
 theorem avg_cappedValue_eq_graphRun :
-    (avg fun k : SpongeKeys X Z ↦ cappedValue p A T (fun σ ↦ Parallel.oracle P (rpmAction σ)) b
+    (avg fun k : SpongeKeys X Z ↦ cappedValue p A T (fun σ ↦ unitaryOracle (rpmAction σ)) b
         (toKeccak (spongePerm (overwrite W k) π))) = graphRun p π W A T y b := by
   let _ : MeasurableSpace (Output n × Bool) := ⊤
   refine (avg_congr fun k ↦ cappedValue_eq_reads p π W k A T y hi hw b).trans ?_

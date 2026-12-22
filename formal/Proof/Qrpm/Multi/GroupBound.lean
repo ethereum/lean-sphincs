@@ -1,6 +1,7 @@
 module
 
 public import Proof.Qrpm.Parallel.Hidden
+public import Proof.Qrpm.Wide.Grouped
 
 @[expose] public section
 
@@ -13,17 +14,20 @@ the scalar program: it needs only a program `y` over a template signature with
 * `Disc y ∅` and an invariant `inv v` on every observed query (the support witness),
 * independent hidden sources of weight `κ` for the absent sets (`Mass.Sources`),
 * at most `W` scalar sponge calls and `r` reads on every path, and
-* a grouped witness (`Round.Groups`) with at most `g` quantum calls on every path.
+* a grouped witness over the sublayers of every width up to `N` (`Round.WGroups`) with at most `g`
+  quantum calls on every path.
 
 Then (`grouped_hybrid`), for every extra layer `L v` covered by the absent sets,
 
   `E restricted ≤ (√(E bare) + √(4 g (W κ)) + √(r κ))²`.
 
 This is instantiated at the linked tagged program of all users in `Multi.Qrpm.Hidden`. The term
-of the multi-user game (`hiddenAmpₙ`) has `g = 6 q`, `W = 6 P q`, `r = Kp` and `κ = 2u`,
+of the multi-user game (`hiddenAmpₙ Kp P q`) has `g = 6 q`, `W = 6 P q`, `r = Kp` and `κ = 2u`,
 `u = 2^-160`: a masked capacity names at most two candidate labels (`Sources`), so
-`hiddenAmpₙ_eq`: `√(4 · 6q · 6Pq · 2u) + √(2 Kp u) = 12 √2 q √P / 2^80 + √(2 Kp u)`. The leading
-coefficient is `12 √2`, not `12` and not `12 √n`.
+`hiddenAmpₙ_eq`: `√(4 · 6q · 6Pq · 2u) + √(2 Kp u) = 12 √2 q √P / 2^80 + √(2 Kp u)`. A wide
+adversary with `d` rounds and `W` slots has `g = 6 d` and `6 W` sponge calls, the term at one layer
+of width `d W` (`hiddenAmpₙ_wide`): `12 √2 √(d W) / 2^80 + √(2 Kp u)`. The leading coefficient is
+`12 √2`, not `12` and not `12 √n`.
 -/
 
 open IPFunctor Matrix
@@ -35,8 +39,8 @@ open _root_.Quantum _root_.Quantum.QuantumRuntime _root_.Quantum.Sponge _root_.Q
   _root_.Quantum.Xmss.Hybrid
 open _root_.leanSphincs.QuantumGame.StaticWave (Support.observe)
 open _root_.leanSphincs.QuantumGame.Parallel.Qrpm (uavg_portMass_le readMass_le_readPort)
-open _root_.leanSphincs.QuantumGame.Parallel.Qrpm.Round (Groups mixR mix1R mixLaneMass
-  mixReadMass uavg_win_mix1R_le_total)
+open _root_.leanSphincs.QuantumGame.Parallel.Qrpm.Round (WGroups wmixR wmix1R wmixLaneMass
+  wmixReadMass uavg_win_wmix1R_le_total)
 
 section generic
 
@@ -50,7 +54,7 @@ variable {X Z S M : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z
 sources of weight `κ`, at most `W` sponge calls, `r` reads and a grouped witness with at most `g`
 quantum calls: the averaged win against any covered extra layer exceeds the bare win by at most
 `√(4 g (W κ)) + √(r κ)` in amplitude. -/
-theorem grouped_hybrid (P : ℕ) (m₀ : Finset S × M) (y : QComp (tmplSpec X Z S D M good) U B β)
+theorem grouped_hybrid (N : ℕ) (m₀ : Finset S × M) (y : QComp (tmplSpec X Z S D M good) U B β)
     (hy : Disc y ∅) (inv : ((s : S) → D s) → HwReg X Z (Finset S × M) → Prop)
     (hs : ∀ v, (runtimeR m₀).ForallQueries .instruments
       (Qrpm.Mass.invSupp (runtimeR m₀) Support.observe (inv v)) (realizeT v y)
@@ -63,7 +67,7 @@ theorem grouped_hybrid (P : ℕ) (m₀ : Finset S × M) (y : QComp (tmplSpec X Z
       if extCls X Z (Finset S × M) (recSpec S M) i then 0 else 1) W)
     (hr : ∀ v, IFreeM.IsChargeBound (realizeT v y) (portCharge fun i ↦
       if Qrom.Mass.readPort (X := X) (Z := Z) (S := S) (M' := M) i then 1 else 0) r)
-    (hg : ∀ v, Groups P m₀ g v y) (E : Set β) (hE : MeasurableSet E) :
+    (hg : ∀ v, WGroups N m₀ g v y) (E : Set β) (hE : MeasurableSet E) :
     uavg (fun v ↦ (runtime1R X Z (L v) m₀).evalDist₂ .instruments (realizeT v y)
       (SubState.basis ()) E) ≤
     (uavg (fun v ↦ (runtimeR (X := X) (Z := Z) m₀).evalDist₂ .instruments (realizeT v y)
@@ -78,19 +82,19 @@ theorem grouped_hybrid (P : ℕ) (m₀ : Finset S × M) (y : QComp (tmplSpec X Z
     (n := W) (fun v ↦ by rw [← Qrpm.Mass.spongeCharge_eq]; exact hW v)
   have hν := uavg_portMass_le m₀ y hy inv hs H K K' κ src (fun i ↦ Qrom.Mass.readPort i = true)
     (by rintro (((i | i) | i) | i) h; cases h; exact True.intro; all_goals cases h) hr
-  have hμ' : uavg (fun v ↦ (mixR X Z P m₀).totalWeight .instruments
-      (mixLaneMass S M P (H v) (K v) (K' v)) (z v)
-        ((SubState.basis ()).matrix ⊗ₖ (mixR X Z P m₀).init.matrix)) ≤ (W : ℝ≥0∞) * κ :=
+  have hμ' : uavg (fun v ↦ (wmixR X Z N m₀).totalWeight .instruments
+      (wmixLaneMass S M N (H v) (K v) (K' v)) (z v)
+        ((SubState.basis ()).matrix ⊗ₖ (wmixR X Z N m₀).init.matrix)) ≤ (W : ℝ≥0∞) * κ :=
     (uavg_mono fun v ↦ (hz v).lane _ _ _ ρ₀ hρ₀).trans hμ
-  have hν' : uavg (fun v ↦ (mixR X Z P m₀).totalWeight .instruments
-      (mixReadMass P (H v) (K v) (K' v)) (z v)
-        ((SubState.basis ()).matrix ⊗ₖ (mixR X Z P m₀).init.matrix)) ≤ (r : ℝ≥0∞) * κ :=
+  have hν' : uavg (fun v ↦ (wmixR X Z N m₀).totalWeight .instruments
+      (wmixReadMass N (H v) (K v) (K' v)) (z v)
+        ((SubState.basis ()).matrix ⊗ₖ (wmixR X Z N m₀).init.matrix)) ≤ (r : ℝ≥0∞) * κ :=
     (uavg_mono fun v ↦ ((hz v).read _ _ _ ρ₀ hρ₀).trans (totalWeight_le_totalWeight
       (runtimeR m₀) .instruments (fun i σ _ ↦ readMass_le_readPort _ _ _ i σ) _ hρ₀)).trans hν
-  have h := uavg_win_mix1R_le_total .instruments P L H K K' hL m₀ z (fun _ ↦ SubState.basis ())
+  have h := uavg_win_wmix1R_le_total .instruments L H K K' hL m₀ z (fun _ ↦ SubState.basis ())
     (fun _ ↦ (QuantumComp₂.leafEquiv B β).symm) hE g hc _ _ hμ' hν'
   have h1 : ∀ v, (runtime1R X Z (L v) m₀).evalDist₂ .instruments (realizeT v y)
-      (SubState.basis ()) E = (mix1R X Z P (L v) m₀).evalDistMap .instruments (z v)
+      (SubState.basis ()) E = (wmix1R X Z N (L v) m₀).evalDistMap .instruments (z v)
         (SubState.basis ()) (QuantumComp₂.leafEquiv B β).symm E := by
     intro v
     rw [← QuantumRuntime.evalDist₂_eq_evalDistMap]
@@ -98,7 +102,7 @@ theorem grouped_hybrid (P : ℕ) (m₀ : Finset S × M) (y : QComp (tmplSpec X Z
     rw [(hz v).run1]
     rfl
   have h2 : ∀ v, (runtimeR (X := X) (Z := Z) m₀).evalDist₂ .instruments (realizeT v y)
-      (SubState.basis ()) E = (mixR X Z P m₀).evalDistMap .instruments (z v)
+      (SubState.basis ()) E = (wmixR X Z N m₀).evalDistMap .instruments (z v)
         (SubState.basis ()) (QuantumComp₂.leafEquiv B β).symm E := by
     intro v
     rw [← QuantumRuntime.evalDist₂_eq_evalDistMap]
@@ -131,6 +135,17 @@ theorem hiddenAmpₙ_eq (Kp P q : ℕ) :
   rw [hiddenAmpₙ, h, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Parallel.Qrpm.hiddenAmp_search]
   congr 1
   simp only [div_eq_mul_inv]
+  ring
+
+/-- **The term of a wide adversary** with `d` rounds and `W` slots in all: six quantum calls per
+round and six sponge calls per slot give the term at one layer of width `d W`. -/
+theorem hiddenAmpₙ_wide (Kp d W : ℕ) :
+    (4 * (((6 * d : ℕ) : ℝ≥0∞) * (((6 * W : ℕ) : ℝ≥0∞) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹)))) ^
+        (2⁻¹ : ℝ) + ((Kp : ℝ≥0∞) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹)) ^ (2⁻¹ : ℝ) =
+      hiddenAmpₙ Kp (d * W) 1 := by
+  rw [hiddenAmpₙ]
+  congr 3
+  push_cast
   ring
 
 /-- The read term is monotone in the read budget. -/

@@ -85,7 +85,7 @@ theorem avg_expose_keys {K I A B : Type} [Fintype K] [Fintype I] [DecidableEq I]
 /-! ## The joint coupling -/
 
 variable {K J A B : Type} [Fintype K] [Nonempty K] [Fintype J] [DecidableEq J] [Fintype A]
-  [Fintype B] [Nonempty A] [Nonempty B] {n P : ℕ}
+  [Fintype B] [Nonempty A] [Nonempty B] {n : ℕ}
 
 /-- The forced permutation for the keys `θ.1` and the hidden remainders `θ.2`. -/
 noncomputable def swapAt (e : KeccakState ≃ A × B) (u : K → (J → KeccakState) → J → KeccakState)
@@ -96,21 +96,22 @@ noncomputable def swapAt (e : KeccakState ≃ A × B) (u : K → (J → KeccakSt
 the tagged game at an independent permutation with the exposed material `r`. -/
 theorem reprogram (e : KeccakState ≃ A × B) (u : K → (J → KeccakState) → J → KeccakState)
     (f : K → Permutation → Honest n) (g : (J → A) → Permutation → Honest n)
-    {a : Adversary n P Parallel.Rpm} {q t s : ℕ} (ha : Bounded a q t s) {β δ : ℝ≥0∞}
+    {a : Wide.Adversary n Parallel.Rpm} {d W t s : ℕ} (ha : Wide.Bounded a d W t s)
+    {β δ : ℝ≥0∞}
     (unique : ∀ k, UniqueFit (u k))
     (agree : ∀ k v π, QuantumGame.Qrpm.Fits (u k v) v π → f k π = g (project e v) π)
     (collision : avg (fun k ↦ avg fun v ↦ flag (¬Good (u k v) v)) ≤ β)
     (support : ∀ r π t,
       avg (fun θ ↦ flag (basisAnswer π t ≠ basisAnswer (swapAt e u r π θ) t)) ≤ δ)
     (hist : ∀ r π i, Histories π fun σ ↦ g r σ i) :
-    (avg fun k ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (f k π) a) ^ (2⁻¹ : ℝ) ≤
-    (avg fun r ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (g r π) a) ^ (2⁻¹ : ℝ) +
-      cost n P q t δ + β ^ (2⁻¹ : ℝ) := by
-  let W (r : J → A) (π : Permutation) := winOf (Parallel.oracle P (rpmAction π)) (g r π) a
-  have hsw (k : K) : (avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (f k π) a) ≤
-      (avg fun v ↦ avg fun π ↦ W (project e v) (force (u k v) v π)) +
+    (avg fun k ↦ avg fun π ↦ winOf (wideOracle π) (f k π) a) ^ (2⁻¹ : ℝ) ≤
+    (avg fun r ↦ avg fun π ↦ winOf (wideOracle π) (g r π) a) ^ (2⁻¹ : ℝ) +
+      cost n (d * W) 1 t δ + β ^ (2⁻¹ : ℝ) := by
+  let Wn (r : J → A) (π : Permutation) := winOf (wideOracle π) (g r π) a
+  have hsw (k : K) : (avg fun π ↦ winOf (wideOracle π) (f k π) a) ≤
+      (avg fun v ↦ avg fun π ↦ Wn (project e v) (force (u k v) v π)) +
         avg fun v ↦ flag (¬Good (u k v) v) := by
-    refine avg_switch (u k) (unique k) _ (fun v ↦ W (project e v))
+    refine avg_switch (u k) (unique k) _ (fun v ↦ Wn (project e v))
       (fun π ↦ winOf_le_one ..) (fun v π ↦ winOf_le_one ..) ?_
     intro v π _ hv
     rw [agree k v π hv]
@@ -121,7 +122,7 @@ theorem reprogram (e : KeccakState ≃ A × B) (u : K → (J → KeccakState) �
   have he (θ : K × (J → B)) : project e (reassemble e r θ.2) = r := by
     funext j; simp [project, reassemble]
   let τ := swapAt e u r π
-  change avg (fun θ : K × (J → B) ↦ W (project e (reassemble e r θ.2)) (τ θ)) ^ (2⁻¹ : ℝ) ≤ _
+  change avg (fun θ : K × (J → B) ↦ Wn (project e (reassemble e r θ.2)) (τ θ)) ^ (2⁻¹ : ℝ) ≤ _
   simp only [he]
   exact compare_histories π τ (g r) (hist r π) ha (support r π)
 

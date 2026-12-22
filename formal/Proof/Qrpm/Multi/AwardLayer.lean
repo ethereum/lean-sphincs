@@ -1,6 +1,7 @@
 module
 
 public import Proof.Qrpm.Multi.Layer
+public import Proof.Qrpm.Multi.Backward
 
 @[expose] public section
 
@@ -13,6 +14,8 @@ state, in place of the outcome measure of a suffix. It has the same one-step equ
 pruned valuation `value` (`awardValue_unfolds`): the same layer map `layerOf` and the same keyed
 request `keyedIss`, whenever every `F o` is a payoff.
 
+* `wawardValue_unfolds`: the same for the serial expansion of a wide adversary within `W` slots
+  (`WideUnfolds`), with the layer map `wlayerOf` of the round's width.
 * `award_signFree_bind`: the keyed award passes through a prefix without signing request at the
   post-state of the prefix against the direct steps, whatever the tagged signers.
 -/
@@ -121,6 +124,44 @@ theorem awardValue_unfolds (hF : ∀ o, Payoff (F o)) (π : Equiv.Perm (X × Z))
     erw [Keyed.award.eq_4 id R v sg G F _ c.2 ρ u m E e
       (fun r ↦ logSigns logLeafₙ (Compile.translate (simCompiler π) (expand (k r)))
         (c.1 ++ [(u, m, r.down)]))]
+    cases c.2 (u, m) <;> rfl
+  payoff x c := Keyed.award_payoff id R v sg G F hF _ c.2
+
+/-- **The layer map of rounds of any width**: a round `⟨w, b⟩` is the layer map of width `w`. -/
+noncomputable def wlayerOf (π : Equiv.Perm (X × Z)) :
+    LayerMap (QuantumGame.Wide.reg (rpmReg (X × Z))) R.D :=
+  fun b E e ρ ↦ layerOf R π b.1 b.2 E e ρ
+
+/-- **The award valuation of wide source trees**: the keyed award with terminal effect `F` of
+the tagged simulated serial expansion of the rounds of at most `W` slots. -/
+noncomputable def wawardValue (π : Equiv.Perm (X × Z)) (W : ℕ) {A : QReg}
+    (x : SourceTree n (QuantumGame.Wide.reg (rpmReg (X × Z))) (QuantumComp₂.Leaf U (Forgery n)) A)
+    (c : Ctx n) (ρ : SubState (A × R.D)) : ℝ≥0∞ :=
+  Keyed.award id R v sg G F
+    (logSigns logLeafₙ (Compile.translate (simCompiler π) (Multi.Wide.expand W x)) c.1) c.2 ρ
+
+/-- **The one-step equations of the wide award valuation** on the rounds of at most `W` slots:
+a round of width `w` is the layer map of width `w`. -/
+theorem wawardValue_unfolds (hF : ∀ o, Payoff (F o)) (π : Equiv.Perm (X × Z)) (W : ℕ) :
+    WideUnfolds W (wawardValue R v sg G F π W) (wlayerOf R π) (keyedIss R v sg G) where
+  prim o k c ρ := rfl
+  direct b hb E e k c ρ := by
+    obtain ⟨w, i⟩ := b
+    have hw : w ≤ W := hb
+    have hx := (congrArg (Compile.translate (simCompiler π))
+      (Multi.Wide.expand_queryBind_direct (n := n) hw i E e fun r ↦ k (ULift.up r))).trans
+        (translate_bind (simCompiler π) _ _)
+    refine (congrArg (fun y ↦ Keyed.award id R v sg G F (logSigns logLeafₙ y c.1) c.2 ρ)
+      hx).trans ?_
+    change _ = Keyed.award id R v sg G F _ c.2 (layerOf R π w i E e ρ)
+    rw [layerOf_eq R π (fun _ _ ↦ none)]
+    exact award_signFree_bind id R v sg G F hF (fun _ _ ↦ none) _
+      (compiledMacro_charge_signing _ i E e) _ c.1 c.2 ρ
+  sign u m E e k c ρ := by
+    unfold wawardValue keyedIss Multi.keyedIssue
+    erw [Keyed.award.eq_4 id R v sg G F _ c.2 ρ u m E e
+      (fun r ↦ logSigns logLeafₙ (Compile.translate (simCompiler π)
+        (Multi.Wide.expand W (k r))) (c.1 ++ [(u, m, r.down)]))]
     cases c.2 (u, m) <;> rfl
   payoff x c := Keyed.award_payoff id R v sg G F hF _ c.2
 

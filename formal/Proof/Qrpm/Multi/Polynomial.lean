@@ -11,6 +11,9 @@ public import Proof.Quantum.Multi.Tiers
 With the signing requests across all users capped at `2^40 * p.limit`, separately from the depth
 `q`, the coherent layers give an amplitude on the `q √P / 2^80` scale. The resulting squared
 coefficient is rounded only once, up to the next integer.
+
+`wseparateBound p d W` is the same envelope for a wide adversary with `d` rounds and `W` slots:
+`(separateCoeff p · d W + 155526 · W · L) / 2^160 + 2^-12`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -94,6 +97,56 @@ theorem separate_poly (p : Profile) {P q : ℕ} {d : ℝ≥0∞} (hd : d ≤ tie
     calc _ = 3 * a^2 * (P * (q : ℝ≥0∞)^2 * (2^160)⁻¹) := by ring
       _ ≤ separateCoeff p * (P * (q : ℝ≥0∞)^2 * (2^160)⁻¹) :=
         mul_le_mul' (separate_coeff_le p hd) le_rfl
+      _ = _ := by push_cast; simp only [div_eq_mul_inv]; ring
+  · rw [mul_pow, Grades.sq_rpow_inv_two]
+    push_cast
+    simp only [div_eq_mul_inv]
+    exact le_of_eq (by ring)
+  · rw [mul_pow, Grades.sq_rpow_inv_two]
+    ennreal_num
+
+/-! ## Rounds of any width -/
+
+/-- The polynomial envelope for `d` rounds and `W` coherent slots (`2 W` direct slots) with the
+signing requests capped separately at `2^40 * p.limit`. -/
+noncomputable def wseparateBound (p : Profile) (d W : ℕ) : ℝ≥0∞ :=
+  ((separateCoeff p * d * W + 155526 * W * limit p : ℕ) : ℝ≥0∞) / 2^160 + 1 / 2^12
+
+/-- Crossing the physical-work ceiling makes the envelope trivial. -/
+theorem wseparate_one (p : Profile) {d W : ℕ} (hw : 2 * W > 2^151) :
+    1 ≤ wseparateBound p d W := by
+  have hu : 2^160 ≤ 155526 * W * limit p := by
+    calc (2 : ℕ)^160 ≤ 155526 * 2^150 * 1 := by norm_num
+      _ ≤ 155526 * W * limit p := Nat.mul_le_mul (by omega) (one_le_limit p)
+  unfold wseparateBound
+  refine le_trans ?_ le_self_add
+  rw [ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (by finiteness)), one_mul]
+  exact_mod_cast hu.trans (Nat.le_add_left _ _)
+
+/-- The unexpanded estimate for `B ≤ 2^40 * p.limit` (`extraFee = 0`), for `d` rounds and `2 W`
+slots. -/
+theorem wseparate_poly (p : Profile) {d W : ℕ} {x : ℝ≥0∞} (hx : x ≤ tierPrice p 3) :
+    ampAt2 p (2^40) (d * (2 * W)) 1 (2 * W) 1 x ^ 2 ≤ wseparateBound p d W := by
+  let r := ((d * W : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ)
+  let a := coeffAt x * (2 : ℝ≥0∞) ^ (2⁻¹ : ℝ)
+  have h : ampAt2 p (2^40) (d * (2 * W)) 1 (2 * W) 1 x = a * r / 2^80 +
+      161 * (((2 * W * 1 * limit p : ℕ) : ℝ≥0∞) * (2^160)⁻¹) ^ (2⁻¹ : ℝ) +
+      ((2^40 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2^27)⁻¹ := by
+    unfold ampAt2 a r
+    rw [show d * (2 * W) = 2 * (d * W) by ring, Nat.cast_mul 2 (d * W), Nat.cast_two,
+      root_mul 2 _]
+    simp only [div_eq_mul_inv, Nat.cast_one]
+    ring
+  rw [h]
+  refine (Multi.Tables.sq_add_three_le ..).trans ?_
+  unfold wseparateBound
+  rw [Nat.cast_add, ENNReal.add_div]
+  refine add_le_add (add_le_add ?_ ?_) ?_
+  · rw [div_eq_mul_inv, mul_pow, mul_pow, show r^2 = ((d * W : ℕ) : ℝ≥0∞) from
+      Grades.sq_rpow_inv_two _, ← ENNReal.inv_pow, ← pow_mul, show 80 * 2 = 160 from rfl]
+    calc _ = 3 * a^2 * (((d * W : ℕ) : ℝ≥0∞) * (2^160)⁻¹) := by ring
+      _ ≤ separateCoeff p * (((d * W : ℕ) : ℝ≥0∞) * (2^160)⁻¹) :=
+        mul_le_mul' (separate_coeff_le p hx) le_rfl
       _ = _ := by push_cast; simp only [div_eq_mul_inv]; ring
   · rw [mul_pow, Grades.sq_rpow_inv_two]
     push_cast

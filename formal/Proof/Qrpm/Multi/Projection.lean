@@ -42,7 +42,7 @@ open _root_.leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Joint (frozen_h_isS
   frozen_k_isSome frozen_k'_isSome)
 open scoped ENNReal Classical
 
-variable {n P : ℕ}
+variable {n : ℕ}
 
 /-! ## The frozen forest is the union of the frozen masks -/
 
@@ -154,7 +154,7 @@ noncomputable def compressedJ
   avg fun A : Fin n → Word ↦ flag (Function.Injective A) * avg fun π ↦ avg fun R ↦
     avg (bareₙ p m₀ (x A π R))
 
-variable (b : Adversary n P Parallel.Rpm) (R : Fin n → Bases)
+variable (b : TaggedAdversary n Parallel.Rpm) (R : Fin n → Bases)
 
 /-- **Real to restricted.** If the read program on the frozen forest is the realized linked
 program against the frozen forest as extra layer (on injective joint capacities), the monitored

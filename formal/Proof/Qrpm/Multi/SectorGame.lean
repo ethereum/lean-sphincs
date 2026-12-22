@@ -11,8 +11,8 @@ open QuantumGame.Qrpm Paths GraphRuntime.Staged Spec Private QuantumBridge Stati
   _root_.Quantum _root_.Quantum.Sponge
 open scoped ENNReal Classical
 
-variable {M : Type} [Fintype M] [DecidableEq M] {n B P q : ℕ} (p : Profile) (us : Req → Mark M)
-  (m₀ : Fin n → M) (b : Multi.Adversary n P Parallel.Rpm)
+variable {M : Type} [Fintype M] [DecidableEq M] {n B d W : ℕ} (p : Profile) (us : Req → Mark M)
+  (m₀ : Fin n → M) (b : Multi.TaggedAdversary n Parallel.Rpm)
 
 /-- Only the enabled, usable sectors need a book. This statement is deliberately homogeneous
 in the sector state: it also applies to a sector of zero trace. -/
@@ -52,8 +52,8 @@ theorem game_sector {π : Equiv.Perm (X × Z)} {A : Fin n → Word} {T : Fin n �
 
 theorem split_of_pays (hp : ∀ T A y π f, Function.Injective A → CutGood p A T y π f →
     ∀ t, UsableAll π p A T y f t → enabledₙ π p A (worldOf p T y f) →
-      Pays p us m₀ b π A T y f t (bankAmp P q (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2)) :
-    PaidSplit p n B P q us m₀ b := by
+      Pays p us m₀ b π A T y f t (bankAmp (d * W) 1 (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2)) :
+    PaidSplit p n B d W us m₀ b := by
   let _ := p.params
   intro T A y π f hA hc
   have hs := game_sector p us m₀ b (hp T A y π f hA hc)
@@ -61,7 +61,7 @@ theorem split_of_pays (hp : ∀ T A y π f, Function.Injective A → CutGood p A
     (fun k h₂ k' d hu ↦ hbad2 k h₂ k' d hu.1) (fun k k' h₃ d hu ↦ hbad3 k k' h₃ d hu.1)
   have hh := le_sector_exceptional (π := π) (p := p) (A := A) (Tb := T) (y := y) (f := f)
     (en := enabledₙ π p A (worldOf p T y f)) (fun _ _ _ ↦ True)
-    (fun _ _ _ ↦ bankAmp P q (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2) h
+    (fun _ _ _ ↦ bankAmp (d * W) 1 (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2) h
   refine hh.trans (add_le_add (add_le_add ?_ le_rfl) le_rfl)
   refine avg_mono fun _ ↦ avg_mono fun _ ↦ avg_mono fun _ ↦ ?_
   rw [flag, ite_eq_right (not_not.mpr trivial), zero_add]

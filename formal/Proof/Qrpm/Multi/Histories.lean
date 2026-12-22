@@ -4,6 +4,8 @@ public import Proof.Qrpm.Multi.Compare
 public import Proof.Qrpm.Multi.Instances
 public import Proof.Qrpm.Histories
 public import Proof.Qrpm.Parallel.Histories
+public import Proof.Qrpm.Wide.Decouple
+public import Proof.Quantum.Multi.Wide.Basic
 
 @[expose] public section
 
@@ -14,8 +16,10 @@ Each user has the scalar reference histories (`QuantumGame.Qrpm.Histories`) at o
 reference permutation `π`. The key histories are concatenated: a setup disagreement of *any* user
 is paid once at `n · 2^30 · δ`. Each request `(u, m)` is charged along the history of user `u`
 (`2^35 · δ`) against the total signing budget `B`, and the forgery `(u, f)` along the one physical
-verifier history of the user it names (`920 · δ`). A direct layer of width `P` has density `P · δ`
-(`Parallel.Qrpm.support_layer`), including duplicate lanes and opposite directions.
+verifier history of the user it names (`920 · δ`). A round of `w` slots has density `w · δ`
+(`Parallel.Qrpm.support_round`), including duplicate lanes and opposite directions. With `d` rounds
+and `W` slots in all, the charged comparison (`compare_games_charged`) costs `√(d · 4 W δ) =
+2 √(d W δ)`, the layer term of `cost` at one layer of width `d W`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -30,16 +34,28 @@ noncomputable def cost (n P q B : ℕ) (δ : ℝ≥0∞) : ℝ≥0∞ :=
   (920 * δ) ^ (2⁻¹ : ℝ) + 2 * q * (P * δ) ^ (2⁻¹ : ℝ) +
     (B * (2^35 * δ)) ^ (2⁻¹ : ℝ) + (n * (2^30 * δ)) ^ (2⁻¹ : ℝ)
 
-variable {Θ : Type} [Fintype Θ] [Nonempty Θ] {n P : ℕ}
+variable {n : ℕ}
+
+/-- The round oracle at a permutation. -/
+noncomputable abbrev wideOracle (π : Permutation) :=
+  QuantumGame.Wide.oracle (rpmAction π)
+
+theorem charge_slots_eq :
+    charge (T := QuantumGame.Wide.reg Parallel.Rpm) (Wide.slots (n := n)) =
+      charge (onDirect fun x : QuantumGame.Wide.Port Bool ↦ x.1) := by
+  funext A c
+  rcases c with o | ⟨i | ⟨u, m⟩, E, ℓ⟩ <;> rfl
+
+variable {Θ : Type} [Fintype Θ] [Nonempty Θ]
 
 /-- **Histories of `n` users.** The tagged game at a hidden family `τ` against the tagged game at
 the reference permutation, for any honest vectors with reference histories at `π`. -/
 theorem compare_histories (π : Permutation) (τ : Θ → Permutation)
     (g : Permutation → Honest n) (c : ∀ i, Histories π fun σ ↦ g σ i)
-    {a : Adversary n P Parallel.Rpm} {q B s : ℕ} (ha : Bounded a q B s) {δ : ℝ≥0∞}
+    {a : Wide.Adversary n Parallel.Rpm} {d W B s : ℕ} (ha : Wide.Bounded a d W B s) {δ : ℝ≥0∞}
     (hc : ∀ t, avg (fun θ ↦ flag (basisAnswer π t ≠ basisAnswer (τ θ) t)) ≤ δ) :
-    avg (fun θ ↦ winOf (Parallel.oracle P (rpmAction (τ θ))) (g (τ θ)) a) ^ (2⁻¹ : ℝ) ≤
-      winOf (Parallel.oracle P (rpmAction π)) (g π) a ^ (2⁻¹ : ℝ) + cost n P q B δ := by
+    avg (fun θ ↦ winOf (wideOracle (τ θ)) (g (τ θ)) a) ^ (2⁻¹ : ℝ) ≤
+      winOf (wideOracle π) (g π) a ^ (2⁻¹ : ℝ) + cost n (d * W) 1 B δ := by
   classical
   let bad (θ : Θ) := ∃ i ∈ (Finset.univ : Finset (Fin n)).toList, ¬Preserves π (τ θ) (c i).key
   have hk : avg (fun θ ↦ flag (bad θ)) ≤ n * (2^30 * δ) := by
@@ -61,10 +77,13 @@ theorem compare_histories (π : Permutation) (τ : Θ → Permutation)
     simpa only [Nat.cast_ofNat] using prob_history π τ hc ((c f.1).verify_length f.2)
       (P := fun θ ↦ ¬bad θ ∧ (g π f.1).verify f.2 ≠ (g (τ θ) f.1).verify f.2)
       (fun θ h hn ↦ hn.2 ((c f.1).checked f.2 (τ θ) (key θ hn.1 f.1) h))
-  have main := compare_games (Parallel.act P (rpmAction π))
-    (fun θ ↦ Parallel.act P (rpmAction (τ θ))) (g π) (fun θ ↦ g (τ θ))
-    (fun pk ↦ (ha pk).1) (fun pk ↦ (ha pk).2.1) (Parallel.Qrpm.support_layer π τ hc) bad hk
+  have main := compare_games_charged (QuantumGame.Wide.act (rpmAction π))
+    (fun θ ↦ QuantumGame.Wide.act (rpmAction (τ θ))) (g π) (fun θ ↦ g (τ θ))
+    (fun pk ↦ (ha pk).1) (fun pk ↦ (ha pk).2.2.1) (fun x : QuantumGame.Wide.Port Bool ↦ x.1)
+    (fun pk ↦ charge_slots_eq (n := n) ▸ (ha pk).2.1)
+    (Parallel.Qrpm.support_round π τ hc) bad hk
     (fun θ hθ i ↦ (c i).pk (τ θ) (key θ hθ i)) hs hv
+  rw [Parallel.Qrpm.charged_term] at main
   simp only [cost, add_assoc] at main ⊢
   exact main
 

@@ -53,7 +53,7 @@ theorem progOf_frozenJ (i : Fin n) (c : HwProg X Z)
 
 end rows
 
-variable (p : Profile) (A : Fin n → Word) (T : Fin n → Table) (b : Adversary n P Parallel.Rpm)
+variable (p : Profile) (A : Fin n → Word) (T : Fin n → Table) (b : TaggedAdversary n Parallel.Rpm)
 
 noncomputable def monitoredAt (π : Equiv.Perm (X × Z)) (R : Fin n → Bases)
     (w : @World p.params n) : ℝ≥0∞ :=
@@ -83,7 +83,7 @@ private theorem mask_le (ha : Function.Injective A) :
 private theorem patched_graph_eq :
     letI := p.params
     (avg fun T : Fin n → Table ↦ frozenWorld p
-        (fun a t ↦ cappedValue p a t (fun σ ↦ Parallel.oracle P (rpmAction σ)) b) A T) =
+        (fun a t ↦ cappedValue p a t (fun σ ↦ unitaryOracle (rpmAction σ)) b) A T) =
       avg fun π ↦ avg fun R ↦ avg (monitoredAt p A b π R) := by
   let _ := p.params
   let _ : MeasurableSpace (Output n × Bool) := ⊤
@@ -101,14 +101,14 @@ private theorem patched_graph_eq :
   · rw [flag_false hi, zero_mul, zero_mul]
 
 private theorem private_at_le (ha : Function.Injective A) :
-    (avg fun R ↦ avg fun σ ↦ winOf (Parallel.oracle P (rpmAction σ)) (detachedN p A T R σ) b) ≤
-      frozenWorld p (fun a t ↦ cappedValue p a t (fun σ ↦ Parallel.oracle P (rpmAction σ))
+    (avg fun R ↦ avg fun σ ↦ winOf (unitaryOracle (rpmAction σ)) (detachedN p A T R σ) b) ≤
+      frozenWorld p (fun a t ↦ cappedValue p a t (fun σ ↦ unitaryOracle (rpmAction σ))
         (forgetₙ p b)) A T + staticCost p n (n * 2^64) := by
   let _ := p.params
   rw [avg_comm]
-  refine (detached_le_capped p A T (fun σ ↦ Parallel.oracle P (rpmAction σ)) b).trans ?_
+  refine (detached_le_capped p A T (fun σ ↦ unitaryOracle (rpmAction σ)) b).trans ?_
   refine (add_le_add (avg_perm_le_frozenJ (mats p A T) _
-    (cappedValue_le p A T (fun σ ↦ Parallel.oracle P (rpmAction σ)) (forgetₙ p b))) le_rfl).trans ?_
+    (cappedValue_le p A T (fun σ ↦ unitaryOracle (rpmAction σ)) (forgetₙ p b))) le_rfl).trans ?_
   rw [add_assoc, add_comm (maskBadJ _)]
   exact add_le_add le_rfl (add_le_add (mul_le_mul' le_rfl (le_self_add.trans le_self_add))
     (mask_le p A T ha))

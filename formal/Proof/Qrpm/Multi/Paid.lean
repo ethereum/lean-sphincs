@@ -15,9 +15,9 @@ open QuantumGame.Qrpm Paths Core GraphRuntime.Staged GraphRuntime.Staged.Pruning
   _root_.Quantum.QuantumRuntime
 open scoped ENNReal Classical
 
-variable {M : Type} [Fintype M] [DecidableEq M] {n P : ℕ} (π : Equiv.Perm (X × Z))
+variable {M : Type} [Fintype M] [DecidableEq M] {n : ℕ} (π : Equiv.Perm (X × Z))
   (p : Profile) (A : Fin n → Word) (w : @World p.params n) (us : Req → Mark M)
-  (m₀ : Fin n → M) (b : Multi.Adversary n P Parallel.Rpm)
+  (m₀ : Fin n → M) (W : ℕ) (a : Wide.Adversary n Parallel.Rpm)
 
 theorem paid_payoffₙ (o : Multi.Output n) : Cut.Payoff (paidₙ π p A w (∅,m₀) o) := by
   unfold paidₙ
@@ -56,15 +56,15 @@ noncomputable def exposedKeys (p : Profile) (A : Fin n → Word) (w : @World p.p
 theorem prunedWithₙ_le_paid_add (G : ∀ D : QReg, Keyed.Key n → Word → Set (D × @Storeₙ p.params M n))
     (ρ : SubState (U × @Storeₙ p.params M n)) :
     letI := p.params
-    prunedWithₙ π p A w us m₀ b G ρ ≤
-      awardValue (oracleₙ p m₀) w (issueAt π p A w us) G (paidₙ π p A w (∅,m₀)) π P
-        (b (exposedKeys p A w)) ([],fun _ ↦ none) ρ +
-        contactWithₙ π p A w us m₀ b (contactSetₙ π p A w) G ρ := by
+    prunedWithₙ π p A w us m₀ (Wide.serial W a) G ρ ≤
+      wawardValue (oracleₙ p m₀) w (issueAt π p A w us) G (paidₙ π p A w (∅,m₀)) π W
+        (a (exposedKeys p A w)) ([],fun _ ↦ none) ρ +
+        contactWithₙ π p A w us m₀ (Wide.serial W a) (contactSetₙ π p A w) G ρ := by
   let _ := p.params
   let _ : MeasurableSpace (Multi.Output n × Bool) := ⊤
   exact pruned_le_awardsₙ id (oracleₙ p m₀) w (issueAt π p A w us) G (judgeₙ π p A w)
     Shared.Won (paidₙ π p A w (∅,m₀))
     (fun o ↦ keepPay (oracleₙ p m₀) (judgeₙ π p A w o) (contactSetₙ π p A w))
-    (effect_le_paid_contact π p A w m₀) (userAt π p A w b) (fun _ ↦ none) ρ
+    (effect_le_paid_contact π p A w m₀) (userAt π p A w (Wide.serial W a)) (fun _ ↦ none) ρ
 
 end leanSphincs.QuantumGame.Multi.Qrpm

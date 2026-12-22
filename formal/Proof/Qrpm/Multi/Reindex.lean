@@ -25,7 +25,7 @@ open _root_.leanSphincs.QuantumGame.Qrpm _root_.leanSphincs.QuantumGame.Qrpm.Pat
   _root_.leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged Spec Private QuantumBridge
 open scoped ENNReal Classical
 
-variable {n P : ℕ}
+variable {n : ℕ}
 
 /-- Moving the innermost-but-three average to the inside. -/
 theorem avg_inner {R T Y F : Type} [Fintype R] [Fintype T] [Fintype Y] [Fintype F]
@@ -66,7 +66,7 @@ theorem avg_reindex (p : Profile)
 /-- **The compressed joint game of the programmed games** is the left-hand side of
 `cut_total`, before the square root. -/
 theorem compressedJ_eq_avg {M : Type} [Fintype M] [DecidableEq M] (p : Profile)
-    (us : Req → Mark M) (m₀ : Fin n → M) (b : Multi.Adversary n P Parallel.Rpm) :
+    (us : Req → Mark M) (m₀ : Fin n → M) (b : Multi.TaggedAdversary n Parallel.Rpm) :
     compressedJ p m₀ (fun A π R ↦ programmedₙ π p A R us b) =
       avg fun T : Fin n → Table ↦ avg fun A : Fin n → Word ↦
         avg fun y : Fin n → @Round p.params → X ↦ avg fun π : Equiv.Perm (X × Z) ↦

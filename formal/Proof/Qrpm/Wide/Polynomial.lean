@@ -1,7 +1,7 @@
 module
 
 public import Proof.Qrpm.Wide.Security
-public import Proof.Qrpm.Parallel.Polynomial
+public import Proof.Qrpm.Parallel.Curve
 public import Proof.Qrpm.Parallel.Tables.Work
 
 /-!

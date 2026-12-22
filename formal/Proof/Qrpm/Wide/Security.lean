@@ -3,7 +3,18 @@ module
 public import Proof.Qrpm.Wide.Award
 public import Proof.Qrpm.Wide.Decouple
 public import Proof.Qrpm.Wide.Hidden
-public import Proof.Qrpm.Parallel.Security
+public import Proof.Qrpm.Parallel.Pairing
+public import Proof.Qrpm.Parallel.Play
+public import Proof.Qrpm.Parallel.ProjectionGrouped
+public import Proof.Quantum.Choice.Public
+public import Proof.Quantum.Games.Instances
+public import Proof.Quantum.Parallel.DirectToChoice
+public import Proof.Quantum.Parallel.Double
+public import Proof.Quantum.Compat.Security
+public import Proof.Qrpm.Parallel.Ledger
+public import Proof.Qrpm.Parallel.Curve
+public import Proof.Qrpm.Parallel.Private
+public import Proof.Quantum.Budget.Game
 
 @[expose] public section
 

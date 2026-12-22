@@ -10,16 +10,12 @@ public import Proof.Qrom.Multi.Valuation
 # The six-sublayer layer map of the tagged simulated serial adversary
 
 The metered backward induction runs on the **source** tree of a multi-user parallel adversary: a
-direct layer is one state map, a signing request of user `u` one keyed request. Here the valuation
-is the keyed pruned game of the tagged simulated serial expansion (`value`), the layer map is the
-post-state of the whole compiled layer (`layerOf`, the scalar `Cut.flow` of `Cut.compiledMacro`),
+direct layer is one state map, a signing request of user `u` one keyed request. Here the layer map
+is the post-state of the whole compiled layer (`layerOf`, the scalar `Cut.flow` of `Cut.compiledMacro`),
 and the request is the memoized actual signer of the key `(u, m)` (`Shared.keyedIss`).
 
 * `pruned_signFree_bind`: the keyed pruned game passes through a prefix without signing request
   at the post-state of the prefix against the direct steps, whatever the tagged signers.
-* `value_unfolds`: **the one-step equations** (`Unfolds`) of `value`: local operations are summed,
-  a direct layer is `layerOf`, a request is the keyed request; the signers inside a layer are
-  never called.
 * `layerOf_runtimeR`, `layerOf_runtime1R`: the layer map is the framed post-state of the six
   synchronized sublayers `Schedule.layerBlock` against `mixR` / `mix1R`.
 * `layerOf_bound`: for any per-sublayer rule (`LayerRule`) of the grouped runtime with grade
@@ -112,14 +108,6 @@ variable {X Z : Type} [Fintype X] [DecidableEq X] [AddCommGroup X] [Fintype Z] [
   (suffix : Output n → QComp (recHwSpec X Z S M) U C β)
   [MeasurableSpace β] (W : Set β) (G : ∀ A : QReg, Keyed.Key n → Word → Set (A × R.D))
 
-/-- **The source valuation**: the keyed pruned game of the tagged simulated serial expansion,
-after the log `c.1` and at the memo `c.2`. -/
-noncomputable def value (π : Equiv.Perm (X × Z)) (P : ℕ) {A : QReg}
-    (x : SourceTree n (reg P (rpmReg (X × Z))) (QuantumComp₂.Leaf U (Forgery n)) A)
-    (c : Ctx n) (ρ : SubState (A × R.D)) : ℝ≥0∞ :=
-  Keyed.pruned id R v sg suffix W G
-    (logSigns logLeafₙ (Compile.translate (simCompiler π) (expand x)) c.1) c.2 ρ
-
 /-- **The layer map**: the post-state of a whole direct layer, the `P` lanes each run as the
 six-call simulation against the direct steps. -/
 noncomputable def layerOf (π : Equiv.Perm (X × Z)) (P : ℕ) :
@@ -139,26 +127,6 @@ theorem wt_layerOf (π : Equiv.Perm (X × Z)) {P : ℕ} {A : QReg} (b : Fin P �
     (e : A ≃ reg P (rpmReg (X × Z)) b × E) (ρ : SubState (A × R.D)) :
     wt (layerOf R π P b E e ρ) ≤ wt ρ :=
   wt_flow id R _ ρ ()
-
-variable {W} in
-/-- **The one-step equations of the source valuation**, with its exact payoff. -/
-theorem value_unfolds (hW : MeasurableSet W) (π : Equiv.Perm (X × Z)) (P : ℕ) :
-    Unfolds (value R v sg suffix W G π P) (layerOf R π P) (keyedIss R v sg G) where
-  prim o k c ρ := rfl
-  direct b E e k c ρ := by
-    have hx := translate_expand_direct (n := n) (simCompiler π) b E e fun r ↦ k (ULift.up r)
-    refine (congrArg (fun y ↦ Keyed.pruned id R v sg suffix W G (logSigns logLeafₙ y c.1) c.2 ρ)
-      hx).trans ?_
-    rw [layerOf_eq R π (fun _ _ ↦ none)]
-    exact pruned_signFree_bind id R v sg suffix G hW (fun _ _ ↦ none) _
-      (compiledMacro_charge_signing _ b E e) _ c.1 c.2 ρ
-  sign u m E e k c ρ := by
-    unfold value keyedIss Multi.keyedIssue
-    erw [Keyed.pruned.eq_4 id R v sg suffix W G _ c.2 ρ u m E e
-      (fun r ↦ logSigns logLeafₙ (Compile.translate (simCompiler π) (expand (k r)))
-        (c.1 ++ [(u, m, r.down)]))]
-    cases c.2 (u, m) <;> rfl
-  payoff x c := keyed_payoff id R v sg suffix G hW _ c.2
 
 end value
 

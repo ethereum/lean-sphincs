@@ -18,7 +18,7 @@ different widths may follow each other in any order, chosen adaptively. Two char
 `callMacro` of that width (`expand_queryBind_direct`); a wider round becomes the empty block, which
 an adversary with at most `W` slots in all never reaches. The expansion makes at most as many scalar
 calls as the adversary has slots (`bounded_serial`), and has the law of the wide adversary against
-the pointwise action (`law_serial`, `sampledWin_serial`).
+the pointwise action (`law_serial`, `win_serial`).
 -/
 
 open scoped ENNReal
@@ -99,29 +99,9 @@ noncomputable def expand (W : ℕ) {X : QReg → Type} {A : QReg}
 noncomputable def serial (W : ℕ) (a : Adversary R) : QuantumGame.Adversary R :=
   (compiler W R).compile a
 
-theorem serial_apply (W : ℕ) (a : Adversary R) (pk : PK) : serial W a pk = expand W (a pk) :=
-  rfl
-
 section unfold
 
 variable {A B : QReg} {α : Type} (W : ℕ)
-
-theorem expand_pure (a : α) :
-    expand W (QuantumComp₂.pure a : QComp (QuantumGame.spec (reg R)) A A α) =
-      QuantumComp₂.pure a :=
-  rfl
-
-theorem expand_primBind (o : LocalSig.instruments.{0}.Op A)
-    (k : (c : LocalSig.instruments.{0}.Outcome o) →
-      QComp (QuantumGame.spec (reg R)) (LocalSig.instruments.{0}.next o c) B α) :
-    expand W (QuantumComp₂.primBind o k) = QuantumComp₂.primBind o fun c ↦ expand W (k c) :=
-  rfl
-
-theorem expand_queryBind_sign (m : Req) (E : QReg) (ℓ : A ≃ U × E)
-    (k : Resp → QComp (QuantumGame.spec (reg R)) (QReg.of (U × E)) B α) :
-    expand W (QuantumComp₂.queryBind (spec := QuantumGame.spec (reg R)) (.sign m) E ℓ k) =
-      QuantumComp₂.queryBind (spec := QuantumGame.spec R) (.sign m) E ℓ fun r ↦ expand W (k r) :=
-  rfl
 
 /-- **A round of at most `W` slots** expands to the parallel `callMacro` of its width. -/
 theorem expand_queryBind_direct {w : ℕ} (hw : w ≤ W) (i : Fin w → I) (E : QReg)

@@ -72,10 +72,6 @@ noncomputable def expand (W : ℕ) {X : QReg → Type} {A : QReg}
     QuantumComp LocalSig.instruments.{0} (taggedSpec n R) X A :=
   Compile.translate (QuantumGame.Wide.compiler W R) x
 
-theorem serial_apply (W : ℕ) (a : Adversary n R) (pk : Fin n → PK) :
-    serial W a pk = expand W (a pk) :=
-  rfl
-
 /-- The block of a round of at most `W` slots is its serial calls. -/
 theorem block_of_le {W w : ℕ} (hw : w ≤ W) (i : Fin w → I) (E : QReg) {A : QReg}
     (ℓ : A ≃ Parallel.reg w R i × E) :

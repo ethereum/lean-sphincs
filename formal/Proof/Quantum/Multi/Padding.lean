@@ -1,6 +1,13 @@
 module
 
-public import Proof.Qrpm.Multi.Instances
+public import Proof.Quantum.Compat.MultiRpmSecurity
+public import Proof.Quantum.Choice.Public
+public import Proof.Quantum.Games.Instances
+public import Proof.Quantum.Parallel.DirectToChoice
+public import Proof.Quantum.Parallel.Double
+public import Proof.Quantum.Compat.Security
+public import Proof.Quantum.Multi.Within
+public import Proof.Quantum.Multi.Compile
 import Proof.Quantum.Games.Restriction
 import Proof.Quantum.Multi.OneLaw
 
@@ -196,20 +203,6 @@ private theorem isChargeBound_pad (cost' : TaggedPort n J → ℕ) (cost : Tagge
     IFreeM.isChargeBound_pure _ _).mono (by simp)
 
 end Padding
-
-theorem rpmChoiceWinWithin_pad (p : Spec.Profile) (q B s : ℕ) (h : n ≤ N)
-    (a : Adversary n P Parallel.CoherentPermutationPorts) :
-    ∃ b : Adversary N P Parallel.CoherentPermutationPorts,
-      rpmChoiceWinWithin p q B s a = rpmChoiceWinWithin p q B s b := by
-  let ι : Fin n ↪ Fin N := ⟨Fin.castLE h, Fin.castLE_injective h⟩
-  refine ⟨Padding.pad ι a, ?_⟩
-  rw [rpmChoiceWinWithin, rpmChoiceWinWithin, sampledWinWithin_uniform, sampledWinWithin_uniform,
-    avg_prod, avg_prod]
-  refine avg_congr fun σ ↦ ?_
-  refine (avg_restrict ι (fun z : Fin n → Seed ↦ winWithin (choicePermutations P (σ, z))
-    (permHonest p (σ, z)) q B s a)).symm.trans ?_
-  exact avg_congr fun z ↦ (Padding.within ι (choicePermutations P (σ, z))
-    (permHonest p (σ, z)) q B s a).symm
 
 /-- **Padding a permutation game with any oracle family.** The in-budget winning mass averaged
 over the shared permutation and the seeds is the same for the padded adversary, which keeps every

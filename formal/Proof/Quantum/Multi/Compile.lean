@@ -28,13 +28,10 @@ instrument is kept.
   signing requests is preserved (`isChargeBound_compile_sign`), in particular the total
   signing count. The selected user and its signing count are preserved at each returning leaf
   (`Compile.targetBound_translate`). Hence `(q, B, s)` goes to `(k * q, B, s)`
-  (`taggedBounded_compile`, `bounded_compile`).
+  (`taggedBounded_compile`).
 * `TaggedBounded`, `taggedWin` and `TaggedSecure` are the path and target budgets, raw sampled winning
-  mass and bounded security notion for an arbitrary direct register family; at the parallel
-  boundary they are `Bounded` and `sampledWin` (`bounded_iff_taggedBounded`,
-  `sampledWin_eq_taggedWin`), and `TaggedSecure` is the counted `Secure` through stopping
-  (`secure_iff_taggedSecure`, from `secure_iff_bounded`). Security transfers along a compiler
-  whose blocks implement the source oracles (`taggedSecure_of_compile`, `secure_of_compile`).
+  mass and bounded security notion for an arbitrary direct register family. Security transfers
+  along a compiler whose blocks implement the source oracles (`taggedSecure_of_compile`).
 -/
 
 open IPFunctor
@@ -71,24 +68,6 @@ def TaggedSecure (n : ℕ) (T : J → QReg) (μ : Distribution Ω)
     (O : Ω → QuantumRuntime (directSpec T)) (h : Ω → Honest n) (B s : ℕ)
     (bound : ℕ → ℝ≥0∞) : Prop :=
   ∀ q (a : TaggedAdversary n T), TaggedBounded a q B s → taggedWin μ O h a ≤ bound q
-
-variable {P : ℕ} {R : I → QReg}
-
-theorem bounded_iff_taggedBounded {a : Adversary n P R} {q B s : ℕ} :
-    Bounded a q B s ↔ TaggedBounded a q B s :=
-  Iff.rfl
-
-theorem sampledWin_eq_taggedWin (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (Parallel.reg P R))) (h : Ω → Honest n)
-    (a : Adversary n P R) : sampledWin μ O h a = taggedWin μ O h a :=
-  rfl
-
-/-- Counted security is bounded security at the parallel boundary. -/
-theorem secure_iff_taggedSecure {μ : Distribution Ω}
-    {O : Ω → QuantumRuntime (directSpec (Parallel.reg P R))} {h : Ω → Honest n} {B s : ℕ}
-    {bound : ℕ → ℝ≥0∞} :
-    Secure n P R μ O h B s bound ↔ TaggedSecure n (Parallel.reg P R) μ O h B s bound :=
-  secure_iff_bounded
 
 end game
 
@@ -198,8 +177,6 @@ theorem isChargeBound_embed_of_direct (cost : TaggedPort n J → ℕ)
   | queryBind _ i E ℓ k ih => exact ⟨(hc i).le.trans (Nat.zero_le _), fun r ↦ ih r.down _⟩
 
 end embed
-
-/-! ## The compiler lift -/
 
 namespace Compile
 
@@ -441,30 +418,5 @@ theorem taggedSecure_of_compile {μ : Distribution Ω}
     TaggedSecure n R μ O h B s fun q ↦ bound (k * q) := fun q a ha ↦ by
   have hb := hs (k * q) (compile c a) (taggedBounded_compile c ha)
   rwa [taggedWin_compile, show (fun w ↦ c.oracle (O' w)) = O from funext hO] at hb
-
-section parallel
-
-variable {P P' : ℕ} {R : I → QReg} {R' : J → QReg} {k : ℕ}
-  (c : QuantumGame.Compiler (Parallel.reg P R) (Parallel.reg P' R') k)
-
-theorem bounded_compile {a : Adversary n P R} {q B s : ℕ} (ha : Bounded a q B s) :
-    Bounded (compile c a) (k * q) B s :=
-  taggedBounded_compile c ha
-
-theorem sampledWin_compile (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (Parallel.reg P' R'))) (h : Ω → Honest n)
-    (a : Adversary n P R) :
-    sampledWin μ O h (compile c a) = sampledWin μ (fun w ↦ c.oracle (O w)) h a :=
-  taggedWin_compile c μ O h a
-
-theorem secure_of_compile {μ : Distribution Ω}
-    {O' : Ω → QuantumRuntime (directSpec (Parallel.reg P' R'))}
-    {O : Ω → QuantumRuntime (directSpec (Parallel.reg P R))}
-    {h : Ω → Honest n} {B s : ℕ} {bound : ℕ → ℝ≥0∞}
-    (hs : Secure n P' R' μ O' h B s bound) (hO : ∀ w, c.oracle (O' w) = O w) :
-    Secure n P R μ O h B s fun q ↦ bound (k * q) :=
-  secure_iff_taggedSecure.2 (taggedSecure_of_compile c (secure_iff_taggedSecure.1 hs) hO)
-
-end parallel
 
 end leanSphincs.QuantumGame.Multi

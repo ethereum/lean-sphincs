@@ -8,7 +8,8 @@ public import Proof.Quantum.Read.Weights
 /-!
 # Comparisons with a charge on the direct ports
 
-`compare_games` charges every direct call the same density `δ` of a fixed basis input. Here the
+A hidden-key comparison that charges every direct call the same density `δ` of a fixed basis
+input loses the width of a round. Here the
 density of port `i` may be `κ i * δ`, for a charge `κ` on the direct ports: for a round of `w`
 slots, the union over its lanes gives `w * δ`. If every path has at most `n` charge, the averaged
 mass of the changed inputs is at most `n * δ` (`avg_changed_charged`), and with `q` direct calls

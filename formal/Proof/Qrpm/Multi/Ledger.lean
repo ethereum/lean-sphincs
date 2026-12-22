@@ -7,11 +7,12 @@ public import Proof.Qrpm.Multi.FloorSwitch
 /-!
 # The closed square-root ledger of the joint game, before rounding
 
-Scalar arithmetic only. `u = 2^-160`, `W = m q`, `x = q √m`, `L = limit p`,
+Scalar arithmetic only. `u = 2^-160`, `x = q √m`, `W = m' q'`, `L = limit p`,
 `t = attempts p n B`, `Kp = reads p n B`, `G = 1024`; all counts at their majorants
 `R = roundBound n`, `Nₜ = trialBound n`, `D = labelBound n`, `S = singleBound n`,
-`M = edgeBound n`, `Y = requestBound n`. The rows of `ledger p n B m q d` are the §7 sum, in
-order:
+`M = edgeBound n`, `Y = requestBound n`. The rows of `ledger2 p n B m q m' q' d` are the §7 sum,
+in order, with the depth rows (switch, grouped, bank) at `(m, q)` and the work rows (cut,
+contact) at `(m', q')`:
 
 | stage | amplitude |
 |---|---|
@@ -24,18 +25,16 @@ order:
 | joint sectors | `√E_book` (`sectorRow`) |
 | surviving bank and judge | `(6 x + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t fSign` (`bankRow`) |
 
-`ledger_le_ampAt`: at `0 < n ≤ 2^40` and `d ≤ certPrice p n B` the sum is at most
-`ampAt p n m q d + extraFee p n B`. The amplitude `ampAt` charges `a(d) x / 2^80` for depth,
+`ledger2_le_ampAt2`: at `0 < n ≤ 2^40` and `d ≤ certPrice p n B` the sum is at most
+`ampAt2 p n m q m' q' d + extraFee p n B`. The amplitude `ampAt2` charges `a(d) x / 2^80` for depth,
 `161 √(W L u)` for work, and `2^-27 √n` for the fixed terms. The depth coefficient is exactly
 `17 + 2^-25 + 6 · 2^80 √(6 (u + d + 2^-168))` (`depth_split`; `12 √2 ≤ 17`) and the work
 coefficient uses `2 √(6 G) + √12 ≤ 161` with `L ≥ 1`. When `B ≤ n p.limit` the fixed terms
-cover all signing fees; otherwise `extraFee` charges `B fSign`. `le_rawAt` gives the squared
-bound across both guards of `amendedRaw`.
+cover all signing fees; otherwise `extraFee` charges `B fSign`.
 
-The same rows with the depth rows (switch, grouped, bank) at `(m, q)` and the work rows (cut,
-contact) at `(m', q')` are `ledger2`, bounded by `ampAt2` (`ledger2_le_ampAt2`). For a wide
-adversary with `d` rounds and `W` slots, `wledger` takes the depth rows at `(d W, 1)` and the work
-rows at `(W, 1)`; `le_wrawAt` gives the squared bound across both guards of `wamendedRaw`.
+For a wide adversary with `d` rounds and `W` slots, `wledger` takes the depth rows at `(d W, 1)` and
+the work rows at `(W, 1)`; `le_wrawAt` gives the squared bound across both guards of
+`wamendedRaw`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -89,21 +88,12 @@ def bankRow (p : Profile) (n B m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
   (6 * (q * (m : ℝ≥0∞) ^ (2⁻¹ : ℝ)) + 4096) * Parallel.Qrpm.portRateAt d +
     ((2 : ℝ≥0∞) ^ 42)⁻¹ + attempts p n B * fSign p
 
-/-- **The §7 square-root ledger.** -/
-def ledger (p : Profile) (n B m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
-  switchRow p n B m q (edgeBound n) (requestBound n) + staticRow p n + projectionRow p n +
-    groupedRow p n B m q + cutRow p n B m q + contactRow p n B m q + sectorRow p n +
-    bankRow p n B m q d
-
 /-- The ledger with the depth rows (switches, grouped graph, bank) at `(m, q)` and the work rows
 (cut, contact) at `(m', q')`. -/
 def ledger2 (p : Profile) (n B m q m' q' : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
   switchRow p n B m q (edgeBound n) (requestBound n) + staticRow p n + projectionRow p n +
     groupedRow p n B m q + cutRow p n B m' q' + contactRow p n B m' q' + sectorRow p n +
     bankRow p n B m q d
-
-theorem ledger_eq_ledger2 (p : Profile) (n B m q : ℕ) (d : ℝ≥0∞) :
-    ledger p n B m q d = ledger2 p n B m q m q d := rfl
 
 /-- **The ledger of rounds of any width**: `d` rounds and `W` slots in all; the depth rows at
 `(d W, 1)`, the work rows at `(W, 1)`. -/
@@ -112,11 +102,6 @@ def wledger (p : Profile) (n B d W : ℕ) (x : ℝ≥0∞) : ℝ≥0∞ := ledge
 /-- The signing fee outside the range covered by the fixed amplitude. -/
 def extraFee (p : Profile) (n B : ℕ) : ℝ≥0∞ :=
   if B ≤ n * p.limit then 0 else (B : ℝ≥0∞) * fSign p
-
-/-- The guarded squared amplitude with the extra signing fee. -/
-def amendedRaw (p : Profile) (n B m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
-  if n = 0 then 0 else if 2^40 < n ∨ 2^151 < m * q then 1 else
-    (ampAt p n m q d + extraFee p n B) ^ 2
 
 /-- The guarded squared amplitude of rounds of any width, with the extra signing fee: `1`
 beyond `2^40` keys or `2^151` slots. -/
@@ -311,29 +296,6 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
     _ = ampAt2 p n m q m' q' d + extraFee p n B := by
         rw [ampAt2, depth_split]
         rfl
-
-/-- **§7: the ledger is at most `ampAt + extraFee`** at `0 < n ≤ 2^40` and any certified price,
-for all widths and depths. -/
-theorem ledger_le_ampAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} (h0 : 0 < n) (hn : n ≤ 2 ^ 40)
-    (hd : d ≤ certPrice p n B) : ledger p n B m q d ≤ ampAt p n m q d + extraFee p n B :=
-  ledger2_le_ampAt2 p h0 hn hd
-
-/-- A probability at most one, zero without keys, whose square root is at most the ledger in
-the useful range is at most `amendedRaw`. -/
-theorem le_rawAt (p : Profile) {n B m q : ℕ} {d : ℝ≥0∞} {win : ℝ≥0∞}
-    (hd : d ≤ certPrice p n B) (h1 : win ≤ 1) (hzero : n = 0 → win = 0)
-    (h : 0 < n → n ≤ 2 ^ 40 → m * q ≤ 2 ^ 151 → win ^ (2⁻¹ : ℝ) ≤ ledger p n B m q d) :
-    win ≤ amendedRaw p n B m q d := by
-  unfold amendedRaw
-  split
-  · exact (hzero ‹n = 0›).le
-  · rename_i h0
-    split
-    · exact h1
-    · rename_i hr
-      obtain ⟨hn, hw⟩ := not_or.mp hr
-      exact le_sq_of_root_le ((h (Nat.pos_of_ne_zero h0) (not_lt.mp hn) (not_lt.mp hw)).trans
-        (ledger_le_ampAt p (Nat.pos_of_ne_zero h0) (not_lt.mp hn) hd))
 
 /-- The same for rounds of any width: below the guards the square root is at most the wide
 ledger. -/

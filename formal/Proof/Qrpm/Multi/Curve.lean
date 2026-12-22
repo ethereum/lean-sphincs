@@ -135,14 +135,6 @@ theorem ampAt_mono (p : Profile) {n n' m q m' q' : ℕ} {d d' : ℝ≥0∞} (hn 
   gcongr
   exact coeffAt_mono hd
 
-theorem rawAt_mono_price (p : Profile) (n B m q : ℕ) {d d' : ℝ≥0∞} (hd : d ≤ d') :
-    rawAt p n B m q d ≤ rawAt p n B m q d' := by
-  unfold rawAt
-  split_ifs
-  · exact le_rfl
-  · exact le_rfl
-  · exact pow_le_pow_left' (ampAt_mono p le_rfl le_rfl le_rfl hd) 2
-
 /-- **Clipped monotonicity** in the population, the cap, work at no smaller depth and the price,
 across both guards. -/
 theorem curveAt_mono (p : Profile) {n n' B B' m q m' q' : ℕ} {d d' : ℝ≥0∞} (hn : n ≤ n')
@@ -194,16 +186,6 @@ theorem curve_mono_width (p : Profile) (n B : ℕ) (mode : Mode) {P q P' q' : �
     curve p n B (Parallel.Qrpm.slots mode P) q ≤ curve p n B (Parallel.Qrpm.slots mode P') q' :=
   curve_mono p n B (slots_mul_le mode hw) hq
 
-/-- Any price below the certified price gives a bound below the curve. -/
-theorem le_curve_of_price (p : Profile) (n B m q : ℕ) {d : ℝ≥0∞} (hd : d ≤ certPrice p n B) :
-    min 1 (rawAt p n B m q d) ≤ curve p n B m q :=
-  min_le_min le_rfl (rawAt_mono_price p n B m q hd)
-
-/-- The refined curve at the exact forecast minimum `d★` lies below the certified curve. -/
-theorem forecast_le_curve (p : Profile) (n B m q : ℕ) :
-    min 1 (rawAt p n B m q (forecastPrice p n B)) ≤ curve p n B m q :=
-  le_curve_of_price p n B m q (forecastPrice_le_certPrice p n B)
-
 /-! ### Rounds of any width -/
 
 /-- The guarded squared amplitude for `d` rounds and `W` slots: `0` without keys, `1` beyond
@@ -232,8 +214,6 @@ theorem wrawAt_mono_price (p : Profile) (n B d W : ℕ) {x x' : ℝ≥0∞} (hx 
 theorem wforecast_le_wcurve (p : Profile) (n B d W : ℕ) :
     min 1 (wrawAt p n B d W (forecastPrice p n B)) ≤ wcurve p n B d W :=
   min_le_min le_rfl (wrawAt_mono_price p n B d W (forecastPrice_le_certPrice p n B))
-
-theorem wcurve_le_one (p : Profile) (n B d W : ℕ) : wcurve p n B d W ≤ 1 := min_le_left _ _
 
 theorem wrawAt_le_sq (p : Profile) {n d W : ℕ} (B : ℕ) (x : ℝ≥0∞) (hn : n ≤ 2^40)
     (hw : W ≤ 2^151) : wrawAt p n B d W x ≤ ampAt2 p n (d * W) 1 W 1 x ^ 2 := by

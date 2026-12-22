@@ -8,7 +8,7 @@ public import Proof.Quantum.Wide.Basic
 /-!
 # The backward account of a wide adversary
 
-The grouped induction of `Cut.block_backward` for a source whose rounds have any width. A round of
+The grouped induction on the source tree, for a source whose rounds have any width. A round of
 `w` slots is the compiled layer of width `w` (`compiledMacro`); it consumes `m * w` units of
 physical room and pays `c √w` of the verifier coefficient. With `k` rounds and `r` slots left the
 coefficient is raised by the **potential** `c √(k r)` (`potential`): a round of `w ≤ r` slots
@@ -20,8 +20,8 @@ is Cauchy-Schwarz for the vectors `(1, √(k - 1))` and `(√w, √(r - w))` (`p
 root, `q` rounds of width `P` would give `c q √P`; any widths with `W` slots in all and `d` rounds
 give `c √(d W)`.
 
-* `WideBlockRules`, `wide_backward`, `wide_table`: the rules and the induction on the source tree.
-* `wide_award`, `sim_wide_award`: the compiled serial expansion of a bounded wide adversary.
+* `WideBlockRules`, `wide_backward`: the rules and the induction on the source tree.
+* `wide_award`: the compiled serial expansion of a bounded wide adversary.
 -/
 
 namespace leanSphincs.QuantumGame.StaticWave.Cut
@@ -67,11 +67,6 @@ theorem potential_step (c : ℝ≥0∞) {k r w : ℕ} (hk : 1 ≤ k) (hw : w ≤
   unfold potential
   rw [← mul_add, add_comm]
   exact mul_le_mul' le_rfl (root_step hk hw)
-
-/-- At the root: rounds of width `P` would pay `c q √P`, here `c √(d W)`. -/
-theorem potential_eq (c : ℝ≥0∞) (d W : ℕ) :
-    potential c d W = c * ((d * W : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) :=
-  rfl
 
 /-! ## One round -/
 

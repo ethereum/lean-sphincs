@@ -14,7 +14,7 @@ public import Proof.Qrpm.Parallel.SparseDef
 The scalar `ShadowAggregate` pays every world that is not `Usable` at full mass and assumes the
 sector bound on the remaining trial projections `t = (h, k, k')`. Here the sector assumption is
 only needed when moreover the permutation has sparse lines (`SparseLines`). The price `G` of a
-sector is a parameter; at width `P` and depth `q` the Book play gives `bookPrice p P q`.
+sector is a parameter.
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm
@@ -25,10 +25,6 @@ open leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning
 open Paths Core GraphLabels Load Spec Private Stopped StaticWave QuantumBridge FixedSplit
   Security _root_.Quantum _root_.Quantum.Sponge DeployTrial
 open scoped ENNReal Classical
-
-/-- The pointwise Book price of a sector, the square of the ledger row `bookRow`,
-`(6 q √P √(6 (u + priceBound p + 2^-168)) + 2^-33)^2`. -/
-noncomputable def bookPrice (p : Profile) (P q : ℕ) : ℝ≥0∞ := bookRow p P q ^ 2
 
 section sector
 

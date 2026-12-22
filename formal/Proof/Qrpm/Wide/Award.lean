@@ -8,7 +8,7 @@ public import Proof.Qrpm.Wide.Backward
 /-!
 # The Book award of a wide adversary
 
-The Book rules of the parallel proof (`Qrpm.rules`) hold for every width at once: the compiled
+The Book rules of the QRPM proof hold for every width at once (`wide_rules`): the compiled
 bank step `CompiledBank N` is proved for each `N` (`compiled_bank`), and a round of `w` slots pays
 `increment w = 6 √w`. With the potential `6 √(k r)` of `Cut.wide_backward`, a prepared sector of a
 wide adversary with `d` rounds and `W` slots pays the Book row at `q = 1` and width `d W`:
@@ -33,10 +33,6 @@ noncomputable def wideBookPrice (p : Profile) (d W : ℕ) : ℝ≥0∞ := wideBo
 
 variable (π : Equiv.Perm (X × Z)) (p : Profile) (P : Word) (T : Table)
   (y : @Round p.params → X) (f : JointKey) (t : SpongeKeys X Z)
-
-/-- A round of `w` slots pays `increment w = 6 √w`. -/
-theorem increment_eq (w : ℕ) : increment w = 6 * ((w : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) :=
-  rfl
 
 theorem wide_rules (hu : SplitUsable π p P T y f t) (W : ℕ) :
     letI := p.params

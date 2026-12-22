@@ -110,8 +110,7 @@ def charge (cost : Port I → ℕ) (A : QReg) : QuantumComp.Cmd .instruments (sp
   | .prim _ => 0
   | .query i _ _ => cost i
 
-/-- Syntactic budgets on every path of the program tree, an invariant used by reductions. The
-security notion `Secure` tests the counts on each run instead. -/
+/-- Syntactic budgets on every path of the program tree, an invariant used by reductions. -/
 def Bounded (a : Adversary R) (q s : ℕ) : Prop :=
   ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q ∧
     IFreeM.IsChargeBound (a pk) (charge signing) s
@@ -202,17 +201,6 @@ noncomputable def sampledWin {Ω : Type} (μ : Distribution Ω)
     (O : Ω → QuantumRuntime (directSpec R)) (h : Ω → Honest) (a : Adversary R) : ℝ≥0∞ :=
   ∑' ω, μ.val ω * winOf (O ω) (h ω) a
 
-noncomputable def sampledWinWithin {Ω : Type} (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec R)) (h : Ω → Honest) (q s : ℕ) (a : Adversary R) :
-    ℝ≥0∞ :=
-  ∑' ω, μ.val ω * winWithin (O ω) (h ω) q s a
-
-/-- For every budget `q` of direct calls and every adversary, the mass of its winning paths with at
-most `q` direct calls and at most `limit` signing requests is at most `bound q`. -/
-def Secure {Ω : Type} (μ : Distribution Ω) (O : Ω → QuantumRuntime (directSpec R))
-    (h : Ω → Honest) (limit : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
-  ∀ (q : ℕ) (a : Adversary R), sampledWinWithin μ O h q limit a ≤ bound q
-
 noncomputable def unitaryOracle (act : Action R) : QuantumRuntime (directSpec R) where
   D := UnitRegister
   init := SubState.basis ()
@@ -228,8 +216,6 @@ noncomputable def avg {T : Type} [Fintype T] (f : T → ℝ≥0∞) : ℝ≥0∞
 
 end leanSphincs.QuantumGame
 
-/-! ## Parallel layers -/
-
 namespace leanSphincs.QuantumGame.Parallel
 
 open _root_.Quantum
@@ -244,34 +230,11 @@ abbrev reg (P : ℕ) (R : I → QReg) (b : Fin P → I) : QReg :=
   QReg.of ((j : Fin P) → R (b j))
 
 abbrev spec (P : ℕ) (R : I → QReg) := QuantumGame.spec (reg P R)
-abbrev Adversary (P : ℕ) (R : I → QReg) := QuantumGame.Adversary (reg P R)
 abbrev Honest := QuantumGame.Honest
 
 variable {P : ℕ} {R : I → QReg}
 
-/-- Each direct command costs one layer; signing retains its separate scalar charge. -/
-abbrev Bounded (a : Adversary P R) (q s : ℕ) : Prop := QuantumGame.Bounded a q s
-
 def act (P : ℕ) (A : QuantumGame.Action R) : QuantumGame.Action (reg P R) :=
   fun b => Equiv.piCongrRight fun j => A (b j)
-
-noncomputable def oracle (P : ℕ) (A : QuantumGame.Action R) :
-    QuantumRuntime (directSpec (reg P R)) := unitaryOracle (act P A)
-
-noncomputable def sampledWin (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (reg P R)))
-    (h : Ω → Honest) (a : Adversary P R) : ℝ≥0∞ :=
-  QuantumGame.sampledWin μ O h a
-
-/-- The winning mass within `q` direct layers and `s` signing requests. -/
-noncomputable def sampledWinWithin (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (reg P R)))
-    (h : Ω → Honest) (q s : ℕ) (a : Adversary P R) : ℝ≥0∞ :=
-  QuantumGame.sampledWinWithin μ O h q s a
-
-def Secure (P : ℕ) (R : I → QReg) (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (reg P R)))
-    (h : Ω → Honest) (s : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
-  QuantumGame.Secure μ O h s bound
 
 end leanSphincs.QuantumGame.Parallel

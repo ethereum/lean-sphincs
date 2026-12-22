@@ -82,18 +82,6 @@ end Test
 
 variable [Fintype Θ] [Nonempty Θ]
 
-theorem compare_hidden (A : Action R) (C : Θ → Action R) (h : Honest n)
-    {a : TaggedAdversary n R} (ha : ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q)
-    {δ : ℝ≥0∞} (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ C t i x)) ≤ δ) :
-    avg (fun t ↦ winOf (unitaryOracle (C t)) h a) ^ (2⁻¹ : ℝ) ≤
-      winOf (unitaryOracle A) h a ^ (2⁻¹ : ℝ) + 2 * q * δ ^ (2⁻¹ : ℝ) := by
-  have eq (B : Action R) :
-      QuantumGame.win B Test.judge (Test.tester (directProgram h a) (wins h)) =
-        winOf (unitaryOracle B) h a := by
-    rw [QuantumGame.win, Test.win_eq, winOf, lawOf_eq]
-  simpa only [eq] using Compare.compare_hidden A C Test.judge
-    (Test.bounded (wins h) (directProgram_bound h ha)) hb
-
 theorem winOf_le_one (O : QuantumRuntime (directSpec R)) (h : Honest n)
     (a : TaggedAdversary n R) : winOf O h a ≤ 1 := by
   let : MeasurableSpace (Output n) := ⊤

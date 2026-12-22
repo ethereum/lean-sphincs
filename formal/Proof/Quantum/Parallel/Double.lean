@@ -20,12 +20,7 @@ are orthonormal by the product-of-sums identity over the target lanes and the du
 (`pairEmbed_isometry`). If every port fixes its dummy, the isometry intertwines the coherent layer
 with the direct layer (`basisMatrix_mul_pairEmbed`), so the routed block is the coherent layer
 exactly, on arbitrary entangled inputs (`run₂_pairBlock`). Nothing is measured: undoing the routing
-is the adjoint.
-
-Through the compiler of `Proof.Quantum.Compile.Basic` (`double`): exact fixed-world law with the
-signing log (`lawOf_double`), the same depth `q` and signing count (`bounded_double`), and the
-security transfer from width `2 * P` to coherent choice at width `P` (`secure_double`). Width
-zero is included.
+is the adjoint. Width zero is included.
 -/
 
 open Matrix
@@ -237,52 +232,6 @@ theorem run₂_pairBlock {A : Action R} (hD : D.Fixed A) (u : Fin P → Unit) :
       (SubInstrument.relabel (act P (Choice.choiceAct e A) u)).frame Unit :=
   Width.run₂_isoBlock (R := reg (2 * P) R) (W := QReg.of (Fin P → Bool)) (act (2 * P) A)
     (pairPorts P) _ _ _ _ (basisMatrix_mul_pairEmbed e D hD u)
-
-/-- The compiler replacing each coherent layer of width `P` by one direct layer of width
-`2 * P`. -/
-noncomputable def double : Compiler (reg P (choiceFam C)) (reg (2 * P) R) 1 where
-  blk u := pairBlock e D u
-  cost u := pairBlock_cost e D u
-
-/-- The widened adversary. -/
-noncomputable def widen (a : Adversary P (choiceFam C)) : Adversary (2 * P) R :=
-  (double e D).compile a
-
-theorem oracle_double {A : Action R} (hD : D.Fixed A) :
-    (double (P := P) e D).oracle (oracle (2 * P) A) = oracle P (Choice.choiceAct e A) :=
-  (double e D).oracle_unitary fun u ↦ run₂_pairBlock e D hD u
-
-/-- **Fixed-world law**: forgery and chronological signing log. -/
-theorem lawOf_widen {A : Action R} (hD : D.Fixed A) (h : Honest) (a : Adversary P (choiceFam C)) :
-    lawOf (oracle (2 * P) A) h (widen e D a) = lawOf (oracle P (Choice.choiceAct e A)) h a := by
-  rw [widen, Compiler.lawOf_compile, oracle_double e D hD]
-
-theorem winOf_widen {A : Action R} (hD : D.Fixed A) (h : Honest) (a : Adversary P (choiceFam C)) :
-    winOf (oracle (2 * P) A) h (widen e D a) = winOf (oracle P (Choice.choiceAct e A)) h a := by
-  rw [winOf, winOf, lawOf_widen e D hD]
-
-/-- **Bounded transfer**: the same number of layers and signing requests. -/
-theorem bounded_widen {a : Adversary P (choiceFam C)} {q s : ℕ} (ha : Bounded a q s) :
-    Bounded (widen e D a) q s := by
-  have hb := (double e D).bounded ha
-  rw [one_mul] at hb
-  exact hb
-
-theorem sampledWin_widen (μ : Distribution Ω) {A : Ω → Action R} (hD : ∀ ω, D.Fixed (A ω))
-    (h : Ω → Honest) (a : Adversary P (choiceFam C)) :
-    sampledWin μ (fun ω ↦ oracle (2 * P) (A ω)) h (widen e D a) =
-      sampledWin μ (fun ω ↦ oracle P (Choice.choiceAct e (A ω))) h a :=
-  tsum_congr fun ω ↦ congrArg (μ.val ω * ·) (winOf_widen e D (hD ω) (h ω) a)
-
-/-- **Security transfer, `(2 P, q)`.** A bound for direct layers of width `2 * P` at the paired
-port vector, with sampled actions fixing the dummies, holds for coherent-choice layers of width
-`P` at the same depth, signing limit and bound. -/
-theorem secure_widen {μ : Distribution Ω} {A : Ω → Action R} (hD : ∀ ω, D.Fixed (A ω))
-    {h : Ω → Honest} {s : ℕ} {bound : ℕ → ℝ≥0∞}
-    (hs : Secure (2 * P) R μ (fun ω ↦ oracle (2 * P) (A ω)) h s bound) :
-    Secure P (choiceFam C) μ (fun ω ↦ oracle P (Choice.choiceAct e (A ω))) h s bound :=
-  QuantumGame.Secure.of_bounded fun q a ha ↦ (sampledWin_widen e D μ hD h a).symm.trans_le
-    (QuantumGame.Secure.apply_bounded hs q (widen e D a) (bounded_widen e D ha))
 
 end leanSphincs.QuantumGame.Parallel
 

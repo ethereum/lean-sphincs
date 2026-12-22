@@ -26,10 +26,7 @@ keeps every signing request and local operation.
   oracle `O'`, with any private register, the blocks define the source oracle `c.oracle O'` that
   runs each block against `O'`. The compiled adversary has exactly the law and winning mass of the
   source adversary against that oracle (`Compiler.lawOf_compile`, `Compiler.winOf_compile`), and
-  at most `k * q` direct calls and the same signing requests (`Compiler.bounded`). Hence security
-  of the target game at `k * q` calls gives security of the source game at `q` calls
-  (`Compiler.secure_of_compile`): a source adversary is first stopped at its budgets
-  (`Secure.of_bounded`), then compiled.
+  at most `k * q` direct calls and the same signing requests (`Compiler.bounded`).
 * Local operations are free: `localPerm σ` applies a permutation of the block register, for
   example a private table simulated by the reduction, at no direct cost. `callBlock i` calls the
   port `i` on its whole register (`run₂_callBlock`).
@@ -592,17 +589,6 @@ theorem sampledWin_compile {Ω : Type} (μ : Distribution Ω)
     (O : Ω → QuantumRuntime (directSpec R')) (h : Ω → Honest) (a : Adversary R) :
     sampledWin μ O h (c.compile a) = sampledWin μ (fun ω ↦ c.oracle (O ω)) h a :=
   tsum_congr fun ω ↦ congrArg (μ.val ω * ·) (c.winOf_compile (O ω) (h ω) a)
-
-/-- **The generic reduction.** Security against the target oracles with `k * q` direct calls
-gives security against the oracles that the blocks implement with `q` direct calls, with the same
-signing limit. -/
-theorem secure_of_compile {Ω : Type} {μ : Distribution Ω}
-    {O' : Ω → QuantumRuntime (directSpec R')} {O : Ω → QuantumRuntime (directSpec R)}
-    {h : Ω → Honest} {limit : ℕ} {bound : ℕ → ℝ≥0∞} (hs : Secure μ O' h limit bound)
-    (hO : ∀ ω, c.oracle (O' ω) = O ω) : Secure μ O h limit fun q ↦ bound (k * q) :=
-  Secure.of_bounded fun q a ha ↦ by
-    have hb := hs.apply_bounded (k * q) (c.compile a) (c.bounded ha)
-    rwa [c.sampledWin_compile, show (fun ω ↦ c.oracle (O' ω)) = O from funext hO] at hb
 
 end Compiler
 

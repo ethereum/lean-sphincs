@@ -132,13 +132,6 @@ theorem Grows.refl (c : ℝ≥0∞) (g : H) (cap : Q → ℕ) (ρ : SubState (A 
 
 variable (a)
 
-/-- **A layer.** One fewer layer at the post-state costs `c`, the attempt meter is unchanged. -/
-theorem layer_step (c : ℝ≥0∞) {g : H} {h r : ℕ} {cap : Q → ℕ} {ρ : SubState (A × D)}
-    {σ : SubState (B × D)} (hg : a.Grows c g cap ρ σ) :
-    a.bound c g h r cap σ ≤ a.bound c g (h+1) r cap ρ := by
-  have := (a.toReserve h r).layer_step (B := B) c (Nat.le_add_left 1 h) g cap hg.wt_le hg.root_le
-  rwa [Nat.add_sub_cancel] at this
-
 /-! ## An arbitrary verifier coefficient -/
 
 /-- The metered reserve at a verifier coefficient `x` still to pay, in place of `h c`. -/

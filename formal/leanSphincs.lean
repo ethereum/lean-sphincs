@@ -954,7 +954,6 @@ public import Proof.Qrpm.Multi.Histories
 public import Proof.Qrpm.Multi.Hit
 public import Proof.Qrpm.Multi.Incidence
 public import Proof.Qrpm.Multi.Install
-public import Proof.Qrpm.Multi.Instances
 public import Proof.Qrpm.Multi.Issue
 public import Proof.Qrpm.Multi.Journal
 public import Proof.Qrpm.Multi.Judge
@@ -1071,7 +1070,6 @@ public import Proof.Qrpm.Parallel.Hidden
 public import Proof.Qrpm.Parallel.Histories
 public import Proof.Qrpm.Parallel.Incidence
 public import Proof.Qrpm.Parallel.Initial
-public import Proof.Qrpm.Parallel.Instances
 public import Proof.Qrpm.Parallel.Issue
 public import Proof.Qrpm.Parallel.Judge
 public import Proof.Qrpm.Parallel.Layer
@@ -1098,22 +1096,18 @@ public import Proof.Qrpm.Parallel.Mixed
 public import Proof.Qrpm.Parallel.Pairing
 public import Proof.Qrpm.Parallel.Pivotal
 public import Proof.Qrpm.Parallel.Play
-public import Proof.Qrpm.Parallel.Polynomial
 public import Proof.Qrpm.Parallel.PortBound
 public import Proof.Qrpm.Parallel.Private
 public import Proof.Qrpm.Parallel.Projection
 public import Proof.Qrpm.Parallel.ProjectionGrouped
 public import Proof.Qrpm.Parallel.ProjectionSerial
 public import Proof.Qrpm.Parallel.ReadCost
-public import Proof.Qrpm.Parallel.Reduction
-public import Proof.Qrpm.Parallel.Reprogram
 public import Proof.Qrpm.Parallel.Reserve
 public import Proof.Qrpm.Parallel.Retire
 public import Proof.Qrpm.Parallel.Rotation
 public import Proof.Qrpm.Parallel.Round
 public import Proof.Qrpm.Parallel.Schedule
 public import Proof.Qrpm.Parallel.Sector
-public import Proof.Qrpm.Parallel.Security
 public import Proof.Qrpm.Parallel.Short
 public import Proof.Qrpm.Parallel.ShortEvent
 public import Proof.Qrpm.Parallel.ShortExempt
@@ -1132,7 +1126,6 @@ public import Proof.Qrpm.Parallel.Tables.Boundary
 public import Proof.Qrpm.Parallel.Tables.Certificate
 public import Proof.Qrpm.Parallel.Tables.Data
 public import Proof.Qrpm.Parallel.Tables.Work
-public import Proof.Qrpm.Parallel.Transfer
 public import Proof.Qrpm.Parallel.Twin
 public import Proof.Qrpm.Parallel.Vector
 public import Proof.Qrpm.Parallel.Weights
@@ -1241,7 +1234,6 @@ public import Proof.Quantum.Multi.Tiers
 public import Proof.Quantum.Multi.Twin
 public import Proof.Quantum.Multi.Wide.Basic
 public import Proof.Quantum.Multi.Wide.Widen
-public import Proof.Quantum.Multi.Widen
 public import Proof.Quantum.Multi.Within
 public import Proof.Quantum.Parallel.AddressBlocks
 public import Proof.Quantum.Parallel.Backward
@@ -1284,7 +1276,6 @@ public import Proof.Quantum.Results.HonestCalls
 public import Proof.Quantum.Results.ModelBridge
 public import Proof.Quantum.Results.MultiQrpm
 public import Proof.Quantum.Results.Pack
-public import Proof.Quantum.Results.ParallelQrpm
 public import Proof.Quantum.Results.SeedVector
 public import Proof.Quantum.Results.Transcript
 public import Proof.Quantum.Results.Translate

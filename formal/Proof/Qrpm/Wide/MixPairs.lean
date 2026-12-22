@@ -58,33 +58,6 @@ def emb (w : Fin (N + 1)) {Ω : QReg → Type w} {A : QReg}
     (z : QuantumComp L (mixSpec X Z S M' w) Ω A) : QuantumComp L (wmixSpec X Z S M' N) Ω A :=
   IFreeM.mapLens (widthLens w) z
 
-private theorem cast_bind' {I : Type*} {P : IPFunctor.Endo I} {Ω Ω' : I → Type} {i j : I}
-    (e : i = j) (t : IFreeM P Ω i) (g : ∀ s, Ω s → IFreeM P Ω' s) :
-    (e ▸ t).bind g = e ▸ t.bind g := by
-  cases e
-  rfl
-
-private theorem mapLens_bind' {I : Type*} {P Q : IPFunctor.Endo I} (l : IPFunctor.Lens P Q)
-    {Ω Ω' : I → Type} {s : I} (x : IFreeM P Ω s) (g : ∀ s', Ω s' → IFreeM P Ω' s') :
-    (x.bind g).mapLens l = (x.mapLens l).bind fun s' y ↦ (g s' y).mapLens l := by
-  induction x with
-  | pure x => rfl
-  | liftBind a r ih =>
-    rw [IFreeM.bind_liftBind, IFreeM.mapLens_liftBind, IFreeM.mapLens_liftBind,
-      IFreeM.bind_liftBind]
-    congr 1
-    funext d
-    rw [ih, cast_bind']
-
-theorem emb_bind (w : Fin (N + 1)) {A B C : QReg} {α β : Type}
-    (x : QComp (mixSpec X Z S M' w) A B α) (k : α → QComp (mixSpec X Z S M' w) B C β) :
-    emb w (QuantumComp₂.bind x k) = QuantumComp₂.bind (emb w x) fun a ↦ emb w (k a) := by
-  refine (mapLens_bind' (widthLens w) x _).trans ?_
-  congr 1
-  funext s p
-  rcases p with ⟨rfl, a⟩
-  rfl
-
 /-- **Charges transfer** along the embedding. -/
 theorem isChargeBound_emb (w : Fin (N + 1)) {κ : (mixSpec X Z S M' w).Port → ℕ}
     {κ' : (wmixSpec X Z S M' N).Port → ℕ} (hl : ∀ i, κ' (.inl i) = κ (.inl i))

@@ -20,16 +20,10 @@ log) and the numbers of direct calls and signing requests on the path, against a
 * `countLawOf_stop`: the counted law of the stopped adversary is the counted law of `a`
   restricted to at most `q` direct calls and at most `s` signing requests; `lawOf_stop` and
   `winOf_stop` read off the output law and the winning mass;
-* `bounded_stop`, `stop_eq_of_bounded`: the stopped adversary is `Bounded` by `q` and `s`, and an
-  adversary already `Bounded` is its own stopping, so its counted law is already restricted
-  (`countLawOf_eq_restrict_of_bounded`);
+* `bounded_stop`: the stopped adversary is `Bounded` by `q` and `s`;
 * `countLawOf_signs_ne_length`: the number of signing requests is the length of the log on almost
   every path, including requests answered by `none` and repeated messages;
-* `winWithin_eq_stop`, `sampledWinWithin_eq_stop`: the in-budget winning mass of `a` is the
-  winning mass of `stop q s a`, in every world with the same stopped adversary;
-* `secure_iff_bounded`: `Secure` is equivalent to the same bound on the winning mass of every
-  adversary `Bounded` on all paths. `Secure.of_bounded` and `Secure.apply_bounded` are its two
-  directions.
+* `winWithin_eq_stop`: the in-budget winning mass of `a` is the winning mass of `stop q s a`.
 
 Budgets `0` are included: `stop 0 0 a` fails at its first call.
 -/
@@ -78,10 +72,6 @@ theorem bounded_stop (q s : ℕ) (a : Adversary R) : Bounded (stop q s a) q s :=
   ⟨isChargeBound_stopFrom_left (charge_onQueries _) q s (a pk),
     isChargeBound_stopFrom_right (charge_onQueries _) q s (a pk)⟩
 
-/-- Stopping a bounded adversary changes nothing. -/
-theorem stop_eq_of_bounded {q s : ℕ} {a : Adversary R} (ha : Bounded a q s) : stop q s a = a :=
-  funext fun pk ↦ stopFrom_eq_self _ _ (ha pk).1 (ha pk).2
-
 /-! ## Laws -/
 
 variable (O : QuantumRuntime (directSpec R)) (h : Honest)
@@ -109,12 +99,6 @@ theorem countLawOf_stop (q s : ℕ) (a : Adversary R) :
       (SubState.basis ()) = _
   rw [logged_stopBy]
   exact evalDist₂_countBy_stopBy _ _ q s _
-
-/-- A bounded adversary's counted law is already restricted to its budgets. -/
-theorem countLawOf_eq_restrict_of_bounded {q s : ℕ} {a : Adversary R} (ha : Bounded a q s) :
-    countLawOf O h a = @Measure.restrict _ ⊤ (countLawOf O h a) {o | o.2.1 ≤ q ∧ o.2.2 ≤ s} := by
-  conv_lhs => rw [← stop_eq_of_bounded ha]
-  exact countLawOf_stop O h q s a
 
 /-- The output law of the stopped adversary. -/
 theorem lawOf_stop (q s : ℕ) (a : Adversary R) :
@@ -222,55 +206,10 @@ theorem winWithin_eq_stop (O : QuantumRuntime (directSpec R)) (h : Honest) (q s 
     (a : Adversary R) : winWithin O h q s a = winOf O h (stop q s a) :=
   (winOf_stop O h q s a).symm
 
-/-- `winWithin_eq_stop` in every sampled world, with the same stopped adversary. -/
-theorem sampledWinWithin_eq_stop {Ω : Type} (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec R)) (h : Ω → Honest) (q s : ℕ) (a : Adversary R) :
-    sampledWinWithin μ O h q s a = sampledWin μ O h (stop q s a) :=
-  tsum_congr fun ω ↦ congrArg (μ.val ω * ·) (winWithin_eq_stop (O ω) (h ω) q s a)
-
 theorem winWithin_le_winOf (O : QuantumRuntime (directSpec R)) (h : Honest) (q s : ℕ)
     (a : Adversary R) : winWithin O h q s a ≤ winOf O h a := by
   rw [winWithin_eq_stop]
   exact winOf_stop_le O h q s a
-
-/-- A bounded adversary wins within its budgets exactly when it wins. -/
-theorem winWithin_eq_of_bounded (O : QuantumRuntime (directSpec R)) (h : Honest) {q s : ℕ}
-    {a : Adversary R} (ha : Bounded a q s) : winWithin O h q s a = winOf O h a := by
-  rw [winWithin_eq_stop, stop_eq_of_bounded ha]
-
-theorem sampledWinWithin_eq_of_bounded {Ω : Type} (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec R)) (h : Ω → Honest) {q s : ℕ} {a : Adversary R}
-    (ha : Bounded a q s) : sampledWinWithin μ O h q s a = sampledWin μ O h a := by
-  rw [sampledWinWithin_eq_stop, stop_eq_of_bounded ha]
-
-section secure
-
-variable {Ω : Type} {μ : Distribution Ω} {O : Ω → QuantumRuntime (directSpec R)}
-  {h : Ω → Honest} {limit : ℕ} {bound : ℕ → ℝ≥0∞}
-
-/-- **Counted and all-path security agree.** A bound on the in-budget winning mass of every
-adversary is the same bound on the winning mass of every adversary bounded on all paths. -/
-theorem secure_iff_bounded :
-    Secure μ O h limit bound ↔
-      ∀ (q : ℕ) (a : Adversary R), Bounded a q limit → sampledWin μ O h a ≤ bound q := by
-  refine ⟨fun hs q a ha ↦ ?_, fun hb q a ↦ ?_⟩
-  · rw [← sampledWinWithin_eq_of_bounded μ O h ha]
-    exact hs q a
-  · rw [sampledWinWithin_eq_stop]
-    exact hb q _ (bounded_stop q limit a)
-
-/-- Security from a bound on every adversary bounded on all paths. -/
-theorem Secure.of_bounded
-    (hb : ∀ (q : ℕ) (a : Adversary R), Bounded a q limit → sampledWin μ O h a ≤ bound q) :
-    Secure μ O h limit bound :=
-  secure_iff_bounded.2 hb
-
-/-- Security bounds the winning mass of every adversary bounded on all paths. -/
-theorem Secure.apply_bounded (hs : Secure μ O h limit bound) (q : ℕ) (a : Adversary R)
-    (ha : Bounded a q limit) : sampledWin μ O h a ≤ bound q :=
-  secure_iff_bounded.1 hs q a ha
-
-end secure
 
 end leanSphincs.QuantumGame
 

@@ -29,20 +29,4 @@ theorem advantage_le_wcurve (p : Profile) (d W B : ℕ) (hB : B ≤ 2^40 * p.lim
   obtain ⟨b, hb, h⟩ := ModelBridge.advantage_le_wide_many p d W B p.limit hn a
   exact h.trans (Multi.Qrpm.secure p hB hb)
 
-/-- Separate-budget polynomial bound covering `2^40` users each signing up to `p.limit`, for every
-depth `d` and slot count `W`. -/
-theorem wideSeparate (p : Profile) (d W B : ℕ) (hB : B ≤ 2^40 * p.limit) {n : ℕ}
-    (hn : n ≤ 2^40) (a : Model.Quantum.Adversary n PK Req Spec.Bytes) :
-    Model.Quantum.advantage (Spec.scheme p) d p.limit B {.direct} W a ≤
-      Multi.Qrpm.wseparateBound p d W :=
-  (advantage_le_wcurve p d W B hB hn a).trans (Multi.Qrpm.wseparate_closed p)
-
-/-- Separate-budget `1/2` bound at depth `d ≤ 2^40` and `W ≤ 2^depth40Exp p` slots. -/
-theorem wideSeparate_half (p : Profile) (d W B : ℕ) (hB : B ≤ 2^40 * p.limit)
-    (hd : d ≤ 2^40) (hw : W ≤ 2^Multi.Qrpm.depth40Exp p) {n : ℕ} (hn : n ≤ 2^40)
-    (a : Model.Quantum.Adversary n PK Req Spec.Bytes) :
-    Model.Quantum.advantage (Spec.scheme p) d p.limit B {.direct} W a ≤ 1 / 2 :=
-  (advantage_le_wcurve p d W B hB hn a).trans
-    (Multi.Qrpm.wcurve_depth40_half_coherent_separate p hB hd hw)
-
 end leanSphincs.QuantumEstimates

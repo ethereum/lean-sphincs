@@ -2,7 +2,8 @@ module
 
 public import Proof.Qrpm.Assembly.MassAssembly
 
-public import Proof.Qrpm.Parallel.Transfer
+public import Proof.Qrpm.Parallel.Groups
+public import Proof.Qrpm.Assembly.ProgrammedCost
 public import Proof.Qrpm.Assembly.SingleBound
 
 @[expose] public section
@@ -15,9 +16,9 @@ The clean hardware comparison of the scalar proof (`Staged.Joint.hybrid`) at the
 calls; charging each at the single-source weight `u = 2^-160` gives the total sponge mass
 `μ ≤ 6 W u` with `W = P q`, and the read mass `ν ≤ Kp u` with `Kp = graphReads p`
 (`uavg_portMass_le`, on the **uncut** scalar program, before any pruning or static projection).
-The grouped witness (`grouped_program`) has the same channel in both runtimes, total lane mass at
-most `μ` and read mass at most `ν`, with at most `6 q` quantum calls on every path. Cauchy-Schwarz
-over the `6 q` sublayers only (`uavg_win_mix1R_le_total`) gives
+The grouped witness has the same channel in both runtimes, total lane mass at most `μ` and read
+mass at most `ν`, with at most `6 q` quantum calls on every path. Cauchy-Schwarz over the `6 q`
+sublayers only gives
 
   `√(4 · 6q · μ) + √ν = 12 q √P / 2^80 + √(Kp u) = 12 x + √(Kp u)`
 
@@ -113,89 +114,6 @@ theorem hiddenAmp_le (p : Profile) (P q : ℕ) :
     exact_mod_cast (Nat.le_add_right _ 38).trans (graphReads_add_le p)
   refine add_le_add le_rfl (Curves.root_le_of_le_sq ((mul_le_mul_left h _).trans ?_))
   ennreal_num
-
-/-! ## The grouped hybrid -/
-
-open scoped Classical
-
-variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
-  (p : Profile) (Pw : Word) (R : Bases) (us : Req → Mark M) (uv : F → GraphKey.Mark M) (m : M)
-  {P : ℕ}
-
-/-- **The grouped clean hardware comparison** at the serial expansion of a parallel adversary with
-`q` layers, for layer blocks satisfying `Grouping`. -/
-theorem hybrid_of (blk : Blocks X Z (@Joint.Coord p.params) M P)
-    (hg : Grouping (@Values p.params) (fun _ ↦ True) π
-      ((∅ : Finset (@Joint.Coord p.params)), m) blk)
-    {a : Parallel.Adversary P Ports} {q : ℕ} (ha : Parallel.Bounded a q p.limit) :
-    avg (restricted π p Pw R us uv m (Parallel.serial P a)) ≤
-      (avg (bare π p Pw R us uv m (Parallel.serial P a)) ^ (2⁻¹ : ℝ) + hiddenAmp p P q) ^ 2 := by
-  let _ := p.params
-  let _ : MeasurableSpace (Output × Bool) := ⊤
-  let m₀ : Finset Joint.Coord × M := (∅, m)
-  let κ : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 160)⁻¹
-  let b := Parallel.serial P a
-  have hb := Parallel.bounded_serial ha
-  choose z hz hc using fun w ↦ grouped_program π p Pw R us uv m₀ blk hg ha w
-  let ρ₀ := (SubState.basis ()).matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix
-  have hρ₀ : ρ₀.PosSemidef := ((SubState.basis ()).prod (runtimeR (X := X) (Z := Z) m₀).init).posSemidef
-  have hs : ∀ w, (runtimeR m₀).ForallQueries .instruments
-      (Qrpm.Mass.invSupp (runtimeR m₀) Support.observe (valid π p Pw w))
-      (realizeT w (programmed π p Pw R us uv b)) ρ₀ := by
-    intro w
-    refine (programmed_witnessed π p Pw R us uv b m w (SubState.basis ()).matrix).mono _ ?_
-    exact fun _ _ _ h hi a hn ↦ Classical.byContradiction fun ha ↦ hn (h hi a ha)
-  have hdisc := (programmed_legal π p Pw R us uv b).disc
-  have hμ := uavg_portMass_le m₀ (programmed π p Pw R us uv b) hdisc (valid π p Pw) hs _ _ _ _
-    (sources π p Pw M) (Mass.SpongeQ X Z Joint.Coord M)
-    (by rintro (((i | i) | i) | i) h; exact True.intro; all_goals cases h)
-    (n := 6 * (P * q)) (fun w ↦ by
-      rw [← Mass.spongeCharge_eq]; exact programmed_sponge π p Pw R us uv hb w)
-  have hν := uavg_portMass_le m₀ (programmed π p Pw R us uv b) hdisc (valid π p Pw) hs _ _ _ _
-    (sources π p Pw M) (fun i ↦ Qrom.Mass.readPort i = true)
-    (by rintro (((i | i) | i) | i) h; cases h; exact True.intro; all_goals cases h)
-    (programmed_reads π p Pw R us uv hb)
-  have hμ' : uavg (fun w ↦ (mixR X Z P m₀).totalWeight .instruments
-      (mixLaneMass Joint.Coord M P (absentH π p Pw w) (absentK π p Pw w) (absentK' π p Pw w))
-        (z w) ((SubState.basis ()).matrix ⊗ₖ (mixR X Z P m₀).init.matrix)) ≤
-      ((6 * (P * q) : ℕ) : ℝ≥0∞) * κ :=
-    (uavg_mono fun w ↦ (hz w).lane _ _ _ ρ₀ hρ₀).trans hμ
-  have hν' : uavg (fun w ↦ (mixR X Z P m₀).totalWeight .instruments
-      (mixReadMass P (absentH π p Pw w) (absentK π p Pw w) (absentK' π p Pw w))
-        (z w) ((SubState.basis ()).matrix ⊗ₖ (mixR X Z P m₀).init.matrix)) ≤
-      (graphReads p : ℝ≥0∞) * κ :=
-    (uavg_mono fun w ↦ ((hz w).read _ _ _ ρ₀ hρ₀).trans (totalWeight_le_totalWeight
-      (runtimeR m₀) .instruments (fun i σ _ ↦ readMass_le_readPort _ _ _ i σ) _ hρ₀)).trans hν
-  have h := uavg_win_mix1R_le_total .instruments P (layer π p Pw) (absentH π p Pw) (absentK π p Pw)
-    (absentK' π p Pw) (covers π p Pw) m₀ z (fun _ ↦ SubState.basis ())
-    (fun _ ↦ (QuantumComp₂.leafEquiv U (Output × Bool)).symm)
-    (MeasurableSpace.measurableSet_top (s := Pruning.Won)) (6 * q) hc _ _ hμ' hν'
-  have hr : ∀ w, restricted π p Pw R us uv m b w =
-      (mix1R X Z P (layer π p Pw w) m₀).evalDistMap .instruments (z w) (SubState.basis ())
-        (QuantumComp₂.leafEquiv U (Output × Bool)).symm Pruning.Won := by
-    intro w
-    rw [← QuantumRuntime.evalDist₂_eq_evalDistMap]
-    unfold restricted QuantumRuntime.evalDist₂
-    rw [(hz w).run1]
-    rfl
-  have hb' : ∀ w, bare π p Pw R us uv m b w =
-      (mixR X Z P m₀).evalDistMap .instruments (z w) (SubState.basis ())
-        (QuantumComp₂.leafEquiv U (Output × Bool)).symm Pruning.Won := by
-    intro w
-    rw [← QuantumRuntime.evalDist₂_eq_evalDistMap]
-    unfold bare QuantumRuntime.evalDist₂
-    rw [(hz w).run2]
-    rfl
-  have hl : avg (restricted π p Pw R us uv m b) = uavg (fun w ↦
-      (mix1R X Z P (layer π p Pw w) m₀).evalDistMap .instruments (z w) (SubState.basis ())
-        (QuantumComp₂.leafEquiv U (Output × Bool)).symm Pruning.Won) :=
-    congrArg avg (funext hr)
-  have hr' : avg (bare π p Pw R us uv m b) = uavg (fun w ↦
-      (mixR X Z P m₀).evalDistMap .instruments (z w) (SubState.basis ())
-        (QuantumComp₂.leafEquiv U (Output × Bool)).symm Pruning.Won) :=
-    congrArg avg (funext hb')
-  rw [hl, hr', hiddenAmp, ← add_assoc]
-  exact h
 
 end leanSphincs.QuantumGame.Parallel.Qrpm
 

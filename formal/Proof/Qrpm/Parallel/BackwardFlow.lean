@@ -17,8 +17,7 @@ of a permutation call. The result is a program without signing requests, run as 
   (the `award` form of `pruned_flow`).
 * `flow_bind`: consecutive prefixes compose as state maps.
 * `compiledMacro`: the translated layer, with at most `n * N` direct calls
-  (`compiledMacro_charge_direct`) and no signing request (`compiledMacro_charge_signing`);
-  `translate_expand_direct` unfolds a source layer to it.
+  (`compiledMacro_charge_direct`) and no signing request (`compiledMacro_charge_signing`).
 -/
 
 namespace leanSphincs.QuantumGame.StaticWave.Cut
@@ -143,17 +142,6 @@ theorem compiledMacro_charge_signing (i : Fin N → I') (E : QReg) {A : QReg}
           fun _ _ ↦ IFreeM.isChargeBound_pure _ 0
       · exact ⟨le_rfl, fun _ ↦ trivial⟩)
     (Parallel.callMacro_charge_signing i E e)
-
-/-- A compiled source layer, followed by its continuation. -/
-theorem translate_expand_direct (i : Fin N → I') (E : QReg) {A B : QReg} {α : Type}
-    (e : A ≃ Parallel.reg N Rs i × E)
-    (k : Unit → QComp (QuantumGame.spec (Parallel.reg N Rs))
-      (QReg.of (Parallel.reg N Rs i × E)) B α) :
-    C.translate (Parallel.expand
-      (QuantumComp₂.queryBind (spec := QuantumGame.spec (Parallel.reg N Rs)) (.direct i) E e k)) =
-      (compiledMacro ports C i E e).bind fun _ ↦ C.translate (Parallel.expand (k ())) := by
-  rw [Parallel.expand_queryBind_direct]
-  exact translate_bind ports C _ _
 
 end compiled
 

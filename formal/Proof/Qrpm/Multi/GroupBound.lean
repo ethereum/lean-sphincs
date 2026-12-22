@@ -8,8 +8,7 @@ public import Proof.Qrpm.Wide.Grouped
 /-!
 # The grouped hybrid from hidden sources of bounded multiplicity
 
-The clean hardware comparison of the parallel QRPM proof (`Parallel.Qrpm.hybrid_of`) does not use
-the scalar program: it needs only a program `y` over a template signature with
+The clean hardware comparison of the QRPM proof does not use the scalar program: it needs only a program `y` over a template signature with
 
 * `Disc y ∅` and an invariant `inv v` on every observed query (the support witness),
 * independent hidden sources of weight `κ` for the absent sets (`Mass.Sources`),

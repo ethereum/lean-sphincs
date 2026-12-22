@@ -20,7 +20,7 @@ the window condition `Good` and the WOTS+C condition `¬ Bad` (`GoodAll`). At ta
 both at every key the capped signer *is* the detached signer, for every message
 (`cappedₙ_eq_detachedₙ`), so the whole logged law is unchanged. The eight standard boundary
 surrogates are announced at setup per key (`revealₙ`), and the adversary forgets them (`forgetₙ`)
-with every charge preserved (`bounded_forgetₙ`, `winOf_revealₙ`).
+without changing the winning mass (`winOf_revealₙ`).
 
 Off `GoodAll` the win is at most `1` and some key fails; a union bound over the keys, with no
 independence between the good flags, gives `private_le_verified`:
@@ -66,10 +66,6 @@ def revealₙ (T : Fin n → Table) (h : Honest n) : Honest n :=
 /-- The adversary forgets the announced surrogates of every key. -/
 def forgetₙ {J : Type} {Rg : J → QReg} (b : TaggedAdversary n Rg) : TaggedAdversary n Rg :=
   fun pk ↦ b fun u ↦ (pk u).take ((pk u).length - (20 - p.b) * N)
-
-theorem bounded_forgetₙ {P : ℕ} {I : Type} {R : I → QReg} {b : Adversary n P R} {q B s : ℕ}
-    (h : Bounded b q B s) : Bounded (forgetₙ p b) q B s :=
-  fun _ ↦ h _
 
 theorem forgetₙ_revealₙ {J : Type} {Rg : J → QReg} (T : Fin n → Table) (h : Honest n)
     (b : TaggedAdversary n Rg) :
@@ -144,7 +140,6 @@ theorem point_le (T : Fin n → Table) (H : Qrom.Digests) :
     rw [winOf_revealₙ, cappedₙ_eq_detachedₙ p (Qrom.publicH_length H) hg]
   · exact (avg_le fun R ↦ winOf_le_one' _ _ _).trans
       ((one_le_sum_failFlag p hg).trans le_add_self)
-
 
 end leanSphincs.QuantumGame.Multi.Ranked
 

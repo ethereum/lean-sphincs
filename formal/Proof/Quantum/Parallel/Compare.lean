@@ -8,12 +8,10 @@ public import Proof.Quantum.Games.Hybrid
 /-!
 # Hidden-key comparisons for one batched layer
 
-`compare_hidden` charges a fixed basis input of the direct register. For a layer the basis
+A hidden-key comparison charges a fixed basis input of the direct register. For a layer the basis
 input is the whole tuple of lanes, so the disagreement of the batch is bounded by the union over
 its lanes (`flag_act_ne_le`), with no assumption that lanes are distinct or independent. Averaged
 over the hidden seed, a lane density `δ` gives the batch density `P * δ` (`avg_changed_act`).
-`compare_fill` is the change of variables that fills the hidden cells before comparing, for any
-port family and density.
 -/
 
 namespace leanSphincs.QuantumGame.Parallel
@@ -51,27 +49,6 @@ theorem avg_changed_act {Θ : Type} [Fintype Θ] (A : QuantumGame.Action R)
   rw [avg_sum (fun j t ↦ flag (A (b j) (v j) ≠ B t (b j) (v j)))]
   refine (Finset.sum_le_sum fun j _ ↦ hb (b j) (v j)).trans_eq ?_
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-
-/-- Fill the hidden cells first, then compare against one and the same adversary. The seed `k`
-may control every overwritten cell; only the density `δ` of a fixed basis input is charged. -/
-theorem compare_fill {Y V K : Type} [Fintype Y] [Fintype V] [Fintype K] [Nonempty Y]
-    [Nonempty V] [Nonempty K] (A : Y → QuantumGame.Action R) (h : K → Y → Honest)
-    (g : V → Y → Honest) (fill : K → V → Y → Y) {a : QuantumGame.Adversary R} {q s : ℕ}
-    (ha : QuantumGame.Bounded a q s) {δ : ℝ≥0∞}
-    (law : ∀ k f, avg f = avg fun v ↦ avg fun y ↦ f (fill k v y))
-    (fit : ∀ k v y, h k (fill k v y) = g v y)
-    (support : ∀ v y i x, avg (fun k ↦ flag (A y i x ≠ A (fill k v y) i x)) ≤ δ) :
-    (avg fun y ↦ avg fun k ↦ win (A y) (h k y) a) ^ (2⁻¹ : ℝ) ≤
-      (avg fun y ↦ avg fun v ↦ win (A y) (g v y) a) ^ (2⁻¹ : ℝ) + 2 * q * δ ^ (2⁻¹ : ℝ) := by
-  let W := fun k v y ↦ win (A (fill k v y)) (g v y) a
-  have he (k) : (avg fun y ↦ win (A y) (h k y) a) = avg fun y ↦ avg fun v ↦ W k v y := by
-    rw [law k, avg_comm]
-    exact avg_congr fun y ↦ avg_congr fun v ↦ by rw [fit]
-  rw [avg_comm, avg_congr he, avg_comm]
-  refine avg_shift _ _ _ fun y ↦ ?_
-  rw [avg_comm]
-  exact avg_shift _ _ _ fun v ↦ compare_hidden (A y) (fun k ↦ A (fill k v y)) (g v y) ha
-    (support v y)
 
 /-- One hop at lane density `2^-256`: amplitude `2 q √P / 2^128`. -/
 theorem hop_width (q P : ℕ) :

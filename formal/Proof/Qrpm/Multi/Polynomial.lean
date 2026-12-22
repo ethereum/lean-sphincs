@@ -55,56 +55,6 @@ private theorem separate_coeff_le (p : Profile) {d : ℝ≥0∞} (hd : d ≤ tie
     _ ≤ _ := by
       cases p <;> simp only [separateCoeff, reduceCtorEq, ↓reduceIte] <;> ennreal_num
 
-/-- The polynomial envelope when total signing requests are capped separately at `2^40 * p.limit`. -/
-noncomputable def separateBound (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
-  ((separateCoeff p * P * q^2 + 155526 * P * q * limit p : ℕ) : ℝ≥0∞) / 2^160 + 1 / 2^12
-
-/-- Crossing the physical-work ceiling makes the separate-budget polynomial trivial for every width. -/
-theorem separate_one (p : Profile) {P q : ℕ} (hw : 2 * P * q > 2^151) :
-    1 ≤ separateBound p P q := by
-  have hc : 2^26 ≤ separateCoeff p := by cases p <;> decide
-  have hq : 1 ≤ q := Nat.pos_of_ne_zero fun hz ↦ by simp [hz] at hw
-  have hpq : 2^150 ≤ P * q := by rw [Nat.mul_assoc] at hw; omega
-  have hu : 2^160 ≤ separateCoeff p * P * q^2 := by
-    calc (2 : ℕ)^160 = 2^10 * 2^150 * 1 := by norm_num
-      _ ≤ separateCoeff p * (P * q) * q := Nat.mul_le_mul
-        (Nat.mul_le_mul (by omega) hpq) hq
-      _ = _ := by ring
-  unfold separateBound
-  refine le_trans ?_ le_self_add
-  rw [ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (by finiteness)), one_mul]
-  exact_mod_cast hu.trans (Nat.le_add_right _ _)
-
-/-- The unexpanded estimate for `B ≤ 2^40 * p.limit` (`extraFee = 0`), valid for every width `P`. -/
-theorem separate_poly (p : Profile) {P q : ℕ} {d : ℝ≥0∞} (hd : d ≤ tierPrice p 3) :
-    ampAt p (2^40) (2*P) q d ^ 2 ≤ separateBound p P q := by
-  let r := (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)
-  let a := coeffAt d * (2 : ℝ≥0∞) ^ (2⁻¹ : ℝ)
-  have h : ampAt p (2^40) (2*P) q d = a * q * r / 2^80 +
-      161 * (((2 * P * q * limit p : ℕ) : ℝ≥0∞) * (2^160)⁻¹) ^ (2⁻¹ : ℝ) +
-      ((2^40 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2^27)⁻¹ := by
-    unfold ampAt a r
-    rw [Nat.cast_mul 2 P, Nat.cast_ofNat, root_mul 2 (P : ℝ≥0∞)]
-    simp only [div_eq_mul_inv]
-    ring
-  rw [h]
-  refine (Multi.Tables.sq_add_three_le ..).trans ?_
-  unfold separateBound
-  rw [Nat.cast_add, ENNReal.add_div]
-  refine add_le_add (add_le_add ?_ ?_) ?_
-  · rw [div_eq_mul_inv, mul_pow, mul_pow, mul_pow, show r^2 = P from Grades.sq_rpow_inv_two _,
-      ← ENNReal.inv_pow, ← pow_mul, show 80 * 2 = 160 from rfl]
-    calc _ = 3 * a^2 * (P * (q : ℝ≥0∞)^2 * (2^160)⁻¹) := by ring
-      _ ≤ separateCoeff p * (P * (q : ℝ≥0∞)^2 * (2^160)⁻¹) :=
-        mul_le_mul' (separate_coeff_le p hd) le_rfl
-      _ = _ := by push_cast; simp only [div_eq_mul_inv]; ring
-  · rw [mul_pow, Grades.sq_rpow_inv_two]
-    push_cast
-    simp only [div_eq_mul_inv]
-    exact le_of_eq (by ring)
-  · rw [mul_pow, Grades.sq_rpow_inv_two]
-    ennreal_num
-
 /-! ## Rounds of any width -/
 
 /-- The polynomial envelope for `d` rounds and `W` coherent slots (`2 W` direct slots) with the

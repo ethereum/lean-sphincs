@@ -9,19 +9,13 @@ public import Proof.Quantum.Curves.Root
 @[expose] public section
 
 /-!
-# The P1 loss in closed form and the private game at the serial expansion
+# The P1 loss in closed form
 
 Each hop has lane densities `δ ≤ 4 / 2^256` and bad masses `β ≤ 4 / 2^256` (the scalar
 `shakeHit_le`, `shakeBad_le`, `prfHit_le`, `prfBad_le`). With `s ≤ 2^26` signing requests, a hop
 costs `(4 q √P + 2^33) / 2^128` (`hop_le`), both hops `(8 q √P + 2^34) / 2^128` (`loss_le`). The
 fixed history terms are exactly the scalar ones at depth zero; only the layer term sees `P`.
-
-Only after both hops is the parallel adversary serialized: at fixed unitaries the private game of
-`a` is the scalar private game of `serial P a` (`privateWin_eq`). Hiding the disclosed suffix
-commutes with the serialization (`forget_serial`), so the scalar static reduction
-`Load.private_le_frozenWin` applies to `serial P (Surrogates.forget p a)`, with
-`Bounded (Surrogates.forget p a) q s` retained (`bounded_forget`). The resulting adversary is never
-replaced by an arbitrary scalar one, and no scalar depth estimate is used on it.
+`frozenRest` is the static remainder after both hops.
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm
@@ -72,52 +66,9 @@ theorem loss_le (p : Profile) (P q : ℕ) :
   simp only [div_eq_mul_inv]
   ring
 
-/-- At fixed unitaries the parallel private game is the scalar private game of the serial
-expansion, with `P * q` scalar calls. -/
-theorem privateWin_eq (p : Profile) (a : Adversary P Ports) :
-    privateWin p a = QuantumGame.Qrpm.privateWin p (serial P a) := by
-  simp only [privateWin, QuantumGame.Qrpm.privateWin, win_serial]
-
-/-- Hiding the disclosed suffix of the public key commutes with the serial expansion. -/
-theorem forget_serial (p : Profile) (a : Adversary P Ports) :
-    Surrogates.forget p (serial P a) = serial P (Surrogates.forget p a) :=
-  rfl
-
-theorem bounded_forget (p : Profile) {a : Adversary P Ports} {s : ℕ} (ha : Bounded a q s) :
-    Bounded (Surrogates.forget p a) q s :=
-  Surrogates.bounded_forget p ha
-
 /-- The static remainder after both hops, at the frozen game of the serial expansion `b`. -/
 noncomputable def frozenRest (p : Profile) (b : QuantumGame.Adversary Ports) : ℝ≥0∞ :=
   (avg (Load.frozenWin p b) + (2 ^ 358)⁻¹ + (2 ^ 79)⁻¹ + (2 ^ 240)⁻¹) +
     Wots.qrpmWotsLoss p + windowLoss p
-
-/-- **P1 for a parallel adversary.** The public parallel game, at the original permutation,
-is bounded in square-root win by the static frozen game of `serial P (Surrogates.forget p a)` and
-the explicit loss of both hops. -/
-theorem sampledWin_root_le (p : Profile) {a : Adversary P Ports} (ha : Bounded a q p.limit) :
-    sampledWin (uniform PermWorld) (fun w ↦ oracle P (rpmAction w.1)) (permHonest p) a ^
-        (2⁻¹ : ℝ) ≤
-      frozenRest p (serial P (Surrogates.forget p a)) ^ (2⁻¹ : ℝ) +
-        (8 * (q : ℝ≥0∞) * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 2 ^ 34) / 2 ^ 128 := by
-  refine (decouple p ha).trans (add_le_add (root_mono ?_) (loss_le p P q))
-  rw [privateWin_eq, frozenRest, ← forget_serial]
-  exact Load.private_le_frozenWin p (serial P a)
-
-theorem sampledWin_le (p : Profile) {a : Adversary P Ports} (ha : Bounded a q p.limit) :
-    sampledWin (uniform PermWorld) (fun w ↦ oracle P (rpmAction w.1)) (permHonest p) a ≤
-      (frozenRest p (serial P (Surrogates.forget p a)) ^ (2⁻¹ : ℝ) +
-        (8 * (q : ℝ≥0∞) * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 2 ^ 34) / 2 ^ 128) ^ 2 :=
-  Curves.le_sq_of_root_le (sampledWin_root_le p ha)
-
-/-- The serial witness: the frozen game is played by `serial P b` for a parallel `b` with the
-original `q` layers and signing limit. -/
-theorem sampledWin_to_frozenWin (p : Profile) {a : Adversary P Ports}
-    (ha : Bounded a q p.limit) :
-    ∃ b : Adversary P Ports, Bounded b q p.limit ∧
-      sampledWin (uniform PermWorld) (fun w ↦ oracle P (rpmAction w.1)) (permHonest p) a ≤
-        (frozenRest p (serial P b) ^ (2⁻¹ : ℝ) +
-          (8 * (q : ℝ≥0∞) * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 2 ^ 34) / 2 ^ 128) ^ 2 :=
-  ⟨_, bounded_forget p ha, sampledWin_le p ha⟩
 
 end leanSphincs.QuantumGame.Parallel.Qrpm

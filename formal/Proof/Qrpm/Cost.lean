@@ -44,28 +44,4 @@ theorem prob_history (π : Permutation) (τ : Θ → Permutation) {δ : ℝ≥0�
   by_contra! he
   exact hp θ he h
 
-theorem compare_histories (π : Permutation) (τ : Θ → Permutation)
-    (g : Permutation → Honest) (c : Histories π g)
-    {a : Adversary Ports} {q s : ℕ} (ha : Bounded a q s) {δ : ℝ≥0∞}
-    (hc : ∀ t, avg (fun θ ↦ flag (basisAnswer π t ≠ basisAnswer (τ θ) t)) ≤ δ) :
-    avg (fun θ ↦ win (rpmAction (τ θ)) (g (τ θ)) a) ^ (2⁻¹ : ℝ) ≤
-      win (rpmAction π) (g π) a ^ (2⁻¹ : ℝ) + cost q s δ := by
-  classical
-  let bad (θ : Θ) := ¬ Preserves π (τ θ) c.key
-  have hk : avg (fun θ ↦ flag (bad θ)) ≤ 2^30 * δ := by
-    simpa only [Nat.cast_pow, Nat.cast_ofNat] using prob_history π τ hc c.key_length
-      (P := bad) (fun _ h hn ↦ hn h)
-  have hs (m : Req) : avg (fun θ ↦ flag (¬bad θ ∧ (g π).sign m ≠ (g (τ θ)).sign m)) ≤
-      2^35 * δ := by
-    simpa only [Nat.cast_pow, Nat.cast_ofNat] using prob_history π τ hc (c.sign_length m)
-      (P := fun θ ↦ ¬bad θ ∧ (g π).sign m ≠ (g (τ θ)).sign m)
-      (fun θ h hn ↦ hn.2 (c.signed m (τ θ) (not_not.mp hn.1) h))
-  have hv (f : F) : avg (fun θ ↦ flag (¬bad θ ∧ (g π).verify f ≠ (g (τ θ)).verify f)) ≤
-      920 * δ := by
-    simpa only [Nat.cast_ofNat] using prob_history π τ hc (c.verify_length f)
-      (P := fun θ ↦ ¬bad θ ∧ (g π).verify f ≠ (g (τ θ)).verify f)
-      (fun θ h hn ↦ hn.2 (c.checked f (τ θ) (not_not.mp hn.1) h))
-  simpa only [cost, add_assoc, Function.comp_apply] using compare_games (rpmAction π) (rpmAction ∘ τ) (g π) (g ∘ τ)
-    ha (support_action π τ hc) bad hk (fun θ h ↦ c.pk (τ θ) (not_not.mp h)) hs hv
-
 end leanSphincs.QuantumGame.Qrpm

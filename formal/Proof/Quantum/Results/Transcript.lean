@@ -48,12 +48,6 @@ theorem userCount_pack (h : Multi.Honest n) (r : Run n) :
   rw [Multi.userCount, ← List.countP_eq_length_filter, pack, List.countP_map]
   rfl
 
-/-- With one user, every signing attempt is for the target, including failed requests. -/
-theorem targetSigningRequests_one (h : Multi.Honest 1) (r : Run 1) :
-    (judge h r).counts .targetSigningRequests = (judge h r).counts .signingRequests := by
-  simp only [judge, List.countP_eq_length_filter]
-  rw [List.filter_eq_self.2 fun e _ ↦ decide_eq_true (Subsingleton.elim e.1.1 r.1.1)]
-
 /-- With one user, the log counts only requests for the forged user. -/
 theorem logCount_one (o : Multi.Output 1) : Multi.logCount o.1.1 o.2 = o.2.length := by
   rw [Multi.logCount, List.filter_eq_self.2 fun e _ ↦ decide_eq_true (Subsingleton.elim e.1 o.1.1)]

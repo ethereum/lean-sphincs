@@ -5,7 +5,7 @@ public import Proof.Quantum.Multi.Stop
 @[expose] public section
 
 /-!
-# Counted multi-user security is all-path security
+# The in-budget winning mass of the multi-user game
 
 `countLawOf O h a` (`Proof/Quantum/Compat/MultiSufCma.lean`) is the joint law of the output (user,
 forgery and tagged signing log) and the numbers of direct rounds and signing requests on the path,
@@ -14,12 +14,8 @@ against any direct runtime `O`. The per-user counts are read from the very same 
 * `countLawOf_stop`: the counted law of `stop q B s a` is the counted law of `a` restricted to at
   most `q` rounds, `B` signing requests and `s` requests to the selected user; `lawOf_stop_apply` and
   `winOf_stop` read off the output law and the winning mass;
-* `countLawOf_eq_restrict_of_bounded`: a `Bounded` adversary's counted law is already restricted;
-* `winWithin_eq_stop`, `sampledWinWithin_eq_stop`: the in-budget winning mass of `a` is the raw
-  winning mass of `stop q B s a`, in every world with the same stopped adversary;
-* `secure_iff_bounded`: `Secure` is equivalent to the same bound on the raw winning mass of every
-  adversary `Bounded` on all paths. `Secure.of_bounded` and `Secure.apply_bounded` are its two
-  directions.
+* `winWithin_eq_stop`: the in-budget winning mass of `a` is the raw winning mass of
+  `stop q B s a`.
 
 Nothing is assumed of the runtime: no losslessness, purity or independence of responses.
 -/
@@ -70,15 +66,6 @@ theorem countLawOf_stop (q B s : ℕ) (a : TaggedAdversary n T) :
       (show z ∉ S ∩ {z | directCount z ≤ q ∧ signCount z ≤ B ∧ userCount z.1.1.1 z ≤ s} from
         fun hm ↦ hz hm.2)]
     simp
-
-/-- A bounded adversary's counted law is already restricted to its budgets. -/
-theorem countLawOf_eq_restrict_of_bounded {P : ℕ} {I : Type} {R : I → QReg}
-    (O : QuantumRuntime (directSpec (Parallel.reg P R))) {q B s : ℕ} {a : Adversary n P R}
-    (ha : Bounded a q B s) :
-    countLawOf O h a = @Measure.restrict _ ⊤ (countLawOf O h a)
-      {z | directCount z ≤ q ∧ signCount z ≤ B ∧ userCount z.1.1.1 z ≤ s} := by
-  conv_lhs => rw [← stop_eq_of_bounded ha]
-  exact countLawOf_stop O h q B s a
 
 /-- The output law forgets the counts. -/
 theorem lawOf_eq_map (a : TaggedAdversary n T) :
@@ -131,57 +118,6 @@ theorem winWithin_le_winOf (q B s : ℕ) (a : TaggedAdversary n T) :
     winWithin O h q B s a ≤ winOf O h a := by
   rw [winWithin_eq_stop]
   exact winOf_stop_le O h q B s a
-
-/-- A bounded adversary wins within its budgets exactly when it wins. -/
-theorem winWithin_eq_of_bounded {P : ℕ} {I : Type} {R : I → QReg}
-    (O : QuantumRuntime (directSpec (Parallel.reg P R))) {q B s : ℕ} {a : Adversary n P R}
-    (ha : Bounded a q B s) : winWithin O h q B s a = winOf O h a := by
-  rw [winWithin_eq_stop, stop_eq_of_bounded ha]
-
-end
-
-/-! ## Averages and security -/
-
-section
-variable {P : ℕ} {I Ω : Type} {R : I → QReg}
-
-/-- `winWithin_eq_stop` in every sampled world, with the same stopped adversary. -/
-theorem sampledWinWithin_eq_stop (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (Parallel.reg P R))) (h : Ω → Honest n) (q B s : ℕ)
-    (a : Adversary n P R) :
-    sampledWinWithin μ O h q B s a = sampledWin μ O h (stop q B s a) :=
-  tsum_congr fun w ↦ congrArg (μ.val w * ·) (winWithin_eq_stop (O w) (h w) q B s a)
-
-theorem sampledWinWithin_eq_of_bounded (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (Parallel.reg P R))) (h : Ω → Honest n) {q B s : ℕ}
-    {a : Adversary n P R} (ha : Bounded a q B s) :
-    sampledWinWithin μ O h q B s a = sampledWin μ O h a := by
-  rw [sampledWinWithin_eq_stop, stop_eq_of_bounded ha]
-
-variable {μ : Distribution Ω} {O : Ω → QuantumRuntime (directSpec (Parallel.reg P R))}
-  {h : Ω → Honest n} {B s : ℕ} {bound : ℕ → ℝ≥0∞}
-
-/-- **Counted and all-path security agree.** A bound on the in-budget winning mass of every
-adversary is the same bound on the raw winning mass of every adversary bounded on all paths. -/
-theorem secure_iff_bounded :
-    Secure n P R μ O h B s bound ↔
-      ∀ (q : ℕ) (a : Adversary n P R), Bounded a q B s → sampledWin μ O h a ≤ bound q := by
-  refine ⟨fun hs q a ha ↦ ?_, fun hb q a ↦ ?_⟩
-  · rw [← sampledWinWithin_eq_of_bounded μ O h ha]
-    exact hs q a
-  · rw [sampledWinWithin_eq_stop]
-    exact hb q _ (bounded_stop q B s a)
-
-/-- Security from a bound on every adversary bounded on all paths. -/
-theorem Secure.of_bounded
-    (hb : ∀ (q : ℕ) (a : Adversary n P R), Bounded a q B s → sampledWin μ O h a ≤ bound q) :
-    Secure n P R μ O h B s bound :=
-  secure_iff_bounded.2 hb
-
-/-- Security bounds the raw winning mass of every adversary bounded on all paths. -/
-theorem Secure.apply_bounded (hs : Secure n P R μ O h B s bound) (q : ℕ) (a : Adversary n P R)
-    (ha : Bounded a q B s) : sampledWin μ O h a ≤ bound q :=
-  secure_iff_bounded.1 hs q a ha
 
 end
 

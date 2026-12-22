@@ -16,8 +16,7 @@ and fails there with no mass (`abort`), keeping every branch whose totals fit.
 Against every runtime the counted run of the stopped program is the counted run of the original
 restricted to the leaves within budget (`branch_run_countFrom_stopFrom`,
 `evalDist₂_countBy_stopBy`). The stopped program is bounded on every path
-(`isChargeBound_stopFrom_left`, `isChargeBound_stopFrom_right`), and stopping changes nothing in a
-program already bounded on every path (`stopFrom_eq_self`). Charges are classical functions of the
+(`isChargeBound_stopFrom_left`, `isChargeBound_stopFrom_right`). Charges are classical functions of the
 commands, so nothing is measured to enforce a budget, and nothing requires losslessness.
 -/
 
@@ -85,17 +84,6 @@ theorem countFrom_imap {B : QReg} {α : Type} {A : QReg}
 theorem countBy_map_fst {A B : QReg} {α : Type} (x : QComp spec A B α) :
     (countBy c d x).map Prod.fst = x :=
   countFrom_imap c d x (0, 0)
-
-/-- Stopping changes nothing in a program bounded on every path. -/
-theorem stopFrom_eq_self {X : QReg → Type} {A : QReg} {x : IFreeM (Cmds spec) X A} {q s : ℕ}
-    (hq : IFreeM.IsChargeBound x c q) (hs : IFreeM.IsChargeBound x d s) :
-    stopFrom c d q s x = x := by
-  induction x using IFreeM.inductionOn generalizing q s with
-  | pure _ _ => rfl
-  | liftBind _ a k ih =>
-      rw [IFreeM.isChargeBound_liftBind_iff] at hq hs
-      rw [stopFrom, ite_eq_left ⟨hq.1, hs.1⟩]
-      exact congrArg (IFreeM.liftBind a) (funext fun b ↦ ih b (hq.2 b) (hs.2 b))
 
 variable {c d}
 

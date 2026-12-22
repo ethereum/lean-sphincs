@@ -41,8 +41,6 @@ abbrev TaggedAdversary (n : ℕ) (T : J → QReg) :=
   (Fin n → PK) → QComp (taggedSpec n T) U U (Forgery n)
 
 abbrev Port (n P : ℕ) (I : Type) := TaggedPort n (Fin P → I)
-abbrev spec (n P : ℕ) (R : I → QReg) := taggedSpec n (Parallel.reg P R)
-abbrev Adversary (n P : ℕ) (R : I → QReg) := TaggedAdversary n (Parallel.reg P R)
 
 def direct : TaggedPort n J → ℕ | .direct _ => 1 | .sign .. => 0
 def signing : TaggedPort n J → ℕ | .direct _ => 0 | .sign .. => 1
@@ -63,12 +61,6 @@ def TargetBound (s : ℕ) : {A : QReg} → (Fin n → ℕ) →
   | _, used, IFreeM.pure x => used x.2.1 ≤ s
   | _, used, IFreeM.liftBind c k => ∀ b, TargetBound s
       (fun u ↦ used u + charge (atUser u) _ c) (k b)
-
-/-- Depth and total requests are path budgets. Target eligibility is tested only at leaves. -/
-def Bounded (a : Adversary n P R) (q B s : ℕ) : Prop := ∀ pk,
-  IFreeM.IsChargeBound (a pk) (charge direct) q ∧
-  IFreeM.IsChargeBound (a pk) (charge signing) B ∧
-  TargetBound s 0 (a pk)
 
 def logAfter {A : QReg} : (c : QuantumComp.Cmd .instruments (taggedSpec n T) A) →
     c.Resp → Log n → Log n
@@ -134,23 +126,5 @@ def winsWithin (h : Honest n) (q B s : ℕ) (z : GameResult n) : Prop :=
 noncomputable def winWithin (O : QuantumRuntime (directSpec T)) (h : Honest n) (q B s : ℕ)
     (a : TaggedAdversary n T) : ℝ≥0∞ :=
   countLawOf O h a {z | winsWithin h q B s z}
-
-noncomputable def sampledWin (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (Parallel.reg P R)))
-    (h : Ω → Honest n) (a : Adversary n P R) : ℝ≥0∞ :=
-  ∑' w, μ.val w * winOf (O w) (h w) a
-
-/-- Sample one world for the entire run; do not condition on staying within budget. -/
-noncomputable def sampledWinWithin (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (Parallel.reg P R)))
-    (h : Ω → Honest n) (q B s : ℕ) (a : Adversary n P R) : ℝ≥0∞ :=
-  ∑' w, μ.val w * winWithin (O w) (h w) q B s a
-
-/-- At most `q` rounds of `P` slots, `B` signing requests overall and `s` to the forged user on the
-winning run. The bound applies to every adversary, including ones with over-budget paths. -/
-def Secure (n P : ℕ) (R : I → QReg) (μ : Distribution Ω)
-    (O : Ω → QuantumRuntime (directSpec (Parallel.reg P R)))
-    (h : Ω → Honest n) (B s : ℕ) (bound : ℕ → ℝ≥0∞) : Prop :=
-  ∀ (q : ℕ) (a : Adversary n P R), sampledWinWithin μ O h q B s a ≤ bound q
 
 end leanSphincs.QuantumGame.Multi

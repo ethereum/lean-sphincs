@@ -7,7 +7,7 @@ public import Proof.Qrpm.Wide.Grouped
 /-!
 # The grouped hybrid of the wide QRPM game
 
-`grouped_program` and `hybrid_of` at the serial expansion `Wide.serial W a` of an adversary with
+The grouped witness (`wide_grouped_program`) and the hybrid (`wide_hybrid_of`) at the serial expansion `Wide.serial W a` of an adversary with
 at most `d` rounds and `W` slots in all. The scalar program makes `6 W` sponge calls, so the sponge
 mass is `μ ≤ 6 W u`; the grouped witness makes `6 d` quantum calls (six sublayers per round, of
 the width of the round). Cauchy-Schwarz over the sublayers gives

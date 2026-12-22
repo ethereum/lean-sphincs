@@ -12,7 +12,7 @@ public import Proof.Qrpm.Assembly.VerifiedSurrogate
 
 Scalar arithmetic only. `u = 2^-160`, `W = P q`, `x = q √P / 2^80`, `Kp = graphReads p`,
 `s = p.limit`, `L = Stopped.limit p` and `S = √((108 W + 18 Kp + 38 s) L u)` (`scanAmp`).
-The rows of `ledger` are, in order:
+The rows of the ledger are, in order:
 
 | source | amplitude |
 |---|---|
@@ -25,8 +25,7 @@ The rows of `ledger` are, in order:
 | `Verified` / `StaticWave` | `√(2^-358 + 2^-79 + 2^-240 + qrpmWotsLoss p + windowLoss p)` |
 | two original-permutation comparisons | `(8 q √P + 2^34) / 2^128` |
 
-`ledger_le`: the sum is at most `√(raw p P q)`, for all naturals `P`, `q`. The leading
-coefficient uses `12 + 6 √(6 (1 + ρ + 2^-8)) + 8/2^48 ≤ a`, the work coefficient
+The leading coefficient uses `12 + 6 √(6 (1 + ρ + 2^-8)) + 8/2^48 ≤ a`, the work coefficient
 `√6 + 2 √108 ≤ 24` with `L ≥ 1`, and the fixed terms, including `2 √(Kp u)` and
 `2 √((18 Kp + 38 s) L u)`, sum below `2^-28`.
 -/
@@ -80,11 +79,6 @@ def staticRow (p : Profile) : ℝ≥0∞ :=
 def comparisonRow (P q : ℕ) : ℝ≥0∞ :=
   (8 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 2 ^ 34) / 2 ^ 128
 
-/-- **The §7.2 square-root ledger.** -/
-def ledger (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
-  bookRow p P q + unusableRow + contactRow p P q + windowRow p P q + groupedRow p P q +
-    projectionRow p + staticRow p + comparisonRow P q
-
 /-! ### Row estimates -/
 
 /-- `√(W L u)`, the work amplitude of `raw` without its coefficient `24`. -/
@@ -107,9 +101,6 @@ def wotsRoot : Profile → ℝ≥0∞
 theorem one_le_stoppedLimit (p : Profile) : 1 ≤ limit p := by
   cases p <;> decide
 
-private theorem two_pow_160 : (2 : ℝ≥0∞) ^ 160 = (2 ^ 80) ^ 2 := by
-  rw [← pow_mul]
-
 /-- `2^-a ≤ (2^-b)^2` for `2 b ≤ a`, without evaluating either power. -/
 private theorem inv_two_pow_le_sq {a b : ℕ} (h : 2 * b ≤ a) :
     ((2 : ℝ≥0∞) ^ a)⁻¹ ≤ ((2 : ℝ≥0∞) ^ b)⁻¹ ^ 2 := by
@@ -120,22 +111,6 @@ private theorem inv_two_pow_le_sq {a b : ℕ} (h : 2 * b ≤ a) :
 private theorem root_mul (c y : ℝ≥0∞) :
     (c * y) ^ (2⁻¹ : ℝ) = c ^ (2⁻¹ : ℝ) * y ^ (2⁻¹ : ℝ) :=
   ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)
-
-theorem raw_eq_amp (p : Profile) (P q : ℕ) :
-    raw p P q = (coeff p * depthAmp P q + 24 * workAmp p P q + (2 ^ floorExp p)⁻¹) ^ 2 := by
-  have h₁ : (P : ℝ≥0∞) * (coeff p : ℝ≥0∞) ^ 2 / 2 ^ 160 =
-      ((P : ℝ≥0∞) ^ (2⁻¹ : ℝ) * coeff p / 2 ^ 80) ^ 2 := by
-    rw [two_pow_160]
-    simp only [div_eq_mul_inv, mul_pow, Grades.sq_rpow_inv_two, ENNReal.inv_pow]
-  have h₂ : (((P * q * limit p * 24 ^ 2 : ℕ) : ℝ≥0∞) / 2 ^ 160) =
-      24 ^ 2 * ((((P * q) * limit p : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
-    simp only [Nat.cast_mul, Nat.cast_pow, div_eq_mul_inv]
-    push_cast
-    ring
-  unfold raw depthAmp workAmp
-  rw [h₁, Grades.rpow_inv_two_sq, h₂, root_mul, Grades.rpow_inv_two_sq]
-  simp only [div_eq_mul_inv]
-  ring
 
 /-- `√(Kp u) ≤ 2^-56`. -/
 theorem reads_root_le (p : Profile) :
@@ -237,42 +212,6 @@ theorem comparison_eq (P q : ℕ) :
     simp only [div_eq_mul_inv]; ring
   · rw [h₂, div_eq_mul_inv, ENNReal.mul_inv (by left; positivity) (by left; finiteness),
       ← mul_assoc, h₃, one_mul]
-
-/-- **The §7.2 ledger is at most the curve's amplitude**, for all widths and depths. -/
-theorem ledger_le_amp (p : Profile) (P q : ℕ) :
-    ledger p P q ≤ coeff p * depthAmp P q + 24 * workAmp p P q + (2 ^ floorExp p)⁻¹ := by
-  have hS := scan_le p P q
-  unfold ledger contactRow windowRow
-  rw [comparison_eq]
-  calc _ ≤ (6 * rateCoeff p * depthAmp P q + ((2 : ℝ≥0∞) ^ 33)⁻¹) + (2 ^ 30)⁻¹ +
-        ((49 / 20 * workAmp p P q + (2 ^ 56)⁻¹) + (10393 / 1000 * workAmp p P q + scanFloor p)) +
-        ((10393 / 1000 * workAmp p P q + scanFloor p) + (2 ^ 46)⁻¹) +
-        (12 * depthAmp P q + (2 ^ 56)⁻¹) + ((2 ^ 34)⁻¹ + (2 ^ 70)⁻¹) +
-        ((2 ^ 179)⁻¹ + (2 ^ 39)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p + (2 ^ 200)⁻¹) +
-        (8 / 2 ^ 48 * depthAmp P q + (2 ^ 94)⁻¹) := by
-        gcongr
-        exacts [book_le p P q, unusable_le, contact_root_le p P q, grouped_le p P q,
-          projection_le p, static_le p]
-    _ = (6 * rateCoeff p + 12 + 8 / 2 ^ 48) * depthAmp P q +
-        (49 / 20 + 2 * (10393 / 1000)) * workAmp p P q +
-        (((2 : ℝ≥0∞) ^ 33)⁻¹ + (2 ^ 30)⁻¹ + 2 * (2 ^ 56)⁻¹ + 2 * scanFloor p + (2 ^ 46)⁻¹ +
-          (2 ^ 34)⁻¹ + (2 ^ 70)⁻¹ + (2 ^ 179)⁻¹ + (2 ^ 39)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p +
-          (2 ^ 200)⁻¹ + (2 ^ 94)⁻¹) := by ring
-    _ ≤ _ := by
-        gcongr ?_ * _ + ?_ * _ + ?_
-        · cases p <;> simp only [rateCoeff, coeff] <;> push_cast <;> ennreal_num
-        · ennreal_num
-        · cases p <;> simp only [scanFloor, wotsRoot, floorExp] <;> ennreal_num
-
-/-- **§7.2: the square-root ledger is at most `√(raw p P q)`.** -/
-theorem ledger_le (p : Profile) (P q : ℕ) : ledger p P q ≤ raw p P q ^ (2⁻¹ : ℝ) := by
-  rw [raw_eq_amp, Grades.rpow_inv_two_sq]
-  exact ledger_le_amp p P q
-
-/-- The squared form: any win whose root is at most the ledger is at most `raw`. -/
-theorem ledger_sq_le (p : Profile) (P q : ℕ) : ledger p P q ^ 2 ≤ raw p P q := by
-  rw [raw_eq_amp]
-  exact pow_le_pow_left' (ledger_le_amp p P q) 2
 
 end
 end leanSphincs.QuantumGame.Parallel.Qrpm

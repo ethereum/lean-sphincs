@@ -1,7 +1,14 @@
 module
 
 public import Proof.Qrpm.Multi.Compare
-public import Proof.Qrpm.Multi.Instances
+public import Proof.Quantum.Compat.MultiRpmSecurity
+public import Proof.Quantum.Choice.Public
+public import Proof.Quantum.Games.Instances
+public import Proof.Quantum.Parallel.DirectToChoice
+public import Proof.Quantum.Parallel.Double
+public import Proof.Quantum.Compat.Security
+public import Proof.Quantum.Multi.Within
+public import Proof.Quantum.Multi.Compile
 public import Proof.Qrpm.Histories
 public import Proof.Qrpm.Parallel.Histories
 public import Proof.Qrpm.Wide.Decouple

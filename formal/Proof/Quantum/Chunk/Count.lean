@@ -5,53 +5,21 @@ public import Proof.Quantum.Multi.Stop
 public import Proof.Quantum.Chunk.Layer
 
 /-!
-# Counting the calls of split rounds
+# Runtimes agreeing on cheap ports, logging and direct calls beyond a budget
 
-* `IFreeM.IsChargeBound.substitute₂`: a substitution whose replacement trees cost at most a
-  given function of the command, under two path budgets of the source, has the budget `g d W`
-  if `g` absorbs the cost of each command.
-* `Chunk.isChargeBound_split_direct`: a tagged program with at most `d` rounds and `W` slots in
-  all becomes, by `split hP W`, a program with at most `chunkBudget P d W ≤ 2 * d` direct calls
-  when `W < P * d`.
 * `Chunk.run_withStep_congr`: two runtimes on the same register that agree on every port of cost at
   most `W` run a program of cost at most `W` alike.
 * `Multi.logSigns_stopFrom`: logging the signing requests commutes with stopping.
 * `Multi.countLawOf_directCount_gt`: a program with at most `q` direct calls on every path has no
   counted mass beyond `q` direct calls.
+* `Chunk.work`: the slots of a round; a signing request has none.
 -/
 
 @[expose] public section
 
-universe uI uA uB uC uD uX
-
-namespace IPFunctor.IFreeM
-
-variable {I : Type uI} {P : Endo.{uI, uA, uB} I} {Q : Endo.{uI, uC, uD} I}
-  {X : I → Type uX} {c₁ c₂ : (s : I) → P.A s → ℕ} {c' : (s : I) → Q.A s → ℕ}
-
-/-- Two path budgets of the source bound the target when the budget function `g` absorbs the
-cost of the replacement tree of each command. -/
-theorem IsChargeBound.substitute₂ (h : CommandSubstitution P Q) (cost : (s : I) → P.A s → ℕ)
-    (hh : ∀ s a, (h s a).IsChargeBound c' (cost s a)) (g : ℕ → ℕ → ℕ)
-    (hg : ∀ s a d W, c₁ s a ≤ d → c₂ s a ≤ W → cost s a + g (d - c₁ s a) (W - c₂ s a) ≤ g d W)
-    {s : I} {x : IFreeM P X s} {d W : ℕ} (h₁ : x.IsChargeBound c₁ d)
-    (h₂ : x.IsChargeBound c₂ W) : (x.substitute h).IsChargeBound c' (g d W) := by
-  induction x using IFreeM.inductionOn generalizing d W with
-  | pure _ _ => simp only [substitute_pure, isChargeBound_pure]
-  | liftBind s a next ih =>
-      rw [substitute_liftBind]
-      refine IsChargeBound.mono (isChargeBound_bind (hh s a) ?_) (hg s a d W h₁.1 h₂.1)
-      intro t ⟨b, e⟩
-      cases e
-      exact ih b (h₁.2 b) (h₂.2 b)
-
-end IPFunctor.IFreeM
-
 namespace leanSphincs.QuantumGame
 
 open _root_.Quantum IPFunctor MeasureTheory
-
-/-! ## Runtimes that agree on cheap ports -/
 
 namespace Chunk
 
@@ -133,8 +101,6 @@ theorem run_withStep_eq (R : QuantumRuntime spec)
 
 end Chunk
 
-/-! ## Logging and stopping -/
-
 namespace Multi
 
 variable {J : Type} {T : J → QReg} {n : ℕ}
@@ -148,11 +114,6 @@ theorem isChargeBound_logSigns {X Y : QReg → Type} (leaf : ∀ u, X u → Log 
   | liftBind _ a k ih =>
       replace hx := (IFreeM.isChargeBound_liftBind_iff _ _ _).1 hx
       exact (IFreeM.isChargeBound_liftBind_iff _ _ _).2 ⟨hx.1, fun b ↦ ih b (hx.2 b) _⟩
-
-theorem isChargeBound_logged (c : Charge (taggedSpec n T)) {A B : QReg} {α : Type}
-    {x : QComp (taggedSpec n T) A B α} {W : ℕ} (hx : IFreeM.IsChargeBound x c W) :
-    IFreeM.IsChargeBound (logged x) c W :=
-  isChargeBound_logSigns _ c hx []
 
 /-- Logging the signing requests commutes with stopping. -/
 theorem logSigns_stopFrom {X Y : QReg → Type} (leaf : ∀ u, X u → Log n → Y u)
@@ -210,77 +171,18 @@ theorem countLawOf_directCount_gt (O : QuantumRuntime (directSpec T)) (h : Hones
 
 end Multi
 
-/-! ## The direct calls of split rounds -/
+/-! ## The slots of a round -/
 
 namespace Chunk
 
 open Multi
 
-variable {n : ℕ} {C : QReg} {P : ℕ}
+variable {n : ℕ}
 
 /-- The slots of a round; a signing request has none. -/
 def work : TaggedPort n ℕ → ℕ
   | .direct w => w
   | .sign .. => 0
-
-/-- The calls of the block of a round. -/
-def chunkCost (P : ℕ) : TaggedPort n ℕ → ℕ
-  | .direct w => chunks P w
-  | .sign .. => 0
-
-/-- The direct calls after splitting at most `d` rounds of at most `W` slots in all. -/
-def chunkBudget (P d W : ℕ) : ℕ := if d = 0 then 0 else d + W / P
-
-theorem chunkBudget_step (P d W w : ℕ) (hd : 1 ≤ d) (hw : w ≤ W) :
-    chunks P w + chunkBudget P (d - 1) (W - w) ≤ chunkBudget P d W := by
-  have h : w / P + (W - w) / P ≤ (w + (W - w)) / P := Nat.div_add_div_le_add_div
-  rw [Nat.add_sub_cancel' hw] at h
-  have h2 : w / P ≤ W / P := Nat.div_le_div_right hw
-  unfold chunkBudget chunks
-  generalize w / P = a at *
-  generalize (W - w) / P = b at *
-  generalize W / P = e at *
-  split_ifs <;> omega
-
-theorem chunkBudget_le (hP : 0 < P) {d W : ℕ} (h : W < P * d) : chunkBudget P d W ≤ 2 * d := by
-  unfold chunkBudget
-  split_ifs with hd
-  · exact Nat.zero_le _
-  · have : W / P < d := (Nat.div_lt_iff_lt_mul hP).2 (by rw [Nat.mul_comm]; exact h)
-    omega
-
-variable (hP : 0 < P)
-
-/-- **Splitting rounds.** At most `d` rounds of at most `W` slots in all become at most
-`chunkBudget P d W` direct calls of width `P`. -/
-theorem isChargeBound_split_direct {X : QReg → Type} {A : QReg} (W : ℕ)
-    {x : QuantumComp LocalSig.instruments.{0} (taggedSpec n (wideReg C)) X A} {d : ℕ}
-    (h₁ : IFreeM.IsChargeBound x (Multi.charge Multi.direct) d) (h₂ : IFreeM.IsChargeBound x (Multi.charge work) W) :
-    IFreeM.IsChargeBound (Compile.translate (split (C := C) hP W) x) (Multi.charge Multi.direct)
-      (chunkBudget P d W) := by
-  have := IFreeM.IsChargeBound.substitute₂ (Compile.subst (n := n) (split (C := C) hP W))
-    (c' := Multi.charge Multi.direct) (c₁ := Multi.charge Multi.direct) (c₂ := Multi.charge work)
-    (Multi.charge (chunkCost P))
-    (fun A a ↦ by
-      rcases a with o | ⟨w | ⟨u, m⟩, E, ℓ⟩
-      · exact ⟨Nat.zero_le _, fun _ ↦ trivial⟩
-      · show IFreeM.IsChargeBound _ _ (chunks P w)
-        exact (IFreeM.isChargeBound_bind
-          (Multi.isChargeBound_embed_direct (isTotalQueryBound_frameBlock
-            (show QuantumComp.IsTotalQueryBound ((split (C := C) hP W).blk w) (chunks P w) from
-              isTotalQueryBound_splitBlk hP W w) E ℓ))
-          fun _ _ ↦ IFreeM.isChargeBound_pure _ 0).mono (Nat.add_zero _).le
-      · exact ⟨Nat.zero_le _, fun _ ↦ trivial⟩)
-    (chunkBudget P)
-    (fun A a d' W' hd hw ↦ by
-      rcases a with o | ⟨w | ⟨u, m⟩, E, ℓ⟩
-      · change 0 + chunkBudget P (d' - 0) (W' - 0) ≤ _
-        simp
-      · exact chunkBudget_step P d' W' w hd hw
-      · change 0 + chunkBudget P (d' - 0) (W' - 0) ≤ _
-        simp)
-    h₁ h₂
-  exact this
 
 end Chunk
 

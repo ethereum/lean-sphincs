@@ -4,7 +4,11 @@ public import Proof.Quantum.Results.ModelBridge
 public import Proof.Quantum.Wide.Widen
 public import Proof.Quantum.Multi.Wide.Widen
 public import Proof.Quantum.Multi.Padding
-public import Proof.Qrpm.Parallel.Instances
+public import Proof.Quantum.Choice.Public
+public import Proof.Quantum.Games.Instances
+public import Proof.Quantum.Parallel.DirectToChoice
+public import Proof.Quantum.Parallel.Double
+public import Proof.Quantum.Compat.Security
 
 /-!
 # From the scheme's forgery game to the direct wide game

@@ -168,16 +168,6 @@ theorem logSigns_compiledMacro_bind {X Y : QReg → Type} (leaf : ∀ u, X u →
       QuantumComp.bind (compiledMacro c i E e) fun u z ↦ logSigns leaf (g u z) log :=
   logSigns_bind_of_signFree leaf _ (compiledMacro_charge_signing c i E e) g log
 
-/-- A compiled source layer, followed by its continuation. -/
-theorem translate_expand_direct (i : Fin N → I) (E : QReg) {A B : QReg} {α : Type}
-    (e : A ≃ Parallel.reg N R i × E)
-    (g : Unit → QComp (spec n N R) (QReg.of (Parallel.reg N R i × E)) B α) :
-    Compile.translate c (expand
-      (QuantumComp₂.queryBind (spec := spec n N R) (.direct i) E e g)) =
-      (compiledMacro c i E e).bind fun _ ↦ Compile.translate c (expand (g ())) := by
-  rw [expand_queryBind_direct]
-  exact translate_bind c _ _
-
 /-- **The same channel as the scalar compiled layer**, against any target runtime, for every
 tagged signer and every scalar signer. -/
 theorem run₂_compiledMacro (O : QuantumRuntime (directSpec R')) (sign : Fin n → Req → Resp)

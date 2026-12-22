@@ -26,30 +26,30 @@ variable {n P : ℕ}
 /-- Relabelling recorded runs by the verification test preserves the accepting event. -/
 private theorem fixed_win (p : Spec.Profile) (w : Multi.PermWorld n) (s B q : ℕ)
     (a : Model.Quantum.Adversary n P PK Req Spec.Bytes) (E : Set Model.Quantum.GameResult)
-    (hE : ∀ h (r : Run n), judge h r ∈ E ↔ Multi.winsWithin h q B s (pack r)) :
+    (hE : ∀ h (r : Run n), judge P h r ∈ E ↔ Multi.winsWithin h q B s (pack r)) :
     letI : MeasurableSpace Model.Quantum.GameResult := ⊤
     let h := Multi.permHonest p w
     let sk := fun u ↦ (deterministic w.1 ((Spec.scheme p).generateKeys (w.2 u))).2
     let x := Model.Quantum.runAdversary (Spec.scheme p) sk (a (fun u ↦ (h u).pk))
     (Model.Quantum.permutationRuntime P w.1).evalDist₂ .instruments
-        (x.map (judge h)) (SubState.basis ()) E =
+        (x.map (judge P h)) (SubState.basis ()) E =
       Multi.winWithin (Multi.choicePermutations P w) h q B s (translate a) := by
   let : MeasurableSpace Model.Quantum.GameResult := ⊤
   let : MeasurableSpace (Run n) := ⊤
   intro h sk x
   refine Eq.trans ?_ (run_eq p w h sk (fun A u m ↦ run_sign P w.1 p (sk u) m (B := A)) a
     {z | Multi.winsWithin h q B s z})
-  have tests : judge h ⁻¹' E = pack ⁻¹' {z | Multi.winsWithin h q B s z} :=
+  have tests : judge P h ⁻¹' E = pack ⁻¹' {z | Multi.winsWithin h q B s z} :=
     Set.ext (hE h)
   rw [QuantumRuntime.evalDist₂, QuantumRuntime.run₂_map, SubInstrument.outcomeMeasure_map_eq_map
-    (f := judge h) measurable_from_top, Measure.map_apply measurable_from_top
+    (f := judge P h) measurable_from_top, Measure.map_apply measurable_from_top
     MeasurableSpace.measurableSet_top, tests]
   rfl
 
 /-- A test agreeing on every recorded run has exactly the coherent game's winning mass. -/
 private theorem event_eq (p : Spec.Profile) (s B q : ℕ)
     (a : Model.Quantum.Adversary n P PK Req Spec.Bytes) (E : Set Model.Quantum.GameResult)
-    (hE : ∀ h (r : Run n), judge h r ∈ E ↔ Multi.winsWithin h q B s (pack r)) :
+    (hE : ∀ h (r : Run n), judge P h r ∈ E ↔ Multi.winsWithin h q B s (pack r)) :
     Model.Quantum.runWithRandomPermutation P (Model.Quantum.forgeryGame (Spec.scheme p) P a) E =
       Multi.rpmChoiceWinWithin p q B s (translate a) := by
   rw [Multi.rpmChoiceWinWithin, Multi.sampledWinWithin_uniform, avg_prod]
@@ -69,38 +69,33 @@ private theorem event_eq (p : Spec.Profile) (s B q : ℕ)
     QuantumRuntime.run₂_map, SubInstrument.map_eq_bind_pure]
   rfl
 
-/-- Charging rounds and signing requests together bounds each count by `q` on every
-accepting run, without changing the forged user's signing budget. -/
-theorem advantage_le (p : Spec.Profile) (s q : ℕ)
+/-- With depth at most `q`, charging the signing requests across all users to `B` matches the
+coherent multi-user game exactly. -/
+theorem advantage_eq (p : Spec.Profile) (s B q : ℕ)
     (a : Model.Quantum.Adversary n P PK Req Spec.Bytes) :
-    Model.Quantum.advantage (Spec.scheme p) P s {.direct, .signingRequests} q a ≤
-      Multi.rpmChoiceWinWithin p q q s (translate a) := by
-  rw [Model.Quantum.advantage, ← event_eq p s q q a
-    {r | r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .signingRequests ≤ q ∧
-      r.counts .targetSigningRequests ≤ s}
-    (fun h ↦ test_iff h s q q)]
-  unfold Model.Quantum.runWithRandomPermutation
-  refine mul_le_mul' le_rfl (Finset.sum_le_sum fun _ _ ↦ measure_mono ?_)
-  rintro r ⟨hw, hq, hs⟩
-  simp [Model.Quantum.QueryCounts.work] at hq
-  exact ⟨hw, (Nat.le_add_right _ _).trans hq, (Nat.le_add_left _ _).trans hq, hs⟩
+    Model.Quantum.advantage (Spec.scheme p) P q s {.signingRequests} B a =
+      Multi.rpmChoiceWinWithin p q B s (translate a) := by
+  unfold Model.Quantum.advantage
+  refine event_eq p s B q a _ fun h r ↦ ?_
+  simp [← test_iff P h s B q r, Model.Quantum.QueryCounts.work]
 
-/-- Charging rounds and signing requests separately matches the coherent multi-user game exactly. -/
-theorem advantageSeparate_eq (p : Spec.Profile) (s B q : ℕ)
-    (a : Model.Quantum.Adversary n P PK Req Spec.Bytes) :
-    Model.Quantum.advantageSeparate (Spec.scheme p) P s B q a =
-      Multi.rpmChoiceWinWithin p q B s (translate a) :=
-  event_eq p s B q a _ (fun h ↦ test_iff h s B q)
-
-/-- At one user no signing budget is lost in passing to the single-key estimate. -/
+/-- At one user no signing budget is lost in passing to the single-key estimate. The work
+`P * q` in the mode `{direct}` follows from the depth `q`. -/
 theorem advantage_one (p : Spec.Profile) (s q : ℕ)
     (a : Model.Quantum.Adversary 1 P PK Req Spec.Bytes) :
-    Model.Quantum.advantage (Spec.scheme p) P s {.direct} q a =
+    Model.Quantum.advantage (Spec.scheme p) P q s {.direct} (P * q) a =
       Parallel.rpmChoiceWinWithin p q s (Multi.toParallel (translate a)) := by
   unfold Model.Quantum.advantage
   refine (event_eq p s s q a _ ?_).trans ?_
   · intro h r
-    simp [← test_iff, targetSigningRequests_one, Model.Quantum.QueryCounts.work]
+    have ht := targetSigningRequests_one P h r
+    rw [← test_iff P h s s q r]
+    simp only [Set.mem_ofPred_eq, Model.Quantum.QueryCounts.work, Finset.sum_singleton]
+    constructor
+    · rintro ⟨hw, hd, -, hs⟩
+      exact ⟨hw, hd, ht ▸ hs, hs⟩
+    · rintro ⟨hw, hd, -, hs⟩
+      exact ⟨hw, hd, Nat.mul_le_mul_left P hd, hs⟩
   · rw [Multi.rpmChoiceWinWithin_one, min_self]
 
 end leanSphincs.QuantumGame.ModelBridge

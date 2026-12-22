@@ -37,9 +37,4 @@ theorem curve_depth40_half_coherent_separate (p : Profile) {P q B : ℕ}
   refine (Tables.row_mono p .perUser 3 hwork hq).trans (min_le_of_right_le ?_)
   simpa only [dyad, Nat.cast_one, pow_one] using endpoint p
 
-theorem curve_depth40_half_coherent (p : Profile) {P q : ℕ}
-    (hq : q ≤ 2^40) (hw : P * q ≤ 2^depth40Exp p) :
-    curve p (2^40) q (2*P) q ≤ 1 / 2 :=
-  curve_depth40_half_coherent_separate p (hq.trans (by cases p <;> decide)) hq hw
-
 end leanSphincs.QuantumGame.Multi.Qrpm

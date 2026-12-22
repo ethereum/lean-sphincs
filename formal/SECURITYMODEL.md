@@ -203,13 +203,14 @@ of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In 
 parallel, with XOR response registers. The direction (forward `π` or inverse `π⁻¹`) of each slot
 can be chosen in superposition, independently of the other slots. Signing requests are classical
 (every request counts, including repeats and `none`).
-The winning run must meet both the work budget `q` and the signing cap for the forged user.
+The depth of a run is the number of its rounds; its work is counted by kind, as in the classical game.
+Depth and work are bounded separately: the winning run must have depth at most `d`, meet the work
+budget `q` in the theorem's counting mode, and meet the signing cap for the forged user.
 
-* Single-user `{.direct}` counts only quantum rounds. Signing requests are limited separately.
-* Multi-user `{.direct, .signingRequests}` counts each quantum round and each signing request to **any**
-  user as one unit of `q`. Only the forged user has a separate signing cap. For `P ≥ 1`, `P · q`
-  therefore bounds the number of parallel query slots, not the number of quantum gates.
-* Multi-user separate-budget (`StronglyUnforgeableSeparate`) bounds quantum rounds (`.direct ≤ q`),
-  total classical signing requests across all users (`.signingRequests ≤ 2^40 · maxSignings`), and
-  signing requests for the forged user (`.targetSigningRequests ≤ maxSignings`) separately, so
-  classical signing volume does not consume the quantum round budget `q`.
+* `.direct` counts the adversary's queries of `π` and `π⁻¹`: `P` per round, so `P · d` for depth `d`.
+  It counts parallel query slots, not quantum gates.
+* Single-user theorems use the mode `{.direct}` with `q = P · d`, which every adversary of width `P`
+  and depth `d` meets. Signing requests are limited by the cap for the forged user, here the only user.
+* Multi-user theorems use the mode `{.signingRequests}` with `q = 2^40 · maxSignings`: the signing
+  requests to **any** user, at most as many as `2^40` users signing up to the per-key limit. The forged
+  user has its own signing cap. The `2^40` limit of the `1/2` guarantee is on the depth only.

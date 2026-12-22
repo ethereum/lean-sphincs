@@ -19,38 +19,40 @@ def freshAnswer {M S : Type} [DecidableEq M] [DecidableEq S]
     (f : Fin n × M × S) (log : Model.Quantum.SigningLog n M S) : Bool :=
   decide (((f.1, f.2.1), some f.2.2) ∉ log)
 
-/-- Evaluate the model's forgery test and counters on the recorded run. -/
-def judge (h : Multi.Honest n) (r : Run n) : Model.Quantum.GameResult :=
-  ⟨(h r.1.1).verify r.1.2 && freshAnswer r.1 r.2.1,
+/-- Evaluate the model's forgery test, depth and counters on the recorded run of an adversary of
+width `P`. -/
+def judge (P : ℕ) (h : Multi.Honest n) (r : Run n) : Model.Quantum.GameResult :=
+  ⟨(h r.1.1).verify r.1.2 && freshAnswer r.1 r.2.1, r.2.2,
     fun kind ↦ match kind with
-      | .direct => r.2.2
+      | .direct => P * r.2.2
       | .signingRequests => r.2.1.length
       | .targetSigningRequests => r.2.1.countP fun entry ↦ decide (entry.1.1 = r.1.1)⟩
 
-private theorem won_iff (h : Multi.Honest n) (r : Run n) :
-    (judge h r).won = true ↔ Multi.wins h (Multi.resultOutput (pack r)) := by
+private theorem won_iff (P : ℕ) (h : Multi.Honest n) (r : Run n) :
+    (judge P h r).won = true ↔ Multi.wins h (Multi.resultOutput (pack r)) := by
   simp only [judge, freshAnswer, Bool.and_eq_true, decide_eq_true_iff, Multi.wins, Multi.resultOutput, pack]
   exact and_congr Iff.rfl (not_congr (List.mem_map_of_injective
     (Equiv.prodAssoc (Fin n) Req Resp).injective (l := r.2.1)
     (a := ((r.1.1, r.1.2.1), some r.1.2.2))).symm)
 
-private theorem userCount_pack (h : Multi.Honest n) (r : Run n) :
-    Multi.userCount (pack r).1.1.1 (pack r) = (judge h r).counts .targetSigningRequests := by
+private theorem userCount_pack (P : ℕ) (h : Multi.Honest n) (r : Run n) :
+    Multi.userCount (pack r).1.1.1 (pack r) = (judge P h r).counts .targetSigningRequests := by
   rw [Multi.userCount, ← List.countP_eq_length_filter, pack, List.countP_map]
   rfl
 
 /-- With one user, every signing attempt is for the target, including failed requests. -/
-theorem targetSigningRequests_one (h : Multi.Honest 1) (r : Run 1) :
-    (judge h r).counts .targetSigningRequests = (judge h r).counts .signingRequests := by
+theorem targetSigningRequests_one (P : ℕ) (h : Multi.Honest 1) (r : Run 1) :
+    (judge P h r).counts .targetSigningRequests = (judge P h r).counts .signingRequests := by
   simp only [judge, List.countP_eq_length_filter]
   rw [List.filter_eq_self.2 fun e _ ↦ decide_eq_true (Subsingleton.elim e.1.1 r.1.1)]
 
-/-- Both games count all attempts toward `B` and only the forged user's attempts toward `s`. -/
-theorem test_iff (h : Multi.Honest n) (s B q : ℕ) (r : Run n) :
-    ((judge h r).won = true ∧ (judge h r).counts .direct ≤ q ∧
-      (judge h r).counts .signingRequests ≤ B ∧ (judge h r).counts .targetSigningRequests ≤ s) ↔
+/-- Both games bound the depth by `q`, count all attempts toward `B` and only the forged user's
+attempts toward `s`. -/
+theorem test_iff (P : ℕ) (h : Multi.Honest n) (s B q : ℕ) (r : Run n) :
+    ((judge P h r).won = true ∧ (judge P h r).depth ≤ q ∧
+      (judge P h r).counts .signingRequests ≤ B ∧ (judge P h r).counts .targetSigningRequests ≤ s) ↔
     Multi.winsWithin h q B s (pack r) := by
-  rw [won_iff, Multi.winsWithin, userCount_pack h]
+  rw [won_iff P, Multi.winsWithin, userCount_pack P h]
   rfl
 
 end leanSphincs.QuantumGame.ModelBridge

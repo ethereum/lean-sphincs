@@ -63,20 +63,22 @@ theorem forgeryGame_eq_map_classicalRun
   rfl
 
 /-- The adversary's phase as the quantum game sees it: the forgery, the signing log and the
-rounds, here the count `direct`. -/
+depth, here the classical count `direct` (one round for each call of `π` or `π⁻¹`). -/
 def adversaryView
     (z : (Fin numUsers × Message × Signature) ×
       QueryLog (Model.SigningOracle numUsers Message Signature) × Model.QueryCounts) :
     (Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ :=
   (z.1, toSigningLog z.2.1, z.2.2 .direct)
 
-/-- The result of the quantum game, from the adversary's phase and the verification. -/
-def quantumResult
+/-- The result of the quantum game of width `width`, from the adversary's phase and the
+verification. -/
+def quantumResult (width : ℕ)
     (w : (Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ)
     (verified : Bool) : GameResult :=
   { won := verified && decide (((w.1.1, w.1.2.1), some w.1.2.2) ∉ w.2.1)
+    depth := w.2.2
     counts := fun kind ↦ match kind with
-      | .direct => w.2.2
+      | .direct => width * w.2.2
       | .signingRequests => w.2.1.length
       | .targetSigningRequests => w.2.1.countP fun entry ↦ entry.1.1 = w.1.1 }
 
@@ -99,7 +101,7 @@ theorem agrees_forgeryGame_aux (hw : 0 < width)
           (simulateQ (Model.countedOracles scheme fun user ↦ (keys user).2)
             (adversary fun user ↦ (keys user).1)).run ([], 0)) >>= fun w ↦
         simulateQ (Model.permutationImpl σ) (scheme.verify (keys w.1.1).1 w.1.2.1 w.1.2.2) >>=
-          fun verified ↦ pure (quantumResult w verified)) := by
+          fun verified ↦ pure (quantumResult width w verified)) := by
   unfold forgeryGame
   refine (Agrees.pi fun _ ↦ (agrees_runProb _).bind fun seed ↦ agrees_runClassical _).bind
     fun keys ↦ ?_
@@ -107,12 +109,12 @@ theorem agrees_forgeryGame_aux (hw : 0 < width)
     (adversary fun user ↦ (keys user).1) [] 0
   simp only [List.nil_append, zero_add] at hgo
   refine (hgo.congr_right rfl).bind fun w ↦ ?_
-  obtain ⟨⟨user, message, signature⟩, log, rounds⟩ := w
+  obtain ⟨⟨user, message, signature⟩, log, depth⟩ := w
   exact (agrees_runClassical _).bind fun verified ↦ Agrees.pure _
 
 /-- The classical run at a fixed permutation, read the way the quantum game reads its result. -/
 theorem map_simulateQ_classicalRun (adversary : Model.Adversary numUsers PublicKey Message Signature) :
-    (fun run ↦ quantumResult (adversaryView run.2.1) run.2.2.1) <$>
+    (fun run ↦ quantumResult width (adversaryView run.2.1) run.2.2.1) <$>
         simulateQ (Model.permutationImpl σ) (classicalRun scheme adversary) =
       (Fin.mOfFn numUsers (fun _ ↦ scheme.sampleSeed >>= fun seed ↦
           simulateQ (Model.permutationImpl σ) (scheme.generateKeys seed)) >>= fun keys ↦
@@ -120,7 +122,7 @@ theorem map_simulateQ_classicalRun (adversary : Model.Adversary numUsers PublicK
           (simulateQ (Model.countedOracles scheme fun user ↦ (keys user).2)
             (adversary fun user ↦ (keys user).1)).run ([], 0)) >>= fun w ↦
         simulateQ (Model.permutationImpl σ) (scheme.verify (keys w.1.1).1 w.1.2.1 w.1.2.2) >>=
-          fun verified ↦ pure (quantumResult w verified)) := by
+          fun verified ↦ pure (quantumResult width w verified)) := by
   have hproj : (fun keys : Fin numUsers → (PublicKey × SecretKey) × ℕ ↦ fun user ↦ (keys user).1) <$>
       simulateQ (Model.permutationImpl σ) (Fin.mOfFn numUsers fun _ ↦ do
         let seed ← liftM scheme.sampleSeed
@@ -147,7 +149,7 @@ classical run read the way the quantum game reads its result. -/
 theorem agrees_forgeryGame (hw : 0 < width)
     (adversary : Model.Adversary numUsers PublicKey Message Signature) :
     Agrees σ (forgeryGame scheme width (ofClassical hw adversary))
-      ((fun run ↦ quantumResult (adversaryView run.2.1) run.2.2.1) <$>
+      ((fun run ↦ quantumResult width (adversaryView run.2.1) run.2.2.1) <$>
         simulateQ (Model.permutationImpl σ) (classicalRun scheme adversary)) :=
   (agrees_forgeryGame_aux scheme hw adversary).congr_right (map_simulateQ_classicalRun scheme adversary).symm
 

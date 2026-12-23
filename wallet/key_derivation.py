@@ -93,6 +93,13 @@ def self_checks():
                             "5489c6fc77dbd4e3dc1dd8cc6bc9f043db8ada1e243c4a0eafb290d399480840", "BIP-39 seed, no passphrase")
     eq(bip39_seed(ABANDON, "TREZOR"), "bda85446c68413707090a52022edd26a1c9462295029f2e60cd7c4f2bbd30971"
                                       "70af7a4d73245cafa9c3cca8d561a7c3de6f5d4a10be8ed2a5e608d68f92fcc8", "BIP-39 seed, TREZOR")
+    # BIP-39's published Japanese vector of 24 words, entropy zero, with the passphrase of those vectors. NFKD
+    # changes both (the words stand apart by U+3000): without it of the phrase, or of the passphrase, the seed is
+    # another. Both are escapes, which no editor puts in another form.
+    aikokushin = "\u3000".join(["\u3042\u3044\u3053\u304f\u3057\u3093"] * 23 + ["\u3044\u3063\u3066\u3044"])
+    eq(bip39_seed(aikokushin, "\u334d\u30ac\u30d0\u30f4\u30a1\u3071\u3070\u3050\u309e\u3061\u3062\u5341\u4eba\u5341\u8272"),
+       "23f500eec4a563bf90cfda87b3e590b211b959985c555d17e88f46f7183590cd"
+       "5793458b094a4dccc8f05807ec7bd2d19ce269e20568936a751f6f1ec7c14ddd", "BIP-39 seed, Japanese")
     for short in (12, 15, 18, 21, 23, 25):            # rule 5: 24 words, nothing else
         try:
             bip39_seed(" ".join(["abandon"] * short))
@@ -101,6 +108,12 @@ def self_checks():
         sys.exit(f"SELF-CHECK FAILED: a phrase of {short} words was not refused")
     eq(SCHEME, 1272979177, "CRC-32 of leanSPHINCS")
     eq(" ".join(f"{HARDENED + w:08X}" for w in path_of()), "8000002C CBE01EE9 80000000 80000000 80000000", "the path's words")
+    for account, index in ((HARDENED, 0), (0, HARDENED), (-1, 0), (0, -1)):      # rule 1: below 2^31, nothing else
+        try:
+            seed(bytes(64), account, index)
+        except ValueError:
+            continue
+        sys.exit(f"SELF-CHECK FAILED: account {account}, index {index} was not refused")
 
 
 def reference(pure):
@@ -121,8 +134,8 @@ def reference(pure):
 
 def main():
     self_checks()
-    print("self-checks pass: SLIP-0010's vectors 1 and 2 for the hardened derivation, BIP-39 (2), 24 words only, "
-          "the scheme's number, the path's words")
+    print("self-checks pass: SLIP-0010's vectors 1 and 2 for the hardened derivation, BIP-39 (3), 24 words only, "
+          "the scheme's number, the path's words, accounts and indices below 2^31 only")
     check = "--check" in sys.argv
     keygen = None
     if check or "--pk" in sys.argv:
@@ -153,6 +166,7 @@ def main():
         if full:
             show("S of account 1, index 0", seed(B, 1, 0).hex())
             show("S of account 0, index 1", seed(B, 0, 1).hex())
+            show("S of account 2, index 3", seed(B, 2, 3).hex())
     if check:
         text = open(os.path.join(HERE, "key-derivation.md")).read()
         missing = [what for what, value in values if value not in text]

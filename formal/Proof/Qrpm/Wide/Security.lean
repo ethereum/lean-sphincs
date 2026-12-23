@@ -27,7 +27,7 @@ the ledger that grow with the depth pay `√(d W)` (the Book row, the grouped hy
 original-permutation comparisons, at `(d W, 1)`); the rows that grow with the work pay `W`
 (contact and window, at `(W, 1)`):
 
-  `wideRaw p d W = (c √(d W) / 2^80 + 24 √(W L / 2^160) + 2^-floorExp)^2`.
+  `wideRaw p d W = (c √(d W) / 2^80 + 24 √(W L / 2^160) + 2^-wideFloorExp)^2`.
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm
@@ -66,7 +66,7 @@ theorem frozen_root_le_sectors_of {b : QuantumGame.Adversary Ports} {W : ℕ}
     (fun π Pw T y f h ↦ (window_pruned π p Pw T y f us uv m h hb').trans_eq (by rw [hS]))
     hh hp
   rw [add_assoc _ ((2 : ℝ≥0∞)^68)⁻¹] at hf
-  have h1 : ((C + scanAmp p W 1)^2 + (B ^ 2 + (((2 : ℝ≥0∞)^61)⁻¹ + (2^1856)⁻¹))) ^
+  have h1 : ((C + scanAmp p W 1)^2 + (B ^ 2 + (((2 : ℝ≥0∞)^66)⁻¹ + (2^1856)⁻¹))) ^
       (2⁻¹ : ℝ) ≤ C + scanAmp p W 1 + (B + unusableRow) := by
     refine (Curves.root_sq_add_le _ _).trans (add_le_add le_rfl ((Curves.root_add_le _ _).trans ?_))
     rw [Grades.rpow_inv_two_sq]
@@ -108,34 +108,35 @@ noncomputable def wideLedger (d W : ℕ) : ℝ≥0∞ :=
 
 /-- **The wide curve's amplitude**: the depth rows at `√(d W)`, the work rows at `W`. -/
 noncomputable def wideRaw (d W : ℕ) : ℝ≥0∞ :=
-  (coeff p * depthAmp (d * W) 1 + 24 * workAmp p W 1 + (2 ^ floorExp p)⁻¹) ^ 2
+  (coeff p * depthAmp (d * W) 1 + 24 * workAmp p W 1 + (2 ^ wideFloorExp p)⁻¹) ^ 2
 
 noncomputable def wideCurve (d W : ℕ) : ℝ≥0∞ := min 1 (wideRaw p d W)
 
 theorem wideLedger_le_amp (d W : ℕ) :
-    wideLedger p d W ≤ coeff p * depthAmp (d * W) 1 + 24 * workAmp p W 1 + (2 ^ floorExp p)⁻¹ := by
+    wideLedger p d W ≤ coeff p * depthAmp (d * W) 1 + 24 * workAmp p W 1 + (2 ^ wideFloorExp p)⁻¹ := by
   have hS := scan_le p W 1
   unfold wideLedger wideFrozenAmount contactRow windowRow
   rw [comparison_eq]
-  calc _ ≤ (6 * rateCoeff p * depthAmp (d * W) 1 + ((2 : ℝ≥0∞) ^ 33)⁻¹) + (2 ^ 30)⁻¹ +
+  calc _ ≤ (6 * rateCoeff p * depthAmp (d * W) 1 + ((2 : ℝ≥0∞) ^ 33)⁻¹) +
+        ((2 ^ 33)⁻¹ + (2 ^ 200)⁻¹) +
         ((49 / 20 * workAmp p W 1 + (2 ^ 56)⁻¹) + (10393 / 1000 * workAmp p W 1 + scanFloor p)) +
         ((10393 / 1000 * workAmp p W 1 + scanFloor p) + (2 ^ 46)⁻¹) +
         (12 * depthAmp (d * W) 1 + (2 ^ 56)⁻¹) + ((2 ^ 34)⁻¹ + (2 ^ 70)⁻¹) +
-        ((2 ^ 179)⁻¹ + (2 ^ 39)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p + (2 ^ 200)⁻¹) +
+        ((2 ^ 179)⁻¹ + (2 ^ 47)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p + (2 ^ 200)⁻¹) +
         (8 / 2 ^ 48 * depthAmp (d * W) 1 + (2 ^ 94)⁻¹) := by
         gcongr
         exacts [book_le p (d * W) 1, unusable_le, contact_root_le p W 1, grouped_le p (d * W) 1,
           projection_le p, static_le p]
     _ = (6 * rateCoeff p + 12 + 8 / 2 ^ 48) * depthAmp (d * W) 1 +
         (49 / 20 + 2 * (10393 / 1000)) * workAmp p W 1 +
-        (((2 : ℝ≥0∞) ^ 33)⁻¹ + (2 ^ 30)⁻¹ + 2 * (2 ^ 56)⁻¹ + 2 * scanFloor p + (2 ^ 46)⁻¹ +
-          (2 ^ 34)⁻¹ + (2 ^ 70)⁻¹ + (2 ^ 179)⁻¹ + (2 ^ 39)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p +
+        (((2 : ℝ≥0∞) ^ 33)⁻¹ + ((2 ^ 33)⁻¹ + (2 ^ 200)⁻¹) + 2 * (2 ^ 56)⁻¹ + 2 * scanFloor p +
+          (2 ^ 46)⁻¹ + (2 ^ 34)⁻¹ + (2 ^ 70)⁻¹ + (2 ^ 179)⁻¹ + (2 ^ 47)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p +
           (2 ^ 200)⁻¹ + (2 ^ 94)⁻¹) := by ring
     _ ≤ _ := by
         gcongr ?_ * _ + ?_ * _ + ?_
         · cases p <;> simp only [rateCoeff, coeff] <;> push_cast <;> ennreal_num
         · ennreal_num
-        · cases p <;> simp only [scanFloor, wotsRoot, floorExp] <;> ennreal_num
+        · cases p <;> simp only [scanFloor, wotsRoot, wideFloorExp] <;> ennreal_num
 
 theorem wideLedger_sq_le (d W : ℕ) : wideLedger p d W ^ 2 ≤ wideRaw p d W :=
   pow_le_pow_left' (wideLedger_le_amp p d W) 2
@@ -164,7 +165,7 @@ theorem wideCurve_large (hw : 2^151 < W) : wideCurve p d W = 1 := by
     exact ENNReal.one_le_rpow hL (by norm_num)
   unfold wideRaw
   calc (1 : ℝ≥0∞) ≤ 24 * workAmp p W 1 := h1
-    _ ≤ coeff p * depthAmp (d * W) 1 + 24 * workAmp p W 1 + (2 ^ floorExp p)⁻¹ := by
+    _ ≤ coeff p * depthAmp (d * W) 1 + 24 * workAmp p W 1 + (2 ^ wideFloorExp p)⁻¹ := by
       rw [add_assoc, add_comm, add_assoc]
       exact le_add_right le_rfl
     _ ≤ _ := by

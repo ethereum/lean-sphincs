@@ -14,10 +14,10 @@ monotone in `d`, upward closed slices and the fresh bound `ε d` below `N + 1` e
 * `freshBound_rate_mono`: a fresh bound holds at every larger rate, so a port bound
   `u + price d + 224 c(T)` instantiates the common rate `u + price d + 2⁻¹⁶⁸`.
 * `paid_le_terminal`: the judge's leaves held against `B h d ∪ contactJ` pay at most
-  `reserve (mass (B h d) ρ) (6 ε d · wt ρ) (wt ρ) 2¹² 2⁻⁴²`, from grade at most `t`,
+  `reserve (mass (B h d) ρ) (6 ε d · wt ρ) (wt ρ) 2¹² 2⁻¹⁰⁰`, from grade at most `t`,
   `t + 3 · 920 ≤ N`.
 * `reserve_zero_eq`: at entry, with no terminal mass, the reserve is `(k √r + e) √w`; with the
-  verify credit `k = 4096`, `r = 6 (u + c + 2⁻¹⁶⁸)` and `e = 2⁻⁴² + s 2⁻⁶⁰` the scalar entry bound
+  verify credit `k = 4096`, `r = 6 (u + c + 2⁻¹⁶⁸)` and `e = 2⁻¹⁰⁰ + s 2⁻⁶⁰` the scalar entry bound
   makes it at most `2⁻³³ √w`.
 -/
 
@@ -78,7 +78,7 @@ theorem paid_le_terminal {H : Type}
     (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic t) ρ.matrix) :
     letI := p.params
     paid π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) m₀ o ρ ^ (2⁻¹ : ℝ) ≤
-      Cut.reserve (Cut.mass (B h d) ρ) (6 * ε d * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12) ((2 ^ 42)⁻¹) :=
+      Cut.reserve (Cut.mass (B h d) ρ) (6 * ε d * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12) ((2 ^ 100)⁻¹) :=
   paid_le_of π p P T y f m₀ (B h d) (hB.up h d) (hB.fin d) (hB.fresh h d) htN Inv I o hx ρ hs hg
 
 /-- **The reserve with no terminal mass** is `(k √r + e) √w`: the entry cost of the verify

@@ -68,7 +68,7 @@ theorem loss_le (p : Profile) (P q : ℕ) :
 
 /-- The static remainder after both hops, at the frozen game of the serial expansion `b`. -/
 noncomputable def frozenRest (p : Profile) (b : QuantumGame.Adversary Ports) : ℝ≥0∞ :=
-  (avg (Load.frozenWin p b) + (2 ^ 358)⁻¹ + (2 ^ 79)⁻¹ + (2 ^ 240)⁻¹) +
+  (avg (Load.frozenWin p b) + (2 ^ 358)⁻¹ + (2 ^ 95)⁻¹ + (2 ^ 240)⁻¹) +
     Wots.qrpmWotsLoss p + windowLoss p
 
 end leanSphincs.QuantumGame.Parallel.Qrpm

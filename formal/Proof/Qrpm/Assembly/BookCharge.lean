@@ -13,7 +13,7 @@ open scoped ENNReal
 
 noncomputable def crossingFee : ℝ≥0∞ := ((2:ℝ≥0∞)^240)⁻¹
 noncomputable def guardFee : ℝ≥0∞ := ((2:ℝ≥0∞)^400)⁻¹
-noncomputable def baseFee (s : ℕ) : ℝ≥0∞ := ((2:ℝ≥0∞)^42)⁻¹ + s * ((2:ℝ≥0∞)^60)⁻¹
+noncomputable def baseFee (s : ℕ) : ℝ≥0∞ := ((2:ℝ≥0∞)^100)⁻¹ + s * ((2:ℝ≥0∞)^60)⁻¹
 
 private theorem root120 {a : ℝ≥0∞} (ha : a ≤ crossingFee) :
     a ^ (2⁻¹ : ℝ) ≤ (2 ^ 120 : ℝ≥0∞)⁻¹ := by

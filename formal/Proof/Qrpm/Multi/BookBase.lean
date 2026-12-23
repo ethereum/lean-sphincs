@@ -21,13 +21,13 @@ user as record and the chronological tagged log and tagged memo as classical con
 * the rate `price6ₙ d = 6 (2^-160 + topPrice d + 2^-168)`, one rate for the whole layer;
 * the validity `validBookₙ`: `ValidJ` of the common store under the ceiling `2^155`, with the physical
   room `6 P h` of the `h` remaining direct layers of width `P` and the `r` remaining attempts;
-* verifier coefficient `4096`, fixed terminal amplitude `2^-42` and per-attempt fee `fSign p`.
+* verifier coefficient `4096`, fixed terminal amplitude `2^-100` and per-attempt fee `fSign p`.
 
 `poolBookₙ` (one residual for all users) and `sepBookₙ` (one residual per user) are the two
 forecasts of the same process.
 
 * `bookₙ_bank`, `bookₙ_rate`, `bookₙ_bound`: the reserve
-  `√bank + (4096 + h c) √(rate wt) + (2^-42 + r fSign) √wt`;
+  `√bank + (4096 + h c) √(rate wt) + (2^-100 + r fSign) √wt`;
 * `mass_le_bookₙ_bank`, `price6ₙ_le_bookₙ_rate`: terminal domination on eligible coordinates;
 * `bookₙ_bank_eq_zero`: zero bank on a register sector outside the event at every completion.
 -/
@@ -61,7 +61,7 @@ noncomputable def bookₙ {Q : Type} (Tp : Tapes n (@ForsPrice.View p.params))
     (res : (Q → ℕ) → Tp.Res) :
     MeterBook (QReg.of (StoreJ p n M)) (CtxJ n) (Fin n → @Journal p.params) Q :=
   meterTape Tp res (@Shared.seenₙ p.params n) (evₙ π p A T y F t) (@price6ₙ p.params n)
-    (validBookₙ π p A T y f t B P) 4096 ((2 : ℝ≥0∞) ^ 42)⁻¹ (fSign p)
+    (validBookₙ π p A T y f t B P) 4096 ((2 : ℝ≥0∞) ^ 100)⁻¹ (fSign p)
 
 /-- **The pooled book**: one residual capacity for all users. -/
 noncomputable def poolBookₙ :
@@ -98,7 +98,7 @@ theorem bookₙ_bound {D : QReg} (c : ℝ≥0∞) (j : Fin n → @Journal p.para
     (bookₙ π p A T y f F t B P Tp res).bound c j h r cap ρ =
       reserve (Tp.expect (res cap) (@Shared.seenₙ p.params n j) fun d ↦ evₙ π p A T y F t j d ρ)
         (Tp.expect (res cap) (@Shared.seenₙ p.params n j) (@price6ₙ p.params n) * wt ρ) (wt ρ)
-        (4096 + h * c) (((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) :=
+        (4096 + h * c) (((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p) :=
   rfl
 
 /-- Every completion contains the disclosures of the selected eligible user. -/

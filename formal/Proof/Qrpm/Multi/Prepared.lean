@@ -25,7 +25,7 @@ background triple `t = (h, k, k')`. `UsableAll π p A Tb y f t` asks:
 **Failure** (`avg_not_prepared_le`): with injective public words kept as an indicator inside the
 average, the joint condition fails for at most `preparedCost n`, the ledger summands at the
 count majorants `R = roundBound n`, `N = trialBound n`, `D₀ = labelBound n`:
-`n (2^-62 + 2^-140) + (R² + R N) 2^-1088 + E_sep (R + N) + D₀² 2^-1087 + E_occ(D₀)
+`n (2^-67 + 2^-140) + (R² + R N) 2^-1088 + E_sep (R + N) + D₀² 2^-1087 + E_occ(D₀)
 + N D₀ 2^-1087 + 2^-1856`, for every number of users. Dropping the other users' indicators gives
 exactly the scalar marginals
 (`jointAvg_coord`); the joint terms are paid once, never per user. All are unconditional
@@ -272,7 +272,7 @@ variable (p : Profile) {n : ℕ}
 /-- **The cost of the joint preparation** at the ledger's count majorants: the users' marginals,
 the joint skeleton, the global digest load, the digest `k'` rows and sparse lines. -/
 noncomputable def preparedCost (n : ℕ) : ℝ≥0∞ :=
-  n * (((2 : ℝ≥0∞) ^ 62)⁻¹ + ((2 : ℝ≥0∞) ^ 140)⁻¹) +
+  n * (((2 : ℝ≥0∞) ^ 67)⁻¹ + ((2 : ℝ≥0∞) ^ 140)⁻¹) +
     ((((roundBound n : ℕ) : ℝ≥0∞) ^ 2 + (roundBound n : ℕ) * (trialBound n : ℕ)) *
       ((2 : ℝ≥0∞) ^ 1088)⁻¹ + sepCeiling (roundBound n + trialBound n)) +
     (((labelBound n : ℕ) : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ + occCost (labelBound n)) +
@@ -305,7 +305,7 @@ theorem avg_not_prepared_le :
   refine (jointAvg_mono hpt).trans ?_
   -- the users' marginals
   have hU (i : Fin n) : jointAvg p n (fun A Tb π y f k k' h ↦
-      flag (¬Prepared π p (A i) (Tb i) (y i) f (h, k, k'))) ≤ ((2 : ℝ≥0∞) ^ 62)⁻¹ := by
+      flag (¬Prepared π p (A i) (Tb i) (y i) f (h, k, k'))) ≤ ((2 : ℝ≥0∞) ^ 67)⁻¹ := by
     rw [jointAvg_coord i fun P T π y f k k' h ↦ flag (¬Prepared π p P T y f (h, k, k'))]
     exact prepared_bad p
   have hB (i : Fin n) : jointAvg p n (fun A Tb π y f k k' h ↦
@@ -366,7 +366,7 @@ theorem avg_not_prepared_le :
         flag (¬Prepared π p (A i) (Tb i) (y i) f (h, k, k')))) +
       ∑ i : Fin n, jointAvg p n (fun A Tb π y f k k' h ↦
         flag (¬ApartBoundary p (A i) (Tb i) (y i))) ≤
-      n * (((2 : ℝ≥0∞) ^ 62)⁻¹ + ((2 : ℝ≥0∞) ^ 140)⁻¹) := by
+      n * (((2 : ℝ≥0∞) ^ 67)⁻¹ + ((2 : ℝ≥0∞) ^ 140)⁻¹) := by
     refine (add_le_add (Finset.sum_le_sum fun i _ ↦ hU i) (Finset.sum_le_sum fun i _ ↦ hB i)).trans
       (le_of_eq ?_)
     simp only [Finset.sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]

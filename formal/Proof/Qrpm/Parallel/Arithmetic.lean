@@ -14,7 +14,7 @@ certified expected price `Curves.priceBound p` and `s = p.limit`.
   `rate_le`: at most `rateCoeff p / 2^80` for `c ≤ priceBound p` (`293/100` standard,
   `393/100` automated).
 * `entry_le`: the static verifier credit at entry,
-  `4096 √(6 (1 + ρ + 2^-8) u) + 2^-42 + s 2^-60 ≤ 2^-33`.
+  `4096 √(6 (1 + ρ + 2^-8) u) + 2^-100 + s 2^-60 ≤ 2^-33`.
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm
@@ -51,20 +51,20 @@ theorem rate_le (p : Profile) {c : ℝ≥0∞} (hc : c ≤ priceBound p) :
 theorem profileLimit_le (p : Profile) : p.limit ≤ 2 ^ 26 := by
   cases p <;> decide
 
-/-- **Static verifier credit at entry**: `4096 √(6 (u + c + 2^-168)) + 2^-42 + s 2^-60 ≤ 2^-33`
+/-- **Static verifier credit at entry**: `4096 √(6 (u + c + 2^-168)) + 2^-100 + s 2^-60 ≤ 2^-33`
 for every price `c ≤ priceBound p`. -/
 theorem entry_le (p : Profile) {c : ℝ≥0∞} (hc : c ≤ priceBound p) :
-    4096 * portRateAt c + ((2 : ℝ≥0∞) ^ 42)⁻¹ + (p.limit : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 60)⁻¹ ≤
+    4096 * portRateAt c + ((2 : ℝ≥0∞) ^ 100)⁻¹ + (p.limit : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 60)⁻¹ ≤
       ((2 : ℝ≥0∞) ^ 33)⁻¹ := by
   have hs : (p.limit : ℝ≥0∞) ≤ 2 ^ 26 := by exact_mod_cast profileLimit_le p
-  calc _ ≤ 4096 * (rateCoeff p / 2 ^ 80) + ((2 : ℝ≥0∞) ^ 42)⁻¹ + 2 ^ 26 * ((2 : ℝ≥0∞) ^ 60)⁻¹ := by
+  calc _ ≤ 4096 * (rateCoeff p / 2 ^ 80) + ((2 : ℝ≥0∞) ^ 100)⁻¹ + 2 ^ 26 * ((2 : ℝ≥0∞) ^ 60)⁻¹ := by
         gcongr
         exact rate_le p hc
     _ ≤ _ := by cases p <;> simp only [rateCoeff] <;> ennreal_num
 
 /-- `entry_le` at the certified price bound itself. -/
 theorem portEntry_le (p : Profile) :
-    4096 * portRate p + ((2 : ℝ≥0∞) ^ 42)⁻¹ + (p.limit : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 60)⁻¹ ≤
+    4096 * portRate p + ((2 : ℝ≥0∞) ^ 100)⁻¹ + (p.limit : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 60)⁻¹ ≤
       ((2 : ℝ≥0∞) ^ 33)⁻¹ :=
   entry_le p le_rfl
 

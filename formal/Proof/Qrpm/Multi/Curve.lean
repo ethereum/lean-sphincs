@@ -20,7 +20,7 @@ range. `raw` and `curve` evaluate it at the certified price `Multi.certPrice`. O
 
 For a wide adversary with `d` rounds and `W` slots, `wrawAt` and `wcurve` evaluate `ampAt2` with
 the depth rows at `(d W, 1)` and the work rows at `(W, 1)`: the squared amplitude is
-`(a(d★) √(d W) / 2^80 + 161 √(W L / 2^160) + 2^-27 √n)²` (`wcurve_le_curve` compares it to the
+`(a(d★) √(d W) / 2^80 + 161 √(W L / 2^160) + 2^-28 √n)²`, with the fixed row `wideFloor = 2^-28` (`wcurve_le_curve` compares it to the
 layered curve).
 -/
 
@@ -43,15 +43,26 @@ def ampAt (p : Profile) (n m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
     161 * (((m * q * limit p : ℕ) : ℝ≥0∞) * (2^160)⁻¹) ^ (2⁻¹ : ℝ) +
     (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2^27)⁻¹
 
+/-- The fixed amplitude per `√n` of the wide curve: what the ledger's fixed rows actually sum
+to. The fixed-width curve `ampAt` keeps the rounder `2^-27`, which its kernel-certified tables
+are computed with. -/
+def wideFloor (_p : Profile) : ℝ≥0∞ := (2^28)⁻¹
+
+theorem wideFloor_le (p : Profile) : wideFloor p ≤ (2^27)⁻¹ :=
+  ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
+
 /-- The amplitude with the depth term of `(m, q)` and the work term of `(m', q')`: rounds of any
 width take the depth term at `(d W, 1)` and the work term at `(W, 1)`. -/
 def ampAt2 (p : Profile) (n m q m' q' : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
   coeffAt d * q * (m : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2^80 +
     161 * (((m' * q' * limit p : ℕ) : ℝ≥0∞) * (2^160)⁻¹) ^ (2⁻¹ : ℝ) +
-    (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2^27)⁻¹
+    (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * wideFloor p
 
-theorem ampAt_eq_ampAt2 (p : Profile) (n m q : ℕ) (d : ℝ≥0∞) :
-    ampAt p n m q d = ampAt2 p n m q m q d := rfl
+theorem ampAt2_le_ampAt (p : Profile) (n m q : ℕ) (d : ℝ≥0∞) :
+    ampAt2 p n m q m q d ≤ ampAt p n m q d := by
+  unfold ampAt2 ampAt
+  gcongr
+  exact wideFloor_le p
 
 /-- The guarded squared amplitude: `0` without keys, `1` beyond `2^40` keys or `2^151` work. -/
 def rawAt (p : Profile) (n _B m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
@@ -234,9 +245,8 @@ theorem wcurve_le_curve (p : Profile) {n B d W m q : ℕ} (hd : d * W ≤ q * q 
   · rw [rawAt_of_range p B _ h0 hr.1 hr.2]
     refine min_le_min le_rfl ((wrawAt_le_sq p B _ hr.1 (hw.trans hr.2)).trans ?_)
     refine pow_le_pow_left' ?_ 2
-    rw [ampAt_eq_ampAt2]
-    unfold ampAt2
-    gcongr ?_ / _ + 161 * (((?_ : ℕ) : ℝ≥0∞) * _) ^ _ + _
+    unfold ampAt2 ampAt
+    gcongr ?_ / _ + 161 * (((?_ : ℕ) : ℝ≥0∞) * _) ^ _ + _ * ?_
     · rw [Nat.cast_one, mul_one, mul_assoc]
       gcongr
       calc ((d * W : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) ≤ ((q : ℝ≥0∞) ^ 2 * m) ^ (2⁻¹ : ℝ) :=
@@ -246,6 +256,7 @@ theorem wcurve_le_curve (p : Profile) {n B d W m q : ℕ} (hd : d * W ≤ q * q 
             rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Grades.rpow_inv_two_sq]
     · rw [Nat.mul_one]
       exact Nat.mul_le_mul_right _ hw
+    · exact wideFloor_le p
   · have : rawAt p n B m q (certPrice p n B) = 1 := by
       rcases not_and_or.1 hr with h | h
       · exact rawAt_users p B m q _ (not_le.1 h)

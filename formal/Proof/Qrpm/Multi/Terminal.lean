@@ -19,7 +19,7 @@ all journals at their disclosures, off the global contact:
 * `paidₙ`: the winning weight of `judgeₙ` on `o` off `contactₙ`;
 * `paidₙ_le_of`: for any terminal event `B` with upward closed slices and the fresh bound `ε` below
   `N + 1` entries, from grade at most `t`, `t + 3 · 920 ≤ N`, the held leaves give
-  `√paidₙ ≤ reserve (mass B ρ) (6 ε wt) wt 2¹² 2⁻⁴²` (`JudgeCreditBound`, the scalar fresh port
+  `√paidₙ ≤ reserve (mass B ρ) (6 ε wt) wt 2¹² 2⁻¹⁰⁰` (`JudgeCreditBound`, the scalar fresh port
   bound and the keep corrections; the verifier makes `3 · 920` memory-keeping reads);
 * `startₙ_eq`: the global start register is the start hardware `startHwJ` of the whole forest;
 * `freshBound_bookBad7ₙ`: every slice of `bookBad7ₙ` at the start hardware has the fresh rate
@@ -28,7 +28,7 @@ all journals at their disclosures, off the global contact:
 * `supp_of_stateJ`: the decompressed support of the common book state;
 * `paidₙ_le_bookₙ`: **the terminal rule**: on a valid joint book state (either forecast), the paid
   part of the judge is at most the book's bound with no layer left,
-  `√bank + 4096 √(rate wt) + (2^-42 + r fSign) √wt`. The verifier credit `4096 √rate + 2^-42` is
+  `√bank + 4096 √(rate wt) + (2^-100 + r fSign) √wt`. The verifier credit `4096 √rate + 2^-100` is
   consumed **once**, for the one selected user; no union over users or targets.
 -/
 
@@ -74,7 +74,7 @@ theorem paidₙ_le_of (m₀ : Finset (@Coord p.params n) × (Fin n → M)) (o : 
     (hg : QuerySupportedOn (fun m : U × @Storeₙ p.params M n ↦ dbGrade m.2.1) (Set.Iic t)
       ρ.matrix) :
     paidₙ π p A w m₀ o ρ ^ (2⁻¹ : ℝ) ≤ reserve (mass B ρ) (6 * ε * wt ρ) (wt ρ) (2 ^ 12)
-      ((2 ^ 42)⁻¹) := by
+      ((2 ^ 100)⁻¹) := by
   let := p.params
   have h := runtimeR_credit B (contactₙ π p A w) hup hεtop hε Inv I (W := Shared.Won) m₀ _ hx
     (judgeₙ_calls (M := M) π p A w o) (judgeₙ_nonKeep (M := M) π p A w o) htN ρ hs hg
@@ -82,7 +82,7 @@ theorem paidₙ_le_of (m₀ : Finset (@Coord p.params n) × (Fin n → M)) (o : 
     unfold keepCost
     ring
   rw [hk] at h
-  exact closeG (3 * 920) _ two_mul_half42 calls_le keccak_small_a keccak_small_c h
+  exact closeG (3 * 920) _ two_mul_half100 calls_le keccak_small_a keccak_small_c h
 
 variable {π p A w}
 

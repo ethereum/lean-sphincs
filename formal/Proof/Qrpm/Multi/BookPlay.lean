@@ -27,7 +27,7 @@ global trial registry (zero initial bank at the start hardware `startHwJ`), ever
 capped adversary with `d` rounds and `W` slots unfolding along `wsimLayer` satisfies
 
 `val ≤ bankAmp (d W) 1 t d★ fSign ² · wt`,
-`bankAmp (d W) 1 t d φ = (6 √(d W) + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`,
+`bankAmp (d W) 1 t d φ = (6 √(d W) + 4096) √(6 (u + d + 2^-168)) + 2^-100 + t φ`,
 
 at the forecast price `d★ = forecastPrice p n B` (the minimum of the pooled and separate
 analyses, taken after both full inequalities) and the per-attempt fee `fSign p`.

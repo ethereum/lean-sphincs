@@ -17,17 +17,18 @@ The rows of the ledger are, in order:
 | source | amplitude |
 |---|---|
 | `Book` sector and terminal | `6 q √P √(6 (u + price + 2^-168)) + 2^-33` |
-| `ShadowAggregate` unusable sectors | `√(2^-61 + 2^-1856)` |
+| `ShadowAggregate` unusable sectors | `√(2^-66 + 2^-1856)` |
 | terminal contact | `√((6 W + Kp) u) + S` |
 | compressed-to-pruned `WindowCut` | `S + 2^-46` |
 | grouped `SingleBound` | `12 x + √(Kp u)` |
 | `Projection` / `VerifiedSurrogate` | `√(2^-68 + publicLoss p)` |
-| `Verified` / `StaticWave` | `√(2^-358 + 2^-79 + 2^-240 + qrpmWotsLoss p + windowLoss p)` |
+| `Verified` / `StaticWave` | `√(2^-358 + 2^-95 + 2^-240 + qrpmWotsLoss p + windowLoss p)` |
 | two original-permutation comparisons | `(8 q √P + 2^34) / 2^128` |
 
 The leading coefficient uses `12 + 6 √(6 (1 + ρ + 2^-8)) + 8/2^48 ≤ a`, the work coefficient
 `√6 + 2 √108 ≤ 24` with `L ≥ 1`, and the fixed terms, including `2 √(Kp u)` and
-`2 √((18 Kp + 38 s) L u)`, sum below `2^-28`.
+`2 √((18 Kp + 38 s) L u)`, sum below `2^-31` (`wideFloorExp`; the parallel curve keeps the rounder
+`2^-floorExp = 2^-28` of its certified tables).
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm
@@ -49,9 +50,9 @@ def scanAmp (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
 def bookRow (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
   6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) * portRate p + ((2 : ℝ≥0∞) ^ 33)⁻¹
 
-/-- `ShadowAggregate` unusable sectors: `√(2^-61 + 2^-1856)`. -/
+/-- `ShadowAggregate` unusable sectors: `√(2^-66 + 2^-1856)`. -/
 def unusableRow : ℝ≥0∞ :=
-  (((2 : ℝ≥0∞) ^ 61)⁻¹ + ((2 : ℝ≥0∞) ^ 1856)⁻¹) ^ (2⁻¹ : ℝ)
+  (((2 : ℝ≥0∞) ^ 66)⁻¹ + ((2 : ℝ≥0∞) ^ 1856)⁻¹) ^ (2⁻¹ : ℝ)
 
 /-- Terminal contact via `ShadowGentle`: `√((6 W + Kp) u) + S`. -/
 def contactRow (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
@@ -70,9 +71,9 @@ def groupedRow (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
 def projectionRow (p : Profile) : ℝ≥0∞ :=
   (((2 : ℝ≥0∞) ^ 68)⁻¹ + publicLoss p) ^ (2⁻¹ : ℝ)
 
-/-- `Verified` / `StaticWave/Reduce`: `√(2^-358 + 2^-79 + 2^-240 + qrpmWotsLoss p + windowLoss p)`. -/
+/-- `Verified` / `StaticWave/Reduce`: `√(2^-358 + 2^-95 + 2^-240 + qrpmWotsLoss p + windowLoss p)`. -/
 def staticRow (p : Profile) : ℝ≥0∞ :=
-  (((2 : ℝ≥0∞) ^ 358)⁻¹ + ((2 : ℝ≥0∞) ^ 79)⁻¹ + ((2 : ℝ≥0∞) ^ 240)⁻¹ + qrpmWotsLoss p +
+  (((2 : ℝ≥0∞) ^ 358)⁻¹ + ((2 : ℝ≥0∞) ^ 95)⁻¹ + ((2 : ℝ≥0∞) ^ 240)⁻¹ + qrpmWotsLoss p +
     windowLoss p) ^ (2⁻¹ : ℝ)
 
 /-- The two original-permutation comparisons: `(8 q √P + 2^34) / 2^128`. -/
@@ -128,11 +129,11 @@ theorem book_le (p : Profile) (P q : ℕ) :
         gcongr; exact portRate_le p
     _ = _ := by simp only [div_eq_mul_inv]; ring
 
-theorem unusable_le : unusableRow ≤ ((2 : ℝ≥0∞) ^ 30)⁻¹ := by
-  refine root_le_of_le_sq ?_
-  calc _ ≤ ((2 : ℝ≥0∞) ^ 61)⁻¹ + ((2 : ℝ≥0∞) ^ 61)⁻¹ := by
-        gcongr <;> norm_num
-    _ ≤ _ := by ennreal_num
+theorem unusable_le : unusableRow ≤ ((2 : ℝ≥0∞) ^ 33)⁻¹ + ((2 : ℝ≥0∞) ^ 200)⁻¹ :=
+  (root_add_le _ _).trans (add_le_add (root_le_of_le_sq (by ennreal_num))
+    (root_le_of_le_sq (by
+      rw [← ENNReal.inv_pow (n := 2), ← pow_mul]
+      exact ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num)))))
 
 /-- `√(6 W u) ≤ √6 · √(W L u)` as `L ≥ 1`. -/
 theorem contact_root_le (p : Profile) (P q : ℕ) :
@@ -184,7 +185,7 @@ theorem projection_le (p : Profile) : projectionRow p ≤ ((2 : ℝ≥0∞) ^ 34
   · cases p <;> simp only [publicLoss] <;> ennreal_num
 
 theorem static_le (p : Profile) :
-    staticRow p ≤ ((2 : ℝ≥0∞) ^ 179)⁻¹ + (2 ^ 39)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p + (2 ^ 200)⁻¹ := by
+    staticRow p ≤ ((2 : ℝ≥0∞) ^ 179)⁻¹ + (2 ^ 47)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p + (2 ^ 200)⁻¹ := by
   refine (root_add_le _ _).trans (add_le_add ?_ ?_)
   · refine (root_add_le _ _).trans (add_le_add ?_ ?_)
     · refine (root_add_le _ _).trans (add_le_add ?_ (root_le_of_le_sq ?_))

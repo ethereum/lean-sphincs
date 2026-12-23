@@ -71,6 +71,16 @@ def floorExp : Profile → ℕ
   | .standard => 28
   | .automated => 28
 
+/-- The fixed amplitude `2^-wideFloorExp` of the wide curve: what the ledger's fixed rows actually
+sum to. The parallel curve keeps the rounder `2^-floorExp`, which its kernel-certified tables are
+computed with. -/
+def wideFloorExp : Profile → ℕ
+  | .standard => 31
+  | .automated => 31
+
+theorem floorExp_le_wideFloorExp (p : Profile) : floorExp p ≤ wideFloorExp p := by
+  cases p <;> decide
+
 noncomputable section
 
 /-- Depth-amplified search, work-dependent contact and window costs, and the fixed floor. -/

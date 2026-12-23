@@ -31,7 +31,8 @@ union over `2^50 · 2^480` pairs costs at most `2^-557`.
 
 **The package** (`avg_static_le`, per profile `avg_staticOK_profile`): over uniform
 `(π, y, f, k, k', h)`, `StaticOK` fails under `PermGood π 18` and `HCapLoad18` (used for (5) only) for
-at most seven terms of `2^-66`, below `8 · 2^-66 = 2^-63`. The probability of `¬HCapLoad18` and of
+at most `2^-90` for the commitment (6) and less than `2^-380` for each of the other six terms,
+below `2^-89`. The probability of `¬HCapLoad18` and of
 `¬PermGood π 18` are separate.
 -/
 
@@ -204,20 +205,38 @@ theorem frozenSlack_le66 (hkeys : keyBound ≤ 2 ^ 31) (hR : Fintype.card Round 
     _ = ((2 : ℝ≥0∞) ^ 72)⁻¹ := Load.two_pow_mul_inv 2 72
     _ ≤ ((2 : ℝ≥0∞) ^ 66)⁻¹ := inv_two_pow_le (by norm_num)
 
+/-- The trial counts of (1) are negligible: `#trials · |Round| · G / |Z| ≤ 2^-380` for `G ≤ 18`. -/
+theorem trial_term_small {G : ℕ} (hG : G ≤ 18) (hkeys : keyBound ≤ 2 ^ 31)
+    (hR : Fintype.card Round ≤ 2 ^ 76) :
+    (#trials : ℝ≥0∞) * (Fintype.card Round * ((G : ℕ) * (Fintype.card Z : ℝ≥0∞)⁻¹)) ≤
+      ((2 : ℝ≥0∞) ^ 380)⁻¹ := by
+  have ht : (#trials : ℝ≥0∞) ≤ 2 ^ 50 := by exact_mod_cast card_trials_le hkeys
+  have hR' : (Fintype.card Round : ℝ≥0∞) ≤ 2 ^ 76 := by exact_mod_cast hR
+  have hG' : ((G : ℕ) : ℝ≥0∞) ≤ 2 ^ 5 := by exact_mod_cast hG.trans (by norm_num)
+  have hZ : (Fintype.card Z : ℝ≥0∞) = (2 : ℝ≥0∞) ^ 512 := by
+    rw [Load.card_capacity, Nat.cast_pow, Nat.cast_ofNat]
+  rw [hZ]
+  calc _ ≤ (2 : ℝ≥0∞) ^ 50 * (2 ^ 76 * (2 ^ 5 * ((2 : ℝ≥0∞) ^ (131 + 381))⁻¹)) := by gcongr
+    _ = 2 ^ 131 * ((2 : ℝ≥0∞) ^ (131 + 381))⁻¹ := by ring
+    _ = ((2 : ℝ≥0∞) ^ 381)⁻¹ := Load.two_pow_mul_inv 131 381
+    _ ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ := inv_two_pow_le (by norm_num)
+
 variable (M)
 
-/-- **The static package fails for at most `2^-63`** over uniform `(π, y, f, k, k', h)`, under
+/-- **The static package fails for at most `2^-89`** over uniform `(π, y, f, k, k', h)`, under
 `PermGood π 18` and `HCapLoad18` at the frozen keys. -/
 theorem avg_static_le (hP : Pb.length = N) (hr : ∀ y, (root y).length = N)
     (hkeys : keyBound ≤ 2 ^ 31) (hR : Fintype.card Round ≤ 2 ^ 76) :
     avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
         (h : Z → X) ↦ flag (PermGood π 18 ∧ Load.HCapLoad18 Pb (root y) (keys f).1 (keys f).2 π ∧
-          ¬StaticOKAt M Pb (root y) π y f k k' h)) ≤ ((2 : ℝ≥0∞) ^ 63)⁻¹ := by
-  have hS := frozenSlack_le66 hkeys hR
+          ¬StaticOKAt M Pb (root y) π y f k k' h)) ≤ ((2 : ℝ≥0∞) ^ 89)⁻¹ := by
+  have hS1 := trial_term_small (G := 18) le_rfl hkeys hR
+  have hS2 := trial_term_small (G := 1) (by norm_num) hkeys hR
+  rw [Nat.cast_one, one_mul] at hS2
   -- (1) K
   have T1 : avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
       (h : Z → X) ↦ flag (KHit M y M.P (GraphView.publicData (lab M y)))) ≤
-      ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 380)⁻¹ := by
     have hZX : (Fintype.card Z : ℝ≥0∞) ≤ Fintype.card X := by
       rw [Load.card_capacity, Load.card_rate, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat]
       exact pow_le_pow_right₀ one_le_two (by norm_num)
@@ -225,62 +244,60 @@ theorem avg_static_le (hP : Pb.length = N) (hr : ∀ y, (root y).length = N)
     simp only [avg_const]
     refine (avg_kHit_le M (fun _ ↦ M.P) (fun y ↦ GraphView.publicData (lab M y))
       (fun _ _ _ ↦ rfl) (fun _ _ e ↦ by rw [e])).trans ?_
-    exact (mul_le_mul' le_rfl (mul_le_mul' le_rfl (ENNReal.inv_le_inv.2 hZX))).trans
-      (term2_le_slack.trans hS)
+    exact (mul_le_mul' le_rfl (mul_le_mul' le_rfl (ENNReal.inv_le_inv.2 hZX))).trans hS2
   -- (1) K'
   have T2 : avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
       (h : Z → X) ↦ flag (PermGood π 18 ∧ K'Hit M π y f M.P (GraphView.publicData (lab M y)) k)) ≤
-      ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 380)⁻¹ := by
     refine avg_le fun (π : Equiv.Perm (X × Z)) ↦ avg_le fun (y : Round → X) ↦
       avg_le fun (f : JointKey) ↦ ?_
     simp only [avg_const]
     by_cases hpg : PermGood π 18
     · exact (avg_mono fun (k : X → Z) ↦ flag_mono fun h ↦ h.2).trans
-        ((avg_k'Hit_le hpg).trans (term1_le_slack.trans hS))
+        ((avg_k'Hit_le hpg).trans hS1)
     · exact (avg_le fun (k : X → Z) ↦ (flag_false fun h ↦ hpg h.1).le).trans zero_le
   -- (1) H
   have T3 : avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
       (h : Z → X) ↦ flag (HHit M π y f M.P (GraphView.publicData (lab M y)) k k')) ≤
-      ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 380)⁻¹ := by
     refine avg_le fun (π : Equiv.Perm (X × Z)) ↦ avg_le fun (y : Round → X) ↦
       avg_le fun (f : JointKey) ↦ avg_le fun (k : X → Z) ↦ ?_
     simp only [avg_const]
-    exact (avg_hHit_le k).trans (term2_le_slack.trans hS)
+    exact (avg_hHit_le k).trans hS2
   -- (2) XiInj
   have T4 : avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
       (h : Z → X) ↦ flag (PermGood π 18 ∧ ¬XiInj M.P (GraphView.publicData (lab M y)) π k)) ≤
-      ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 394)⁻¹ := by
     refine avg_le fun (π : Equiv.Perm (X × Z)) ↦ avg_le fun (y : Round → X) ↦
       avg_le fun (f : JointKey) ↦ ?_
     simp only [avg_const]
     by_cases hpg : PermGood π 18
     · exact (avg_mono fun (k : X → Z) ↦ flag_mono fun h ↦ h.2).trans
-        ((avg_not_xiInj_le (G := 18) (by norm_num) hpg.rate hkeys).trans
-          (inv_two_pow_le (by norm_num)))
+        (avg_not_xiInj_le (G := 18) (by norm_num) hpg.rate hkeys)
     · exact (avg_le fun (k : X → Z) ↦ (flag_false fun h ↦ hpg h.1).le).trans zero_le
   -- (2) CapInj
   have T5 : avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
       (h : Z → X) ↦ flag (¬CapInj M.P (GraphView.publicData (lab M y)) π k k')) ≤
-      ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 412)⁻¹ := by
     refine avg_le fun (π : Equiv.Perm (X × Z)) ↦ avg_le fun (y : Round → X) ↦
       avg_le fun (f : JointKey) ↦ avg_le fun (k : X → Z) ↦ ?_
     simp only [avg_const]
-    exact (avg_not_capInj_le hkeys).trans (inv_two_pow_le (by norm_num))
+    exact avg_not_capInj_le hkeys
   -- (3) Committed
   have T6 : avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
       (h : Z → X) ↦ flag (CapInj M.P (GraphView.publicData (lab M y)) π k k' ∧
         ¬Committed M.P (GraphView.publicData (lab M y)) (keccakAt π k k' h))) ≤
-      ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 90)⁻¹ := by
     refine avg_le fun (π : Equiv.Perm (X × Z)) ↦ avg_le fun (y : Round → X) ↦ avg_le fun (f : JointKey) ↦ avg_le fun (k : X → Z) ↦ avg_le fun (k' : X → Z) ↦ ?_
     by_cases hc : CapInj M.P (GraphView.publicData (lab M y)) π k k'
     · exact (avg_mono fun (_ : Z → X) ↦ flag_mono fun h ↦ h.2).trans
         ((avg_not_committed_le_budget hc).trans
-        ((budget_le74 (card_activeKeys_le.trans hkeys)).trans (inv_two_pow_le (by norm_num))))
+        (budget_le90 (card_activeKeys_le.trans hkeys)))
     · exact (avg_le fun (_ : Z → X) ↦ (flag_false fun h ↦ hc h.1).le).trans zero_le
   -- (4) digest k' rows, over π
   have T7 : avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
       (h : Z → X) ↦ flag (DigK' M.P (GraphView.publicData (lab M y)) π k Pb (root y) (keys f).1)) ≤
-      ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+      ((2 : ℝ≥0∞) ^ 557)⁻¹ := by
     calc avg6 (fun (π : Equiv.Perm (X × Z)) (y : Round → X) (f : JointKey) (k k' : X → Z)
           (h : Z → X) ↦ flag (DigK' M.P (GraphView.publicData (lab M y)) π k Pb (root y)
             (keys f).1))
@@ -294,20 +311,27 @@ theorem avg_static_le (hP : Pb.length = N) (hr : ∀ y, (root y).length = N)
               flag (DigK' M.P (GraphView.publicData (lab M y)) π k Pb (root y) (keys f).1)) :=
           (avg_comm _).trans (avg_congr fun y ↦ (avg_comm _).trans
             (avg_congr fun f ↦ avg_comm _))
-      _ ≤ ((2 : ℝ≥0∞) ^ 66)⁻¹ := avg_le fun (y : Round → X) ↦ avg_le fun (f : JointKey) ↦ avg_le fun (k : X → Z) ↦
-          (avg_digK'_le _ _ k hP (hr y) _ hkeys).trans (inv_two_pow_le (by norm_num))
+      _ ≤ ((2 : ℝ≥0∞) ^ 557)⁻¹ := avg_le fun (y : Round → X) ↦ avg_le fun (f : JointKey) ↦ avg_le fun (k : X → Z) ↦
+          avg_digK'_le _ _ k hP (hr y) _ hkeys
   calc _ ≤ _ := avg6_mono (flag_static_le M Pb root hkeys)
     _ = _ := by simp only [avg6_add]
-    _ ≤ ((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ +
-          (((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ +
-            ((2 : ℝ≥0∞) ^ 66)⁻¹))))) :=
+    _ ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ + (((2 : ℝ≥0∞) ^ 380)⁻¹ + (((2 : ℝ≥0∞) ^ 380)⁻¹ +
+          (((2 : ℝ≥0∞) ^ 394)⁻¹ + (((2 : ℝ≥0∞) ^ 412)⁻¹ + (((2 : ℝ≥0∞) ^ 90)⁻¹ +
+            ((2 : ℝ≥0∞) ^ 557)⁻¹))))) :=
         add_le_add T1 (add_le_add T2 (add_le_add T3 (add_le_add T4 (add_le_add T5
           (add_le_add T6 T7)))))
-    _ ≤ ((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ +
-          (((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ + (((2 : ℝ≥0∞) ^ 66)⁻¹ +
-            ((2 : ℝ≥0∞) ^ 66)⁻¹))))) + ((2 : ℝ≥0∞) ^ 66)⁻¹ := le_self_add
-    _ = 2 ^ 3 * ((2 : ℝ≥0∞) ^ (3 + 63))⁻¹ := by ring
-    _ = ((2 : ℝ≥0∞) ^ 63)⁻¹ := Load.two_pow_mul_inv 3 63
+    _ ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹ + (((2 : ℝ≥0∞) ^ 93)⁻¹ + (((2 : ℝ≥0∞) ^ 93)⁻¹ +
+          (((2 : ℝ≥0∞) ^ 93)⁻¹ + (((2 : ℝ≥0∞) ^ 93)⁻¹ +
+            (2 ^ 3 * ((2 : ℝ≥0∞) ^ (3 + 90))⁻¹ + ((2 : ℝ≥0∞) ^ 93)⁻¹))))) := by
+        rw [Load.two_pow_mul_inv 3 90]
+        have i : ∀ a : ℕ, 93 ≤ a → ((2 : ℝ≥0∞) ^ a)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 93)⁻¹ :=
+          fun a ha ↦ inv_two_pow_le ha
+        exact add_le_add (i _ (by norm_num)) (add_le_add (i _ (by norm_num))
+          (add_le_add (i _ (by norm_num)) (add_le_add (i _ (by norm_num))
+            (add_le_add (i _ (by norm_num)) (add_le_add le_rfl (i _ (by norm_num)))))))
+    _ = 14 * ((2 : ℝ≥0∞) ^ 93)⁻¹ := by ring
+    _ ≤ 2 ^ 4 * ((2 : ℝ≥0∞) ^ (4 + 89))⁻¹ := by gcongr; norm_num
+    _ = ((2 : ℝ≥0∞) ^ 89)⁻¹ := Load.two_pow_mul_inv 4 89
 
 end scheme
 
@@ -328,7 +352,7 @@ theorem avg_staticOK_profile (p : Spec.Profile) (P : Private.Word) (T : Private.
       avg fun k : X → Z ↦ avg fun k' : X → Z ↦ avg fun h : Z → X ↦
         flag (PermGood π 18 ∧
           Load.HCapLoad18 P.toList (GraphLabels.rootBytes p y) (keys f).1 (keys f).2 π ∧
-          ¬StaticOK π p P T y f k k' h)) ≤ ((2 : ℝ≥0∞) ^ 63)⁻¹ := by
+          ¬StaticOK π p P T y f k k' h)) ≤ ((2 : ℝ≥0∞) ^ 89)⁻¹ := by
   let _ := p.params
   have hP : P.toList.length = N := by rw [Vector.length_toList]; rfl
   have hr : ∀ y : Round → X, (GraphLabels.rootBytes p y).length = N :=

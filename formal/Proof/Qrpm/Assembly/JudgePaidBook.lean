@@ -9,7 +9,7 @@ public import Proof.Qrpm.Assembly.ShadowLedger
 # The paid part of the QRPM judge against the book event
 
 `paid_le_of`: at memory-keeping verifier marks, the paid part is bounded by
-`reserve (mass B ρ) (6 ε · wt ρ) (wt ρ) 2¹² 2⁻⁴²` for an arbitrary terminal event `B` with upward
+`reserve (mass B ρ) (6 ε · wt ρ) (wt ρ) 2¹² 2⁻¹⁰⁰` for an arbitrary terminal event `B` with upward
 closed slices and the fresh bound `ε` below `N + 1` entries, from grade at most `t`,
 `t + 3 · 920 ≤ N`, if the judge's leaves are held against `B ∪ contactJ`.
 `paid_le`: the instance at the book event `Book.bad π p P T y f t j d`.
@@ -42,7 +42,7 @@ theorem paid_le_of (B : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W m))
     (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic t) ρ.matrix) :
     letI := p.params
     paid π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) m₀ o ρ ^ (2⁻¹ : ℝ) ≤
-      Cut.reserve (Cut.mass B ρ) (6 * ε * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12) ((2 ^ 42)⁻¹) :=
+      Cut.reserve (Cut.mass B ρ) (6 * ε * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12) ((2 ^ 100)⁻¹) :=
   judge_credit π p P T y f m₀ o B (contactJ (M := M) π p P T y f) hup hεtop hε htN Inv I hx ρ hs
     hg
 

@@ -20,7 +20,7 @@ memoized word (`issₙ`). Every request, fresh, repeated or failed, consumes one
 of the residual.
 
 * `tiny_le_bookₙ`: a projection keeping at most `2^-512` of the weight is paid by the fixed
-  amplitude `2^-42` of the book.
+  amplitude `2^-100` of the book.
 * `fresh_wordₙ`: one word of a memo miss. After the clear alternative (`clear_alternativeJ`) the
   request factors exactly (`request_eqₙ`) into the record port (`Recording`), the joint stopped scan
   of `u`'s window (`scan_bookₙ`: crossings, guards, forecast head, fee `fSign p`) and the lifted
@@ -72,7 +72,7 @@ theorem tiny_le_bookₙ (c : ℝ≥0∞) (j : Fin n → @Journal p.params) (h r 
         Compare.root_mono (hv.trans hx)
     _ = ((2 : ℝ≥0∞) ^ 256)⁻¹ * wt ρ ^ (2⁻¹ : ℝ) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Curves.root_inv_pow' 256 512 rfl]
-    _ ≤ (((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) * wt ρ ^ (2⁻¹ : ℝ) := by
+    _ ≤ (((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p) * wt ρ ^ (2⁻¹ : ℝ) := by
         refine mul_le_mul' (le_trans ?_ le_self_add) le_rfl
         exact ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
 

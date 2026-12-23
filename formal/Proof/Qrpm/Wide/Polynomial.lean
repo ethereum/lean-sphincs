@@ -7,7 +7,7 @@ public import Proof.Qrpm.Parallel.Tables.Work
 /-!
 # Explicit formulas for the wide curve
 
-`wideCurve p d W` is at most `(3 c² d W + 1728 W L) / 2^160 + 3 / 2^(2 floorExp)`
+`wideCurve p d W` is at most `(3 c² d W + 1728 W L) / 2^160 + 3 / 2^(2 wideFloorExp)`
 (`wide_polynomial`), and at most the parallel curve at any width `P` and depth `q` with
 `d W ≤ P q²` and `W ≤ P q` (`wideCurve_le_curve`). The second comparison reads the half bound
 off the parallel tables: at most `2^40` rounds and `2^108` (standard) or `2^107` (automated)
@@ -52,29 +52,29 @@ private theorem three (a b c : ℝ≥0∞) (ha : a ≠ ⊤) (hb : b ≠ ⊤) (hc
 
 theorem wide_polynomial (p : Profile) (d W : ℕ) :
     wideCurve p d W ≤ (3 * (coeff p : ℝ≥0∞) ^ 2 * d * W + 1728 * W * limit p) / 2 ^ 160 +
-      3 / 2 ^ (2 * floorExp p) := by
+      3 / 2 ^ (2 * wideFloorExp p) := by
   unfold wideCurve wideRaw
   refine min_le_of_right_le ((three _ _ _ ?_ ?_ (by finiteness)).trans ?_)
   · unfold depthAmp
     finiteness
   · unfold workAmp
     finiteness
-  rw [depth_sq, work_sq, ← ENNReal.inv_pow, ← pow_mul, Nat.mul_comm (floorExp p)]
+  rw [depth_sq, work_sq, ← ENNReal.inv_pow, ← pow_mul, Nat.mul_comm (wideFloorExp p)]
   simp only [div_eq_mul_inv, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
   exact le_of_eq (by ring)
 
 theorem wide_standard_closed (d W : ℕ) :
     wideCurve .standard d (2 * W) ≤
-      (5400 * (d : ℝ≥0∞) * W + 3456 * W * 2 ^ 20) / 2 ^ 160 + 3 / 2 ^ 56 := by
+      (5400 * (d : ℝ≥0∞) * W + 3456 * W * 2 ^ 20) / 2 ^ 160 + 3 / 2 ^ 62 := by
   apply (wide_polynomial .standard d (2 * W)).trans_eq
-  simp only [coeff, floorExp, limit, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, div_eq_mul_inv]
+  simp only [coeff, wideFloorExp, limit, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, div_eq_mul_inv]
   ring
 
 theorem wide_automated_closed (d W : ℕ) :
     wideCurve .automated d (2 * W) ≤
-      (7776 * (d : ℝ≥0∞) * W + 3456 * W) / 2 ^ 160 + 3 / 2 ^ 56 := by
+      (7776 * (d : ℝ≥0∞) * W + 3456 * W) / 2 ^ 160 + 3 / 2 ^ 62 := by
   apply (wide_polynomial .automated d (2 * W)).trans_eq
-  simp only [coeff, floorExp, limit, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat, div_eq_mul_inv]
+  simp only [coeff, wideFloorExp, limit, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat, div_eq_mul_inv]
   ring
 
 /-- `x ≤ y` from `x² ≤ y²`. -/
@@ -87,7 +87,8 @@ private theorem le_of_sq_le {x y : ℝ≥0∞} (h : x ^ 2 ≤ y ^ 2) : x ≤ y :
 theorem wideRaw_le_raw (p : Profile) {d W P q : ℕ} (hd : d * W ≤ P * q * q) (hw : W ≤ P * q) :
     wideRaw p d W ≤ raw p P q := by
   unfold wideRaw raw
-  refine pow_le_pow_left' (add_le_add (add_le_add ?_ ?_) le_rfl) 2
+  refine pow_le_pow_left' (add_le_add (add_le_add ?_ ?_)
+    (ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (floorExp_le_wideFloorExp p)))) 2
   · refine le_of_sq_le ?_
     rw [depth_sq, search_sq]
     gcongr

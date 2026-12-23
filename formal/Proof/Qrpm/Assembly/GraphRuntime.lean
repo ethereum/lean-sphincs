@@ -176,7 +176,7 @@ theorem frozenWin_le_runtimeWin (b : Adversary Ports) (w : Word × Table) :
 
 /-- The private QRPM game against the averaged runtime-1 game of the graph signer. -/
 theorem private_le_runtimeWin (a : Adversary Ports) : privateWin p a ≤
-    (avg (runtimeWin m₀ p (Surrogates.forget p a)) + (2 ^ 358)⁻¹ + (2 ^ 79)⁻¹ + (2 ^ 240)⁻¹) +
+    (avg (runtimeWin m₀ p (Surrogates.forget p a)) + (2 ^ 358)⁻¹ + (2 ^ 95)⁻¹ + (2 ^ 240)⁻¹) +
       Wots.qrpmWotsLoss p + windowLoss p :=
   (private_le_frozenWin p a).trans (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add
     (avg_mono fun w ↦ frozenWin_le_runtimeWin m₀ p _ w) le_rfl) le_rfl) le_rfl) le_rfl) le_rfl)

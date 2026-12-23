@@ -16,7 +16,8 @@ classical.
 
 All four theorems use the counting mode `{.direct}`.
 
-- `q` limits the adversary's queries of `π` and `π⁻¹`, one for each slot of each round. Only
+- `q` limits the adversary's queries of `π` and `π⁻¹` in total over all rounds: a slot is one
+  query of `π` or `π⁻¹` within a round, so the count is the sum of the widths of the rounds. Only
   these queries count toward `q`.
 - `depth` limits the number of rounds.
 - `maxTotalSignings = maxUsers * maxSignings` limits classical signing requests across all users,
@@ -40,8 +41,8 @@ open scoped ENNReal
 
 /-- Single-user QRPM strong unforgeability for the `standard` profile.
 
-- The adversary makes at most 130,687 classical signing requests and at most `q` parallel
-  superposition queries to `π` or `π⁻¹`, in at most `depth` rounds.
+- The adversary makes at most 130,687 classical signing requests and at most `q` queries to
+  `π` or `π⁻¹` in total, in at most `depth` rounds of parallel superposition queries.
 - The general bound holds for all `(q, depth)`. The `1/2` guarantee holds when `depth ≤ 2^40` and
   `q ≤ 2^108`. -/
 theorem qrpmUnforgeabilityStandard (q depth : ℕ) :
@@ -60,8 +61,8 @@ theorem qrpmUnforgeabilityStandard (q depth : ℕ) :
 
 /-- Single-user QRPM strong unforgeability for the `automated` profile.
 
-- The adversary makes at most 33,981,680 classical signing requests and at most `q` parallel
-  superposition queries to `π` or `π⁻¹`, in at most `depth` rounds.
+- The adversary makes at most 33,981,680 classical signing requests and at most `q` queries to
+  `π` or `π⁻¹` in total, in at most `depth` rounds of parallel superposition queries.
 - The general bound holds for all `(q, depth)`. The `1/2` guarantee holds when `depth ≤ 2^40` and
   `q ≤ 2^107`. -/
 theorem qrpmUnforgeabilityAutomated (q depth : ℕ) :
@@ -80,7 +81,7 @@ theorem qrpmUnforgeabilityAutomated (q depth : ℕ) :
 
 /-- Multi-user QRPM strong unforgeability for the `standard` profile: with up to `2^40` users, at
 most 130,687 classical signing requests for the forged user, at most `2^40 * 130_687` classical
-signing requests across all users, and at most `q` parallel superposition `π`/`π⁻¹` queries in at
+signing requests across all users, and at most `q` superposition `π`/`π⁻¹` queries in total over at
 most `depth` rounds, gives a general upper bound for all `(q, depth)` and a `1/2` guarantee at
 `depth ≤ 2^40`, `q ≤ 2^91`.
 
@@ -107,8 +108,8 @@ theorem multiUserQrpmUnforgeabilityStandard (q depth : ℕ) :
 
 /-- Multi-user QRPM strong unforgeability for the `automated` profile: with up to `2^40` users, at
 most 33,981,680 classical signing requests for the forged user, at most `2^40 * 33_981_680`
-classical signing requests across all users, and at most `q` parallel superposition `π`/`π⁻¹`
-queries in at most `depth` rounds, gives a general upper bound for all `(q, depth)` and a `1/2`
+classical signing requests across all users, and at most `q` superposition `π`/`π⁻¹` queries in
+total over at most `depth` rounds, gives a general upper bound for all `(q, depth)` and a `1/2`
 guarantee at `depth ≤ 2^40`, `q ≤ 2^94`.
 
 For one user, `qrpmUnforgeabilityAutomated` is stronger: every term of its general bound is smaller

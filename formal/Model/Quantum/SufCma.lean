@@ -65,7 +65,8 @@ deriving DecidableEq
 abbrev QueryCounts := QueryKind → ℕ
 
 /-- The work of a run in the counting mode `countingMode`: the sum of its counts of the kinds in
-`countingMode`. -/
+`countingMode`. As in the classical game, the game records every kind, so that the same `advantage`
+can state theorems in any counting mode; which mode a theorem uses is a choice of the theorem. -/
 def QueryCounts.work (counts : QueryCounts) (countingMode : Finset QueryKind) : ℕ :=
   ∑ kind ∈ countingMode, counts kind
 

@@ -226,4 +226,7 @@ wins within four limits.
 
 The game also counts the calls of `π` made by key generation for all users (`.keygen`), by the
 signers across all requests (`.signer`) and by verification of the forgery (`.verifier`).
-These calls count toward none of the limits.
+As in the classical game, the game records every kind of work, so that theorems in any counting
+mode can be stated with the same `advantage` (for instance, one that also charges the adversary for
+the signers' calls of `π`). Currently, all quantum theorems use the mode `{.direct}`, so these
+calls are not part of the work that `q` limits.

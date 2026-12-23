@@ -25,9 +25,10 @@ a cell at a frozen key not yet installed.
   the independent sources of the hidden cells (`Mass.Sources`, the argument of
   `Mass.single_hybrid`).
 * `avg_contactWeight_le`: averaged over the worlds, for an adversary of `q` queries,
-  `w(Contact) ≤ (6 q + graphReads p) · 2^-160`; `avg_contactWeight_le_all` averages further over
-  `P`, `π`, `R`, and `rpow_inv_two_avg_contactWeight_le` gives the amplitude
-  `√w ≤ 12 q / 2^80 + 2^-42`.
+  `w(Contact) ≤ (6 q + graphReads p) · wtU`, `wtU = (1 + 2^-70) 2^-160` (`avg_srcWeight_le`: a
+  heavy key, two labels at one masked capacity, doubles the weight on `2^-70` of the keys);
+  `avg_contactWeight_le_all` averages further over
+  `P`, `π`, `R`.
 * `noContact_of_not_mem_contactSet`: on an enabled world, outside contact the live databases are
   free on the hidden rows `allMasks w \ W` (`Shadow.NoContact`), the hypothesis of the shadow
   event's transfer.
@@ -76,6 +77,40 @@ theorem contact_mass_bound (m₀ : Finset S × M) (y : QComp (tmplSpec X Z S D M
     (fun v ↦ realizeT v y) (fun _ ↦ ρ.matrix) (fun _ ↦ ρ.posSemidef) hv inv
     (fun v ↦ (hs v).mono _ fun i _ _ h hi ↦ h (ho i hi)) H K K' κ src hN).trans
       (Qrom.Mass.sum_mul_trace_le _ _ (ENNReal.ofReal_le_one.mpr ρ.trace_re_le_one) _)
+
+/-- **The hidden mass of the observed calls, weighted**: as `contact_mass_bound`, with a source
+weight `κ v` depending on the hidden values; the bound is the number of calls times the average
+weight. -/
+theorem contact_mass_bound_weighted (m₀ : Finset S × M)
+    (y : QComp (tmplSpec X Z S D M good) U B β)
+    (hy : Disc y ∅) (inv : ((s : S) → D s) → HwReg X Z (Finset S × M) → Prop)
+    (hs : ∀ v, (runtimeR m₀).ForallQueries .instruments
+      (Mass.invSupp (runtimeR m₀) Support.observe (inv v)) (realizeT v y)
+      ((SubState.basis ()).matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix))
+    (H : ((s : S) → D s) → Set Z) (K K' : ((s : S) → D s) → Set X)
+    (κ : ((s : S) → D s) → ℝ≥0∞)
+    (src : Mass.SourcesW X Z S M S D (fun r ↦ r.2.2.1) inv H K K' κ)
+    (Q : (recHwSpec X Z S M).Port → Prop) [DecidablePred Q] (ho : ∀ i, Q i → Support.observe i)
+    {n : ℕ}
+    (hN : ∀ v, IFreeM.IsChargeBound (realizeT v y) (portCharge fun i ↦ if Q i then 1 else 0) n) :
+    uavg (fun v ↦ (runtimeR m₀).totalWeight .instruments (portMass Q (H v) (K v) (K' v))
+      (realizeT v y) ((SubState.basis ()).matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix)) ≤
+      n * uavg κ := by
+  let ρ := (SubState.basis ()).prod (runtimeR (X := X) (Z := Z) m₀).init
+  have hv := fun j ↦ (viewBy_runtimeR_of_disc .instruments m₀ y ∅ hy (fun _ ↦ ρ.matrix)
+    (lazy_const (D := D) _ ρ.matrix) (fun _ ↦ suppAt_empty _ _) j).viewByOn (fun i ↦ i.isLeft = true)
+  have h := Mass.sum_totalWeight_portMass_runtimeR_le_inv_weighted .instruments Q m₀
+    (fun r ↦ r.2.2.1) (fun v ↦ realizeT v y) (fun _ ↦ ρ.matrix) (fun _ ↦ ρ.posSemidef) hv inv
+    (fun v ↦ (hs v).mono _ fun i _ _ h hi ↦ h (ho i hi)) H K K' κ src hN
+  have ht : ENNReal.ofReal ρ.matrix.trace.re ≤ 1 := ENNReal.ofReal_le_one.mpr ρ.trace_re_le_one
+  unfold uavg
+  rw [mul_left_comm]
+  refine mul_le_mul_of_nonneg_left (h.trans ?_) zero_le
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun v _ ↦ ?_
+  calc κ v * ((n : ℝ≥0∞) * ENNReal.ofReal ρ.matrix.trace.re) ≤ κ v * ((n : ℝ≥0∞) * 1) := by
+        gcongr
+    _ = (n : ℝ≥0∞) * κ v := by ring
 
 omit [∀ s, Fintype (D s)] [∀ s, DecidableEq (D s)] [∀ s, Nonempty (D s)] [AddCommGroup X]
   [AddCommGroup Z] [Nonempty X] [Nonempty Z] in
@@ -170,9 +205,9 @@ theorem contactWeight_le_totalWeight (w : @World p.params) :
       ((∅ : Finset Paths.Joint.Coord), m)).init).posSemidef
 
 /-- **The contact weight of the whole unprojected programmed game**, averaged over the worlds:
-at most `(6 q + graphReads p) · 2^-160`. -/
+at most `(6 q + graphReads p) · wtU`, `wtU = (1 + 2^-70) 2^-160` the averaged source weight. -/
 theorem avg_contactWeight_le {q : ℕ} (hb : Bounded b q p.limit) :
-    avg (contactWeight π p P R us uv m b) ≤ (6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
+    avg (contactWeight π p P R us uv m b) ≤ (6 * q + graphReads p) * wtU := by
   let _ := p.params
   have hs : ∀ w : World, (runtimeR ((∅ : Finset Paths.Joint.Coord), m)).ForallQueries .instruments
       (Mass.invSupp (runtimeR ((∅ : Finset Paths.Joint.Coord), m)) Support.observe
@@ -182,28 +217,30 @@ theorem avg_contactWeight_le {q : ℕ} (hb : Bounded b q p.limit) :
     intro w
     refine (programmed_witnessed π p P R us uv b m w (SubState.basis ()).matrix).mono _ ?_
     exact fun _ _ _ h hi a hn ↦ Classical.byContradiction fun ha ↦ hn (h hi a ha)
-  have h1 := ShadowContact.contact_mass_bound ((∅ : Finset Paths.Joint.Coord), m)
+  have h1 := ShadowContact.contact_mass_bound_weighted ((∅ : Finset Paths.Joint.Coord), m)
     (programmed π p P R us uv b) (programmed_legal π p P R us uv b).disc (valid π p P) hs
     (absentH π p P) (absentK π p P) (absentK' π p P) _ (sources π p P M)
     (Mass.SpongeQ X Z Paths.Joint.Coord M)
     (by rintro (((i | i) | i) | i) h; exact True.intro; all_goals cases h) (n := 6 * q)
     (fun w ↦ by rw [← Mass.spongeCharge_eq]; exact programmed_sponge π p P R us uv hb w)
-  have h2 := ShadowContact.contact_mass_bound ((∅ : Finset Paths.Joint.Coord), m)
+  have h2 := ShadowContact.contact_mass_bound_weighted ((∅ : Finset Paths.Joint.Coord), m)
     (programmed π p P R us uv b) (programmed_legal π p P R us uv b).disc (valid π p P) hs
     (absentH π p P) (absentK π p P) (absentK' π p P) _ (sources π p P M)
     (fun i ↦ Qrom.Mass.readPort i = true)
     (by rintro (((i | i) | i) | i) h; cases h; exact True.intro; all_goals cases h)
     (programmed_reads π p P R us uv hb)
+  have hw : uavg (srcWeight π p P) ≤ wtU := avg_srcWeight_le π p P
   refine (avg_mono (contactWeight_le_totalWeight π p P R us uv m b)).trans ?_
   rw [avg_add]
-  refine (add_le_add h1 h2).trans_eq ?_
+  refine (add_le_add (h1.trans (mul_le_mul_of_nonneg_left hw zero_le))
+    (h2.trans (mul_le_mul_of_nonneg_left hw zero_le))).trans_eq ?_
   push_cast
   ring
 
 /-- **Averaged over all the randomness of the compressed game.** -/
 theorem avg_contactWeight_le_all {q : ℕ} (hb : Bounded b q p.limit) :
     avg (fun P : Word ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun R : Bases ↦
-      avg (contactWeight π p P R us uv m b)) ≤ (6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹ :=
+      avg (contactWeight π p P R us uv m b)) ≤ (6 * q + graphReads p) * wtU :=
   avg_le fun P ↦ avg_le fun π ↦ avg_le fun R ↦ avg_contactWeight_le π p P R us uv m b hb
 
 

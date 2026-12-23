@@ -47,7 +47,7 @@ theorem scan_bookₙ (hA : Function.Injective A) (hπ : PermGood π 18) (hS : Sp
         (window id (base z) (limit p)))) ρ.matrix)
     (hoff : letI := p.params; ∀ b ∈ window id (base z) (limit p),
       F.2.1 (Trial.inState (Trial.dinp p (A u) (T u) (y u) f m b)).1 = none)
-    (hg : Pages.GradedJ π p A T y f g ρ) (hT : g + 3 * 2 ^ 104 + 3 * limit p ≤ 2 ^ 156)
+    (hg : Pages.GradedJ π p A T y f g ρ) (hT : g + 3 * 2 ^ 104 + 3 * limit p ≤ crossCeil p)
     (hfin : letI := p.params; ∀ tr (σ : SubState (D × QReg.of (StoreJ p n M))),
       Trial.Reached (((∅ : Finset (Coord n)), m₀)) π (Guards.first π p A T y f t)
         (Guards.second π p A T y f t) (Book.upd π) (Trial.dinp p (A u) (T u) (y u) f m)
@@ -62,7 +62,7 @@ theorem scan_bookₙ (hA : Function.Injective A) (hπ : PermGood π 18) (hS : Sp
   let _ := p.params
   refine meterTape_attempt c le_rfl ?_
   refine window_tapes π p A T y f t hA hπ hS ht hn hFg hF' (((∅ : Finset (Coord n)), m₀))
-    (fun m' ↦ liftMark u (us m')) Tp hr m z j L (4096 + h * c) (((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p)
+    (fun m' ↦ liftMark u (us m')) Tp hr m z j L (4096 + h * c) (((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p)
     hpay hρ hoff (hg.selected hn u) hT fun tr σ hr' _ ↦ ?_
   have hb := hfin tr σ hr'
   rw [bookₙ_bound, hres] at hb

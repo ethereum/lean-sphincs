@@ -283,6 +283,24 @@ theorem budget_le74 {n : ℕ} (hn : n ≤ 2 ^ 31) :
     _ = 2 ^ 1 * ((2 : ℝ≥0∞) ^ (1 + 74))⁻¹ := by rw [pow_one, two_mul]
     _ = ((2 : ℝ≥0∞) ^ 74)⁻¹ := Load.two_pow_mul_inv 1 74
 
+/-- `2^31` keys at the per-key budget cost at most `2^-90`. -/
+theorem budget_le90 {n : ℕ} (hn : n ≤ 2 ^ 31) :
+    (n : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+      ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ≤
+      ((2 : ℝ≥0∞) ^ 90)⁻¹ := by
+  have hn' : (n : ℝ≥0∞) ≤ 2 ^ 31 := by exact_mod_cast hn
+  calc (n : ℝ≥0∞) * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+        ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)
+      ≤ 2 ^ 31 * (((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+          ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
+        mul_le_mul' hn' le_rfl
+    _ = 2 ^ 31 * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff +
+          2 ^ 31 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) :=
+        mul_add _ _ _
+    _ ≤ ((2 : ℝ≥0∞) ^ 91)⁻¹ + ((2 : ℝ≥0∞) ^ 91)⁻¹ := add_le_add rate_le91 pair_budget_le91
+    _ = 2 ^ 1 * ((2 : ℝ≥0∞) ^ (1 + 90))⁻¹ := by rw [pow_one, two_mul]
+    _ = ((2 : ℝ≥0∞) ^ 90)⁻¹ := Load.two_pow_mul_inv 1 90
+
 /-- Over `(k', h)` for fixed `π`, `k`: at most `2^-412 + 2^-74`. -/
 theorem avg_not_committed_keys_le74 (hkeys : keyBound ≤ 2 ^ 31) (k : X → Z) :
     avg (fun k' : X → Z ↦ avg fun h : Z → X ↦ flag (¬Committed P data (keccakAt π k k' h))) ≤

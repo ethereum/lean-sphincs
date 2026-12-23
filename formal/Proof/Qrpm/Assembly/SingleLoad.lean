@@ -16,6 +16,10 @@ position `s` (`tweak_head_inj`, `Position.fields_injective`) and the digest `d` 
 masked capacities collide with probability at most `|Single|² (|Z| + |X|) / (|X × Z| - 1)`, with
 `|Single| ≤ 2^61 · 2^160` (`Load.position_count_tight`; `unique_bad`: `2^-68`). The estimate holds
 for every public parameter and every key; it reads neither the private table nor the structural rounds.
+
+The scalar proof no longer asks `Unique`: its layer is enabled on `Enabled` (masked-capacity load
+two, `SingleEnabled`), which fails for `2^-360` only, and a capacity cell shared by two labels is
+paid by the source weight of its key instead.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Joint

@@ -19,15 +19,16 @@ user as record and the chronological tagged log and tagged memo as classical con
 * the bank event `evₙ π p A T y F t`, the mass of the joint short event `B7` at the completed
   disclosure vector;
 * the rate `price6ₙ d = 6 (2^-160 + topPrice d + 2^-168)`, one rate for the whole layer;
-* the validity `validBookₙ`: `ValidJ` of the common store under the ceiling `2^155`, with the physical
+* the validity `validBookₙ`: `ValidJ` of the common store under the ceiling `ceil p` (`2^130`
+  standard, `2^155` automated, `Ceiling`), with the physical
   room `6 P h` of the `h` remaining direct layers of width `P` and the `r` remaining attempts;
-* verifier coefficient `4096`, fixed terminal amplitude `2^-42` and per-attempt fee `fSign p`.
+* verifier coefficient `4096`, fixed terminal amplitude `2^-100` and per-attempt fee `fSign p`.
 
 `poolBookₙ` (one residual for all users) and `sepBookₙ` (one residual per user) are the two
 forecasts of the same process.
 
 * `bookₙ_bank`, `bookₙ_rate`, `bookₙ_bound`: the reserve
-  `√bank + (4096 + h c) √(rate wt) + (2^-42 + r fSign) √wt`;
+  `√bank + (4096 + h c) √(rate wt) + (2^-100 + r fSign) √wt`;
 * `mass_le_bookₙ_bank`, `price6ₙ_le_bookₙ_rate`: terminal domination on eligible coordinates;
 * `bookₙ_bank_eq_zero`: zero bank on a register sector outside the event at every completion.
 -/
@@ -49,19 +50,19 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (QuantumBridge.
   (F : Hw QuantumBridge.X QuantumBridge.Z) (t : SpongeKeys QuantumBridge.X QuantumBridge.Z)
   (B : Triple.Registry QuantumBridge.X QuantumBridge.Z) (P : ℕ)
 
-/-- **Validity**: `ValidJ` of the common store under the ceiling `2^155`, with room for the `6 P h`
+/-- **Validity**: `ValidJ` of the common store under the ceiling `ceil p`, with room for the `6 P h`
 physical calls of the remaining layers and the `r` remaining attempts. The residual capacity is
 unused. -/
 def validBookₙ {Q : Type} : ∀ {D : QReg}, (Fin n → @Journal p.params) → CtxJ n → ℕ → ℕ → (Q → ℕ) →
     SubState (D × QReg.of (StoreJ p n M)) → Prop :=
-  fun j cl h r _ ρ ↦ Pages.ValidJ π p A T y f t B (2 ^ 155) (6 * P * h) j cl.1 cl.2 r ρ
+  fun j cl h r _ ρ ↦ Pages.ValidJ π p A T y f t B (ceil p) (6 * P * h) j cl.1 cl.2 r ρ
 
 /-- **The joint book of a forecast** `Tp` at the residual map `res`. -/
 noncomputable def bookₙ {Q : Type} (Tp : Tapes n (@ForsPrice.View p.params))
     (res : (Q → ℕ) → Tp.Res) :
     MeterBook (QReg.of (StoreJ p n M)) (CtxJ n) (Fin n → @Journal p.params) Q :=
   meterTape Tp res (@Shared.seenₙ p.params n) (evₙ π p A T y F t) (@price6ₙ p.params n)
-    (validBookₙ π p A T y f t B P) 4096 ((2 : ℝ≥0∞) ^ 42)⁻¹ (fSign p)
+    (validBookₙ π p A T y f t B P) 4096 ((2 : ℝ≥0∞) ^ 100)⁻¹ (fSign p)
 
 /-- **The pooled book**: one residual capacity for all users. -/
 noncomputable def poolBookₙ :
@@ -79,7 +80,7 @@ variable {π p A T y f F t B P} {Q : Type} {Tp : Tapes n (@ForsPrice.View p.para
 theorem bookₙ_valid {D : QReg} {j : Fin n → @Journal p.params} {cl : CtxJ n} {h r : ℕ}
     {cap : Q → ℕ} {ρ : SubState (D × QReg.of (StoreJ p n M))} :
     (bookₙ π p A T y f F t B P Tp res).valid j cl h r cap ρ ↔
-      Pages.ValidJ π p A T y f t B (2 ^ 155) (6 * P * h) j cl.1 cl.2 r ρ :=
+      Pages.ValidJ π p A T y f t B (ceil p) (6 * P * h) j cl.1 cl.2 r ρ :=
   Iff.rfl
 
 theorem bookₙ_bank {D : QReg} (j : Fin n → @Journal p.params) (cap : Q → ℕ)
@@ -98,7 +99,7 @@ theorem bookₙ_bound {D : QReg} (c : ℝ≥0∞) (j : Fin n → @Journal p.para
     (bookₙ π p A T y f F t B P Tp res).bound c j h r cap ρ =
       reserve (Tp.expect (res cap) (@Shared.seenₙ p.params n j) fun d ↦ evₙ π p A T y F t j d ρ)
         (Tp.expect (res cap) (@Shared.seenₙ p.params n j) (@price6ₙ p.params n) * wt ρ) (wt ρ)
-        (4096 + h * c) (((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) :=
+        (4096 + h * c) (((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p) :=
   rfl
 
 /-- Every completion contains the disclosures of the selected eligible user. -/

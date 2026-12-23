@@ -27,7 +27,7 @@ global trial registry (zero initial bank at the start hardware `startHwJ`), ever
 capped adversary with `d` rounds and `W` slots unfolding along `wsimLayer` satisfies
 
 `val ≤ bankAmp (d W) 1 t d★ fSign ² · wt`,
-`bankAmp (d W) 1 t d φ = (6 √(d W) + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`,
+`bankAmp (d W) 1 t d φ = (6 √(d W) + 4096) √(6 (u + d + 2^-168)) + 2^-100 + t φ`,
 
 at the forecast price `d★ = forecastPrice p n B` (the minimum of the pooled and separate
 analyses, taken after both full inequalities) and the per-attempt fee `fSign p`.
@@ -137,7 +137,7 @@ theorem book_award (p : Profile) {π : Equiv.Perm (QuantumBridge.X × QuantumBri
       (letI := p.params; gReg (mats p A T) y π t) 1) c (separateCost (J := QuantumGame.Wide.Port Bool)) (fun _ _ ↦ True))
     {a : Wide.Adversary n (rpmReg (QuantumBridge.X × QuantumBridge.Z))} {d B : ℕ}
     (ha : Wide.Capped a d W B p.limit) (pk : Fin n → PK) (ρ : SubState (U × QReg.of (StoreJ p n M)))
-    (hi : Pages.ValidJ π p A T y f t (letI := p.params; gReg (mats p A T) y π t) (2 ^ 155)
+    (hi : Pages.ValidJ π p A T y f t (letI := p.params; gReg (mats p A T) y π t) (ceil p)
       (6 * 1 * W) (fun _ ↦ @Journal.start p.params) [] (fun _ ↦ none) (attempts p n B) ρ)
     (hρ : ∀ a, ρ.matrix a a ≠ 0 → OnRegistry p A T y π t a.2.1) :
     val (a pk) ([], fun _ ↦ none) ρ ≤

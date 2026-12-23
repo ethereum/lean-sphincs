@@ -103,11 +103,13 @@ class Params where
 export Params (totalHeight numLayers forsTrees forsHeight lowerHeight subtreeHeight signatureLimit
   hashBytes winternitzBits numChains targetSum)
 
-/-- The keys of the library: `H` index bits in `lay` layers, the layers below the top of height
-`low`; key generation keeps the first subtree of height `b` of the top layer; FORS with `k` trees of
-height `a`; at most `N` signatures. `Statements/Security.lean` uses `H = 30`, `lay = 3`, `low = 5`,
-`k = 17`, `a = 10`, with `b = 10` (standard users) or `b = 20` (automated users). -/
-abbrev Params.hyper18 (H lay low b k a N : Nat) (hlay : 0 < lay := by decide)
+/-- The keys of the library, from the shape of their trees: `H` index bits in `lay` layers, the
+layers below the top of height `low`; key generation keeps the first subtree of height `b` of the
+top layer; FORS with `k` trees of height `a`; at most `N` signatures. The hashes are 20 bytes and
+WOTS+C has 40 chains of length 16 with target sum 375. `Statements/Security.lean` uses `H = 30`,
+`lay = 3`, `low = 5`, `k = 17`, `a = 10`, with `b = 10` (standard users) or `b = 20` (automated
+users). -/
+abbrev Params.ofTrees (H lay low b k a N : Nat) (hlay : 0 < lay := by decide)
     (hlow : 5 ≤ low := by decide) (hle : low * lay ≤ H := by decide) (hH : H ≤ 34 := by decide)
     (htop : H ≤ 32 + low * (lay - 1) := by decide)
     (hb : low * (lay - 1) + b ≤ H := by decide) (hk : 0 < k := by decide)

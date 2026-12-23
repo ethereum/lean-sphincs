@@ -144,10 +144,10 @@ end Concrete
 
 /-- The standard users' key: `2^10` of the `2^20` leaves of the top layer. -/
 abbrev standardUsersKey : Params :=
-  .hyper18 (H := 30) (lay := 3) (low := 5) (b := 10) (k := 17) (a := 10) (N := Spec.Profile.limit .standard)
+  .ofTrees (H := 30) (lay := 3) (low := 5) (b := 10) (k := 17) (a := 10) (N := Spec.Profile.limit .standard)
 
 /-- The automated users' key: every leaf of the top layer. -/
 abbrev automatedUsersKey : Params :=
-  .hyper18 (H := 30) (lay := 3) (low := 5) (b := 20) (k := 17) (a := 10) (N := Spec.Profile.limit .automated)
+  .ofTrees (H := 30) (lay := 3) (low := 5) (b := 20) (k := 17) (a := 10) (N := Spec.Profile.limit .automated)
 
 end leanSphincs

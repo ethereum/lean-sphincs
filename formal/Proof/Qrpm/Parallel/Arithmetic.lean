@@ -14,7 +14,8 @@ certified expected price `Curves.priceBound p` and `s = p.limit`.
   `rate_le`: at most `rateCoeff p / 2^80` for `c ≤ priceBound p` (`293/100` standard,
   `393/100` automated).
 * `entry_le`: the static verifier credit at entry,
-  `4096 √(6 (1 + ρ + 2^-8) u) + 2^-100 + s 2^-60 ≤ 2^-33`.
+  `4096 √(6 (1 + ρ + 2^-8) u) + 2^-100 + s 2^-60 ≤ bookFixed p` (`2^-42` standard, `3 · 2^-36`
+  automated).
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm

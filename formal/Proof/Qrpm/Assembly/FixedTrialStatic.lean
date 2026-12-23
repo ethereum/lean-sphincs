@@ -6,7 +6,7 @@ public import Proof.Qrpm.Assembly.EligiblePerm
 @[expose] public section
 
 /-!
-# The static trial package: `StaticOK`, failing for at most `2^-63`
+# The static trial package: `StaticOK`, failing for at most `2^-89`
 
 Fix the profile, the private material `(P, T)` (graph material `M = material p P T`, public
 parameter `M.P`, graph data `publicData (lab M y)`, `H_msg` public pair `(P, rootBytes p y)`). For
@@ -31,7 +31,7 @@ union over `2^50 · 2^480` pairs costs at most `2^-557`.
 
 **The package** (`avg_static_le`, per profile `avg_staticOK_profile`): over uniform
 `(π, y, f, k, k', h)`, `StaticOK` fails under `PermGood π 18` and `HCapLoad18` (used for (5) only) for
-at most `2^-90` for the commitment (6) and less than `2^-380` for each of the other six terms,
+at most `2^-90` for the commitment (3) and at most `2^-380` for each of the other six terms,
 below `2^-89`. The probability of `¬HCapLoad18` and of
 `¬PermGood π 18` are separate.
 -/
@@ -344,7 +344,7 @@ def StaticOK (π : Equiv.Perm (X × Z)) (p : Spec.Profile) (P : Private.Word) (T
   letI := p.params
   StaticOKAt (Core.material p P T) P.toList (GraphLabels.rootBytes p y) π y f k k' h
 
-/-- **Per profile: `StaticOK` fails for at most `2^-63`** of `(π, y, f, k, k', h)`, under
+/-- **Per profile: `StaticOK` fails for at most `2^-89`** of `(π, y, f, k, k', h)`, under
 `PermGood π 18` and `HCapLoad18 P (rootBytes p y) K0 K0' π`. -/
 theorem avg_staticOK_profile (p : Spec.Profile) (P : Private.Word) (T : Private.Table) :
     letI := p.params

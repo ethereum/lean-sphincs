@@ -14,7 +14,7 @@ public import Proof.Qrpm.Assembly.BookTransfer
 For every verifier coefficient `v` and physical room `room`, on a prepared world with sparse lines:
 
 * `fresh_rule7`: the fresh-request rule of `account6`, from the guard misses `2^-352`
-  (`Parallel.Qrpm.misses`), the crossings `2^-176` into the short event (`crossings7`) at the
+  (`Parallel.Qrpm.misses`), the crossings `2^-182` into the short event (`crossings7`) at the
   ceiling `2^155`, and per-request fees `L (2^-89 + 2 · 2^-176) ≤ 2^-60` with `L ≤ 2^20`.
 * `issue_rule7`: the request rule (`Cut.IssueRule`) of `bookR6`, repeated requests included.
 -/

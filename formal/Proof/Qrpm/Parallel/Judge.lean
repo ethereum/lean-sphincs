@@ -18,7 +18,7 @@ monotone in `d`, upward closed slices and the fresh bound `ε d` below `N + 1` e
   `t + 3 · 920 ≤ N`.
 * `reserve_zero_eq`: at entry, with no terminal mass, the reserve is `(k √r + e) √w`; with the
   verify credit `k = 4096`, `r = 6 (u + c + 2⁻¹⁶⁸)` and `e = 2⁻¹⁰⁰ + s 2⁻⁶⁰` the scalar entry bound
-  makes it at most `2⁻³³ √w`.
+  makes it at most `bookFixed p · √w`.
 -/
 
 namespace leanSphincs.QuantumGame.Qrpm.Book

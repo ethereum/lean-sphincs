@@ -111,7 +111,7 @@ theorem crossK_bad7 (hπ : PermGood π 18) (hS : SparseLines π)
       ⟨(hf a b hab).2, (hE a b hab).2, (hg a b hab).2⟩⟩
 
 /-- **The `k'` read of every digest call crosses into the short event with mass at most
-`2^-176`** of the weight, on guards inside the fresh `k'` cell, at actual grade `Tg ≤ 2^156`. -/
+`2^-182`** of the weight, on guards inside the fresh `k'` cell, at actual grade `Tg ≤ 2^156`. -/
 theorem crossK'_bad7 (hπ : PermGood π 18) (hS : SparseLines π)
     (m₀ : Finset (@Joint.Coord p.params) × M) {A : QReg} (j : @Journal p.params)
     (d : Multiset (@Security.ForsPrice.View p.params))
@@ -140,7 +140,7 @@ theorem crossK'_bad7 (hπ : PermGood π 18) (hS : SparseLines π)
       ⟨(hf a b hab).2, (hE a b hab).2, (hg a b hab).2⟩⟩
 
 /-- **All three reads of every candidate on a specified trajectory, against the short event.**
-The two capacity reads cross with at most `2^-176` at grade `Tg ≤ 2^156`; the digest at their
+The two capacity reads cross with at most `2^-182` at grade `Tg ≤ 2^156`; the digest at their
 address is exempt on the pushed page. -/
 theorem crossings7 (hp : Prepared π p P T y f t) (hS : SparseLines π)
     (m₀ : Finset (@Joint.Coord p.params) × M) {A : QReg} (u : GraphRuntime.Staged.Mark M) (m : Req) (w : Word)

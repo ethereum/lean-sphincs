@@ -126,7 +126,7 @@ where
     -- Local operations leave the log, depth, total number of slots and signer's calls unchanged.
     | _, .liftBind (.prim op) next, log, depth, totalSlots, signerCalls =>
         .liftBind (.prim op) fun resp ↦ go (next resp) log depth totalSlots signerCalls
-    -- Forward a round of `width` slots: the depth grows by one and the number of slots by `width`.
+    -- Forward a round of `width` slots: the depth grows by one and `totalSlots` by `width`.
     | _, .liftBind (.query (.inl width) E ℓ) next, log, depth, totalSlots, signerCalls =>
         .liftBind (.query (.inl width) E ℓ) fun resp ↦
           go (next resp) log (depth + 1) (totalSlots + width) signerCalls

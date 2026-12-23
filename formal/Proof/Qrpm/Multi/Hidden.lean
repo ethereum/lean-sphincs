@@ -15,14 +15,16 @@ one hardware memory, shared structural keys) with
 
 * `Disc x ∅` and the support witness `validₙ` on every observed query (every user's projection
   of the shared record is witnessed for its frozen masks),
-* at most `6 W = 6 P q` scalar sponge calls and `Kp` reads on every path, and
-* a grouped witness with at most `6 q` quantum calls on every path,
+* at most `6 W` scalar sponge calls and `Kp` reads on every path, and
+* a grouped witness over the sublayers of every width up to `N` with at most `6 d` quantum calls
+  on every path (for example the serial expansion of a wide adversary with `d` rounds and `W`
+  slots),
 
 the global sources `sourcesₙ` (hidden sources of weight `κ = 2u`, `u = 2^-160`, per global cell
 from capacity load two, no union over users) give, on the **uncut, unprojected** game:
 
-* `hiddenₙ_of`: `E restrictedₙ ≤ (√(E bareₙ) + hiddenAmpₙ Kp P q)²` against the full structural
-  union `layerₙ`, with `hiddenAmpₙ Kp P q = 12 √2 q √P / 2^80 + √(2 Kp u)`
+* `hiddenₙ_of`: `E restrictedₙ ≤ (√(E bareₙ) + hiddenAmpₙ Kp (d W) 1)²` against the full
+  structural union `layerₙ`, with `hiddenAmpₙ Kp (d W) 1 = 12 √2 √(d W) / 2^80 + √(2 Kp u)`
   (`hiddenAmpₙ_eq_groupedRow`: the ledger row `groupedRow` at `Kp = reads p n B`);
 * `contactₙ_of`: `E w(contactSetₙ) ≤ (6 W + Kp) 2u` by the same scalar weights
   (`contact_le_row`: its root is the ledger row `contactRow`).
@@ -34,7 +36,7 @@ open IPFunctor _root_.leanSphincs.QuantumGame.Qrpm _root_.leanSphincs.QuantumBri
   _root_.Quantum.QuantumRuntime _root_.Quantum.Sponge _root_.Quantum.Xmss.Assembly
   _root_.Quantum.Xmss.Hybrid Spec Private
 open _root_.leanSphincs.QuantumGame.StaticWave (Support.observe)
-open _root_.leanSphincs.QuantumGame.Parallel.Qrpm.Round (Groups)
+open _root_.leanSphincs.QuantumGame.Parallel.Qrpm.Round (WGroups)
 open scoped ENNReal Kronecker Classical
 
 variable {n : ℕ} (π : Equiv.Perm (X × Z)) (p : Profile) (A : Fin n → Word) {M : Type} [Fintype M]
@@ -66,19 +68,19 @@ def ReadBound (x : QComp (@Kitₙ p.params M n) U U (Output n × Bool)) (r : ℕ
 variable {π p A m₀}
 
 /-- **The grouped hidden comparison of the linked program**: against the global structural
-union, at most `12 √2 q √P / 2^80 + √(2 Kp u)` in amplitude. -/
+union, at most `12 √2 √(d W) / 2^80 + √(2 Kp u)` in amplitude. -/
 theorem hiddenₙ_of {x : QComp (@Kitₙ p.params M n) U U (Output n × Bool)} (hy : Disc x ∅)
-    (hs : SupportWitness π p A m₀ x) {Kp P q : ℕ} (hW : SpongeBound p x (6 * (P * q)))
+    (hs : SupportWitness π p A m₀ x) {Kp N d W : ℕ} (hW : SpongeBound p x (6 * W))
     (hr : ReadBound p x Kp)
-    (hg : ∀ w : @World p.params n, Groups P ((∅ : Finset (@Coord p.params n)), m₀) (6 * q) w x) :
+    (hg : ∀ w : @World p.params n, WGroups N ((∅ : Finset (@Coord p.params n)), m₀) (6 * d) w x) :
     avg (restrictedₙ π p A m₀ x) ≤
-      (avg (bareₙ p m₀ x) ^ (2⁻¹ : ℝ) + hiddenAmpₙ Kp P q) ^ 2 := by
+      (avg (bareₙ p m₀ x) ^ (2⁻¹ : ℝ) + hiddenAmpₙ Kp (d * W) 1) ^ 2 := by
   let _ := p.params
   let _ : MeasurableSpace (Output n × Bool) := ⊤
-  have h := grouped_hybrid P ((∅ : Finset (Coord n)), m₀) x hy (validₙ π p A) hs
+  have h := grouped_hybrid N ((∅ : Finset (Coord n)), m₀) x hy (validₙ π p A) hs
     (absentHₙ π p A) (absentKₙ π p A) (absentK'ₙ π p A) _ (sourcesₙ π p A (Fin n → M))
     (layerₙ π p A) (coversₙ π p A) hW hr hg (graphWon n) (MeasurableSpace.measurableSet_top)
-  rw [hiddenAmpₙ, ← add_assoc]
+  rw [← hiddenAmpₙ_wide, ← add_assoc]
   exact h
 
 variable (π p A m₀) in
@@ -95,13 +97,14 @@ noncomputable def contactWeightₙ (x : QComp (@Kitₙ p.params M n) U U (Output
 /-- **The global contact mass**: `E w(Contact) ≤ (6 W + Kp) 2u` with the same uncut scalar weights
 as the grouped comparison. -/
 theorem contactₙ_of {x : QComp (@Kitₙ p.params M n) U U (Output n × Bool)} (hy : Disc x ∅)
-    (hs : SupportWitness π p A m₀ x) {Kp P q : ℕ} (hW : SpongeBound p x (6 * (P * q)))
+    (hs : SupportWitness π p A m₀ x) {Kp W : ℕ} (hW : SpongeBound p x (6 * W))
     (hr : ReadBound p x Kp) :
     avg (contactWeightₙ π p A m₀ x) ≤
-      (6 * ((P * q : ℕ) : ℝ≥0∞) + Kp) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
+      (6 * ((W * 1 : ℕ) : ℝ≥0∞) + Kp) * (2 * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
   let _ := p.params
   have h := contact_sources ((∅ : Finset (Coord n)), m₀) x hy (validₙ π p A) hs
     (absentHₙ π p A) (absentKₙ π p A) (absentK'ₙ π p A) _ (sourcesₙ π p A (Fin n → M)) hW hr
+  rw [Nat.mul_one]
   push_cast at h ⊢
   exact h
 

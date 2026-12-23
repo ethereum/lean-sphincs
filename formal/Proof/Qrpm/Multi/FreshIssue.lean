@@ -20,7 +20,8 @@ and the joint rate `price6ₙ`, both completed by the same tape of a forecast `T
   `reserve (Tp.expect r (seen j) (mass B7 j)) (Tp.expect r (seen j) price6ₙ · wt) wt k
   (err + fSign p)`
   as soon as every reachable leaf is within the reserve of the pushed journal vector at the
-  post-request residual `Tp.step r u`. The crossings are `crossings7ₙ`, the guard misses
+  post-request residual `Tp.step r u`. The crossings are `crossings7ₙ` at the window ceiling
+  `crossCeil p`, the guard misses
   `Guards.misses`, the event shrinks with the page (`bookBad7ₙ_anti_pages`).
 -/
 
@@ -66,12 +67,12 @@ theorem window_tapes (hA : Function.Injective A) (hπ : PermGood π 18) (hS : Sp
     (hoff : letI := p.params; ∀ b ∈ window id (base w) (limit p),
       F.2.1 (Trial.inState (Trial.dinp p (A u) (T u) (y u) f m b)).1 = none)
     (hg : Trial.Graded π p (material p (A u) (T u)) (y u) f g ρ)
-    (hT : g + 3 * limit p ≤ 2 ^ 156)
+    (hT : g + 3 * limit p ≤ crossCeil p)
     (hG : letI := p.params; ∀ tr (σ : SubState (D × Live.State X Z S M)),
       Trial.Reached m₀ π (Guards.first π p A T y f t) (Guards.second π p A T y f t) (Book.upd π)
         (Trial.dinp p (A u) (T u) (y u) f m) (us m) digestLands (Book.initialHist π L)
         (window id (base w) (limit p)) ρ tr σ →
-      Trial.Graded π p (material p (A u) (T u)) (y u) f (2 ^ 156) σ →
+      Trial.Graded π p (material p (A u) (T u)) (y u) f (crossCeil p) σ →
       G tr σ ^ (2⁻¹ : ℝ) ≤
         reserve (Tp.expect (Tp.step r u)
             (fun i ↦ (Shared.pushAt j u (DeployTrial.page π p (A u) (T u) (y u) f t m w tr) i).seen)
@@ -101,7 +102,7 @@ theorem window_tapes (hA : Function.Injective A) (hπ : PermGood π 18) (hS : Sp
     (window id (base w) (limit p)) hlen (Book.initialHist π L) hpay
     (Trial.cells_nodup p (A u) (T u) (y u) f m w (hlim.trans (by norm_num))) hρ hg
     (by rw [Trial.length_window]; exact hT)
-    (Guards.misses π p A T y f t hn u m₀ _ ht le_rfl _)
+    (Guards.misses π p A T y f t hn u m₀ _ ht (crossCeil_le p) _)
     (fun _ _ h ↦ mass_subset _ ρ (shadow7ₙ_mono h))
     (fun tr e hsub ↦ crossings7ₙ hA hπ hS hFg hF' m₀ (us m) u m w j tr e
       (fun b hb ↦ hoff b (hsub b hb)) le_rfl) fun tr σ hr' hσ ↦ ?_

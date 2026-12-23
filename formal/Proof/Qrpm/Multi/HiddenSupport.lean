@@ -129,7 +129,7 @@ end user
 
 section global
 
-variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : Profile) {n P : ℕ}
+variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : Profile) {n : ℕ}
   (A : Fin n → Word) (w : @World p.params n)
 
 /-- Every user's projection is ready. -/
@@ -220,7 +220,7 @@ theorem issueₙ_safe (u : Fin n) (m : Req) (E : QReg) {e : Book X Z (@Coord p.p
     · subst hiu; rwa [hb] at hr
     · exact hoth e' hx i hiu
 
-variable {b : Adversary n P Parallel.Rpm}
+variable {b : TaggedAdversary n Parallel.Rpm}
 
 /-- **The linked program guards every observed query**, from the empty hardware and record. -/
 theorem programmedₙ_safe :
@@ -237,7 +237,7 @@ theorem programmedₙ_safe :
     (fun _ ↦ True) z (hwEmpty X Z, ∅)) (QuantumComp₂.bind_assoc _ _ _)).mpr ?_
   refine Safe.bind₂ (setupPrefix_safe π p A w) fun _ e he ↦ ?_
   show Safe _ _ (realizeT w (QuantumComp₂.bind (Keyed.template id (issueₙ π p A (dataₙ p A w) R us)
-    (logged (simSerial π b (keyₙ p A (dataₙ p A w))))) fun o ↦ verdictₙ π p A (dataₙ p A w) o)) e
+    (logged (simulate π b (keyₙ p A (dataₙ p A w))))) fun o ↦ verdictₙ π p A (dataₙ p A w) o)) e
   refine Support.seq (Multi.Shared.safe_template id
     (fun u m E e he ↦ issueₙ_safe π p A w R us u m E he) hq _ he) fun o e' he' ↦ ?_
   unfold verdictₙ

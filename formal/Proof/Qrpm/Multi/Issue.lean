@@ -20,7 +20,7 @@ memoized word (`issₙ`). Every request, fresh, repeated or failed, consumes one
 of the residual.
 
 * `tiny_le_bookₙ`: a projection keeping at most `2^-512` of the weight is paid by the fixed
-  amplitude `2^-42` of the book.
+  amplitude `2^-100` of the book.
 * `fresh_wordₙ`: one word of a memo miss. After the clear alternative (`clear_alternativeJ`) the
   request factors exactly (`request_eqₙ`) into the record port (`Recording`), the joint stopped scan
   of `u`'s window (`scan_bookₙ`: crossings, guards, forecast head, fee `fSign p`) and the lifted
@@ -28,7 +28,7 @@ of the residual.
 * `memo_wordₙ`: a memo hit reruns the saved page (`repeat_scan_bookₙ`, `finish_repeatₙ`); the
   residual is consumed, nothing is disclosed, no fee is paid.
 * `request_ruleₙ`: **the signing law `BookRequest` of the joint book** for every forecast with a
-  residual map stepping on signing requests; `request_ruleₙ_pool`, `request_ruleₙ_sep` for the
+  residual map stepping on signing requests, at any verifier coefficient `c`; `request_ruleₙ_pool`, `request_ruleₙ_sep` for the
   pooled and separate forecasts.
 -/
 
@@ -72,7 +72,7 @@ theorem tiny_le_bookₙ (c : ℝ≥0∞) (j : Fin n → @Journal p.params) (h r 
         Compare.root_mono (hv.trans hx)
     _ = ((2 : ℝ≥0∞) ^ 256)⁻¹ * wt ρ ^ (2⁻¹ : ℝ) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Curves.root_inv_pow' 256 512 rfl]
-    _ ≤ (((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) * wt ρ ^ (2⁻¹ : ℝ) := by
+    _ ≤ (((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p) * wt ρ ^ (2⁻¹ : ℝ) := by
         refine mul_le_mul' (le_trans ?_ le_self_add) le_rfl
         exact ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
 
@@ -99,7 +99,7 @@ theorem bound_retainₙ (c : ℝ≥0∞) (j : Fin n → @Journal p.params) (h r 
   rw [evₙ_eq, evₙ_eq, Cut.mass_diag, Cut.mass_diag, @Trial.diag_retain _ _ inst _ G ρ]
   exact diagMass_mono Set.inter_subset_left _
 
-variable (cost : Q → TaggedPort n (Fin P → Bool) → ℕ)
+variable {J : Type} (cost : Q → TaggedPort n J → ℕ) (c : ℝ≥0∞)
 
 /-- **One word of a memo miss**: the projected request of a fresh key is within the bound of the
 valid book before it. -/
@@ -113,12 +113,12 @@ theorem fresh_wordₙ (hu : UsableAll π p A T Y K t) (hA : Function.Injective A
     (hf : ∀ c' r', Payoff (f c' r'))
     (hk : ∀ c' r' g' τ, (Bk).valid g' c' h r (ReserveBook.after cost cap (.sign u m)) τ →
       f c' r' τ ^ (2⁻¹ : ℝ) ≤
-        (Bk).bound (increment P) g' h r (ReserveBook.after cost cap (.sign u m)) τ)
+        (Bk).bound c g' h r (ReserveBook.after cost cap (.sign u m)) τ)
     (z : Word) {inst : DecidableEq (D × QReg.of (StoreJ p n M))} :
     (∑' a, f (cl.1 ++ [(u, m, a)], Function.update cl.2 (u, m) (some z)) a
       ((Keyed.request (oracleₙ p m₀) w (issueAt π p A w us) u m E e z).post
         (@Cut.retain _ _ inst (clearOffₙ π p A w Reg D (u, m) z) ρ) a)) ^ (2⁻¹ : ℝ) ≤
-      (Bk).bound (increment P) j h (r + 1) cap ρ := by
+      (Bk).bound c j h (r + 1) cap ρ := by
   let _ := p.params
   obtain ⟨hfit, L, hsav, ⟨hpages, g, hspace, hg⟩, hst⟩ := hv
   have hF : ∀ a, Payoff (f (cl.1 ++ [(u, m, a)], Function.update cl.2 (u, m) (some z)) a) :=
@@ -126,7 +126,7 @@ theorem fresh_wordₙ (hu : UsableAll π p A T Y K t) (hA : Function.Injective A
   rcases clear_alternativeJ (inst := inst) hst hg u m z with htiny | ⟨hst', hg', hfr'⟩
   · exact tiny_le_bookₙ π p P A w t Tp res _ j h (r + 1) cap
       ((Payoff.instrument _ _ hF).le _) htiny
-  refine le_trans ?_ (bound_retainₙ π p P A w t Tp res (increment P) j h (r + 1) cap inst
+  refine le_trans ?_ (bound_retainₙ π p P A w t Tp res c j h (r + 1) cap inst
     (clearOffₙ π p A w Reg D (u, m) z) ρ)
   refine (le_of_eq (congrArg (· ^ (2⁻¹ : ℝ)) (request_eqₙ π p A w us m₀ u m z e hF _))).trans ?_
   rw [digestInput_restrict]
@@ -153,8 +153,8 @@ theorem fresh_wordₙ (hu : UsableAll π p A T Y K t) (hA : Function.Injective A
   have hlim := limit_le p
   exact scan_bookₙ π p A T Y K Fz t Reg P hA (hu.user u).perm (hu.sparseLines u) (hu.user u).thin hn
     (Guards.frozen_grade π p A T Y K t hn) (fun h' x hx ↦ Guards.free_middle hu h' x hx) m₀ us Tp
-    res hr hres (increment P) h r m z j L hpay hfa
-    (fun b hb ↦ Guards.free_window hu hsta u m _ hfa hw0 b hb) hga (by omega) fun tr σ hr' ↦
+    res hr hres c h r m z j L hpay hfa
+    (fun b hb ↦ Guards.free_window hu hsta u m _ hfa hw0 b hb) hga (issue_fits p (by omega)) fun tr σ hr' ↦
       finish_boundₙ (P := P) us m₀ e Tp res hu hf hk hm hfit hsav
         ⟨hpages, g, hspace, hga⟩ hsta hfa hr'
 
@@ -169,29 +169,29 @@ theorem memo_wordₙ (hu : UsableAll π p A T Y K t)
     (hf : ∀ c' r', Payoff (f c' r'))
     (hk : ∀ c' r' g' τ, (Bk).valid g' c' h r (ReserveBook.after cost cap (.sign u m)) τ →
       f c' r' τ ^ (2⁻¹ : ℝ) ≤
-        (Bk).bound (increment P) g' h r (ReserveBook.after cost cap (.sign u m)) τ) :
+        (Bk).bound c g' h r (ReserveBook.after cost cap (.sign u m)) τ) :
     (∑' a, f (cl.1 ++ [(u, m, a)], cl.2) a
       ((Keyed.request (oracleₙ p m₀) w (issueAt π p A w us) u m E e z).post ρ a)) ^ (2⁻¹ : ℝ) ≤
-      (Bk).bound (increment P) j h (r + 1) cap ρ := by
+      (Bk).bound c j h (r + 1) cap ρ := by
   let _ := p.params
   obtain ⟨hfit, L, hsav, ⟨hpages, g, hspace, hg⟩, hst⟩ := hv
   obtain ⟨pg, hpg, hmsg, hword⟩ := Pages.repeat_page hfit hm
   have hF : ∀ a, Payoff (f (cl.1 ++ [(u, m, a)], cl.2) a) := fun a ↦ hf _ _
   refine (le_of_eq (congrArg (· ^ (2⁻¹ : ℝ)) (request_eqₙ π p A w us m₀ u m z e hF _))).trans ?_
   rw [digestInput_restrict]
-  refine le_trans ?_ ((Bk).bound_mono (increment P) j le_rfl (Nat.le_succ r) cap ρ)
+  refine le_trans ?_ ((Bk).bound_mono c j le_rfl (Nat.le_succ r) cap ρ)
   have key : ∀ a, (Trial.scanV I₀ π (Trial.dinp p (A u) (table w u) (ys w u) (fs w) m)
       (liftMark u (us m)) digestLands false (window id (base z) (limit p))
       (fun tr σ ↦ Trial.vR I₀ (contRₙ π p A w us u m tr)
         (tailFₙ p w m₀ u e fun a' ↦ f (cl.1 ++ [(u, m, a')], cl.2) a') σ)
       (Trial.join (Trial.rpost I₀ ((schedule p (A u) (table w u)).initial.need.map (lane u).emb)
-        ρ a))) ^ (2⁻¹ : ℝ) ≤ (Bk).bound (increment P) j h r cap
+        ρ a))) ^ (2⁻¹ : ℝ) ≤ (Bk).bound c j h r cap
           (Trial.join (Trial.rpost I₀ ((schedule p (A u) (table w u)).initial.need.map
             (lane u).emb) ρ a)) := by
     intro a
     subst hmsg hword
     rw [bookₙ_bound]
-    exact repeat_scan_bookₙ π p A T Y K Fz t Reg P m₀ us Tp res hr hres (increment P) h r pg.msg
+    exact repeat_scan_bookₙ π p A T Y K Fz t Reg P m₀ us Tp res hr hres c h r pg.msg
       hpg (fun tr ↦ Trial.payoff_vR I₀ _ (payoff_tailFₙ p w m₀ u e hF)) (hst.rpost _ a) hsav
       (gradedJ_rpost hg _ a) fun σ hσ hgσ ↦
         finish_repeatₙ (P := P) us m₀ e Tp res hu hf hk hfit hsav hspace hpages hpg rfl hσ hgσ
@@ -202,7 +202,7 @@ requests: fresh keys through the clear projection and the stopped scan, repeated
 saved page, every request consuming one attempt. -/
 theorem request_ruleₙ (hu : UsableAll π p A T Y K t) (hA : Function.Injective A) (hn : n ≤ 2 ^ 40)
     (step : ∀ cap u m, res (ReserveBook.after cost cap (.sign u m)) = Tp.step (res cap) u) :
-    BookRequest (P := P) (issₙ π p A w t us m₀) (Bk) (increment P) cost
+    BookRequest (issₙ π p A w t us m₀) (Bk) c cost
       (fun cap ↦ Tp.Allows (res cap)) := by
   intro D u m E e j cl h r cap ρ allowed hv f hf hk
   let _ := p.params
@@ -212,24 +212,25 @@ theorem request_ruleₙ (hu : UsableAll π p A T Y K t) (hA : Function.Injective
   rcases hz : cl.2 (u, m) with _ | z
   · simp only [keyedIssue, hz]
     refine Curves.root_le_of_le_sq (avg_le fun z ↦ Curves.le_sq_of_root_le ?_)
-    exact fresh_wordₙ π p P A w t us m₀ Tp res cost hu hA hn u m e j cl h r cap allowed
+    exact fresh_wordₙ π p P A w t us m₀ Tp res cost c hu hA hn u m e j cl h r cap allowed
       (step cap u m) hv hz hf hk z
   · simp only [keyedIssue, hz]
-    exact memo_wordₙ π p P A w t us m₀ Tp res cost hu u m e j cl h r cap allowed
+    exact memo_wordₙ π p P A w t us m₀ Tp res cost c hu u m e j cl h r cap allowed
       (step cap u m) hv hz hf hk
 
 /-- **The signing law of the pooled joint book.** -/
 theorem request_ruleₙ_pool (hu : UsableAll π p A T Y K t) (hA : Function.Injective A)
     (hn : n ≤ 2 ^ 40) :
-    BookRequest (P := P) (issₙ π p A w t us m₀)
-      (poolBookₙ (M := M) π p A T Y K Fz t Reg P) (increment P) pooledCost (fun cap _ ↦ 0 < cap ()) :=
-  request_ruleₙ π p P A w t us m₀ _ _ _ hu hA hn pooledRes_after
+    BookRequest (issₙ π p A w t us m₀)
+      (poolBookₙ (M := M) π p A T Y K Fz t Reg P) c (pooledCost (J := J))
+        (fun cap _ ↦ 0 < cap ()) :=
+  request_ruleₙ π p P A w t us m₀ _ _ _ c hu hA hn pooledRes_after
 
 /-- **The signing law of the separate joint book.** -/
 theorem request_ruleₙ_sep (hu : UsableAll π p A T Y K t) (hA : Function.Injective A)
     (hn : n ≤ 2 ^ 40) :
-    BookRequest (P := P) (issₙ π p A w t us m₀)
-      (sepBookₙ (M := M) π p A T Y K Fz t Reg P) (increment P) separateCost (fun _ _ ↦ True) :=
-  request_ruleₙ π p P A w t us m₀ _ _ _ hu hA hn separateRes_after
+    BookRequest (issₙ π p A w t us m₀)
+      (sepBookₙ (M := M) π p A T Y K Fz t Reg P) c (separateCost (J := J)) (fun _ _ ↦ True) :=
+  request_ruleₙ π p P A w t us m₀ _ _ _ c hu hA hn separateRes_after
 
 end leanSphincs.QuantumGame.Multi.Qrpm

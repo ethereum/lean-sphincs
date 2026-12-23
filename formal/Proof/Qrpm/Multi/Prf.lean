@@ -30,7 +30,7 @@ open QuantumGame.Qrpm (Permutation Histories UniqueFit Fits Good force Tail head
   histories)
 open scoped ENNReal
 
-variable {n P : ℕ}
+variable {n : ℕ}
 
 /-- Every user's PRF inputs. They depend neither on the assignment nor on the tables. -/
 def prfJoint (A : Fin n → Word) (k : Fin n → Seed) (_ : Fin n × Req → KeccakState) :
@@ -138,16 +138,16 @@ noncomputable def detachedHistories (p : Profile) (A : Fin n → Word) (T : Fin 
 
 /-- **The PRF hop** for injective key words: the PRF keys become private uniform heads. -/
 theorem prf_hop (p : Profile) {A : Fin n → Word} (hA : Function.Injective A) (T : Fin n → Table)
-    {a : Adversary n P Parallel.Rpm} {q t s : ℕ} (ha : Bounded a q t s) :
-    (avg fun k ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (middleN p A k T π) a) ^
+    {a : Wide.Adversary n Parallel.Rpm} {d W t s : ℕ} (ha : Wide.Bounded a d W t s) :
+    (avg fun k ↦ avg fun π ↦ winOf (wideOracle π) (middleN p A k T π) a) ^
         (2⁻¹ : ℝ) ≤
-      (avg fun R ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (detachedN p A T R π) a) ^
-          (2⁻¹ : ℝ) + cost n P q t (prfHitN n) + prfBadN n ^ (2⁻¹ : ℝ) := by
+      (avg fun R ↦ avg fun π ↦ winOf (wideOracle π) (detachedN p A T R π) a) ^
+          (2⁻¹ : ℝ) + cost n (d * W) 1 t (prfHitN n) + prfBadN n ^ (2⁻¹ : ℝ) := by
   have h := reprogram headEquiv (prfJoint A) (middleN p A · T)
     (fun r π ↦ detachedN p A T (Function.curry r) π) ha (prfJoint_unique A)
     (prfJoint_agree p A T) ((avg_le fun k ↦ prf_collision_joint hA k))
     (prf_support_joint hA) (detachedHistories p A T)
   rwa [avg_curry (fun R : Fin n → Bases ↦ avg fun π ↦
-    winOf (Parallel.oracle P (rpmAction π)) (detachedN p A T R π) a)] at h
+    winOf (wideOracle π) (detachedN p A T R π) a)] at h
 
 end leanSphincs.QuantumGame.Multi.Qrpm

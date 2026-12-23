@@ -104,7 +104,7 @@ noncomputable def accountWith
     bank := fun j s ρ ↦ Cut.predicted (B j) j.seen s ρ
     rate := fun j s ↦ Cut.forecast price j.seen s
     verify := v
-    fixed := (2^42)⁻¹
+    fixed := (2^100)⁻¹
     step := (2^60)⁻¹ }
 
 

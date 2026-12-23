@@ -121,9 +121,6 @@ variable {I : Type} {Rg : I → QReg}
 def forget (p : Profile) (a : Adversary Rg) : Adversary Rg :=
   fun pk ↦ a (pk.take (pk.length - (20 - p.b) * N))
 
-theorem bounded_forget (p : Profile) {a : Adversary Rg} {q s : ℕ} (h : Bounded a q s) :
-    Bounded (forget p a) q s := fun _ ↦ h _
-
 theorem project (p : Profile) (T : Table) (h : Honest) (O : QuantumRuntime (directSpec Rg))
     (a : Adversary Rg) :
     winOf O (reveal p T h) (forget p a) = winOf O h a := by

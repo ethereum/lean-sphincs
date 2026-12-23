@@ -7,12 +7,12 @@ public import Proof.Qrpm.Multi.Prf
 /-!
 # The intermediate and the private multi-user games
 
-* `originalWin`: one uniform permutation `σ`, independent uniform seeds `z i` with replacement,
+* `wideRpmWin`, `originalWin`: the public wide game; one uniform permutation `σ`, independent uniform seeds `z i` with replacement,
   the honest vector `rpmHonest p (z i) σ`.
 * `middleWin`: after the SHAKE hop, one independent permutation `π` and, for every user, an
   independent uniform key word `A i`, table `T i` and *private* PRF key `k i`
   (`avg_extracted`: the exposed rates of all users have exactly this product law).
-* `privateWin`: after the PRF hop, private uniform bases `R i : Bases` replace the PRF; the
+* `privateWin`: after the PRF hop and the serial expansion, private uniform bases `R i : Bases` replace the PRF; the
   public hash stays `publicH π`. The flag `Function.Injective A` is an outer factor: the event of
   colliding key words is paid separately, at `C(n, 2) / 2^160` (`avg_field_split`), and never
   conditioned on.
@@ -24,32 +24,35 @@ open Model Spec Private
 open QuantumGame.Qrpm (Permutation Rate Edge keyP keyK streams avg_material card_bytes)
 open scoped ENNReal
 
-variable {n P : ℕ}
+variable {n : ℕ}
+
+/-- **The public wide game**, averaged over the world. -/
+noncomputable def wideRpmWin (p : Profile) (a : Wide.Adversary n Parallel.Rpm) : ℝ≥0∞ :=
+  avg fun w : PermWorld n ↦ winOf (wideOracle w.1) (permHonest p w) a
 
 /-- The public multi-user game at the original permutation, averaged permutation first. -/
-noncomputable def originalWin (p : Profile) (a : Adversary n P Parallel.Rpm) : ℝ≥0∞ :=
-  avg fun σ ↦ avg fun z ↦ winOf (Parallel.oracle P (rpmAction σ)) (originalN p z σ) a
+noncomputable def originalWin (p : Profile) (a : Wide.Adversary n Parallel.Rpm) : ℝ≥0∞ :=
+  avg fun σ ↦ avg fun z ↦ winOf (wideOracle σ) (originalN p z σ) a
 
 /-- After the SHAKE hop: tagged public words `A`, tables `T`, private PRF keys `k`. -/
-noncomputable def middleWin (p : Profile) (a : Adversary n P Parallel.Rpm) : ℝ≥0∞ :=
-  avg fun A ↦ avg fun T ↦ avg fun k ↦ avg fun π ↦
-    winOf (Parallel.oracle P (rpmAction π)) (middleN p A k T π) a
+noncomputable def middleWin (p : Profile) (a : Wide.Adversary n Parallel.Rpm) : ℝ≥0∞ :=
+  avg fun A ↦ avg fun T ↦ avg fun k ↦ avg fun π ↦ winOf (wideOracle π) (middleN p A k T π) a
 
-/-- **The private game.** Independent private material `(A i, T i, R i)` per user, one public
+/-- **The private game** of a scalar tagged adversary (for example the serial expansion of a
+wide adversary). Independent private material `(A i, T i, R i)` per user, one public
 permutation, and the outer flag that the public key words are pairwise distinct. -/
-noncomputable def privateWin (p : Profile) (a : Adversary n P Parallel.Rpm) : ℝ≥0∞ :=
+noncomputable def privateWin (p : Profile) (a : TaggedAdversary n Parallel.Rpm) : ℝ≥0∞ :=
   avg fun A : Fin n → Word ↦ flag (Function.Injective A) * avg fun T ↦ avg fun R ↦ avg fun π ↦
-    winOf (Parallel.oracle P (rpmAction π)) (detachedN p A T R π) a
+    winOf (unitaryOracle (rpmAction π)) (detachedN p A T R π) a
 
 /-- Probability of colliding public key words. -/
 noncomputable def fieldBad (n : ℕ) : ℝ≥0∞ := n.choose 2 * (2^160)⁻¹
 
-theorem rpmWin_eq_original (p : Profile) (a : Adversary n P Parallel.Rpm) :
-    rpmWin p a = originalWin p a := by
-  rw [rpmWin, sampledWin_uniform, avg_prod]
+theorem rpmWin_eq_original (p : Profile) (a : Wide.Adversary n Parallel.Rpm) :
+    wideRpmWin p a = originalWin p a := by
+  rw [wideRpmWin, avg_prod]
   exact avg_congr fun σ ↦ avg_congr fun z ↦
-    congrArg (fun h ↦ winOf (Parallel.oracle P (rpmAction σ)) h a)
-      (funext fun i ↦ schemeAt_eq p (z i) σ)
+    congrArg (fun h ↦ winOf (wideOracle σ) h a) (funext fun i ↦ schemeAt_eq p (z i) σ)
 
 /-- The key material read from one user's rates is uniform and independent. -/
 theorem avg_material_tuple (f : Word × Seed × Table → ℝ≥0∞) :
@@ -81,10 +84,9 @@ theorem avg_rates (F : (Fin n → Word) → (Fin n → Seed) → (Fin n → Tabl
     _ = _ := avg_congr fun A ↦
         (avg_pi_prod (α := fun _ ↦ Seed) (β := fun _ ↦ Table) (F A)).trans (avg_comm _)
 
-theorem avg_extracted (p : Profile) (a : Adversary n P Parallel.Rpm) :
-    (avg fun r ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (extractedN p r π) a) =
-      middleWin p a :=
-  avg_rates fun A k T ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (middleN p A k T π) a
+theorem avg_extracted (p : Profile) (a : Wide.Adversary n Parallel.Rpm) :
+    (avg fun r ↦ avg fun π ↦ winOf (wideOracle π) (extractedN p r π) a) = middleWin p a :=
+  avg_rates fun A k T ↦ avg fun π ↦ winOf (wideOracle π) (middleN p A k T π) a
 
 theorem card_word : (Fintype.card Word : ℝ≥0∞) = 2 ^ 160 :=
   (card_bytes 20).trans (by norm_num)

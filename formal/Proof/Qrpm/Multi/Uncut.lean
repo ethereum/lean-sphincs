@@ -139,8 +139,8 @@ open _root_.leanSphincs.QuantumGame.Qrpm _root_.leanSphincs.QuantumGame.Qrpm.Gra
 open scoped Classical Kronecker
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : Profile)
-  {n P : ℕ} (A : Fin n → Word) (w : @World p.params n) (us : Req → Mark M) (m₀ : Fin n → M)
-  (b : Multi.Adversary n P Parallel.Rpm)
+  {n : ℕ} (A : Fin n → Word) (w : @World p.params n) (us : Req → Mark M) (m₀ : Fin n → M)
+  (b : Multi.TaggedAdversary n Parallel.Rpm)
 
 /-- **The uncut contact residual is the contact weight of the linked program**: at the state
 after the users' setups, without first-request projections, the keyed contact residual is the

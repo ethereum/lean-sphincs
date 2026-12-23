@@ -13,10 +13,10 @@ public import Proof.Qrpm.Parallel.Arithmetic
 At zero initial bank the metered induction leaves
 `(verify + q c) √(rate wt) + (fixed + t fee) √wt`. With the terminal verifier
 coefficient `4096`, the whole-macro layer coefficient `c = 6 √P`, the fixed terminal amplitude
-`2^-42`, a per-attempt fee at most `φ` and an initial rate at most `6 (u + d + 2^-168)`, this is
+`2^-100`, a per-attempt fee at most `φ` and an initial rate at most `6 (u + d + 2^-168)`, this is
 `bankAmp P q t d φ · √wt` with
 
-`bankAmp P q t d φ = (6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`
+`bankAmp P q t d φ = (6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-100 + t φ`
 
 (`bound_le_bankAmp`). The constant part of the rate is `rateFloor = u + 2^-168`.
 
@@ -25,7 +25,10 @@ average of the rate, of the pooled tapes at the residual total `t = min B (n * 2
 (`d = streamPrice t`) or of the separate tapes at `fun _ => s + 1` (`d = coverMax`): an expectation of
 a maximum, not a maximum of expectations. Both analyses run on the **same** valuation and the
 minimum is taken after both full inequalities (`forecast_bankAmp`); for a profile it is the
-forecast price `d★ = forecastPrice p n B` (`profile_bankAmp`).
+forecast price `d★ = forecastPrice p n B` (`profile_bankAmp`). For an adversary with `d` rounds and
+`W` slots the coefficient at the root is the potential `6 √(d W)` (`wide_metered_pooled`,
+`wide_metered_separate`), the bound of a single layer of coefficient `6 √(d W)`
+(`boundAt_potential`): the bank amplitude `bankAmp (d W) 1`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi
@@ -49,9 +52,9 @@ open scoped ENNReal
 /-- The constant part `u + 2^-168` of the fresh rate. -/
 noncomputable abbrev rateFloor : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 160)⁻¹ + ((2 : ℝ≥0∞) ^ 168)⁻¹
 
-/-- The bank and judge amplitude `(6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`. -/
+/-- The bank and judge amplitude `(6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-100 + t φ`. -/
 noncomputable def bankAmp (P q t : ℕ) (d φ : ℝ≥0∞) : ℝ≥0∞ :=
-  (6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 4096) * Parallel.Qrpm.portRateAt d + (2 ^ 42)⁻¹ + t * φ
+  (6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) + 4096) * Parallel.Qrpm.portRateAt d + (2 ^ 100)⁻¹ + t * φ
 
 theorem bankAmp_mono_price (P q t : ℕ) (φ : ℝ≥0∞) : Monotone fun d ↦ bankAmp P q t d φ :=
   fun _ _ h ↦ by
@@ -61,7 +64,7 @@ theorem bankAmp_mono_price (P q t : ℕ) (φ : ℝ≥0∞) : Monotone fun d ↦ 
 /-- **The initial metered reserve is the bank amplitude.** -/
 theorem bound_le_bankAmp {D : QReg} {C H Q : Type} (book : MeterBook D C H Q) {P q t : ℕ}
     {g : H} {cap : Q → ℕ} {A : QReg} {ρ : SubState (A × D)} {d φ : ℝ≥0∞}
-    (hv : book.verify ≤ 4096) (hf : book.fixed ≤ (2 ^ 42)⁻¹) (hfee : book.fee ≤ φ)
+    (hv : book.verify ≤ 4096) (hf : book.fixed ≤ (2 ^ 100)⁻¹) (hfee : book.fee ≤ φ)
     (hr : book.rate g cap ≤ 6 * (rateFloor + d)) (h0 : book.bank g cap ρ = 0) :
     book.bound (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)) g q t cap ρ ≤ bankAmp P q t d φ * wt ρ ^ (2⁻¹ : ℝ) := by
   rw [book.bound_zero_bank _ q t h0, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2⁻¹)]
@@ -71,7 +74,7 @@ theorem bound_le_bankAmp {D : QReg} {C H Q : Type} (book : MeterBook D C H Q) {P
         (book.rate g cap ^ (2⁻¹ : ℝ) * wt ρ ^ (2⁻¹ : ℝ)) + (book.fixed + t * book.fee) * wt ρ ^ (2⁻¹ : ℝ)
       ≤ (4096 + q * (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ))) *
           ((6 * (((2 : ℝ≥0∞) ^ 160)⁻¹ + d + ((2 : ℝ≥0∞) ^ 168)⁻¹)) ^ (2⁻¹ : ℝ) *
-            wt ρ ^ (2⁻¹ : ℝ)) + ((2 ^ 42)⁻¹ + t * φ) * wt ρ ^ (2⁻¹ : ℝ) := by
+            wt ρ ^ (2⁻¹ : ℝ)) + ((2 ^ 100)⁻¹ + t * φ) * wt ρ ^ (2⁻¹ : ℝ) := by
         gcongr
     _ = bankAmp P q t d φ * wt ρ ^ (2⁻¹ : ℝ) := by
         rw [bankAmp, Parallel.Qrpm.portRateAt]
@@ -110,10 +113,18 @@ end rates
 
 /-! ## Bounded adversaries -/
 
-variable [Params] {n P : ℕ} {I : Type} {R : I → QReg} {D : QReg} {C : Type}
-  {val : ∀ {A : QReg}, SourceTree n (Parallel.reg P R) (QuantumComp₂.Leaf U (Forgery n)) A → C →
-    SubState (A × D) → ℝ≥0∞} {layer : LayerMap (Parallel.reg P R) D} {iss : IssueMap n D C}
-  {φ : ℝ≥0∞}
+variable [Params] {n W : ℕ} {I : Type} {R : I → QReg} {D : QReg} {C : Type}
+  {val : ∀ {A : QReg}, SourceTree n (QuantumGame.Wide.reg R) (QuantumComp₂.Leaf U (Forgery n)) A →
+    C → SubState (A × D) → ℝ≥0∞} {layer : LayerMap (QuantumGame.Wide.reg R) D}
+  {iss : IssueMap n D C} {φ : ℝ≥0∞}
+
+/-- The reserve at the root potential `κ √(d W)` is the bound of one layer of coefficient
+`6 √(d W)`. -/
+theorem boundAt_potential {D : QReg} {C H Q : Type} (book : MeterBook D C H Q) (d W t : ℕ)
+    (g : H) (cap : Q → ℕ) {A : QReg} (ρ : SubState (A × D)) :
+    book.boundAt (potential 6 d W) g t cap ρ =
+      book.bound (6 * ((d * W : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ)) g 1 t cap ρ :=
+  book.boundAt_eq_bound _ g t cap ρ
 
 section pooled
 
@@ -124,19 +135,19 @@ variable {H : Type} {seen : H → Fin n → Multiset View}
   {verify fixed fee : ℝ≥0∞}
 
 /-- **The pooled forecast** at the residual total `t = min B (n * 2^27)`. -/
-theorem pooled_bankAmp (hv : Unfolds val layer iss)
-    (rules : MeterRules val layer iss
+theorem pooled_bankAmp (hv : WideUnfolds W val layer iss)
+    (rules : WideMeterRules W val layer iss
       (meterTape (Tapes.pooled n View) pooledRes seen ev rt valid verify fixed fee)
-      (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)) pooledCost (fun _ _ ↦ True) (fun cap _ ↦ 0 < cap ()))
-    (hr : ∀ d, rt d ≤ freshRate rateFloor d) (hver : verify ≤ 4096) (hfix : fixed ≤ (2 ^ 42)⁻¹)
-    (hfee : fee ≤ φ) {a : Adversary n P R} {q B s : ℕ} (ha : Capped a q B s) (pk : Fin n → PK)
+      6 pooledCost (fun _ _ ↦ True) (fun cap _ ↦ 0 < cap ()))
+    (hr : ∀ d, rt d ≤ freshRate rateFloor d) (hver : verify ≤ 4096) (hfix : fixed ≤ (2 ^ 100)⁻¹)
+    (hfee : fee ≤ φ) {a : Wide.Adversary n R} {d B s : ℕ} (ha : Wide.Capped a d W B s) (pk : Fin n → PK)
     (g : H) (cl : C) (ρ : SubState (U × D))
-    (hi : valid g cl q (min B (n * 2^27)) (fun _ ↦ min B (n * 2^27)) ρ)
+    (hi : valid g cl W (min B (n * 2^27)) (fun _ ↦ min B (n * 2^27)) ρ)
     (h0 : tapeBank (Tapes.pooled n View) pooledRes seen ev g (fun _ ↦ min B (n * 2^27)) ρ = 0)
     (hseen : seen g = 0) :
     val (a pk) cl ρ ^ (2⁻¹ : ℝ) ≤
-      bankAmp P q (min B (n * 2^27)) (streamPrice (min B (n * 2^27))) φ * wt ρ ^ (2⁻¹ : ℝ) :=
-  (metered_pooled hv rules ha pk g cl ρ hi).trans
+      bankAmp (d * W) 1 (min B (n * 2^27)) (streamPrice (min B (n * 2^27))) φ * wt ρ ^ (2⁻¹ : ℝ) :=
+  (wide_metered_pooled hv rules ha pk g cl ρ hi).trans_eq (boundAt_potential _ _ _ _ _ _ ρ) |>.trans
     (bound_le_bankAmp _ hver hfix hfee (pooled_startRate seen hr hseen _) h0)
 
 end pooled
@@ -150,20 +161,20 @@ variable {H : Type} {seen : H → Fin n → Multiset View}
   {verify fixed fee : ℝ≥0∞}
 
 /-- **The separate forecast** at the residual vector `fun _ => s + 1`, metered at `t = min B (n * 2^27)`. -/
-theorem separate_bankAmp (hv : Unfolds val layer iss)
-    (rules : MeterRules val layer iss
+theorem separate_bankAmp (hv : WideUnfolds W val layer iss)
+    (rules : WideMeterRules W val layer iss
       (meterTape (Tapes.separate n View) separateRes seen ev rt valid verify fixed fee)
-      (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)) separateCost (fun cap u ↦ 0 < cap u) (fun _ _ ↦ True))
-    (hr : ∀ d, rt d ≤ freshRate rateFloor d) (hver : verify ≤ 4096) (hfix : fixed ≤ (2 ^ 42)⁻¹)
-    (hfee : fee ≤ φ) {a : Adversary n P R} {q B s : ℕ} (ha : Capped a q B s) (pk : Fin n → PK)
-    (g : H) (cl : C) (ρ : SubState (U × D)) (hi : valid g cl q (min B (n * 2^27)) (fun _ ↦ s + 1) ρ)
+      6 separateCost (fun cap u ↦ 0 < cap u) (fun _ _ ↦ True))
+    (hr : ∀ d, rt d ≤ freshRate rateFloor d) (hver : verify ≤ 4096) (hfix : fixed ≤ (2 ^ 100)⁻¹)
+    (hfee : fee ≤ φ) {a : Wide.Adversary n R} {d B s : ℕ} (ha : Wide.Capped a d W B s) (pk : Fin n → PK)
+    (g : H) (cl : C) (ρ : SubState (U × D)) (hi : valid g cl W (min B (n * 2^27)) (fun _ ↦ s + 1) ρ)
     (h0 : tapeBank (Tapes.separate n View) separateRes seen ev g (fun _ ↦ s + 1) ρ = 0)
     (hseen : seen g = 0) :
     val (a pk) cl ρ ^ (2⁻¹ : ℝ) ≤
-      bankAmp P q (min B (n * 2^27)) (MultiUser.Cover.coverMax
+      bankAmp (d * W) 1 (min B (n * 2^27)) (MultiUser.Cover.coverMax
         (MultiUser.Fors.Covers (k := forsTrees) (a := forsHeight)) totalHeight subtreeHeight n s) φ *
         wt ρ ^ (2⁻¹ : ℝ) :=
-  (metered_separate hv rules ha pk g cl ρ hi).trans
+  (wide_metered_separate hv rules ha pk g cl ρ hi).trans_eq (boundAt_potential _ _ _ _ _ _ ρ) |>.trans
     (bound_le_bankAmp _ hver hfix hfee (separate_startRate seen hr hseen s) h0)
 
 end separate
@@ -180,25 +191,25 @@ variable {H H' : Type} {seen : H → Fin n → Multiset View} {seen' : H' → Fi
 
 /-- **Both forecasts, one valuation**: the bank amplitude at the minimum of the two initial
 prices. -/
-theorem forecast_bankAmp (hv : Unfolds val layer iss)
-    (rules : MeterRules val layer iss
+theorem forecast_bankAmp (hv : WideUnfolds W val layer iss)
+    (rules : WideMeterRules W val layer iss
       (meterTape (Tapes.pooled n View) pooledRes seen ev rt valid verify fixed fee)
-      (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)) pooledCost (fun _ _ ↦ True) (fun cap _ ↦ 0 < cap ()))
-    (rules' : MeterRules val layer iss
+      6 pooledCost (fun _ _ ↦ True) (fun cap _ ↦ 0 < cap ()))
+    (rules' : WideMeterRules W val layer iss
       (meterTape (Tapes.separate n View) separateRes seen' ev' rt' valid' verify' fixed' fee')
-      (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ)) separateCost (fun cap u ↦ 0 < cap u) (fun _ _ ↦ True))
+      6 separateCost (fun cap u ↦ 0 < cap u) (fun _ _ ↦ True))
     (hr : ∀ d, rt d ≤ freshRate rateFloor d) (hr' : ∀ d, rt' d ≤ freshRate rateFloor d)
-    (hver : verify ≤ 4096) (hfix : fixed ≤ (2 ^ 42)⁻¹) (hfee : fee ≤ φ)
-    (hver' : verify' ≤ 4096) (hfix' : fixed' ≤ (2 ^ 42)⁻¹) (hfee' : fee' ≤ φ)
-    {a : Adversary n P R} {q B s : ℕ} (ha : Capped a q B s) (pk : Fin n → PK) (g : H) (g' : H')
+    (hver : verify ≤ 4096) (hfix : fixed ≤ (2 ^ 100)⁻¹) (hfee : fee ≤ φ)
+    (hver' : verify' ≤ 4096) (hfix' : fixed' ≤ (2 ^ 100)⁻¹) (hfee' : fee' ≤ φ)
+    {a : Wide.Adversary n R} {d B s : ℕ} (ha : Wide.Capped a d W B s) (pk : Fin n → PK) (g : H) (g' : H')
     (cl : C) (ρ : SubState (U × D))
-    (hi : valid g cl q (min B (n * 2^27)) (fun _ ↦ min B (n * 2^27)) ρ)
+    (hi : valid g cl W (min B (n * 2^27)) (fun _ ↦ min B (n * 2^27)) ρ)
     (h0 : tapeBank (Tapes.pooled n View) pooledRes seen ev g (fun _ ↦ min B (n * 2^27)) ρ = 0)
-    (hseen : seen g = 0) (hi' : valid' g' cl q (min B (n * 2^27)) (fun _ ↦ s + 1) ρ)
+    (hseen : seen g = 0) (hi' : valid' g' cl W (min B (n * 2^27)) (fun _ ↦ s + 1) ρ)
     (h0' : tapeBank (Tapes.separate n View) separateRes seen' ev' g' (fun _ ↦ s + 1) ρ = 0)
     (hseen' : seen' g' = 0) :
     val (a pk) cl ρ ^ (2⁻¹ : ℝ) ≤
-      bankAmp P q (min B (n * 2^27)) (min (streamPrice (min B (n * 2^27)))
+      bankAmp (d * W) 1 (min B (n * 2^27)) (min (streamPrice (min B (n * 2^27)))
         (MultiUser.Cover.coverMax (MultiUser.Fors.Covers (k := forsTrees) (a := forsHeight))
           totalHeight subtreeHeight n s)) φ * wt ρ ^ (2⁻¹ : ℝ) := by
   rcases min_choice (streamPrice (min B (n * 2^27)))

@@ -114,14 +114,4 @@ theorem bounded_compile (e : C ≃ R false ⊕ R true) (D : Dummies R)
     Bounded ((compiler e D).compile a) (2 * q) s :=
   (compiler e D).bounded h
 
-/-- **Security transfer.** Security against sampled direct actions with `2 q` direct calls gives
-security against the coherent-choice game with `q` calls and the same signing limit, provided
-every sampled action fixes the dummies. -/
-theorem secure_choice (e : C ≃ R false ⊕ R true) (D : Dummies R) {Ω : Type}
-    {μ : Distribution Ω} {act : Ω → Action R} (hD : ∀ ω, D.Fixed (act ω)) {h : Ω → Honest}
-    {limit : ℕ} {bound : ℕ → ℝ≥0∞}
-    (hs : Secure μ (fun ω ↦ unitaryOracle (act ω)) h limit bound) :
-    Secure μ (fun ω ↦ unitaryOracle (choiceAct e (act ω))) h limit fun q ↦ bound (2 * q) :=
-  (compiler e D).secure_of_compile hs fun ω ↦ oracle_compiler e D (hD ω)
-
 end leanSphincs.QuantumGame.Choice

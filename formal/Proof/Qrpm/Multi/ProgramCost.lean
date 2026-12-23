@@ -15,9 +15,9 @@ at most `d` per sponge port, bounds the realized joint program on every path:
 * `publishSign_charge`: one user's staged signer makes at most `3 (L + numLayers 2^19)` reads.
 * `issueₙ_cost`: the same for a request of user `i` in its lane, read in the global ledger.
 * `verdictₙ_cost`: the verdict makes at most `3 · 920` reads and no sponge call.
-* `programmedₙ_charge`: `d (6 (P q)) + 3 r (L + numLayers 2^19) B + 3 r 920` for a multi-user
-  adversary with `q` layers of width `P` and `B` signing requests in total: the setup is free,
-  each layer is `6 P` sponge calls of the simulation, each request one signer.
+* `programmedₙ_charge`: `d (6 W) + 3 r (L + numLayers 2^19) B + 3 r 920` for a scalar tagged
+  adversary with `W` direct calls and `B` signing requests in total: the setup is free, each call
+  is six sponge calls of the simulation, each request one signer.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -46,7 +46,7 @@ theorem publishSign_charge (P : Word) (T : Table) (R : Bases) (us : Req → Mark
   exact GraphSigner.publishing_cost κ _ _ _ _ _ _ _ hz
     (fun x ↦ ask_charge v κ hr π (us m) B x) (fun _ _ ↦ install_charge π p P T B v κ hz hp _)
 
-variable {n P : ℕ} (A : Fin n → Word)
+variable {n : ℕ} (A : Fin n → Word)
   (κ : (@Machineₙ p.params M n).Port → ℕ) {d r : ℕ}
   (hz : ∀ T, κ (.inr T) = 0) (hp : ∀ c, κ (.inl (.inr c)) = 0)
   (hr : ∀ c, κ (.inl (.inl (.inr c))) ≤ r)
@@ -74,16 +74,16 @@ theorem verdictₙ_cost (data : Fin n → Table × @PublicData p.params) (w : @W
     (GraphCost.within_verifyProg _ _ _ _)) fun _ ↦ IFreeM.isChargeBound_pure _ _).mono
       (Nat.add_zero _).le
 
-/-- **The joint program on every path**: the free setup, `6 P` sponge calls per layer, one signer
-per request, one verdict. -/
-theorem programmedₙ_charge (hd : ∀ i, κ (.inl (.inl (.inl i))) ≤ d) {q B s : ℕ}
-    {b : Adversary n P Parallel.Rpm} (hb : Bounded b q B s) (R : Fin n → Bases)
+/-- **The joint program on every path**: the free setup, six sponge calls per scalar call, one
+signer per request, one verdict. -/
+theorem programmedₙ_charge (hd : ∀ i, κ (.inl (.inl (.inl i))) ≤ d) {W B s : ℕ}
+    {b : TaggedAdversary n Parallel.Rpm} (hb : TaggedBounded b W B s) (R : Fin n → Bases)
     (us : Req → Mark M) (w : @World p.params n) :
     IFreeM.IsChargeBound (realizeT w (programmedₙ π p A R us b)) (portCharge κ)
-      (d * (6 * (P * q)) + 3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * B +
+      (d * (6 * W) + 3 * r * (scanCutoff p + @numLayers p.params * 2 ^ 19) * B +
         3 * r * 920) := by
   let _ := p.params
-  have ht := taggedBounded_simSerial π hb
+  have ht := taggedBounded_simulate π hb
   unfold programmedₙ
   rw [realizeT_bind₂]
   refine (FreeM₂.isChargeBound_bind (setupₙ_cost π p A κ hz hp w) fun data ↦ ?_).mono

@@ -16,10 +16,8 @@ Local operations and signing requests are those of the expansion, at the same lo
 
 * `flow`: the post-state of a program without signing requests, against the direct steps of the
   runtime. `pruned_flow`: the pruned game passes through such a prefix at its post-state.
-* `Account.shift`: the account with its verifier coefficient raised. `Account.layer_step`: one
-  layer, given its bank increment, moves one unit `c` from the coefficient into the bank.
-* `grouped_backward`: with `k` layers left the reserve has coefficient `verify + k c`, and the
-  issue rule is invoked at natural direct counter `0`.
+* `Account.shift`: the account with its verifier coefficient raised.
+* `GroupedRules`: the local, layer and request laws of the grouped induction.
 -/
 
 namespace leanSphincs.QuantumGame.StaticWave.Cut
@@ -48,24 +46,6 @@ theorem reserve_spend_mul {p p' r w : ℝ≥0∞} (k c e : ℝ≥0∞)
   unfold reserve
   rw [add_mul, add_comm (k * _), ← add_assoc]
   exact add_le_add (add_le_add h le_rfl) le_rfl
-
-/-- **A layer.** One fewer layer at the post-state costs one unit `c` of the coefficient,
-whatever the number of scalar calls made by the layer. -/
-theorem Account.layer_step {A B : QReg} (c : ℝ≥0∞) {k : ℕ} (hk : 1 ≤ k) (h : H) (s : ℕ)
-    {ρ : SubState (A × J)} {σ : SubState (B × J)} (hm : wt σ ≤ wt ρ)
-    (hd : a.bank h s σ ^ (2⁻¹ : ℝ) ≤
-      a.bank h s ρ ^ (2⁻¹ : ℝ) + c * (a.rate h s * wt ρ) ^ (2⁻¹ : ℝ)) :
-    (a.shift ((k-1 : ℕ) * c)).bound h 0 s σ ≤ (a.shift (k * c)).bound h 0 s ρ := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have he : a.verify + ((n+1 : ℕ) : ℝ≥0∞) * c + ((0 : ℕ) : ℝ≥0∞) =
-      a.verify + ((n + 1 - 1 : ℕ) : ℝ≥0∞) * c + ((0 : ℕ) : ℝ≥0∞) + c := by
-    rw [Nat.add_sub_cancel, Nat.cast_succ, add_mul, one_mul]
-    ring
-  change reserve _ _ _ (a.verify + ((n + 1 - 1 : ℕ) : ℝ≥0∞) * c + ((0 : ℕ) : ℝ≥0∞)) _ ≤
-    reserve _ _ _ (a.verify + ((n+1 : ℕ) : ℝ≥0∞) * c + ((0 : ℕ) : ℝ≥0∞)) _
-  rw [he]
-  exact (reserve_mono le_rfl (mul_le_mul_right hm _) hm le_rfl le_rfl).trans
-    (reserve_spend_mul _ _ _ hd)
 
 end account
 
@@ -219,63 +199,5 @@ structure GroupedRules : Prop where
     book.valid h l t 0 s σ ∧
       book.bank h s σ ^ (2⁻¹ : ℝ) ≤ book.bank h s ρ ^ (2⁻¹ : ℝ) + c * (book.rate h s * wt ρ) ^ (2⁻¹ : ℝ)
   request : ∀ k : ℕ, IssueRule R v sg G (book.shift (k * c))
-
-include hW in
-/-- **Grouped backward induction on the source tree.** With `k` layers and `s` requests left,
-the pruned value of the serial expansion has reserve
-`√bank + (verify + k c) √(rate wt) + (fixed + s step) √wt`. -/
-theorem grouped_backward (rules : GroupedRules ports R v sg suffix W G N book c)
-    (x : QComp (QuantumGame.spec (Parallel.reg N (wires ports X Z))) A U F) {k s : ℕ}
-    (hk : IFreeM.IsChargeBound x (charge direct) k)
-    (hs : IFreeM.IsChargeBound x (charge signing) s)
-    (h : H) (l : Log) (t : Memo) (ρ : SubState (A × R.D)) (hi : book.valid h l t 0 s ρ) :
-    pruned ports R v sg suffix W G (logSigns logLeaf (Parallel.expand x) l) t ρ ^ (2⁻¹ : ℝ) ≤
-      (book.shift (k * c)).bound h 0 s ρ := by
-  induction x using IFreeM.inductionOn generalizing k s h l t with
-  | pure A a =>
-    obtain ⟨rfl,y⟩ := a
-    exact (rules.leaf (y,l) h t s ρ hi).trans (book.bound_le_shift _ h 0 s ρ)
-  | liftBind A cmd k' ih =>
-    erw [IFreeM.isChargeBound_liftBind_iff] at hk hs
-    rcases cmd with ⟨o⟩ | ⟨i,E,e⟩
-    · obtain ⟨keep,cost⟩ := rules.prim o h l t s ρ hi
-      refine (book.shift (k * c)).local_step (Y := LocalSig.instruments.next o) (h := h) (ρ := ρ)
-        ((LocalSig.Interp.instruments o).frame R.D) cost
-        (f := fun b ↦ pruned ports R v sg suffix W G
-          (logSigns logLeaf (Parallel.expand (k' (ULift.up b))) l) t
-          (((LocalSig.Interp.instruments o).frame R.D).post ρ b)) ?_
-      intro b
-      exact ih (ULift.up b) (hk.2 _) (hs.2 _) h l t _ (keep b)
-    cases i with
-    | direct i =>
-      have hk1 : 1 ≤ k := hk.1
-      have hx := Parallel.expand_queryBind_direct (P := N) (R := wires ports X Z) i E e
-        (fun r ↦ k' (ULift.up r))
-      change pruned ports R v sg suffix W G (logSigns logLeaf (Parallel.expand
-        (QuantumComp₂.queryBind (spec := QuantumGame.spec (Parallel.reg N (wires ports X Z)))
-          (.direct i) E e fun r ↦ k' (ULift.up r))) l) t ρ ^ (2⁻¹ : ℝ) ≤ _
-      rw [hx]
-      refine (congrArg (· ^ (2⁻¹ : ℝ)) (pruned_flow ports R v sg suffix W G hW
-        (Parallel.callMacro i E e) (Parallel.callMacro_charge_signing i E e)
-        (fun _ ↦ Parallel.expand (k' (ULift.up ()))) l t ρ)).trans_le ?_
-      obtain ⟨keep,cost⟩ := rules.layer i E e h l t s ρ hi
-      exact (ih (ULift.up ()) (hk.2 _) (hs.2 _) h l t _ keep).trans
-        (book.layer_step c hk1 h s (wt_flow ports R _ ρ ()) cost)
-    | sign m =>
-      have hs' : 1 ≤ s := hs.1
-      let follow (t' : Memo) (r : Resp) := pruned ports R v sg suffix W G
-        (logSigns logLeaf (Parallel.expand (k' (ULift.up r))) (l ++ [(m,r)])) t'
-      have pay (t' : Memo) (r : Resp) : Payoff (follow t' r) :=
-        pruned_payoff ports R v sg suffix W G hW _ _
-      have recStep (t' : Memo) (r : Resp) (h' : H) (τ : SubState ((U × E) × R.D))
-          (hv : (book.shift (k * c)).valid (A := QReg.of (U × E)) h' (l ++ [(m,r)]) t' 0 (s-1) τ) :
-          follow t' r τ ^ (2⁻¹ : ℝ) ≤
-            (book.shift (k * c)).bound (A := QReg.of (U × E)) h' 0 (s-1) τ :=
-        ih (ULift.up r) (hk.2 _) (hs.2 _) h' _ t' τ hv
-      have step := rules.request k m E e h l t 0 s ρ hs' hi follow pay recStep
-      unfold issue at step
-      erw [pruned.eq_4 ports R v sg suffix W G A t ρ m E e
-        (fun b ↦ logSigns logLeaf (Parallel.expand (k' b)) (l ++ [(m,b.down)]))]
-      cases ht : t m <;> rw [ht] at step <;> exact step
 
 end leanSphincs.QuantumGame.StaticWave.Cut

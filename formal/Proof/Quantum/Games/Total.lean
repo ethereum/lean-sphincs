@@ -84,26 +84,6 @@ private theorem avg_le_of_total_le (A : Action R) (h : Honest) (a : Adversary R)
         rw [← mul_assoc, ← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul,
           mul_comm]
 
-theorem avg_changed {I Θ : Type} [Fintype Θ] [Nonempty Θ] {R : I → QReg} (A : Action R)
-    (B : Θ → Action R) (h : Honest) {a : Adversary R} {q s : ℕ} (ha : Bounded a q s)
-    {δ : ℝ≥0∞} (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ B t i x)) ≤ δ) :
-    avg (fun t ↦ total A h a (changed A (B t))) ≤ (q : ℝ≥0∞) * δ := by
-  refine avg_le_of_total_le A h a _ (total_le A h a cls ?_ _ _ fun i σ hσ ↦ ?_)
-  · have hc : (fun i : Port I ↦ if cls i then 0 else 1) = direct :=
-      funext fun i ↦ by cases i <;> rfl
-    rw [hc]
-    exact (ha h.pk).1
-  · cases i with
-    | sign m => exact (Finset.sum_eq_zero fun _ _ ↦ rfl).trans_le zero_le
-    | direct i =>
-      refine sum_diagMass_le _ _ (fun p ↦ ?_) hσ
-      refine le_of_eq_of_le (Finset.sum_congr rfl fun t _ ↦ ?_) (sum_le_of_avg_le (hb i p.1))
-      by_cases hp : A i p.1 = B t i p.1
-      · rw [flag_false (not_not.2 hp)]
-        exact Set.indicator_of_notMem (not_not.2 hp) _
-      · rw [flag_true hp]
-        exact Set.indicator_of_mem hp _
-
 theorem avg_differing {I Θ : Type} [Fintype Θ] [Nonempty Θ] {R : I → QReg} (A : Action R)
     (h : Honest) (g : Θ → Honest) {a : Adversary R} {q s : ℕ} (ha : Bounded a q s)
     {δ : ℝ≥0∞} (hb : ∀ m, avg (fun t ↦ flag (h.sign m ≠ (g t).sign m)) ≤ δ) :

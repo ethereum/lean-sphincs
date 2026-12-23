@@ -65,21 +65,6 @@ theorem local_step {ι : Type} {Y : ι → QReg} (c : ℝ≥0∞) {h : H} {k : �
   (reserve_branches (p := fun i ↦ a.bank (A := Y i) h cap (d.post ρ i)) d ρ (a.rate h cap) hf).trans
     (reserve_mono hd le_rfl le_rfl le_rfl le_rfl)
 
-/-- **A layer.** One fewer layer at the post-state costs one unit `c` of the coefficient,
-whatever the width of the layer. -/
-theorem layer_step (c : ℝ≥0∞) {k : ℕ} (hk : 1 ≤ k) (h : H) (cap : Q → ℕ)
-    {ρ : SubState (A × D)} {σ : SubState (B × D)} (hm : wt σ ≤ wt ρ)
-    (hd : a.bank h cap σ ^ (2⁻¹ : ℝ) ≤
-      a.bank h cap ρ ^ (2⁻¹ : ℝ) + c * (a.rate h cap * wt ρ) ^ (2⁻¹ : ℝ)) :
-    a.bound c h (k-1) cap σ ≤ a.bound c h k cap ρ := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have he : a.verify + ((m+1 : ℕ) : ℝ≥0∞) * c = a.verify + ((m + 1 - 1 : ℕ) : ℝ≥0∞) * c + c := by
-    rw [Nat.add_sub_cancel, Nat.cast_succ, add_mul, one_mul, add_assoc]
-  unfold bound
-  rw [he]
-  exact (reserve_mono le_rfl (mul_le_mul_right hm _) hm le_rfl le_rfl).trans
-    (reserve_spend_mul _ _ _ hd)
-
 variable {ι : Type} {Y : ι → QReg}
 
 /-- **Branches of a request.** Each branch may carry its own record; bank, rate and weight are

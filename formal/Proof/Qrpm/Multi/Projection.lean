@@ -18,7 +18,7 @@ users against the global extra layer `layerₙ` of `Sources`, then with the bare
 * `frozenJ_eq_union`: on injective joint capacities the frozen forest is the left-biased union of
   every user's frozen masks, the hardware `allMasksₙ` whose hidden cells have sources.
 * `avg_keys_disabled_le`, `disabled_le`: the global layer is disabled for at most
-  `disabledCost n (singleBound n) = n 2^-68 + S² 2^-1087 + S³ 2^-1024` (`S = n·2^221`) of the
+  `disabledCost n (singleBound n) = S² 2^-1087 + S³ 2^-1024` (`S = n·2^221`) of the
   permutations and joint keys, for injective public words: the world average is rewritten by
   `avg_world` and `fs_assign` to the joint keys, where `Single.avg_keys_not_enabled_le` keeps the
   entering key outside and `π`, `k'` uniform inside.
@@ -42,7 +42,7 @@ open _root_.leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Joint (frozen_h_isS
   frozen_k_isSome frozen_k'_isSome)
 open scoped ENNReal Classical
 
-variable {n P : ℕ}
+variable {n : ℕ}
 
 /-! ## The frozen forest is the union of the frozen masks -/
 
@@ -154,7 +154,7 @@ noncomputable def compressedJ
   avg fun A : Fin n → Word ↦ flag (Function.Injective A) * avg fun π ↦ avg fun R ↦
     avg (bareₙ p m₀ (x A π R))
 
-variable (b : Adversary n P Parallel.Rpm) (R : Fin n → Bases)
+variable (b : TaggedAdversary n Parallel.Rpm) (R : Fin n → Bases)
 
 /-- **Real to restricted.** If the read program on the frozen forest is the realized linked
 program against the frozen forest as extra layer (on injective joint capacities), the monitored

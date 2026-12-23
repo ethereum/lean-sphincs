@@ -13,7 +13,7 @@ public import Proof.Qrpm.Assembly.JudgeWindow
 `programmedₙ π p A R us b` is the multi-user analogue of `Staged.programmed`: the joint setup
 (`setupₙ`: boundary, installation of all initial rows and root of every user, in order, in one
 machine with one record set and one hardwired memory), then **one** tagged template of the logged
-six-call simulation of the serial expansion of `b` (`simSerial π b`), in which a request of user `i`
+six-call simulation of the serial expansion of `b` (`simulate π b`), in which a request of user `i`
 runs user `i`'s staged signer `publishSign` in its lane (`issueₙ`), then one read-only verifier call
 of the selected user (`verdictₙ`). The adversary sees `keyₙ`: each user's public field, root and
 boundary nodes. The structural key functions are shared; only rounds and words are tagged.
@@ -112,11 +112,11 @@ noncomputable def verdictₙ (data : Fin n → Table × @PublicData p.params) (o
 
 /-- **The joint staged program.** -/
 noncomputable def programmedₙ (R : Fin n → Bases) (us : Req → Mark M)
-    (b : Adversary n P Parallel.Rpm) : QComp (@Kitₙ p.params M n) U U (Output n × Bool) :=
+    (b : TaggedAdversary n Parallel.Rpm) : QComp (@Kitₙ p.params M n) U U (Output n × Bool) :=
   letI := p.params
   (setupₙ π p A).bind fun data ↦
     QuantumComp₂.bind
-      (Keyed.template id (issueₙ π p A data R us) (logged (simSerial π b (keyₙ p A data))))
+      (Keyed.template id (issueₙ π p A data R us) (logged (simulate π b (keyₙ p A data))))
       fun o ↦ verdictₙ π p A data o
 
 /-! ## Legality -/
@@ -136,7 +136,7 @@ theorem verdictₙ_legal (data : Fin n → Table × @PublicData p.params) (o : O
 
 /-- **The joint program reveals before it programs and keeps the label.** -/
 theorem programmedₙ_legal (R : Fin n → Bases) (us : Req → Mark M)
-    (b : Adversary n P Parallel.Rpm) : Legal (programmedₙ π p A R us b) := by
+    (b : TaggedAdversary n Parallel.Rpm) : Legal (programmedₙ π p A R us b) := by
   let _ := p.params
   exact (setupₙ_legal π p A).bind fun data ↦
     (Multi.legal_template _ (issueₙ_legal π p A data R us) _).bind fun o ↦
@@ -200,7 +200,7 @@ theorem verdictₙ_erases (o : Output n) :
 /-- **The joint program erases on the shared hardwiring** to the read target of the actual
 tables, rounds and private bases. -/
 theorem programmedₙ_erases (R : Fin n → Bases) (us : Req → Mark M)
-    (b : Adversary n P Parallel.Rpm) :
+    (b : TaggedAdversary n Parallel.Rpm) :
     letI := p.params
     Erases L w (programmedₙ π p A R us b) (graphRead p π A (table w) (ys w) b R) := by
   let _ := p.params
@@ -212,7 +212,7 @@ theorem programmedₙ_erases (R : Fin n → Bases) (us : Req → Mark M)
 
 /-- **The law of the joint program** on the template runtime is the law of the read target on
 the hardwired read runtime, from any initial memory. -/
-theorem programmedₙ_law (R : Fin n → Bases) (us : Req → Mark M) (b : Adversary n P Parallel.Rpm)
+theorem programmedₙ_law (R : Fin n → Bases) (us : Req → Mark M) (b : TaggedAdversary n Parallel.Rpm)
     (m₀ : Finset (@Coord p.params n) × (Fin n → M)) (ρ : SubState U) :
     letI := p.params
     letI : MeasurableSpace (Output n × Bool) := ⊤
@@ -226,7 +226,7 @@ theorem programmedₙ_law (R : Fin n → Bases) (us : Req → Mark M) (b : Adver
 /-- **The read game of the actual tables is the averaged joint program** on any hardwiring
 holding every user's frozen rows. No normalization or conditioning: the average is over the
 private bases of all users. -/
-theorem graphRun_eq_programmedₙ (us : Req → Mark M) (b : Adversary n P Parallel.Rpm)
+theorem graphRun_eq_programmedₙ (us : Req → Mark M) (b : TaggedAdversary n Parallel.Rpm)
     (m₀ : Finset (@Coord p.params n) × (Fin n → M)) :
     letI := p.params
     letI : MeasurableSpace (Output n × Bool) := ⊤

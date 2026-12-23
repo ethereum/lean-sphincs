@@ -2,6 +2,7 @@ module
 
 public import Proof.Quantum.Games.Hybrid
 public import Proof.Quantum.Multi.Compare
+public import Proof.Quantum.Read.Weights
 
 @[expose] public section
 
@@ -14,8 +15,9 @@ direct calls by the action `A` and the request `(u, m)` by `(h u).sign m`, the s
 ports as classical ports and their difference sets the requests on which the user's replies
 differ, gives (`compare_pointwise`)
 `√(win B g a) ≤ √(event A h a g) + √(q · 4 · total changed) + √(total differing)`.
-Averaged over a hidden variable (`compare_games`), the direct calls cost `2 q √δ` for the density
-`δ` of a changed basis input, the requests cost `√(B η)` for the total signing budget `B` and the
+Averaged over a hidden variable (`compare_games_charged`), the direct calls cost `2 √(q N δ)` for
+the density `κ b * δ` of a changed basis input at a direct port `b` and at most `N` charge `κ` on
+every path, the requests cost `√(B η)` for the total signing budget `B` and the
 density `η` of a changed reply at a fixed user and message, the verifier costs `√ν` at the
 *reference* law, and a setup disagreement of any user is paid once by `√κ`. Neither the request
 nor the user index is assumed independent of the reference execution, and the laws may be
@@ -28,7 +30,7 @@ open scoped ENNReal Kronecker ComplexOrder
 namespace leanSphincs.QuantumGame.Multi.Qrpm
 
 open _root_.Quantum _root_.Quantum.Xmss.Hybrid
-open QuantumGame.Compare (avg_three root_add root_mono direct_cost sum_kraus_direct
+open QuantumGame.Compare (avg_three root_add root_mono sum_kraus_direct
   diagMass_setOf_const)
 
 variable {J : Type} {T : J → QReg} {n : ℕ}
@@ -294,27 +296,6 @@ private theorem avg_le_of_total_le (A : Action T) (h : Honest n) (a : TaggedAdve
         rw [← mul_assoc, ← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul,
           mul_comm]
 
-theorem avg_changed {Θ : Type} [Fintype Θ] [Nonempty Θ] (A : Action T) (B : Θ → Action T)
-    (h : Honest n) {a : TaggedAdversary n T} {q : ℕ}
-    (ha : ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q)
-    {δ : ℝ≥0∞} (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ B t i x)) ≤ δ) :
-    avg (fun t ↦ total A h a (changed A (B t))) ≤ (q : ℝ≥0∞) * δ := by
-  refine avg_le_of_total_le A h a _ (total_le A h a cls ?_ _ _ fun i σ hσ ↦ ?_)
-  · have hc : (fun i : TaggedPort n J ↦ if cls i then 0 else 1) = direct :=
-      funext fun i ↦ by cases i <;> rfl
-    rw [hc]
-    exact ha _
-  · cases i with
-    | sign u m => exact (Finset.sum_eq_zero fun _ _ ↦ rfl).trans_le zero_le
-    | direct b =>
-      refine sum_diagMass_le _ _ (fun p ↦ ?_) hσ
-      refine le_of_eq_of_le (Finset.sum_congr rfl fun t _ ↦ ?_) (sum_le_of_avg_le (hb b p.1))
-      by_cases hp : A b p.1 = B t b p.1
-      · rw [flag_false (not_not.2 hp)]
-        exact Set.indicator_of_notMem (not_not.2 hp) _
-      · rw [flag_true hp]
-        exact Set.indicator_of_mem hp _
-
 /-- The requests are charged to the *total* signing budget `B` of the tagged game. -/
 theorem avg_differing {Θ : Type} [Fintype Θ] [Nonempty Θ] (A : Action T) (h : Honest n)
     (g : Θ → Honest n) {a : TaggedAdversary n T} {B : ℕ}
@@ -378,24 +359,6 @@ theorem avg_event (A : Action T) (h : Honest n) (g : Θ → Honest n) (a : Tagge
   · exact Or.inl ⟨e.trans ho.1, ho.2⟩
   · exact Or.inr e
 
-theorem compare_fixed_pk (A : Action T) (B : Θ → Action T) (h : Honest n) (g : Θ → Honest n)
-    {a : TaggedAdversary n T} {q s : ℕ}
-    (hq : ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q)
-    (hsg : ∀ pk, IFreeM.IsChargeBound (a pk) (charge signing) s) {δ η ν : ℝ≥0∞}
-    (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ B t i x)) ≤ δ)
-    (hp : ∀ t u, (h u).pk = (g t u).pk)
-    (hs : ∀ u m, avg (fun t ↦ flag ((h u).sign m ≠ (g t u).sign m)) ≤ η)
-    (hv : ∀ f : Forgery n, avg (fun t ↦ flag ((h f.1).verify f.2 ≠ (g t f.1).verify f.2)) ≤ ν) :
-    avg (fun t ↦ winOf (unitaryOracle (B t)) (g t) a) ^ (2⁻¹ : ℝ) ≤
-      winOf (unitaryOracle A) h a ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) + 2 * q * δ ^ (2⁻¹ : ℝ) +
-        (s * η) ^ (2⁻¹ : ℝ) := by
-  refine (avg_three _ _ _ _ (fun t ↦ compare_pointwise A (B t) h (g t) hq (hp t))).trans ?_
-  rw [avg_mul, avg_mul, ← direct_cost]
-  refine add_le_add (add_le_add (root_add (avg_event A h g a hv)) (root_mono ?_))
-    (root_mono (avg_differing A h g hsg hs))
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (avg_changed A B h hq hb) zero_le)
-    zero_le
-
 theorem winOf_le_of_agree (A : Action T) (h g : Honest n) (a : TaggedAdversary n T)
     {bad : Prop} (e : ¬bad → h = g) :
     winOf (unitaryOracle A) h a ≤ winOf (unitaryOracle A) g a + flag bad := by
@@ -403,29 +366,136 @@ theorem winOf_le_of_agree (A : Action T) (h g : Honest n) (a : TaggedAdversary n
   · rw [flag_true b]; exact (winOf_le_one _ h a).trans le_add_self
   · rw [flag_false b, add_zero, e b]
 
-/-- **Tagged comparison with differing classical replies.** A setup disagreement of any user is
-paid once, the requests at the total signing budget `s`, the verifier at the reference law. -/
-theorem compare_games (A : Action T) (B : Θ → Action T) (h : Honest n) (g : Θ → Honest n)
-    {a : TaggedAdversary n T} {q s : ℕ}
+/-! ## Comparisons with a charge on the direct ports
+
+The density of the direct port `b` may be `κ b * δ`, for a charge `κ` on the direct ports: for a round of `w` slots, the
+union over its lanes gives `w * δ`. If every path has at most `N` charge, the averaged mass of the
+changed inputs is at most `N * δ` (`avg_changed_charged`), and with `q` direct calls the comparison
+costs `√(q · 4 N δ)` (`compare_games_charged`). -/
+
+/-- A charge on the direct ports, `0` on signing requests. -/
+def onDirect (κ : J → ℕ) : TaggedPort n J → ℕ
+  | .direct b => κ b
+  | .sign .. => 0
+
+private theorem charge_eq_portCharge' (cost : TaggedPort n J → ℕ) :
+    charge (T := T) cost = Sponge.portCharge (L := .instruments) (spec := taggedSpec n T) cost := by
+  funext A c
+  cases c <;> rfl
+
+private theorem sum_le_of_avg_le'' {Θ : Type} [Fintype Θ] [Nonempty Θ] {f : Θ → ℝ≥0∞}
+    {δ : ℝ≥0∞} (hf : avg f ≤ δ) : ∑ t, f t ≤ Fintype.card Θ * δ := by
+  calc ∑ t, f t = Fintype.card Θ * avg f := by
+        rw [avg, ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
+    _ ≤ _ := by gcongr
+
+/-- **Charged changes.** If the density of a direct port `b` is at most `κ b * δ` and every path
+has at most `N` charge `κ`, the averaged mass of the changed direct inputs is at most `N * δ`. -/
+theorem avg_changed_charged (A : Action T) (B : Θ → Action T) (h : Honest n)
+    {a : TaggedAdversary n T} (κ : J → ℕ) {N : ℕ}
+    (hN : IFreeM.IsChargeBound (a (pks h)) (charge (onDirect κ)) N)
+    {δ : ℝ≥0∞} (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ B t i x)) ≤ κ i * δ) :
+    avg (fun t ↦ total A h a (changed A (B t))) ≤ (N : ℝ≥0∞) * δ := by
+  let Rt := tagged A h
+  let ρ₀ := (SubState.basis (A := U) ()).matrix ⊗ₖ Rt.init.matrix
+  have hρ : ρ₀.PosSemidef := (SubState.basis _).posSemidef.kronecker Rt.init.posSemidef
+  have htr : ENNReal.ofReal ρ₀.trace.re ≤ 1 := by
+    rw [Matrix.trace_kronecker, SubState.trace_basis, one_mul]
+    exact ENNReal.ofReal_le_one.2 Rt.init.trace_re_le_one
+  have hx : IFreeM.IsChargeBound (logged (a (pks h)))
+      (Sponge.portCharge (L := .instruments) (spec := taggedSpec n T) (onDirect κ)) N := by
+    rw [← charge_eq_portCharge']
+    exact charge_logSigns _ [] hN
+  let c : ℝ≥0∞ := Fintype.card Θ * δ
+  have hw : ∀ (i : TaggedPort n J) σ, σ.PosSemidef → (∑ t, changed A (B t) i σ) ≤
+      c * ((onDirect κ i : ℝ≥0∞) * ENNReal.ofReal σ.trace.re) := by
+    intro i σ hσ
+    cases i with
+    | sign u m =>
+      exact (Finset.sum_eq_zero fun _ _ ↦ rfl).trans_le zero_le
+    | direct i =>
+      refine (sum_diagMass_le _ (Fintype.card Θ * (κ i * δ)) (fun p ↦ ?_) hσ).trans_eq ?_
+      · refine le_of_eq_of_le (Finset.sum_congr rfl fun t _ ↦ ?_) (sum_le_of_avg_le'' (hb i p.1))
+        by_cases hp : A i p.1 = B t i p.1
+        · rw [flag_false (not_not.2 hp)]
+          exact Set.indicator_of_notMem (not_not.2 hp) _
+        · rw [flag_true hp]
+          exact Set.indicator_of_mem hp _
+      · change _ = Fintype.card Θ * δ * ((κ i : ℝ≥0∞) * _)
+        ring
+  have htot : Rt.totalWeight .instruments (fun i σ ↦ ∑ t, changed A (B t) i σ)
+      (logged (a (pks h))) ρ₀ ≤ c * N := by
+    calc _ ≤ Rt.totalWeight .instruments
+          (fun i σ ↦ c * ((onDirect κ i : ℝ≥0∞) * ENNReal.ofReal σ.trace.re))
+          (logged (a (pks h))) ρ₀ :=
+          totalWeight_le_totalWeight _ _ hw _ hρ
+      _ = c * Rt.totalWeight .instruments
+          (fun i σ ↦ (onDirect κ i : ℝ≥0∞) * ENNReal.ofReal σ.trace.re) (logged (a (pks h))) ρ₀ :=
+          Sponge.totalWeight_const_mul_weight _ _ c _ _ _
+      _ ≤ c * (N * 1) := by
+          gcongr
+          exact (Sponge.totalWeight_chargeTrace_le Rt .instruments (onDirect κ) _ hx hρ).trans
+            (mul_le_mul_right htr _)
+      _ = c * N := by rw [mul_one]
+  have he : avg (fun t ↦ total A h a (changed A (B t))) =
+      (Fintype.card Θ : ℝ≥0∞)⁻¹ * Rt.totalWeight .instruments
+        (fun i σ ↦ ∑ t, changed A (B t) i σ) (logged (a (pks h))) ρ₀ := by
+    rw [avg]
+    congr 1
+    exact (totalWeight_fintype_sum Rt .instruments (fun t ↦ changed A (B t)) (logged (a (pks h)))
+      _).symm
+  rw [he]
+  calc (Fintype.card Θ : ℝ≥0∞)⁻¹ * _ ≤ (Fintype.card Θ : ℝ≥0∞)⁻¹ * (c * N) := by gcongr
+    _ = N * δ := by
+      simp only [c]
+      rw [← mul_assoc, ← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul,
+        mul_comm]
+
+/-- **The charged comparison at fixed public keys.** With at most `q` direct calls and `N`
+charge on every path, the direct calls cost `√(q · 4 N δ)`. -/
+theorem compare_fixed_pk_charged (A : Action T) (B : Θ → Action T) (h : Honest n)
+    (g : Θ → Honest n) {a : TaggedAdversary n T} {q s : ℕ}
     (hq : ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q)
-    (hsg : ∀ pk, IFreeM.IsChargeBound (a pk) (charge signing) s) {δ η ν κ : ℝ≥0∞}
-    (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ B t i x)) ≤ δ)
-    (bad : Θ → Prop) (hk : avg (fun t ↦ flag (bad t)) ≤ κ)
+    (hsg : ∀ pk, IFreeM.IsChargeBound (a pk) (charge signing) s) (κ : J → ℕ) {N : ℕ}
+    (hN : ∀ pk, IFreeM.IsChargeBound (a pk) (charge (onDirect κ)) N) {δ η ν : ℝ≥0∞}
+    (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ B t i x)) ≤ κ i * δ)
+    (hp : ∀ t u, (h u).pk = (g t u).pk)
+    (hs : ∀ u m, avg (fun t ↦ flag ((h u).sign m ≠ (g t u).sign m)) ≤ η)
+    (hv : ∀ f : Forgery n, avg (fun t ↦ flag ((h f.1).verify f.2 ≠ (g t f.1).verify f.2)) ≤ ν) :
+    avg (fun t ↦ winOf (unitaryOracle (B t)) (g t) a) ^ (2⁻¹ : ℝ) ≤
+      winOf (unitaryOracle A) h a ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) +
+        ((q : ℝ≥0∞) * (4 * (N * δ))) ^ (2⁻¹ : ℝ) + (s * η) ^ (2⁻¹ : ℝ) := by
+  refine (avg_three _ _ _ _ (fun t ↦ compare_pointwise A (B t) h (g t) hq (hp t))).trans ?_
+  rw [avg_mul, avg_mul]
+  refine add_le_add (add_le_add (root_add (avg_event A h g a hv)) (root_mono ?_))
+    (root_mono (avg_differing A h g hsg hs))
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+    (avg_changed_charged A B h κ (hN (pks h)) hb) zero_le) zero_le
+
+/-- **The charged tagged comparison**, with a setup disagreement of any user paid once. -/
+theorem compare_games_charged (A : Action T) (B : Θ → Action T) (h : Honest n)
+    (g : Θ → Honest n) {a : TaggedAdversary n T} {q s : ℕ}
+    (hq : ∀ pk, IFreeM.IsChargeBound (a pk) (charge direct) q)
+    (hsg : ∀ pk, IFreeM.IsChargeBound (a pk) (charge signing) s) (κ : J → ℕ) {N : ℕ}
+    (hN : ∀ pk, IFreeM.IsChargeBound (a pk) (charge (onDirect κ)) N) {δ η ν β : ℝ≥0∞}
+    (hb : ∀ i x, avg (fun t ↦ flag (A i x ≠ B t i x)) ≤ κ i * δ)
+    (bad : Θ → Prop) (hk : avg (fun t ↦ flag (bad t)) ≤ β)
     (hp : ∀ t, ¬bad t → ∀ u, (h u).pk = (g t u).pk)
     (hs : ∀ u m, avg (fun t ↦ flag (¬bad t ∧ (h u).sign m ≠ (g t u).sign m)) ≤ η)
     (hv : ∀ f : Forgery n,
       avg (fun t ↦ flag (¬bad t ∧ (h f.1).verify f.2 ≠ (g t f.1).verify f.2)) ≤ ν) :
     avg (fun t ↦ winOf (unitaryOracle (B t)) (g t) a) ^ (2⁻¹ : ℝ) ≤
-      winOf (unitaryOracle A) h a ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) + 2 * q * δ ^ (2⁻¹ : ℝ) +
-        (s * η) ^ (2⁻¹ : ℝ) + κ ^ (2⁻¹ : ℝ) := by
+      winOf (unitaryOracle A) h a ^ (2⁻¹ : ℝ) + ν ^ (2⁻¹ : ℝ) +
+        ((q : ℝ≥0∞) * (4 * (N * δ))) ^ (2⁻¹ : ℝ) + (s * η) ^ (2⁻¹ : ℝ) + β ^ (2⁻¹ : ℝ) := by
   classical
   let G (t : Θ) := if bad t then h else g t
   have he : avg (fun t ↦ winOf (unitaryOracle (B t)) (g t) a) ≤
-      avg (fun t ↦ winOf (unitaryOracle (B t)) (G t) a) + κ := by
+      avg (fun t ↦ winOf (unitaryOracle (B t)) (G t) a) + β := by
     refine le_trans ?_ (add_le_add le_rfl hk)
     rw [← avg_add]
     exact avg_mono fun t ↦ winOf_le_of_agree _ _ _ _ fun ht ↦ by simp [G, ht]
-  refine (root_add he).trans (add_le_add (compare_fixed_pk A B h G hq hsg hb ?_ ?_ ?_) le_rfl)
+  refine (root_add he).trans (add_le_add
+    (compare_fixed_pk_charged A B h G hq hsg κ hN hb ?_ ?_ ?_) le_rfl)
   · intro t
     by_cases e : bad t
     · simp [G, e]

@@ -17,6 +17,12 @@ depth `q` and a price `d`, the squared amplitude is
 in the useful range `0 < n ≤ 2^40`, `m q ≤ 2^151`; `rawAt` is `0` without keys and `1` outside the
 range. `raw` and `curve` evaluate it at the certified price `Multi.certPrice`. Only the clipped
 `curve` is monotone across the guards (`curveAt_mono`).
+
+For a wide adversary with `d` rounds and `W` slots, `wrawAt` and `wcurve` evaluate `ampAt2` with
+the depth rows at `(d W, 1)` and the work rows at `(W, 1)`: the squared amplitude is
+`(a(d★) √(d W) / 2^80 + 161 √(W L / 2^160) + wideFloor √n)²`, with the fixed row `wideFloor` of
+`2^-37` (standard) or `2^-39` (automated) (`wcurve_le_curve` compares it to the
+layered curve).
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -37,6 +43,32 @@ def ampAt (p : Profile) (n m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
   coeffAt d * q * (m : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2^80 +
     161 * (((m * q * limit p : ℕ) : ℝ≥0∞) * (2^160)⁻¹) ^ (2⁻¹ : ℝ) +
     (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2^27)⁻¹
+
+/-- The fixed amplitude per `√n` of the wide curve: what the ledger's fixed rows actually sum
+to: `2^-37` (standard, dominated by the two scan comparisons and the joint sectors, each about
+`2^-39`; the signing fee is `2^-56` at the grade ceiling `2^130` of `Ceiling`) or `2^-39`
+(automated, `L = 1`: the joint sectors `2^-40`, the cut `2^-41` and the signing fee `2^-42`; the
+scans are `2^-49`). The fixed-width curve `ampAt` keeps
+the rounder `2^-27`, which its kernel-certified tables are computed with. -/
+def wideFloor : Profile → ℝ≥0∞
+  | .standard => (2^37)⁻¹
+  | .automated => (2^39)⁻¹
+
+theorem wideFloor_le (p : Profile) : wideFloor p ≤ (2^27)⁻¹ := by
+  cases p <;> exact ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
+
+/-- The amplitude with the depth term of `(m, q)` and the work term of `(m', q')`: rounds of any
+width take the depth term at `(d W, 1)` and the work term at `(W, 1)`. -/
+def ampAt2 (p : Profile) (n m q m' q' : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
+  coeffAt d * q * (m : ℝ≥0∞) ^ (2⁻¹ : ℝ) / 2^80 +
+    161 * (((m' * q' * limit p : ℕ) : ℝ≥0∞) * (2^160)⁻¹) ^ (2⁻¹ : ℝ) +
+    (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * wideFloor p
+
+theorem ampAt2_le_ampAt (p : Profile) (n m q : ℕ) (d : ℝ≥0∞) :
+    ampAt2 p n m q m q d ≤ ampAt p n m q d := by
+  unfold ampAt2 ampAt
+  gcongr
+  exact wideFloor_le p
 
 /-- The guarded squared amplitude: `0` without keys, `1` beyond `2^40` keys or `2^151` work. -/
 def rawAt (p : Profile) (n _B m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
@@ -120,14 +152,6 @@ theorem ampAt_mono (p : Profile) {n n' m q m' q' : ℕ} {d d' : ℝ≥0∞} (hn 
   gcongr
   exact coeffAt_mono hd
 
-theorem rawAt_mono_price (p : Profile) (n B m q : ℕ) {d d' : ℝ≥0∞} (hd : d ≤ d') :
-    rawAt p n B m q d ≤ rawAt p n B m q d' := by
-  unfold rawAt
-  split_ifs
-  · exact le_rfl
-  · exact le_rfl
-  · exact pow_le_pow_left' (ampAt_mono p le_rfl le_rfl le_rfl hd) 2
-
 /-- **Clipped monotonicity** in the population, the cap, work at no smaller depth and the price,
 across both guards. -/
 theorem curveAt_mono (p : Profile) {n n' B B' m q m' q' : ℕ} {d d' : ℝ≥0∞} (hn : n ≤ n')
@@ -179,15 +203,72 @@ theorem curve_mono_width (p : Profile) (n B : ℕ) (mode : Mode) {P q P' q' : �
     curve p n B (Parallel.Qrpm.slots mode P) q ≤ curve p n B (Parallel.Qrpm.slots mode P') q' :=
   curve_mono p n B (slots_mul_le mode hw) hq
 
-/-- Any price below the certified price gives a bound below the curve. -/
-theorem le_curve_of_price (p : Profile) (n B m q : ℕ) {d : ℝ≥0∞} (hd : d ≤ certPrice p n B) :
-    min 1 (rawAt p n B m q d) ≤ curve p n B m q :=
-  min_le_min le_rfl (rawAt_mono_price p n B m q hd)
+/-! ### Rounds of any width -/
 
-/-- The refined curve at the exact forecast minimum `d★` lies below the certified curve. -/
-theorem forecast_le_curve (p : Profile) (n B m q : ℕ) :
-    min 1 (rawAt p n B m q (forecastPrice p n B)) ≤ curve p n B m q :=
-  le_curve_of_price p n B m q (forecastPrice_le_certPrice p n B)
+/-- The guarded squared amplitude for `d` rounds and `W` slots: `0` without keys, `1` beyond
+`2^40` keys or `2^151` slots; the depth term at `√(d W)`, the work term at `W`. -/
+def wrawAt (p : Profile) (n _B d W : ℕ) (x : ℝ≥0∞) : ℝ≥0∞ :=
+  if n = 0 then 0 else if 2^40 < n ∨ 2^151 < W then 1 else ampAt2 p n (d * W) 1 W 1 x ^ 2
+
+/-- **The curve of rounds of any width**, at the certified price. -/
+def wcurve (p : Profile) (n B d W : ℕ) : ℝ≥0∞ := min 1 (wrawAt p n B d W (certPrice p n B))
+
+theorem ampAt2_mono_price (p : Profile) (n m q m' q' : ℕ) {x x' : ℝ≥0∞} (hx : x ≤ x') :
+    ampAt2 p n m q m' q' x ≤ ampAt2 p n m q m' q' x' := by
+  unfold ampAt2
+  rw [mul_assoc (coeffAt x), mul_assoc (coeffAt x')]
+  gcongr
+  exact coeffAt_mono hx
+
+theorem wrawAt_mono_price (p : Profile) (n B d W : ℕ) {x x' : ℝ≥0∞} (hx : x ≤ x') :
+    wrawAt p n B d W x ≤ wrawAt p n B d W x' := by
+  unfold wrawAt
+  split_ifs
+  · exact le_rfl
+  · exact le_rfl
+  · exact pow_le_pow_left' (ampAt2_mono_price p n _ _ _ _ hx) 2
+
+theorem wforecast_le_wcurve (p : Profile) (n B d W : ℕ) :
+    min 1 (wrawAt p n B d W (forecastPrice p n B)) ≤ wcurve p n B d W :=
+  min_le_min le_rfl (wrawAt_mono_price p n B d W (forecastPrice_le_certPrice p n B))
+
+theorem wrawAt_le_sq (p : Profile) {n d W : ℕ} (B : ℕ) (x : ℝ≥0∞) (hn : n ≤ 2^40)
+    (hw : W ≤ 2^151) : wrawAt p n B d W x ≤ ampAt2 p n (d * W) 1 W 1 x ^ 2 := by
+  unfold wrawAt
+  split_ifs with h0 h1
+  · exact zero_le
+  · omega
+  · exact le_rfl
+
+/-- **The wide curve below a fixed-width curve**: the depth term needs `d W ≤ q² m`, the work
+term `W ≤ m q`. -/
+theorem wcurve_le_curve (p : Profile) {n B d W m q : ℕ} (hd : d * W ≤ q * q * m)
+    (hw : W ≤ m * q) : wcurve p n B d W ≤ curve p n B m q := by
+  unfold wcurve curve raw
+  rcases Nat.eq_zero_or_pos n with h0 | h0
+  · subst h0; simp [wrawAt, rawAt]
+  by_cases hr : n ≤ 2^40 ∧ m * q ≤ 2^151
+  · rw [rawAt_of_range p B _ h0 hr.1 hr.2]
+    refine min_le_min le_rfl ((wrawAt_le_sq p B _ hr.1 (hw.trans hr.2)).trans ?_)
+    refine pow_le_pow_left' ?_ 2
+    unfold ampAt2 ampAt
+    gcongr ?_ / _ + 161 * (((?_ : ℕ) : ℝ≥0∞) * _) ^ _ + _ * ?_
+    · rw [Nat.cast_one, mul_one, mul_assoc]
+      gcongr
+      calc ((d * W : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) ≤ ((q : ℝ≥0∞) ^ 2 * m) ^ (2⁻¹ : ℝ) :=
+            ENNReal.rpow_le_rpow (by exact_mod_cast (show d * W ≤ q ^ 2 * m by nlinarith))
+              (by norm_num)
+        _ = q * (m : ℝ≥0∞) ^ (2⁻¹ : ℝ) := by
+            rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Grades.rpow_inv_two_sq]
+    · rw [Nat.mul_one]
+      exact Nat.mul_le_mul_right _ hw
+    · exact wideFloor_le p
+  · have : rawAt p n B m q (certPrice p n B) = 1 := by
+      rcases not_and_or.1 hr with h | h
+      · exact rawAt_users p B m q _ (not_le.1 h)
+      · exact rawAt_work p B _ h0 (not_le.1 h)
+    rw [this, min_self]
+    exact min_le_left _ _
 
 end
 end leanSphincs.QuantumGame.Multi.Qrpm

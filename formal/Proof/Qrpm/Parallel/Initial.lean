@@ -3,7 +3,11 @@ module
 public import Proof.Qrpm.Assembly.BookAccess
 public import Proof.Qrpm.Assembly.BookEntryValid
 public import Proof.Qrpm.Parallel.Account
-public import Proof.Qrpm.Parallel.Instances
+public import Proof.Quantum.Choice.Public
+public import Proof.Quantum.Games.Instances
+public import Proof.Quantum.Parallel.DirectToChoice
+public import Proof.Quantum.Parallel.Double
+public import Proof.Quantum.Compat.Security
 public import Proof.Qrpm.Parallel.Layer
 public import Proof.Qrpm.Parallel.ShortEvent
 

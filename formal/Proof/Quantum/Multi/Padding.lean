@@ -1,6 +1,13 @@
 module
 
-public import Proof.Qrpm.Multi.Instances
+public import Proof.Quantum.Compat.MultiRpmSecurity
+public import Proof.Quantum.Choice.Public
+public import Proof.Quantum.Games.Instances
+public import Proof.Quantum.Parallel.DirectToChoice
+public import Proof.Quantum.Parallel.Double
+public import Proof.Quantum.Compat.Security
+public import Proof.Quantum.Multi.Within
+public import Proof.Quantum.Multi.Compile
 import Proof.Quantum.Games.Restriction
 import Proof.Quantum.Multi.OneLaw
 
@@ -8,7 +15,7 @@ import Proof.Quantum.Multi.OneLaw
 
 An injection on users relabels the signing ports, the transcript and the forgery. Quantum
 operations, permutation ports and both charges stay unchanged. The unused seed coordinates
-can then be integrated out independently of the common permutation.
+can then be integrated out independently of the common permutation (`permWinWithin_pad`).
 -/
 
 @[expose] public section
@@ -156,20 +163,67 @@ private theorem within (O : QuantumRuntime (directSpec T)) (h : Honest N) (q B s
   rw [winWithin, law, MeasureTheory.Measure.map_apply measurable_from_top MeasurableSpace.measurableSet_top]
   exact congrArg _ (Set.ext (wins_result ι h q B s))
 
+/-- Lifting keeps every charge that ignores which user a signing request names. -/
+private theorem isChargeBound_liftProgram (cost' : TaggedPort n J → ℕ) (cost : TaggedPort N J → ℕ)
+    (hd : ∀ b, cost (.direct b) = cost' (.direct b))
+    (hs : ∀ u m, cost (.sign (ι u) m) = cost' (.sign u m)) {A : QReg}
+    {x : QuantumComp LocalSig.instruments (taggedSpec n T) X A} {m : ℕ}
+    (h : IFreeM.IsChargeBound x (charge cost') m) :
+    IFreeM.IsChargeBound (liftProgram ι x) (charge cost) m := by
+  induction x using QuantumComp.inductionOn generalizing m with
+  | pure _ _ => trivial
+  | primBind _ o k ih =>
+    erw [IFreeM.isChargeBound_liftBind_iff] at h
+    exact ⟨Nat.zero_le _, fun b ↦ ih b.down (h.2 b)⟩
+  | queryBind _ i E e k ih =>
+    erw [IFreeM.isChargeBound_liftBind_iff] at h
+    cases i with
+    | direct b =>
+      refine ⟨?_, fun r ↦ ?_⟩
+      · show cost (.direct b) ≤ m
+        rw [hd]; exact h.1
+      · show IFreeM.IsChargeBound (liftProgram ι (k r.down)) (charge cost) (m - cost (.direct b))
+        rw [hd]; exact ih r.down (h.2 r)
+    | sign u m' =>
+      refine ⟨?_, fun r ↦ ?_⟩
+      · show cost (.sign (ι u) m') ≤ m
+        rw [hs]; exact h.1
+      · show IFreeM.IsChargeBound (liftProgram ι (k r.down)) (charge cost)
+          (m - cost (.sign (ι u) m'))
+        rw [hs]; exact ih r.down (h.2 r)
+
+private theorem isChargeBound_pad (cost' : TaggedPort n J → ℕ) (cost : TaggedPort N J → ℕ)
+    (hd : ∀ b, cost (.direct b) = cost' (.direct b))
+    (hs : ∀ u m, cost (.sign (ι u) m) = cost' (.sign u m)) {a : TaggedAdversary n T} {m : ℕ}
+    (h : ∀ pk, IFreeM.IsChargeBound (a pk) (charge cost') m) (pk : Fin N → PK) :
+    IFreeM.IsChargeBound (pad ι a pk) (charge cost) m := by
+  refine isChargeBound_liftProgram ι cost' cost hd hs ?_
+  erw [QuantumComp₂.map_eq_bind_pure]
+  exact (FreeM₂.isChargeBound_bind (n₂ := 0) (h _) fun _ ↦
+    IFreeM.isChargeBound_pure _ _).mono (by simp)
+
 end Padding
 
-theorem rpmChoiceWinWithin_pad (p : Spec.Profile) (q B s : ℕ) (h : n ≤ N)
-    (a : Adversary n P Parallel.CoherentPermutationPorts) :
-    ∃ b : Adversary N P Parallel.CoherentPermutationPorts,
-      rpmChoiceWinWithin p q B s a = rpmChoiceWinWithin p q B s b := by
+/-- **Padding a permutation game with any oracle family.** The in-budget winning mass averaged
+over the shared permutation and the seeds is the same for the padded adversary, which keeps every
+bound for a charge that does not depend on the user a signing request names. -/
+theorem permWinWithin_pad (p : Spec.Profile) (q B s : ℕ) (h : n ≤ N)
+    (O : Equiv.Perm Model.KeccakState → QuantumRuntime (directSpec T)) (a : TaggedAdversary n T) :
+    ∃ b : TaggedAdversary N T,
+      (avg fun w : PermWorld n ↦ winWithin (O w.1) (permHonest p w) q B s a) =
+        (avg fun w : PermWorld N ↦ winWithin (O w.1) (permHonest p w) q B s b) ∧
+      ∀ (cost' : TaggedPort n J → ℕ) (cost : TaggedPort N J → ℕ),
+        (∀ b, cost (.direct b) = cost' (.direct b)) →
+        (∀ u u' m, cost (.sign u' m) = cost' (.sign u m)) → ∀ m,
+        (∀ pk, IFreeM.IsChargeBound (a pk) (charge cost') m) →
+          ∀ pk, IFreeM.IsChargeBound (b pk) (charge cost) m := by
   let ι : Fin n ↪ Fin N := ⟨Fin.castLE h, Fin.castLE_injective h⟩
-  refine ⟨Padding.pad ι a, ?_⟩
-  rw [rpmChoiceWinWithin, rpmChoiceWinWithin, sampledWinWithin_uniform, sampledWinWithin_uniform,
-    avg_prod, avg_prod]
+  refine ⟨Padding.pad ι a, ?_, fun cost' cost hd hs m ha ↦
+    Padding.isChargeBound_pad ι cost' cost hd (fun u m ↦ hs u (ι u) m) ha⟩
+  rw [avg_prod, avg_prod]
   refine avg_congr fun σ ↦ ?_
-  refine (avg_restrict ι (fun z : Fin n → Seed ↦ winWithin (choicePermutations P (σ, z))
+  refine (avg_restrict ι (fun z : Fin n → Seed ↦ winWithin (O σ)
     (permHonest p (σ, z)) q B s a)).symm.trans ?_
-  exact avg_congr fun z ↦ (Padding.within ι (choicePermutations P (σ, z))
-    (permHonest p (σ, z)) q B s a).symm
+  exact avg_congr fun z ↦ (Padding.within ι (O σ) (permHonest p (σ, z)) q B s a).symm
 
 end leanSphincs.QuantumGame.Multi

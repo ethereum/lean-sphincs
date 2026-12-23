@@ -19,9 +19,9 @@ A layer of the parallel game calls the port `b j` on each wire `j : Fin P` of th
   of all `P` wires: the empty block at `k = 0` and one more `wireCall` at each step. It makes at
   most `k` calls (`isTotalQueryBound_serialPrefix`).
 * `compiler P R` is the compiler whose block for a layer `b` is the full prefix `k = P`. Against
-  the unitary oracle of any action `A`, it implements exactly the parallel oracle of the
-  pointwise action `act P A` (`compiler_oracle_unitary`): the prefix of length `k` permutes the
-  first `k` wires by their actions (`run₂_serialPrefix_unitary`, `prefixPerm_apply`).
+  the unitary oracle of any action `A`, the prefix of length `k` permutes the first `k` wires by
+  their actions (`run₂_serialPrefix_unitary`, `prefixPerm_apply`), so the compiler implements the
+  parallel oracle of the pointwise action `act P A`.
 
 Width `0` is included: the block is then the empty program.
 -/
@@ -197,13 +197,5 @@ calls against it. -/
 theorem compiler_oracle_step (O : QuantumRuntime (directSpec R)) (b : Fin P → I) :
     ((compiler P R).oracle O).step b = O.run₂ .instruments (serialPrefix R b P le_rfl) :=
   rfl
-
-/-- **Exact serialization.** Against the unitary oracle of `A`, the serialized layers implement the
-parallel oracle of the pointwise action. -/
-theorem compiler_oracle_unitary (A : Action R) :
-    (compiler P R).oracle (unitaryOracle A) = unitaryOracle (act P A) :=
-  (compiler P R).oracle_unitary fun b ↦ by
-    rw [compiler_blk, run₂_serialPrefix_unitary, prefixPerm_full]
-    rfl
 
 end leanSphincs.QuantumGame.Parallel

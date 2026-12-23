@@ -13,9 +13,7 @@ signing total `rb`. It tracks the requests to each user in `used`, but tests the
 cap `s` only at a returning leaf, against the selected user. Either failure has zero mass
 (`QuantumGame.abort`). Requests to other users never make the target ineligible.
 
-* `bounded_stopFrom`, `bounded_stop`: the stopped program is bounded on every path;
-* `stopFrom_eq_self`, `stop_eq_of_bounded`: stopping changes nothing in a program already bounded
-  on every path;
+* `bounded_stopFrom`: the stopped program is bounded on every path;
 * `length_logAfter`, `logCount_logAfter`: each command appends exactly its signing charge to the log,
   and its charge to user `u` to that user's entries, also when the signer answers `none`;
 * `branch_run_countFrom_stopFrom`: against every runtime, the counted logged run of the stopped
@@ -90,44 +88,17 @@ theorem bounded_stopFrom (rq rb s : ℕ) (used : Fin n → ℕ)
       · exact ⟨isChargeBound_abort (charge_onQueries _) rq,
           isChargeBound_abort (charge_onQueries _) rb, fun b ↦ b.down.elim⟩
 
-/-- Stopping changes nothing in a program bounded on every path. -/
-theorem stopFrom_eq_self {x : QComp (taggedSpec n T) A U (Forgery n)} {rq rb s : ℕ}
-    {used : Fin n → ℕ} (hq : IFreeM.IsChargeBound x (charge direct) rq)
-    (hb : IFreeM.IsChargeBound x (charge signing) rb) (hs : TargetBound s used x) :
-    stopFrom rq rb s used x = x := by
-  induction x using IFreeM.inductionOn generalizing rq rb used with
-  | pure _ l => rw [stopFrom, ite_eq_left (show used l.2.1 ≤ s from hs)]
-  | liftBind _ c k ih =>
-      replace hq := (IFreeM.isChargeBound_liftBind_iff _ _ _).1 hq
-      replace hb := (IFreeM.isChargeBound_liftBind_iff _ _ _).1 hb
-      rw [stopFrom, ite_eq_left ⟨hq.1, hb.1⟩]
-      exact congrArg (IFreeM.liftBind c) (funext fun b ↦ ih b (hq.2 b) (hb.2 b) (hs b))
-
 end
 
 variable {P : ℕ} {I : Type} {R : I → QReg}
 
-/-- The stopped adversary is bounded by `q` rounds, `B` signing requests overall and `s` requests
-for the user selected at each returning leaf. -/
-theorem bounded_stop (q B s : ℕ) (a : Adversary n P R) : Bounded (stop q B s a) q B s :=
-  fun pk ↦ bounded_stopFrom q B s 0 (a pk)
-
-/-- Stopping a bounded adversary changes nothing. -/
-theorem stop_eq_of_bounded {q B s : ℕ} {a : Adversary n P R} (ha : Bounded a q B s) :
-    stop q B s a = a :=
-  funext fun pk ↦ stopFrom_eq_self (ha pk).1 (ha pk).2.1 (ha pk).2.2
-
 /-! ## Logging -/
-
-
 
 /-- The failing program logs nothing. -/
 theorem logSigns_abort {X Y : QReg → Type} (leaf : ∀ u, X u → Log n → Y u) {A : QReg}
     (log : Log n) :
     logSigns leaf (abort (spec := taggedSpec n T) (X := X) (A := A)) log = abort :=
   congrArg (IFreeM.liftBind _) (funext fun b ↦ b.down.elim)
-
-
 
 theorem length_logAfter {A : QReg} (c : (Cmds (taggedSpec n T)).A A)
     (b : (Cmds (taggedSpec n T)).B A c) (log : Log n) :
@@ -170,8 +141,6 @@ variable (Rt : QuantumRuntime (taggedSpec n T)) {B : QReg} {α : Type}
 abbrev logLeaf (u : QReg) (l : QuantumComp₂.Leaf B α u) (log : Log n) :
     QuantumComp₂.Leaf B (α × Log n) u :=
   ⟨l.1, (l.2, log)⟩
-
-
 
 /-- The signing count grows with the log along every path. -/
 theorem branch_run_countFrom_logSigns_length {A : QReg}

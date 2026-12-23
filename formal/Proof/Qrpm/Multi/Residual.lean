@@ -221,8 +221,8 @@ end residual
 section joint
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : Profile)
-  {n P : ℕ} (A : Fin n → Word) (w : @World p.params n) (us : Req → Mark M) (m₀ : Fin n → M)
-  (b : Multi.Adversary n P Parallel.Rpm)
+  {n : ℕ} (A : Fin n → Word) (w : @World p.params n) (us : Req → Mark M) (m₀ : Fin n → M)
+  (b : Multi.TaggedAdversary n Parallel.Rpm)
 
 /-- The joint keyed contact residual at any keyed clear family, contact set and substate. -/
 noncomputable def contactWithₙ (J : Set (@Storeₙ p.params M n))

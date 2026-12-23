@@ -122,19 +122,30 @@ theorem certPrice_le_row (p : Profile) (l : Policy) (k : Fin 4) {n : ℕ} (hn : 
   · rw [rowPrice_perUser]
     exact certPrice_le_tierPrice p k hu _
 
-theorem cross_le (x y : ℝ≥0∞) : 2*x*y ≤ x^2+y^2 := by
-  wlog h : x ≤ y generalizing x y
-  · rw [mul_right_comm, add_comm]
-    exact this y x (le_of_not_ge h)
-  obtain ⟨d, rfl⟩ := exists_add_of_le h
-  calc 2*x*(x+d) ≤ 2*x*(x+d) + d^2 := le_self_add
-    _ = x^2 + (x+d)^2 := by ring
-
-theorem sq_add_three_le (a b c : ℝ≥0∞) : (a+b+c)^2 ≤ 3*a^2 + 3*b^2 + 3*c^2 := by
-  calc (a+b+c)^2 = a^2+b^2+c^2 + (2*a*b + 2*a*c + 2*b*c) := by ring
-    _ ≤ a^2+b^2+c^2 + ((a^2+b^2) + (a^2+c^2) + (b^2+c^2)) :=
-      add_le_add le_rfl (add_le_add (add_le_add (cross_le a b) (cross_le a c)) (cross_le b c))
-    _ = _ := by ring
+/-- Cauchy-Schwarz with the weights `3/8, 3/8, 1/4`: `(a + b + c)² ≤ 8/3 a² + 8/3 b² + 4 c²`. -/
+theorem sq_add_three_le_weighted {a b c x y z : ℝ≥0∞} (hx : 8 * a^2 ≤ 3 * x)
+    (hy : 8 * b^2 ≤ 3 * y) (hz : 4 * c^2 ≤ z) : (a+b+c)^2 ≤ x + y + z := by
+  by_cases hfin : x = ⊤ ∨ y = ⊤ ∨ z = ⊤
+  · rcases hfin with h | h | h <;> simp [h]
+  push Not at hfin
+  obtain ⟨hxt, hyt, hzt⟩ := hfin
+  have fin_of {u v : ℝ≥0∞} {k : ℝ≥0∞} (hk : k ≠ 0) (hv : v ≠ ⊤) (h : k * u^2 ≤ v) : u ≠ ⊤ := by
+    rintro rfl
+    simp [hk] at h
+    exact hv h
+  have ha := fin_of (by norm_num) (by finiteness) hx
+  have hb := fin_of (by norm_num) (by finiteness) hy
+  have hc := fin_of (by norm_num) hzt hz
+  lift a to NNReal using ha
+  lift b to NNReal using hb
+  lift c to NNReal using hc
+  lift x to NNReal using hxt
+  lift y to NNReal using hyt
+  lift z to NNReal using hzt
+  norm_cast at hx hy hz ⊢
+  rw [← NNReal.coe_le_coe] at hx hy hz ⊢
+  push_cast at hx hy hz ⊢
+  nlinarith [sq_nonneg ((a:ℝ) - b), sq_nonneg ((a:ℝ) + b - 3 * c)]
 
 end Tables
 

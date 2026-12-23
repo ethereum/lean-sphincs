@@ -11,9 +11,9 @@ open _root_.Quantum _root_.Quantum.Sponge _root_.Quantum.Xmss.Assembly QuantumBr
   Private StaticWave Stopped Security QuantumGame.Qrpm Paths Core GraphRuntime.Staged
 open scoped ENNReal Classical
 
-variable {n P : ℕ} {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
+variable {n : ℕ} {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z))
   (p : Profile) (A : Fin n → Word) (R : Fin n → Bases) (w : @World p.params n)
-  (us : Req → Mark M) (b : Adversary n P Parallel.Rpm) (m₀ : Fin n → M)
+  (us : Req → Mark M) (b : TaggedAdversary n Parallel.Rpm) (m₀ : Fin n → M)
 
 /-- The read payoff agrees with the tagged template on the enabled rows of the joint registry. -/
 theorem graphRead_eq_runtime1

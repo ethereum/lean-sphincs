@@ -32,7 +32,7 @@ theorem forecast6 (p : Profile) :
 theorem initial6 (p : Profile) (P q : ℕ) (w : ℝ≥0∞) :
     letI := p.params
     reserve 0 (forecast price6 0 p.limit * w) w
-      (2^12 + q * (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ))) ((2^42)⁻¹ + p.limit * (2^60)⁻¹) ≤
+      (2^12 + q * (6 * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ))) ((2^100)⁻¹ + p.limit * (2^60)⁻¹) ≤
       bookRow p P q * w ^ (2⁻¹ : ℝ) := by
   let _ := p.params
   unfold reserve

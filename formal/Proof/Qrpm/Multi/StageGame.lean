@@ -12,9 +12,9 @@ open QuantumGame.Qrpm FixedSplit Paths Spec Private StaticWave StaticWave.Triple
   GraphRuntime.Staged _root_.Quantum _root_.Quantum.Sponge
 open scoped ENNReal Classical
 
-variable {M : Type} [Fintype M] [DecidableEq M] {n P : ℕ} (π : Equiv.Perm (X × Z))
+variable {M : Type} [Fintype M] [DecidableEq M] {n : ℕ} (π : Equiv.Perm (X × Z))
   (p : Profile) (A : Fin n → Word) (T : Fin n → Table) (y : Fin n → @Round p.params → X)
-  (f : JointKey) (us : Req → Mark M) (m₀ : Fin n → M) (b : Multi.Adversary n P Parallel.Rpm)
+  (f : JointKey) (us : Req → Mark M) (m₀ : Fin n → M) (b : Multi.TaggedAdversary n Parallel.Rpm)
 
 theorem prunedWithₙ_bound (w : @World p.params n)
     (G : ∀ D : QReg, Keyed.Key n → Word → Set (D × @Storeₙ p.params M n))

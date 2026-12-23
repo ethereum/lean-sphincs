@@ -4,6 +4,7 @@ public import Proof.Qrpm.Multi.Exempt
 public import Proof.Qrpm.Multi.Guards
 public import Proof.Qrpm.Multi.Journal
 public import Proof.Qrpm.Parallel.Crossing
+public import Proof.Qrpm.Multi.Ceiling
 
 @[expose] public section
 
@@ -19,14 +20,15 @@ scan's page, read through **one** frozen register `F` of at most `2^119` rows pe
   through the union lets at most `crossBound (NF + ND)` answers into any short hit event
   (the count of the whole forest, whatever the targets); a row masked by `F` lets none in.
 * `crossK_live7`, `crossK'_live7`: hence the two capacity reads cross with at most
-  `crossingFee = 2^-176` of the weight at actual grade `Tg ≤ 2^156`.
+  `crossFee p` of the weight at actual grade `Tg ≤ crossCeil p` (`Ceiling`: `2^-232` at `2^131`
+  standard, `2^-182` at `2^156` automated).
 * `blocks_dinp`: the digest input of a candidate is the single block of its message digest input.
 * `not_bad7ₙ_readH_guard`, `crossH_bad7ₙ`: the `h` read crosses with zero mass: the call's `k`
   and `k'` records are the union's (its input is off `F`, the guard keeps its middle rate off
   every frozen `k'` row), and its singleton tail is the digest input of a pair the pushed page
   visits, which hits no target of any user (`Exempt`).
 * `crossings7ₙ`: `Trial.Crossings` of the global guards `Guards.first`, `Guards.second` with fees
-  `2^-176, 2^-176, 0`, for every candidate list of a transcript off `F` and every disclosure vector.
+  `crossFee p, crossFee p, 0`, for every candidate list of a transcript off `F` and every disclosure vector.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -101,13 +103,12 @@ theorem card_filter_updK'_live7_le (hπ : PermGood π 18) (hS : SparseLines π) 
 
 end counts
 
-/-- **The port fraction of the joint register**: with at most `2^119` frozen and `2^156` live rows
-per table, `crossBound / 2^512 ≤ 2^-176`. -/
-theorem crossBound_frac119 {ND : ℕ} (hND : ND ≤ 2 ^ 156) :
-    (crossBound (2 ^ 119 + ND) : ℝ≥0∞) / Fintype.card KeccakCapacity ≤
-      _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee :=
+/-- **The port fraction of the joint register**: with at most `2^119` frozen and `crossCeil p` live
+rows per table, `crossBound / 2^512 ≤ crossFee p`. -/
+theorem crossBound_frac119 (p : Profile) {ND : ℕ} (hND : ND ≤ crossCeil p) :
+    (crossBound (2 ^ 119 + ND) : ℝ≥0∞) / Fintype.card KeccakCapacity ≤ crossFee p :=
   _root_.leanSphincs.QuantumGame.Parallel.Qrpm.frac_le_inv_pow
-    (crossBound_mul_le_of (k := 157) (by omega) (by norm_num))
+    (crossBound_mul_le_of (cross_fits p hND).1 (cross_fits p hND).2)
 
 /-! ## The two capacity reads -/
 
@@ -118,12 +119,12 @@ variable {S M : Type} [Fintype S] [DecidableEq S] [Fintype M] [DecidableEq M]
   (m₀ : Finset S × M) {D : QReg} (p : Profile) (mat : @Mat p.params) (yr : @Round p.params → X)
   (f : JointKey)
 
-/-- **The `k` read of a digest call crosses into a short hit event with mass at most `2^-176`**
-of the weight, at actual grade `Tg ≤ 2^156`, through a frozen register of `2^119` rows. -/
+/-- **The `k` read of a digest call crosses into a short hit event with mass at most
+`crossFee p`** of the weight, at actual grade `Tg ≤ crossCeil p`, through a frozen register of
+`2^119` rows. -/
 theorem crossK_live7 (hπ : PermGood π 18) (hS : SparseLines π) (hF : dbGrade F ≤ 2 ^ 119)
-    (s : X × Z) {Tg : ℕ} (hTg : Tg ≤ 2 ^ 156) :
-    Trial.CrossK (A := D) m₀ π p mat yr f s Tg
-      _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee
+    (s : X × Z) {Tg : ℕ} (hTg : Tg ≤ crossCeil p) :
+    Trial.CrossK (A := D) m₀ π p mat yr f s Tg (crossFee p)
       (liveHit7 (M := Finset S × M) π F hit) := by
   let _ := p.params
   intro σ hf hE hg
@@ -131,7 +132,7 @@ theorem crossK_live7 (hπ : PermGood π 18) (hS : SparseLines π) (hF : dbGrade 
     {u | Fresh false s.1 u ∧ u ∉ liveHit7 (M := Finset S × M) π F hit ∧
       GraphRuntime.Staged.Pruning.grade π mat yr f u ≤ Tg} (crossBound (2 ^ 119 + Tg))
     (fun u hu ↦ hu.1) (fun u hu ↦ hu.2.1) (fun u hu ↦ ?_) ?_).trans
-    (mul_le_mul_of_nonneg_right (crossBound_frac119 hTg) zero_le)
+    (mul_le_mul_of_nonneg_right (crossBound_frac119 p hTg) zero_le)
   · have hx : u.1.2.1 s.1 = none := by
       have h := hu.1
       simp only [Fresh, Bool.false_eq_true, ↓reduceIte] at h
@@ -143,13 +144,12 @@ theorem crossK_live7 (hπ : PermGood π 18) (hS : SparseLines π) (hF : dbGrade 
       ⟨(hf a b hab).2, (hE a b hab).2, (hg a b hab).2⟩⟩
 
 /-- **The `k'` read of a digest call crosses into a short hit event with mass at most
-`2^-176`**, on guards inside the fresh `k'` cell, at actual grade `Tg ≤ 2^156`. -/
+`crossFee p`**, on guards inside the fresh `k'` cell, at actual grade `Tg ≤ crossCeil p`. -/
 theorem crossK'_live7 (hπ : PermGood π 18) (hS : SparseLines π) (hF : dbGrade F ≤ 2 ^ 119)
     (G₁ : X × Z → Option Z × (Finset S × M) → Set (Live.State X Z S M))
     (hG : ∀ s r₁, G₁ s r₁ ⊆ {u | Fresh true (Trial.wv π s r₁).1 u}) (s : X × Z) {Tg : ℕ}
-    (hTg : Tg ≤ 2 ^ 156) :
-    Trial.CrossK' (A := D) m₀ π p mat yr f G₁ s Tg
-      _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee
+    (hTg : Tg ≤ crossCeil p) :
+    Trial.CrossK' (A := D) m₀ π p mat yr f G₁ s Tg (crossFee p)
       (liveHit7 (M := Finset S × M) π F hit) := by
   let _ := p.params
   intro r₁ σ hf hE hg
@@ -157,7 +157,7 @@ theorem crossK'_live7 (hπ : PermGood π 18) (hS : SparseLines π) (hF : dbGrade
     {u | u ∈ G₁ s r₁ ∧ u ∉ liveHit7 (M := Finset S × M) π F hit ∧
       GraphRuntime.Staged.Pruning.grade π mat yr f u ≤ Tg} (crossBound (2 ^ 119 + Tg))
     (fun u hu ↦ hG s r₁ hu.1) (fun u hu ↦ hu.2.1) (fun u hu ↦ ?_) ?_).trans
-    (mul_le_mul_of_nonneg_right (crossBound_frac119 hTg) zero_le)
+    (mul_le_mul_of_nonneg_right (crossBound_frac119 p hTg) zero_le)
   · have hx : u.1.2.2 (Trial.wv π s r₁).1 = none := by
       have h := hG s r₁ hu.1
       simp only [Set.mem_ofPred_eq, Fresh, ↓reduceIte] at h
@@ -298,8 +298,8 @@ theorem crossH_bad7ₙ (hA : Function.Injective A) {F : Hw X Z}
   exact (congrArg (g _ * ·) h0).trans (mul_zero _)
 
 /-- **All three reads of every candidate of a transcript of user `u`, against the joint event of
-the journals pushed by its page.** The capacity reads cross with at most `2^-176` at grade
-`Tg ≤ 2^156` through a frozen register of `2^119` rows; the `h` read is exempt. The register's
+the journals pushed by its page.** The capacity reads cross with at most `crossFee p` at grade
+`Tg ≤ crossCeil p` through a frozen register of `2^119` rows; the `h` read is exempt. The register's
 `k` rows miss the candidates and its `k'` rows lie in every global rate exclusion. -/
 theorem crossings7ₙ (hA : Function.Injective A) (hπ : PermGood π 18) (hS : SparseLines π)
     {F : Hw X Z} (hFg : dbGrade F ≤ 2 ^ 119)
@@ -309,12 +309,10 @@ theorem crossings7ₙ (hA : Function.Injective A) (hπ : PermGood π 18) (hS : S
     (d : Fin n → Multiset (@ForsPrice.View p.params))
     (hoff : ∀ b ∈ tr.map Prod.fst,
       F.2.1 (Trial.inState (Trial.dinp p (A u) (T u) (y u) f m b)).1 = none)
-    {Tg : ℕ} (hTg : Tg ≤ 2 ^ 156) :
+    {Tg : ℕ} (hTg : Tg ≤ crossCeil p) :
     Trial.Crossings (A := D) m₀ π (Guards.first (S := S) (M := M) π p A T y f t)
       (Guards.second π p A T y f t) (Trial.dinp p (A u) (T u) (y u) f m) us p
-      (material p (A u) (T u)) (y u) f Tg (tr.map Prod.fst)
-      _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee
-      _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee 0
+      (material p (A u) (T u)) (y u) f Tg (tr.map Prod.fst) (crossFee p) (crossFee p) 0
       (bookBad7ₙ (M := Finset S × M) π p A T y F t
         (letI := p.params; Shared.pushAt j u
           (DeployTrial.page π p (A u) (T u) (y u) f t m w tr)) d) := by

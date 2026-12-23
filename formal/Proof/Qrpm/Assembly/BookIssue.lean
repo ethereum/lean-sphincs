@@ -42,7 +42,7 @@ theorem fixed_le_bound {J : QReg} {H : Type} (a : Cut.Account J H) {A : QReg} (h
 
 /-- A projection keeping at most `2^-512` of the weight is paid by the fixed amplitude. -/
 theorem tiny_le_bound {J : QReg} {H : Type} (a : Cut.Account J H)
-    (ha : ((2 : ℝ≥0∞) ^ 42)⁻¹ ≤ a.fixed) {A : QReg} (h : H) (q s : ℕ) {ρ : SubState (A × J)}
+    (ha : ((2 : ℝ≥0∞) ^ 100)⁻¹ ≤ a.fixed) {A : QReg} (h : H) (q s : ℕ) {ρ : SubState (A × J)}
     {v x : ℝ≥0∞} (hv : v ≤ x)
     (hx : x ≤ ((2 : ℝ≥0∞) ^ 512)⁻¹ * Cut.wt ρ) : v ^ (2⁻¹ : ℝ) ≤ a.bound h q s ρ := by
   refine le_trans ?_ (fixed_le_bound a h q s ρ)

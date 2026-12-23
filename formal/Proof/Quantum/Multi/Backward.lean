@@ -14,7 +14,7 @@ The induction runs on the tagged adversary itself: a direct command is one whole
 single state map `layer`, and is paid by one unit `c` of the verifier coefficient. A signing request
 of user `u` for message `m` is evaluated by an arbitrary one-request operator `iss`, which chooses
 the classical context (log, memo) of each continuation. The induction never inspects the valuation:
-it is given by its one-step equations (`Unfolds`).
+it is given by its one-step equations.
 
 The residual signing capacity is a vector `cap : Q → ℕ` against charges `cost : Q → port → ℕ`; a
 request decrements `cap j` by `cost j (.sign u m)` on every path, including failures and repeats.
@@ -25,12 +25,8 @@ provide this hypothesis.
 * `keyedIssue`: the memoized request over an arbitrary signing key `K` (for `n` users,
   `Keyed.Key n`): a hit runs the signer on the recorded word, a miss samples a fresh word and
   projects the prior state.
-* `tagged_backward`: with `k` layers left, the value has root at most
-  `ReserveBook.bound c h k cap ρ`.
-* `tagged_initial`: at zero initial bank,
-  `√val ≤ (verify + q c) √(rate wt) + fixed √wt`.
-* `tagged_min`: two books (e.g. pooled and separate forecasts) for the **same** valuation give
-  the minimum of their bounds.
+* `GroupedRules`: the local, layer and request laws of a book on the source tree.
+* `pooledCost`, `separateCost`: the pooled and the per-user signing charges.
 -/
 
 namespace leanSphincs.QuantumGame.Multi
@@ -96,25 +92,6 @@ abbrev directCmd (n : ℕ) {T : J → QReg} {A : QReg} (b : J) (E : QReg) (e : A
 abbrev signCmd (T : J → QReg) {A : QReg} (u : Fin n) (m : Req) (E : QReg) (e : A ≃ U × E) :
     QuantumComp.Cmd LocalSig.instruments.{0} (taggedSpec n T) A := .query (TaggedPort.sign u m) E e
 
-/-- The one-step equations of a valuation of tagged source trees, with classical context `C`. -/
-structure Unfolds (val : ∀ {A : QReg}, SourceTree n T X A → C → SubState (A × D) → ℝ≥0∞)
-    (layer : LayerMap T D) (iss : IssueMap n D C) : Prop where
-  prim : ∀ {A : QReg} (o : LocalSig.instruments.{0}.Op A)
-    (k : (b : (primCmd n T o).Resp) → SourceTree n T X ((primCmd n T o).next b)) (c : C)
-    (ρ : SubState (A × D)),
-    val (.liftBind (primCmd n T o) k) c ρ =
-      ∑' b, val (k (ULift.up b)) c (((LocalSig.Interp.instruments o).frame D).post ρ b)
-  direct : ∀ {A : QReg} (b : J) (E : QReg) (e : A ≃ T b × E)
-    (k : (r : (directCmd n b E e).Resp) → SourceTree n T X ((directCmd n b E e).next r)) (c : C)
-    (ρ : SubState (A × D)),
-    val (.liftBind (directCmd n b E e) k) c ρ = val (k (ULift.up ())) c (layer b E e ρ)
-  sign : ∀ {A : QReg} (u : Fin n) (m : Req) (E : QReg) (e : A ≃ U × E)
-    (k : (r : (signCmd T u m E e).Resp) → SourceTree n T X ((signCmd T u m E e).next r)) (c : C)
-    (ρ : SubState (A × D)),
-    val (.liftBind (signCmd T u m E e) k) c ρ =
-      iss u m E e c ρ fun c' r τ ↦ val (k (ULift.up r)) c' τ
-  payoff : ∀ {A : QReg} (x : SourceTree n T X A) (c : C), Payoff (val x c)
-
 /-- The capacities after a command. -/
 def ReserveBook.after (cost : Q → TaggedPort n J → ℕ) (cap : Q → ℕ) (i : TaggedPort n J) : Q → ℕ :=
   fun j ↦ cap j - cost j i
@@ -145,77 +122,6 @@ structure GroupedRules : Prop where
         f c' r τ ^ (2⁻¹ : ℝ) ≤ book.bound c h' k (ReserveBook.after cost cap (.sign u m)) τ) →
       iss u m E e cl ρ f ^ (2⁻¹ : ℝ) ≤ book.bound c h k cap ρ
 
-variable {val layer iss book c cost}
-
-/-- **Grouped backward induction.** With `k` layers and residual capacities `cap` left, the root of
-the value is at most `√bank + (verify + k c) √(rate wt) + fixed √wt`. -/
-theorem tagged_backward (hv : Unfolds val layer iss)
-    (rules : GroupedRules val layer iss book c cost)
-    (hcost : ∀ j b, cost j (.direct b) = 0) {A : QReg} (x : SourceTree n T X A) {k : ℕ}
-    {cap : Q → ℕ} (hk : x.IsChargeBound (charge direct) k)
-    (hs : ∀ j, x.IsChargeBound (charge (cost j)) (cap j))
-    (h : H) (cl : C) (ρ : SubState (A × D)) (hi : book.valid h cl cap ρ) :
-    val x cl ρ ^ (2⁻¹ : ℝ) ≤ book.bound c h k cap ρ := by
-  induction x using IFreeM.inductionOn generalizing k cap h cl with
-  | pure A x =>
-    exact (rules.leaf x h cl cap ρ hi).trans (book.bound_mono_layers c h (Nat.zero_le k) cap ρ)
-  | liftBind A cmd k' ih =>
-    erw [IFreeM.isChargeBound_liftBind_iff] at hk
-    have hs' := fun j ↦ (IFreeM.isChargeBound_liftBind_iff _ _ _).1 (hs j)
-    rcases cmd with ⟨o⟩ | ⟨i,E,e⟩
-    · obtain ⟨keep,contract⟩ := rules.prim o h cl cap ρ hi
-      refine (congrArg (· ^ (2⁻¹ : ℝ)) (hv.prim o k' cl ρ)).trans_le ?_
-      refine book.local_step (Y := LocalSig.instruments.next o) c
-        ((LocalSig.Interp.instruments o).frame D) contract fun b ↦ ?_
-      exact ih (ULift.up b) (hk.2 _) (fun j ↦ ((hs' j).2 _).mono (Nat.sub_le _ _)) h cl _
-        (keep b)
-    cases i with
-    | direct b =>
-      have hk1 : 1 ≤ k := hk.1
-      obtain ⟨keep,hm,grow⟩ := rules.layer b E e h cl cap ρ hi
-      refine (congrArg (· ^ (2⁻¹ : ℝ)) (hv.direct b E e k' cl ρ)).trans_le ?_
-      refine (ih (ULift.up ()) (hk.2 _) (fun j ↦ ?_) h cl _ keep).trans
-        (book.layer_step c hk1 h cap hm grow)
-      have := (hs' j).2 (ULift.up ())
-      change IFreeM.IsChargeBound _ _ (cap j - cost j (.direct b)) at this
-      rwa [hcost, Nat.sub_zero] at this
-    | sign u m =>
-      refine (congrArg (· ^ (2⁻¹ : ℝ)) (hv.sign u m E e k' cl ρ)).trans_le ?_
-      refine rules.request k u m E e h cl cap ρ (fun j ↦ (hs' j).1) hi _
-        (fun c' r ↦ hv.payoff _ c') fun c' r h' τ hτ ↦ ?_
-      exact ih (ULift.up r) ((hk.2 _).mono (Nat.sub_le _ _)) (fun j ↦ (hs' j).2 _) h' c' τ hτ
-
-/-- **The initial reserve.** At zero initial bank only the coefficient and the fixed terminal
-amplitude remain. -/
-theorem tagged_initial (hv : Unfolds val layer iss)
-    (rules : GroupedRules val layer iss book c cost)
-    (hcost : ∀ j b, cost j (.direct b) = 0) {A : QReg} (x : SourceTree n T X A) {q : ℕ}
-    {cap : Q → ℕ} (hk : x.IsChargeBound (charge direct) q)
-    (hs : ∀ j, x.IsChargeBound (charge (cost j)) (cap j))
-    (h : H) (cl : C) (ρ : SubState (A × D)) (hi : book.valid h cl cap ρ)
-    (h0 : book.bank h cap ρ = 0) :
-    val x cl ρ ^ (2⁻¹ : ℝ) ≤
-      (book.verify + q * c) * (book.rate h cap * wt ρ) ^ (2⁻¹ : ℝ) +
-        book.fixed * wt ρ ^ (2⁻¹ : ℝ) :=
-  (tagged_backward hv rules hcost x hk hs h cl ρ hi).trans_eq (book.bound_zero_bank c q h0)
-
-/-- **Two analyses of the same process.** The minimum of the two reserves bounds the value; this is
-not a state-dependent choice between the books. -/
-theorem tagged_min {Q' H' : Type} {book' : ReserveBook D C H' Q'} {c' : ℝ≥0∞}
-    {cost' : Q' → TaggedPort n J → ℕ} (hv : Unfolds val layer iss)
-    (rules : GroupedRules val layer iss book c cost)
-    (rules' : GroupedRules val layer iss book' c' cost')
-    (hcost : ∀ j b, cost j (.direct b) = 0) (hcost' : ∀ j b, cost' j (.direct b) = 0)
-    {A : QReg} (x : SourceTree n T X A) {k : ℕ} {cap : Q → ℕ} {cap' : Q' → ℕ}
-    (hk : x.IsChargeBound (charge direct) k)
-    (hs : ∀ j, x.IsChargeBound (charge (cost j)) (cap j))
-    (hs' : ∀ j, x.IsChargeBound (charge (cost' j)) (cap' j))
-    (h : H) (g : H') (cl : C) (ρ : SubState (A × D)) (hi : book.valid h cl cap ρ)
-    (hi' : book'.valid g cl cap' ρ) :
-    val x cl ρ ^ (2⁻¹ : ℝ) ≤ min (book.bound c h k cap ρ) (book'.bound c' g k cap' ρ) :=
-  le_min (tagged_backward hv rules hcost x hk hs h cl ρ hi)
-    (tagged_backward hv rules' hcost' x hk hs' g cl ρ hi')
-
 end induction
 
 /-! ## The two residual capacities -/
@@ -240,18 +146,5 @@ theorem separate_after [DecidableEq (Fin n)] (cap : Fin n → ℕ) (u : Fin n) (
   by_cases hv : v = u
   · subst hv; simp [ReserveBook.after, separateCost, atUser]
   · simp [ReserveBook.after, separateCost, atUser, hv, Ne.symm hv]
-
-variable {P : ℕ} {I : Type} {R : I → QReg}
-  {val : ∀ {A : QReg}, SourceTree n (Parallel.reg P R) (QuantumComp₂.Leaf U (Forgery n)) A → C →
-    SubState (A × D) → ℝ≥0∞} {layer : LayerMap (Parallel.reg P R) D} {iss : IssueMap n D C}
-  {c : ℝ≥0∞}
-
-/-- **Pooled cap `(q,b)`.** A bounded adversary at its total cap `B`. -/
-theorem tagged_pooled (hv : Unfolds val layer iss)
-    {pool : ReserveBook D C H Unit} (rules : GroupedRules val layer iss pool c pooledCost)
-    {a : Adversary n P R} {q B s : ℕ} (ha : Bounded a q B s) (pk : Fin n → PK) (h : H) (cl : C)
-    (ρ : SubState (U × D)) (hi : pool.valid h cl (fun _ ↦ B) ρ) :
-    val (a pk) cl ρ ^ (2⁻¹ : ℝ) ≤ pool.bound c h q (fun _ ↦ B) ρ :=
-  tagged_backward hv rules pooledCost_direct (a pk) (ha pk).1 (fun _ ↦ (ha pk).2.1) h cl ρ hi
 
 end leanSphincs.QuantumGame.Multi

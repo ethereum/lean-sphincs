@@ -20,6 +20,8 @@ carry the physical room the remaining process still needs. The additive amplitud
   not grow; `Grows.trans` chains sublayers, so six sublayers of coefficient `√m` give one whole
   layer of coefficient `6 √m`.
 * `local_step`, `layer_step`, `tsum_step`, `avg_tsum_step`: the one-step inequalities.
+* `boundAt x`: the reserve at an arbitrary verifier coefficient `x` in place of `h c`;
+  `boundAt_step` moves the growth of a round from the coefficient into the bank.
 * `pay_step`: an attempt whose value differs from a branch combination by at most `fee √wt` in
   amplitude is paid from the meter `r + 1`.
 -/
@@ -130,12 +132,42 @@ theorem Grows.refl (c : ℝ≥0∞) (g : H) (cap : Q → ℕ) (ρ : SubState (A 
 
 variable (a)
 
-/-- **A layer.** One fewer layer at the post-state costs `c`, the attempt meter is unchanged. -/
-theorem layer_step (c : ℝ≥0∞) {g : H} {h r : ℕ} {cap : Q → ℕ} {ρ : SubState (A × D)}
+/-! ## An arbitrary verifier coefficient -/
+
+/-- The metered reserve at a verifier coefficient `x` still to pay, in place of `h c`. -/
+noncomputable def boundAt (x : ℝ≥0∞) (g : H) (r : ℕ) (cap : Q → ℕ) (ρ : SubState (A × D)) :
+    ℝ≥0∞ :=
+  reserve (a.bank g cap ρ) (a.rate g cap * wt ρ) (wt ρ) (a.verify + x) (a.fixed + r * a.fee)
+
+theorem bound_eq_boundAt (c : ℝ≥0∞) (g : H) (h r : ℕ) (cap : Q → ℕ) (ρ : SubState (A × D)) :
+    a.bound c g h r cap ρ = a.boundAt (h * c) g r cap ρ := rfl
+
+theorem boundAt_eq_bound (x : ℝ≥0∞) (g : H) (r : ℕ) (cap : Q → ℕ) (ρ : SubState (A × D)) :
+    a.boundAt x g r cap ρ = a.bound x g 1 r cap ρ := by
+  rw [bound_eq_boundAt, Nat.cast_one, one_mul]
+
+theorem boundAt_mono {x x' : ℝ≥0∞} (hx : x ≤ x') (g : H) {r r' : ℕ} (hr : r ≤ r')
+    (cap : Q → ℕ) (ρ : SubState (A × D)) : a.boundAt x g r cap ρ ≤ a.boundAt x' g r' cap ρ :=
+  reserve_mono le_rfl le_rfl le_rfl (add_le_add le_rfl hx)
+    (add_le_add le_rfl (mul_le_mul_left (Nat.cast_le.2 hr) _))
+
+/-- **A round at an arbitrary coefficient.** A map growing the bank by `c` moves `c` from the
+coefficient into the bank. -/
+theorem boundAt_step {x c : ℝ≥0∞} {g : H} {r : ℕ} {cap : Q → ℕ} {ρ : SubState (A × D)}
     {σ : SubState (B × D)} (hg : a.Grows c g cap ρ σ) :
-    a.bound c g h r cap σ ≤ a.bound c g (h+1) r cap ρ := by
-  have := (a.toReserve h r).layer_step (B := B) c (Nat.le_add_left 1 h) g cap hg.wt_le hg.root_le
-  rwa [Nat.add_sub_cancel] at this
+    a.boundAt x g r cap σ ≤ a.boundAt (x + c) g r cap ρ := by
+  have hr : (a.rate g cap * wt σ) ^ (2⁻¹ : ℝ) ≤ (a.rate g cap * wt ρ) ^ (2⁻¹ : ℝ) :=
+    ENNReal.rpow_le_rpow (mul_le_mul_right hg.wt_le _) (by norm_num)
+  have hw : wt σ ^ (2⁻¹ : ℝ) ≤ wt ρ ^ (2⁻¹ : ℝ) := ENNReal.rpow_le_rpow hg.wt_le (by norm_num)
+  unfold boundAt reserve
+  calc a.bank g cap σ ^ (2⁻¹ : ℝ) + (a.verify + x) * (a.rate g cap * wt σ) ^ (2⁻¹ : ℝ) +
+        (a.fixed + r * a.fee) * wt σ ^ (2⁻¹ : ℝ)
+      ≤ (a.bank g cap ρ ^ (2⁻¹ : ℝ) + c * (a.rate g cap * wt ρ) ^ (2⁻¹ : ℝ)) +
+          (a.verify + x) * (a.rate g cap * wt ρ) ^ (2⁻¹ : ℝ) +
+          (a.fixed + r * a.fee) * wt ρ ^ (2⁻¹ : ℝ) :=
+        add_le_add (add_le_add hg.root_le (mul_le_mul' le_rfl hr)) (mul_le_mul' le_rfl hw)
+    _ = a.bank g cap ρ ^ (2⁻¹ : ℝ) + (a.verify + (x + c)) * (a.rate g cap * wt ρ) ^ (2⁻¹ : ℝ) +
+          (a.fixed + r * a.fee) * wt ρ ^ (2⁻¹ : ℝ) := by ring
 
 /-! ## Attempts -/
 

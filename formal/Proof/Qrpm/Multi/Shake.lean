@@ -35,7 +35,7 @@ open QuantumGame.Qrpm (Permutation Histories UniqueFit Fits Good force Absorbs R
   histories flag_le_one)
 open scoped ENNReal
 
-variable {n P : ℕ}
+variable {n : ℕ}
 
 /-- The row of user `i` of a table on cells. -/
 def row {E α : Type} (v : Fin n × E → α) (i : Fin n) : E → α := fun e ↦ v (i, e)
@@ -176,12 +176,12 @@ noncomputable def extractedHistories (p : Profile) (r : Fin n × Edge → Rate) 
   histories p (keyP (r (i, none))) (keyK (r (i, none))) (streams (row r i)) none π
 
 /-- **The SHAKE hop.** All `n` expansions switch at once; the PRF keys stay private. -/
-theorem shake_hop (p : Profile) {a : Adversary n P Parallel.Rpm} {q t s : ℕ}
-    (ha : Bounded a q t s) :
-    (avg fun z ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (originalN p z π) a) ^
+theorem shake_hop (p : Profile) {a : Wide.Adversary n Parallel.Rpm} {d W t s : ℕ}
+    (ha : Wide.Bounded a d W t s) :
+    (avg fun z ↦ avg fun π ↦ winOf (wideOracle π) (originalN p z π) a) ^
         (2⁻¹ : ℝ) ≤
-      (avg fun r ↦ avg fun π ↦ winOf (Parallel.oracle P (rpmAction π)) (extractedN p r π) a) ^
-          (2⁻¹ : ℝ) + cost n P q t (shakeHitN n) + shakeBadN n ^ (2⁻¹ : ℝ) :=
+      (avg fun r ↦ avg fun π ↦ winOf (wideOracle π) (extractedN p r π) a) ^
+          (2⁻¹ : ℝ) + cost n (d * W) 1 t (shakeHitN n) + shakeBadN n ^ (2⁻¹ : ℝ) :=
   reprogram rateEquiv (shakeJoint p) (originalN p) (extractedN p) ha (shakeJoint_unique p)
     (shakeJoint_agree p) (shake_collision_joint p) (shake_support_joint p)
     (extractedHistories p)

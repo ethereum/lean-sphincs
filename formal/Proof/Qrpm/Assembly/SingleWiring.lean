@@ -4,6 +4,8 @@ public import Proof.Qrpm.Assembly.SinglePath
 public import Proof.Qrpm.Assembly.SingleFiber
 public import Proof.Qrpm.Assembly.SingleLoad
 public import Proof.Qrpm.Assembly.SingleSources
+public import Proof.Qrpm.Assembly.SingleSourcesWeighted
+public import Proof.Qrpm.Assembly.SingleEnabled
 
 @[expose] public section
 
@@ -44,9 +46,16 @@ noncomputable def allMasks (w : @World p.params) : Hw X Z :=
   letI := p.params
   frozen (material p P (table w)) π (ys w) (fs w)
 
+/-- The structural layer is enabled on injective masked rates and masked-capacity load at most
+two (`Enabled`), not on injective masked capacities (`Unique`). -/
 noncomputable def enabled (w : @World p.params) : Prop :=
   letI := p.params
-  Unique (param p P) π (fs w)
+  Enabled (param p P) π (fs w)
+
+/-- The source weight of a hidden cell at a world: `capLoad · 2^-160`. -/
+noncomputable def srcWeight (w : @World p.params) : ℝ≥0∞ :=
+  letI := p.params
+  (capLoad (param p P) π (fs w) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹
 
 noncomputable def layer (w : @World p.params) : Hw X Z :=
   if enabled π p P w then allMasks π p P w else hwEmpty X Z
@@ -102,15 +111,17 @@ def valid {M : Type} (w : @World p.params) (a : HwReg X Z (Finset (@Paths.Joint.
   letI := p.params
   Witnessed π (material p P (table w)) (ys w) (fs w) (shakeBytes_profile p) (Support.proj a)
 
-/-- A single hidden source of weight `2^-160` per call, not per round or rank. -/
+/-- A single hidden source per call, not per round or rank, of weight `srcWeight`: `2^-160`, or
+twice that on the heavy keys, where two labels share a masked capacity. -/
 noncomputable def sources (M : Type) :
     letI := p.params
-    Mass.Sources X Z Paths.Joint.Coord M Paths.Joint.Coord Values (fun a ↦ a.2.2.1)
-      (valid π p P) (absentH π p P) (absentK π p P) (absentK' π p P) ((2 ^ 160 : ℝ≥0∞)⁻¹) := by
+    Mass.SourcesW X Z Paths.Joint.Coord M Paths.Joint.Coord Values (fun a ↦ a.2.2.1)
+      (valid π p P) (absentH π p P) (absentK π p P) (absentK' π p P) (srcWeight π p P) := by
   let _ := p.params
-  refine Mass.singleSources (masks (param p P) π) (src (shakeBytes_profile p)) (fun l ↦ fiber l.2)
-    (Unique (param p P) π) fs (unchanged p)
-    (fun _ h ↦ ⟨h.2, block_injective _, h.1⟩) (valid π p P) _ _ _ ?_ ?_ ?_ _ (fun l ↦ fiber_rate l.2)
+  refine Mass.singleSourcesW (masks (param p P) π) (src (shakeBytes_profile p)) (fun l ↦ fiber l.2)
+    (Enabled (param p P) π) fs (unchanged p) (capLoad (param p P) π)
+    (fun _ ↦ one_le_capLoad _ _ _) (fun _ h ↦ card_capZ_le h)
+    (fun _ h ↦ ⟨block_injective _, h.1⟩) (valid π p P) _ _ _ ?_ ?_ ?_ _ (fun l ↦ fiber_rate l.2)
   · intro w z a h hz hn
     obtain ⟨r,he,hl⟩ := h.2.2 z hz.2 hn
     obtain ⟨l,hh,hu,hb⟩ := carried p P w (Support.proj a) r hl

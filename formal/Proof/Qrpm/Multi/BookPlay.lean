@@ -9,24 +9,25 @@ public import Proof.Qrpm.Multi.Award
 /-!
 # The joint book pays the surviving bank and judge
 
-The metered tagged induction (`metered_backward`) of the joint book `bookₙ`, with the direct layer
-`simLayer m₀ π` (the compiled six-call simulation of one source layer) and both forecasts of the
-same valuation. Of the four laws of `MeterRules`:
+The metered tagged induction on wide source trees (`wide_metered_backward`) of the joint book
+`bookₙ` with room `6` per slot, with the direct layer `wsimLayer m₀ π` (a round of `w` slots is the
+compiled six-call simulation of a source layer of width `w`) and both forecasts of the same
+valuation. Of the four laws of `WideMeterRules`:
 
-* `prim` and `layer` are proved here (`bookₙ_prim`, `bookₙ_layer`): a local instrument keeps the
-  book; a layer of width `P` is paid `6 √P` once, by the pointwise fresh step at `B7` averaged over
-  the forecast;
-* the terminal law (`BookLeaf`) and the signing law (`BookRequest`) are the contracts of the
-  judge and of the tagged signer; `bookₙ_rules` assembles the four.
+* `prim` and `layer` are proved here (`bookₙ_prim`, `bookₙ_wlayer`): a local instrument keeps the
+  book; a round of `w` slots is paid `6 √w` once, by the pointwise fresh step at `B7` averaged over
+  the forecast, and spends `6 w` of the physical room;
+* the terminal law (`BookLeaf`) and the signing law at every coefficient (`BookRequest`) are the
+  contracts of the judge and of the tagged signer; `bookₙ_rules` assembles the four.
 
 `book_award`: on a prepared world of `n ≤ 2^40` users with distinct public words (the flag
 `Function.Injective A` stays a hypothesis, outside every average), from an entry state that is
-valid with all `q` layers and all `t = attempts p n B` attempts and whose live databases lie on the
+valid with all `W` slots and all `t = attempts p n B` attempts and whose live databases lie on the
 global trial registry (zero initial bank at the start hardware `startHwJ`), every valuation of a
-bounded adversary unfolding along `simLayer` satisfies
+capped adversary with `d` rounds and `W` slots unfolding along `wsimLayer` satisfies
 
-`val ≤ bankAmp P q t d★ fSign ² · wt`,
-`bankAmp P q t d φ = (6 q √P + 4096) √(6 (u + d + 2^-168)) + 2^-42 + t φ`,
+`val ≤ bankAmp (d W) 1 t d★ fSign ² · wt`,
+`bankAmp (d W) 1 t d φ = (6 √(d W) + 4096) √(6 (u + d + 2^-168)) + 2^-100 + t φ`,
 
 at the forecast price `d★ = forecastPrice p n B` (the minimum of the pooled and separate
 analyses, taken after both full inequalities) and the per-attempt fee `fSign p`.
@@ -43,18 +44,19 @@ open scoped ENNReal Classical
 
 variable {M : Type} [Fintype M] [DecidableEq M] {n P : ℕ}
 
-/-- The tagged source trees of a width-`P` permutation adversary of `n` users. -/
-abbrev RpmTree (n P : ℕ) (A : QReg) : Type 1 :=
-  SourceTree n (reg P (rpmReg (QuantumBridge.X × QuantumBridge.Z)))
+/-- The tagged source trees of a permutation adversary of `n` users with rounds of any width. -/
+abbrev WRpmTree (n : ℕ) (A : QReg) : Type 1 :=
+  SourceTree n (QuantumGame.Wide.reg (rpmReg (QuantumBridge.X × QuantumBridge.Z)))
     (QuantumComp₂.Leaf U (Forgery n)) A
 
 section rules
 
-variable {p : Profile} {Q H : Type}
-  (val : ∀ {A : QReg}, RpmTree n P A → CtxJ n → SubState (A × QReg.of (StoreJ p n M)) → ℝ≥0∞)
+variable {p : Profile} {Q H J : Type} {Tr : J → QReg}
+  (val : ∀ {A : QReg}, SourceTree n Tr (QuantumComp₂.Leaf U (Forgery n)) A → CtxJ n →
+    SubState (A × QReg.of (StoreJ p n M)) → ℝ≥0∞)
   (iss : IssueMap n (QReg.of (StoreJ p n M)) (CtxJ n))
   (book : MeterBook (QReg.of (StoreJ p n M)) (CtxJ n) H Q) (c : ℝ≥0∞)
-  (cost : Q → TaggedPort n (Fin P → Bool) → ℕ)
+  (cost : Q → TaggedPort n J → ℕ)
 
 /-- **The terminal law** of a book (the judge's contract, `MeterRules.leaf`). -/
 def BookLeaf (eligible : (Q → ℕ) → Fin n → Prop) : Prop :=
@@ -81,25 +83,27 @@ variable {π : Equiv.Perm (QuantumBridge.X × QuantumBridge.Z)} {p : Profile} {A
   {T : Fin n → Table} {y : Fin n → @Round p.params → QuantumBridge.X} {f : JointKey}
   {F : Hw QuantumBridge.X QuantumBridge.Z} {t : SpongeKeys QuantumBridge.X QuantumBridge.Z}
   {B : Triple.Registry QuantumBridge.X QuantumBridge.Z} {Q : Type}
-  {val : ∀ {A : QReg}, RpmTree n P A → CtxJ n → SubState (A × QReg.of (StoreJ p n M)) → ℝ≥0∞}
+  {val : ∀ {A : QReg}, WRpmTree n A → CtxJ n → SubState (A × QReg.of (StoreJ p n M)) → ℝ≥0∞}
   {iss : IssueMap n (QReg.of (StoreJ p n M)) (CtxJ n)}
 
-/-- **The four laws of the joint book**: local and layer laws proved, terminal and signing laws
-supplied. -/
-theorem bookₙ_rules (hA : Function.Injective A) (hπ : PermGood π 18) (hS : Short.SparseLines π)
-    (hF : dbGrade F ≤ 2 ^ 119) (m₀ : Finset (@Coord p.params n) × (Fin n → M))
+/-- **The four laws of the joint book** with room `6` per slot, for rounds of at most `W` slots:
+local and layer laws proved, terminal law and signing law at every coefficient supplied. -/
+theorem bookₙ_rules (W : ℕ) (hA : Function.Injective A) (hπ : PermGood π 18)
+    (hS : Short.SparseLines π) (hF : dbGrade F ≤ 2 ^ 119)
+    (m₀ : Finset (@Coord p.params n) × (Fin n → M))
     (Tp : Tapes n (@ForsPrice.View p.params)) (res : (Q → ℕ) → Tp.Res)
-    {cost : Q → TaggedPort n (Fin P → Bool) → ℕ}
-    (leaf : BookLeaf (P := P) val (bookₙ π p A T y f F t B P Tp res) (increment P)
-      (fun cap ↦ Tp.Eligible (res cap)))
-    (req : BookRequest (P := P) iss (bookₙ π p A T y f F t B P Tp res) (increment P) cost
+    {cost : Q → TaggedPort n (QuantumGame.Wide.Port Bool) → ℕ}
+    (leaf : BookLeaf val (bookₙ π p A T y f F t B 1 Tp res) 0 (fun cap ↦ Tp.Eligible (res cap)))
+    (req : ∀ c, BookRequest iss (bookₙ π p A T y f F t B 1 Tp res) c cost
       (fun cap ↦ Tp.Allows (res cap))) :
-    MeterRules val (simLayer m₀ π) iss (bookₙ π p A T y f F t B P Tp res) (increment P) cost
+    WideMeterRules W val (wsimLayer m₀ π) iss (bookₙ π p A T y f F t B 1 Tp res) 6 cost
       (fun cap ↦ Tp.Eligible (res cap)) (fun cap ↦ Tp.Allows (res cap)) where
-  leaf x g cl h r cap ρ he hv := leaf x g cl h r cap ρ he hv
+  leaf x g cl h r cap ρ he hv := by
+    have := leaf x g cl h r cap ρ he hv
+    rwa [MeterBook.bound_eq_boundAt, Nat.cast_zero, zero_mul] at this
   prim o g cl h r cap ρ hv := bookₙ_prim Tp res o g cl h r cap ρ hv
-  layer d E e g cl h r cap ρ hv := bookₙ_layer Tp res hA hπ hS hF m₀ d E e g cl h r cap ρ hv
-  request u m E e g cl h r cap ρ hc hv f hf hk := req u m E e g cl h r cap ρ hc hv f hf hk
+  layer b _ E e g cl h r cap ρ hv := bookₙ_wlayer Tp res hA hπ hS hF m₀ b E e g cl h r cap ρ hv
+  request c := fun u m E e g cl h r cap ρ hc hv f hf hk ↦ req c u m E e g cl h r cap ρ hc hv f hf hk
 
 end book
 
@@ -108,33 +112,36 @@ theorem seenₙ_start (p : Profile) :
     @Shared.seenₙ p.params n (fun _ ↦ @Journal.start p.params) = 0 :=
   rfl
 
-/-- **The surviving bank and judge of a prepared world.** For a bounded adversary of `n ≤ 2^40`
-users with distinct public words on a prepared world, a valuation unfolding along the direct layer
-`simLayer m₀ π`, with the terminal and signing laws of both forecast books, is at most
-`bankAmp P q t d★ fSign ² · wt ρ` from every valid entry state whose live databases lie on the
-global trial registry. -/
+/-- **The surviving bank and judge of a prepared world.** For a capped adversary of `n ≤ 2^40`
+users with distinct public words on a prepared world, with `d` rounds and `W` slots in all, a
+valuation unfolding along the direct layer `wsimLayer m₀ π`, with the terminal law and the signing
+law at every coefficient of both forecast books, is at most `bankAmp (d W) 1 t d★ fSign ² · wt ρ`
+from every valid entry state whose live databases lie on the global trial registry. -/
 theorem book_award (p : Profile) {π : Equiv.Perm (QuantumBridge.X × QuantumBridge.Z)}
     {A : Fin n → Word} {T : Fin n → Table} {y : Fin n → @Round p.params → QuantumBridge.X}
     {f : JointKey} {t : SpongeKeys QuantumBridge.X QuantumBridge.Z}
     (hA : Function.Injective A) (hU : UsableAll π p A T y f t) (hn : 0 < n) (hn40 : n ≤ 2 ^ 40)
-    (m₀ : Finset (@Coord p.params n) × (Fin n → M))
-    {val : ∀ {A : QReg}, RpmTree n P A → CtxJ n → SubState (A × QReg.of (StoreJ p n M)) → ℝ≥0∞}
-    {iss : IssueMap n (QReg.of (StoreJ p n M)) (CtxJ n)} (hv : Unfolds val (simLayer m₀ π) iss)
-    (leafP : BookLeaf (P := P) val (poolBookₙ π p A T y f (letI := p.params; startHwJ (mats p A T) y π f t)
-      t (letI := p.params; gReg (mats p A T) y π t) P) (increment P) (fun _ _ ↦ True))
-    (reqP : BookRequest (P := P) iss (poolBookₙ π p A T y f (letI := p.params; startHwJ (mats p A T) y π f t)
-      t (letI := p.params; gReg (mats p A T) y π t) P) (increment P) pooledCost (fun cap _ ↦ 0 < cap ()))
-    (leafS : BookLeaf (P := P) val (sepBookₙ π p A T y f (letI := p.params; startHwJ (mats p A T) y π f t)
-      t (letI := p.params; gReg (mats p A T) y π t) P) (increment P) (fun cap u ↦ 0 < cap u))
-    (reqS : BookRequest (P := P) iss (sepBookₙ π p A T y f (letI := p.params; startHwJ (mats p A T) y π f t)
-      t (letI := p.params; gReg (mats p A T) y π t) P) (increment P) separateCost (fun _ _ ↦ True))
-    {a : Adversary n P (rpmReg (QuantumBridge.X × QuantumBridge.Z))} {q B : ℕ}
-    (ha : Capped a q B p.limit) (pk : Fin n → PK) (ρ : SubState (U × QReg.of (StoreJ p n M)))
-    (hi : Pages.ValidJ π p A T y f t (letI := p.params; gReg (mats p A T) y π t) (2 ^ 155)
-      (6 * P * q) (fun _ ↦ @Journal.start p.params) [] (fun _ ↦ none) (attempts p n B) ρ)
+    (m₀ : Finset (@Coord p.params n) × (Fin n → M)) {W : ℕ}
+    {val : ∀ {A : QReg}, WRpmTree n A → CtxJ n → SubState (A × QReg.of (StoreJ p n M)) → ℝ≥0∞}
+    {iss : IssueMap n (QReg.of (StoreJ p n M)) (CtxJ n)}
+    (hv : WideUnfolds W val (wsimLayer m₀ π) iss)
+    (leafP : BookLeaf val (poolBookₙ π p A T y f (letI := p.params; startHwJ (mats p A T) y π f t)
+      t (letI := p.params; gReg (mats p A T) y π t) 1) 0 (fun _ _ ↦ True))
+    (reqP : ∀ c, BookRequest iss (poolBookₙ π p A T y f
+      (letI := p.params; startHwJ (mats p A T) y π f t) t
+      (letI := p.params; gReg (mats p A T) y π t) 1) c (pooledCost (J := QuantumGame.Wide.Port Bool)) (fun cap _ ↦ 0 < cap ()))
+    (leafS : BookLeaf val (sepBookₙ π p A T y f (letI := p.params; startHwJ (mats p A T) y π f t)
+      t (letI := p.params; gReg (mats p A T) y π t) 1) 0 (fun cap u ↦ 0 < cap u))
+    (reqS : ∀ c, BookRequest iss (sepBookₙ π p A T y f
+      (letI := p.params; startHwJ (mats p A T) y π f t) t
+      (letI := p.params; gReg (mats p A T) y π t) 1) c (separateCost (J := QuantumGame.Wide.Port Bool)) (fun _ _ ↦ True))
+    {a : Wide.Adversary n (rpmReg (QuantumBridge.X × QuantumBridge.Z))} {d B : ℕ}
+    (ha : Wide.Capped a d W B p.limit) (pk : Fin n → PK) (ρ : SubState (U × QReg.of (StoreJ p n M)))
+    (hi : Pages.ValidJ π p A T y f t (letI := p.params; gReg (mats p A T) y π t) (ceil p)
+      (6 * 1 * W) (fun _ ↦ @Journal.start p.params) [] (fun _ ↦ none) (attempts p n B) ρ)
     (hρ : ∀ a, ρ.matrix a a ≠ 0 → OnRegistry p A T y π t a.2.1) :
     val (a pk) ([], fun _ ↦ none) ρ ≤
-      bankAmp P q (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2 * wt ρ := by
+      bankAmp (d * W) 1 (attempts p n B) (forecastPrice p n B) (fSign p) ^ 2 * wt ρ := by
   let _ := p.params
   have hπ : PermGood π 18 := (hU.user ⟨0, hn⟩).perm
   have hS := hU.sparseLines ⟨0, hn⟩
@@ -149,7 +156,7 @@ theorem book_award (p : Profile) {π : Equiv.Perm (QuantumBridge.X × QuantumBri
     simp only [evₙ_start_eq_zero hA hU hρ, avg_const]
   have hr : ∀ d, @price6ₙ p.params n d ≤ freshRate rateFloor d := fun _ ↦ le_rfl
   exact profile_fSign_sq p rfl hv
-    (bookₙ_rules hA hπ hS hF m₀ _ _ leafP reqP) (bookₙ_rules hA hπ hS hF m₀ _ _ leafS reqS)
+    (bookₙ_rules W hA hπ hS hF m₀ _ _ leafP reqP) (bookₙ_rules W hA hπ hS hF m₀ _ _ leafS reqS)
     hr hr le_rfl le_rfl le_rfl le_rfl le_rfl le_rfl ha pk _ _ _ ρ hi (h0 _ _ _) (seenₙ_start p) hi
     (h0 _ _ _) (seenₙ_start p)
 

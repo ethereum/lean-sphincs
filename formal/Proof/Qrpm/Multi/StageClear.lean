@@ -13,7 +13,7 @@ open QuantumGame.Qrpm Paths Core Load FixedSplit GraphRuntime.Staged Spec Privat
   Stopped QuantumBridge _root_.Quantum _root_.Quantum.Sponge _root_.Quantum.Xmss.Assembly
 open scoped Classical ENNReal
 
-variable {n P : ℕ} {π : Equiv.Perm (X × Z)} {p : Profile} {A : Fin n → Word}
+variable {n : ℕ} {π : Equiv.Perm (X × Z)} {p : Profile} {A : Fin n → Word}
   {T : Fin n → Table} {y : Fin n → @Round p.params → X} {f : JointKey}
   {a : ↥(@stageR₁ p.params n (mats p A T) y) → Z}
   {b : ↥(@stageR₂ p.params n (mats p A T) y π a) → Z}
@@ -53,7 +53,7 @@ theorem clear_stage_eq {M : Type} [Fintype M] [DecidableEq M]
     exact ⟨(hh d hd).1, Finset.notMem_empty _, Finset.notMem_empty _⟩
 
 variable {M : Type} [Fintype M] [DecidableEq M] (us : Req → Mark M) (m₀ : Fin n → M)
-  (adv : Multi.Adversary n P Parallel.Rpm)
+  (adv : Multi.TaggedAdversary n Parallel.Rpm)
 
 /-- A fresh keyed request can be weakened to empty exactly when a digest meets one of the
 trial caps. The amortized load estimate charges all keys together. -/

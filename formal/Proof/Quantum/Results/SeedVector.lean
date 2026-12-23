@@ -12,22 +12,22 @@ namespace leanSphincs.QuantumGame.ModelBridge
 open _root_.Quantum MeasureTheory OracleComp OracleSpec
 open scoped ENNReal
 
-variable {n P : ℕ} {α β : Type}
+variable {n : ℕ} {α β : Type}
 
 /-- A seed branch scales the joint state by the seed mass, so the continuation need not be
 lossless. -/
 private theorem seed_bind (σ : Equiv.Perm Model.KeccakState) (p : Spec.Profile)
-    (k : Seed → Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles P) β)
+    (k : Seed → Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles) β)
     [MeasurableSpace β] (E : Set β) (hE : MeasurableSet E) :
-    (Model.Quantum.permutationRuntime P σ).evalDist₂ .instruments
+    (Model.Quantum.permutationRuntime σ).evalDist₂ .instruments
         ((Model.Quantum.runProb (Spec.scheme p).sampleSeed).bind k) (SubState.basis ()) E =
-      avg (fun z ↦ (Model.Quantum.permutationRuntime P σ).evalDist₂ .instruments
+      avg (fun z ↦ (Model.Quantum.permutationRuntime σ).evalDist₂ .instruments
         (k z) (SubState.basis ()) E) := by
   have coin (z : Seed) :
-      ((Model.Quantum.permutationRuntime P σ).run₂ .instruments
+      ((Model.Quantum.permutationRuntime σ).run₂ .instruments
         (Model.Quantum.runProb (B := Model.Quantum.UnitRegister) (Spec.scheme p).sampleSeed)).branch z =
         (((Fintype.card Seed : ℝ≥0∞)⁻¹).toReal : ℂ) • LinearMap.id := by
-    have h := branch_run₂_toQuantumAt_coinImpl (Model.Quantum.permutationRuntime P σ)
+    have h := branch_run₂_toQuantumAt_coinImpl (Model.Quantum.permutationRuntime σ)
       (B := Model.Quantum.UnitRegister) ($ᵗ Seed) z
     rw [SampleableType.prEvent_uniformSample_eq_singleton] at h
     exact h
@@ -46,19 +46,19 @@ private theorem seed_bind (σ : Equiv.Perm Model.KeccakState) (p : Spec.Profile)
 /-- Sequencing one deterministic key computation per uniform seed has the uniform vector law,
 including when distinct users draw equal seeds. -/
 theorem seed_vector (σ : Equiv.Perm Model.KeccakState) (p : Spec.Profile)
-    (g : Seed → Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles P) α)
+    (g : Seed → Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles) α)
     (f : Seed → α)
-    (hg : ∀ z, (Model.Quantum.permutationRuntime P σ).run₂ .instruments (g z) =
+    (hg : ∀ z, (Model.Quantum.permutationRuntime σ).run₂ .instruments (g z) =
       SubInstrument.pure (f z))
     (k : (Fin n → α) →
-      Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles P) β)
+      Model.Quantum.QuantumOracleComp (Model.Quantum.QuantumRandomPermutationOracles) β)
     (E : Set β) :
     letI : MeasurableSpace β := ⊤
-    (Model.Quantum.permutationRuntime P σ).evalDist₂ .instruments
+    (Model.Quantum.permutationRuntime σ).evalDist₂ .instruments
         ((QComp.pi fun _ : Fin n ↦ do
           let z ← Model.Quantum.runProb (Spec.scheme p).sampleSeed
           g z).bind k) (SubState.basis ()) E =
-      avg (fun seeds : Fin n → Seed ↦ (Model.Quantum.permutationRuntime P σ).evalDist₂ .instruments
+      avg (fun seeds : Fin n → Seed ↦ (Model.Quantum.permutationRuntime σ).evalDist₂ .instruments
         (k (fun i ↦ f (seeds i))) (SubState.basis ()) E) := by
   let : MeasurableSpace β := ⊤
   induction n with

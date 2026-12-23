@@ -35,20 +35,20 @@ def queryInput (q : Model.PermutationQuery Model.KeccakState) : PortReg width :=
 
 /-- The read-out of a basis round: the answer register of the first slot. -/
 def readAnswer (hw : 0 < width) :
-    (QuantumRandomPermutationOracles width).Out (.inl ()) →
-      (QuantumRandomPermutationOracles width).Result (.inl ()) → Model.KeccakState :=
+    QuantumRandomPermutationOracles.Out (.inl width) →
+      QuantumRandomPermutationOracles.Result (.inl width) → Model.KeccakState :=
   fun o _ ↦ ((o : Fin width → Slot) ⟨0, hw⟩).2.2
 
 /-- The adversary's oracles. -/
-abbrev AdversaryOracles (numUsers width : ℕ) (Message Signature : Type) :=
-  QuantumPermutationOracles width + SigningOracle numUsers Message Signature
+abbrev AdversaryOracles (numUsers : ℕ) (Message Signature : Type) :=
+  QuantumPermutationOracles + SigningOracle numUsers Message Signature
 
 /-- A classical signing request, passed on to the signing port. -/
 noncomputable def signCall (req : Fin numUsers × Message) :
-    QComp (AdversaryOracles numUsers width Message Signature) UnitRegister UnitRegister
+    QComp (AdversaryOracles numUsers Message Signature) UnitRegister UnitRegister
       (Option Signature) :=
   (QuantumComp₂.query (L := LocalSig.instruments)
-      (spec := AdversaryOracles numUsers width Message Signature)
+      (spec := AdversaryOracles numUsers Message Signature)
       (Sum.inr req) UnitRegister (Equiv.punitProd UnitRegister).symm).bind fun answer ↦
     (QComp.act (SubInstrument.relabel (Equiv.punitProd UnitRegister))).bind fun _ ↦
       QuantumComp₂.pure answer
@@ -58,17 +58,17 @@ uniform coin, a call of `π` or `π⁻¹` by a basis round of the superposition 
 request by the signing port. -/
 noncomputable def classicalImpl (hw : 0 < width) :
     QueryImpl (Model.RandomPermutationOracles + Model.SigningOracle numUsers Message Signature)
-      (QComp (AdversaryOracles numUsers width Message Signature) UnitRegister UnitRegister)
+      (QComp (AdversaryOracles numUsers Message Signature) UnitRegister UnitRegister)
   | .inl (.inl n) => QComp.coinImpl _ _ n
   | .inl (.inr q) =>
-      QComp.callBasis (spec := AdversaryOracles numUsers width Message Signature) (.inl ())
+      QComp.callBasis (spec := AdversaryOracles numUsers Message Signature) (.inl width)
         UnitRegister (queryInput q) (readAnswer hw)
   | .inr req => signCall req
 
 /-- **A classical adversary as a quantum adversary** of width `width ≥ 1`. -/
 noncomputable def ofClassical (hw : 0 < width)
     (adversary : Model.Adversary numUsers PublicKey Message Signature) :
-    Adversary numUsers width PublicKey Message Signature :=
+    Adversary numUsers PublicKey Message Signature :=
   fun publicKeys ↦ simulateQ (classicalImpl hw) (adversary publicKeys)
 
 end leanSphincs.QuantumSanity

@@ -34,9 +34,4 @@ theorem compiled_bank (hu : SplitUsable π p P T y f t) : CompiledBank π p P T 
   · exact congrArg (fun V ↦ V.post ρ ())
       (Macro.run₂_compiledMacro_runtimeR ((∅ : Finset Joint.Coord), ()) (fun _ ↦ none) π i E e)
 
-/-- Uniform bound at every usable static projection, at the width and depth of the source. -/
-theorem split_play (p : Profile) {a : Adversary N Rpm} (hw : N*q ≤ 2^151)
-    (ha : Bounded a q p.limit) : SplitPlay p (serial N a) (bookPrice p N q) :=
-  fun π P T y f t hu ↦ sector_award π p P T y f t N hu (compiled_bank hu) hw ha
-
 end leanSphincs.QuantumGame.Parallel.Qrpm

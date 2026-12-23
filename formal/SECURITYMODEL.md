@@ -198,24 +198,43 @@ model (QRPM).
 The [quantum SUF-CMA game](Model/Quantum/SufCma.lean) mirrors the [classical game](Model/SufCma.lean):
 one uniform permutation `π` of the 1,600-bit Keccak state serves key generation, signing,
 verification, and the adversary (for an ideal permutation, not Keccak-f[1600] itself), and each
-of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In each
-[permutation round](Model/Quantum/RandomPermutationModel.lean) the adversary queries `P` slots in
-parallel, with XOR response registers. The direction (forward `π` or inverse `π⁻¹`) of each slot
-can be chosen in superposition, independently of the other slots. Signing requests are classical
-(every request counts, including repeats and `none`).
+of `numUsers` users samples its seed independently from `scheme.sampleSeed`. In each [permutation
+round](Model/Quantum/RandomPermutationModel.lean) the adversary queries some number of slots in
+parallel, with XOR response registers. The number of slots, the round's width, is chosen classically
+and adaptively, and may differ from round to round. The direction (forward `π` or inverse `π⁻¹`) of
+each slot can be chosen in superposition, independently of the other slots. Signing requests are
+classical (every request counts, including repeats and `none`).
 
-All four quantum theorems use the mode `{.signingRequests}`. They bound the probability that
-the adversary wins within three limits.
+The width is classical because `q` limits the number of queries, which is the sum of the widths: it
+must be a number of each run, to compare with `q`. A width in superposition would make the number of
+queries a superposition, with no single count to compare. An attacker's circuit also has a definite
+number of permutation gates in each layer, though it can pick the next layer after measuring. The
+direction needs no such count. A quantum circuit can evaluate `π` or `π⁻¹` controlled on a qubit, so
+letting the adversary choose the direction in superposition only gives it more power, and the
+theorems are stronger for it.
 
-* **Depth.** The adversary makes at most `d` rounds of `P` parallel queries. The game records
-  `P` query slots per round under `.direct`, so this count is already at most `P · d`. The
-  `1/2` guarantees require `d ≤ 2^40` and a bound on `P · d` specific to each theorem.
-* **Total signing requests.** Only signing requests count toward `q = maxUsers · maxSignings`.
-  The multi-user theorems allow enough requests for all `2^40` users to sign up to the limit
-  for one key. The total stays the same even when fewer users participate.
+All four quantum theorems use the mode `{.direct}`. They bound the probability that the adversary
+wins within four limits.
+
+* **Queries.** The game records the adversary's queries of `π` and `π⁻¹` under `.direct`, one for
+  each slot of each round, so the count is the sum of the widths. Only these queries count toward
+  `q`. It counts query slots, not quantum gates. The `1/2` guarantees require a bound on `q`
+  specific to each theorem.
+* **Depth.** The adversary makes at most `depth` rounds. The `1/2` guarantees require
+  `depth ≤ 2^40`.
+* **Total signing requests.** `maxTotalSignings = maxUsers · maxSignings` limits the signing
+  requests across all users. The multi-user theorems allow enough requests for all `2^40` users to
+  sign up to the limit for one key. The total stays the same even when fewer users participate.
+  It is a cap on the total only: the adversary may request more than `maxSignings` signatures
+  from some users and fewer from others. Only the forged user is held to `maxSignings` (next
+  item): a forgery for a user that was asked for more than `maxSignings` signatures is outside
+  the event the theorems bound.
 * **Signing requests for the forged user.** Only this user has an individual cap of `maxSignings`.
-  In the single-user theorems, `q = maxSignings` and both limits apply to exactly the same requests.
+  In the single-user theorems, both signing limits apply to exactly the same requests.
 
 The game also counts the calls of `π` made by key generation for all users (`.keygen`), by the
 signers across all requests (`.signer`) and by verification of the forgery (`.verifier`).
-These calls consume none of the signing budget.
+As in the classical game, the game records every kind of work, so that theorems in any counting
+mode can be stated with the same `advantage` (for instance, one that also charges the adversary for
+the signers' calls of `π`). Currently, all quantum theorems use the mode `{.direct}`, so these
+calls are not part of the work that `q` limits.

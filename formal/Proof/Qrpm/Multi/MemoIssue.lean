@@ -63,7 +63,7 @@ theorem repeat_scan_bookₙ (m₀ : Fin n → M) (us : Req → GraphRuntime.Stag
       reserve (Tp.expect (res cap) (@Shared.seenₙ p.params n j)
           fun e ↦ evₙ π p A T y F t j e ρ)
         (Tp.expect (res cap) (@Shared.seenₙ p.params n j) (@price6ₙ p.params n) * wt ρ) (wt ρ)
-        (4096 + h * c) (((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) := by
+        (4096 + h * c) (((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p) := by
   let _ := p.params
   have hscan := Pages.scan_repeat_bookJ (((∅ : Finset (Coord n)), m₀))
     (liftMark u (us m)) hst hsav hpg hg hpay
@@ -72,7 +72,7 @@ theorem repeat_scan_bookₙ (m₀ : Fin n → M) (us : Req → GraphRuntime.Stag
         (Tp.complete (res cap') τ (Shared.seenₙ j)))
       fun _ ↦ memBlind_bookBad7ₙ π p A T y F t j _)
     (c := Tp.expect (res cap') (Shared.seenₙ j) price6ₙ) (κ := 4096 + h * c)
-    (e := ((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) fun σ hσ hgσ ↦ by
+    (e := ((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p) fun σ hσ hgσ ↦ by
       have hb := hfin σ hσ hgσ
       rw [bookₙ_bound] at hb
       exact hb

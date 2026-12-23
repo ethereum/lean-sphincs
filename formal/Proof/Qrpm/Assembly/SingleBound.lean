@@ -52,10 +52,35 @@ noncomputable def hiddenAmp (q : ℕ) :=
   Mass.hybTermS q ((2 : ℝ≥0∞)^160)⁻¹ (graphReads p * ((2 : ℝ≥0∞)^160)⁻¹)
 
 
-theorem disabled_le : avg (fun π : Equiv.Perm (X × Z) ↦ avg fun w : @World p.params ↦
-    flag (¬enabled π p P w)) ≤ ((2 : ℝ≥0∞)^68)⁻¹ := by
+/-- An average over the worlds of a function of the keys is its average over the keys. -/
+theorem avg_world_keys (g : JointKey → ℝ≥0∞) :
+    letI := p.params
+    avg (fun w : World ↦ g (fs w)) = avg g := by
   let _ := p.params
-  rw [avg_comm]
-  exact avg_le fun w ↦ unique_bad p (param p P) (fs w)
+  rw [← avg_world_assign]
+  simp only [fs_assign, avg_const]
+
+/-- **The layer is enabled** for all but `2^-646 + 2^-361 ≤ 2^-360` of the permutations and
+worlds. -/
+theorem disabled_le : avg (fun π : Equiv.Perm (X × Z) ↦ avg fun w : @World p.params ↦
+    flag (¬enabled π p P w)) ≤ ((2 : ℝ≥0∞) ^ 360)⁻¹ := by
+  let _ := p.params
+  exact le_of_eq_of_le (avg_congr fun π ↦ avg_world_keys p (fun f ↦ flag (¬Enabled (param p P) π f)))
+    (avg_not_enabled_le' p (param p P))
+
+/-- **The averaged source weight** is at most `wtU = (1 + 2^-70) 2^-160` for every permutation. -/
+theorem avg_srcWeight_le : avg (srcWeight π p P) ≤ wtU := by
+  let _ := p.params
+  have h := avg_world_keys p (fun f ↦ (capLoad (param p P) π f : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)
+  unfold srcWeight
+  rw [h]
+  simp only [capLoad_cast, add_mul, one_mul]
+  rw [avg_add, avg_const, wtU, add_mul, one_mul]
+  refine add_le_add le_rfl ?_
+  have hm : avg (fun f : JointKey ↦ flag (Heavy (param p P) π f) * ((2 : ℝ≥0∞) ^ 160)⁻¹) =
+      avg (fun f : JointKey ↦ flag (Heavy (param p P) π f)) * ((2 : ℝ≥0∞) ^ 160)⁻¹ := by
+    simp only [avg, Finset.sum_mul, mul_assoc]
+  rw [hm]
+  exact mul_le_mul_left (avg_heavy_le p (param p P) π) _
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Joint

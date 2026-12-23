@@ -23,7 +23,8 @@ labels), and their simplifications at `0 < n ≤ 2^40`, `R ≤ n 2^64`, `N ≤ n
 * `sepCeiling I = I² 2^-1087 + (I + 1)² 2^-512 + (I (I + 1))² 2^-1087` (`E_sep`, `I = R + N`);
   `sepCeiling_le`: at most `2^-301` for `I ≤ 2^105`.
 * `bookCost p n R N D S = n (2^-82 + 2^-140) + 2^-1856 + (R² + R N) 2^-1088 + E_sep (R + N)
-  + N D 2^-1087 + G N L u + E_cut + E_dis` (`E_book`); `bookCost_le`: at most `n 2^-79`.
+  + N D 2^-1087 + G N L u + E_cut + E_dis` (`E_book`); `bookCost_le`: at most `n 2^-bookExp p`,
+  `n 2^-79` (standard) or `n 2^-81` (automated).
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -126,16 +127,22 @@ theorem sepCeiling_le {I : ℕ} (hI : I ≤ 2 ^ 105) : sepCeiling I ≤ ((2 : �
         ((2 ^ 105 : ℝ≥0∞) * (2 ^ 105 + 1)) ^ 2 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ := by gcongr
     _ ≤ _ := by ennreal_num
 
-/-- **`E_book ≤ n 2^-79`**: the registry term `G N L u ≤ n 2^-80`, the users' preparations
-`n 2^-82` and the cut `n 2^-83` dominate. -/
+/-- The exponent of the book bound: `79` (standard, the registry term `G N L u ≤ n 2^-80` with
+`L = 2^20`) or `81` (automated, `L = 1`: the users' preparations `n 2^-82` and the cut `n 2^-83`). -/
+def bookExp : Profile → ℕ
+  | .standard => 79
+  | .automated => 81
+
+/-- **`E_book ≤ n 2^-bookExp p`**: `n 2^-79` (standard) or `n 2^-81` (automated). The registry
+term `G N L u ≤ n 2^-80 L / 2^20`, the users' preparations `n 2^-82` and the cut `n 2^-83`
+dominate. -/
 theorem bookCost_le (p : Profile) {n R N D S : ℕ} (h0 : 0 < n) (hR : R ≤ n * 2 ^ 64)
     (hN : N ≤ n * 2 ^ 50) (hD : D ≤ n * 2 ^ 480) (hS : S ≤ n * 2 ^ 221) (hn : n ≤ 2 ^ 40) :
-    bookCost p n R N D S ≤ n * ((2 : ℝ≥0∞) ^ 79)⁻¹ := by
+    bookCost p n R N D S ≤ n * ((2 : ℝ≥0∞) ^ bookExp p)⁻¹ := by
   have hRa := cast_le_abs hR hn
   have hNa := cast_le_abs hN hn
   have hN' := cast_le_users hN
   have hDa := cast_le_abs hD hn
-  have hL : (limit p : ℝ≥0∞) ≤ 2 ^ 20 := by exact_mod_cast limit_le p
   have hI : R + N ≤ 2 ^ 105 := by
     have h1 : R ≤ 2 ^ 104 := hR.trans (by rw [show 104 = 40 + 64 from rfl, pow_add]; gcongr)
     have h2 : N ≤ 2 ^ 90 := hN.trans (by rw [show 90 = 40 + 50 from rfl, pow_add]; gcongr)
@@ -153,7 +160,7 @@ theorem bookCost_le (p : Profile) {n R N D S : ℕ} (h0 : 0 < n) (hR : R ≤ n *
         n * (((2 ^ (40 + 64) : ℝ≥0∞) ^ 2 + 2 ^ (40 + 64) * 2 ^ (40 + 50)) *
           ((2 : ℝ≥0∞) ^ 1088)⁻¹) + n * ((2 : ℝ≥0∞) ^ 301)⁻¹ +
         (n * 2 ^ 50) * 2 ^ (40 + 480) * ((2 : ℝ≥0∞) ^ 1087)⁻¹ +
-        1024 * (n * 2 ^ 50) * 2 ^ 20 * ((2 : ℝ≥0∞) ^ 160)⁻¹ +
+        1024 * (n * 2 ^ 50) * limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹ +
         n * ((2 : ℝ≥0∞) ^ 83)⁻¹ + n * ((2 : ℝ≥0∞) ^ 200)⁻¹ := by
         refine add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add
           (add_le_add le_rfl h1) h2) h3) (by gcongr)) (by gcongr)) (cutCeiling_le hR hD hn))
@@ -161,9 +168,12 @@ theorem bookCost_le (p : Profile) {n R N D S : ℕ} (h0 : 0 < n) (hR : R ≤ n *
     _ = n * (((2 : ℝ≥0∞) ^ 82)⁻¹ + ((2 : ℝ≥0∞) ^ 140)⁻¹ + ((2 : ℝ≥0∞) ^ 1088)⁻¹ +
         ((2 ^ 104 : ℝ≥0∞) ^ 2 + 2 ^ 104 * 2 ^ 90) * ((2 : ℝ≥0∞) ^ 1088)⁻¹ +
         ((2 : ℝ≥0∞) ^ 301)⁻¹ +
-        2 ^ 50 * 2 ^ 520 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ + 1024 * 2 ^ 50 * 2 ^ 20 * ((2 : ℝ≥0∞) ^ 160)⁻¹ +
+        2 ^ 50 * 2 ^ 520 * ((2 : ℝ≥0∞) ^ 1087)⁻¹ +
+        1024 * 2 ^ 50 * limit p * ((2 : ℝ≥0∞) ^ 160)⁻¹ +
         ((2 : ℝ≥0∞) ^ 83)⁻¹ + ((2 : ℝ≥0∞) ^ 200)⁻¹) := by ring
-    _ ≤ _ := by gcongr; ennreal_num
+    _ ≤ _ := by
+        gcongr
+        cases p <;> simp only [limit, bookExp] <;> push_cast <;> ennreal_num
 
 end
 end leanSphincs.QuantumGame.Multi.Qrpm

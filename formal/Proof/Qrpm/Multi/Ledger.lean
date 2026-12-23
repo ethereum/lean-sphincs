@@ -27,7 +27,7 @@ contact) at `(m', q')`:
 
 `ledger2_le_ampAt2`: at `0 < n ≤ 2^40` and `d ≤ certPrice p n B` the sum is at most
 `ampAt2 p n m q m' q' d + extraFee p n B`. The amplitude `ampAt2` charges `a(d) x / 2^80` for depth,
-`161 √(W L u)` for work, and `wideFloor p √n` (`2^-37 √n` for both profiles) for
+`161 √(W L u)` for work, and `wideFloor p √n` (`2^-37 √n` standard, `2^-39 √n` automated) for
 the fixed terms. The depth coefficient is exactly
 `17 + 2^-25 + 6 · 2^80 √(6 (u + d + 2^-168))` (`depth_split`; `12 √2 ≤ 17`) and the work
 coefficient uses `2 √(6 G) + √12 ≤ 161` with `L ≥ 1`. When `B ≤ n p.limit` the fixed terms
@@ -126,10 +126,15 @@ theorem projectionRow_le (hn : n ≤ 2 ^ 40) :
   (ENNReal.rpow_le_rpow (projectionCost_le p le_rfl hn) (by norm_num)).trans
     (root_users_le (by ennreal_num))
 
+/-- The exponent of the sector row: `39` (standard) or `40` (automated), `⌊bookExp p / 2⌋`. -/
+def sectorExp : Profile → ℕ
+  | .standard => 39
+  | .automated => 40
+
 theorem sectorRow_le (h0 : 0 < n) (hn : n ≤ 2 ^ 40) :
-    sectorRow p n ≤ (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ((2 : ℝ≥0∞) ^ 39)⁻¹ :=
+    sectorRow p n ≤ (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ((2 : ℝ≥0∞) ^ sectorExp p)⁻¹ :=
   (ENNReal.rpow_le_rpow (bookCost_le p h0 le_rfl le_rfl le_rfl le_rfl hn) (by norm_num)).trans
-    (root_users_le (by ennreal_num))
+    (root_users_le (by cases p <;> simp only [bookExp, sectorExp] <;> ennreal_num))
 
 theorem cutCeiling_root_le (hn : n ≤ 2 ^ 40) :
     cutCeiling n (roundBound n) (labelBound n) ^ (2⁻¹ : ℝ) ≤
@@ -168,33 +173,59 @@ theorem grouped_le {μ ν : ℝ≥0∞}
         push_cast
         ring
 
-/-- `Sscan ≤ (315 / 4) √(W L u) + 2^-39 √n`, using `(G Kp + 38 t) L ≤ n 2^81`. -/
+/-- The bits of the classical scan mass `(G Kp + 38 t) L`: `81` (standard, `L = 2^20`) or `61`
+(automated, `L = 1`). -/
+def scanBits : Profile → ℕ
+  | .standard => 81
+  | .automated => 61
+
+/-- The exponent of the classical scan amplitude: `39` (standard) or `49` (automated),
+`⌊(160 - scanBits p) / 2⌋`. -/
+def scanExp : Profile → ℕ
+  | .standard => 39
+  | .automated => 49
+
+/-- `(G Kp + 38 t) L ≤ n 2^scanBits p`: `Kp L ≤ n 2^70` and `t L ≤ n 2^47` (standard), or
+`Kp ≤ n 2^50` and `t ≤ n 2^27` (automated). -/
+theorem scanCount_le (h0 : 0 < n) :
+    (1024 * reads p n B + 38 * attempts p n B) * limit p ≤ n * 2 ^ scanBits p := by
+  have hK := reads_le p B h0
+  have ht := attempts_le p n B
+  cases p
+  · have hK' := reads_mul_limit_le .standard B h0
+    have ht' := attempts_mul_limit_le .standard n B
+    simp only [scanBits]
+    rw [add_mul, Nat.mul_assoc, Nat.mul_assoc]
+    omega
+  · simp only [scanBits, limit, Nat.mul_one]
+    omega
+
+/-- `Sscan ≤ (315 / 4) √(W L u) + 2^-scanExp p √n`, using `(G Kp + 38 t) L ≤ n 2^scanBits p`. -/
 theorem scanAmp_le (h0 : 0 < n) :
     scanAmp p n B m q ≤ 315 / 4 * workAmp p m q +
-      (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ((2 : ℝ≥0∞) ^ 39)⁻¹ := by
-  have hK := reads_mul_limit_le p B h0
-  have ht := attempts_mul_limit_le p n B
+      (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ((2 : ℝ≥0∞) ^ scanExp p)⁻¹ := by
+  have hs := scanCount_le p B h0
   have hc : ((6144 * (m * q) + 1024 * reads p n B + 38 * attempts p n B) * limit p : ℕ) ≤
-      6144 * (m * q * limit p) + n * 2 ^ 81 := by
+      6144 * (m * q * limit p) + n * 2 ^ scanBits p := by
     have e : (6144 * (m * q) + 1024 * reads p n B + 38 * attempts p n B) * limit p =
-        6144 * (m * q * limit p) + (1024 * (reads p n B * limit p) +
-          38 * (attempts p n B * limit p)) := by ring
+        6144 * (m * q * limit p) + (1024 * reads p n B + 38 * attempts p n B) * limit p := by
+      ring
     rw [e]
     omega
   have hc' : ((((6144 * (m * q) + 1024 * reads p n B + 38 * attempts p n B) * limit p : ℕ)) :
-      ℝ≥0∞) ≤ 6144 * ((m * q * limit p : ℕ) : ℝ≥0∞) + n * 2 ^ 81 := by
+      ℝ≥0∞) ≤ 6144 * ((m * q * limit p : ℕ) : ℝ≥0∞) + n * 2 ^ scanBits p := by
     exact_mod_cast hc
   unfold scanAmp
-  calc _ ≤ ((6144 * ((m * q * limit p : ℕ) : ℝ≥0∞) + n * 2 ^ 81) *
+  calc _ ≤ ((6144 * ((m * q * limit p : ℕ) : ℝ≥0∞) + n * 2 ^ scanBits p) *
           ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ) := by gcongr
     _ ≤ (6144 * (((m * q * limit p : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)) ^ (2⁻¹ : ℝ) +
-          ((n : ℝ≥0∞) * (2 ^ 81 * ((2 : ℝ≥0∞) ^ 160)⁻¹)) ^ (2⁻¹ : ℝ) := by
+          ((n : ℝ≥0∞) * (2 ^ scanBits p * ((2 : ℝ≥0∞) ^ 160)⁻¹)) ^ (2⁻¹ : ℝ) := by
         rw [add_mul, mul_assoc, mul_assoc (n : ℝ≥0∞)]
         exact root_add_le _ _
     _ ≤ _ := by
         rw [root_mul]
         exact add_le_add (mul_le_mul' (root_le_of_le_sq (by ennreal_num)) le_rfl)
-          (root_users_le (by ennreal_num))
+          (root_users_le (by cases p <;> simp only [scanBits, scanExp] <;> ennreal_num))
 
 /-- `√((6 W + Kp) 2 u) ≤ (7 / 2) √(W L u) + 2^-54 √n`, as `L ≥ 1`. -/
 theorem contactRow_le (h0 : 0 < n) :
@@ -271,8 +302,8 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
   calc _ ≤ (((2 : ℝ≥0∞) ^ 25)⁻¹ * x / 2 ^ 80 + 9 * (r * ((2 : ℝ≥0∞) ^ 56)⁻¹)) +
         r * ((2 : ℝ≥0∞) ^ 47)⁻¹ + r * ((2 : ℝ≥0∞) ^ 78)⁻¹ +
         (17 * x / 2 ^ 80 + r * ((2 : ℝ≥0∞) ^ 54)⁻¹) +
-        (2 * (315 / 4 * w + r * ((2 : ℝ≥0∞) ^ 39)⁻¹) + r * ((2 : ℝ≥0∞) ^ 41)⁻¹) +
-        (7 / 2 * w + r * ((2 : ℝ≥0∞) ^ 54)⁻¹) + r * ((2 : ℝ≥0∞) ^ 39)⁻¹ +
+        (2 * (315 / 4 * w + r * ((2 : ℝ≥0∞) ^ scanExp p)⁻¹) + r * ((2 : ℝ≥0∞) ^ 41)⁻¹) +
+        (7 / 2 * w + r * ((2 : ℝ≥0∞) ^ 54)⁻¹) + r * ((2 : ℝ≥0∞) ^ sectorExp p)⁻¹ +
         (6 * x * ρ + r * (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) +
           (r * (2 ^ 20 * feeUser p) + extraFee p n B)) := by
         refine add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add
@@ -283,8 +314,8 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
     _ = (17 * x / 2 ^ 80 + ((2 : ℝ≥0∞) ^ 25)⁻¹ * x / 2 ^ 80 + 6 * x * ρ) +
         (2 * (315 / 4) + 7 / 2) * w +
         r * (9 * ((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 47)⁻¹ + ((2 : ℝ≥0∞) ^ 78)⁻¹ +
-          ((2 : ℝ≥0∞) ^ 54)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 39)⁻¹ + ((2 : ℝ≥0∞) ^ 41)⁻¹ +
-          ((2 : ℝ≥0∞) ^ 54)⁻¹ + ((2 : ℝ≥0∞) ^ 39)⁻¹ +
+          ((2 : ℝ≥0∞) ^ 54)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ scanExp p)⁻¹ + ((2 : ℝ≥0∞) ^ 41)⁻¹ +
+          ((2 : ℝ≥0∞) ^ 54)⁻¹ + ((2 : ℝ≥0∞) ^ sectorExp p)⁻¹ +
           (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) + 2 ^ 20 * feeUser p) +
         extraFee p n B := by
         simp only [div_eq_mul_inv]; ring
@@ -292,7 +323,7 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
         r * wideFloor p + extraFee p n B := by
         gcongr
         · ennreal_num
-        · cases p <;> simp only [wideFloor, feeUser] <;> ennreal_num
+        · cases p <;> simp only [wideFloor, feeUser, scanExp, sectorExp] <;> ennreal_num
     _ = ampAt2 p n m q m' q' d + extraFee p n B := by
         rw [ampAt2, depth_split]
         rfl

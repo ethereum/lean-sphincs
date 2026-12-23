@@ -205,6 +205,14 @@ and adaptively, and may differ from round to round. The direction (forward `π` 
 each slot can be chosen in superposition, independently of the other slots. Signing requests are
 classical (every request counts, including repeats and `none`).
 
+The width is classical because `q` limits the number of queries, which is the sum of the widths: it
+must be a number of each run, to compare with `q`. A width in superposition would make the number of
+queries a superposition, with no single count to compare. An attacker's circuit also has a definite
+number of permutation gates in each layer, though it can pick the next layer after measuring. The
+direction needs no such count. A quantum circuit can evaluate `π` or `π⁻¹` controlled on a qubit, so
+letting the adversary choose the direction in superposition only gives it more power, and the
+theorems are stronger for it.
+
 All four quantum theorems use the mode `{.direct}`. They bound the probability that the adversary
 wins within four limits.
 

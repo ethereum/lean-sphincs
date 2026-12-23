@@ -20,7 +20,8 @@ All four theorems use the counting mode `{.direct}`.
   these queries count toward `q`.
 - `depth` limits the number of rounds.
 - `maxTotalSignings = maxUsers * maxSignings` limits classical signing requests across all users,
-  including repeats and failures.
+  including repeats and failures. It caps the total only: some users may receive more than
+  `maxSignings` requests as long as others receive fewer.
 - `maxSignings` limits requests for the forged user. When `maxUsers = 1`, both signing limits have
   the same value and cover the same requests.
 
@@ -90,13 +91,13 @@ theorem multiUserQrpmUnforgeabilityStandard (q depth : ℕ) :
     let maxUsers := 2 ^ 40
     let maxSignings := 130_687
 
-    -- General bound for all `q` and `depth`, every user signing up to its limit
+    -- General bound for all `q` and `depth`, signing requests capped in total
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)
       (maxTotalSignings := maxUsers * maxSignings) (countingMode := {.direct}) (q := q)
       (((768_759_040 * q * depth + 155_526 * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
-    -- Concrete 1/2 guarantee at `depth ≤ 2^40`, every user signing up to its limit
+    -- Concrete 1/2 guarantee at `depth ≤ 2^40`, signing requests capped in total
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 91 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
         (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)
@@ -117,13 +118,13 @@ theorem multiUserQrpmUnforgeabilityAutomated (q depth : ℕ) :
     let maxUsers := 2 ^ 40
     let maxSignings := 33_981_680
 
-    -- General bound for all `q` and `depth`, every user signing up to its limit
+    -- General bound for all `q` and `depth`, signing requests capped in total
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)
       (maxTotalSignings := maxUsers * maxSignings) (countingMode := {.direct}) (q := q)
       (((69_234_809 * q * depth + 155_526 * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
-    -- Concrete 1/2 guarantee at `depth ≤ 2^40`, every user signing up to its limit
+    -- Concrete 1/2 guarantee at `depth ≤ 2^40`, signing requests capped in total
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)

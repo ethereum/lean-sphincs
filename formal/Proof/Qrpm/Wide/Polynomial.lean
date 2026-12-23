@@ -65,14 +65,14 @@ theorem wide_polynomial (p : Profile) (d W : ℕ) :
 
 theorem wide_standard_closed (d W : ℕ) :
     wideCurve .standard d (2 * W) ≤
-      (5400 * (d : ℝ≥0∞) * W + 3456 * W * 2 ^ 20) / 2 ^ 160 + 3 / 2 ^ 64 := by
+      (5400 * (d : ℝ≥0∞) * W + 3456 * W * 2 ^ 20) / 2 ^ 160 + 3 / 2 ^ 78 := by
   apply (wide_polynomial .standard d (2 * W)).trans_eq
   simp only [coeff, wideFloorExp, limit, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, div_eq_mul_inv]
   ring
 
 theorem wide_automated_closed (d W : ℕ) :
     wideCurve .automated d (2 * W) ≤
-      (7776 * (d : ℝ≥0∞) * W + 3456 * W) / 2 ^ 160 + 3 / 2 ^ 64 := by
+      (7776 * (d : ℝ≥0∞) * W + 3456 * W) / 2 ^ 160 + 3 / 2 ^ 68 := by
   apply (wide_polynomial .automated d (2 * W)).trans_eq
   simp only [coeff, wideFloorExp, limit, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat, div_eq_mul_inv]
   ring

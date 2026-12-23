@@ -75,8 +75,8 @@ def floorExp : Profile → ℕ
 sum to. The parallel curve keeps the rounder `2^-floorExp`, which its kernel-certified tables are
 computed with. -/
 def wideFloorExp : Profile → ℕ
-  | .standard => 32
-  | .automated => 32
+  | .standard => 39
+  | .automated => 34
 
 theorem floorExp_le_wideFloorExp (p : Profile) : floorExp p ≤ wideFloorExp p := by
   cases p <;> decide

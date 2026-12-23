@@ -145,7 +145,7 @@ theorem qrpmUnforgeabilityStandard (q depth : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 1) (depth := depth) (maxSignings := 130_687) (maxTotalSignings := 130_687)
       (countingMode := {.direct}) (q := q)
-      (((5400 * q * depth + 3456 * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 64)
+      (((5400 * q * depth + 3456 * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 78)
     ∧
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 108 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
@@ -157,7 +157,7 @@ theorem qrpmUnforgeabilityAutomated (q depth : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 1) (depth := depth) (maxSignings := 33_981_680)
       (maxTotalSignings := 33_981_680) (countingMode := {.direct}) (q := q)
-      (((7776 * q * depth + 3456 * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 64)
+      (((7776 * q * depth + 3456 * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 68)
     ∧
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 107 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)

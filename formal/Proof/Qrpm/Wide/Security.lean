@@ -57,7 +57,7 @@ theorem frozen_root_le_sectors_of {b : QuantumGame.Adversary Ports} {W : ℕ}
       B + unusableRow + contactRow p W 1 + windowRow p W 1 + g + projectionRow p := by
   have hb' : QuantumGame.Bounded b (W * 1) p.limit := by rwa [Nat.mul_one]
   have hS := scanCredit_root p W 1
-  let C := ((6 * ((W * 1 : ℕ) : ℝ≥0∞) + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ)
+  let C := ((6 * ((W * 1 : ℕ) : ℝ≥0∞) + graphReads p) * Joint.wtU) ^ (2⁻¹ : ℝ)
   have hp := splitWin_le p us uv m b (C := C)
     (fun π Pw T y f h ↦ (contact_gentle π p Pw T y f us uv m h hb').trans_eq (by rw [hS])) hs
     (Compare.root_mono (avg_uncutContact_le_work p us uv m _ hb'))
@@ -65,8 +65,8 @@ theorem frozen_root_le_sectors_of {b : QuantumGame.Adversary Ports} {W : ℕ}
   have hf := frozen_le_split p us uv m b
     (fun π Pw T y f h ↦ (window_pruned π p Pw T y f us uv m h hb').trans_eq (by rw [hS]))
     hh hp
-  rw [add_assoc _ ((2 : ℝ≥0∞)^68)⁻¹] at hf
-  have h1 : ((C + scanAmp p W 1)^2 + (B ^ 2 + (((2 : ℝ≥0∞)^66)⁻¹ + (2^1856)⁻¹))) ^
+  rw [add_assoc _ ((2 : ℝ≥0∞)^360)⁻¹] at hf
+  have h1 : ((C + scanAmp p W 1)^2 + (B ^ 2 + (((2 : ℝ≥0∞)^81)⁻¹ + (2^1856)⁻¹))) ^
       (2⁻¹ : ℝ) ≤ C + scanAmp p W 1 + (B + unusableRow) := by
     refine (Curves.root_sq_add_le _ _).trans (add_le_add le_rfl ((Curves.root_add_le _ _).trans ?_))
     rw [Grades.rpow_inv_two_sq]
@@ -118,20 +118,20 @@ theorem wideLedger_le_amp (d W : ℕ) :
   unfold wideLedger wideFrozenAmount contactRow windowRow
   rw [comparison_eq]
   calc _ ≤ (6 * rateCoeff p * depthAmp (d * W) 1 + bookFixed p) +
-        ((2 ^ 33)⁻¹ + (2 ^ 200)⁻¹) +
+        ((2 ^ 40)⁻¹ + (2 ^ 200)⁻¹) +
         ((49 / 20 * workAmp p W 1 + (2 ^ 56)⁻¹) + (10393 / 1000 * workAmp p W 1 + scanFloor p)) +
         ((10393 / 1000 * workAmp p W 1 + scanFloor p) + (2 ^ 46)⁻¹) +
-        (12 * depthAmp (d * W) 1 + (2 ^ 56)⁻¹) + ((2 ^ 34)⁻¹ + (2 ^ 70)⁻¹) +
+        ((12 + (2 ^ 56)⁻¹) * depthAmp (d * W) 1 + (2 ^ 56)⁻¹) + ((2 ^ 180)⁻¹ + (2 ^ 70)⁻¹) +
         ((2 ^ 179)⁻¹ + (2 ^ 47)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p + (2 ^ 200)⁻¹) +
         (8 / 2 ^ 48 * depthAmp (d * W) 1 + (2 ^ 94)⁻¹) := by
         gcongr
         exacts [book_le p (d * W) 1, unusable_le, contact_root_le p W 1, grouped_le p (d * W) 1,
           projection_le p, static_le p]
-    _ = (6 * rateCoeff p + 12 + 8 / 2 ^ 48) * depthAmp (d * W) 1 +
+    _ = (6 * rateCoeff p + (12 + (2 ^ 56)⁻¹) + 8 / 2 ^ 48) * depthAmp (d * W) 1 +
         (49 / 20 + 2 * (10393 / 1000)) * workAmp p W 1 +
-        (bookFixed p + ((2 ^ 33)⁻¹ + (2 ^ 200)⁻¹) + 2 * (2 ^ 56)⁻¹ + 2 * scanFloor p +
-          (2 ^ 46)⁻¹ + (2 ^ 34)⁻¹ + (2 ^ 70)⁻¹ + (2 ^ 179)⁻¹ + (2 ^ 47)⁻¹ + (2 ^ 120)⁻¹ + wotsRoot p +
-          (2 ^ 200)⁻¹ + (2 ^ 94)⁻¹) := by ring
+        (bookFixed p + ((2 ^ 40)⁻¹ + (2 ^ 200)⁻¹) + 2 * (2 ^ 56)⁻¹ + 2 * scanFloor p +
+          (2 ^ 46)⁻¹ + (2 ^ 180)⁻¹ + (2 ^ 70)⁻¹ + (2 ^ 179)⁻¹ + (2 ^ 47)⁻¹ + (2 ^ 120)⁻¹ +
+          wotsRoot p + (2 ^ 200)⁻¹ + (2 ^ 94)⁻¹) := by ring
     _ ≤ _ := by
         gcongr ?_ * _ + ?_ * _ + ?_
         · cases p <;> simp only [rateCoeff, coeff] <;> push_cast <;> ennreal_num

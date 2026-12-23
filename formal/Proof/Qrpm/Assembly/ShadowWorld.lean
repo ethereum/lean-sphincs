@@ -21,11 +21,12 @@ public import Proof.Quantum.StaticWave.BoundaryPlan
 # The prepared world of the QRPM shadow
 
 * `Ready π p P T y f`: the static loads (`Good`), `PermGood π 18`, thin columns, the enabled single
-  masks, the digest parameter apart from the multi-round address bytes, and injective entering
-  rates `xp` and round capacities `capAt`. `ready_bad`: it fails for at most `2^-68 + 2^-83` of
-  `(P, T, π, y, f)`; the `2^-68` is the uniqueness of the single masks (`Joint.unique_bad`).
+  masks (injective masked rates, masked-capacity load at most two: `Joint.Enabled`), the digest
+  parameter apart from the multi-round address bytes, and injective entering rates `xp` and round
+  capacities `capAt`. `ready_bad`: it fails for at most `2^-83` of `(P, T, π, y, f)`; the single
+  masks fail for at most `2^-360` (`Joint.avg_not_enabled_le`).
 * `Prepared π p P T y f t` (`t = (h, k, k')`): `Ready`, the static trial package `StaticOK` and the
-  separated mixed skeleton. `prepared_bad`: it fails for at most `2^-67` of
+  separated mixed skeleton. `prepared_bad`: it fails for at most `2^-82` of
   `(P, T, π, y, f, k, k', h)`.
 -/
 
@@ -136,7 +137,7 @@ theorem flag_not_ready (π : Equiv.Perm (X × Z)) (p : Profile) (P : Word) (T : 
     (y : @Round p.params → X) (f : JointKey) :
     flag (¬Ready π p P T y f) ≤
       flag (¬Pruning.Good π p P T y f) + (flag (¬PermGood π 18) + (flag (¬Live.Thin π) +
-      (flag (¬letI := p.params; Joint.Unique (Joint.param p P) π f) +
+      (flag (¬letI := p.params; Joint.Enabled (Joint.param p P) π f) +
       (flag (¬letI := p.params; MixedTarget.ParamApart (material p P T).P) +
       (flag (¬letI := p.params; Function.Injective (Paths.xp (material p P T) y)) +
       flag (¬letI := p.params; Function.Injective (Paths.capAt (material p P T) π y f))))))) := by
@@ -148,13 +149,12 @@ theorem flag_not_ready (π : Equiv.Perm (X × Z)) (p : Profile) (P : Word) (T : 
   simp only [not_or, not_not] at hc
   exact hn ⟨hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.1, hc.2.2.2.2.2.1, hc.2.2.2.2.2.2⟩
 
-/-- **`Ready` fails for at most `2^-68 + 2^-83`** of `(P, T, π, y, f)`: `2^-68` for the single
-masks (`Joint.unique_bad`), `2^-84` for the apart digest parameter, `2^-92` for the static loads,
-and less for the other four events. -/
+/-- **`Ready` fails for at most `2^-83`** of `(P, T, π, y, f)`: `2^-84` for the apart digest
+parameter, `2^-92` for the static loads, and less for the other five events (the single masks at
+`2^-360`, `Joint.avg_not_enabled_le`). -/
 theorem ready_bad (p : Profile) :
     avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : @Round p.params → X ↦
-      avg fun f : JointKey ↦ flag (¬Ready π p w.1 w.2 y f)) ≤
-      ((2 : ℝ≥0∞) ^ 68)⁻¹ + ((2 : ℝ≥0∞) ^ 83)⁻¹ := by
+      avg fun f : JointKey ↦ flag (¬Ready π p w.1 w.2 y f)) ≤ ((2 : ℝ≥0∞) ^ 83)⁻¹ := by
   let _ := p.params
   have hA : avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : Round → X ↦
       avg fun f : JointKey ↦ flag (¬Pruning.Good π p w.1 w.2 y f)) ≤ ((2 : ℝ≥0∞) ^ 92)⁻¹ :=
@@ -168,12 +168,10 @@ theorem ready_bad (p : Profile) :
     simp only [avg_const]
     exact Live.avg_not_thin
   have hD : avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun _ : Round → X ↦
-      avg fun f : JointKey ↦ flag (¬Joint.Unique (Joint.param p w.1) π f)) ≤
-        ((2 : ℝ≥0∞) ^ 68)⁻¹ := by
+      avg fun f : JointKey ↦ flag (¬Joint.Enabled (Joint.param p w.1) π f)) ≤
+        ((2 : ℝ≥0∞) ^ 360)⁻¹ := by
     simp only [avg_const]
-    refine avg_le fun w ↦ ?_
-    rw [avg_comm]
-    exact avg_le fun f ↦ Joint.unique_bad p (Joint.param p w.1) f
+    exact avg_le fun w ↦ Joint.avg_not_enabled_le' p (Joint.param p w.1)
   have hE : avg (fun w : Word × Table ↦ avg fun _ : Equiv.Perm (X × Z) ↦ avg fun _ : Round → X ↦
       avg fun _ : JointKey ↦ flag (¬MixedTarget.ParamApart (material p w.1 w.2).P)) ≤
         ((2 : ℝ≥0∞) ^ 84)⁻¹ := by
@@ -195,7 +193,8 @@ theorem ready_bad (p : Profile) :
       flag_not_ready π p w.1 w.2 y f).trans ?_
   simp only [avg_add]
   refine (add_le_add hA (add_le_add (hB.trans (ipow (b := 100) (by norm_num)))
-    (add_le_add (hC.trans (ipow (b := 100) (by norm_num))) (add_le_add hD (add_le_add hE
+    (add_le_add (hC.trans (ipow (b := 100) (by norm_num)))
+    (add_le_add (hD.trans (ipow (b := 100) (by norm_num))) (add_le_add hE
     (add_le_add (hF.trans (ipow (b := 100) (by norm_num)))
       (hG.trans (ipow (b := 100) (by norm_num))))))))).trans ?_
   ennreal_num
@@ -222,16 +221,16 @@ theorem flag_not_prepared (π : Equiv.Perm (X × Z)) (p : Profile) (P : Word) (T
     · exact Or.inr (Or.inl ⟨hr.perm, hr.load.1.2, ho⟩)
   · exact Or.inl hr
 
-/-- **`Prepared` fails for at most `2^-67`** of `(P, T, π, y, f, k, k', h)`: `Ready` at
-`2^-68 + 2^-83`, the static package at `2^-89` and the separation at `2^-300`. -/
+/-- **`Prepared` fails for at most `2^-82`** of `(P, T, π, y, f, k, k', h)`: `Ready` at
+`2^-83`, the static package at `2^-89` and the separation at `2^-300`. -/
 theorem prepared_bad (p : Profile) :
     avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : @Round p.params → X ↦
       avg fun f : JointKey ↦ avg fun k : X → Z ↦ avg fun k' : X → Z ↦ avg fun h : Z → X ↦
-        flag (¬Prepared π p w.1 w.2 y f (h, k, k'))) ≤ ((2 : ℝ≥0∞) ^ 67)⁻¹ := by
+        flag (¬Prepared π p w.1 w.2 y f (h, k, k'))) ≤ ((2 : ℝ≥0∞) ^ 82)⁻¹ := by
   let _ := p.params
   have h1 : avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : Round → X ↦
       avg fun f : JointKey ↦ avg fun _ : X → Z ↦ avg fun _ : X → Z ↦ avg fun _ : Z → X ↦
-        flag (¬Ready π p w.1 w.2 y f)) ≤ ((2 : ℝ≥0∞) ^ 68)⁻¹ + ((2 : ℝ≥0∞) ^ 83)⁻¹ := by
+        flag (¬Ready π p w.1 w.2 y f)) ≤ ((2 : ℝ≥0∞) ^ 83)⁻¹ := by
     simp only [avg_const]
     exact ready_bad p
   have h2 : avg (fun w : Word × Table ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun y : Round → X ↦
@@ -272,7 +271,7 @@ theorem prepared_bad (p : Profile) :
 /-! ## Without the single masks
 
 The multi-user proof enables its structural layer by a global capacity load instead of each
-user's `Joint.Unique`, and never reads `Ready.enabled`. `ReadyCore` and `PreparedCore` are
+user's `Joint.Enabled`, and never reads `Ready.enabled`. `ReadyCore` and `PreparedCore` are
 `Ready` and `Prepared` without it, and fail for at most `2^-83` and `2^-82`. -/
 
 /-- **The ready world without the single masks.** -/

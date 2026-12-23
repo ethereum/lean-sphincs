@@ -45,10 +45,10 @@ noncomputable def exceptional : ℝ≥0∞ :=
 
 theorem avg_exceptional :
     (avg fun w : Word × Table ↦ avg fun π ↦ avg fun y ↦ avg fun f ↦ exceptional π p w.1 w.2 y f) ≤
-      ((2 : ℝ≥0∞)^66)⁻¹ := by
+      ((2 : ℝ≥0∞)^81)⁻¹ := by
   simp only [exceptional, avg_add, avg_const]
   refine (add_le_add ?_ le_rfl).trans (b :=
-    ((2 : ℝ≥0∞)^67)⁻¹ + (2^140)⁻¹ + 2^55 * (limit p * (2^160 : ℝ≥0∞)⁻¹)) ?_
+    ((2 : ℝ≥0∞)^82)⁻¹ + (2^140)⁻¹ + 2^55 * (limit p * (2^160 : ℝ≥0∞)⁻¹)) ?_
   · have he (π : Equiv.Perm (X × Z)) (P : Word) (T : Table) (y : @Round p.params → X)
         (f : JointKey) (k k' : X → Z) (h : Z → X) :
         flag (¬Usable π p P T y f (h,k,k')) ≤

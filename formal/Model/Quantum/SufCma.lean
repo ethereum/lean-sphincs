@@ -102,8 +102,8 @@ abbrev SigningLog (numUsers : ℕ) (Message Signature : Type) :=
 
 /-- The quantum counterpart of running the adversary with `countedOracles` in `Model/SufCma.lean`.
 Each signing request is logged, and the signer's calls of `π` are counted. The held register can
-change type at each step, so `go` carries the signing log, the depth, the number of slots queried
-and the signer's calls through the program explicitly. -/
+change type at each step, so `go` carries the signing log, the depth, the total number of slots
+queried over all rounds and the signer's calls through the program explicitly. -/
 noncomputable def runAdversary {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (secretKeys : Fin numUsers → SecretKey)
@@ -120,25 +120,26 @@ where
       SigningLog numUsers Message Signature → ℕ → ℕ → ℕ →
       QComp QuantumRandomPermutationOracles A UnitRegister
         ((Fin numUsers × Message × Signature) × SigningLog numUsers Message Signature × ℕ × ℕ × ℕ)
-    -- Return the forgery with the final log, depth, number of slots and signer's calls.
-    | _, .pure forgery, log, depth, numSlots, signerCalls =>
-        .pure (forgery, log, depth, numSlots, signerCalls)
-    -- Local operations leave the log, depth, number of slots and signer's calls unchanged.
-    | _, .liftBind (.prim op) next, log, depth, numSlots, signerCalls =>
-        .liftBind (.prim op) fun resp ↦ go (next resp) log depth numSlots signerCalls
+    -- Return the forgery with the final log, depth, total number of slots and signer's calls.
+    | _, .pure forgery, log, depth, totalSlots, signerCalls =>
+        .pure (forgery, log, depth, totalSlots, signerCalls)
+    -- Local operations leave the log, depth, total number of slots and signer's calls unchanged.
+    | _, .liftBind (.prim op) next, log, depth, totalSlots, signerCalls =>
+        .liftBind (.prim op) fun resp ↦ go (next resp) log depth totalSlots signerCalls
     -- Forward a round of `width` slots: the depth grows by one and the number of slots by `width`.
-    | _, .liftBind (.query (.inl width) E ℓ) next, log, depth, numSlots, signerCalls =>
+    | _, .liftBind (.query (.inl width) E ℓ) next, log, depth, totalSlots, signerCalls =>
         .liftBind (.query (.inl width) E ℓ) fun resp ↦
-          go (next resp) log (depth + 1) (numSlots + width) signerCalls
+          go (next resp) log (depth + 1) (totalSlots + width) signerCalls
     -- Sign under the requested user's key, counting the signer's calls of `π`, and log the answer
     -- even when it is `none`.
-    | _, .liftBind (.query (.inr req) _ ℓ) next, log, depth, numSlots, signerCalls =>
+    | _, .liftBind (.query (.inr req) _ ℓ) next, log, depth, totalSlots, signerCalls =>
         (runClassical (withQueryCost permutationCallCost
           (scheme.sign (secretKeys req.1) req.2))).bind fun signed ↦
           -- The signer leaves the register untouched. Relabel it without measuring it
           -- to give `next` the signing port's unit register paired with the workspace.
           (QComp.act (SubInstrument.relabel ℓ)).bind fun _ ↦
-            go (next ⟨signed.1⟩) (log ++ [(req, signed.1)]) depth numSlots (signerCalls + signed.2)
+            go (next ⟨signed.1⟩) (log ++ [(req, signed.1)]) depth totalSlots
+              (signerCalls + signed.2)
 
 /-- The game: for each user, sample a seed and generate a key pair, run the adversary on all public
 keys with `runAdversary`, and verify the returned forgery under the chosen user's public key, all
@@ -156,9 +157,9 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
     runClassical (withQueryCost permutationCallCost (scheme.generateKeys seed))
   let publicKeys := fun user ↦ (keys user).1.1
   let secretKeys := fun user ↦ (keys user).1.2
-  -- Run the adversary on all public keys, recording signing requests, the depth, the number of
-  -- slots and the signer's calls of `π`.
-  let ((user, message, signature), log, depth, numSlots, signerCalls) ←
+  -- Run the adversary on all public keys, recording signing requests, the depth, the total
+  -- number of slots and the signer's calls of `π`.
+  let ((user, message, signature), log, depth, totalSlots, signerCalls) ←
     runAdversary scheme secretKeys (adversary publicKeys)
   -- Verify the forgery under the chosen user's public key, counting the verifier's calls of `π`.
   let (verified, verifierCalls) ←
@@ -168,7 +169,7 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
     won := verified && decide (((user, message), some signature) ∉ log)
     depth := depth
     counts := fun kind ↦ match kind with
-      | .direct => numSlots
+      | .direct => totalSlots
       | .signingRequests => log.length
       | .targetSigningRequests => log.countP fun entry ↦ entry.1.1 = user
       | .keygen => ∑ user, (keys user).2

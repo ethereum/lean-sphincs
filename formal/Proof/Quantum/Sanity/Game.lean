@@ -116,7 +116,7 @@ theorem agrees_forgeryGame_aux (hw : 0 < width)
     (adversary fun user ↦ (keys user).1.1) [] 0 0 0
   simp only [List.nil_append, zero_add] at hgo
   refine (hgo.congr_right rfl).bind fun w ↦ ?_
-  obtain ⟨⟨user, message, signature⟩, log, depth, numSlots, signerCalls⟩ := w
+  obtain ⟨⟨user, message, signature⟩, log, depth, totalSlots, signerCalls⟩ := w
   refine (agrees_runClassical _).bind fun v ↦ ?_
   obtain ⟨verified, verifierCalls⟩ := v
   exact Agrees.pure _

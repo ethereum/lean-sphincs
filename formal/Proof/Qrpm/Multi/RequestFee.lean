@@ -10,9 +10,9 @@ public import Proof.Qrpm.Parallel.Guards
 /-!
 # The per-attempt fee of a fresh request
 
-`fSign p = L (5 · 2^-88 + 2 · 2^-176)` with `L = limit p` (`Arithmetic`) majorizes, for a window
+`fSign p = L (2^-89 + 2 · 2^-176)` with `L = limit p` (`Arithmetic`) majorizes, for a window
 of at most `L` candidates, the two
-capacity crossings of mass `≤ 2^-176` (`Parallel.Qrpm.crossingFee`), the exempt `h` read, the two
+capacity crossings of mass `≤ 2^-182` (`Parallel.Qrpm.crossingFee`), the exempt `h` read, the two
 cell witnesses `2/2^512` and the two guards of miss fraction `2^-352` of every call
 (`window_fee_le`). `tapes_fresh_fSign` is the fresh request of user `i` paid by `fSign p`, once per
 attempt; the scalar rounding is not multiplied by the number of attempts.
@@ -60,7 +60,7 @@ variable {S M : Type} [Fintype S] [DecidableEq S] [Fintype M] [DecidableEq M]
 local notation "St" => Live.State X Z S M
 
 /-- **A fresh request of user `i` paid by `fSign p`**, for guards missing at most `2^-352` per
-read, capacity crossings `≤ 2^-176` and the exempt `h` read. -/
+read, capacity crossings `≤ 2^-182` and the exempt `h` read. -/
 theorem tapes_fresh_fSign {view : HashOutput → V} {cF : ℕ} (hfib : Fibers hit view cF)
     {r : Tp.Res} {i : Fin N} (hr : Tp.Allows r i) (B : (Fin N → Multiset V) → Set St)
     (B' : List (Base × HashOutput) → (Fin N → Multiset V) → Set St)

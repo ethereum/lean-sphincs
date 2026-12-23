@@ -172,7 +172,7 @@ theorem multiUserQrpmUnforgeabilityStandard (q depth : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)
       (maxTotalSignings := maxUsers * maxSignings) (countingMode := {.direct}) (q := q)
-      (((683_341_369 * q * depth + 138_246 * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 14)
+      (((683_341_369 * q * depth + 138_246 * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 20)
     ∧
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 91 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)

@@ -15,7 +15,7 @@ For every verifier coefficient `v` and physical room `room`, on a prepared world
 
 * `fresh_rule7`: the fresh-request rule of `account6`, from the guard misses `2^-352`
   (`Parallel.Qrpm.misses`), the crossings `2^-176` into the short event (`crossings7`) at the
-  ceiling `2^155`, and per-request fees `L (5 · 2^-88 + 2 · 2^-176) ≤ 2^-60` with `L ≤ 2^20`.
+  ceiling `2^155`, and per-request fees `L (2^-89 + 2 · 2^-176) ≤ 2^-60` with `L ≤ 2^20`.
 * `issue_rule7`: the request rule (`Cut.IssueRule`) of `bookR6`, repeated requests included.
 -/
 
@@ -31,7 +31,7 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : 
   (us : Req → Mark M) (m₀ : M) (v : ℝ≥0∞) (room : ℕ → ℕ)
 
 /-- The reads and guards of one window cost at most `2^-60` in amplitude. -/
-theorem fees7 : (limit p : ℝ≥0∞) * (5 * ((2 : ℝ≥0∞)^88)⁻¹) +
+theorem fees7 : (limit p : ℝ≥0∞) * (((2 : ℝ≥0∞)^89)⁻¹) +
     limit p * (guardFee ^ (2⁻¹ : ℝ) + guardFee ^ (2⁻¹ : ℝ)) ≤ ((2 : ℝ≥0∞)^60)⁻¹ := by
   have hb : limit p ≤ 2^20 := by cases p <;> simp [limit]
   have hn : (limit p : ℝ≥0∞) ≤ 2^20 := by exact_mod_cast hb
@@ -44,7 +44,7 @@ theorem fresh_rule7 (hS : SparseLines π) :
       (letI := p.params; Book.price6) v ceiling room :=
   letI := p.params
   Book.fresh_ruleWith π p P T y f t us m₀ _ _ v ceiling room (laws_bad7 π p P T y f t)
-    Book.price6_mono (a := 5 * ((2 : ℝ≥0∞)^88)⁻¹)
+    Book.price6_mono (a := ((2 : ℝ≥0∞)^89)⁻¹)
     (fun hp _ m w ↦ misses π p P T y f t _ _ hp.thin (by norm_num) _)
     (fun hp _ m w j tr d hoff ↦
       crossings7 π p P T y f t hp hS _ (us m) m w j tr d hoff (by norm_num))

@@ -27,7 +27,7 @@ contact) at `(m', q')`:
 
 `ledger2_le_ampAt2`: at `0 < n ≤ 2^40` and `d ≤ certPrice p n B` the sum is at most
 `ampAt2 p n m q m' q' d + extraFee p n B`. The amplitude `ampAt2` charges `a(d) x / 2^80` for depth,
-`161 √(W L u)` for work, and `wideFloor p √n` (`2^-28 √n` standard, `2^-32 √n` automated) for
+`161 √(W L u)` for work, and `wideFloor p √n` (`2^-31 √n` standard, `2^-32 √n` automated) for
 the fixed terms. The depth coefficient is exactly
 `17 + 2^-25 + 6 · 2^80 √(6 (u + d + 2^-168))` (`depth_split`; `12 √2 ≤ 17`) and the work
 coefficient uses `2 √(6 G) + √12 ≤ 161` with `L ≥ 1`. When `B ≤ n p.limit` the fixed terms

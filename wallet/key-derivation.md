@@ -114,6 +114,7 @@ path         m/44'/1272979177'/0'/0'/0'       profile 10
    public key  356e036346283a7a775fce6000660fae57caa28a0eb83c7389e31ed651ff0bd4dd4e9227bbd63004
    S of account 1, index 0           d3ff20db0ed8319c0eaa183ec5169744c8424efc875833f4313415ff9cc830cc
    S of account 0, index 1           24d62e53ffc5d114eb1e59cba841cb93432db4b6ba1bb31b0074367e138dd54f
+   S of account 2, index 3           5cc63cc41e937f798ecb3c756beafdfb5428ca41e831b047b3f8b79738b3dc46
 
 2. passphrase TREZOR
    B           bda85446c68413707090a52022edd26a1c9462295029f2e60cd7c4f2bbd30971

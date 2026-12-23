@@ -27,10 +27,12 @@ HARDENED = 1 << 31
 
 def bip39_seed(words, passphrase=""):
     """The BIP-39 seed B of a phrase of 24 words (rule 5 of the document: a phrase of another length is refused).
-    The words are not checked against a wordlist or for BIP-39's checksum."""
-    if len(words.split()) != 24:
+    The words are NFKD-normalized and canonicalized to single ASCII spaces; they are not checked against a
+    wordlist or for BIP-39's checksum."""
+    parts = unicodedata.normalize("NFKD", words).split()
+    if len(parts) != 24:
         raise ValueError("the recovery phrase must have 24 words")
-    password = unicodedata.normalize("NFKD", words).encode("utf-8")
+    password = " ".join(parts).encode("utf-8")
     salt = unicodedata.normalize("NFKD", "mnemonic" + passphrase).encode("utf-8")
     return hashlib.pbkdf2_hmac("sha512", password, salt, 2048, 64)
 
@@ -41,8 +43,10 @@ def root(B, label=LABEL):
 
 
 def child(k, c, index):
-    if not 0 <= index < HARDENED:
-        raise ValueError("a level's index is below 2^31: the hardening bit is added here")
+    if len(k) != 32 or len(c) != 32:
+        raise ValueError("parent key k and chain code c must each be 32 bytes")
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < HARDENED:
+        raise ValueError("a level's index must be an integer below 2^31: the hardening bit is added here")
     i = hmac.new(c, b"\x00" + k + struct.pack(">I", HARDENED + index), hashlib.sha512).digest()
     return i[:32], i[32:]
 
@@ -61,6 +65,8 @@ def path_of(account=0, index=0):
 
 def seed(B, account=0, index=0):
     """The scheme's 32-byte key-generation seed S of an account's key number index."""
+    if len(B) != 64:
+        raise ValueError("the BIP-39 seed B must be 64 bytes")
     return derive(B, path_of(account, index))[-1][0]
 
 
@@ -99,6 +105,35 @@ def self_checks():
         except ValueError:
             continue
         sys.exit(f"SELF-CHECK FAILED: a phrase of {short} words was not refused")
+    # Whitespace/newline canonicalization after NFKD: wrapped or trailing-newline input must derive the same seed
+    eq(bip39_seed(f"  {ABANDON}\n"), bip39_seed(ABANDON).hex(), "BIP-39 seed ignores leading/trailing newline")
+    wrapped_glory = GLORY.replace(" enact monster ", " enact\n  monster ")
+    eq(bip39_seed(wrapped_glory), bip39_seed(GLORY).hex(), "BIP-39 seed ignores line wraps and repeated spaces")
+    try:
+        # U+00B4 NFKD-decomposes to " \u0301", turning 24 raw tokens into 25 NFKD tokens
+        bip39_seed(" ".join(["abandon"] * 23 + ["art\u00b4"]))
+        sys.exit("SELF-CHECK FAILED: NFKD space-splitting phrase was not refused")
+    except ValueError:
+        pass
+    k32, c32 = b"\x01" * 32, b"\x02" * 32
+    for bad_idx in (-1, HARDENED, True, False, 0.0, 1.5):
+        try:
+            child(k32, c32, bad_idx)
+        except ValueError:
+            continue
+        sys.exit(f"SELF-CHECK FAILED: invalid child index {bad_idx!r} was not refused")
+    for bad_k, bad_c in ((b"\x01" * 31, c32), (k32, b"\x02" * 31)):
+        try:
+            child(bad_k, bad_c, 0)
+        except ValueError:
+            continue
+        sys.exit("SELF-CHECK FAILED: non-32-byte parent key or chain code was not refused")
+    for bad_b in (b"", b"\x00" * 16, b"\x00" * 63, b"\x00" * 65):
+        try:
+            seed(bad_b)
+        except ValueError:
+            continue
+        sys.exit(f"SELF-CHECK FAILED: seed() accepted {len(bad_b)}-byte B")
     eq(SCHEME, 1272979177, "CRC-32 of leanSPHINCS")
     eq(" ".join(f"{HARDENED + w:08X}" for w in path_of()), "8000002C CBE01EE9 80000000 80000000 80000000", "the path's words")
 

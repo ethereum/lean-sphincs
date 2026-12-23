@@ -65,9 +65,11 @@ keys". Every 32-byte k is valid: nothing is tested, reduced or retried.
    for each profile.
 5. The recovery phrase MUST have 24 words, which is 256 bits of entropy. A shorter phrase caps every derived
    key, and every later use of the phrase, at its own entropy: 128 bits for 12 words. A wallet that sees the
-   phrase MUST refuse to derive from one of another length. Software that cannot see the phrase, such as an
-   app on a hardware wallet whose operating system holds it, cannot check the length: its documentation MUST
-   state this requirement.
+   phrase MUST refuse to derive from one of another length, and MUST canonicalize word separators after NFKD
+   normalization (single ASCII spaces, no leading/trailing whitespace) before running PBKDF2-HMAC-SHA512 so
+   line wraps or trailing newlines cannot silently derive a different seed `B` (leaving the passphrase
+   unmodified). Software that cannot see the phrase, such as an app on a hardware wallet whose operating
+   system holds it, cannot check the length: its documentation MUST state this requirement.
 6. A phrase restores a key, not the count of its signing requests, which the application must keep under the
    key's limit (130,687 or 33,981,680, by profile). After a restore, the count of the key in use, of index n,
    is unknown: with its next signature the wallet moves to the key of index n + 1. A wallet also moves to the

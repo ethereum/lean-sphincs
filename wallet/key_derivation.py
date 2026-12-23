@@ -4,7 +4,7 @@
     python3 wallet/key_derivation.py            checks itself on SLIP-0010's and BIP-39's published vectors, then
                                                 prints the seeds of the document
     python3 wallet/key_derivation.py --pk       also the public keys, by evm/sphincs.py: seconds with pycryptodome
-                                                (as evm/gen.py runs it), minutes with --pure (its own sponges)
+                                                and hashlib, minutes with --pure (its own sponges)
     python3 wallet/key_derivation.py --check    --pk, and exits 1 if the document lacks one of the values
 
 The derivation needs Python's standard library only and shares no code with evm/sphincs.py.
@@ -104,7 +104,7 @@ def self_checks():
 
 
 def reference(pure):
-    """keygen of evm/sphincs.py for the standard profile, with the hashes evm/gen.py gives it unless pure."""
+    """keygen of evm/sphincs.py for the standard profile, with pycryptodome's Keccak-256 and hashlib's SHAKE256 unless pure."""
     sys.path.insert(0, os.path.join(HERE, "..", "evm"))
     import sphincs
     how = "its own sponges"

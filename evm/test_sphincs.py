@@ -226,5 +226,22 @@ class SpecificationConstantTests(unittest.TestCase):
         self.assertEqual((sphincs.STANDARD, sphincs.AUTOMATED), tuple(int(b) for b in profiles.groups()))
 
 
+class KnownAnswerTests(unittest.TestCase):
+    def test_keygen_and_sign_make_the_first_foundry_vector(self):
+        """keygen() and sign() make pythonKey0_0() of evm/test/LeanSphincs.t.sol again, byte for byte.
+
+        Its key is the standard key of the seed 0x09 (32 times), as evm/gen.py made it before #120. The other
+        tests hold no key and no signature to bytes, and verify() accepts whatever secrets the signer derives.
+        Unmocked, at the scheme's parameters: it takes minutes with sphincs.py's own sponges."""
+        test = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test", "LeanSphincs.t.sol"),
+                    encoding="utf-8").read()
+        vector = re.search(r'function pythonKey0_0\(\).*?pk = hex"([0-9a-fA-F]+)";\s*'
+                           r'message = hex"([0-9a-fA-F]+)";\s*sig = hex"([0-9a-fA-F]+)";', test, re.S)
+        pk, msg, sig = (bytes.fromhex(part) for part in vector.groups())
+        made, sk = sphincs.keygen(bytes([9]) * sphincs.SEED_LEN, sphincs.STANDARD)
+        self.assertEqual(made, pk)
+        self.assertEqual(sphincs.sign(sk, msg), sig)
+
+
 if __name__ == "__main__":
     unittest.main()

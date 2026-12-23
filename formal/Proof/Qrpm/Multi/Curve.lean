@@ -20,7 +20,8 @@ range. `raw` and `curve` evaluate it at the certified price `Multi.certPrice`. O
 
 For a wide adversary with `d` rounds and `W` slots, `wrawAt` and `wcurve` evaluate `ampAt2` with
 the depth rows at `(d W, 1)` and the work rows at `(W, 1)`: the squared amplitude is
-`(a(d★) √(d W) / 2^80 + 161 √(W L / 2^160) + 2^-28 √n)²`, with the fixed row `wideFloor = 2^-28` (`wcurve_le_curve` compares it to the
+`(a(d★) √(d W) / 2^80 + 161 √(W L / 2^160) + wideFloor √n)²`, with the fixed row `wideFloor` of
+`2^-28` (standard) or `2^-32` (automated) (`wcurve_le_curve` compares it to the
 layered curve).
 -/
 
@@ -44,12 +45,15 @@ def ampAt (p : Profile) (n m q : ℕ) (d : ℝ≥0∞) : ℝ≥0∞ :=
     (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2^27)⁻¹
 
 /-- The fixed amplitude per `√n` of the wide curve: what the ledger's fixed rows actually sum
-to. The fixed-width curve `ampAt` keeps the rounder `2^-27`, which its kernel-certified tables
-are computed with. -/
-def wideFloor (_p : Profile) : ℝ≥0∞ := (2^28)⁻¹
+to, `2^-28` (standard, dominated by the signing fee `5 · 2^-31`) or `2^-32` (automated, dominated
+by the joint sectors and the projection, each about `2^-33`). The fixed-width curve `ampAt` keeps
+the rounder `2^-27`, which its kernel-certified tables are computed with. -/
+def wideFloor : Profile → ℝ≥0∞
+  | .standard => (2^28)⁻¹
+  | .automated => (2^32)⁻¹
 
-theorem wideFloor_le (p : Profile) : wideFloor p ≤ (2^27)⁻¹ :=
-  ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
+theorem wideFloor_le (p : Profile) : wideFloor p ≤ (2^27)⁻¹ := by
+  cases p <;> exact ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
 
 /-- The amplitude with the depth term of `(m, q)` and the work term of `(m', q')`: rounds of any
 width take the depth term at `(d W, 1)` and the work term at `(W, 1)`. -/

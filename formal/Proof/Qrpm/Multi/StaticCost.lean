@@ -19,9 +19,9 @@ actual counts, and their simplifications in the useful range `n ≤ 2^40`:
   `w = qrpmWotsLoss p` (including `2^-440`), the window loss `v = windowLoss p` and the
   regularity allowance; `staticCost_le`: at most `n 2^-94`.
 * `disabledCost n S = n 2^-68 + S² 2^-1087 + S³ 2^-1024` (`E_dis`) for `S` one-block candidate
-  labels; `disabledCost_le`: at most `n 2^-67` for `S ≤ n 2^221`.
+  labels; `disabledCost_le`: at most `n (2^-68 + 2^-200)` for `S ≤ n 2^221`.
 * `projectionCost p n S = disabledCost n S + n publicLoss p` (`E_proj`); `projectionCost_le`:
-  at most `n 2^-66`.
+  at most `n 2^-67`.
 
 Every charge is monotone in its counts (`*_mono`), so a bound on the actual index sets transfers.
 -/
@@ -106,9 +106,9 @@ theorem staticCost_le (p : Profile) {n R : ℕ} (hR : R ≤ n * 2 ^ 64) (hn : n 
         gcongr
         cases p <;> simp only [qrpmWotsLoss, windowLoss] <;> ennreal_num
 
-/-- **`E_dis ≤ n 2^-67`** for `S ≤ n 2^221` labels at `n ≤ 2^40`. -/
+/-- **`E_dis ≤ n (2^-68 + 2^-200)`** for `S ≤ n 2^221` labels at `n ≤ 2^40`. -/
 theorem disabledCost_le {S n : ℕ} (hS : S ≤ n * 2 ^ 221) (hn : n ≤ 2 ^ 40) :
-    disabledCost n S ≤ n * ((2 : ℝ≥0∞) ^ 67)⁻¹ := by
+    disabledCost n S ≤ n * (((2 : ℝ≥0∞) ^ 68)⁻¹ + ((2 : ℝ≥0∞) ^ 200)⁻¹) := by
   have hs : (S : ℝ≥0∞) ≤ n * 2 ^ 221 := cast_le_users hS
   have ha : (S : ℝ≥0∞) ≤ 2 ^ 261 := cast_le_abs hS hn
   have h2 : (S : ℝ≥0∞) ^ 2 ≤ n * 2 ^ (221 + 261) :=
@@ -124,15 +124,17 @@ theorem disabledCost_le {S n : ℕ} (hS : S ≤ n * 2 ^ 221) (hn : n ≤ 2 ^ 40)
         n * 2 ^ (221 + 261 * 2) * ((2 : ℝ≥0∞) ^ 1024)⁻¹ := by gcongr
     _ = n * (((2 : ℝ≥0∞) ^ 68)⁻¹ + 2 ^ (221 + 261) * ((2 : ℝ≥0∞) ^ 1087)⁻¹ +
         2 ^ (221 + 261 * 2) * ((2 : ℝ≥0∞) ^ 1024)⁻¹) := by ring
-    _ ≤ _ := by gcongr; ennreal_num
+    _ ≤ _ := by
+        rw [add_assoc]
+        exact mul_le_mul' le_rfl (add_le_add le_rfl (by ennreal_num))
 
-/-- **`E_proj ≤ n 2^-66`.** -/
+/-- **`E_proj ≤ n 2^-67`.** -/
 theorem projectionCost_le (p : Profile) {S n : ℕ} (hS : S ≤ n * 2 ^ 221) (hn : n ≤ 2 ^ 40) :
-    projectionCost p n S ≤ n * ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
+    projectionCost p n S ≤ n * ((2 : ℝ≥0∞) ^ 67)⁻¹ := by
   unfold projectionCost
-  calc _ ≤ n * ((2 : ℝ≥0∞) ^ 67)⁻¹ + n * publicLoss p := by
+  calc _ ≤ n * (((2 : ℝ≥0∞) ^ 68)⁻¹ + ((2 : ℝ≥0∞) ^ 200)⁻¹) + n * publicLoss p := by
         gcongr; exact disabledCost_le hS hn
-    _ = n * (((2 : ℝ≥0∞) ^ 67)⁻¹ + publicLoss p) := by ring
+    _ = n * (((2 : ℝ≥0∞) ^ 68)⁻¹ + ((2 : ℝ≥0∞) ^ 200)⁻¹ + publicLoss p) := by ring
     _ ≤ _ := by
         gcongr
         cases p <;> simp only [publicLoss] <;> ennreal_num

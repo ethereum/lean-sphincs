@@ -42,7 +42,7 @@ theorem qrpmUnforgeabilityStandard_proof (W d : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 1) (depth := d) (maxSignings := 130_687) (maxTotalSignings := 130_687)
       (countingMode := {.direct}) (q := W)
-      (((5400 * W * d + 3456 * W * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 62) ∧
+      (((5400 * W * d + 3456 * W * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 64) ∧
     (d ≤ 2 ^ 40 → W ≤ 2 ^ 108 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
         (maxUsers := 1) (depth := d) (maxSignings := 130_687) (maxTotalSignings := 130_687)
@@ -61,7 +61,7 @@ theorem qrpmUnforgeabilityAutomated_proof (W d : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 1) (depth := d) (maxSignings := 33_981_680) (maxTotalSignings := 33_981_680)
       (countingMode := {.direct}) (q := W)
-      (((7776 * W * d + 3456 * W : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 62) ∧
+      (((7776 * W * d + 3456 * W : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 64) ∧
     (d ≤ 2 ^ 40 → W ≤ 2 ^ 107 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := 1) (depth := d) (maxSignings := 33_981_680) (maxTotalSignings := 33_981_680)
@@ -91,7 +91,7 @@ theorem multiUserQrpmUnforgeabilityStandard_proof (W d : ℕ) :
   · refine wideMany .standard d W (2 ^ 40 * 130_687) le_rfl
       ((Multi.Qrpm.wseparate_closed .standard).trans (le_of_eq ?_))
     unfold Multi.Qrpm.wseparateBound
-    simp only [Multi.Qrpm.separateCoeff, Stopped.limit]
+    simp only [Multi.Qrpm.separateCoeff, Multi.Qrpm.separateFloor, Stopped.limit]
     push_cast
     ring_nf
   · intro hd hw
@@ -103,7 +103,7 @@ theorem multiUserQrpmUnforgeabilityAutomated_proof (W d : ℕ) :
       (maxUsers := 2 ^ 40) (depth := d)
       (maxSignings := 33_981_680) (maxTotalSignings := 2 ^ 40 * 33_981_680)
       (countingMode := {.direct}) (q := W)
-      (((61_542_052 * W * d + 138_246 * W : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 14) ∧
+      (((61_542_052 * W * d + 138_246 * W : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 22) ∧
     (d ≤ 2 ^ 40 → W ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := 2 ^ 40) (depth := d)
@@ -113,7 +113,7 @@ theorem multiUserQrpmUnforgeabilityAutomated_proof (W d : ℕ) :
   · refine wideMany .automated d W (2 ^ 40 * 33_981_680) le_rfl
       ((Multi.Qrpm.wseparate_closed .automated).trans (le_of_eq ?_))
     unfold Multi.Qrpm.wseparateBound
-    simp only [Multi.Qrpm.separateCoeff, Stopped.limit]
+    simp only [Multi.Qrpm.separateCoeff, Multi.Qrpm.separateFloor, Stopped.limit]
     push_cast
     ring_nf
   · intro hd hw

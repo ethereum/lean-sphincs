@@ -16,7 +16,7 @@ The rows of the ledger are, in order:
 
 | source | amplitude |
 |---|---|
-| `Book` sector and terminal | `6 q √P √(6 (u + price + 2^-168)) + 2^-33` |
+| `Book` sector and terminal | `6 q √P √(6 (u + price + 2^-168)) + bookFixed p` |
 | `ShadowAggregate` unusable sectors | `√(2^-66 + 2^-1856)` |
 | terminal contact | `√((6 W + Kp) u) + S` |
 | compressed-to-pruned `WindowCut` | `S + 2^-46` |
@@ -27,7 +27,7 @@ The rows of the ledger are, in order:
 
 The leading coefficient uses `12 + 6 √(6 (1 + ρ + 2^-8)) + 8/2^48 ≤ a`, the work coefficient
 `√6 + 2 √108 ≤ 24` with `L ≥ 1`, and the fixed terms, including `2 √(Kp u)` and
-`2 √((18 Kp + 38 s) L u)`, sum below `2^-31` (`wideFloorExp`; the parallel curve keeps the rounder
+`2 √((18 Kp + 38 s) L u)`, sum below `2^-32` (`wideFloorExp`; the parallel curve keeps the rounder
 `2^-floorExp = 2^-28` of its certified tables).
 -/
 
@@ -46,9 +46,9 @@ def scanAmp (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
   ((((108 * (P * q) + 18 * graphReads p + 38 * p.limit) * limit p : ℕ) : ℝ≥0∞) *
     ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ)
 
-/-- `Book` sector and terminal: `6 q √P √(6 (u + price + 2^-168)) + 2^-33`. -/
+/-- `Book` sector and terminal: `6 q √P √(6 (u + price + 2^-168)) + bookFixed p`. -/
 def bookRow (p : Profile) (P q : ℕ) : ℝ≥0∞ :=
-  6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) * portRate p + ((2 : ℝ≥0∞) ^ 33)⁻¹
+  6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) * portRate p + bookFixed p
 
 /-- `ShadowAggregate` unusable sectors: `√(2^-66 + 2^-1856)`. -/
 def unusableRow : ℝ≥0∞ :=
@@ -122,7 +122,7 @@ theorem reads_root_le (p : Profile) :
   · ennreal_num
 
 theorem book_le (p : Profile) (P q : ℕ) :
-    bookRow p P q ≤ 6 * rateCoeff p * depthAmp P q + ((2 : ℝ≥0∞) ^ 33)⁻¹ := by
+    bookRow p P q ≤ 6 * rateCoeff p * depthAmp P q + bookFixed p := by
   unfold bookRow depthAmp
   gcongr ?_ + _
   calc _ ≤ 6 * q * (P : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (rateCoeff p / 2 ^ 80) := by

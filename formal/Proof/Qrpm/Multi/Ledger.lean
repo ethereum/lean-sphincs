@@ -27,7 +27,8 @@ contact) at `(m', q')`:
 
 `ledger2_le_ampAt2`: at `0 < n ≤ 2^40` and `d ≤ certPrice p n B` the sum is at most
 `ampAt2 p n m q m' q' d + extraFee p n B`. The amplitude `ampAt2` charges `a(d) x / 2^80` for depth,
-`161 √(W L u)` for work, and `wideFloor p √n = 2^-28 √n` for the fixed terms. The depth coefficient is exactly
+`161 √(W L u)` for work, and `wideFloor p √n` (`2^-28 √n` standard, `2^-32 √n` automated) for
+the fixed terms. The depth coefficient is exactly
 `17 + 2^-25 + 6 · 2^80 √(6 (u + d + 2^-168))` (`depth_split`; `12 √2 ≤ 17`) and the work
 coefficient uses `2 √(6 G) + √12 ≤ 161` with `L ≥ 1`. When `B ≤ n p.limit` the fixed terms
 cover all signing fees; otherwise `extraFee` charges `B fSign`.
@@ -121,12 +122,12 @@ theorem staticRow_le (hn : n ≤ 2 ^ 40) :
     (root_users_le (by ennreal_num))
 
 theorem projectionRow_le (hn : n ≤ 2 ^ 40) :
-    projectionRow p n ≤ (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ((2 : ℝ≥0∞) ^ 33)⁻¹ :=
+    projectionRow p n ≤ (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (3 * ((2 : ℝ≥0∞) ^ 35)⁻¹) :=
   (ENNReal.rpow_le_rpow (projectionCost_le p le_rfl hn) (by norm_num)).trans
     (root_users_le (by ennreal_num))
 
 theorem sectorRow_le (h0 : 0 < n) (hn : n ≤ 2 ^ 40) :
-    sectorRow p n ≤ (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ((2 : ℝ≥0∞) ^ 32)⁻¹ :=
+    sectorRow p n ≤ (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ((2 : ℝ≥0∞) ^ 33)⁻¹ :=
   (ENNReal.rpow_le_rpow (bookCost_le p h0 le_rfl le_rfl le_rfl le_rfl hn) (by norm_num)).trans
     (root_users_le (by ennreal_num))
 
@@ -212,19 +213,18 @@ theorem contactRow_le (h0 : 0 < n) :
     _ = (12 : ℝ≥0∞) ^ (2⁻¹ : ℝ) * workAmp p m q := root_mul _ _
     _ ≤ _ := by gcongr; exact root_le_of_le_sq (by ennreal_num)
 
-/-- The `6 · 2^-31 √n` fixed allowance covers the signing fee up to `B = n p.limit`. -/
+/-- The `2^20 feeUser √n` fixed allowance covers the signing fee up to `B = n p.limit`. -/
 theorem fee_le (hn : n ≤ 2 ^ 40) :
     (attempts p n B : ℝ≥0∞) * fSign p ≤
-      (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (6 * ((2 : ℝ≥0∞) ^ 31)⁻¹) + extraFee p n B := by
+      (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2 ^ 20 * feeUser p) + extraFee p n B := by
   unfold extraFee
   split
   · rename_i hB
     rw [add_zero]
-    calc _ ≤ (n : ℝ≥0∞) * (6 * ((2 : ℝ≥0∞) ^ 51)⁻¹) := attempts_mul_fSign_le_six p n B hB
-      _ ≤ ((n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * 2 ^ 20) * (6 * ((2 : ℝ≥0∞) ^ 51)⁻¹) := by
+    calc _ ≤ (n : ℝ≥0∞) * feeUser p := attempts_mul_fSign_le p n B hB
+      _ ≤ ((n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * 2 ^ 20) * feeUser p := by
           gcongr; exact natCast_le_root hn
-      _ = (n : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (6 * (2 ^ 20 * ((2 : ℝ≥0∞) ^ (20 + 31))⁻¹)) := by ring
-      _ = _ := by rw [pow_mul_inv_pow]
+      _ = _ := by ring
   · refine le_add_left ?_
     have ht : attempts p n B ≤ B := min_le_left _ _
     gcongr
@@ -254,7 +254,7 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
       _ = 17 := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
   have hbank : bankRow p n B m q d ≤ 6 * x * ρ +
       r * (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) +
-      (r * (6 * ((2 : ℝ≥0∞) ^ 31)⁻¹) + extraFee p n B) := by
+      (r * (2 ^ 20 * feeUser p) + extraFee p n B) := by
     have hconst : ((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹ ≤
         r * (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) :=
       le_mul_of_one_le_left zero_le hr
@@ -262,19 +262,19 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
     rw [add_mul]
     calc 6 * x * ρ + 4096 * ρ + ((2 : ℝ≥0∞) ^ 100)⁻¹ + attempts p n B * fSign p ≤
         6 * x * ρ + ((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹ +
-          (r * (6 * ((2 : ℝ≥0∞) ^ 31)⁻¹) + extraFee p n B) := by
+          (r * (2 ^ 20 * feeUser p) + extraFee p n B) := by
           exact add_le_add (add_le_add (add_le_add le_rfl he) le_rfl) (fee_le p B hn)
       _ = 6 * x * ρ + (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) +
-          (r * (6 * ((2 : ℝ≥0∞) ^ 31)⁻¹) + extraFee p n B) := by ring
+          (r * (2 ^ 20 * feeUser p) + extraFee p n B) := by ring
       _ ≤ _ := by gcongr
   unfold ledger2 cutRow groupedRow
   calc _ ≤ (((2 : ℝ≥0∞) ^ 25)⁻¹ * x / 2 ^ 80 + 9 * (r * ((2 : ℝ≥0∞) ^ 56)⁻¹)) +
-        r * ((2 : ℝ≥0∞) ^ 47)⁻¹ + r * ((2 : ℝ≥0∞) ^ 33)⁻¹ +
+        r * ((2 : ℝ≥0∞) ^ 47)⁻¹ + r * (3 * ((2 : ℝ≥0∞) ^ 35)⁻¹) +
         (17 * x / 2 ^ 80 + r * ((2 : ℝ≥0∞) ^ 54)⁻¹) +
         (2 * (315 / 4 * w + r * ((2 : ℝ≥0∞) ^ 39)⁻¹) + r * ((2 : ℝ≥0∞) ^ 41)⁻¹) +
-        (7 / 2 * w + r * ((2 : ℝ≥0∞) ^ 54)⁻¹) + r * ((2 : ℝ≥0∞) ^ 32)⁻¹ +
+        (7 / 2 * w + r * ((2 : ℝ≥0∞) ^ 54)⁻¹) + r * ((2 : ℝ≥0∞) ^ 33)⁻¹ +
         (6 * x * ρ + r * (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) +
-          (r * (6 * ((2 : ℝ≥0∞) ^ 31)⁻¹) + extraFee p n B)) := by
+          (r * (2 ^ 20 * feeUser p) + extraFee p n B)) := by
         refine add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add
           (add_le_add hS (staticRow_le p hn)) (projectionRow_le p hn))
           (add_le_add hg (readsAmp_le p B h0)))
@@ -282,17 +282,17 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
           (contactRow_le p B m' q' h0)) (sectorRow_le p h0 hn)) hbank
     _ = (17 * x / 2 ^ 80 + ((2 : ℝ≥0∞) ^ 25)⁻¹ * x / 2 ^ 80 + 6 * x * ρ) +
         (2 * (315 / 4) + 7 / 2) * w +
-        r * (9 * ((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 47)⁻¹ + ((2 : ℝ≥0∞) ^ 33)⁻¹ +
+        r * (9 * ((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 47)⁻¹ + 3 * ((2 : ℝ≥0∞) ^ 35)⁻¹ +
           ((2 : ℝ≥0∞) ^ 54)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 39)⁻¹ + ((2 : ℝ≥0∞) ^ 41)⁻¹ +
-          ((2 : ℝ≥0∞) ^ 54)⁻¹ + ((2 : ℝ≥0∞) ^ 32)⁻¹ +
-          (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) + 6 * ((2 : ℝ≥0∞) ^ 31)⁻¹) +
+          ((2 : ℝ≥0∞) ^ 54)⁻¹ + ((2 : ℝ≥0∞) ^ 33)⁻¹ +
+          (((2 : ℝ≥0∞) ^ 56)⁻¹ + ((2 : ℝ≥0∞) ^ 100)⁻¹) + 2 ^ 20 * feeUser p) +
         extraFee p n B := by
         simp only [div_eq_mul_inv]; ring
     _ ≤ (17 * x / 2 ^ 80 + ((2 : ℝ≥0∞) ^ 25)⁻¹ * x / 2 ^ 80 + 6 * x * ρ) + 161 * w +
         r * wideFloor p + extraFee p n B := by
         gcongr
         · ennreal_num
-        · unfold wideFloor; ennreal_num
+        · cases p <;> simp only [wideFloor, feeUser] <;> ennreal_num
     _ = ampAt2 p n m q m' q' d + extraFee p n B := by
         rw [ampAt2, depth_split]
         rfl

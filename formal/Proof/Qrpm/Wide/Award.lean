@@ -13,7 +13,7 @@ bank step `CompiledBank N` is proved for each `N` (`compiled_bank`), and a round
 `increment w = 6 √w`. With the potential `6 √(k r)` of `Cut.wide_backward`, a prepared sector of a
 wide adversary with `d` rounds and `W` slots pays the Book row at `q = 1` and width `d W`:
 
-  `wideBookRow p d W = bookRow p (d * W) 1 = 6 √(d W) √(6 (u + price + 2^-168)) + 2^-33`,
+  `wideBookRow p d W = bookRow p (d * W) 1 = 6 √(d W) √(6 (u + price + 2^-168)) + bookFixed p`,
 
 instead of `6 q √P …` for `q` rounds of width `P`.
 -/

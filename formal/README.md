@@ -23,8 +23,8 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 - `qrpmUnforgeabilityStandard`, `qrpmUnforgeabilityAutomated`, `multiUserQrpmUnforgeabilityStandard` and
   `multiUserQrpmUnforgeabilityAutomated` (`Statements/QuantumSecurity.lean`): strong unforgeability against a quantum
   adversary in the quantum random permutation model, for one user and for up to `2^40` users. Each gives an explicit
-  bound on the success probability in terms of the number `P` of queries per round and the depth `d`, the number of
-  rounds; the multi-user theorems allow every user to sign up to its limit (see [`SECURITYMODEL.md`](SECURITYMODEL.md)
+  bound on the success probability in terms of the number `q` of queries, summed over all rounds, and the number
+  `depth` of rounds; the multi-user theorems allow every user to sign up to its limit (see [`SECURITYMODEL.md`](SECURITYMODEL.md)
   for the game).
 - `seedRecoveryStandardUsers` and `seedRecoveryAutomatedUsers` (`Statements/SeedRecovery.lean`): seed-recovery
   resistance under chosen-message attacks in the random permutation model, at 236 bits, with no limit on signing

@@ -82,8 +82,8 @@ Quantum security (`Statements/QuantumSecurity.lean`):
     counts only the queries of $\pi$ and $\pi^{-1}$ (counting mode `{.direct}`), the signing requests to all users
     (`maxTotalSignings`, $2^{40}$ times the per-key signing limit in the multi-user theorems), and the signing requests
     for the forged user (`maxSignings`). Unlike in the classical multi-user theorems, signing requests are capped
-    separately rather than counted as work. The `1/2` guarantees limit the depth to $2^{39}$ and `q + depth` to a bound
-    specific to each theorem. Is that the right split?
+    separately rather than counted as work. The `1/2` guarantees limit the depth to $2^{40}$ and `q` to a bound specific
+    to each theorem. Is that the right split?
 15. Do the Lean statements prove the claimed bounds, and what security level do they give?  How do the bounds compare with the best known quantum attacks (Grover search over 160-bit
     values, with and without many targets, at a given depth) and with the levels a quantum-resistant
     scheme for Ethereum should reach?

@@ -210,10 +210,10 @@ wins within four limits.
 
 * **Queries.** The game records the adversary's queries of `π` and `π⁻¹` under `.direct`, one for
   each slot of each round, so the count is the sum of the widths. Only these queries count toward
-  `q`. It counts query slots, not quantum gates. The `1/2` guarantees require a bound on
-  `q + depth` specific to each theorem.
+  `q`. It counts query slots, not quantum gates. The `1/2` guarantees require a bound on `q`
+  specific to each theorem.
 * **Depth.** The adversary makes at most `depth` rounds. The `1/2` guarantees require
-  `depth ≤ 2^39`.
+  `depth ≤ 2^40`.
 * **Total signing requests.** `maxTotalSignings = maxUsers · maxSignings` limits the signing
   requests across all users. The multi-user theorems allow enough requests for all `2^40` users to
   sign up to the limit for one key. The total stays the same even when fewer users participate.

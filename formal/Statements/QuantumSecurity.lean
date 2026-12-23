@@ -27,7 +27,7 @@ All four theorems use the counting mode `{.direct}`.
 See `SECURITYMODEL.md` for the security model summary.
 
 Each theorem below has two parts: a general bound for all `q` and `depth`, and a bound of `1/2`
-under explicit limits on `depth` and on `q + depth`. The second part is a statement of its own: it
+under explicit limits on `depth` and on `q`. The second part is a statement of its own: it
 need not follow from the first part.
 -/
 

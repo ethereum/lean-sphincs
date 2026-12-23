@@ -114,7 +114,7 @@ theorem chosenWord_page (hf : Function.Injective (@capAt p.params (material p P 
 
 /-- **The hidden chain steps of a landed index are missed**: below the chosen word, they are rows
 of no installed batch, so the safe register misses their last capacity. -/
-theorem absent_chain (hP : GraphRuntime.Staged.Pruning.Prepared π p P T y f (h, k, k'))
+theorem absent_chain (hP : GraphRuntime.Staged.Pruning.PreparedCore π p P T y f (h, k, k'))
     (hD : letI := p.params; Shadow.Sub (SkeletonMixed.static (material p P T) y π k k' h) D₀)
     (R : Bases) {j : @Journal p.params} {l : Log} {mo : Cut.Memo}
     (hfit : letI := p.params; Journal.Fits (valid π p P T y (h, k, k')) (reply p P T y) j l mo)
@@ -153,7 +153,7 @@ theorem absent_chain (hP : GraphRuntime.Staged.Pruning.Prepared π p P T y f (h,
 
 /-- **The undisclosed FORS leaves are missed**: a leaf the transcript of the successful entries
 does not disclose is a row of no installed batch, so the safe register misses its capacity. -/
-theorem absent_fleaf (hP : GraphRuntime.Staged.Pruning.Prepared π p P T y f (h, k, k'))
+theorem absent_fleaf (hP : GraphRuntime.Staged.Pruning.PreparedCore π p P T y f (h, k, k'))
     (R : Bases) {j : @Journal p.params} {l : Log} {mo : Cut.Memo}
     (hfit : letI := p.params; Journal.Fits (valid π p P T y (h, k, k')) (reply p P T y) j l mo)
     (hrep : letI := p.params; ∀ r ∈ j.pages, reports π p P T y (total π p P T y f D₀) r)

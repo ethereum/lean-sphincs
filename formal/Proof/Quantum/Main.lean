@@ -103,7 +103,7 @@ theorem multiUserQrpmUnforgeabilityAutomated_proof (W d : ℕ) :
       (maxUsers := 2 ^ 40) (depth := d)
       (maxSignings := 33_981_680) (maxTotalSignings := 2 ^ 40 * 33_981_680)
       (countingMode := {.direct}) (q := W)
-      (((61_542_052 * W * d + 138_246 * W : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 22) ∧
+      (((61_542_052 * W * d + 138_246 * W : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 32) ∧
     (d ≤ 2 ^ 40 → W ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := 2 ^ 40) (depth := d)

@@ -18,7 +18,7 @@ users against the global extra layer `layerₙ` of `Sources`, then with the bare
 * `frozenJ_eq_union`: on injective joint capacities the frozen forest is the left-biased union of
   every user's frozen masks, the hardware `allMasksₙ` whose hidden cells have sources.
 * `avg_keys_disabled_le`, `disabled_le`: the global layer is disabled for at most
-  `disabledCost n (singleBound n) = n 2^-68 + S² 2^-1087 + S³ 2^-1024` (`S = n·2^221`) of the
+  `disabledCost n (singleBound n) = S² 2^-1087 + S³ 2^-1024` (`S = n·2^221`) of the
   permutations and joint keys, for injective public words: the world average is rewritten by
   `avg_world` and `fs_assign` to the joint keys, where `Single.avg_keys_not_enabled_le` keeps the
   entering key outside and `π`, `k'` uniform inside.

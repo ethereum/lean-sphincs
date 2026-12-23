@@ -113,7 +113,7 @@ total over at most `depth` rounds, gives a general upper bound for all `(q, dept
 guarantee at `depth ≤ 2^40`, `q ≤ 2^94`.
 
 For one user, `qrpmUnforgeabilityAutomated` is stronger: every term of its general bound is smaller
-(the additive one is `3 / 2^64` instead of `1 / 2^22`), and its `1/2` part holds up to
+(the additive one is `3 / 2^64` instead of `1 / 2^32`), and its `1/2` part holds up to
 `q ≤ 2^107` instead of `2^94`. -/
 theorem multiUserQrpmUnforgeabilityAutomated (q depth : ℕ) :
     let maxUsers := 2 ^ 40
@@ -123,7 +123,7 @@ theorem multiUserQrpmUnforgeabilityAutomated (q depth : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := maxUsers) (depth := depth) (maxSignings := maxSignings)
       (maxTotalSignings := maxUsers * maxSignings) (countingMode := {.direct}) (q := q)
-      (((61_542_052 * q * depth + 138_246 * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 22)
+      (((61_542_052 * q * depth + 138_246 * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 32)
     ∧
     -- Concrete 1/2 guarantee at `depth ≤ 2^40`, signing requests capped in total
     (depth ≤ 2 ^ 40 → q ≤ 2 ^ 94 →

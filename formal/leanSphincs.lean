@@ -803,6 +803,7 @@ public import Proof.Qrpm.Assembly.MassAssembly
 public import Proof.Qrpm.Assembly.MassHybrid
 public import Proof.Qrpm.Assembly.MassLoad
 public import Proof.Qrpm.Assembly.MassSources
+public import Proof.Qrpm.Assembly.MassSourcesWeighted
 public import Proof.Qrpm.Assembly.MixedTarget
 public import Proof.Qrpm.Assembly.Monitored
 public import Proof.Qrpm.Assembly.PathCharge
@@ -852,10 +853,12 @@ public import Proof.Qrpm.Assembly.ShadowResidualPlain
 public import Proof.Qrpm.Assembly.ShadowWorld
 public import Proof.Qrpm.Assembly.Single
 public import Proof.Qrpm.Assembly.SingleBound
+public import Proof.Qrpm.Assembly.SingleEnabled
 public import Proof.Qrpm.Assembly.SingleFiber
 public import Proof.Qrpm.Assembly.SingleLoad
 public import Proof.Qrpm.Assembly.SinglePath
 public import Proof.Qrpm.Assembly.SingleSources
+public import Proof.Qrpm.Assembly.SingleSourcesWeighted
 public import Proof.Qrpm.Assembly.SingleWiring
 public import Proof.Qrpm.Assembly.Skeleton
 public import Proof.Qrpm.Assembly.SkeletonMixed
@@ -905,6 +908,7 @@ public import Proof.Qrpm.Multi.BookPlay
 public import Proof.Qrpm.Multi.BookPlayStart
 public import Proof.Qrpm.Multi.BookState
 public import Proof.Qrpm.Multi.BookTransfer
+public import Proof.Qrpm.Multi.Ceiling
 public import Proof.Qrpm.Multi.ClearCase
 public import Proof.Qrpm.Multi.Closed
 public import Proof.Qrpm.Multi.Compare
@@ -1209,6 +1213,7 @@ public import Proof.Quantum.Hybrid.Kraus
 public import Proof.Quantum.Hybrid.Mismatch
 public import Proof.Quantum.Hybrid.View
 public import Proof.Quantum.Hybrid.ViewBy
+public import Proof.Quantum.Hybrid.ViewWeighted
 public import Proof.Quantum.InputCap.Agree
 public import Proof.Quantum.Layout.Block
 public import Proof.Quantum.Layout.Bytes

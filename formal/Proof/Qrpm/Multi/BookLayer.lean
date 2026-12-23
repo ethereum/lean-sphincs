@@ -222,6 +222,7 @@ theorem bookₙ_wlayer (hA : Function.Injective A) (hπ : PermGood π 18) (hS : 
         (T := T) (y := y) hA hπ hS hF (staticSelₙ π p A T y t) (fun i ↦ Book.visited p (g i)) e)
         m₀ π d E ℓ j cap ρ (k := m) ?_ ?_
     · have : 6 * w ≤ 6 * 1 * (h + w) := by omega
+      have := ceil_le p
       omega
     · exact hg.imp fun a ha ↦ (Room.dbGrade_live_le _ _ _ a.2).trans ha
 

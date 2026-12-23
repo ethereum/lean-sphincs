@@ -13,7 +13,7 @@ public import Proof.Quantum.StaticWave.Exposure
 For an arbitrary set `C` of final registers and an arbitrary terminal event `B` with upward closed
 slices and the fresh bound `ε` below `N + 1` entries, if every register of the invariant whose view
 holds an accepting log is in `B ∪ C`, the winning leaves of the judge projected off `C` weigh at most
-`reserve (mass B ρ) (6 ε · wt ρ) (wt ρ) 2¹² 2⁻⁴²` from grade at most `t`, `t + 3 · 920 ≤ N`
+`reserve (mass B ρ) (6 ε · wt ρ) (wt ρ) 2¹² 2⁻¹⁰⁰` from grade at most `t`, `t + 3 · 920 ≤ N`
 (`judge_credit`). The shadow event at grade `2⁷²` is the instance `judge_credit_shadow`.
 -/
 
@@ -79,7 +79,7 @@ theorem closeG (n : ℕ) {Pw pot ε a c τ k e₀ : ℝ≥0∞} (e : ℝ≥0∞)
         rw [he]
         gcongr
 
-theorem two_mul_half42 : 2 * ((2 ^ 42 : ℝ≥0∞)⁻¹ / 2) = (2 ^ 42 : ℝ≥0∞)⁻¹ :=
+theorem two_mul_half100 : 2 * ((2 ^ 100 : ℝ≥0∞)⁻¹ / 2) = (2 ^ 100 : ℝ≥0∞)⁻¹ :=
   ENNReal.mul_div_cancel (by norm_num) (by norm_num)
 
 theorem calls_le : (((3 * 920 : ℕ)) : ℝ≥0∞) + rtC ((3 * 920 : ℕ) : ℝ≥0∞) ≤ 2 ^ 12 := by
@@ -92,7 +92,7 @@ theorem calls_le : (((3 * 920 : ℕ)) : ℝ≥0∞) + rtC ((3 * 920 : ℕ) : ℝ
     _ ≤ 2 ^ 12 := by norm_num
 
 theorem keccak_small_a : (((3 * 920 : ℕ)) : ℝ≥0∞) * (2 / (Fintype.card KeccakRate : ℝ≥0∞) +
-    2 / (Fintype.card KeccakCapacity : ℝ≥0∞)) ≤ ((2 ^ 42 : ℝ≥0∞)⁻¹ / 2) ^ 2 := by
+    2 / (Fintype.card KeccakCapacity : ℝ≥0∞)) ≤ ((2 ^ 100 : ℝ≥0∞)⁻¹ / 2) ^ 2 := by
   rw [card_keccakRate, card_keccakCapacity, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat]
   have h1 : (2 : ℝ≥0∞) / 2 ^ 1088 ≤ 2 / 2 ^ 256 :=
     ENNReal.div_le_div_left (pow_le_pow_right₀ (by norm_num) (by norm_num)) 2
@@ -106,7 +106,7 @@ theorem keccak_small_a : (((3 * 920 : ℕ)) : ℝ≥0∞) * (2 / (Fintype.card K
   norm_num
 
 theorem keccak_small_c : ENNReal.ofReal (readError KeccakRate KeccakCapacity 920 920 920) ≤
-    ((2 ^ 42 : ℝ≥0∞)⁻¹ / 2) ^ 2 := by
+    ((2 ^ 100 : ℝ≥0∞)⁻¹ / 2) ^ 2 := by
   rw [ENNReal.ofReal_le_iff_le_toReal (by finiteness)]
   simp only [readError, ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.toReal_pow,
     ENNReal.toReal_ofNat]
@@ -120,7 +120,7 @@ theorem keccak_small_c : ENNReal.ofReal (readError KeccakRate KeccakCapacity 920
       (pow_le_pow_right₀ (by norm_num) (by norm_num))
   calc 2 * ((920 : ℝ) / 2 ^ 1088 + (920 + 920) / 2 ^ 512)
       ≤ 2 * ((920 : ℝ) / 2 ^ 256 + (920 + 920) / 2 ^ 256) := by gcongr
-    _ ≤ ((2 ^ 42)⁻¹ / 2) ^ 2 := by norm_num
+    _ ≤ ((2 ^ 100)⁻¹ / 2) ^ 2 := by norm_num
 
 end close
 
@@ -190,7 +190,7 @@ theorem judge_credit (B C : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W
     (∑' r, Cut.wt (Cut.retain {x | x.2 ∉ C} (((oracle p m₀).run₂ .instruments
         (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o)).post ρ r)) *
           Won.indicator 1 r) ^ (2⁻¹ : ℝ) ≤
-      Cut.reserve (Cut.mass B ρ) (6 * ε * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12) ((2 ^ 42)⁻¹) := by
+      Cut.reserve (Cut.mass B ρ) (6 * ε * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12) ((2 ^ 100)⁻¹) := by
   let := p.params
   have h := runtimeR_credit B C hup hεtop hε Inv I (W := Won) (∅, m₀) _ hx
     (judge_calls (M := M) π p P T y f o) (judge_nonKeep (M := M) π p P T y f o) htN ρ hs hg
@@ -198,7 +198,7 @@ theorem judge_credit (B C : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W
     unfold keepCost
     ring
   rw [hk] at h
-  exact closeG (3 * 920) _ two_mul_half42 calls_le keccak_small_a keccak_small_c h
+  exact closeG (3 * 920) _ two_mul_half100 calls_le keccak_small_a keccak_small_c h
 
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning

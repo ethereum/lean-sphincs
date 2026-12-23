@@ -32,7 +32,7 @@ def Issues (π : Equiv.Perm (X × Z)) (p : Profile) (A : Fin n → Word) (w : @W
     c (separateCost (J := QuantumGame.Wide.Port Bool)) (fun _ _ ↦ True)
 
 theorem pays_of_issues {a : Wide.Adversary n Parallel.Rpm} (ha : Wide.Capped a d W B p.limit)
-    (hA : Function.Injective A) (h₀ : 0 < n) (hn : n ≤ 2^40) (hW : W ≤ 2^151)
+    (hA : Function.Injective A) (h₀ : 0 < n) (hn : n ≤ 2^40) (hW : W ≤ wcap p)
     (hu : UsableAll π p A T y f t) (he : enabledₙ π p A (worldOf p T y f))
     (hi : Issues us m₀ π p A (worldOf p T y f) t) :
     Pays p us m₀ (Wide.serial W a) π A T y f t

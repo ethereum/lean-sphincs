@@ -17,13 +17,13 @@ ceiling `2^156`. Every candidate of a scanned trajectory has three reads:
 * `k` and `k'`: a fresh capacity read enters `bad7` from outside it with at most
   `crossBound (2^79 + Tg) / 2^512` of the weight (the port fraction of §5.4 on the union with the
   frozen registry, `card_filter_updK_bad7_le`, `card_filter_updK'_bad7_le`), at most
-  `crossingFee = 2^-176` at grade `Tg ≤ 2^156` (`crossK_bad7`, `crossK'_bad7`);
+  `crossingFee = 2^-182` at grade `Tg ≤ 2^156` (`crossK_bad7`, `crossK'_bad7`);
 * `h`: zero, the digest at the call's capacity is exempt on the pushed page by uniqueness of short
   tails against the singleton tail (`Book.crossH7_page`).
 
-Hence `crossings7`: `Trial.Crossings` at grade `Tg ≤ 2^156` with fees `2^-176, 2^-176, 0`,
+Hence `crossings7`: `Trial.Crossings` at grade `Tg ≤ 2^156` with fees `2^-182, 2^-182, 0`,
 replacing the scalar `2^-240` at `2^72`. `crossing_small`, `witness_small`: the amplitude of the
-crossings and the two cell witnesses of a call is at most `5 · 2^-88`.
+crossings and the two cell witnesses of a call is at most `2^-89`.
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm
@@ -34,7 +34,7 @@ open GraphRuntime.Staged.Pruning (Prepared)
 open scoped Classical ENNReal
 
 /-- **The crossing allowance** of a fresh capacity read at the enlarged room. -/
-noncomputable def crossingFee : ℝ≥0∞ := ((2 : ℝ≥0∞)^176)⁻¹
+noncomputable def crossingFee : ℝ≥0∞ := ((2 : ℝ≥0∞)^182)⁻¹
 
 /-- A count over `2^512` capacities as a dyadic fraction. -/
 theorem frac_le_inv_pow {n e : ℕ} (hn : n * 2 ^ e ≤ 2 ^ 512) :
@@ -47,7 +47,8 @@ theorem frac_le_inv_pow {n e : ℕ} (hn : n * 2 ^ e ≤ 2 ^ 512) :
   exact h
 
 /-- **The port fraction at the union ceiling**: with at most `2^79` frozen and `2^156` live rows
-per table, the union has fewer than `2^157` rows, so `crossBound / 2^512 ≤ 2^-176`. -/
+per table, the union has fewer than `2^157` rows, so `crossBound / 2^512 ≤ 2^16 · 2^314 / 2^512 =
+2^-182`. -/
 theorem crossBound_frac {ND : ℕ} (hND : ND ≤ 2 ^ 156) :
     (crossBound (2 ^ 79 + ND) : ℝ≥0∞) / Fintype.card KeccakCapacity ≤ crossingFee :=
   frac_le_inv_pow (crossBound_mul_le_of (k := 157) (by omega) (by norm_num))
@@ -58,33 +59,33 @@ theorem crossBound_frac184 {ND : ℕ} (hND : ND ≤ 2 ^ 155) :
     (crossBound (2 ^ 79 + ND) : ℝ≥0∞) / Fintype.card KeccakCapacity ≤ (2 ^ 184 : ℝ≥0∞)⁻¹ :=
   frac_le_inv_pow (crossBound_mul_le_of (k := 156) (by omega) (by norm_num))
 
-theorem crossingFee_root : crossingFee ^ (2⁻¹ : ℝ) = ((2 : ℝ≥0∞)^88)⁻¹ :=
-  Curves.root_inv_pow' 88 176 rfl
+theorem crossingFee_root : crossingFee ^ (2⁻¹ : ℝ) = ((2 : ℝ≥0∞)^91)⁻¹ :=
+  Curves.root_inv_pow' 91 182 rfl
 
 /-- The two cell witnesses of a call fit the crossing allowance. -/
 theorem witness_small : 2 * (Fintype.card Z : ℝ≥0∞)⁻¹ ≤ crossingFee := by
   rw [Load.card_capacity, Nat.cast_pow, Nat.cast_ofNat]
-  have h : ((2:ℝ≥0∞)^512)⁻¹ ≤ (2^177)⁻¹ :=
+  have h : ((2:ℝ≥0∞)^512)⁻¹ ≤ (2^183)⁻¹ :=
     ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by decide))
   exact (mul_le_mul' le_rfl h).trans (by unfold crossingFee; ennreal_num)
 
 /-- **The amplitude of a call's crossings** (two capacity reads, the exempt `h` read and two cell
-witnesses of mass `e ≤ crossingFee`) is at most `5 · 2^-88`. -/
+witnesses of mass `e ≤ crossingFee`) is at most `4 · 2^-91 = 2^-89`. -/
 theorem crossing_small {e : ℝ≥0∞} (he : e ≤ crossingFee) :
     crossingFee ^ (2⁻¹ : ℝ) + crossingFee ^ (2⁻¹ : ℝ) + (0 : ℝ≥0∞) ^ (2⁻¹ : ℝ) +
-        2 * e ^ (2⁻¹ : ℝ) ≤ 5 * ((2 : ℝ≥0∞)^88)⁻¹ := by
-  have h : e ^ (2⁻¹ : ℝ) ≤ ((2 : ℝ≥0∞)^88)⁻¹ :=
+        2 * e ^ (2⁻¹ : ℝ) ≤ ((2 : ℝ≥0∞)^89)⁻¹ := by
+  have h : e ^ (2⁻¹ : ℝ) ≤ ((2 : ℝ≥0∞)^91)⁻¹ :=
     (Compare.root_mono he).trans_eq crossingFee_root
   rw [ENNReal.zero_rpow_of_pos (by norm_num), add_zero, crossingFee_root]
-  calc _ ≤ ((2 : ℝ≥0∞)^88)⁻¹ + ((2 : ℝ≥0∞)^88)⁻¹ + 2 * ((2 : ℝ≥0∞)^88)⁻¹ :=
+  calc _ ≤ ((2 : ℝ≥0∞)^91)⁻¹ + ((2 : ℝ≥0∞)^91)⁻¹ + 2 * ((2 : ℝ≥0∞)^91)⁻¹ :=
         add_le_add le_rfl (mul_le_mul' le_rfl h)
-    _ = 4 * ((2 : ℝ≥0∞)^88)⁻¹ := by ring
-    _ ≤ 5 * ((2 : ℝ≥0∞)^88)⁻¹ := mul_le_mul' (by norm_num) le_rfl
+    _ = 4 * ((2 : ℝ≥0∞)^91)⁻¹ := by ring
+    _ ≤ ((2 : ℝ≥0∞)^89)⁻¹ := by ennreal_num
 
 variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : Profile)
   (P : Word) (T : Table) (y : @Round p.params → X) (f : JointKey) (t : SpongeKeys X Z)
 
-/-- **The `k` read of every digest call crosses into the short event with mass at most `2^-176`**
+/-- **The `k` read of every digest call crosses into the short event with mass at most `2^-182`**
 of the weight, at actual grade `Tg ≤ 2^156`. -/
 theorem crossK_bad7 (hπ : PermGood π 18) (hS : SparseLines π)
     (m₀ : Finset (@Joint.Coord p.params) × M) {A : QReg} (j : @Journal p.params)
@@ -110,7 +111,7 @@ theorem crossK_bad7 (hπ : PermGood π 18) (hS : SparseLines π)
       ⟨(hf a b hab).2, (hE a b hab).2, (hg a b hab).2⟩⟩
 
 /-- **The `k'` read of every digest call crosses into the short event with mass at most
-`2^-176`** of the weight, on guards inside the fresh `k'` cell, at actual grade `Tg ≤ 2^156`. -/
+`2^-182`** of the weight, on guards inside the fresh `k'` cell, at actual grade `Tg ≤ 2^156`. -/
 theorem crossK'_bad7 (hπ : PermGood π 18) (hS : SparseLines π)
     (m₀ : Finset (@Joint.Coord p.params) × M) {A : QReg} (j : @Journal p.params)
     (d : Multiset (@Security.ForsPrice.View p.params))
@@ -139,7 +140,7 @@ theorem crossK'_bad7 (hπ : PermGood π 18) (hS : SparseLines π)
       ⟨(hf a b hab).2, (hE a b hab).2, (hg a b hab).2⟩⟩
 
 /-- **All three reads of every candidate on a specified trajectory, against the short event.**
-The two capacity reads cross with at most `2^-176` at grade `Tg ≤ 2^156`; the digest at their
+The two capacity reads cross with at most `2^-182` at grade `Tg ≤ 2^156`; the digest at their
 address is exempt on the pushed page. -/
 theorem crossings7 (hp : Prepared π p P T y f t) (hS : SparseLines π)
     (m₀ : Finset (@Joint.Coord p.params) × M) {A : QReg} (u : GraphRuntime.Staged.Mark M) (m : Req) (w : Word)

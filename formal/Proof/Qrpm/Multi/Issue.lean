@@ -20,7 +20,7 @@ memoized word (`issₙ`). Every request, fresh, repeated or failed, consumes one
 of the residual.
 
 * `tiny_le_bookₙ`: a projection keeping at most `2^-512` of the weight is paid by the fixed
-  amplitude `2^-42` of the book.
+  amplitude `2^-100` of the book.
 * `fresh_wordₙ`: one word of a memo miss. After the clear alternative (`clear_alternativeJ`) the
   request factors exactly (`request_eqₙ`) into the record port (`Recording`), the joint stopped scan
   of `u`'s window (`scan_bookₙ`: crossings, guards, forecast head, fee `fSign p`) and the lifted
@@ -72,7 +72,7 @@ theorem tiny_le_bookₙ (c : ℝ≥0∞) (j : Fin n → @Journal p.params) (h r 
         Compare.root_mono (hv.trans hx)
     _ = ((2 : ℝ≥0∞) ^ 256)⁻¹ * wt ρ ^ (2⁻¹ : ℝ) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), Curves.root_inv_pow' 256 512 rfl]
-    _ ≤ (((2 : ℝ≥0∞) ^ 42)⁻¹ + r * fSign p) * wt ρ ^ (2⁻¹ : ℝ) := by
+    _ ≤ (((2 : ℝ≥0∞) ^ 100)⁻¹ + r * fSign p) * wt ρ ^ (2⁻¹ : ℝ) := by
         refine mul_le_mul' (le_trans ?_ le_self_add) le_rfl
         exact ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
 
@@ -154,7 +154,7 @@ theorem fresh_wordₙ (hu : UsableAll π p A T Y K t) (hA : Function.Injective A
   exact scan_bookₙ π p A T Y K Fz t Reg P hA (hu.user u).perm (hu.sparseLines u) (hu.user u).thin hn
     (Guards.frozen_grade π p A T Y K t hn) (fun h' x hx ↦ Guards.free_middle hu h' x hx) m₀ us Tp
     res hr hres c h r m z j L hpay hfa
-    (fun b hb ↦ Guards.free_window hu hsta u m _ hfa hw0 b hb) hga (by omega) fun tr σ hr' ↦
+    (fun b hb ↦ Guards.free_window hu hsta u m _ hfa hw0 b hb) hga (issue_fits p (by omega)) fun tr σ hr' ↦
       finish_boundₙ (P := P) us m₀ e Tp res hu hf hk hm hfit hsav
         ⟨hpages, g, hspace, hga⟩ hsta hfa hr'
 

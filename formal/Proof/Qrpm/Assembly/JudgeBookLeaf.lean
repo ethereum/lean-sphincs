@@ -13,7 +13,7 @@ public import Proof.Qrpm.Assembly.RoomGrade
 `paid … (fun _ ↦ keepMark) m₀` for an arbitrary account whose bank and rate dominate the forecasts
 of a terminal event family `B h d` (monotone in `d`, upward closed slices, fresh bound `ε d` below
 `N + 1` entries) and the rate `6 ε d`, with verify coefficient at least `2¹²` and fixed term at least
-`2⁻⁴²`, from held leaves against `B h (seen h) ∪ contactJ`, the support of the invariants and grade
+`2⁻¹⁰⁰`, from held leaves against `B h (seen h) ∪ contactJ`, the support of the invariants and grade
 at most `t`, `t + 3 · 920 ≤ N`; by `paid_le_of` at every forecast extension and `reserve_avg`.
 `leaf_of_held`: the instance at the book account.
 -/
@@ -53,7 +53,7 @@ theorem leaf_of_bound {H : Type} (a : Cut.Account (QReg.of (Store p M)) H)
     (hbank : ∀ h s (ρ : SubState (U × Store p M)),
       Cut.predicted (B h) (seen h) s ρ ≤ a.bank h s ρ)
     (hrate : ∀ h s, Cut.forecast (fun d ↦ 6 * ε d) (seen h) s ≤ a.rate h s)
-    (hverify : 2 ^ 12 ≤ a.verify) (hfixed : (2 ^ 42)⁻¹ ≤ a.fixed)
+    (hverify : 2 ^ 12 ≤ a.verify) (hfixed : (2 ^ 100)⁻¹ ≤ a.fixed)
     (hlive : ∀ (o : Output) h mo q s (ρ : SubState (U × Store p M)), a.valid h o.2 mo q s ρ →
       ∃ (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
         (I : Store p M → Prop),
@@ -76,7 +76,7 @@ theorem leaf_of_bound {H : Type} (a : Cut.Account (QReg.of (Store p M)) H)
       paid π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) m₀ o ρ ^ (2⁻¹ : ℝ) ≤
         Cut.reserve (Cut.mass (B h (seen h + (List.ofFn e : Multiset _))) ρ)
           (6 * ε (seen h + (List.ofFn e : Multiset _)) * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12)
-          ((2 ^ 42)⁻¹) := by
+          ((2 ^ 100)⁻¹) := by
     intro e
     have hH' : letI := p.params; Held (T := recSpec (@Paths.Joint.Coord p.params) M)
         (LeafGoodD (B h (seen h + (List.ofFn e : Multiset _)) ∪

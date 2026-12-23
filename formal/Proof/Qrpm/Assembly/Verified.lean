@@ -39,7 +39,7 @@ theorem admissible_le (θ : Sample) : admissible p a θ ≤ 1 := by
   · rw [flag_true h, one_mul]; exact verified_le ..
   · rw [flag_false h, zero_mul]; exact zero_le
 
-theorem paid_le : avg (paid p a) ≤ avg (admissible p a) + ((2 : ℝ≥0∞)^79)⁻¹ + (2^240)⁻¹ := by
+theorem paid_le : avg (paid p a) ≤ avg (admissible p a) + ((2 : ℝ≥0∞) ^ 95)⁻¹ + (2^240)⁻¹ := by
   rw [add_assoc]
   refine le_trans ?_ (add_le_add le_rfl (irregular_le p))
   rw [← avg_add]
@@ -79,7 +79,7 @@ theorem patch_le (w : Word × Table) :
   · rw [flag_false hf, zero_mul, zero_mul]
 
 theorem private_le_frozenWin : privateWin p a ≤
-    (avg (frozenWin p (Surrogates.forget p a)) + (2 ^ 358)⁻¹ + (2 ^ 79)⁻¹ + (2 ^ 240)⁻¹) +
+    (avg (frozenWin p (Surrogates.forget p a)) + (2 ^ 358)⁻¹ + (2 ^ 95)⁻¹ + (2 ^ 240)⁻¹) +
       Wots.qrpmWotsLoss p + windowLoss p := by
   refine (qrpm_private_le_verified p a).trans (add_le_add (add_le_add ?_ le_rfl) le_rfl)
   rw [paid_eq]

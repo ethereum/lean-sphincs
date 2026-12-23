@@ -34,17 +34,21 @@ theorem wideRpmWin_zero_users (a : Wide.Adversary 0 Parallel.Rpm) : wideRpmWin p
   simp only [wideRpmWin, winOf, empty, MeasureTheory.measure_empty, avg_const]
 
 /-- The global payoff uses one switch per primitive and one monitored forest for all users.
-No work guard, lower bound on the population or cap on the depth is needed at the public game. -/
+No lower bound on the population or cap on the depth is needed at the public game; the work guard
+`W ≤ wcap p` is free, since beyond it the curve is trivial (`one_le_wamendedRaw`). -/
 theorem public_forecast {a : Wide.Adversary n Parallel.Rpm} (ha : Wide.Capped a d W B p.limit)
-    (h : 0 < n → n ≤ 2^40 → W ≤ 2^151 → ∀ b : Wide.Adversary n Parallel.Rpm,
+    (h : 0 < n → n ≤ 2^40 → W ≤ wcap p → ∀ b : Wide.Adversary n Parallel.Rpm,
       Wide.Capped b d W B p.limit → monitoredJ p (Wide.serial W b) ^ (2⁻¹ : ℝ) ≤
         residual p n B d W + groupedRow p n B (d * W) 1 + projectionRow p n) :
     wideRpmWin p a ≤ min 1 (wamendedRaw p n B d W (forecastPrice p n B)) := by
   have h1 : wideRpmWin p a ≤ 1 := avg_le fun _ ↦ winOf_le_one _ _ _
+  by_cases hc : n ≠ 0 ∧ wcap p < W
+  · exact le_min h1 (h1.trans (one_le_wamendedRaw p hc.1 hc.2))
   refine le_min h1 (le_wrawAt p (forecastPrice_le_certPrice p n B) h1 ?_ ?_)
   · rintro rfl
     exact wideRpmWin_zero_users p a
-  intro h0 hn hw
+  intro h0 hn _
+  have hw : W ≤ wcap p := not_lt.mp fun hlt ↦ hc ⟨h0.ne', hlt⟩
   have hm := h h0 hn hw (Ranked.forgetₙ p a) ⟨fun _ ↦ ha.bound _, ha.total⟩
   have hstatic := (ENNReal.rpow_le_rpow (privateWin_le_monitored p (Wide.serial W a))
       (show (0 : ℝ) ≤ 2⁻¹ by norm_num)).trans (root_add_le _ _)

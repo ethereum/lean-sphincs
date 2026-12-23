@@ -10,7 +10,7 @@ public import Proof.Qrpm.Parallel.Split
 The scalar `Projection` fixes both the window cut and the grouped hardware comparison to their
 scalar constants. Here they are hypotheses at arbitrary amplitudes: `S` for the cut on good worlds
 and `c` for the grouped comparison before any projection. Then
-`compressed ≤ (√pruned + S)^2 + 2^-92` and `frozen ≤ (√compressed + c)^2 + 2^-68 + publicLoss`.
+`compressed ≤ (√pruned + S)^2 + 2^-92` and `frozen ≤ (√compressed + c)^2 + 2^-360 + publicLoss`.
 -/
 
 namespace leanSphincs.QuantumGame.Parallel.Qrpm
@@ -53,12 +53,12 @@ private theorem forget (A B : Prop) (t : ℝ≥0∞) : flag A * (flag B * t) ≤
   by_cases h : A <;> by_cases k : B <;> simp [h, k]
 
 /-- **The grouped comparison at amplitude `c`**, before any projection. Disabled worlds pay
-`2^-68`. -/
+`2^-360` (`Joint.disabled_le`). -/
 theorem monitored_le_grouped {c : ℝ≥0∞}
     (hh : ∀ Pw π R, avg (Joint.restricted π p Pw R us uv m b) ≤
       (avg (Joint.bare π p Pw R us uv m b) ^ (2⁻¹ : ℝ) + c)^2) :
     monitored p us uv m b ≤
-      (compressedWin p us uv m b ^ (2⁻¹ : ℝ) + c)^2 + ((2 : ℝ≥0∞)^68)⁻¹ := by
+      (compressedWin p us uv m b ^ (2⁻¹ : ℝ) + c)^2 + ((2 : ℝ≥0∞)^360)⁻¹ := by
   let _ := p.params
   let err (P : Word) π := avg fun w : Joint.World ↦ flag (¬ Joint.enabled π p P w)
   have eq : compressedWin p us uv m b = avg fun P ↦ avg fun π ↦ avg fun R ↦
@@ -82,7 +82,7 @@ theorem monitored_le_grouped {c : ℝ≥0∞}
     ((avg_add _ _).trans_le (add_le_add (hh P π R) le_rfl))
 
 /-- **The frozen game from any pruned estimate `pr`**, with the cut paid twice inside the
-amplitude: `(√pr + S + 2^-46 + c)^2 + 2^-68 + publicLoss`. -/
+amplitude: `(√pr + S + 2^-46 + c)^2 + 2^-360 + publicLoss`. -/
 theorem frozen_le_split {S c pr : ℝ≥0∞}
     (hc : ∀ π Pw T y f, Good π p Pw T y f →
       avg (compressed π p Pw T y f us uv m b) ^ (2⁻¹ : ℝ) ≤
@@ -91,7 +91,7 @@ theorem frozen_le_split {S c pr : ℝ≥0∞}
       (avg (Joint.bare π p Pw R us uv m b) ^ (2⁻¹ : ℝ) + c)^2)
     (hp : prunedWin p us uv m b ≤ pr) :
     avg (frozenWin p b) ≤
-      (pr ^ (2⁻¹ : ℝ) + S + (2^46)⁻¹ + c)^2 + (2^68)⁻¹ + publicLoss p := by
+      (pr ^ (2⁻¹ : ℝ) + S + (2^46)⁻¹ + c)^2 + (2^360)⁻¹ + publicLoss p := by
   have hr := (Compare.root_mono ((compressed_le_cut p us uv m b hc).trans
     (add_le_add (pow_le_pow_left' (add_le_add (Compare.root_mono hp) le_rfl) 2) le_rfl))).trans
     (Curves.root_sq_add_le _ _)

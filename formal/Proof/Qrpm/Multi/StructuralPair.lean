@@ -39,7 +39,7 @@ the cut passes `rt j = rootBytes p (y j)`.
   The exceptions are additive flags, not a conditioning denominator. No root multiplier.
 * `avg_not_hwLoad2J_users_le`: over the public words as well, at the actual roots
   `rootBytes p (y j)`, at most `hwCost n R = E_hw` (`ShadowWorld.avg_not_apart` for the parameters).
-  `hwCost_le`: at most `n 2^-67` for `n ≤ 2^40` users and `R ≤ n 2^64`.
+  `hwCost_le`: at most `n 2^-68` for `n ≤ 2^40` users and `R ≤ n 2^64`.
 -/
 
 open Finset
@@ -397,24 +397,24 @@ end params
 
 /-! ## Over the users' public words, at the actual roots -/
 
-/-- **The structural pair cost** `E_hw = n 2^-68 + R² / |X| + n 2^480 R / |X| +
+/-- **The structural pair cost** `E_hw = n 2^-84 + R² / |X| + n 2^480 R / |X| +
 n 2^640 R² meetCost`. -/
 noncomputable def hwCost (n R : ℕ) : ℝ≥0∞ :=
-  n * ((2 : ℝ≥0∞) ^ 68)⁻¹ + (R : ℝ≥0∞) ^ 2 * (Fintype.card X : ℝ≥0∞)⁻¹ +
+  n * ((2 : ℝ≥0∞) ^ 84)⁻¹ + (R : ℝ≥0∞) ^ 2 * (Fintype.card X : ℝ≥0∞)⁻¹ +
     n * 2 ^ 480 * ((R : ℝ≥0∞) * (Fintype.card X : ℝ≥0∞)⁻¹) +
     n * 2 ^ 640 * ((R : ℝ≥0∞) ^ 2 * meetCost X Z)
 
-/-- **Every digest parameter is apart** but for `n 2^-68` of the users' public words. -/
+/-- **Every digest parameter is apart** but for `n 2^-84` of the users' public words. -/
 theorem avg_not_apart_users (p : Profile) {n : ℕ} (T : Fin n → Table) :
     avg (fun A : Fin n → Word ↦
       flag (¬∀ j, letI := p.params; MixedTarget.ParamApart (mats p A T j).P)) ≤
-      n * ((2 : ℝ≥0∞) ^ 68)⁻¹ := by
+      n * ((2 : ℝ≥0∞) ^ 84)⁻¹ := by
   let _ := p.params
   refine (avg_mono fun A ↦ (flag_mono fun h ↦ not_forall.mp h).trans (flag_exists_le_sum
     fun j : Fin n ↦ ¬MixedTarget.ParamApart (mats p A T j).P)).trans ?_
   rw [avg_finset_sum]
   calc ∑ j : Fin n, avg (fun A : Fin n → Word ↦ flag (¬MixedTarget.ParamApart (mats p A T j).P))
-      ≤ ∑ _j : Fin n, ((2 : ℝ≥0∞) ^ 68)⁻¹ := sum_le_sum fun j _ ↦
+      ≤ ∑ _j : Fin n, ((2 : ℝ≥0∞) ^ 84)⁻¹ := sum_le_sum fun j _ ↦
         (avg_coord j fun w : Word ↦
           flag (¬MixedTarget.ParamApart (Core.material p w (T j)).P)).trans_le
           (GraphRuntime.Staged.Pruning.avg_not_apart p (T j))
@@ -466,9 +466,9 @@ theorem avg_not_hwLoad2J_users_le (p : Profile) {n : ℕ} (T : Fin n → Table) 
   rw [avg_add, avg_const]
   exact (add_le_add (avg_not_apart_users p T) le_rfl).trans_eq (by rw [hwCost]; ac_rfl)
 
-/-- **At most `n 2^-67`** for `n ≤ 2^40` users and `R ≤ n 2^64` rows. -/
+/-- **At most `n 2^-68`** for `n ≤ 2^40` users and `R ≤ n 2^64` rows. -/
 theorem hwCost_le {n R : ℕ} (hn : n ≤ 2 ^ 40) (hR : R ≤ n * 2 ^ 64) :
-    hwCost n R ≤ n * ((2 : ℝ≥0∞) ^ 67)⁻¹ := by
+    hwCost n R ≤ n * ((2 : ℝ≥0∞) ^ 68)⁻¹ := by
   have hnu : (n : ℝ≥0∞) ≤ 2 ^ 40 := by exact_mod_cast hn
   have hR1 : (R : ℝ≥0∞) ≤ (n : ℝ≥0∞) * 2 ^ 64 := by exact_mod_cast hR
   have hR2 : (R : ℝ≥0∞) ≤ 2 ^ 104 :=
@@ -499,21 +499,21 @@ theorem hwCost_le {n R : ℕ} (hn : n ≤ 2 ^ 40) (hR : R ≤ n * 2 ^ 64) :
     rw [h69, ← two_mul, two_mul_inv_pow]
   unfold hwCost
   rw [card_rate_inv]
-  calc (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 68)⁻¹ + (R : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ +
+  have e84 : ((2 : ℝ≥0∞) ^ 84)⁻¹ ≤ ((2 : ℝ≥0∞) ^ 70)⁻¹ :=
+    ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by norm_num))
+  calc (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 84)⁻¹ + (R : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ +
         (n : ℝ≥0∞) * 2 ^ 480 * ((R : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 1088)⁻¹) +
         (n : ℝ≥0∞) * 2 ^ 640 * ((R : ℝ≥0∞) ^ 2 * meetCost X Z)
-      = (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 68)⁻¹ + (R : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ +
+      = (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 84)⁻¹ + (R : ℝ≥0∞) ^ 2 * ((2 : ℝ≥0∞) ^ 1088)⁻¹ +
         (n : ℝ≥0∞) * (2 ^ 480 * ((R : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 1088)⁻¹) +
           2 ^ 640 * ((R : ℝ≥0∞) ^ 2 * meetCost X Z)) := by
         rw [mul_assoc, mul_assoc, mul_add, add_assoc]
-    _ ≤ (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 68)⁻¹ + (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 70)⁻¹ +
-        (n : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ 70)⁻¹ + ((2 : ℝ≥0∞) ^ 70)⁻¹) := by gcongr
-    _ = (n : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ 68)⁻¹ + (((2 : ℝ≥0∞) ^ 70)⁻¹ + ((2 : ℝ≥0∞) ^ 70)⁻¹ +
+    _ ≤ (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 70)⁻¹ + (n : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 70)⁻¹ +
+        (n : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ 70)⁻¹ + ((2 : ℝ≥0∞) ^ 70)⁻¹) :=
+        add_le_add (add_le_add (mul_le_mul' le_rfl e84) t1) (mul_le_mul' le_rfl (add_le_add t2 t3))
+    _ = (n : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ 70)⁻¹ + ((2 : ℝ≥0∞) ^ 70)⁻¹ + (((2 : ℝ≥0∞) ^ 70)⁻¹ +
         ((2 : ℝ≥0∞) ^ 70)⁻¹)) := by ring
-    _ ≤ (n : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ 68)⁻¹ + (((2 : ℝ≥0∞) ^ 70)⁻¹ + ((2 : ℝ≥0∞) ^ 70)⁻¹ +
-        (((2 : ℝ≥0∞) ^ 70)⁻¹ + ((2 : ℝ≥0∞) ^ 70)⁻¹))) :=
-        mul_le_mul' le_rfl (add_le_add le_rfl (add_le_add le_rfl le_add_self))
-    _ = _ := by rw [e70, ← two_mul, two_mul_inv_pow]
+    _ = _ := by rw [e70]
 
 end leanSphincs.QuantumGame.Multi.Qrpm
 

@@ -182,8 +182,8 @@ theorem leaf_held_of (t : SpongeKeys X Z) (hP : Prepared π p P T y f t)
     (traceShaped _ _ _ _) hdom
     (fun hv hl ↦ (pairSigned_congr hss).2 (Book.visited_signed hf hfit hrep _ _ hv hl))
     hsW (Book.noContact_static hok hc) ⟨⟨fun _ _ h ↦ h, fun _ _ h ↦ h⟩, fun _ _ h ↦ h⟩
-    (fun hl ↦ Book.absent_chain hP hD R hfit hInv _ hl)
-    (Book.absent_fleaf hP R hfit hrep hInv)
+    (fun hl ↦ Book.absent_chain hP.core hD R hfit hInv _ hl)
+    (Book.absent_fleaf hP.core R hfit hrep hInv)
   rcases hcases with hb | hsur | ⟨hland, lay, hm⟩
   · exact hB s hb
   · exact (hSur hsur).elim

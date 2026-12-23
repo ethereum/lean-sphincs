@@ -197,14 +197,15 @@ private theorem half_add (c : ℕ) :
 private theorem inv_two_pow_le {a b : ℕ} (h : b ≤ a) : ((2 : ℝ≥0∞) ^ a)⁻¹ ≤ ((2 : ℝ≥0∞) ^ b)⁻¹ :=
   ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two h)
 
-/-- **At most `2^40` users**: `E_cut ≤ n 2^-66`, from `E_hw ≤ n 2^-67`, `D² 2^-1087 ≤ n 2^-87` and
+/-- **At most `2^40` users**: `E_cut ≤ n 2^-66`, from `E_hw ≤ n 2^-68`, `D² 2^-1087 ≤ n 2^-87` and
 `E_occ ≤ n 2^-105`. -/
 theorem cutCost_le {n : ℕ} (hn : n ≤ 2 ^ 40) : cutCost p n ≤ n * ((2 : ℝ≥0∞) ^ 66)⁻¹ := by
   unfold cutCost
   calc _ ≤ n * ((2 : ℝ≥0∞) ^ 92)⁻¹ + n * ((2 : ℝ≥0∞) ^ 67)⁻¹ +
         n * (((2 : ℝ≥0∞) ^ 87)⁻¹ + ((2 : ℝ≥0∞) ^ 105)⁻¹) := by
         gcongr
-        · exact hwCost_le hn (card_rows_le p n)
+        · exact (hwCost_le hn (card_rows_le p n)).trans
+            (mul_le_mul' le_rfl (inv_two_pow_le (by norm_num)))
         · exact digestCost_le hn
     _ = n * ((((2 : ℝ≥0∞) ^ 92)⁻¹ + (((2 : ℝ≥0∞) ^ 87)⁻¹ + ((2 : ℝ≥0∞) ^ 105)⁻¹)) +
         ((2 : ℝ≥0∞) ^ 67)⁻¹) := by ring

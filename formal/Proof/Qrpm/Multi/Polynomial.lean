@@ -13,9 +13,9 @@ With the signing requests across all users capped at `2^40 * p.limit`, separatel
 coefficient is rounded only once, up to the next integer.
 
 `wseparateBound p d W` is the same envelope for a wide adversary with `d` rounds and `W` slots:
-`(separateCoeff p · d W + 138246 · W · L) / 2^160 + 2^-12`. The three rows of the amplitude are
-squared with the weights `3/8, 3/8, 1/4` (`sq_add_three_le_weighted`): the fixed row `2^-7` fills
-the additive `2^-12` exactly, and the depth and work rows lose `8/3` instead of `3`.
+`(separateCoeff p · d W + 138246 · W · L) / 2^160 + 2^-separateFloor`. The three rows of the amplitude are
+squared with the weights `3/8, 3/8, 1/4` (`sq_add_three_le_weighted`): the fixed row `2^20 wideFloor`
+(`2^-17` or `2^-19`) fills the additive `2^-separateFloor` (`2^-32` or `2^-36`) exactly, and the depth and work rows lose `8/3` instead of `3`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -60,10 +60,16 @@ private theorem separate_coeff_le (p : Profile) {d : ℝ≥0∞} (hd : d ≤ tie
 
 /-! ## Rounds of any width -/
 
+/-- The additive term `4 · 2^40 · wideFloor²` of the envelope: `2^-32` (standard) or `2^-36`
+(automated). -/
+def separateFloor : Profile → ℕ
+  | .standard => 32
+  | .automated => 36
+
 /-- The polynomial envelope for `d` rounds and `W` coherent slots (`2 W` direct slots) with the
 signing requests capped separately at `2^40 * p.limit`. -/
 noncomputable def wseparateBound (p : Profile) (d W : ℕ) : ℝ≥0∞ :=
-  ((separateCoeff p * d * W + 138246 * W * limit p : ℕ) : ℝ≥0∞) / 2^160 + 1 / 2^12
+  ((separateCoeff p * d * W + 138246 * W * limit p : ℕ) : ℝ≥0∞) / 2^160 + 1 / 2^separateFloor p
 
 /-- Crossing the physical-work ceiling makes the envelope trivial. -/
 theorem wseparate_one (p : Profile) {d W : ℕ} (hw : 2 * W > 2^151) :
@@ -84,7 +90,7 @@ theorem wseparate_poly (p : Profile) {d W : ℕ} {x : ℝ≥0∞} (hx : x ≤ ti
   let a := coeffAt x * (2 : ℝ≥0∞) ^ (2⁻¹ : ℝ)
   have h : ampAt2 p (2^40) (d * (2 * W)) 1 (2 * W) 1 x = a * r / 2^80 +
       161 * (((2 * W * 1 * limit p : ℕ) : ℝ≥0∞) * (2^160)⁻¹) ^ (2⁻¹ : ℝ) +
-      ((2^40 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) * (2^27)⁻¹ := by
+      ((2^40 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) * wideFloor p := by
     unfold ampAt2 a r
     rw [show d * (2 * W) = 2 * (d * W) by ring, Nat.cast_mul 2 (d * W), Nat.cast_two,
       root_mul 2 _]
@@ -108,6 +114,6 @@ theorem wseparate_poly (p : Profile) {d W : ℕ} {x : ℝ≥0∞} (hx : x ≤ ti
         mul_le_mul' (by norm_num) le_rfl
       _ = _ := by ring
   · rw [mul_pow, Grades.sq_rpow_inv_two]
-    ennreal_num
+    cases p <;> simp only [wideFloor, separateFloor] <;> ennreal_num
 
 end leanSphincs.QuantumGame.Multi.Qrpm

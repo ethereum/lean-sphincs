@@ -9,12 +9,15 @@ public import Proof.Qrpm.Wide.Grouped
 
 The grouped witness (`wide_grouped_program`) and the hybrid (`wide_hybrid_of`) at the serial expansion `Wide.serial W a` of an adversary with
 at most `d` rounds and `W` slots in all. The scalar program makes `6 W` sponge calls, so the sponge
-mass is `μ ≤ 6 W u`; the grouped witness makes `6 d` quantum calls (six sublayers per round, of
-the width of the round). Cauchy-Schwarz over the sublayers gives
+mass is `μ ≤ 6 W u'` at the averaged single-source weight `u' = Joint.wtU = (1 + 2^-70) 2^-160`
+(`2^-160`, twice that on the `2^-70` heavy keys: `Joint.avg_srcWeight_le`); the grouped witness
+makes `6 d` quantum calls (six sublayers per round, of the width of the round). Cauchy-Schwarz over
+the sublayers gives
 
-  `√(4 · 6d · 6W u) + √(Kp u) = hiddenAmp p (d W) 1`,
+  `√(4 · 6d · 6W u') + √(Kp u') = hiddenAmp p (d W) 1`,
 
-the hybrid term of a fixed-width adversary with `d W` slots in one round: `12 √(d W) / 2^80`.
+the hybrid term of a fixed-width adversary with `d W` slots in one round:
+`12 √(1 + 2^-70) √(d W) / 2^80`.
 -/
 
 open IPFunctor Matrix
@@ -74,8 +77,8 @@ theorem wide_grouped_program (m₀ : Finset (@Joint.Coord p.params) × M)
 
 /-- The wide hybrid term is the fixed-width one with all `d W` slots in one round. -/
 theorem wide_hiddenAmp_eq (d W : ℕ) :
-    (4 * (((6 * d : ℕ) : ℝ≥0∞) * (((6 * W : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹))) ^ (2⁻¹ : ℝ) +
-        (graphReads p * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ) =
+    (4 * (((6 * d : ℕ) : ℝ≥0∞) * (((6 * W : ℕ) : ℝ≥0∞) * Joint.wtU))) ^ (2⁻¹ : ℝ) +
+        (graphReads p * Joint.wtU) ^ (2⁻¹ : ℝ) =
       hiddenAmp p (d * W) 1 := by
   rw [hiddenAmp]
   congr 3
@@ -96,7 +99,7 @@ theorem wide_hybrid_of (blk : WBlocks X Z (@Joint.Coord p.params) M)
   let _ := p.params
   let _ : MeasurableSpace (Output × Bool) := ⊤
   let m₀ : Finset Joint.Coord × M := (∅, m)
-  let κ : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 160)⁻¹
+  let κ : ℝ≥0∞ := Joint.wtU
   let b := Wide.serial W a
   have hb := Wide.bounded_serial W ha
   choose z hz hc using fun w ↦ wide_grouped_program π p Pw R us uv m₀ blk hg ha w
@@ -110,15 +113,17 @@ theorem wide_hybrid_of (blk : WBlocks X Z (@Joint.Coord p.params) M)
     refine (programmed_witnessed π p Pw R us uv b m w (SubState.basis ()).matrix).mono _ ?_
     exact fun _ _ _ h hi a hn ↦ Classical.byContradiction fun ha ↦ hn (h hi a ha)
   have hdisc := (programmed_legal π p Pw R us uv b).disc
-  have hμ := uavg_portMass_le m₀ (programmed π p Pw R us uv b) hdisc (valid π p Pw) hs _ _ _ _
-    (sources π p Pw M) (Mass.SpongeQ X Z Joint.Coord M)
+  have hκ : uavg (srcWeight π p Pw) ≤ κ := avg_srcWeight_le π p Pw
+  have hμ := (uavg_portMass_le_weighted m₀ (programmed π p Pw R us uv b) hdisc (valid π p Pw) hs
+    _ _ _ _ (sources π p Pw M) (Mass.SpongeQ X Z Joint.Coord M)
     (by rintro (((i | i) | i) | i) h; exact True.intro; all_goals cases h)
     (n := 6 * W) (fun w ↦ by
-      rw [← Mass.spongeCharge_eq]; exact programmed_sponge π p Pw R us uv hb w)
-  have hν := uavg_portMass_le m₀ (programmed π p Pw R us uv b) hdisc (valid π p Pw) hs _ _ _ _
-    (sources π p Pw M) (fun i ↦ Qrom.Mass.readPort i = true)
+      rw [← Mass.spongeCharge_eq]; exact programmed_sponge π p Pw R us uv hb w)).trans
+    (mul_le_mul_of_nonneg_left hκ zero_le)
+  have hν := (uavg_portMass_le_weighted m₀ (programmed π p Pw R us uv b) hdisc (valid π p Pw) hs
+    _ _ _ _ (sources π p Pw M) (fun i ↦ Qrom.Mass.readPort i = true)
     (by rintro (((i | i) | i) | i) h; cases h; exact True.intro; all_goals cases h)
-    (programmed_reads π p Pw R us uv hb)
+    (programmed_reads π p Pw R us uv hb)).trans (mul_le_mul_of_nonneg_left hκ zero_le)
   have hμ' : uavg (fun w ↦ (wmixR X Z W m₀).totalWeight .instruments
       (wmixLaneMass Joint.Coord M W (absentH π p Pw w) (absentK π p Pw w) (absentK' π p Pw w))
         (z w) ((SubState.basis ()).matrix ⊗ₖ (wmixR X Z W m₀).init.matrix)) ≤

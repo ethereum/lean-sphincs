@@ -353,6 +353,39 @@ theorem rate_le : (2 : ℝ≥0∞) ^ 31 * ((2047 : ℝ≥0∞) / 2048) ^ selecti
   unfold selectionCutoff
   exact_mod_cast this
 
+/-- `2^31 · (2047/2048)^(2^19) ≤ 2^-91`, from the automated profile's certificate. -/
+theorem rate_le91 :
+    (2 : ℝ≥0∞) ^ 31 * ((2047 : ℝ≥0∞) / 2048) ^ selectionCutoff ≤ ((2 : ℝ≥0∞) ^ 91)⁻¹ := by
+  have h := automated_nat
+  have hnat : 2 ^ 31 * 2047 ^ (2 ^ 19) * 2 ^ 91 ≤ 2048 ^ (2 ^ 19) := by
+    generalize (2047 : ℕ) ^ 2 ^ 19 = X at h ⊢
+    generalize (2048 : ℕ) ^ 2 ^ 19 = Y at h ⊢
+    have hB' : ∀ e, 122 ≤ e → (2 : ℕ) ^ 122 ≤ 2 ^ e := fun _ he ↦ Nat.pow_le_pow_right (by norm_num) he
+    have hB := hB' 337 (by norm_num)
+    generalize (2 : ℕ) ^ 337 = B at h hB
+    calc 2 ^ 31 * X * 2 ^ 91 = X * 2 ^ 122 := by ring
+      _ ≤ X * ((2 ^ 30 + 2 ^ 25 + 2 ^ 20) * B) :=
+          Nat.mul_le_mul_left _ (hB.trans (Nat.le_mul_of_pos_left _ (by norm_num)))
+      _ = (2 ^ 30 + 2 ^ 25 + 2 ^ 20) * X * B := by ring
+      _ ≤ Y := h
+  have := mul_div_pow_le_of_nat (by decide) hnat
+  unfold selectionCutoff
+  exact_mod_cast this
+
+/-- `2^31 · 2^38 · 2^-160 = 2^-91`. -/
+theorem pair_budget_le91 :
+    (2 : ℝ≥0∞) ^ 31 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ≤
+      ((2 : ℝ≥0∞) ^ 91)⁻¹ := by
+  have e : ((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) = 2 ^ 38 := by
+    unfold selectionCutoff
+    rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, ← pow_add]
+  have ht : (2 : ℝ≥0∞) * 2⁻¹ = 1 := ENNReal.mul_inv_cancel two_ne_zero ofNat_ne_top
+  rw [e, ← mul_assoc, ← pow_add, ENNReal.inv_pow, ENNReal.inv_pow]
+  calc (2 : ℝ≥0∞) ^ (31 + 38) * 2⁻¹ ^ 160 = (2 * 2⁻¹) ^ 69 * 2⁻¹ ^ 91 := by
+        rw [mul_pow, mul_assoc, ← pow_add]
+    _ = 2⁻¹ ^ 91 := by rw [ht, one_pow, one_mul]
+    _ ≤ 2⁻¹ ^ 91 := le_rfl
+
 /-- `2^31 · 2^38 · 2^-160 ≤ 2^-75`. -/
 theorem pair_budget_le :
     (2 : ℝ≥0∞) ^ 31 * (((selectionCutoff * selectionCutoff : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ≤

@@ -154,7 +154,7 @@ theorem fresh_wordₙ (hu : UsableAll π p A T Y K t) (hA : Function.Injective A
   exact scan_bookₙ π p A T Y K Fz t Reg P hA (hu.user u).perm (hu.sparseLines u) (hu.user u).thin hn
     (Guards.frozen_grade π p A T Y K t hn) (fun h' x hx ↦ Guards.free_middle hu h' x hx) m₀ us Tp
     res hr hres c h r m z j L hpay hfa
-    (fun b hb ↦ Guards.free_window hu hsta u m _ hfa hw0 b hb) hga (by omega) fun tr σ hr' ↦
+    (fun b hb ↦ Guards.free_window hu hsta u m _ hfa hw0 b hb) hga (issue_fits p (by omega)) fun tr σ hr' ↦
       finish_boundₙ (P := P) us m₀ e Tp res hu hf hk hm hfit hsav
         ⟨hpages, g, hspace, hga⟩ hsta hfa hr'
 

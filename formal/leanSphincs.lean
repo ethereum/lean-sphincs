@@ -905,6 +905,7 @@ public import Proof.Qrpm.Multi.BookPlay
 public import Proof.Qrpm.Multi.BookPlayStart
 public import Proof.Qrpm.Multi.BookState
 public import Proof.Qrpm.Multi.BookTransfer
+public import Proof.Qrpm.Multi.Ceiling
 public import Proof.Qrpm.Multi.ClearCase
 public import Proof.Qrpm.Multi.Closed
 public import Proof.Qrpm.Multi.Compare

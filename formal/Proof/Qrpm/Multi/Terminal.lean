@@ -184,7 +184,8 @@ theorem paidₙ_le_bookₙ (hA : Function.Injective A) (hn : n ≤ 2 ^ 40) {t : 
   obtain ⟨mg, hmg, hgr⟩ := hroom.space
   have hg : QuerySupportedOn (fun m : U × Storeₙ M n ↦ dbGrade m.2.1) (Set.Iic (2 ^ 155))
       ρ.matrix :=
-    (Room.supported_live _ _ _ hgr).mono fun _ hm ↦ Set.mem_Iic.2 ((Set.mem_Iic.1 hm).trans (by omega))
+    (Room.supported_live _ _ _ hgr).mono fun _ hm ↦ Set.mem_Iic.2 ((Set.mem_Iic.1 hm).trans
+      (by have := ceil_le p; omega))
   have hpaid := paidₙ_le_of π p A w m₀ o _ (fun W m ↦ upClosed_slice_shadow7ₙ W m)
     (N := 2 ^ 155 + 3 * 920) (ENNReal.add_ne_top.2 ⟨shortHₙ_ne_top _, by simp⟩)
     (fun W m ↦ freshBound_bookBad7ₙ hA hn o.1.1 hU j d W m) le_rfl _ _ hx ρ

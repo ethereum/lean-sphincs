@@ -1,6 +1,7 @@
 module
 
 public import Proof.Qrpm.Multi.Curve
+public import Proof.Qrpm.Multi.Ceiling
 
 @[expose] public section
 
@@ -21,9 +22,10 @@ Scalar arithmetic only; nothing here is a statement about a game. `u = 2^-160`, 
 * `certPrice_le`: below `2^40` keys, every certified price, the zero-attempt branch included, is
   at most `2^-140`; `portRateAt_le`: then `ρ = √(6 (u + d + 2^-168)) ≤ 2^-68` and `entry_le`:
   `4096 ρ ≤ 2^-56`.
-* `fSign p = L (2^-89 + 2 · 2^-176)`, the per-attempt amplitude fee;
-  when `B ≤ n s`, `attempts_mul_fSign_le`: `t fSign ≤ n feeUser p`, with `feeUser` `2^-52`
-  (standard) or `2^-62` (automated).
+* `fSign p = L (2^-callExp p + 2 · 2^-176)`, the per-attempt amplitude fee at the profile's
+  ceiling (`Ceiling`: `callExp` is `114` standard, `89` automated); when `B ≤ n s`,
+  `attempts_mul_fSign_le`: `t fSign ≤ n feeUser p`, with `feeUser` `2^-76` (standard) or `2^-62`
+  (automated).
 * Root helpers: `root_mul`, `one_le_root`, `natCast_le_root` (`n ≤ √n 2^20` below `2^40`),
   `sq_le_users` (a square of a count `R ≤ n 2^a` is at most `n 2^(40 + 2 a)`).
 -/
@@ -169,25 +171,26 @@ theorem entry_le {d : ℝ≥0∞} (hd : d ≤ ((2 : ℝ≥0∞) ^ 140)⁻¹) :
 
 /-! ## The per-attempt fee -/
 
-/-- **`fSign = L (2^-89 + 2 · 2^-176)`**, the amplitude fee of one signing attempt: the
-crossings and witness corrections of its `L` stopped reads and both guards. -/
+/-- **`fSign = L (2^-callExp p + 2 · 2^-176)`**, the amplitude fee of one signing attempt: the
+crossings and witness corrections of its `L` stopped reads at the profile's ceiling, and both
+guards. -/
 noncomputable def fSign (p : Profile) : ℝ≥0∞ :=
-  limit p * (((2 : ℝ≥0∞) ^ 89)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹)
+  limit p * (((2 : ℝ≥0∞) ^ callExp p)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹)
 
-/-- The per-user signing fee at `B ≤ n s`: `2^-52` for the standard profile
+/-- The per-user signing fee at `B ≤ n s`: `2^-76` for the standard profile
 (`s L = 130687 · 2^20 < 2^37`), `2^-62` for the automated one (`s L < 2^26`). -/
 noncomputable def feeUser : Profile → ℝ≥0∞
-  | .standard => ((2 : ℝ≥0∞) ^ 52)⁻¹
+  | .standard => ((2 : ℝ≥0∞) ^ 76)⁻¹
   | .automated => ((2 : ℝ≥0∞) ^ 62)⁻¹
 
 /-- **`t fSign ≤ n feeUser` when `B ≤ n s`.** -/
 theorem attempts_mul_fSign_le (p : Profile) (n B : ℕ) (hB : B ≤ n * p.limit) :
     (attempts p n B : ℝ≥0∞) * fSign p ≤ n * feeUser p := by
   obtain ⟨k, hk, hf⟩ : ∃ k : ℕ, p.limit * limit p ≤ k ∧
-      (k : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ 89)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) ≤ feeUser p := by
+      (k : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ callExp p)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) ≤ feeUser p := by
     cases p
-    · exact ⟨130687 * 2 ^ 20, by decide, by simp only [feeUser]; push_cast; ennreal_num⟩
-    · exact ⟨2 ^ 26, by decide, by simp only [feeUser]; push_cast; ennreal_num⟩
+    · exact ⟨130687 * 2 ^ 20, by decide, by simp only [feeUser, callExp]; push_cast; ennreal_num⟩
+    · exact ⟨2 ^ 26, by decide, by simp only [feeUser, callExp]; push_cast; ennreal_num⟩
   have ht : attempts p n B * limit p ≤ n * k :=
     calc attempts p n B * limit p ≤ n * p.limit * limit p :=
           Nat.mul_le_mul_right _ ((min_le_left _ _).trans hB)
@@ -195,11 +198,12 @@ theorem attempts_mul_fSign_le (p : Profile) (n B : ℕ) (hB : B ≤ n * p.limit)
       _ ≤ _ := Nat.mul_le_mul_left n hk
   have h : ((attempts p n B * limit p : ℕ) : ℝ≥0∞) ≤ n * k := by exact_mod_cast ht
   unfold fSign
-  calc (attempts p n B : ℝ≥0∞) * (limit p * (((2 : ℝ≥0∞) ^ 89)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹))
+  calc (attempts p n B : ℝ≥0∞) *
+        (limit p * (((2 : ℝ≥0∞) ^ callExp p)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹))
       = ((attempts p n B * limit p : ℕ) : ℝ≥0∞) *
-          (((2 : ℝ≥0∞) ^ 89)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) := by push_cast; ring
-    _ ≤ (n * k) * (((2 : ℝ≥0∞) ^ 89)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) := by gcongr
-    _ = n * (k * (((2 : ℝ≥0∞) ^ 89)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹)) := by ring
+          (((2 : ℝ≥0∞) ^ callExp p)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) := by push_cast; ring
+    _ ≤ (n * k) * (((2 : ℝ≥0∞) ^ callExp p)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹) := by gcongr
+    _ = n * (k * (((2 : ℝ≥0∞) ^ callExp p)⁻¹ + 2 * ((2 : ℝ≥0∞) ^ 176)⁻¹)) := by ring
     _ ≤ _ := mul_le_mul' le_rfl hf
 
 theorem portRateAt_le_certPrice (p : Profile) {n B : ℕ} {d : ℝ≥0∞} (hn : n ≤ 2 ^ 40)

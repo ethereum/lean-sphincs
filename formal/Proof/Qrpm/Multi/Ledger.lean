@@ -27,7 +27,7 @@ contact) at `(m', q')`:
 
 `ledger2_le_ampAt2`: at `0 < n ≤ 2^40` and `d ≤ certPrice p n B` the sum is at most
 `ampAt2 p n m q m' q' d + extraFee p n B`. The amplitude `ampAt2` charges `a(d) x / 2^80` for depth,
-`161 √(W L u)` for work, and `wideFloor p √n` (`2^-31 √n` standard, `2^-37 √n` automated) for
+`161 √(W L u)` for work, and `wideFloor p √n` (`2^-37 √n` for both profiles) for
 the fixed terms. The depth coefficient is exactly
 `17 + 2^-25 + 6 · 2^80 √(6 (u + d + 2^-168))` (`depth_split`; `12 √2 ≤ 17`) and the work
 coefficient uses `2 √(6 G) + √12 ≤ 161` with `L ≥ 1`. When `B ≤ n p.limit` the fixed terms
@@ -296,6 +296,37 @@ theorem ledger2_le_ampAt2 (p : Profile) {n B m q m' q' : ℕ} {d : ℝ≥0∞} (
     _ = ampAt2 p n m q m' q' d + extraFee p n B := by
         rw [ampAt2, depth_split]
         rfl
+
+/-- **Beyond `wcap p` slots the guarded amplitude is trivial**: for the automated profile this is
+the guard `2^151` itself, for the standard one the work term `161 √(W L u)` alone is at least
+`161 · 2^-7 ≥ 1` once `W > 2^126` (`L = 2^20`). The joint book is therefore only needed at
+`W ≤ wcap p`, where its grade ceiling `ceil p` is smaller. -/
+theorem one_le_wamendedRaw (p : Profile) {n B d W : ℕ} {x : ℝ≥0∞} (h0 : n ≠ 0)
+    (hw : wcap p < W) : 1 ≤ wamendedRaw p n B d W x := by
+  unfold wamendedRaw
+  simp only [h0, ↓reduceIte]
+  split
+  · exact le_rfl
+  · rename_i hr
+    obtain ⟨_, hW⟩ := not_or.mp hr
+    cases p
+    · refine one_le_pow₀ (le_add_right ?_)
+      unfold ampAt2
+      refine le_add_right (le_add_left ?_)
+      have hnat : 2 ^ 146 ≤ W * 1 * limit .standard := by
+        simp only [wcap] at hw
+        simp only [limit, mul_one]
+        calc 2 ^ 146 = 2 ^ 126 * 2 ^ 20 := by norm_num
+          _ ≤ W * 2 ^ 20 := Nat.mul_le_mul_right _ hw.le
+      have hx : ((2 : ℝ≥0∞) ^ 14)⁻¹ ≤ ((W * 1 * limit .standard : ℕ) : ℝ≥0∞) * (2 ^ 160)⁻¹ :=
+        calc ((2 : ℝ≥0∞) ^ 14)⁻¹ ≤ (2 ^ 146 : ℝ≥0∞) * (2 ^ 160)⁻¹ := by ennreal_num
+          _ ≤ _ := by gcongr; exact_mod_cast hnat
+      calc (1 : ℝ≥0∞) ≤ 161 * ((2 : ℝ≥0∞) ^ 7)⁻¹ := by ennreal_num
+        _ ≤ _ := by
+            gcongr
+            rw [← Curves.root_inv_pow' 7 14 rfl]
+            exact ENNReal.rpow_le_rpow hx (by norm_num)
+    · exact absurd hw (by simp only [wcap]; omega)
 
 /-- The same for rounds of any width: below the guards the square root is at most the wide
 ledger. -/

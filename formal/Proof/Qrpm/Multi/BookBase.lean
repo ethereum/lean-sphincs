@@ -19,7 +19,8 @@ user as record and the chronological tagged log and tagged memo as classical con
 * the bank event `evₙ π p A T y F t`, the mass of the joint short event `B7` at the completed
   disclosure vector;
 * the rate `price6ₙ d = 6 (2^-160 + topPrice d + 2^-168)`, one rate for the whole layer;
-* the validity `validBookₙ`: `ValidJ` of the common store under the ceiling `2^155`, with the physical
+* the validity `validBookₙ`: `ValidJ` of the common store under the ceiling `ceil p` (`2^130`
+  standard, `2^155` automated, `Ceiling`), with the physical
   room `6 P h` of the `h` remaining direct layers of width `P` and the `r` remaining attempts;
 * verifier coefficient `4096`, fixed terminal amplitude `2^-100` and per-attempt fee `fSign p`.
 
@@ -49,12 +50,12 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (QuantumBridge.
   (F : Hw QuantumBridge.X QuantumBridge.Z) (t : SpongeKeys QuantumBridge.X QuantumBridge.Z)
   (B : Triple.Registry QuantumBridge.X QuantumBridge.Z) (P : ℕ)
 
-/-- **Validity**: `ValidJ` of the common store under the ceiling `2^155`, with room for the `6 P h`
+/-- **Validity**: `ValidJ` of the common store under the ceiling `ceil p`, with room for the `6 P h`
 physical calls of the remaining layers and the `r` remaining attempts. The residual capacity is
 unused. -/
 def validBookₙ {Q : Type} : ∀ {D : QReg}, (Fin n → @Journal p.params) → CtxJ n → ℕ → ℕ → (Q → ℕ) →
     SubState (D × QReg.of (StoreJ p n M)) → Prop :=
-  fun j cl h r _ ρ ↦ Pages.ValidJ π p A T y f t B (2 ^ 155) (6 * P * h) j cl.1 cl.2 r ρ
+  fun j cl h r _ ρ ↦ Pages.ValidJ π p A T y f t B (ceil p) (6 * P * h) j cl.1 cl.2 r ρ
 
 /-- **The joint book of a forecast** `Tp` at the residual map `res`. -/
 noncomputable def bookₙ {Q : Type} (Tp : Tapes n (@ForsPrice.View p.params))
@@ -79,7 +80,7 @@ variable {π p A T y f F t B P} {Q : Type} {Tp : Tapes n (@ForsPrice.View p.para
 theorem bookₙ_valid {D : QReg} {j : Fin n → @Journal p.params} {cl : CtxJ n} {h r : ℕ}
     {cap : Q → ℕ} {ρ : SubState (D × QReg.of (StoreJ p n M))} :
     (bookₙ π p A T y f F t B P Tp res).valid j cl h r cap ρ ↔
-      Pages.ValidJ π p A T y f t B (2 ^ 155) (6 * P * h) j cl.1 cl.2 r ρ :=
+      Pages.ValidJ π p A T y f t B (ceil p) (6 * P * h) j cl.1 cl.2 r ρ :=
   Iff.rfl
 
 theorem bookₙ_bank {D : QReg} (j : Fin n → @Journal p.params) (cap : Q → ℕ)

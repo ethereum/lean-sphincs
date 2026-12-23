@@ -1,6 +1,7 @@
 module
 
 public import Proof.Qrpm.Multi.Saved
+public import Proof.Qrpm.Multi.Ceiling
 public import Proof.Qrpm.Multi.GuardStep
 public import Proof.Qrpm.Assembly.BookExtendStep
 public import Proof.Qrpm.Assembly.BookState
@@ -367,12 +368,12 @@ theorem roomJ_start {C c s m : ℕ} (hg : GradedJ π p A T y f m ρ) (hC : m + c
     (hs : s * limit p ≤ 2^87) : RoomJ π p A T y f C c s [] ρ :=
   ⟨by rw [List.length_nil, Nat.zero_add]; exact hs, m, hC, hg⟩
 
-/-- **The global ceiling after setup**: entry grade `≤ 2^92`, at most `6 · 2^151` physical calls,
-and `s ≤ 2^67` attempts fit `2^155`. -/
-theorem room_arithJ {m c s : ℕ} (hm : m ≤ 2^92) (hc : c ≤ 6 * 2^151) (hs : s ≤ 2^67) :
-    m + c + Book.calls p s ≤ 2^155 := by
-  have := calls_le (p := p) hs
-  omega
+/-- **The global ceiling after setup**: entry grade `≤ 2^92`, at most `6 wcap p` physical calls
+(`wcap p = 2^126` standard, `2^151` automated) and `s ≤ 2^67` attempts fit `ceil p` (`2^130`
+standard, `2^155` automated). -/
+theorem room_arithJ {m c s : ℕ} (hm : m ≤ 2^92) (hc : c ≤ 6 * wcap p) (hs : s ≤ 2^67) :
+    m + c + Book.calls p s ≤ ceil p :=
+  room_fits p hm hc (calls_le (p := p) hs)
 
 /-- **The valid book after setup**, every journal, the log and the memo empty. -/
 theorem validJ_start (hi : Function.Injective (capJ π p A T y f))

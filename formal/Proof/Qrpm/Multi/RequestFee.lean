@@ -10,11 +10,10 @@ public import Proof.Qrpm.Parallel.Guards
 /-!
 # The per-attempt fee of a fresh request
 
-`fSign p = L (2^-89 + 2 · 2^-176)` with `L = limit p` (`Arithmetic`) majorizes, for a window
-of at most `L` candidates, the two
-capacity crossings of mass `≤ 2^-182` (`Parallel.Qrpm.crossingFee`), the exempt `h` read, the two
-cell witnesses `2/2^512` and the two guards of miss fraction `2^-352` of every call
-(`window_fee_le`). `tapes_fresh_fSign` is the fresh request of user `i` paid by `fSign p`, once per
+`fSign p = L (2^-callExp p + 2 · 2^-176)` with `L = limit p` (`Arithmetic`) majorizes, for a
+window of at most `L` candidates, the two capacity crossings of mass `≤ crossFee p` (`2^-232`
+standard, `2^-182` automated, `Ceiling`), the exempt `h` read, the two cell witnesses `2/2^512`
+and the two guards of miss fraction `2^-352` of every call (`window_fee_le`). `tapes_fresh_fSign` is the fresh request of user `i` paid by `fSign p`, once per
 attempt; the scalar rounding is not multiplied by the number of attempts.
 -/
 
@@ -30,15 +29,38 @@ open Matrix leanSphincs.QuantumGame.StaticWave leanSphincs.QuantumGame.StaticWav
   leanSphincs.Base.Domination
 open scoped Kronecker ENNReal ComplexOrder
 
+/-- **The amplitude of a call's crossings** (two capacity reads of mass `≤ crossFee p`, the exempt
+`h` read and two cell witnesses of mass `2/2^512`) is at most `4 √crossFee p = 2^-callExp p`. -/
+theorem call_small (p : Profile) :
+    crossFee p ^ (2⁻¹ : ℝ) + crossFee p ^ (2⁻¹ : ℝ) + (0 : ℝ≥0∞) ^ (2⁻¹ : ℝ) +
+        2 * (2 * (Fintype.card Z : ℝ≥0∞)⁻¹) ^ (2⁻¹ : ℝ) ≤ ((2 : ℝ≥0∞) ^ callExp p)⁻¹ := by
+  have hw : 2 * (Fintype.card Z : ℝ≥0∞)⁻¹ ≤ crossFee p := by
+    rw [Load.card_capacity, Nat.cast_pow, Nat.cast_ofNat]
+    have h : ((2:ℝ≥0∞)^512)⁻¹ ≤ (2^(crossExp p + 1))⁻¹ :=
+      ENNReal.inv_le_inv.mpr (pow_le_pow_right₀ one_le_two (by cases p <;> decide))
+    refine (mul_le_mul' le_rfl h).trans (le_of_eq ?_)
+    unfold crossFee
+    rw [pow_succ, ENNReal.mul_inv (by simp) (by simp), mul_comm, mul_assoc,
+      ENNReal.inv_mul_cancel (by norm_num) (by norm_num), mul_one]
+  have h : (2 * (Fintype.card Z : ℝ≥0∞)⁻¹) ^ (2⁻¹ : ℝ) ≤ ((2 : ℝ≥0∞) ^ (callExp p + 2))⁻¹ :=
+    (ENNReal.rpow_le_rpow hw (by norm_num)).trans_eq (crossFee_root p)
+  rw [ENNReal.zero_rpow_of_pos (by norm_num), add_zero, crossFee_root]
+  calc _ ≤ ((2 : ℝ≥0∞) ^ (callExp p + 2))⁻¹ + ((2 : ℝ≥0∞) ^ (callExp p + 2))⁻¹ +
+        2 * ((2 : ℝ≥0∞) ^ (callExp p + 2))⁻¹ := by gcongr
+    _ = 4 * ((2 : ℝ≥0∞) ^ (callExp p + 2))⁻¹ := by ring
+    _ = _ := by
+        rw [pow_add, ENNReal.mul_inv (by simp) (by simp), mul_comm, mul_assoc,
+          show ((2 : ℝ≥0∞) ^ 2)⁻¹ * 4 = 1 from by
+            rw [show (4 : ℝ≥0∞) = 2 ^ 2 by norm_num]
+            exact ENNReal.inv_mul_cancel (by simp) (by simp), mul_one]
+
 /-- **The reads, witnesses and guards of a window fit `fSign`.** -/
 theorem window_fee_le {pr : Profile} {bs : List Base} (hL : bs.length ≤ limit pr) {ηK ηK' : ℝ≥0∞}
-    (hK : ηK ≤ _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee)
-    (hK' : ηK' ≤ _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee) :
+    (hK : ηK ≤ crossFee pr) (hK' : ηK' ≤ crossFee pr) :
     (bs.length : ℝ≥0∞) * (ηK ^ (2⁻¹ : ℝ) + ηK' ^ (2⁻¹ : ℝ) + (0 : ℝ≥0∞) ^ (2⁻¹ : ℝ) +
       2 * (2 * (Fintype.card Z : ℝ≥0∞)⁻¹) ^ (2⁻¹ : ℝ) +
       (((2 : ℝ≥0∞)^352)⁻¹ ^ (2⁻¹ : ℝ) + ((2 : ℝ≥0∞)^352)⁻¹ ^ (2⁻¹ : ℝ))) ≤ fSign pr := by
-  have hc := _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossing_small
-    _root_.leanSphincs.QuantumGame.Parallel.Qrpm.witness_small
+  have hc := call_small pr
   have hg : ((2 : ℝ≥0∞)^352)⁻¹ ^ (2⁻¹ : ℝ) + ((2 : ℝ≥0∞)^352)⁻¹ ^ (2⁻¹ : ℝ) =
       2 * ((2 : ℝ≥0∞)^176)⁻¹ :=
     _root_.leanSphincs.QuantumGame.Parallel.Qrpm.guards_small
@@ -60,14 +82,13 @@ variable {S M : Type} [Fintype S] [DecidableEq S] [Fintype M] [DecidableEq M]
 local notation "St" => Live.State X Z S M
 
 /-- **A fresh request of user `i` paid by `fSign p`**, for guards missing at most `2^-352` per
-read, capacity crossings `≤ 2^-182` and the exempt `h` read. -/
+read, capacity crossings `≤ crossFee p` and the exempt `h` read. -/
 theorem tapes_fresh_fSign {view : HashOutput → V} {cF : ℕ} (hfib : Fibers hit view cF)
     {r : Tp.Res} {i : Fin N} (hr : Tp.Allows r i) (B : (Fin N → Multiset V) → Set St)
     (B' : List (Base × HashOutput) → (Fin N → Multiset V) → Set St)
     (hBB : ∀ tr e, B' tr e ⊆ B e) (ε : (Fin N → Multiset V) → ℝ≥0∞) (hε : Monotone ε)
     (d : Fin N → Multiset V) (k err : ℝ≥0∞) {T : ℕ} {ηK ηK' : ℝ≥0∞}
-    (hK : ηK ≤ _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee)
-    (hK' : ηK' ≤ _root_.leanSphincs.QuantumGame.Parallel.Qrpm.crossingFee)
+    (hK : ηK ≤ crossFee p) (hK' : ηK' ≤ crossFee p)
     (bs : List Base) (hL : bs.length ≤ limit p)
     (h : κ) {G : List (Base × HashOutput) → SubState (A × St) → ℝ≥0∞} {ρ : SubState (A × St)}
     {t : ℕ} (hpay : ∀ tr, Payoff (G tr)) (hnd : (cells inp bs).Nodup)

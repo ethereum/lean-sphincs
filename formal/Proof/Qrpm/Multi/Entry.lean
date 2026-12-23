@@ -441,12 +441,12 @@ theorem validJ_startJ (hi : Function.Injective (Pages.capJ π p A T y f))
   Pages.validJ_start hi hB ((startJ_support hi).imp fun _ h ↦ h.1) startJ_fixed startJ_total
     (startJ_graded hi) hC hs
 
-/-- **The valid book with the global budget**: ceiling `2^155`, `6 P q` physical calls for
-`P q ≤ 2^151`, and the capped attempts of `n ≤ 2^40` users. -/
+/-- **The valid book with the global budget**: ceiling `ceil p`, `6 P q` physical calls for
+`P q ≤ wcap p`, and the capped attempts of `n ≤ 2^40` users. -/
 theorem validJ_startJ_budget (hi : Function.Injective (Pages.capJ π p A T y f))
     (hB : DeployTrial.OffW (regJ π p A T y t) (Pages.fullJ π p A T y f)) (hn : n ≤ 2^40)
-    {P q B : ℕ} (hPq : P * q ≤ 2^151) :
-    Pages.ValidJ π p A T y f t (regJ π p A T y t) (2^155) (6 * P * q)
+    {P q B : ℕ} (hPq : P * q ≤ wcap p) :
+    Pages.ValidJ π p A T y f t (regJ π p A T y t) (ceil p) (6 * P * q)
       (fun _ ↦ @Journal.start p.params) [] (fun _ ↦ none) (Multi.attempts p n B)
       (startJ π p A T y f t m₀) := by
   have ha : Multi.attempts p n B ≤ n * 2^27 := min_le_right _ _

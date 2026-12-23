@@ -15,7 +15,7 @@ coefficient is rounded only once, up to the next integer.
 `wseparateBound p d W` is the same envelope for a wide adversary with `d` rounds and `W` slots:
 `(separateCoeff p · d W + 138246 · W · L) / 2^160 + 2^-separateFloor`. The three rows of the amplitude are
 squared with the weights `3/8, 3/8, 1/4` (`sq_add_three_le_weighted`): the fixed row `2^20 wideFloor`
-(`2^-11` or `2^-17`) fills the additive `2^-separateFloor` (`2^-20` or `2^-32`) exactly, and the depth and work rows lose `8/3` instead of `3`.
+(`2^-17`) fills the additive `2^-separateFloor` (`2^-32`) exactly, and the depth and work rows lose `8/3` instead of `3`.
 -/
 
 namespace leanSphincs.QuantumGame.Multi.Qrpm
@@ -60,10 +60,9 @@ private theorem separate_coeff_le (p : Profile) {d : ℝ≥0∞} (hd : d ≤ tie
 
 /-! ## Rounds of any width -/
 
-/-- The additive term `4 · 2^40 · wideFloor²` of the envelope: `2^-20` (standard) or `2^-32`
-(automated). -/
+/-- The additive term `4 · 2^40 · wideFloor²` of the envelope: `2^-32` for both profiles. -/
 def separateFloor : Profile → ℕ
-  | .standard => 20
+  | .standard => 32
   | .automated => 32
 
 /-- The polynomial envelope for `d` rounds and `W` coherent slots (`2 W` direct slots) with the

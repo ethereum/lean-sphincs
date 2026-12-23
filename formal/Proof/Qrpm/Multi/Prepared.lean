@@ -222,9 +222,9 @@ theorem jointAvg_add_le {F G : (Fin n → Word) → (Fin n → Table) → Equiv.
 theorem jointAvg_sum_le {ι : Type} {s : Finset ι} {F : ι → (Fin n → Word) → (Fin n → Table) →
       Equiv.Perm (X × Z) → (Fin n → @Round p.params → X) → JointKey → (X → Z) → (X → Z) →
         (Z → X) → ℝ≥0∞} :
-    jointAvg p n (fun A Tb π y f k k' g ↦ ∑ i ∈ s, F i A Tb π y f k k' g) =
+    jointAvg p n (fun A Tb π y f k k' g ↦ ∑ i ∈ s, F i A Tb π y f k k' g) ≤
       ∑ i ∈ s, jointAvg p n (F i) :=
-  jointAvg_sum s F
+  (jointAvg_sum s F).le
 
 /-- A bound on every fixed material bounds the joint average. -/
 theorem jointAvg_le {F : (Fin n → Word) → (Fin n → Table) → Equiv.Perm (X × Z) →
@@ -374,7 +374,7 @@ theorem avg_not_prepared_le :
     simp only [Finset.sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
   refine (jointAvg_add_le.trans (add_le_add (jointAvg_add_le.trans (add_le_add
-    jointAvg_sum_le.le jointAvg_sum_le.le)) (jointAvg_add_le.trans (add_le_add le_rfl
+    jointAvg_sum_le jointAvg_sum_le)) (jointAvg_add_le.trans (add_le_add le_rfl
     (jointAvg_add_le.trans (add_le_add le_rfl jointAvg_add_le))))) ).trans ?_
   refine (add_le_add hsum (add_le_add hG (add_le_add hD (add_le_add hK hS)))).trans (le_of_eq ?_)
   unfold preparedCost
